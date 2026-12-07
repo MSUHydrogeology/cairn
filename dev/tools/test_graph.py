@@ -86,6 +86,11 @@ import warnings
 import xml.etree.ElementTree
 from pathlib import Path
 
+if __package__:
+    from . import test_graph_plugins
+else:
+    import test_graph_plugins
+
 _SIZE_LIMIT_BYTES = 2 * 1024 * 1024
 _MODULE_PROMISE_UNIT = '@__promises__'
 _DEFINITION_TYPES = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
@@ -627,9 +632,16 @@ def _is_declared_markdown(path, config):
     return path.lower().endswith('.md') and _kind(path, config) == 'declared'
 
 
+def _source_plugin(path, config):
+    settings = config.get('plugins')
+    if settings and _kind(path, config) is not None:
+        return test_graph_plugins.source_plugin(path, settings)
+    return None
+
+
 def _has_source_bytes(path, config):
     """Return whether comparison needs bytes alongside the unchanged snapshot ID."""
-    return _is_code_path(path, config) or _is_declared_markdown(path, config)
+    return _is_code_path(path, config) or _is_declared_markdown(path, config) or _source_plugin(path, config) is not None
 
 
 def _source_blob_id(path, value, config):
@@ -639,17 +651,13 @@ def _source_blob_id(path, value, config):
     return None
 
 
-def _is_test_file(path, config):
-    """Return True for a pytest module under the tests root.
+def test_plugin(path, config):
+    """Name the plugin that owns a test path under the validated test scope."""
+    return test_graph_plugins.test_plugin(path, config['testsPrefix'], config.get('plugins', {}))
 
-    Only the tests prefix of the dict ``load_config`` returned for this command is read; nothing passes a bare
-    prefix, and nothing read from a store, a blob or a results file is ever put into that dict.
-    """
-    name = path.rsplit('/', 1)[-1]
-    return (
-        path.startswith(config['testsPrefix']) and path.endswith('.py')
-        and (name.startswith('test_') or name.endswith('_test.py'))
-    )
+
+def _is_test_file(path, config):
+    return test_plugin(path, config) is not None
 
 
 def _is_conftest(path, config):
@@ -908,7 +916,8 @@ def _list_tracked(root, config, err, *, declarations=False):
     checked = {}
     for path, (blobId, content) in _list_revision(root, sha).items():
         kind = _kind(path, config)
-        if kind in (None, 'walked') or kind == 'root_file' and content is not None:
+        if (kind is None or kind == 'walked' and _source_plugin(path, config) is None
+                or kind == 'root_file' and content is not None):
             continue
         readDocument = declarations and _is_declaration_document(path, config)
         readSource = _has_source_bytes(path, config) or readDocument
@@ -986,6 +995,9 @@ def _list_worktree(root, config, err=None, *, declarations=False):
                 if pathChild.is_dir():
                     if pathChild.name != '__pycache__':
                         stack.append(pathChild)
+                elif _source_plugin(relative, config) is not None:
+                    # Read plugin source through the tracked listing, even under walked roots.
+                    continue
                 elif pathChild.is_file() and pathChild.suffix != '.py':
                     if pathChild.suffix.lower() == '.md' or declarations and pathChild.suffix == '.ipynb':
                         found = _read_tracked(root, relative, declarations, checked,
@@ -1047,6 +1059,8 @@ def read_worktree(root, config, err=None):
         ids[path] = value.decode('ascii')
         if _is_declared_markdown(path, config):
             tree[path] = _declared_input(path, content.removeprefix(_TRACKED_MARKDOWN), blobId)
+        elif _source_plugin(path, config) is not None:
+            tree[path] = content if content is not None else b'\0unverified ' + value
         else:
             tree[path] = value
     return tree, ids
@@ -1064,7 +1078,7 @@ def _build_trees(root, baseEntries, headEntries, worktreeUsed, config, *, local=
     """
     def load_source(path, blobId, content, blobs):
         if content is None:
-            if _kind(path, config) in ('plain', 'declared'):
+            if _kind(path, config) in ('plain', 'declared') or _source_plugin(path, config) is not None:
                 recovered = _read_local_blob(root, blobId)
                 content = recovered if recovered is not None else b'\0missing ' + blobId.encode('ascii')
             else:
@@ -1076,6 +1090,7 @@ def _build_trees(root, baseEntries, headEntries, worktreeUsed, config, *, local=
     needHead = [
         entry[0] for path, entry in headEntries.items()
         if _has_source_bytes(path, config) and _kind(path, config) not in ('plain', 'declared') and entry[1] is None
+        and _source_plugin(path, config) is None
     ]
     blobs = _read_blobs(root, needHead, local=local)
     newTree = {}
@@ -1089,6 +1104,7 @@ def _build_trees(root, baseEntries, headEntries, worktreeUsed, config, *, local=
     needBase = [
         entry[0] for path, entry in baseEntries.items()
         if _has_source_bytes(path, config) and _kind(path, config) not in ('plain', 'declared') and entry[1] is None
+        and _source_plugin(path, config) is None
         and (path not in headEntries or headEntries[path][0] != entry[0])
     ]
     blobs = _read_blobs(root, needBase, local=local)
@@ -2257,23 +2273,56 @@ class _Ids(dict):
         return ''
 
 
+def _plugin_declarations(tree, config):
+    declarations, unreadable = {}, set()
+    if config.get('plugins'):
+        for path, raw in tree.items():
+            plugin = _source_plugin(path, config)
+            if plugin is None:
+                continue
+            try:
+                declarations[path] = plugin.declarations(raw)
+            except _OPAQUE_ERRORS:
+                unreadable.add(path)
+    return declarations, unreadable
+
+
+def _plugin_test_guards(tree, config, declarations):
+    """Return exact guard paths, including the setup entry each native test loads."""
+    guards = {}
+    for path in tree:
+        name = test_plugin(path, config)
+        if name in config.get('plugins', {}) and _source_plugin(path, config) is not None:
+            declared = declarations.get(path)
+            guards[path] = set(declared.guards if declared else ())
+            guards[path].add(config['plugins'][name]['setup'])
+    return guards
+
+
 def _edited_owner_tests(oldTree, newTree, config):
     """Return the tests that name an owner or file whose own content differs between two trees.
 
-    Only the tests that list that owner (or whole file) under ``Guards:``; the
-    callers of a changed owner are reached through its ``Promises:`` as before.
+    A whole-file or owner guard follows edits to that input. The plugin
+    entries also distinguish a caller's promise input from a body change.
     """
     keys = []
     for tree in (oldTree, newTree):
         ids = _Ids((path, hashlib.sha1(raw, usedforsecurity=False).hexdigest()) for path, raw in tree.items())
         keys.append(result_keys(tree, ids, config))
-    picked = set()
+    picked, unverified, guarded = set(), set(), set()
     for test, current in keys[1].items():
         stored = keys[0].get(test, {})
-        wanted = lambda held: {name: value for name, value in held.items() if name.startswith(('body:', 'file:'))}
+        wanted = lambda held: {name: value for name, value in held.items()
+                               if name.startswith(('body:', 'file:', 'plugin:'))}
         if key_mismatch(wanted(stored), wanted(current)):
             picked.add(test)
-    return picked
+        for name, value in current.items():
+            if name.startswith('plugin:'):
+                if value == 'unresolved' or value.startswith('unverified:'):
+                    unverified.add(test)
+                elif name.startswith('plugin:file:'):
+                    guarded.add(name.removeprefix('plugin:file:'))
+    return picked, unverified, guarded
 
 
 def select_tests(oldTree, newTree, config, worktreeLimited=False):
@@ -2536,8 +2585,16 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
             fallbacks.append((triggers[0], ''))
     selected.update(path for path in edited if path not in oldCode)  # a new test file runs itself
     guardOnly = _select_guard_edits(oldCode, newCode, edited, selected, dataChanged, config)
-    selected |= _edited_owner_tests(oldTree, newTree, config) if changedPaths else set()
     selected.intersection_update(newCode)
+    if changedPaths or config.get('plugins'):
+        affected, pluginUnverified, pluginGuarded = _edited_owner_tests(oldTree, newTree, config)
+        selected.update(affected)
+        unverified.update(pluginUnverified)
+        unguarded = [unit for unit in unguarded if unit[1] or unit[0] not in pluginGuarded]
+    if config.get('plugins'):
+        edited = sorted(set(edited) | {
+            path for path in changedPaths if path in newTree and _source_plugin(path, config) is not None
+            and test_plugin(path, config) in config['plugins']})
     printable = sorted(path for path in selected if _is_test_file(path, config) and path.isprintable())
     return {
         'selected': printable,
@@ -2871,6 +2928,38 @@ def _guarded_content(token, ids, config, tracked, tree=None):
     return pairs[0][1] if not folder else _sha256(json.dumps(pairs))
 
 
+def _add_plugin_keys(keys, tree, ids, config, declarations, unreadable, guards, edges):
+    """Join plugin declarations to per-file keys using the same resolved guard map as coverage."""
+    def file_value(path):
+        if path not in tree or _kind(path, config) is None:
+            return 'unresolved'
+        if path in unreadable:
+            return 'unverified:' + _blob_of(path, ids)
+        return _stable_hash(path, tree[path], ids[path])
+
+    for test, files in guards.items():
+        keys[test] = {'graph:key': '1', 'plugin:test:' + test: file_value(test)}
+        keys[test].update(('plugin:file:' + path, file_value(path)) for path in files)
+    for caller, declaration in declarations.items():
+        tests = edges.get((caller, ''), ())
+        if not tests:
+            continue
+        for callee in declaration.calls:
+            value = file_value(callee)
+            if value != 'unresolved' and not value.startswith('unverified:'):
+                source = declarations.get(callee)
+                if source is not None:
+                    value = _sha256(json.dumps(source.promises))
+                elif _is_code_path(callee, config):
+                    refused, _ = _module_definitions(tree[callee], promises=True)
+                    value = ('unverified:' + _blob_of(callee, ids) if refused else
+                             _sha256(json.dumps(_block_digests(tree[callee]), sort_keys=True)))
+                else:
+                    value = 'unresolved'
+            for test in tests:
+                keys[test]['plugin:promise:' + callee] = value
+
+
 def result_keys(tree, ids, config):
     """Return ``{test path: {entry: value}}``: what each test file's saved result rests on.
 
@@ -2971,11 +3060,16 @@ def result_keys(tree, ids, config):
 
     # Whole files, owners and tokens a test names.
     coverage = _coverage_module()
-    edges, _resolutions, _tokens, issues = coverage._index_guards(index, allPaths, coverage._owner_names(index))
+    declarations, unreadable = _plugin_declarations(tree, config)
+    pluginGuards = _plugin_test_guards(tree, config, declarations) if config.get('plugins') else {}
+    edges, _resolutions, _tokens, issues = coverage._index_guards(
+        index, allPaths, coverage._owner_names(index), plugin_guards=pluginGuards)
     layouts = {}
     for (ownerPath, ownerName), tests in sorted(edges.items()):
         if ownerName == '':
             put(f'file:{ownerPath}', _stable_hash(ownerPath, codeTree.get(ownerPath), ids[ownerPath]), tests)
+            if ownerPath in unreadable:
+                put(f'plugin:file:{ownerPath}', 'unverified:' + _blob_of(ownerPath, ids), tests)
             continue
         if ownerPath not in layouts:
             layouts[ownerPath] = None if ownerPath in opaque else _source_layout(codeTree.get(ownerPath))
@@ -3010,6 +3104,7 @@ def result_keys(tree, ids, config):
 
     for test in broad:
         keys[test].update(broadEntries)
+    _add_plugin_keys(keys, tree, ids, config, declarations, unreadable, pluginGuards, edges)
     return keys
 
 
@@ -3086,6 +3181,17 @@ def failure_spread(tree, failedFiles, config):
         }
         for top in tops:
             spread |= _spread_guards(index, path, top)[0]
+    if config.get('plugins'):
+        declarations, _ = _plugin_declarations(tree, config)
+        guards = _plugin_test_guards(tree, config, declarations)
+        paths = {path for path in tree if _kind(path, config) is not None}
+        coverage = _coverage_module()
+        edges, _, _, _ = coverage._index_guards(
+            index, paths, coverage._owner_names(index), plugin_guards=guards)
+        failedInputs = {path for (path, _), tests in edges.items() if tests & failed}
+        for caller, declaration in declarations.items():
+            if failedInputs.intersection(declaration.calls):
+                spread.update(edges.get((caller, ''), ()))
     return sorted(
         path for path in spread - failed
         if _is_test_file(path, config) and path.isprintable()
@@ -3102,7 +3208,8 @@ _CONFIG_STRING = 100
 _CONFIG_LIST = 32
 _CONFIG_KINDS = {'package': 'walked', 'tests': 'walked', 'code': 'code', 'plain': 'plain',
                  'listed': 'listed', 'declared': 'declared'}
-_OPTIONAL_CONFIG_KEYS = {'watched_distributions', 'unread_folders', 'unread_files', 'text_guards', 'pythonpath'}
+_OPTIONAL_CONFIG_KEYS = {'watched_distributions', 'unread_folders', 'unread_files', 'text_guards', 'pythonpath',
+                         'plugins'}
 _CONFIG_KEYS = {
     'roots': list, 'root_files': list, 'reexport_module': str, 'dispatch_file': str, 'dispatch_prefix': str,
     'skip_marker': str, 'skip_folder': str, 'skip_plugin': str, 'guard_marker': str,
@@ -3170,6 +3277,44 @@ def _config_entries(value, key, keys, limit=_CONFIG_LIST):
         if missing:
             raise ValueError(f'{key}: an entry has no {missing[0]}')
     return value
+
+
+def _validate_plugins(table, testsPath):
+    """Check plugin names, scopes and tracked input names as data."""
+    plugins = table.get('plugins', {})
+    if not isinstance(plugins, dict) or len(plugins) > len(test_graph_plugins.PLUGINS):
+        raise ValueError('plugins: must be a table of registered plugin settings')
+    skip = table['skip_folder']
+    scopes = []
+    for name, entry in plugins.items():
+        plugin = test_graph_plugins.PLUGINS.get(name)
+        if plugin is None or plugin.declarations is None:
+            raise ValueError('plugins: an unregistered native plugin was named')
+        label = 'plugins.' + name
+        if not isinstance(entry, dict) or set(entry) != {'tests', 'setup', 'canaries'}:
+            raise ValueError(f'{label}: supply only tests, setup and canaries')
+        prefix = '/'.join(_config_path(entry['tests'], label + '.tests')) + '/'
+        if not prefix.startswith(testsPath + '/') or any(
+                prefix.casefold().startswith(other) or other.startswith(prefix.casefold()) for other in scopes):
+            raise ValueError(f'{label}.tests: use a distinct scope inside the tests root')
+        scopes.append(prefix.casefold())
+        setup = '/'.join(_config_path(entry['setup'], label + '.setup'))
+        reserved = {table['pytest_config'], *table.get('unread_files', ())}
+        if (not setup.endswith(plugin.declaration_extension) or plugin.test_name(setup.rsplit('/', 1)[-1])
+                or setup in reserved or any(setup.startswith(folder + '/') for folder in table.get('unread_folders', ()))):
+            raise ValueError(f'{label}.setup: use a readable plugin source file outside test discovery')
+        canaries = entry['canaries']
+        if not isinstance(canaries, list) or not 0 < len(canaries) <= _CONFIG_LIST:
+            raise ValueError(f'{label}.canaries: name one or more test files (at most {_CONFIG_LIST})')
+        for path in canaries:
+            _config_path(path, label + '.canaries')
+            if (not path.startswith(prefix) or not plugin.test_name(path.rsplit('/', 1)[-1])
+                    or path in table.get('unread_files', ())
+                    or any(path.startswith(folder + '/') for folder in table.get('unread_folders', ()))
+                    or skip and path.casefold().startswith(f'{testsPath}/{skip}/'.casefold())):
+                raise ValueError(f'{label}.canaries: use test files within the plugin scope')
+        if len({path.casefold() for path in canaries}) != len(canaries):
+            raise ValueError(f'{label}.canaries: test files must be distinct')
 
 
 def _validate_table(table):
@@ -3266,7 +3411,9 @@ def _validate_table(table):
             raise ValueError('root_files: use distinct file names in the root that do not match other roots or pytest_config')
         taken.add(name.casefold())
     skip = '/'.join(_config_path(table['skip_folder'], 'skip_folder', empty=True)).casefold()
-    if not table['canary_folders']:
+    testsPath = next(entry['path'] for entry in roots if entry['kind'] == 'tests')
+    _validate_plugins(table, testsPath)
+    if not table['canary_folders'] and not table.get('plugins'):
         raise ValueError('canary_folders: at least one folder')
     for folder in table['canary_folders']:
         name = '/'.join(_config_path(folder, 'canary_folders')).casefold()
@@ -3396,7 +3543,9 @@ def load_config(start):
         raise ValueError('pyproject.toml in the repository top has no [tool.test_graph] table')
     _validate_table(table)
     toolParts = list(Path(start).resolve().relative_to(folder).parts)  # the walk began at start, so folder holds it
-    config = dict(table, packagePrefix='', packageName='', rootFiles=frozenset(table['root_files']))
+    plugins = table.get('plugins', {})
+    rootFiles = frozenset(table['root_files']) | {entry['setup'] for entry in plugins.values()}
+    config = dict(table, packagePrefix='', packageName='', rootFiles=rootFiles)
     config['root'] = folder
     config['toolFolder'] = '/'.join(toolParts)
     config['kinds'] = {}
@@ -3419,6 +3568,12 @@ def load_config(start):
     config['settingsHash'] = settings_hash(table)
     for entry in table['roots']:
         _exact_entry(folder, entry['path'].split('/'), 'roots')
+    for name, entry in plugins.items():
+        label = 'plugins.' + name
+        _exact_entry(folder, entry['tests'].split('/'), label + '.tests')
+        _exact_entry(folder, entry['setup'].split('/'), label + '.setup', isFile=True)
+        for path in entry['canaries']:
+            _exact_entry(folder, path.split('/'), label + '.canaries', isFile=True)
     if config['packagePrefix']:
         _exact_entry(folder, [*config['packagePrefix'].split('/')[:-1], '__init__.py'], 'roots', isFile=True)
     config['codeRootNames'] = {
@@ -3520,7 +3675,7 @@ def _init_testpaths(root, parsed):
     return name
 
 
-def init_table(start):
+def init_table(start, *, plugin=None, setup=None, native_canaries=(), tests_root=None, source_roots=None):
     """Append a complete default ``[tool.test_graph]`` table to the repository's ``pyproject.toml``.
 
     The repository is the first folder holding ``.git`` from ``start`` upward. Return the root and the
@@ -3540,7 +3695,17 @@ def init_table(start):
     if parsed is not None:
         with open(target, 'rb') as handle:
             raw = handle.read(_CONFIG_LIMIT + 1)
-    folderTests = _init_testpaths(root, parsed)
+    if plugin is None:
+        folderTests = _init_testpaths(root, parsed)
+        activePython = True
+    else:
+        folderTests = tests_root or 'tests'
+        _exact_entry(root, _config_path(folderTests, 'tests'), 'tests')
+        _exact_entry(root, _config_path(setup, 'setup'), 'setup', isFile=True)
+        for path in native_canaries:
+            _exact_entry(root, _config_path(path, 'canary'), 'canary', isFile=True)
+        pytestNames = test_graph_plugins.PLUGINS['pytest'].test_name
+        activePython = any(pytestNames(name) for _, _, files in os.walk(root / folderTests) for name in files)
     skip = _INIT_SKIP | {folderTests}
     roots = [(folderTests, 'tests')]
     pythonpath = []
@@ -3550,24 +3715,31 @@ def init_table(start):
         return sorted(name for name in os.listdir(folder)
                       if name not in skip and re.fullmatch(_NAME, name) and name not in _OPERATORS
                       and _plain_folder(folder / name) and (folder / name / '__init__.py').is_file())
-    if _plain_folder(source) and packages(source):
-        roots.append(('src', 'code'))
-        pythonpath.append('src')
-        imports = packages(source)
-    else:
-        imports = packages(root)
-        roots += [(name, 'code') for name in imports]
-    if len(roots) == 1:
-        raise ValueError('no Python package folder (src/<name>/__init__.py or <name>/__init__.py)')
+    imports = []
+    if activePython:
+        if _plain_folder(source) and packages(source):
+            roots.append(('src', 'code'))
+            pythonpath.append('src')
+            imports = packages(source)
+        else:
+            imports = packages(root)
+            roots += [(name, 'code') for name in imports]
+        if len(roots) == 1 and plugin is None:
+            raise ValueError('no Python package folder (src/<name>/__init__.py or <name>/__init__.py)')
+    if plugin:
+        for name in source_roots or ('src',):
+            _exact_entry(root, _config_path(name, 'source-root'), 'source-root')
+            if (name, 'code') not in roots:
+                roots.append((name, 'code'))
     # The canary runs when the environment changes, so it must hold tests: the first test
     # subfolder that has some, else a new one with a test that imports the project.
     canaries = sorted(name for name in os.listdir(root / folderTests)
-                      if re.fullmatch(_FOLDER_PART, name) and name != '__pycache__'
+                      if activePython and re.fullmatch(_FOLDER_PART, name) and name != '__pycache__'
                       and _plain_folder(root / folderTests / name)
                       and any(entry.startswith('test') and entry.endswith('.py')
                               for entry in os.listdir(root / folderTests / name)))
     created = None
-    if not canaries:
+    if activePython and not canaries:
         created = root / folderTests / 'canary'
         canaries = ['canary']
         if os.path.lexists(created):
@@ -3590,6 +3762,9 @@ def init_table(start):
                                           'deps_skip_extras', 'deps_skip_packages', 'programs')),
               *(f'{key} = ""' for key in ('reexport_module', 'dispatch_file', 'dispatch_prefix', 'skip_marker',
                                           'skip_folder', 'skip_plugin', 'guard_marker'))]
+    if plugin:
+        lines += ['', f'[tool.test_graph.plugins.{plugin}]', f'tests = {json.dumps(folderTests)}',
+                  f'setup = {json.dumps(setup)}', f'canaries = {quoted(native_canaries)}']
     text = '\n'.join(lines) + '\n'
     _validate_table(tomllib.loads(text)['tool']['test_graph'])
     separator = b'' if not raw else b'\n' if raw.endswith(b'\n') else b'\n\n'
@@ -3626,7 +3801,7 @@ def init_table(start):
         raise
     finally:
         Path(temporary).unlink(missing_ok=True)
-    return root, [path for path, _kind in roots], pythonpath, canaries[0], created is not None
+    return root, [path for path, _kind in roots], pythonpath, canaries[0] if canaries else None, created is not None
 
 
 def main(argv=None, out=None, err=None, start=None):
@@ -3652,7 +3827,13 @@ def main(argv=None, out=None, err=None, start=None):
     err = sys.stderr if err is None else err
     parser = argparse.ArgumentParser(prog='test_graph', description=__doc__.split('\n\n')[0])
     sub = parser.add_subparsers(dest='verb', required=True)
-    sub.add_parser('init', help="append a default [tool.test_graph] table to the repository's pyproject.toml")
+    init = sub.add_parser('init', help="append a default [tool.test_graph] table to the repository's pyproject.toml")
+    init.add_argument('--plugin', choices=[name for name, spec in test_graph_plugins.PLUGINS.items()
+                                          if spec.declarations is not None])
+    init.add_argument('--setup', help='tracked setup file for the native plugin')
+    init.add_argument('--canary', action='append', help='native canary test file; repeat to name more')
+    init.add_argument('--tests-root', help='tests root when initializing a native plugin')
+    init.add_argument('--source-root', action='append', help='source or case root; repeat to name more')
     select = sub.add_parser('select', help='name the test files that guard a change')
     select.add_argument('base', nargs='?', default='HEAD')
     select.add_argument('head', nargs='?', default=_WORKTREE)
@@ -3672,14 +3853,25 @@ def main(argv=None, out=None, err=None, start=None):
         return stop.code if isinstance(stop.code, int) else 2
     if args.verb == 'init':
         try:
-            root, roots, pythonpath, canary, created = init_table(
-                Path(__file__).resolve().parent if start is None else start)
+            startPath = Path(__file__).resolve().parent if start is None else start
+            if args.plugin:
+                if not args.setup or not args.canary:
+                    raise ValueError('--plugin needs --setup and at least one --canary')
+                root, roots, pythonpath, canary, created = init_table(
+                    startPath, plugin=args.plugin, setup=args.setup, native_canaries=args.canary,
+                    tests_root=args.tests_root, source_roots=args.source_root)
+            else:
+                if any((args.setup, args.canary, args.tests_root, args.source_root)):
+                    raise ValueError('native init settings need --plugin')
+                root, roots, pythonpath, canary, created = init_table(startPath)
         except (OSError, ValueError) as error:
             print(f'refused: {error}', file=err)
             return 2
         print(f"wrote [tool.test_graph] to {root / 'pyproject.toml'}: roots {', '.join(roots)}"
               + (f"; pythonpath {', '.join(pythonpath)}" if pythonpath else '')
-              + f'; canary folder {roots[0]}/{canary}' + (' (created with one import test; commit it)' if created else ''),
+              + (f'; canary folder {roots[0]}/{canary}' if canary else '')
+              + (' (created with one import test; commit it)' if created else '')
+              + (f"; {args.plugin} canaries {', '.join(args.canary)}" if args.plugin else ''),
               file=out)
         return 0
     try:
