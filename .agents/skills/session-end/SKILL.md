@@ -34,8 +34,8 @@ the Maintainer's guarded prune, which they run in a terminal (step 3).
   nothing destructive.
 * **`--prepare-handoff` -- the designated full-handoff owner only.** This
   scaffolds the reflection, surveys open threads, surfaces active intents when
-  `intent.py` is installed, and emits the prune preview and
-  rate-limit output. It does not invoke either prune helper or change existing
+  `intent.py` is installed, and emits the prune preview.
+  It does not invoke either prune helper or change existing
   reflection files or the intent log. The intent listing is only a snapshot: it
   cannot prove that no session is appending now or that the log will stay quiet.
   `--dry-run` also suppresses the reflection scaffold.

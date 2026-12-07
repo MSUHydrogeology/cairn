@@ -188,6 +188,9 @@ def release_excluded_files() -> frozenset[str]:
 #: for tests/test_replay_ordinary_c2_mutants.py removed in place; policy ID
 #: sha256:8fa5551c1be7c915217c20ab4e5f7dee99b38f36249c0ec4e116435b90b8c5dc;
 #: counts 29 NT and 310 POSIX.
+#: Incident tracker retirement (Security Review 4ef99d7b): 11 POSIX checker
+#: rows removed in place. Policy ID sha256:933294a571c303d0390588dc6bf320c43b33690ca649daea3612fadcd841b0af;
+#: counts 29 NT and 299 POSIX.
 NATIVE_ONLY_NODE_IDS: tuple[tuple[str, str], ...] = (
     ('nt', 'tests/security/test_code_map.py::test_windows_native_cli_enforces_per_source_budget'),
     ('nt', 'tests/security/test_code_map.py::test_windows_native_cli_modes_succeed_with_job_and_do_not_execute_targets'),
@@ -237,7 +240,6 @@ NATIVE_ONLY_NODE_IDS: tuple[tuple[str, str], ...] = (
     ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_a_folder_beside_the_project_whose_name_starts_like_it_is_not_inside_the_project[hyphen]'),
     ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_a_folder_beside_the_project_whose_name_starts_like_it_is_not_inside_the_project[upper-digit]'),
     ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_a_value_the_project_chooses_is_printed_encoded[assert_within]'),
-    ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_a_value_the_project_chooses_is_printed_encoded[evolution_infer_run_failure]'),
     ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_a_value_the_project_chooses_is_printed_encoded[handoff_lock_refusal]'),
     ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_a_value_the_project_chooses_is_printed_encoded[heal_skill_symlink]'),
     ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_a_value_the_project_chooses_is_printed_encoded[intent_list_run_failure]'),
@@ -250,22 +252,16 @@ NATIVE_ONLY_NODE_IDS: tuple[tuple[str, str], ...] = (
     ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_an_interpreter_is_found_whatever_case_the_index_spells_its_folder[Env/bin/python3]'),
     ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_an_interpreter_outside_the_project_is_not_looked_up'),
     ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_an_interpreter_that_git_does_not_list_is_still_trusted'),
-    ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_child_decoding_respects_utf8_mode[evolution]'),
     ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_child_decoding_respects_utf8_mode[prune]'),
     ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_child_decoding_respects_utf8_mode[surface]'),
-    ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_child_streams_are_framed_and_encoded_through_real_subprocess[0-evolution]'),
     ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_child_streams_are_framed_and_encoded_through_real_subprocess[0-prune]'),
     ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_child_streams_are_framed_and_encoded_through_real_subprocess[0-surface]'),
-    ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_child_streams_are_framed_and_encoded_through_real_subprocess[1-evolution]'),
     ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_child_streams_are_framed_and_encoded_through_real_subprocess[1-prune]'),
     ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_child_streams_are_framed_and_encoded_through_real_subprocess[1-surface]'),
-    ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_malformed_child_bytes_keep_strict_decode_failure[evolution]'),
     ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_malformed_child_bytes_keep_strict_decode_failure[prune]'),
     ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_malformed_child_bytes_keep_strict_decode_failure[surface]'),
-    ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_raw_child_write_mutant_is_caught_by_real_child_contract[evolution]'),
     ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_raw_child_write_mutant_is_caught_by_real_child_contract[prune]'),
     ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_raw_child_write_mutant_is_caught_by_real_child_contract[surface]'),
-    ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_successful_child_stderr_is_decoded_strictly[evolution]'),
     ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_successful_child_stderr_is_decoded_strictly[prune]'),
     ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_successful_child_stderr_is_decoded_strictly[surface]'),
     ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_the_same_project_through_a_link_still_trusts_a_program_git_does_not_list'),
@@ -519,10 +515,6 @@ NATIVE_ONLY_NODE_IDS: tuple[tuple[str, str], ...] = (
     ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_only_a_cr_directly_before_lf_is_folded_in_child_output[surface-cr-lf-pair-is-one-line-break]'),
     ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_only_a_cr_directly_before_lf_is_folded_in_child_output[surface-cr-before-cr-lf-pair-stays-escaped]'),
     ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_only_a_cr_directly_before_lf_is_folded_in_child_output[surface-nel-and-line-separator-stay-escaped]'),
-    ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_only_a_cr_directly_before_lf_is_folded_in_child_output[evolution-lone-cr-stays-escaped]'),
-    ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_only_a_cr_directly_before_lf_is_folded_in_child_output[evolution-cr-lf-pair-is-one-line-break]'),
-    ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_only_a_cr_directly_before_lf_is_folded_in_child_output[evolution-cr-before-cr-lf-pair-stays-escaped]'),
-    ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_only_a_cr_directly_before_lf_is_folded_in_child_output[evolution-nel-and-line-separator-stay-escaped]'),
     ('posix', 'tests/test_session_writes_contained.py::test_the_handoff_heartbeat_writes_the_file_it_holds_open'),
     ('posix', 'tests/test_skills_security.py::test_hostile_artifact_name_cannot_forge_orientation_lines'),
     ('posix', 'tests/test_upgrade_removes_retired_files.py::test_a_file_replaced_between_the_read_and_the_removal_is_kept[by path]'),
@@ -530,7 +522,7 @@ NATIVE_ONLY_NODE_IDS: tuple[tuple[str, str], ...] = (
     ('posix', 'tests/test_verify_integrity.py::test_a_backslash_in_a_path_is_not_taken_for_an_escape'),
 )
 
-NATIVE_ONLY_POLICY_ID = "sha256:8fa5551c1be7c915217c20ab4e5f7dee99b38f36249c0ec4e116435b90b8c5dc"
+NATIVE_ONLY_POLICY_ID = "sha256:933294a571c303d0390588dc6bf320c43b33690ca649daea3612fadcd841b0af"
 
 
 def validated_native_only_nodes() -> dict[str, frozenset[str]]:
@@ -563,6 +555,6 @@ def validated_native_only_nodes() -> dict[str, frozenset[str]]:
     identity = "sha256:" + hashlib.sha256(canonical).hexdigest()
     if identity != NATIVE_ONLY_POLICY_ID:
         raise ValueError("native-only policy identity mismatch")
-    if len(grouped["nt"]) != 29 or len(grouped["posix"]) != 310:
+    if len(grouped["nt"]) != 29 or len(grouped["posix"]) != 299:
         raise ValueError("native-only policy member count mismatch")
     return {host: frozenset(nodeids) for host, nodeids in grouped.items()}

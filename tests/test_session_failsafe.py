@@ -215,18 +215,6 @@ def test_real_cli_preparation_preserves_targets_and_user_command_prunes(
     tools = repo / "tools"
     tools.mkdir()
     shutil.copy2(session_cli, tools / "session.py")
-    shutil.copy2(CAIRN_ROOT / "dev" / "tools" / "evolution_infer.py", tools)
-    from datetime import date, timedelta
-    today = date.today()
-    tracker_dir = repo / "dev" / "measurement"
-    tracker_dir.mkdir()
-    (tracker_dir / "probe.md").write_text(
-        "**Rolling window**: 14 days\n\n## Incidents\n"
-        "| Date | Event Class | Impact |\n|---|---|---|\n"
-        f"| {today - timedelta(days=1)} | c1-recurrence | occurred |\n"
-        f"| {today - timedelta(days=2)} | c1-recurrence | occurred |\n",
-        encoding="utf-8",
-    )
     shutil.copy2(intent_cli, tools / "intent.py")
     shutil.copy2(git_read_cli, tools / "git_read.py")
     shutil.copytree(CAIRN_ROOT / "dev" / "tools" / "_intent", tools / "_intent")
@@ -243,11 +231,8 @@ def test_real_cli_preparation_preserves_targets_and_user_command_prunes(
         cwd=repo, env=env, capture_output=True, text=True, check=False,
     )
     assert before.returncode == 0, before.stderr
-    assert "event-class 'c1-recurrence' has 2 'occurred'" in before.stdout
-    assert "filing upstream?" not in before.stdout + before.stderr
     assert "would prune 1 reflection" in before.stdout
     assert "active work-intents" in before.stdout
-    assert "rate-limit gate + fold-up backlog" in before.stdout
     assert "cannot prove that no session is appending" in before.stdout
     assert old_reflection.read_bytes() == b"old reflection\n"
     assert not intent_log.exists()
@@ -285,8 +270,6 @@ def test_real_cli_preparation_preserves_targets_and_user_command_prunes(
         cwd=repo, env=env, capture_output=True, text=True, check=False,
     )
     assert user_run.returncode == 0, user_run.stderr
-    assert "event-class 'c1-recurrence' has 2 'occurred'" in user_run.stdout
-    assert "filing upstream?" not in user_run.stdout + user_run.stderr
     assert "pruned 1 reflection" in user_run.stdout
     assert "does not fill in the reflection" in user_run.stdout
     assert not old_reflection.exists()

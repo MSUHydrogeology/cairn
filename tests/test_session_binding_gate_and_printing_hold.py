@@ -418,7 +418,6 @@ SITES = {
     "intent_list_run_failure": _run_site(lambda root: lifecycle._surface_intents(root, "/x/python")),
     "intent_prune_run_failure": _run_site(
         lambda root: lifecycle._prune_intents(root, "/x/python", 30, dry_run=True)),
-    "evolution_infer_run_failure": _run_site(lambda root: lifecycle._run_evolution_infer(root, "/x/python")),
 }
 
 
@@ -459,7 +458,7 @@ def _assert_child_display_contract(output: str) -> None:
     assert "\r" not in output and "\x1b" not in output
 
 
-@pytest.mark.parametrize("helper", ["prune", "surface", "evolution"])
+@pytest.mark.parametrize("helper", ["prune", "surface"])
 @pytest.mark.parametrize("returncode", [0, 1])
 def test_child_streams_are_framed_and_encoded_through_real_subprocess(
     helper, returncode, tmp_path, monkeypatch, capsys
@@ -468,21 +467,18 @@ def test_child_streams_are_framed_and_encoded_through_real_subprocess(
     root.mkdir()
     tool = _child_tool(root, returncode=returncode)
     monkeypatch.setattr(lifecycle, "_sibling_tool", lambda name: tool)
-    # prune resolves from root first; the two other helpers use the sibling tool.
+    # Prune resolves from root first. Surface uses the sibling tool.
     if helper == "prune":
         lifecycle._prune_intents(root, sys.executable, 30, dry_run=True)
-    elif helper == "surface":
-        lifecycle._surface_intents(root, sys.executable)
     else:
-        lifecycle._run_evolution_infer(root, sys.executable)
+        lifecycle._surface_intents(root, sys.executable)
     print("parent-after-child")
     captured = capsys.readouterr()
     assert captured.out.endswith("parent-after-child\n")
     child_out, parent = captured.out.rsplit("parent-after-child\n", 1)
     assert parent == ""
     assert child_out.endswith("last\\x9b\\u202e\\u3164\\u200b\n")
-    if helper != "evolution":
-        assert child_out.startswith("\n")  # the helper's section heading precedes its stream
+    assert child_out.startswith("\n")  # the helper's section heading precedes its stream
     _assert_child_display_contract(child_out)
     assert ("error\nnext\\x9b" in captured.err) is (returncode != 0)
     assert "\\x9b" not in captured.err if returncode == 0 else True
@@ -499,7 +495,7 @@ def test_child_streams_are_framed_and_encoded_through_real_subprocess(
         ),
     ],
 )
-@pytest.mark.parametrize("helper", ["prune", "surface", "evolution"])
+@pytest.mark.parametrize("helper", ["prune", "surface"])
 def test_only_a_cr_directly_before_lf_is_folded_in_child_output(
     helper, child_stdout, expected, tmp_path, monkeypatch, capsys
 ):
@@ -509,16 +505,14 @@ def test_only_a_cr_directly_before_lf_is_folded_in_child_output(
     monkeypatch.setattr(lifecycle, "_sibling_tool", lambda name: tool)
     if helper == "prune":
         lifecycle._prune_intents(root, sys.executable, 30, dry_run=True)
-    elif helper == "surface":
-        lifecycle._surface_intents(root, sys.executable)
     else:
-        lifecycle._run_evolution_infer(root, sys.executable)
+        lifecycle._surface_intents(root, sys.executable)
     output = capsys.readouterr().out
     assert expected in output
     assert "\r" not in output and "\x85" not in output and "\u2028" not in output
 
 
-@pytest.mark.parametrize("helper", ["prune", "surface", "evolution"])
+@pytest.mark.parametrize("helper", ["prune", "surface"])
 def test_raw_child_write_mutant_is_caught_by_real_child_contract(
     helper, tmp_path, monkeypatch, capsys
 ):
@@ -529,17 +523,15 @@ def test_raw_child_write_mutant_is_caught_by_real_child_contract(
     monkeypatch.setattr(lifecycle, "_encode_child_output", lambda value, **kwargs: value)
     if helper == "prune":
         lifecycle._prune_intents(root, sys.executable, 30, dry_run=True)
-    elif helper == "surface":
-        lifecycle._surface_intents(root, sys.executable)
     else:
-        lifecycle._run_evolution_infer(root, sys.executable)
+        lifecycle._surface_intents(root, sys.executable)
     output = capsys.readouterr().out
     assert "alpha\nbeta" in output
     with pytest.raises(AssertionError):
         _assert_child_display_contract(output)
 
 
-@pytest.mark.parametrize("helper", ["prune", "surface", "evolution"])
+@pytest.mark.parametrize("helper", ["prune", "surface"])
 def test_malformed_child_bytes_keep_strict_decode_failure(
     helper, tmp_path, monkeypatch
 ):
@@ -554,13 +546,11 @@ def test_malformed_child_bytes_keep_strict_decode_failure(
     with pytest.raises(UnicodeDecodeError):
         if helper == "prune":
             lifecycle._prune_intents(root, sys.executable, 30, dry_run=True)
-        elif helper == "surface":
-            lifecycle._surface_intents(root, sys.executable)
         else:
-            lifecycle._run_evolution_infer(root, sys.executable)
+            lifecycle._surface_intents(root, sys.executable)
 
 
-@pytest.mark.parametrize("helper", ["prune", "surface", "evolution"])
+@pytest.mark.parametrize("helper", ["prune", "surface"])
 def test_successful_child_stderr_is_decoded_strictly(helper, tmp_path, monkeypatch):
     root = tmp_path.resolve()
     if helper == "prune":
@@ -572,13 +562,11 @@ def test_successful_child_stderr_is_decoded_strictly(helper, tmp_path, monkeypat
     with pytest.raises(UnicodeDecodeError):
         if helper == "prune":
             lifecycle._prune_intents(root, sys.executable, 30, dry_run=True)
-        elif helper == "surface":
-            lifecycle._surface_intents(root, sys.executable)
         else:
-            lifecycle._run_evolution_infer(root, sys.executable)
+            lifecycle._surface_intents(root, sys.executable)
 
 
-@pytest.mark.parametrize("helper", ["prune", "surface", "evolution"])
+@pytest.mark.parametrize("helper", ["prune", "surface"])
 def test_child_decoding_respects_utf8_mode(helper, tmp_path):
     root = tmp_path.resolve()
     if helper == "prune":
@@ -594,8 +582,7 @@ def test_child_decoding_respects_utf8_mode(helper, tmp_path):
         "s._sibling_tool=lambda name: tool; "
         f"helper={helper!r}; "
         "s._prune_intents(root, sys.executable, 30, dry_run=True) if helper == 'prune' "
-        "else s._surface_intents(root, sys.executable) if helper == 'surface' "
-        "else s._run_evolution_infer(root, sys.executable)"
+        "else s._surface_intents(root, sys.executable)"
     )
     env = dict(os.environ, LC_ALL="C", PYTHONUTF8="1")
     result = subprocess.run([sys.executable, "-c", script], capture_output=True, env=env)

@@ -2109,44 +2109,6 @@ def _surface_intents(root: Path, interpreter: str) -> None:
         _warn(f"could not run intent.py list: {encode_display(str(exc))}")
 
 
-
-
-def _run_evolution_infer(root: Path, interpreter: str) -> None:
-    """Run the deterministic rate-limit-gate / fold-up-backlog checker
-    (``evolution_infer.py``) read-only, if installed.
-
-    Zero-token, deterministic decision-support (self-evolution-loop Part B):
-    surfaces rate-limit suggestions + a fold-up-backlog alarm. Skip-with-note
-    when absent; never fails the handoff. The checker emits suggestions only --
-    it mutates nothing. A non-zero exit (a fail-closed tracker) is surfaced as a
-    note, not a failure."""
-    tool = _sibling_tool("evolution_infer.py")
-    if tool is None:
-        _warn(
-            "evolution_infer.py not installed -- skipping the rate-limit-gate "
-            "/ backlog check."
-        )
-        return
-    try:
-        proc = subprocess.run(
-            [interpreter, str(tool)],
-            cwd=str(root),
-            capture_output=True,
-            check=False,
-            env=_git_env(),
-        )
-        stdout = _decode_child_output(proc.stdout)
-        stderr = _decode_child_output(proc.stderr)
-        if stdout:
-            sys.stdout.write(_encode_child_output(stdout, terminate=True))
-        if proc.returncode != 0 and stderr:
-            _warn(f"evolution_infer reported: {_encode_child_output(stderr.strip())}")
-    except OSError as exc:
-        _warn(f"could not run evolution_infer.py: {encode_display(str(exc))}")
-
-
-
-
 _REFLECTION_SKELETON = """\
 # Session reflection -- {agent} -- {date} (session {session})
 
@@ -2240,10 +2202,6 @@ def _do_handoff_preparation(root: Path, args: argparse.Namespace) -> int:
     _surface_intents(root, interpreter)
     _emit(f"would prune released work-intent pairs older than "
           f"{args.intent_grace_days}d (never an unreleased claim) if installed")
-    _emit("would run the rate-limit gate (read-only) if installed")
-
-    _emit_section("rate-limit gate + fold-up backlog")
-    _run_evolution_infer(root, interpreter)
 
     _emit(
         "handoff preparation complete. This intent listing is a snapshot; it "
@@ -2314,7 +2272,6 @@ def _do_full_handoff(root: Path, args: argparse.Namespace) -> int:
     _emit("would surface active intents (read-only) if installed")
     _emit(f"would prune released work-intent pairs older than "
           f"{args.intent_grace_days}d (never an unreleased claim) if installed")
-    _emit("would run the rate-limit gate (read-only) if installed")
 
     if args.dry_run:
         _emit("[dry-run] manifest only -- nothing mutated, no marker required.")
@@ -2366,13 +2323,6 @@ def _do_full_handoff(root: Path, args: argparse.Namespace) -> int:
         # claim (and a lost claim is a lost lock).
         _prune_intents(root, interpreter, args.intent_grace_days, dry_run=False)
         lock.heartbeat()
-
-        lock.heartbeat()
-
-        # Rate-limit-gate check -- deterministic, zero-token,
-        # read-only decision-support (it emits suggestions only, mutates nothing).
-        _emit_section("rate-limit gate + fold-up backlog")
-        _run_evolution_infer(root, interpreter)
 
     _emit(
         "guarded pruning complete. This command does not fill in the "
