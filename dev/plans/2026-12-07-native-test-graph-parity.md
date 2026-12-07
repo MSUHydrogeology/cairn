@@ -1,7 +1,7 @@
 # Plan: Connect pytest and MATLAB to the existing promise graph
 
 **Source proposal**: dev/proposals/archive/2026-12-07-codex-native-test-graph-adapters.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-07
 **Rules that apply**: [testing](../rules/testing.md), [protected surfaces](../rules/protected-surfaces.md) and [certifying runs](../rules/certifying-runs.md)
@@ -28,17 +28,6 @@ Reuse the ordinary launch, certification execution, independent collection and r
 Use a fixed per-invocation request and response at the native subprocess boundary. Exchange bounded JSON for the committed acquisition, requested paths and mode, case identities and outcomes. Reuse pytest’s existing reporter behind its plugin. Git retains the committed tree. The graph retains the tested commit and applicable input key per file. Existing status projection, record retention and receipt rules apply.
 
 Resolve the MATLAB launcher from host settings outside the checkout. Start the fixed committed driver with a bounded request, controlled startup and search paths, and an exact tracked setup entry. Verify helper, setup, callable and observed runtime identity against the parent’s inputs, including before publication. Keep license settings out of reports. Validate the report in runner-owned scratch space against the approved batch. The verified file owner selects report and receipt validators, including during replay. Use one foreign-origin refusal and the malformed-report guard to exercise those boundaries.
-
-Proposed paths:
-- `dev/tools/test_graph_plugins.py`
-- `dev/tools/test_graph_matlab.py`
-- `dev/tools/test_graph_matlab_runner.m`
-- `templates/modules/default-on/test_graph_plugins.py`
-- `templates/modules/default-on/test_graph_matlab.py`
-- `templates/modules/default-on/test_graph_matlab_runner.m`
-- `reference-model/verify_graph.py`
-- `reference-model/matlab/pyproject.toml`
-- `tests/test_reference_model_graph.py`
 
 Use `dev/tools/test_graph_plugins.py` and `templates/modules/default-on/test_graph_plugins.py` for the same registry and shared contract. Keep `dev/tools/test_graph_matlab.py` and `templates/modules/default-on/test_graph_matlab.py` identical, as well as `dev/tools/test_graph_matlab_runner.m` and `templates/modules/default-on/test_graph_matlab_runner.m`. `reference-model/verify_graph.py` serves the permanent Mac guard in `tests/test_reference_model_graph.py`. Put the MATLAB export settings in `reference-model/matlab/pyproject.toml`, alongside the existing Python graph settings in that translation.
 
@@ -100,3 +89,14 @@ I traced the ordinary launcher and binding checks, the release candidate byte ve
 - S3 derives Mac membership from the committed scope and independently checks it against collection while preserving the existing roster and skip policies.
 
 The Maintainer confirmed that the work changes how languages plug in. A launch has fixed committed inputs. The store keeps per-file keys and commits under its existing rules. JSON carries native requests and results across the process boundary.
+
+## Implementation evidence
+
+The selector and registry landed in `9d7118cc`, the four runner entrances in `6d3e3326`, the MATLAB bridge in `3bcc4c66` and the independent receipts, install map and reference verifier in `9b016976`. The runner corrections in `9b340b81` scope live pytest evidence and marked and fallback canaries to their owner, and withhold results at the existing unresolved-input boundary.
+
+- On the Mac at Python 3.13.13 and MATLAB R2026a Update 2, build `26.1.0.3251617`, independent native collection matched seven cases across the public and steady files. All seven passed. The bridge refused a deliberately shadowed solver in a committed fixture. MATLAB startup required the normal host context because the tool sandbox caused a Qt startup failure.
+- In clean exports, the installed graph verified three Python files and two MATLAB files, including the changed-case selection, unrelated saved pass and reuse after revert. The first MATLAB verifier run found a conservative fallback for an undeclared benchmark root. Adding its existing tracked implementation root in `03ddd872` restored the expected narrow selection. The permanent Mac guard passed through both installed plugins on the corrected implementation. Both translations use their original scientific tests.
+- A separate mixed checkout recorded Python canary and series results with MATLAB unavailable. A named MATLAB request reported the missing runtime and supplied no result. With the licensed runtime, a three-file mixed run recorded both plugin results and retained the two earlier Python passes. Existing focused Python selection, approval, environment, crash/live, empty-canary and release receipt checks passed. Runtime-free malformed-report cases and the tracked security marker also passed.
+- The agreed MATLAB run repository recorded two passing files at `0af079a`, exported from Cairn `9b340b81`. The other three native graph files were outside that named run. Its public and steady tests finished with zero failures or skips.
+- The clean Mac acceptance candidate `193b1b57` included the tracked native public test in its independent Mac roster. The Linux roster excluded it. Named independent collection found one case and named certification recorded one eligible MATLAB receipt. The release verdict retained that one passing case and reported the other 130 required files as gaps. The missing-receipt control reported the expected file-specific gap. This evidence does not certify the whole release.
+- Fresh installation and a simulated pre-plugin upgrade copied the three runner files byte-for-byte. Both shipped docs and the tool twins match. The reference sources and Cairn tests remain outside the adopter install. Claim, link, snippet, neutrality and roster checks passed.
