@@ -28,3 +28,24 @@ Keep the archive command's existing move rules and Meter's consent, report and l
 ## Shown working
 
 Use the existing archive fixture and a synthetic Meter export with plan, proposal and unrelated rows. Show that archive includes only the matched steps and records missing evidence honestly. In an archived copy, show that a late or mixed row cannot overwrite a verified figure and the text outside the cost record stays byte-for-byte. Report which real tables could be corrected and which figures remain unknown. [Archive checks](../../tests/test_archive.py#L84)
+
+## Review -- Codex (Internal Proposal Reviewer) -- 2026-12-07
+
+**Tier**: usual
+
+Use the extant usage export and declared stages to recover costs that can still be assigned. I traced refresh's write destination, archive's project binding and its handling of a partial table. In a synthetic check, an unconfigured linked checkout matched no Meter project. A report with one updated row also replaced a table that had a second measured row. I did not run a live refresh or inspect a real export. [Configured path](../tools/meter.py#L3564) · [Table update](../tools/archive.py#L375)
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes, if the archive stops at the evidence the saved report can prove.
+2. **How does it fit the project?** It reuses explicit refresh and stages. Exact artifact names fit the current stage validator.
+3. **Best alternative.** Refresh before archive while keeping plan-only totals. That would leave explicitly staged proposal work out.
+4. **What would show it wrong?** A table gains another checkout's costs, drops a verified figure on partial refresh, or incorporates work after the verified archive cutoff.
+
+**[R1] Name the checkout boundary.** Refresh writes each report at its configured project path. Archive reads the export for its exact working checkout. A successful refresh on its own cannot establish that this checkout's costs were refreshed. Say what closes the step when the checkout lacks its own verified binding and record missing figures as unknown. Exercise a linked or unmatched checkout with the existing synthetic configuration. [Export destination](../tools/meter.py#L1466) · [Archive binding](../tools/archive.py#L118)
+
+**[R2] Preserve verified figures one row at a time.** Archive currently replaces the old table if it finds any matching usage. Require a partial refresh with one matched row to preserve an unrelated, previously verified row. Apply the same principle to a backfill with only some rows before the cutoff. Keep the exact source artifact in the row identity so a proposal and a plan can each name the same step. [Existing selection and write](../tools/archive.py#L375) · [Meter row identity](../tools/meter.py#L3472)
+
+**Does any rule weaken or disappear?** The proposal keeps Meter's existing consent and report validation. The measurement guidance should state both limits so an unmatched checkout or a partial report cannot silently replace verified figures.
+
+**Briefing for the Maintainer.** A successful refresh can recover explicitly staged work where the checkout and export match. Archived corrections depend on how many rows remain verifiable against the original cutoff.
