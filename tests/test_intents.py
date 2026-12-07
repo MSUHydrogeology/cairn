@@ -3,8 +3,10 @@
 
 A claim is recorded and then released by the commit that covers it. Two claims on one
 file are reported as an overlap. `stage` records a run key the usage meter reads, with
-no raw session id. The commit hook warns about an unclaimed staged file and never
-blocks the commit.
+no raw session id. The commit hook warns about an unclaimed staged file. A fresh
+claim from another session warns by default and blocks in opt-in block mode.
+The explicit override allows a blocked commit and still reports the overlap.
+A session can commit its own claimed file in block mode.
 
 Guards:
 - dev/tools/intent.py
@@ -44,13 +46,15 @@ import pytest
 from tests._repo_root import repository_root
 
 ROOT = repository_root(Path(__file__))
-IDENTITY_VARS = ("CAIRN_AGENT", "CAIRN_PYTHON", "CLAUDE_CODE_SESSION_ID", "CLAUDE_CODE_AGENT_ID",
-                 "CLAUDE_CODE_CHILD_SESSION", "CODEX_THREAD_ID", "ANTIGRAVITY_CONVERSATION_ID",
-                 "ANTIGRAVITY_TRAJECTORY_ID")
+INTENT_ENV_VARS = (
+    "CAIRN_AGENT", "CAIRN_PYTHON", "CAIRN_INTENT_ALLOW_UNCLAIMED",
+    "CLAUDE_CODE_SESSION_ID", "CLAUDE_CODE_AGENT_ID", "CLAUDE_CODE_CHILD_SESSION",
+    "CODEX_THREAD_ID", "ANTIGRAVITY_CONVERSATION_ID", "ANTIGRAVITY_TRAJECTORY_ID",
+)
 
 
 def env_for(home, **overrides):
-    env = {k: v for k, v in os.environ.items() if k not in IDENTITY_VARS}
+    env = {k: v for k, v in os.environ.items() if k not in INTENT_ENV_VARS}
     env["HOME"] = env["USERPROFILE"] = str(home)  # Path.home() reads USERPROFILE on Windows
     env.update(overrides)
     return env
@@ -88,6 +92,11 @@ class Repo:
         (self.root / name).parent.mkdir(parents=True, exist_ok=True)
         (self.root / name).write_text(text, encoding="utf-8")
         self.git("add", name)
+
+    def set_enforcement(self, mode):
+        config = self.root / "dev/.cairn/intent-config.json"
+        config.parent.mkdir(exist_ok=True)
+        config.write_text(json.dumps({"enforce": mode}), encoding="utf-8")
 
     def records(self):
         return [json.loads(line) for line in self.log.read_text(encoding="utf-8").splitlines()]
@@ -196,14 +205,42 @@ def test_the_commit_hook_warns_about_an_unclaimed_file_and_never_blocks(repo):
     assert repo.git("log", "--oneline").stdout.strip()
 
 
-def test_the_commit_hook_stays_quiet_when_the_session_holds_the_claim(repo):
-    env = {"CLAUDE_CODE_SESSION_ID": "sess-own"}
-    repo.env = {**repo.env, **env}
+@pytest.mark.parametrize("mode", ["warn", "block"])
+def test_the_commit_hook_reports_a_fresh_claim_from_another_session(repo, mode):
+    repo.env["CLAUDE_CODE_SESSION_ID"] = "sess-committer"
+    if mode == "block":
+        repo.set_enforcement(mode)
     assert repo.intent("install-precommit").returncode == 0
     repo.write("dev/a.md")
-    repo.intent("claim", "--files", "dev/a.md", "--action", "edit a")
+    claim = repo.intent("claim", "--files", "dev/a.md", "--action", "edit a",
+                        CAIRN_AGENT="bob", CLAUDE_CODE_SESSION_ID="sess-claimant")
+    claim_id = claim.stdout.strip()
+    assert claim.returncode == 0 and claim_id, claim.stderr
+
+    commit = repo.git("commit", "-m", "overlapping work", check=False)
+    assert claim_id in commit.stderr
+    if mode == "warn":
+        assert commit.returncode == 0, commit.stderr
+        return
+
+    assert commit.returncode != 0
+    assert repo.git("rev-parse", "--verify", "HEAD", check=False).returncode != 0
+    repo.env["CAIRN_INTENT_ALLOW_UNCLAIMED"] = "1"
+    override = repo.git("commit", "-m", "overlapping work", check=False)
+    assert override.returncode == 0 and claim_id in override.stderr, override.stderr
+
+
+def test_the_commit_hook_stays_quiet_when_the_session_holds_the_claim(repo):
+    repo.env["CLAUDE_CODE_SESSION_ID"] = "sess-own"
+    repo.set_enforcement("block")
+    assert repo.intent("install-precommit").returncode == 0
+    repo.write("dev/a.md")
+    claim = repo.intent("claim", "--files", "dev/a.md", "--action", "edit a")
+    claim_id = claim.stdout.strip()
+    assert claim.returncode == 0 and claim_id, claim.stderr
     commit = repo.git("commit", "-m", "claimed work", check=False)
-    assert commit.returncode == 0 and "no active claim" not in commit.stderr
+    assert commit.returncode == 0, commit.stderr
+    assert claim_id not in commit.stderr and "no active claim" not in commit.stderr
 
 
 def test_a_folder_claim_covers_its_files_and_not_a_sibling_with_a_longer_name(repo):

@@ -112,10 +112,9 @@ def _engine_modules():
 class _IntentFacade(types.ModuleType):
     """Facade module type that **forwards attribute writes/deletes to the engine**.
 
-    The pre-split tool was a single module, so the adopter suite monkeypatches a
-    private at the module it loads (``monkeypatch.setattr(mod, "_confirm_proceed",
-    ...)``) and relies on an *engine-internal* caller (``_precommit_check_impl``)
-    seeing it. Post-split those callers resolve names in their **own** engine
+    The pre-split tool was a single module, so callers could patch an attribute
+    on the loaded module and have an engine-internal caller see that change.
+    Post-split those callers resolve names in their **own** engine
     submodule's namespace, so a copy on the facade alone would not reach them.
     Forwarding each write to every engine submodule that already binds the name
     restores the single-module monkeypatch contract while each submodule keeps its

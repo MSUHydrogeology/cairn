@@ -17,7 +17,7 @@ five owned subsystems in an acyclic, downward dependency DAG:
                   read-side helpers (active intents, conflict check, iteration).
 * ``identity``  — per-session agent-identity / session-token resolution.
 * ``conflict``  — claim-TTL / stale-claim policy + the staged-path-vs-other-claim
-                  decision and warn/confirm/block enforcement.
+                  decision and warn/block enforcement.
                   Also owns the pre-commit sentinels + git helpers, co-located at
                   their earliest consumer to keep the package acyclic.
 * ``hooks``     — post-commit / pre-commit hook install (writes ``.git/hooks/``).
@@ -84,8 +84,6 @@ from .conflict import (  # noqa: F401  (re-exported for the facade)
     _claim_is_stale,
     _classify_existing_precommit,
     _compute_overlaps,
-    _confirm_proceed,
-    _confirm_tty,
     _drop_stale_claims,
     _format_conflict_warning,
     _git_path,

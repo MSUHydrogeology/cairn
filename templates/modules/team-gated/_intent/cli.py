@@ -499,12 +499,11 @@ def _cmd_precommit_check(args) -> int:
     """``intent _precommit_check`` -- the pre-commit hook's worker.
 
     Emits classified warnings to stderr, then applies the configured enforce
-    mode (#53): ``warn`` (exit 0; **the shipped default**), ``confirm`` (prompt;
-    proceed on ack, else degrade to ``block`` with no TTY), ``block`` (exit
-    non-zero; opt-in with ``"enforce": "block"``) -- but a block only fires when a
-    *different live session* holds a **fresh** (within-TTL) claim on a staged
-    path **and** the committer has a per-session token. An unclaimed path still
-    only warns; the bypass env var / solo mode always exempts. **Fail-open by
+    mode (#53): ``warn`` (exit 0, the shipped default) or opt-in ``block``.
+    A block requires a **fresh** (within-TTL) claim from a *different live
+    session* on a staged path **and** a per-session token for the committer.
+    An unclaimed path still only warns. The bypass environment variable and
+    solo mode always exempt the committer. **Fail-open by
     construction:** any internal error returns 0 (the hook no longer carries
     ``|| true``, so a crash must not wedge commits)."""
     try:

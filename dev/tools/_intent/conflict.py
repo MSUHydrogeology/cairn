@@ -5,8 +5,7 @@
 """Work-intent engine — conflict-check subsystem.
 
 Pre-commit conflict detection: claim-TTL / stale-claim policy, the
-staged-path-vs-other-claim decision, and warn/confirm/block enforcement
-(including the no-TTY confirm fallback to block). Its
+staged-path-vs-other-claim decision, and warn/block enforcement. Its
 fail-open TTL/stale fallback (`_claim_is_stale` errors -> treat-as-stale ->
 dropped from the block set) is preserved verbatim across the move.
 
@@ -266,21 +265,18 @@ def _read_solo_mode(repo_root: Path) -> bool:
 
 #: Enforce modes for the pre-commit coordination check (concurrent-session
 #: coordination Layer 2 / #53). ``warn`` = surface, exit 0 (never blocks);
-#: ``confirm`` = prompt, proceed on acknowledgement, degrade to ``block`` with
-#: no TTY; ``block`` = refuse (non-zero exit) a commit touching a
+#: ``block`` = refuse (non-zero exit) a commit touching a
 #: *different* active session's claimed path. **The shipped default (absent /
 #: malformed / unrecognized config) is ``warn``** -- Cairn's process checks
 #: warn and do not block. An adopter opts in to refusal with an explicit
-#: ``"enforce": "block"`` (or ``"confirm"``).
-ENFORCE_MODES = ("warn", "confirm", "block")
+#: ``"enforce": "block"``.
+ENFORCE_MODES = ("warn", "block")
 
 
 def _read_enforce_mode(repo_root: Path) -> str:
-    """Read ``"enforce"`` from ``dev/intent-config.json`` -- ``warn`` /
-    ``confirm`` / ``block``. **Absent / malformed / unrecognized → ``warn``**
-    -- the shipped default: surface the overlap, never refuse. An adopter opts
-    in to refusal with an explicit ``"enforce": "block"``. Parallel to
-    :func:`_read_solo_mode`.
+    """Read ``"enforce"`` from the intent configuration. The legacy value
+    ``confirm`` is read as ``block``. Absent, malformed or unrecognized
+    values use ``warn``, the shipped default. Parallel to :func:`_read_solo_mode`.
 
     Note: ``block`` is opt-in; it only refuses a commit when a **different
     live session** holds a **fresh** (within-TTL) claim on a staged path *and*
@@ -296,6 +292,8 @@ def _read_enforce_mode(repo_root: Path) -> str:
     if not isinstance(data, dict):
         return "warn"
     mode = data.get("enforce")
+    if mode == "confirm":
+        return "block"
     return mode if mode in ENFORCE_MODES else "warn"
 
 
@@ -443,13 +441,12 @@ def _precommit_hook_block(python_exe: str, intent_path: Path) -> str:
     Like the post-commit block, the interpreter + script paths are baked
     in via ``shlex.quote`` (no ``python -m`` PATH/package assumption, no
     shell expansion of a metacharacter-bearing path).  The check's exit code
-    **propagates** (no ``|| true``) so the ``confirm`` / ``block`` enforce
-    modes can refuse the commit; the check is fail-open by construction (an
-    internal error returns 0). The shipped default is ``warn``, which exits 0;
-    only an opted-in ``block`` (or ``confirm``) refuses a claim on a path a
-    *different live session* holds. ``warn`` mode, an exempt/no-token
-    committer, and any clean (0) result exit 0 and fall through to any
-    composed later hook content.
+    **propagates** (no ``|| true``) so ``block`` can refuse the commit.
+    The check is fail-open by construction (an internal error returns 0).
+    The shipped default is ``warn``, which exits 0. Only ``block`` refuses
+    a commit that touches a *different live session's* claimed path.
+    With ``warn``, an exemption or no session token, the check exits 0
+    and lets any later hook content run, as it does after a clean check.
     """
     py_q = shlex.quote(python_exe)
     path_q = shlex.quote(str(intent_path))
@@ -742,42 +739,6 @@ def _rename_map_via_git(
     return rename_map
 
 
-def _confirm_tty():
-    """An open ``r+`` handle to the controlling terminal, or ``None``.
-
-    ``confirm`` mode prompts here -- not via ``sys.stdin``, which a git hook
-    redirects to ``/dev/null``. No controlling terminal (a headless / CI
-    agent) → ``None`` → ``confirm`` degrades to ``block``. Factored for
-    test injection."""
-    try:
-        return open("/dev/tty", "r+")  # noqa: SIM115
-    except OSError:
-        return None
-
-
-def _confirm_proceed() -> bool:
-    """Prompt the controlling terminal for explicit acknowledgement.
-    No TTY → ``False`` (caller degrades to ``block``)."""
-    tty = _confirm_tty()
-    if tty is None:
-        return False
-    try:
-        tty.write(
-            "intent: a DIFFERENT active session claims a staged path. "
-            "Proceed with this commit? [y/N] "
-        )
-        tty.flush()
-        ans = (tty.readline() or "").strip().lower()
-    except OSError:
-        return False
-    finally:
-        try:
-            tty.close()
-        except OSError:
-            pass
-    return ans in ("y", "yes")
-
-
 def _precommit_check_impl(args) -> int:
     log_path = (
         Path(args.log_path) if args.log_path is not None else INTENTS_LOG_PATH
@@ -869,18 +830,9 @@ def _precommit_check_impl(args) -> int:
             "per-agent worktree isolation (the durable cure).\n"
         )
         return 0
-    if mode == "block":
-        sys.stderr.write(
-            "intent: enforce=block -- refusing this commit (a different "
-            f"active session claims a staged path). Override: set "
-            f"{ALLOW_UNCLAIMED_ENV_VAR}=1 to commit anyway.\n"
-        )
-        return 1
-    # confirm: proceed only on explicit acknowledgement; no TTY -> block.
-    if _confirm_proceed():
-        return 0
     sys.stderr.write(
-        "intent: enforce=confirm -- not acknowledged (or no TTY); refusing "
-        f"(degraded to block). Override: set {ALLOW_UNCLAIMED_ENV_VAR}=1.\n"
+        "intent: enforce=block -- refusing this commit (a different "
+        f"active session claims a staged path). Override: set "
+        f"{ALLOW_UNCLAIMED_ENV_VAR}=1 to commit anyway.\n"
     )
     return 1

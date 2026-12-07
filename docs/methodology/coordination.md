@@ -270,9 +270,8 @@ block. The check reports overlaps even when ownership cannot be proved; a
 block is withheld without a per-session token.
 
 The setting is read from `dev/.cairn/intent-config.json` (with
-`dev/intent-config.json` as a migration fallback). `warn` mode never blocks,
-and `confirm` asks before proceeding; without a controlling terminal it
-degrades to `block`. The `CAIRN_INTENT_ALLOW_UNCLAIMED` environment variable
+`dev/intent-config.json` as a migration fallback). The old value `confirm`
+uses `block`. The `CAIRN_INTENT_ALLOW_UNCLAIMED` environment variable
 and tracked `{"solo_mode": true}` setting both exempt a commit from blocking
 while leaving the other-session-overlap warning visible.
 They also suppress the self-directed unclaimed-path and unknown-identity
@@ -286,12 +285,9 @@ warnings. These settings do not install the hook or change identity handling.
   is withheld. This avoids both a silent false-suppression and blocking a
   possibly own claim.
 * **Enforce mode** is read from the project's intent configuration:
-  `warn` (surface, never block; the shipped default), `confirm` (proceed only
-  after explicit acknowledgement), or `block` (opt-in). The `block` mode refuses
+  `warn` (the shipped default) or `block` (opt-in). The `block` mode refuses
   only a fresh cross-session overlap when a per-session token is available and
-  neither exemption is active. With no controlling terminal, `confirm`
-  degrades to `block`. The check is fail-open on internal errors, so a tool
-  failure does not wedge commits.
+  neither exemption is active. An internal error allows the commit to proceed.
 
 Use the same session-specific label for `claim`, the commit, and inherited
 post-commit auto-release. Prefer the harness-derived identity. To diagnose a

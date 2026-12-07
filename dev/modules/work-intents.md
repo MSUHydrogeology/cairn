@@ -43,9 +43,11 @@ Both hooks are opt-in; the installer never adds them.
 - `python dev/tools/intent.py install-hook` adds a post-commit hook that
   releases the committing session's claims on the paths the commit touched.
 - `python dev/tools/intent.py install-precommit` adds a pre-commit check that
-  warns about staged paths with no claim. Set `"enforce": "block"` in
-  `dev/.cairn/intent-config.json` to refuse a commit that overlaps a fresh
-  claim from another live session.
+  warns about staged paths with no claim or a claim held by another session.
+  Set `"enforce": "block"` in `dev/.cairn/intent-config.json` to refuse a commit
+  that overlaps a fresh claim from another live session. The old setting
+  `"enforce": "confirm"` now uses `block`. Set `"enforce": "warn"` to let those
+  commits proceed with a warning.
 - `python dev/tools/intent.py hooks-status` reports which are installed.
 
 Each session needs its own identity. The tool reads the harness's session
