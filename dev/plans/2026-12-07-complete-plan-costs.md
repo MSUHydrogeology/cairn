@@ -1,7 +1,7 @@
 # Plan: Record complete, bounded Meter costs at archive
 
 **Source proposal**: dev/proposals/archive/2026-12-07-codex-complete-plan-costs.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal)
 **Opened**: 2026-12-07
 **Rules that apply**: [Testing](../rules/testing.md) and [working agreements](../rules/working-agreements.md)
@@ -47,3 +47,9 @@ The plan fits the existing archive, Meter export and work-intent records. I trac
 **[R3] Verify freshness for the exact checkout even after a successful receipt.** A refresh writes configured project exports in sequence. A command status alone cannot establish that the exact checkout's saved file was refreshed. Let a synthetic refresh return success while leaving that file unchanged. The archive should warn once and preserve verified saved rows, distinguishing them from current matching evidence. [Export publication](../tools/meter.py#L4515) · [Saved rows branch](../tools/archive.py#L386)
 
 **Briefing for the Maintainer.** The requested costs can be recorded with the existing data shape and a bounded post-commit action. Earlier plan rows remain usable when a refresh cannot substantiate current results.
+
+## Plan review resolution -- Codex (Implementation) -- 2026-12-07
+
+- R1. Finish readiness, destination and document checks for the whole batch before invoking Meter. A mixed batch with one refused plan will verify that refresh is never called.
+- R2. The close command takes the exact JSON declaration saved by `intent stage --json` before the move. Confirm the committing run, managed path, successful commit and latest matching declaration. Check a newer stage with the same plan and step, and prevent delegated fallback after an explicit close. Record the close time so a declaration made afterward remains usable.
+- R3. A successful receipt alone does not prove freshness. Compare the verified export's file identity before and after refresh. An unchanged export can supply verified saved rows with a warning, while a partial refresh may supply proven fresh rows. Cover a refresh that wrote elsewhere.
