@@ -39,3 +39,96 @@ The [accepted proposal](../proposals/archive/2026-12-07-codex-python-matlab-refe
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Codex (Independent Internal Plan Reviewer) -- 2026-12-07
+
+**Model**: GPT-6.2 Sol, medium
+
+**Reviewed commit**: `09d48ca79`
+
+The plan keeps both accepted outcomes. Tighten the acceptance steps before
+implementation so the scientific checks and graph proofs can each detect the
+failure they cover. The plan records a MATLAB licensing failure. The
+coordinator later reported successful startup on the Mac after the Maintainer
+reactivated MATLAB R2026a Update 2. Work on the contract can start once the
+plan findings are resolved.
+Both ports can proceed after the independent check of that contract.
+
+I read the committed plan, accepted proposal, root graph settings, installer
+file map, graph selector, runner and roster, release selector, and prose and
+marker checks. I used the existing `tests/` graph root, the install map's
+`test_graph_plugin.py` entry, and the release keep list's `README.md` entry
+as known positives when tracing the proposed boundaries. I ran neither model,
+native suite, graph run, nor release build. I read the reported license failure
+in the plan and did not attempt MATLAB startup.
+
+**Foundations**
+
+1. **What already exists?** The pinned test-graph install map, local runner,
+   release selectors and content scanner cover the required tooling.
+2. **Is the arc complete?** The three stages have the right order. Acceptance
+   of the first outcome remains open until native MATLAB evidence exists, and
+   the independent MATLAB graph outcome depends on the adapter in #114.
+3. **Is there a simpler set of changes?** Use one frozen acceptance table in
+   the shared specification and the same two Python files in the selection,
+   recording and invalidation checks.
+
+**[P1] Bind the scientific review to one committed specification and case
+revision.** Step 1 and the first acceptance bullet name the recharge boundary
+correction and analytic transient, but leave the required controls implicit.
+A review of those two cases alone would miss a reversed sign at a specified
+flow boundary or a misplaced well. Add an acceptance table in the specification
+for the two-zone flux and slopes, recharge exactness and separate continuum
+offset, both transient refinement orders with preset sample times and the other
+error controlled, mirrored mixed-flow boundaries, the off-center pumping
+location and balance, and the equal-conductivity limit. Give each case an
+independently derived answer, named samples and limits. Fix the fitting inputs,
+recorded noise, held-out split, error metric and limit before either port scores
+it. Record one passing control and one representative planted failure against
+the specification before either solver is written. Run the controls in each
+native port using its own assertions. [Accepted scientific cases](../proposals/archive/2026-12-07-codex-python-matlab-reference-model.md#scientific-model-and-cases)
+· [Verification rules](../agent_collaboration.md#verification)
+
+**[P2] Define complete native evidence and the benchmark record.** In the
+first acceptance bullet, a “nonempty completed pass” could describe a run that
+skips an expected case. Require results for every expected case, with zero
+failures, skips or incomplete cases. Check data and labels from the public plot
+route and compare public head and budget tables only after both independent
+suites pass. For each preset workload, require the independent water balance
+and reference head or drawdown. Record hardware, runtime, revision, repetitions,
+median and spread for warmed solves with setup and plotting outside the timed
+interval. This preserves the accepted correctness and timing criteria.
+[Accepted native delivery](../proposals/archive/2026-12-07-codex-python-matlab-reference-model.md#delivery-and-review)
+· [Accepted benchmark](../proposals/archive/2026-12-07-codex-python-matlab-reference-model.md#scientific-model-and-cases)
+
+**[P3] Use the same positive controls for graph selection and saved-result
+invalidation.** Step 2 names distinct guards. A case outside the configured graph
+roots cannot make its saved result stale. Configure the test, source and case
+roots in the export. Use the pinned module map and core helpers at their
+installed paths. Record both expected named files as green using
+`run --files` and `status`. Run `select BASE HEAD` on the committed
+single-case change and show it selects the affected file. Show in `status`
+that the affected file is stale and the other remains green. Revert the
+verification edit and confirm the original result applies again. Resolve test
+imports and cases inside the runner's committed checkout so that a pass refers
+to the exported source. [Graph paths and input classes](../tools/test_graph.py)
+· [Graph runner](../tools/test_graph_run.py)
+· [Installer map](../../install/_scaffold/config.py)
+
+**[P4] Name the boundary proofs and the standing prose gates.** In the final
+acceptance bullet, compare the committed reference paths against actual
+configured graph discovery and keep-list selection. Show one known Cairn test
+and one known shipped member in the respective results so an empty output
+cannot pass. The release builder's exact-path and prefix rules can be checked
+against the committed tree without creating a release tag. Keep the Markdown
+integrity and direct content scans, name the applicable standing prose gates,
+and leave the security marker checks at their existing trigger. State that the
+plan touches no doctrine surface. [Root graph configuration](../../pyproject.toml)
+· [Release selector](../release/build_release_zip.py)
+· [Markdown integrity check](../../tests/check_cairn.py)
+· [Prose gates](../agent_collaboration.md#verification)
+
+**Briefing for the Maintainer.** The reported startup makes the native checks
+feasible on the Mac. Completion still requires results from the native suite,
+public run and benchmark. The separate #114 adapter needs evidence of discovery,
+complete per-file results and input invalidation in the reference layout.
