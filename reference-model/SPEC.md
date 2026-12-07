@@ -17,8 +17,8 @@ This model predicts hydraulic head along a confined aquifer and accounts for wat
 | `initial_head_m` | Uniform head at step zero. Constant boundary conditions take effect on the first step. |
 | `left`, `right` | Each has fields `kind` and `value`. For `head`, the value is head in m at x = 0 or L. For `inflow`, it is a signed flow rate in m²/day, positive into the domain at that end. |
 | `recharge_m_day` | Uniform signed vertical source R in m/day, positive into the aquifer. |
-| `well` | Fields `x_m` in [0,L] and `extraction_m2_day` ≥ 0. A positive rate W withdraws water. Zero disables pumping. Put the whole discharge in one cell. Cell intervals include their left edge and exclude their right edge, except that x = L belongs to the last cell. |
-| `dt_day`, `steps`, `output_steps` | Positive constant step length Δt and positive integer step count M. The nonempty array lists distinct increasing integer head-output steps from 0 through M. Physical time at step n is nΔt. |
+| `well` | Fields `x_m` in [0,L] and `extraction_m2_day` ≥ 0. A positive rate W withdraws water. Zero disables pumping. Put the whole discharge in one cell. Cell intervals include their left edge and exclude their right edge, except that x = L belongs to the last cell. Compute the cell coordinate z = (x/L)N. Treat a position within 8 ε max(1, \|z\|) of an interior integer as lying on that face. Then round down to the zero-based cell index, capped at N−1. |
+| `dt_day`, `steps`, `output_steps` | Positive constant step length Δt and positive integer step count M. Require a finite final time MΔt. The nonempty array lists distinct increasing integer head-output steps from 0 through M. Physical time at step n is nΔt. |
 
 Write two UTF-8, comma-separated tables in the caller's output directory. Use the literal headers below, one row per record, a decimal point, finite values and enough significant digits to round-trip a binary64 value. Both files contain only model outputs.
 
@@ -43,7 +43,7 @@ Each native suite exercises the following named controls. A suite may group cont
 | `equal-zones` | Series case with equal K, all final centers and ends | Straight line 4−x/2 and flows +½, −½ | Scaled steady limits |
 | `recharge` | All final centers and ends | Discrete parabola, continuum offset +0.00390625 m, inward rates −½ each | Scaled steady limits |
 | `mixed-pump` and `mirrored-pump` | All centers and budget fields at steps 1 and 96 | Reflected profiles and swapped inflows at both times, steady kink and signed rates at step 96 | Scaled steady head and rate limits for matching quantities |
-| `well-face` | Mixed pump moved to x = 1 m | Same cell as x = 1.25 m and same tables | Cross-language field tolerances |
+| `well-face` | Mixed pump moved to x = 1 m, plus a 0.2 m, 10-cell variant with interface at 0.1 m | Same tables at x = 1 and 1.25 m in the original case. In the variant x = 0.06 and 0.07 m give the same tables, with x = 0.059 m in the cell to the left. | Cross-language field tolerances |
 | `closed-recharge` | Recharge case with two zero-flow ends | Spatially uniform H + Rt/S, storage RL | Scaled steady head and rate limits |
 | `space-4`, `space-8`, `space-16` | All centers at 0.1 day | Exact finite-interval series | Error and ratio bands in refinement table |
 | `time-4`, `time-8`, `time-16` | All centers at 0.1 day | Same continuum series | Error and ratio bands in refinement table |
