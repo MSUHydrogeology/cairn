@@ -211,3 +211,42 @@ Setup and plotting were outside the timed region. Times are in seconds.
 
 Remaining accepted outcome waits on a pinned #114 MATLAB adapter with native
 discovery, complete per-file results and tracked case invalidation.
+
+## Code review -- Codex (Independent Internal Code Reviewer) -- 2026-12-07
+
+**Model**: GPT-6.2 Sol, medium
+
+**Reviewed commit**: `dead5a20`
+
+The native projects and the Python graph meet this plan's acceptance criteria.
+I found four public-route gaps in the initial source and one gap in the export
+instructions. I checked the corrections in the committed diff. No findings
+remain open for this plan.
+
+I read the frozen specification and scientific evidence, both ports and their
+scientific assertions, the benchmark drivers, the graph and installer paths,
+and the implementation evidence. I matched the recorded case counts, complete
+public tables and plot checks, and timed workloads to the plan. The saved Python
+results became stale only for the file that used the changed case, and the
+revert restored that file's pass. I checked the source diff for whitespace
+errors. I did not rerun either native suite, the graph probe, benchmarks, or
+release certification. The runtime evidence covers the Mac and the named
+cases. It does not establish solver accuracy for arbitrary inputs.
+
+**Foundations**
+
+1. **What already exists?** The standalone Python run reuses the installer-mapped graph scripts and the repository-root helper. I checked that the mapped tool files and their installer copies have matching Git blobs.
+2. **Is the arc complete?** Both ports ran independently. The record includes named native results, public outputs, the two reference-checked workloads per runtime, the Python graph proof and the two Cairn collection limits.
+3. **Is there a simpler set of changes?** The scoped graph export and native MATLAB path setup give each project its own test entry without a second installer.
+
+**Findings resolved in the reviewed source**
+
+- Decimal well faces were rounded differently by the two ports. The agreed tie rule in `46e220b6` and its implementations in `83f289f13` and `e082adbe` assign the whole withdrawal to the right cell. Both suites distinguish each decimal face from a nearby point to its left. [Scientific contract](../../reference-model/SPEC.md)
+- The MATLAB solver returned a finite rate table even when rounding could defeat water balance. `e082adbe` checks per-step and integrated limits in the public solve. The native refusal test changes the starting head so the storage change cannot represent the source. [MATLAB solver](../../reference-model/matlab/src/groundwater_solve.m)
+- A finite Python time step could still overflow the final timestamp. `83f289f13` rejects that case before the public run opens either table. [Python public test](../../reference-model/python/tests/test_demo.py)
+- MATLAB labeled a short series as exact before its stated time range. `e082adbe` omits that overlay below dimensionless time 0.025. A native plot test checks both sides of the cutoff. The final contrast change in `a19d3cce` passed the focused public test and PNG export reported above. [MATLAB public test](../../reference-model/matlab/tests/testPublic.m)
+- The export copied scripts that need more project setup than the standalone commands do. `a19d3cce` names the supported commands and routes roster, coupling and release certification to Cairn's project setup. [Setup instructions](../../reference-model/README.md#prepare-a-run-repository)
+
+**Briefing for the Maintainer.** The native delivery and Python graph evidence
+support closing this plan. The MATLAB graph is the second accepted outcome and
+still needs the pinned adapter evidence from #114.
