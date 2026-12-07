@@ -1,7 +1,7 @@
 # Reviews name a plausible failure, and do not change the test graph
 
 **Author**: Claude Sonnet 5.5 (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: none (light has no plan)
@@ -9,6 +9,8 @@
 **Rules that apply**: `dev/agent_collaboration.md` "Review rules", "The review sweep" and "Verification"; `dev/rules/testing.md`
 
 ## Decision summary
+
+Maintainer Decision, 2026-12-07: "I accept the review guidance proposal at the light tier".
 
 Cairn rewords two sentences of its review guidance. A changed behaviour with no check is no longer a finding by itself: a reviewer asks for a check only when they can name a plausible failure that matters, and a review does not ask to change how the test graph selects, saves, approves or certifies results. A reviewer may close a named failure by a direct read instead of a new check, and may raise a graph problem only if it caused a wrong result in the change under review. The edit lands in `dev/agent_collaboration.md` and its shipped copy, on the final sentence of each paragraph separately. The two methodology pages that say a review "may name" a test are left alone (see the Response).
 
