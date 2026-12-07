@@ -12,7 +12,14 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 
 ## Waiting on you
 
-- Nothing waiting in this section.
+- **Waiting on Maintainer**: Decide the benchmarking guide proposal. [Proposal](proposals/2026-12-07-claude-benchmarking-guide.md)
+- **Waiting on Maintainer**: Decide the validation guide proposal. [Proposal](proposals/2026-12-07-claude-validation-guide.md)
+- **Waiting on Maintainer**: Decide the host security layer proposal. [Proposal](proposals/2026-12-07-claude-host-security-layer.md)
+- **Waiting on Maintainer**: Decide the Consumer offer proposal. [Proposal](proposals/2026-12-07-claude-revisit-the-consumer-offer.md)
+- **Waiting on Maintainer**: Decide the Meter and Pulse split proposal. [Proposal](proposals/2026-12-07-claude-meter-and-pulse-split.md)
+- **Waiting on Maintainer**: Decide the one prune path proposal. [Proposal](proposals/2026-12-07-claude-one-prune-path.md)
+- **Waiting on Maintainer**: Decide the prose rule proposal. [Proposal](proposals/2026-12-07-claude-prose-rule-matches-practice.md)
+- **Waiting on Maintainer**: Decide the upgrade flag removal proposal. [Proposal](proposals/2026-12-07-claude-remove-documentation-plan-moved.md)
 
 ## v0.10.1
 
@@ -26,6 +33,7 @@ Focus (Maintainer, 2026-12-07): a testing tool LHM can use, the Meter's fixes an
 | 3 | Review the closing steps of `session-end --handoff`, which look little used: the tracker check in `dev/tools/evolution_infer.py` and the prompt to file improvements upstream | queued | run output in `a70acc9ce` |
 | 4 | ~~Fix the changelog’s link to the Consumer release record so the release ZIP can be built~~ | done | [Changelog](../CHANGELOG.md) · `e5e707125` |
 | 4 | Record plan costs completely: refresh the Meter before archiving, rewrite stale archived cost tables, and include proposal-stage steps | queued | [#112](https://github.com/MSUHydrogeology/cairn/issues/112) |
+| 4 | Fix the Meter showing a traceback when `pulse.py` is missing, where it promises a clean refusal; found by reading the code, not reproduced | queued | [Meter and Pulse note](strategy/2026-12-07-claude-meter-and-pulse-structure.md) |
 
 ## v0.11
 
@@ -35,14 +43,15 @@ Focus (Maintainer, 2026-12-07): make sure everything Cairn has built is well bui
 |---|---|---|---|
 | 0 | ~~Have the release procedure add the Consumer's post-tag pass to the next version's board at each tag~~ | done | [release procedure](release/RELEASE_PROCESS.md) · `eb3c755b3` · `dd0df0a08` |
 | 0 | Run the Consumer's pass after the v0.10.1 tag; none was run after v0.10.0, and the Maintainer moved it behind v0.10.1 on 2026-12-07 | queued; an Implementation agent with an independent reviewer | [Consumer module](modules/consumer.md) · [record](release/consumer.md) · [release procedure](release/RELEASE_PROCESS.md) |
-| 1 | Assess every tool in `dev/tools/`: whether it is used, whether it works, and whether it needs further investment; size is one part of that, not the main question | queued; an assessment note first, then a proposal for each change it finds | counts in `461b10751` |
-| 1 | Revisit the Meter and the Pulse tool to make sure they are built carefully; they may need splitting into components | queued; with the assessment above | line counts and the Maintainer's words in `f97399497` |
-| 2 | Benchmarking. Design it as a separate idea from unit testing and from validation: how well does the code perform? | design note drafted; the Maintainer's read is next; not part of the test graph | [design note, draft](strategy/2026-12-07-claude-benchmarking-and-validation.md) |
-| 3 | Validation. Design it as a separate idea from unit testing and from benchmarking: does the code accomplish its scientific objectives? | design note drafted; the Maintainer's read is next; not part of the test graph | [design note, draft](strategy/2026-12-07-claude-benchmarking-and-validation.md) · [#19](https://github.com/MSUHydrogeology/cairn/issues/19) |
-| 4 | Security: is the code secure? Host security tools as a second layer, never a replacement: turn them on for Cairn, tell adopters to do the same, measure overlap with Cairn's checks on real history, then audit the weight of Cairn's scanner wrappers | queued; turning them on is the Maintainer's repository settings | [Strategy note](strategy/2026-12-04-claude-host-security-tools.md) |
-| 5 | Revisit whether to offer the Consumer after trying it on a larger adopter workflow | queued | [v0.10 trial](release/consumer.md#scientific-fixture-trial) |
+| 1 | Assess every tool in `dev/tools/`: whether it is used, whether it works, and whether it needs further investment; size is one part of that, not the main question | assessment note written; its two proposals are reviewed and the Maintainer's Decisions are next | [assessment note](strategy/2026-12-07-claude-dev-tools-assessment.md) · [one prune path](proposals/2026-12-07-claude-one-prune-path.md) · [prose rule](proposals/2026-12-07-claude-prose-rule-matches-practice.md) |
+| 1 | Name `archive.py`, `test_coupling.py` and `push_signed_release.sh` in the records that should point to them | queued; trivial lane; the release-procedure line needs the Maintainer's word | [assessment note](strategy/2026-12-07-claude-dev-tools-assessment.md) |
+| 1 | Revisit the Meter and the Pulse tool to make sure they are built carefully; they may need splitting into components | proposal reviewed; the Maintainer's Decision is next; work starts after the v0.10.1 cut | [Proposal](proposals/2026-12-07-claude-meter-and-pulse-split.md) · [design note](strategy/2026-12-07-claude-meter-and-pulse-structure.md) |
+| 2 | Benchmarking. Design it as a separate idea from unit testing and from validation: how well does the code perform? | proposal reviewed; the Maintainer's Decision is next; not part of the test graph | [Proposal](proposals/2026-12-07-claude-benchmarking-guide.md) · [design note](strategy/2026-12-07-claude-benchmarking-and-validation.md) |
+| 3 | Validation. Design it as a separate idea from unit testing and from benchmarking: does the code accomplish its scientific objectives? | proposal reviewed; the Maintainer's Decision is next; not part of the test graph | [Proposal](proposals/2026-12-07-claude-validation-guide.md) · [design note](strategy/2026-12-07-claude-benchmarking-and-validation.md) · [#19](https://github.com/MSUHydrogeology/cairn/issues/19) |
+| 4 | Security: is the code secure? Host security tools as a second layer, never a replacement: turn them on for Cairn, tell adopters to do the same, measure overlap with Cairn's checks on real history, then audit the weight of Cairn's scanner wrappers | proposal reviewed; the Maintainer's Decision is next; turning the tools on is the Maintainer's repository settings | [Proposal](proposals/2026-12-07-claude-host-security-layer.md) · [Strategy note](strategy/2026-12-04-claude-host-security-tools.md) |
+| 5 | Revisit whether to offer the Consumer after trying it on a larger adopter workflow | proposal reviewed; the Maintainer's Decision is next | [Proposal](proposals/2026-12-07-claude-revisit-the-consumer-offer.md) · [v0.10 trial](release/consumer.md#scientific-fixture-trial) |
 | any | Adopter layout-page trial: prepare a new draft and matched trial tasks in the approved workspace | ready to implement | [Trial](plans/2026-11-20-layout-page-trial.md) |
-| any | Remove `upgrade --documentation-plan-moved` once v0.8 leaves the two-release upgrade window | queued | none yet |
+| any | Remove `upgrade --documentation-plan-moved` once every supported starting version already uses the new path; v0.8 and v0.9 projects can both still need it | proposal reviewed; the Maintainer's Decision is next | [Proposal](proposals/2026-12-07-claude-remove-documentation-plan-moved.md) |
 
 ## v0.12
 
