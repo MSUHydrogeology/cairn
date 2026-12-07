@@ -451,6 +451,41 @@ If you have loose files from the original onboarding helper, use the
 [tagged v0.9.1 guide](https://github.com/MSUHydrogeology/cairn/blob/v0.9.1/install/UPGRADE.md#files-cairn-stopped-shipping)
 to identify them before removing anything.
 
+### Project-owned incident records
+
+During plan review, check for old incident records even if the project never
+selected the tracker module. The work-intent hook could create its own record.
+Use the known names below and specific tracker paths named in the project's
+documentation or intent configuration as leads. The canonical configuration
+is `dev/.cairn/intent-config.json`, with `dev/intent-config.json` as its legacy
+location. The old setting is `incident_log_path`.
+
+    dev/measurement/collision_log.md
+    dev/measurement/incident_log.md
+    dev/measurement/coordination_incidents.md
+    dev/measurement/coordination_log.md
+    dev/incident_log.md
+
+Before opening a configuration file or a named document, use existing safe
+file operations to establish that it is a regular file inside the upgrade
+target with no links in any path component. Skip an external, linked,
+ambiguous or unverifiable source without opening it. Treat names from an
+eligible source as data. Discard outside and ambiguous names before probing
+them. For each remaining name check containment, link-free parents and a
+regular file without following links or reading record contents. Limit the
+check to those specific names.
+
+List the actual eligible paths and recommend removing records the project no
+longer needs. For each path, ask the adopter whether this file is an obsolete
+tracker and whether to remove it. Skip the question when there are no eligible
+files. Leave declined files in place.
+
+For each approved path use an existing project file operation only if it can
+recheck containment, link-free parents and the approved file's identity
+immediately at removal. Leave a replaced or unverifiable file for the adopter
+to handle. Approval applies only to that exact file. Keep project-owned
+records out of `--remove-retired`, which handles shipped copies.
+
 ## The two on-disk artifacts the install leaves
 
 Installing (or upgrading) writes two **tracked** artifacts into your

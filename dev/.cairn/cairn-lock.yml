@@ -162,20 +162,6 @@
       "verbatim": false
     },
     {
-      "dst": "dev/modules/incident-trackers.md",
-      "hash": "sha256:fbf80f0729bd544102b9ef738420121a8fd51b5b473412561b47d7b7cca7314c",
-      "src": "modules/default-on/incident-trackers.md",
-      "unrecoverable_base": true,
-      "verbatim": false
-    },
-    {
-      "dst": "dev/modules/incident_log_template.md",
-      "hash": "sha256:78913fc20d3a2394f9b93b188329e9f1d5f2d318a23de9c4c1c4ada3001f7d26",
-      "src": "modules/default-on/incident_log_template.md",
-      "unrecoverable_base": true,
-      "verbatim": false
-    },
-    {
       "dst": "dev/modules/issue-capture.md",
       "hash": "sha256:e45e97fc99492d61cf0d301a32bcf4201d1f490818d67fd5c0a346b56f554f7f",
       "src": "modules/team-gated/issue-capture.md",
@@ -415,12 +401,6 @@
       "verbatim": true
     },
     {
-      "dst": "dev/tools/evolution_infer.py",
-      "hash": "sha256:82d196f3f6f1866621d01aa0b39d52be017a3b4f0ec9f9a6772d4518d84c9d58",
-      "src": "modules/default-on/evolution_infer.py",
-      "verbatim": true
-    },
-    {
       "dst": "dev/tools/exact_replace.py",
       "hash": "sha256:b7628c8d27f1dc0b22d8265c935e5ca9f4bf355717df9d777d75357b51de548f",
       "src": "modules/team-gated/exact_replace.py",
@@ -607,7 +587,6 @@
     "documentation-plan",
     "dual-review",
     "examples-gallery",
-    "incident-trackers",
     "issue-capture",
     "model-selection",
     "portable-security-sweeps",

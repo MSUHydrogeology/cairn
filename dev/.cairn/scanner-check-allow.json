@@ -53,16 +53,6 @@
       "reason": "docs/methodology/ citation convention -- a doctrine reference is a citation to Cairn's published methodology, not an installed local file (see templates/core/AGENTS.md, \"Where docs/methodology/ references resolve\")"
     },
     {
-      "source": "templates/modules/default-on/incident-trackers.md",
-      "target": "docs/methodology/rationale.md",
-      "reason": "docs/methodology/ citation convention -- a doctrine reference is a citation to Cairn's published methodology, not an installed local file (see templates/core/AGENTS.md, \"Where docs/methodology/ references resolve\")"
-    },
-    {
-      "source": "templates/modules/default-on/incident_log_template.md",
-      "target": "docs/methodology/rationale.md",
-      "reason": "docs/methodology/ citation convention -- a doctrine reference is a citation to Cairn's published methodology, not an installed local file (see templates/core/AGENTS.md, \"Where docs/methodology/ references resolve\")"
-    },
-    {
       "source": "templates/modules/team-gated/dual-language-tests.md",
       "target": "docs/methodology/dual-review.md",
       "reason": "docs/methodology/ citation convention -- a doctrine reference is a citation to Cairn's published methodology, not an installed local file (see templates/core/AGENTS.md, \"Where docs/methodology/ references resolve\")"

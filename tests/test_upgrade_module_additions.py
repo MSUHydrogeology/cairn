@@ -108,7 +108,7 @@ _PKG_DSTS = [f"dev/tools/_intent/{n}.py" for n in _PKG_NAMES]
 
 # Expected adoptable modules, kept independent of the installer registry.
 _ADOPTION_MODULES = (
-    "reflections", "claim-check", "incident-trackers", "documentation-plan",
+    "reflections", "claim-check", "documentation-plan",
     "dual-review", "domain-agents", "legacy-agent", "dual-language-tests",
     "work-intents", "security-review", "issue-capture", "model-selection",
     "test-graph", "doc-drift-prevention", "examples-gallery",

@@ -860,10 +860,6 @@ _DEFAULT_EXEMPT_PATHS: frozenset[str] = frozenset({
     # helpful. They install nowhere new.
     "dev/.cairn/metrics-config.json",           # legacy: removed lifecycle-metrics module
     "dev/.cairn/foldback_export_denylist.txt",  # legacy: removed fold-back export scan
-    "dev/measurement/incident_log.md",          # incident-trackers log (created on first use)
-    "dev/measurement/collision_log.md",         # coordination collision log (created on first use)
-    "dev/measurement/coordination_log.md",      # coordination event log (created on first use)
-    "dev/measurement/coordination_incidents.md",  # coordination-incident log (created on first use)
     "dev/rules/custom_session_routines.md",     # optional adopter session-routine hooks
     "dev/vision.md",                            # optional project vision/charter home
 })

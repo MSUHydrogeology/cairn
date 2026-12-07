@@ -305,8 +305,7 @@ class TestDefaultExemptFrameworkPaths:
     def test_exact_machine_state_path_exempt(self, cc, tmp_path):
         _make_repo(tmp_path)
         text = ("config `dev/.cairn/metrics-config.json`, "
-                "binding `dev/.cairn/local-env.json`, "
-                "log `dev/measurement/collision_log.md`")
+                "binding `dev/.cairn/local-env.json`")
         hard, _soft = cc.check_text(text, tmp_path)
         assert hard == []
 

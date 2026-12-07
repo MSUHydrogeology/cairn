@@ -59,6 +59,7 @@ from .config import (
     _MODULE_SUCCESSORS,
     _MODULE_REQUIRED_TOKENS,
     _RETIRED_INSTALLS,
+    _RETIRED_WITHOUT_SUCCESSOR,
     _SKILLS_GITIGNORE,
     _SKILLS_MAPPINGS,
     _minimal_yaml_parse,
@@ -534,11 +535,9 @@ def _render_review_inventory(
     files must match the running implementation before it is reused. The
     selected template itself remains the input to reconciliation.
     """
-    retired_modules = {"fold-back-ledger", "lifecycle-metrics",
-                       "coordination-tiers", "testing-discipline"}
     if (not isinstance(modules, list)
             or any(not isinstance(name, str)
-                   or (name not in _MODULE_DISCOVERY and name not in retired_modules)
+                   or (name not in _MODULE_DISCOVERY and name not in _RETIRED_INVENTORY_IDS)
                    for name in modules)
             or len(set(modules)) != len(modules)):
         raise ModuleDiscoveryConflict(
@@ -614,7 +613,7 @@ def _render_review_inventory(
         raise ModuleDiscoveryConflict(
             f"upstream inventory has unmatched entry marker for {stack[-1]!r}")
     current_modules = [name for name in succeed_retired_modules(modules)
-                       if name not in retired_modules]
+                       if name not in _RETIRED_INVENTORY_IDS]
     return _substitute_module_inventory(text, current_modules)
 
 
@@ -2541,7 +2540,7 @@ def _adopt_token_unfilled(value: str | None) -> bool:
 
 
 _RETIRED_INVENTORY_IDS = ("fold-back-ledger", "lifecycle-metrics",
-                          "coordination-tiers", "testing-discipline")
+                          *_MODULE_SUCCESSORS, *_RETIRED_WITHOUT_SUCCESSOR)
 _INVENTORY_START = "<!-- cairn:generated-modules:start -->"
 _INVENTORY_END = "<!-- cairn:generated-modules:end -->"
 _INVENTORY_SPAN = re.compile(
@@ -4818,6 +4817,12 @@ _LAYOUT_MOVES = tuple(
     row for row in LAYOUT_INSTALLS
     if row[1:3] != row[4:6] and row[2] != ARCHITECTURE_REVIEW_OLD
 )
+# When both destinations have retired, ordinary retired-file handling owns
+# the old copy. A selected historical release can still own the move.
+_RETIRED_LAYOUT_MOVES = frozenset(
+    row for row in _LAYOUT_MOVES
+    if row[0].removeprefix("module:") in _RETIRED_WITHOUT_SUCCESSOR
+)
 # Keys the layout move used to leave on moved records; the security verification
 # refuses them, so the final stage no longer writes them.
 _LAYOUT_LOCK_KEYS = ("layout_ancestry", "layout_base_commit", "layout_fork")
@@ -4879,9 +4884,12 @@ def _legacy_layout_paths(target: Path, templates_root: Path) -> list[str]:
     lock = _layout_decode_lock(state.raw)
     _check_lockfile_paths(lock, target, templates_root)
     records = {record["dst"] for record in lock.get("files", ())}
-    modules = set(succeed_retired_modules(list(lock.get("modules") or ())))
+    modules = {_MODULE_SUCCESSORS.get(name, name) for name in lock.get("modules") or ()}
     pending = []
-    for owner, _, old, _, _, new in _LAYOUT_MOVES:
+    for row in _LAYOUT_MOVES:
+        owner, _, old, _, new_src, new = row
+        if row in _RETIRED_LAYOUT_MOVES and not (templates_root.parent / new_src).is_file():
+            continue
         if old in records:
             pending.append(old)
         elif new not in records and (owner == "skills" or owner.removeprefix("module:") in modules):
@@ -5049,8 +5057,9 @@ def _layout_plan(target: Path, source: SourceRevision,
     if len(files) != len(lock["files"]):
         raise ScaffoldSecurityError("the lockfile records a destination more than once")
     profile = tx.read(_PROFILE_REL)
-    # The roster is read once here; a retired name reads as its successor.
-    modules = succeed_retired_modules(list(lock.get("modules") or ()))
+    # Historical destinations use the owner selected at install time. Only
+    # retirements with successors can change that owner's name during a move.
+    modules = [_MODULE_SUCCESSORS.get(name, name) for name in lock.get("modules") or ()]
     history: dict = {}
     blocks: list[str] = []
     restore: list[str] = []
@@ -5058,6 +5067,8 @@ def _layout_plan(target: Path, source: SourceRevision,
     shallow_blocked = False
     for row in _LAYOUT_MOVES:
         owner, src, dst, verbatim, new_src, new_dst = row
+        if row in _RETIRED_LAYOUT_MOVES and (owner, new_src, new_dst, verbatim) not in source.rows:
+            continue
         rec = files.get(dst)
         module = owner.removeprefix("module:") if owner.startswith("module:") else None
         unlisted_self = comparison is not None and target == source.root and (owner, dst) in SELF_HOST_UNLISTED
@@ -6258,6 +6269,9 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
     _print_upgrade_report(plans, structural, citation,
                           mode="plan (read-only)", drift=drift, span=span,
                           full_list=args.full_list)
+    print("\n  When reviewing this plan, check for obsolete incident records as described in "
+          "install/UPGRADE.md under 'Project-owned incident records'. If eligible records exist, "
+          "list their paths and ask which are obsolete and should be removed.")
     if any(fp.kind in ("retired-untouched", "retired-gone") for fp in plans):
         print("\n  To remove the untouched copies above and clear the records of "
               "the ones already deleted, run:\n"
