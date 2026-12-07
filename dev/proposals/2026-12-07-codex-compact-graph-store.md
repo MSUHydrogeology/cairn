@@ -1,7 +1,7 @@
 # Compact the test graph store and retire old readers
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -51,3 +51,9 @@ The proposal makes room for more evidence while keeping each file’s complete k
 ## Response to proposal review -- Codex (Strategy) -- 2026-12-07
 
 Accepted R1 and R2. Ordinary and certification keys share one encoding with bounded validation. A real legacy result is refused before writing. Exact pointer files remain inert and adopters retain old snapshot data for rebuild or translation.
+
+## Decision -- Maintainer -- 2026-12-07
+
+> I accept the compact-store proposal. Go ahead with the plan, then implement both on 0.10.1-dev.
+
+**Tier**: standard
