@@ -12,7 +12,7 @@ Notable changes to Cairn, newest first. The format follows
 
 ## Unreleased
 
-- **Meter.** If the adjacent Pulse tool is missing, Meter returns its usual unavailable response.
+- **Meter.** If the adjacent Pulse tool is missing, Meter returns its usual unavailable response. Plan archives can refresh Meter once for the batch, include the source proposal's measured work and retain verified costs when the latest evidence is incomplete. Closeout ends the committing run's recorded stage after the archive commit.
 
 - **Test graph.** The selector and status report reuse Python source analysis within a command. On Cairn's Mac timing case, both took less than half the previous time and produced the same output. The format-12 store saved the same records in 0.61 MB instead of 8.67 MB, and the runner preserves the previous file if a replacement exceeds its read limit. On upgrade, set earlier stores aside and rebuild or translate format 11 using the [module guide](templates/modules/default-on/test-graph.md#upgrading-saved-results).
 

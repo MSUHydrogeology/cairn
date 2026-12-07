@@ -32,7 +32,7 @@ Focus (Maintainer, 2026-12-07): a testing tool LHM can use, the Meter's fixes an
 | 3 | ~~Remove interactive work-intent commit confirmation and verify the remaining commit modes~~ | done | [reviewed plan](plans/archive/2026-12-07-retire-work-intent-confirm.md) |
 | 4 | ~~Fix the changelog’s link to the Consumer release record so the release ZIP can be built~~ | done | [Changelog](../CHANGELOG.md) · `e5e707125` |
 | 4 | ~~Make the Meter refuse cleanly when `pulse.py` is missing~~ | done | [reviewed fix](proposals/archive/2026-12-07-codex-handle-missing-meter-pulse.md) |
-| 4 | Refresh Meter before archive, include proposal work, correct recoverable tables and end archive-stage attribution after the commit | plan ready to implement | [active plan](plans/2026-12-07-complete-plan-costs.md) · [#112](https://github.com/MSUHydrogeology/cairn/issues/112) · [stage attribution comment](https://github.com/MSUHydrogeology/cairn/issues/112#issuecomment-7425624126) |
+| 4 | ~~Refresh Meter before archive, include proposal work, correct recoverable tables and end archive-stage attribution after the commit~~ | done | [reviewed plan](plans/archive/2026-12-07-complete-plan-costs.md) · [#112](https://github.com/MSUHydrogeology/cairn/issues/112) |
 | 4 | ~~Say in the measurement guidance, and in the copy adopters receive, that weighted tokens divided by 1,000,000 is about the list price in US dollars~~ | done | [measurement guidance](measurement/README.md) · [shipped copy](../templates/core/dev/measurement/README.md) · `24eaa7646` |
 
 ## v0.11
