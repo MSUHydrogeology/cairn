@@ -1,7 +1,7 @@
 # Plan: Reuse source analysis within a test graph command
 
 **Source proposal**: dev/proposals/archive/2026-12-07-codex-reuse-graph-source-analysis.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-07
 **Rules that apply**: [testing](../rules/testing.md) and [working agreements](../rules/working-agreements.md)
@@ -47,3 +47,17 @@ The plan keeps the graph decisions and format within the accepted scope. Confirm
 ## Plan review resolution -- Codex (Implementation) -- 2026-12-07
 
 R1 is addressed in the benchmark setup. The context probe will reuse the existing Python selection fixture.
+
+## Implementation evidence -- Codex (Implementation) -- 2026-12-07
+
+I measured implementation `01c625716` against the pinned baseline `a38d9892b` on macOS arm64 with Cairn Python 3.13.13. The intervening commits before implementation edited only planning prose. I ran both tool versions from exported directories against the same scratch checkout and verified their module paths. The copied format-11 Mac graph's SHA-256 stayed `dcbdf4ea6a2e531edf0cce1ae764f52ff0978b99ea801e87faaacf953819b03b`. Status found one applicable green result and 106 stale files in both versions.
+
+| Case | Baseline median | Implementation median | Parser calls per process |
+|---|---:|---:|---:|
+| `select 9b340b81^ 9b340b81` | 19.25 s | 8.44 s | 3,146 to 356 |
+| `status` | 32.46 s | 14.42 s | 5,199 to 366 |
+| `select HEAD HEAD` | 0.94 s | 1.09 s | 52 to 52 |
+
+Each median uses three fresh command processes. Exit status, selected paths, report and diagnostics matched for every comparison. The unchanged case added about 0.15 seconds. The scope review and committed coverage comparison remain due before closeout.
+
+The existing `data-in-text` case in `tests/test_test_graph_port.py` passed with the same interpreter. I reused its fixture in a temporary probe with the named JSON data file present on only one side. The unchanged test blob lost exactly that data input when the file was absent. Promise inputs from the original syntax survived hashing in the same analysis. Selection and complete keys matched the baseline. Both installed tool copies matched their development sources. I did not run a whole graph or certification.
