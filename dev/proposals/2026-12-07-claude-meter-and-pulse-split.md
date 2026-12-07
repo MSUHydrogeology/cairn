@@ -1,8 +1,8 @@
 # Revisit the Meter and the Pulse tool: split into one private package
 
 **Author**: Claude Sonnet 5.5 (Strategy)
-**Status**: awaiting-review
-**Review**: usual (step 5, the provider readers, also takes the Security Review its own proposal decides)
+**Status**: awaiting-decision
+**Review**: usual
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-07
