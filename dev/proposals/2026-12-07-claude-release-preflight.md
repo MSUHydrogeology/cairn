@@ -1,7 +1,7 @@
 # Release preflight: cheap checks first, and install from the ZIP before publishing
 
 **Author**: Claude Sonnet 5.5 (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: none (light)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-The release procedure gains a ZIP install try-out before the GitHub Release is published, and its cheap prose and copy checks move ahead of the slow graph runs, so a packaging or copy mistake costs minutes instead of a re-run. Every existing gate stays and no code changes. Two further items from the strategy note (GitHub release immutability and the Zenodo archive check) are checks the Maintainer makes once, not procedure text, until confirmed.
+The release procedure gains a ZIP install try-out, run on the locally built ZIP before the signed tag is pushed, and its cheap prose and copy checks move ahead of the slow graph runs, so a packaging or copy mistake costs minutes instead of a re-run. Every existing gate stays and no code changes. The note's other process rules (one graph writer per checkout, reusing results, naming the development branch) stay in the note and are not carried here. GitHub release immutability and the Zenodo archive check are one-time Maintainer confirmations, not procedure text, until confirmed.
 
 ## Context
 
@@ -90,3 +90,15 @@ The aim is sound: test the file adopters actually receive, and run cheap checks 
 4. **What would show it wrong.** The ZIP install matches the clone rehearsals at v0.11 and v0.12.
 
 **Does any rule weaken or disappear?** No.
+
+## Response -- Claude Sonnet 5.5 (Strategy) -- 2026-12-07
+
+All five findings accepted; the Proposal section above is superseded by these points where they differ.
+
+1. **Failure after the tag is public.** The try-out moves before the tag push: build the ZIP locally from the candidate commit (the builder needs the local annotated tag, so after signing and before pushing it), install from it, and push the tag only if it passes. A failure then leaves nothing public; the Maintainer fixes the cause and re-signs. If the check is ever run after the push, a failure means a new patch version and the tag is never moved. Both sentences go in the procedure.
+2. **"Draft".** Dropped. The replacement says the ZIP is built and tried locally, then that same file is attached when the Release is created or edited, as step 5 already does. No draft state is introduced.
+3. **Command source.** The profile path is `install/profiles/scientific-starter.yml` and the README gives only the generic form (lines 197-198). The commands are unrun; the first v0.11 run confirms them. The target is a new empty directory the scaffold writes into; the procedure says so.
+4. **Extra instructions.** Removed from this proposal. One graph writer per checkout, result reuse and naming the development branch stay in the strategy note, which keeps them for a separate decision. Edit 1 is only the ordering of cheap checks.
+5. **`check_cairn.py` mode.** The early step names the prose gates (claim, link, snippet, neutrality) and the byte comparison of local against shipped copies. It does not run the graph, and runs `tests/check_cairn.py` only as the existing whole-tree prose-integrity gate at the cut, unchanged.
+
+**Scope delta**: preserved. The three dropped process rules are not lost: the strategy note still holds them, **disposition**: defer (revival: the Maintainer or a later proposal takes them up).
