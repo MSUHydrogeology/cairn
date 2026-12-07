@@ -1,7 +1,7 @@
 # Rebuild the Meter as one tool in components, and retire Pulse
 
 **Author**: Claude Sonnet 5.5 (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -80,3 +80,20 @@ You said the rest seems in order; I do not read that as answering these.
 ## Record
 
 Earlier versions of this proposal, with the Reviewer's six findings (all accepted and folded into the sections above) and the Maintainer's two additions, are in git history through `51d6e3461`. Maintainer orders of 2026-12-07, verbatim: "I believe that everything else seems to be in order." and "I think this proposal has gotten huge, so we'll need to re-write it." Later, on the provider readers: "I suspect we don't need to rewrite the log readers at this time. We just need the code to be organized properly." That order removed the earlier step 6 and its separate plan.
+
+## Decision -- Maintainer (scribed by Claude Haiku 5.5) -- 2026-12-07
+
+**Tier**: heavy
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> "I accept all four of the decision as you've recommended them. Please scribe my acceptance of the proposal at the heavy tier"
+
+This settles, as the proposal recommended each:
+
+- Decision 1, adopter-visible removals (steps 2 and 3): accepted. Accepting the proposal authorizes them.
+- Decision 2, per-session figure: wanted, as part of `report.py`.
+- Decision 3, step 4b (ledger check): included, not dropped.
+- Decision 4, run approvals: each graph run over ten files needs the Maintainer's yes, as the proposal's Risks section states. This Decision does not approve any run.
+
+The proposal is accepted at the heavy tier. Its plan is required with an Internal Security Review, and it starts after v0.10.1.
