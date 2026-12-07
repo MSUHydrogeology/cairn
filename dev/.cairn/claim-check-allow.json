@@ -478,6 +478,17 @@
         "dev/rules/model_runs_for_plans.md",
         "dev/rules/code_and_design.md"
       ]
+    },
+    "dev/strategy/2026-12-07-claude-benchmarking-and-validation.md": {
+      "paths": [
+        "docs/theory/verification.rst",
+        "dev/rules/model_runs_for_plans.md",
+        "dev/rules/run_rules.md",
+        "tests/benchmarks/README.md",
+        "tests/benchmarks/baselines.md",
+        "docs/user_guide/verifiability.md",
+        "modflow_tools/review/diagnose.py"
+      ]
     }
   }
 }

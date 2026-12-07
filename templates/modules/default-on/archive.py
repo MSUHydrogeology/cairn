@@ -62,6 +62,8 @@ KINDS = {"plans", "proposals", "strategy"}
 DATED = re.compile(r"\d{4}-\d{2}-\d{2}-[^/]+\.md\Z")
 REGULAR = {b"100644", b"100755"}
 FILE_LIMIT = 16 * 1024 * 1024
+# Coarse OS filesystem timestamps (Linux/Windows ticks, 1 s filesystems) can trail time.time_ns().
+MTIME_SLACK_NS = 1_000_000_000
 TURNAROUND_LOG = "dev/measurement/agent-turnaround.jsonl"
 _ARCHIVE_STAGE_END = "cairn-internal/archive-stage-end"
 TURNAROUND_NOTE = ("Agent turnaround sums the observed dispatches and shows their count. "
@@ -190,7 +192,9 @@ def _refresh_costs(root):
         reason = f"Meter refresh {receipt['status']} ({receipt['reason']})"
     elif report is None:
         reason = note
-    elif before == after or after[4] < started:
+    elif (before == after
+          or after[4] < started - MTIME_SLACK_NS
+          or (before is not None and after[4] < before[4])):
         reason = "Meter did not write a new export for this checkout"
     else:
         if receipt["status"] == "partial":

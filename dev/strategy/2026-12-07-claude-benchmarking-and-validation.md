@@ -1,4 +1,3 @@
-<!-- claim-check-allow: docs/theory/verification.rst, dev/rules/model_runs_for_plans.md, dev/rules/run_rules.md, tests/benchmarks/README.md, tests/benchmarks/baselines.md, docs/user_guide/verifiability.md, modflow_tools/review/diagnose.py -->
 # Benchmarking and validation: two ideas beside unit testing
 
 **Author**: Claude Opus 5.5 (Strategy)
