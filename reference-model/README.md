@@ -74,6 +74,6 @@ Record the source and tool revisions, runtime versions, commands and native
 case counts with a verification run. Record each benchmark against its own
 runtime's measurements. Both exports use the installed graph from their own
 repository. On a licensed Mac, run the reusable check from the Cairn checkout
-with `python -B reference-model/verify_graph.py python matlab`. It builds
+with `python -B tests/verify_reference_graph.py python matlab`. It builds
 independent temporary repositories from the direct translations and checks
 that a tracked case edit invalidates only its guarding test file.

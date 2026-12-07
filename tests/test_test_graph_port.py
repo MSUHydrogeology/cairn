@@ -8,7 +8,7 @@ Guards:
 - dev/tools/test_graph_environment.py
 - dev/tools/test_graph_certify.py
 - dev/tools/test_graph_plugins.py
-- dev/tools/test_graph_matlab.py::validate_report
+- dev.tools.test_graph_matlab.validate_report
 - dev/tools/graph_release.py
 
 Whole-file guard reasons:
