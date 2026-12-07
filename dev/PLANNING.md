@@ -13,7 +13,6 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 ## Waiting on you
 
 - **Waiting on Maintainer**: Turn on the security settings for Cairn's repository on GitHub (step 1 of the accepted host security proposal).
-- **Waiting on Maintainer**: Decide the Consumer offer proposal. [Proposal](proposals/2026-12-07-claude-revisit-the-consumer-offer.md)
 - **Waiting on Maintainer**: Decide the unified Meter proposal. [Proposal](proposals/2026-12-07-claude-meter-and-pulse-split.md)
 
 ## v0.10.1
@@ -45,7 +44,7 @@ Focus (Maintainer, 2026-12-07): make sure everything Cairn has built is well bui
 | 2 | Benchmarking. Design it as a separate idea from unit testing and from validation: how well does the code perform? | accepted 2026-12-07; its plan is next; not part of the test graph | [Proposal](proposals/2026-12-07-claude-benchmarking-guide.md) · [design note](strategy/2026-12-07-claude-benchmarking-and-validation.md) |
 | 3 | Validation. Design it as a separate idea from unit testing and from benchmarking: does the code accomplish its scientific objectives? | accepted 2026-12-07; its plan is next; not part of the test graph | [Proposal](proposals/2026-12-07-claude-validation-guide.md) · [design note](strategy/2026-12-07-claude-benchmarking-and-validation.md) · [#19](https://github.com/MSUHydrogeology/cairn/issues/19) |
 | 4 | Security: is the code secure? Host security tools as a second layer, never a replacement: turn them on for Cairn, tell adopters to do the same, measure overlap with Cairn's checks on real history, then audit the weight of Cairn's scanner wrappers | accepted 2026-12-07; its plan is next; the Maintainer turns the settings on and reads the alerts | [Proposal](proposals/2026-12-07-claude-host-security-layer.md) · [Strategy note](strategy/2026-12-04-claude-host-security-tools.md) |
-| 5 | Revisit whether to offer the Consumer after trying it on a larger adopter workflow | proposal reviewed; the Maintainer's Decision is next | [Proposal](proposals/2026-12-07-claude-revisit-the-consumer-offer.md) · [v0.10 trial](release/consumer.md#scientific-fixture-trial) |
+| 5 | Revisit whether to offer the Consumer after trying it on a larger adopter workflow | accepted 2026-12-07 at light tier: run the whole Consumer pass on modflow_tools, then recommend; the run waits for the Maintainer's yes on host, file count and time | [Proposal](proposals/2026-12-07-claude-revisit-the-consumer-offer.md) · [v0.10 trial](release/consumer.md#scientific-fixture-trial) |
 | any | Adopter layout-page trial: prepare a new draft and matched trial tasks in the approved workspace | ready to implement | [Trial](plans/2026-11-20-layout-page-trial.md) |
 | any | Remove `upgrade --documentation-plan-moved` now that v0.8 leaves the two-release upgrade window: v0.11 upgrades directly from v0.9 and v0.10 only (Maintainer, 2026-12-07) | accepted 2026-12-07 at light tier; ready to implement | [Proposal](proposals/2026-12-07-claude-remove-documentation-plan-moved.md) |
 
