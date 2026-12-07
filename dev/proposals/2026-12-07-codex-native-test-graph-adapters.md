@@ -1,18 +1,18 @@
 # Make the test graph language-independent through plugins
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual + Security Review
-**Proposed tier**: heavy
+**Proposed tier**: heavy (accepted at heavy tier by the Maintainer, 2026-12-07)
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-07
 **Revised**: 2026-12-07
-**Delivery**: v0.10.1, MATLAB parity, certification and use in LHM
+**Delivery**: v0.10.1 cut held for this work; MATLAB parity with Python, tested on the Mac, plus a Mac framework that tests every language plugin before release. Not LHM.
 **Rules that apply**: [testing](../rules/testing.md), [protected surfaces](../rules/protected-surfaces.md) and [certifying runs](../rules/certifying-runs.md)
 
 ## Decision summary
 
-Give pytest, MATLAB and later frameworks one way to plug into the existing `test-graph` module. Deliver MATLAB at Python parity in v0.10.1, including mixed-project runs, saved results, certification and use in LHM. Projects enable plugins in graph settings. Each framework uses the graph’s existing commands and rules.
+Give pytest, MATLAB and later frameworks one way to plug into the existing `test-graph` module. Deliver MATLAB at Python parity in v0.10.1, including mixed-project runs, saved results and certification, tested on the Mac only. Include a framework that tests all language plugins on the Mac before release. Projects enable plugins in graph settings. Each framework uses the graph’s existing commands and rules. This proposal does not change LHM; it uses Cairn’s own MATLAB reference model, and LHM can adopt it in a 0.10.1 upgrade. Decision: see the final section.
 
 ## What exists
 
@@ -193,3 +193,20 @@ The Maintainer clarified that this changes how languages plug in. The draft now 
 - **C1.** Restored the graph-controlled launch, validated settings and independent certification checks.
 - **C2.** Added an explicit diagnostic and mixed-run check for unverifiable evidence. The graph uses its existing admission and retention rules for both the attempt and earlier receipts.
 - **C3.** Named the public `run --files` command, temporary tracked repo and saved-pass check for the Mac guard.
+
+## Decision -- Maintainer -- 2026-12-07
+
+**Accepted** at the heavy tier, with the v0.10.1 cut held for this work. Recorded by Claude (Decision scribe, Low tier, `claude-haiku-5-5`) from the Maintainer's chat message:
+
+> "I accept at heavy tier. I accept your recommendation for 1: this is part of the 0.10.1 cut. For #2, we will test the multi-language setup on the Mac only. The proposal should include a framework to test all of the language plugins on the Mac prior to release. This proposal shouldn't do anything with LHM, it should only use its own MATLAB reference model. LHM can then implement it in a 0.10.1 upgrade and we'll work from there."
+
+Context for the two numbers (Claude's questions in chat, not the Maintainer's words): point 1 was "Hold the v0.10.1 cut?", recommended as holding the cut for this work. Point 2 was "Does Cairn's own release gain a MATLAB test for good?", about which hosts run it. The Maintainer's answer: the Mac only.
+
+**What the Decision changes.**
+
+- Tier: heavy. One Security Review runs at the plan stage, as the rules require.
+- Release: this work is part of v0.10.1, and the cut is held for it.
+- Testing: multi-language testing runs on the Mac only. The proposal must add a Mac framework that tests every language plugin before release.
+- LHM: out of scope. The LHM trial and LHM setup in the evidence and delivery text above are superseded by this Decision. This proposal uses Cairn's own MATLAB reference model. LHM adopts the work in a later 0.10.1 upgrade.
+
+**What was not changed.** The body above was appended to, not rewritten, as the rules require. Its LHM and licensed-host evidence items still read as written. The plan must follow this Decision and not those items. The Mac framework is new scope and has no body text yet; the plan author must add it.
