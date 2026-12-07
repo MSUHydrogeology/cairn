@@ -166,6 +166,7 @@ them.
   (Cairn's own, dated 2026-12-01) and the report says so with
   `models_config_builtin`, without marking the pulse incomplete. A configured `models_config` cannot lie inside
   any approved `projects` or `sources` folder and never uses links or hardlinks.
+  Weighted tokens divided by 1,000,000 is about the list price in US dollars.
   A weighted total is a reference figure for comparing work, never a bill; the
   table leaves out taxes, subscriptions and introductory prices (Gemini 4 Argon's,
   which ends 2026-11-30, is not used). A request whose prompt is over a model's

@@ -65,6 +65,8 @@ them.
   (Cairn's own, dated 2026-12-01) and the report says so with
   `models_config_builtin`, without marking the pulse incomplete. A configured `models_config` cannot lie inside
   any approved `projects` or `sources` folder and never uses links or hardlinks.
+  With the built-in table, weighted tokens divided by 1,000,000 is about the
+  list price in US dollars.
   A weighted total is a reference figure for comparing work, never a bill; a
   table leaves out taxes, subscriptions and introductory prices. A request whose
   prompt is over a model's long-prompt limit (for instance 100,000 or 272,000
