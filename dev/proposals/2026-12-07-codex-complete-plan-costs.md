@@ -11,7 +11,7 @@
 
 ## Decision summary
 
-Refresh Meter before archiving plans, include explicitly declared proposal steps in their cost tables, and correct stale archived tables where the original costs can be recovered. Use each checkout's verified report and retain measured rows when new evidence is incomplete.
+Refresh Meter before archiving plans, close the archiving run's matching stage after the commit succeeds, and include explicitly declared proposal steps in the cost tables. Correct recoverable stale tables using the checkout's verified report and retain measured rows when new evidence is incomplete.
 
 ## Context
 
@@ -55,3 +55,11 @@ Use the extant usage export and declared stages to recover costs that can still 
 Accepted R1. Count the refresh as current for the archive only when the checkout matches the verified Meter project binding and its own saved export was refreshed. If the binding is absent, record that reason, preserve any previously verified figures and leave missing figures unknown. Exercise this with a linked or unmatched checkout in the synthetic check. Record the boundary in the measurement guidance and its installed copy. [Checkout binding](../tools/meter.py#L3564) · [Existing guidance](../measurement/README.md)
 
 Accepted R2. Match and update measured rows by exact source artifact, step, model and tier. A proposal and its plan can use the same step name and keep distinct rows. A partial refresh or backfill may update a row with verified evidence and must retain other verified rows. Check one matched row alongside a previously measured row with no current evidence, and keep the original cutoff for archived corrections. Include this rule in the measurement guidance. [Cost table update](../tools/archive.py#L365)
+
+## Stage closure at archive
+
+The issue comment reports activity still charged to a plan nearly 38 minutes after archive. It also records one proposal review growing from 1.07 million to 3.06 million weighted tokens. I used the reported figures and traced the local code without reading provider data. `intent stage` appends a declaration and Meter uses the latest declaration for that run until another one supersedes it. The optional post-commit hook tracks file claims by agent identity. Meter matches stages by the hashed run identity. [Issue comment](https://github.com/MSUHydrogeology/cairn/issues/112#issuecomment-7425624126) · [Stage declaration](../tools/_intent/cli.py#L144) · [Meter attribution](../tools/meter.py#L2073) · [Post-commit hook](../tools/_intent/hooks.py#L83)
+
+In the existing archive closeout, have the same run record a stage end immediately after its archive commit succeeds. Use the existing hashed run identity and local stage timeline. Check that the committed change moved the exact active artifact to its archive and that the run still holds that declaration. A failed commit leaves the stage active. A newer declaration or another run keeps its own assignment. Reports leave subsequent replies untied until the run declares another stage. Apply the same stage boundary when reading test-run time for the archived artifact. The archiver still moves files and the caller commits them. Record the stage end in that explicit closeout so it works with the optional claim-release hook either present or absent. [Archive command](../tools/archive.py#L508) · [Test-time attribution](../tools/archive.py#L283) · [Measurement guidance](../measurement/README.md)
+
+Use a disposable repository and synthetic usage to show that a failed archive commit keeps the charge on the active stage, a successful one ends it, and a subsequent declaration receives its own usage. Verify an archive of one artifact leaves a different current stage active. Keep the original cutoff for historical table repair.
