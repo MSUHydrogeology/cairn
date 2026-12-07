@@ -1,7 +1,7 @@
 # Revisit whether to offer the Consumer, after a larger adopter workflow
 
 **Author**: Claude Sonnet 5.5 (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: none (light tier, no plan)
@@ -100,3 +100,17 @@ Folded in, on that reading, replacing the scope and sample in the previous addit
 - **Cost to keep** is unchanged, but the run itself is larger than the sample was; the Maintainer's earlier point that a ceiling cannot be enforced stands, so no ceiling is added.
 
 **Decisions still asked of the Maintainer:** whether my reading of "the entire Consumer" is right (the coordinator has asked too); accepting the proposal as amended; and later the run approval with the whole-inventory count and time. Status stays `awaiting-decision`.
+
+## Decision -- Maintainer (scribed by Claude Haiku 5.5) -- 2026-12-07
+
+**Tier**: light
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> "Yes, you are right on the reading, and yes, I accept the proposal as amended."
+
+This settles:
+
+- The reading of "It should be the entire Consumer" is confirmed: the run on modflow_tools is the whole Consumer pass over the project's inventory, not a four-candidate sample. The Maintainer's words are the confirmation the coordinator asked for.
+- The proposal is accepted as amended, at its proposed light tier, as it now stands.
+- The run itself is not approved by this Decision. Before it starts, the host, the file count and the time estimate need the Maintainer's yes, as the proposal's approval section says.
