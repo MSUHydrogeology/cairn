@@ -13,7 +13,6 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 ## Waiting on you
 
 - **Waiting on Maintainer**: Turn on the security settings for Cairn's repository on GitHub (step 1 of the accepted host security proposal).
-- **Waiting on Maintainer**: Decide the [release scope check proposal](proposals/2026-12-07-claude-release-scope-check.md) (light tier), and whether its first pass reads the whole tree.
 
 ## v0.10.1
 
@@ -52,7 +51,7 @@ Focus (Maintainer, 2026-12-07): make sure everything Cairn has built is well bui
 | 7 | Run the Consumer on modflow_tools, then decide whether to offer it | accepted at light tier; the run waits for the Maintainer's yes on host, file count and time | [proposal](proposals/2026-12-07-claude-revisit-the-consumer-offer.md) · [v0.10 trial](release/consumer.md#scientific-fixture-trial) |
 | 7 | Adopter layout-page trial | ready to implement | [trial](plans/2026-11-20-layout-page-trial.md) |
 | 8 | Release preflight: cheap checks first, and an install from the ZIP before publishing | accepted at light tier; ready to implement | [proposal](proposals/2026-12-07-claude-release-preflight.md) · [note](strategy/2026-12-04-codex-v011-release-preflight.md) |
-| 8 | Add a release step that checks promises and guards are scoped narrowly enough and are still useful | reviewed; awaiting the Maintainer's decision | [proposal](proposals/2026-12-07-claude-release-scope-check.md) · [testing rule](rules/testing.md) · [release procedure](release/RELEASE_PROCESS.md) · the Maintainer's words in this row's commit |
+| 8 | Add a release step that checks promises and guards are scoped narrowly enough and are still useful | accepted at light tier, changed since the last release only; ready to implement | [proposal](proposals/2026-12-07-claude-release-scope-check.md) · [testing rule](rules/testing.md) · [release procedure](release/RELEASE_PROCESS.md) · the Maintainer's words in this row's commit |
 
 ## v0.12
 
