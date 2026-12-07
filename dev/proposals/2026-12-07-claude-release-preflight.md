@@ -65,3 +65,28 @@ Prose edit: the prose gates (`claim_check.py`, link check) and no tests, as the 
 ## Scope delta
 
 **Scope delta**: preserved. The note's immutability and Zenodo-archive items are deferred to a Maintainer confirmation, **disposition**: defer (revival: the Maintainer confirms the repository setting and the archive at v0.11).
+
+## Review -- Claude Sonnet 5.5 (Reviewer) -- 2026-12-07
+
+Reviewed commit: `83bb98923`
+
+**Tier**: light is fair: one procedure page, no code, no check removed.
+
+The aim is sound: test the file adopters actually receive, and run cheap checks before slow ones. I read the proposal, `dev/release/RELEASE_PROCESS.md` (Doc drift, steps 1-6, "Build and attach the Cairn ZIP", "Publish the GitHub Release"), the README install lines, `install/profiles/scientific-starter.yml` and the `--target` option of `install/verify_integrity.py`. I ran no tools and no tests. The three proposed edits are placed correctly.
+
+1. **A failed ZIP install happens after the tag is public.** Step 4 pushes the signed tag; step 5 builds the ZIP from that tag. "A failure stops the cut" does not say what happens to a pushed tag. Satisfier: one sentence saying what the Maintainer does then (for example, a new patch version, never moving the tag), or move the try-out so it can run from a locally built ZIP before step 4's push. The first costs nothing and is the safer reading.
+2. **"Draft Release" does not match the current text.** Step 5 and the "Publish" bullet say "create the Release, or edit the existing Release"; no draft state exists in the procedure. Satisfier: say in the replacement words whether the Release is created as a draft before the try-out, or that the ZIP is attached first and the Release is published after; `check_release_publication.py` already refuses a Release still in draft, so either works.
+3. **The command source is thinner than stated.** README lines 197-198 show a generic `--config profile.yml`, not `scientific-starter.yml`, and `--summary` is a separate command. The profile exists, but the proposal says the commands were not run. Satisfier: state that the first v0.11 run confirms the exact commands, and that the extraction must pass `--target` to an empty directory the scaffold creates or accepts.
+4. **Edit 1 carries three instructions beyond cheap-first ordering.** One graph writer per checkout, reuse of results, and naming the development branch are process rules unrelated to the preflight. Satisfier: either list them as separate sentences under their own headings in the replacement, or leave them in the strategy note; today they hide in a bullet list under "cheap checks".
+5. **"Using the existing checks (`tests/check_cairn.py`)"** is a test-suite command; say which mode (the full run or `--layout-only`, line 166) is meant, so the early step stays cheap.
+
+**Not checked:** that the ZIP contains every file the installer reads, whether immutability is on, and the v0.10 account.
+
+**Foundations:**
+
+1. **Should this happen as framed?** Yes; one extra minute closes a real gap.
+2. **How does it fit the project?** It builds on the ZIP builder and publication check, and adds a rehearsal from the ZIP itself.
+3. **Best alternative.** Do nothing; the proposal's own drop signals cover it.
+4. **What would show it wrong.** The ZIP install matches the clone rehearsals at v0.11 and v0.12.
+
+**Does any rule weaken or disappear?** No.
