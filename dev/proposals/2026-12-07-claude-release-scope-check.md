@@ -1,0 +1,71 @@
+# A release step checks that promises and guards are narrow and still useful
+
+**Author**: Claude Sonnet 5.5 (Strategy)
+**Status**: awaiting-review
+**Review**: usual
+**Proposed tier**: light
+**Plan review**: none (light has no plan)
+**Opened**: 2026-12-07
+**Rules that apply**: `dev/rules/testing.md`; `dev/rules/protected-surfaces.md` (the release procedure is a guard document); `dev/agent_collaboration.md` "Review rules"
+
+## Decision summary
+
+Before each release cut, the test-and-verification sweep (Sweep D) also reads the promises and guards that changed since the last release, using the existing read-only coverage report, and lists any that are too broad or no longer useful for the Maintainer to triage. The edit is a few sentences in `dev/release/RELEASE_PROCESS.md`; no tool, test or graph rule changes.
+
+## Context
+
+The Maintainer, 2026-12-07, verbatim: "At our release, we should add a step that checks promises and guards to assure they are sufficiently narrowly-scoped, but still useful".
+
+Terms. A **promise** is what a file or function says a caller can rely on (a `Promises:` list or a `promises:` comment). A **guard** is a path in a test's `Guards:` list; when that path changes, the test reruns.
+
+Today `dev/rules/testing.md` says how to write both: a guard is "a function before its file, a file before its folder", a broad guard "wastes test time", a whole-file guard needs a reason, and a promise states what a caller relies on. Nothing checks, at a release, whether the guards and promises written over many sessions still follow those rules. Each is judged once, in the review of the change that adds it. Drift between releases is invisible: a guard widened for one edit stays wide, and a promise can outlive the behaviour it describes.
+
+The coverage report (`python -B dev/tools/test_graph.py coverage --current`) already lists, read-only, `guard-coverage` rows that separate explicit, import-only and broader file or folder guards, plus missing and private-symbol promises. I ran it today on this tree to confirm it works; I did not count or assess its rows, so I cannot say how many are real problems. Its rows are advisory and do not change selection or certification.
+
+## Proposal
+
+In `dev/release/RELEASE_PROCESS.md`, extend Sweep D's question by exact replacement and add one short paragraph under "Checks to run":
+
+1. **Sweep D question.** Add: "and are its promises and guards narrow enough, and still useful?"
+2. **The check.** One reviewer, from the commit of the last release to the candidate:
+   - List the promises and `Guards:` entries added or changed since the last release tag, and the folder or whole-file guards among them, with `coverage --current` as the starting list.
+   - **Narrow enough.** A folder guard checks every file in it; a whole-file guard has its reason under `Whole-file guard reasons:`; a guard names a function where one function is what the test checks. A guard that would rerun the test for edits it cannot affect is too wide.
+   - **Still useful.** Each promise states something a caller relies on and still matches the code; each guard names a path that exists and that could change the test's result. A promise nobody could break, or a guard on a retired file, is not useful.
+   - Report findings only, one line each: path, what is wrong, the narrower or simpler wording. Do not report a promise or guard that is fine.
+3. **What happens to findings.** They join the sweep's findings list for the Maintainer to triage with the rest. Fixes are ordinary edits under the existing rules. The check does not ask to change how the graph selects, saves or certifies results; a graph-rule concern goes to the Maintainer as a design question.
+
+**Why changed-since-release, not the whole tree.** The tree has many promise owners; reading all of them each cut costs more than the drift between cuts it would find. Once the first cut has run this way, the Maintainer can ask for a whole-tree pass if the changed set keeps turning up problems; I do not propose one now.
+
+**What it touches.** Two passages in one procedure page. **What could go wrong.** The reviewer trims a guard so far that a test stops rerunning when it should. Mitigation: a finding is a proposal to the Maintainer, and the plan or review that accepts a narrower guard follows the existing rule that a guard names what could change the test's result. **Cost to keep.** One medium-tier reviewer pass per release, bounded by the changed set; the report is a command that already exists.
+
+## Rationale
+
+The Maintainer's goal is useful tests with little wasted work. Wide guards waste test time on every cut; stale promises and guards mislead the next agent who relies on them. A release is the one point where the whole batch lands together, and Sweep D already owns whether the suite "proves what shipped". The check fits there and needs no new tool.
+
+## Alternatives considered
+
+- **Do nothing.** Drift stays invisible until a test run is slow or an agent trusts a stale promise.
+- **A new script that fails the cut on a broad guard.** Rejected: "narrow" and "useful" are judgments, and a failing count becomes a target agents work around.
+- **A fresh sweep, "Sweep H".** Rejected: this is the test sweep's question; a new owner would split one finding's home in two.
+- **Check on every plan.** Plan and code reviews already judge new guards; the gap is accumulated drift, which a release pass covers.
+
+## Documentation / doctrine surface
+
+`dev/release/RELEASE_PROCESS.md` only (functional prose; edit by exact replacement). Nothing under `docs/methodology/`, and no shipped template, because the release procedure is Cairn's own. Routing per [`dev/DOCUMENTATION_PLAN.md`](../DOCUMENTATION_PLAN.md).
+
+## Evidence / verification plan
+
+Measured: the passages and report named above, read today; the coverage command ran. Not measured: how many existing guards are too broad or stale. Not run: any test, by the Maintainer's order for text changes. Implementation checks: the claim, link and prose gates on the edited page, and the page's own promise comment kept accurate. The first real cut shows whether the changed set is a useful size and whether findings are real.
+
+Does any rule weaken or disappear? No. The check adds a pass; `testing.md` and the guard rules are unchanged.
+
+## Signals the change is wrong
+
+- The first cut's findings are mostly style, and the Maintainer rejects most of them.
+- The reviewer's pass takes longer than the other Sweep D work together.
+- Guards are narrowed and a test misses a regression it would have caught.
+
+## Decisions the Maintainer must make
+
+1. Accept at the light tier (recommended), or ask for another tier.
+2. Whole-tree pass at the first cut, or changed-since-release only (recommended).
