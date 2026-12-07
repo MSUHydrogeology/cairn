@@ -18,19 +18,26 @@ figure handle, MATLAB callers can also inspect the lines and their data. Use
 another case JSON file with `groundwater_run` to exercise different aquifer
 and boundary properties. The exact plot requires uniform conductivity, no
 recharge or pumping, fixed heads and an initial head equal to the right
-boundary value.
+boundary value. At dimensionless times below 0.025 the figure shows only
+the numerical profile because the 16-term reference is checked for the
+demo times and later.
 
 Run the native tests and the two benchmark workloads.
 
 ```sh
 matlab -batch "setup_groundwater; run_groundwater_tests;"
+export GROUNDWATER_SOURCE_REVISION=MODEL_REVISION
+export GROUNDWATER_HARDWARE="$(sysctl -n machdep.cpu.brand_string)"
+export GROUNDWATER_OS="$(sw_vers -productName) $(sw_vers -productVersion)"
 matlab -batch "setup_groundwater; groundwater_benchmark('cases/benchmark.json');"
 ```
 
 The test command requires each expected test to finish and pass. The
 benchmark checks head, storage and water balance and prints the five
 individual solve times and their median, minimum and maximum in seconds.
-Record the source revision, operating system and hardware with the report.
+For a Mac benchmark report, replace `MODEL_REVISION` with the pinned
+Cairn model revision. The benchmark prints that revision, the supplied host
+details and the MATLAB runtime alongside the timings.
 The MATLAB graph run awaits native adapter support.
 
 When working in the Cairn source tree, run from `reference-model/matlab`

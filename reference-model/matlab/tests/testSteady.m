@@ -90,6 +90,26 @@ testCase.verifyEqual(faceBudget.step, budget.step);
 testCase.verifyEqual(faceBudget.time_day, budget.time_day, 'AbsTol', 1e-12);
 testCase.verifyEqual(faceBudget{:, 3:8}, budget{:, 3:8}, 'AbsTol', 1e-8);
 verify_groundwater_balance(testCase, model, faceHeads, faceBudget);
+
+% Decimal faces can fall on opposite sides of their intended face in binary64.
+model.cells = 10;
+placements = [1, 0.3, 0.35, 0.299; 0.2, 0.06, 0.07, 0.059];
+for placement = placements.'
+    model.length_m = placement(1);
+    model.interface_m = model.length_m / 2;
+    model.well.x_m = placement(2);
+    [faceHeads, faceBudget] = groundwater_solve(model);
+    verify_groundwater_balance(testCase, model, faceHeads, faceBudget);
+
+    model.well.x_m = placement(3);
+    [rightHeads, rightBudget] = groundwater_solve(model);
+    testCase.verifyEqual(faceHeads{:,:}, rightHeads{:,:}, 'AbsTol', 1e-9);
+    testCase.verifyEqual(faceBudget{:,:}, rightBudget{:,:}, 'AbsTol', 1e-8);
+
+    model.well.x_m = placement(4);
+    leftHeads = groundwater_solve(model);
+    testCase.verifyGreaterThan(max(abs(faceHeads.head_m - leftHeads.head_m)), 1e-9);
+end
 end
 
 function testClosedRecharge(testCase)
@@ -102,6 +122,11 @@ testCase.verifyEqual(heads.head_m, expected, 'AbsTol', steady_limit(model, expec
 expectedRates = repmat([0, 0, 1, 0, 1], model.steps, 1);
 testCase.verifyEqual(budget{:, 3:7}, expectedRates, 'AbsTol', steady_limit(model, 1));
 verify_groundwater_balance(testCase, model, heads, budget);
+
+% At this datum the representable storage increments cannot match the source.
+model.initial_head_m = 2^55;
+model.storativity = 1;
+testCase.verifyError(@() groundwater_solve(model), 'groundwater:StepBalance');
 end
 
 function model = load_case(id)

@@ -5,6 +5,7 @@ function [heads, budget] = groundwater_solve(model)
 % - Accept a case struct with the geometry, sources and boundary data in SPEC.md.
 % - Use the two half-cell resistances at each face and pump from one cell.
 % - Return every requested head profile and one signed water budget per step.
+% - Enforce per-step and integrated water-balance limits before returning.
 arguments
     model (1, 1) struct
 end
@@ -52,7 +53,13 @@ diagonal(end) = diagonal(end) + rightG;
 upper = sparse(1:n-1, 2:n, -conductance, n, n);
 system = decomposition(spdiags(diagonal, 0, n, n) + upper + upper.', 'chol');
 
-wellCell = 1 + nnz(model.well.x_m >= (1:n-1) * d);
+wellCoordinate = (model.well.x_m / model.length_m) * n;
+nearestFace = round(wellCoordinate);
+if nearestFace > 0 && nearestFace < n && ...
+        abs(wellCoordinate - nearestFace) <= 8 * eps * max(1, abs(wellCoordinate))
+    wellCoordinate = nearestFace;
+end
+wellCell = min(n, floor(wellCoordinate) + 1);
 pumping = model.well.extraction_m2_day;
 recharge = model.recharge_m_day * model.length_m;
 source = repmat(model.recharge_m_day * d, n, 1);
@@ -82,6 +89,16 @@ for step = 1:model.steps
         outputIndex = outputIndex + 1;
     end
 end
+
+rateScale = max(1, sum(abs(rates(:, 1:5)), 2));
+assert(all(abs(rates(:, 6)) <= 1e-9 * rateScale), ...
+    'groundwater:StepBalance', 'A step exceeds the water-balance residual limit.');
+externalRates = rates(:, 1:4);
+netVolume = model.dt_day * sum(sum(externalRates(:, 1:3), 2) - externalRates(:, 4));
+storageChange = model.storativity * d * sum(head - model.initial_head_m);
+volumeScale = max(1, model.dt_day * sum(abs(externalRates), 'all'));
+assert(abs(storageChange - netVolume) <= 1e-9 * volumeScale, ...
+    'groundwater:IntegratedBalance', 'The simulation exceeds the integrated water-balance limit.');
 
 headSteps = repelem(requested, n);
 headSteps = headSteps(:);

@@ -4,7 +4,7 @@ function report = groundwater_benchmark(caseFile)
 % Promises:
 % - Check the per-step budget, the midpoint-adjacent head and two measures of
 %   stored water for each workload, outside the timed region.
-% - Report five wall times and their median, minimum and maximum in seconds.
+% - Report five wall times, their median and range, runtime and supplied host metadata.
 suite = jsondecode(fileread(caseFile));
 expectedIds = {'bench-small', 'bench-large'};
 assert(isequal({suite.cases.id}, expectedIds) && suite.warmups == 1 && suite.repetitions == 5, ...
@@ -15,6 +15,8 @@ volumeLimits = [0.0004, 0.00012];
 exactVolume = 0.0436176191392;
 
 fprintf('MATLAB %s (%s)\n', version, computer);
+fprintf('Cairn revision: %s\nHardware: %s\nOS: %s\n', ...
+    getenv('GROUNDWATER_SOURCE_REVISION'), getenv('GROUNDWATER_HARDWARE'), getenv('GROUNDWATER_OS'));
 report = struct([]);
 for workload = 1:numel(suite.cases)
     model = suite.cases(workload);
