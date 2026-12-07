@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Cairn removes the `upgrade --documentation-plan-moved` command, its steps text and its tests, once v0.8 projects no longer fall inside the supported upgrade window; a project still on v0.8 first upgrades to the last release that carries the command. The tier is heavy because the installer is a high-risk surface.
+Cairn removes the `upgrade --documentation-plan-moved` command, its steps text and its tests, once no supported source release can have the documentation plan at its old path; a project that still does first upgrades to the last release that carries the command. Today that is not true: `install/UPGRADE.md` lists v0.8 and v0.9 as supported starting versions and says the move "can apply after an earlier v0.9 upgrade too". The tier is heavy because the installer is a high-risk surface.
 
 ## Context
 
@@ -21,29 +21,29 @@ From 0.8.1 the documentation plan file is `dev/DOCUMENTATION_PLAN.md`; before, `
 - `tests/test_upgrade_documentation_plan_moved.py` (735 lines) and some cases in `tests/test_upgrade.py`;
 - `CHANGELOG.md` (history, kept).
 
-The board row says "once v0.8 leaves the two-release upgrade window". I could not find that window written in `install/UPGRADE.md` or the rule files; the latest tag is v0.10.0, and v0.10.1 and v0.11 are queued. Whether v0.8 is already out, and which release ends it, is the Maintainer's call and the first thing to confirm.
+The board row says "once v0.8 leaves the two-release upgrade window". That premise is too narrow; I checked it against the files. `install/UPGRADE.md` lists v0.8.0, v0.8.1, v0.9.0 and v0.9.1 as supported starting versions and says the move "can apply after an earlier v0.9 upgrade too"; its `--init-lock` paragraph says a project with no lockfile keeps its file at `docs/DOCUMENTATION_PLAN.md`. So a v0.9.x project can still need the command. The stated rule is the comment above `_OWNER_MOVES` in `upgrade.py`: "Remove an entry once all supported source releases already use its new path." The latest tag is v0.10.0. Removal therefore waits until neither v0.8 nor v0.9 is a supported source, which today they are.
 
 ## Proposal
 
-After the Maintainer confirms the window has closed:
+After the Maintainer confirms that no supported source release remains that could have the file at the old path (nothing else qualifies; the Security Review checks adopters' lockfiles for it):
 
-1. Remove the flag, its parser option, its refusal and report text, the `_DOCPLAN_*` constants and the dispatch branches in `upgrade.py`. Keep the merge base logic that keys the saved base on the new path; that is not part of the flag and 0.9 upgrades still need it. The plan must trace that boundary line by line, since the comment at about line 4643 ties them.
-2. Remove the UPGRADE.md section and make the v0.8 row say a v0.8 project upgrades first to the last release that has the command (name the tag).
+1. Before any deletion the plan lists each line against its other callers. `--record-move`, the `_OwnerMove` table and its `architecture-review` entry stay, and so do the shared dispatch tuples (lines about 5684, 5722, 5873, 5953) apart from the flag's own member. Then remove the flag, its parser option, its refusal and report text, the `_DOCPLAN_*` constants and the `documentation-plan` table entry. Keep the merge base logic that keys the saved base on the new path; that is not part of the flag and 0.9 upgrades still need it. The plan must trace that boundary line by line, since the comment at about line 4643 ties them.
+2. Remove the UPGRADE.md section and make the v0.8 and v0.9 rows say such a project upgrades first to the last release that has the command, naming a tag that exists. An unknown-option error cannot name a tag by itself, so the plan adds a short message for the removed flag naming that tag, and a test of that message.
 3. Remove the dedicated test file and the flag's cases in `test_upgrade.py`. Under the testing rule the tests of a removed behavior go with it; the plan names each removed test and what it covered.
 4. Add a CHANGELOG entry under Removed. The 0.8.1 entry stays as history.
 5. Run the installer's own guard that the lockfile keys and fidelity manifest still match.
 
-**What could go wrong.** A project still on v0.8 with the file at the old place meets an unknown option, not an explanation. The plan makes the error say what to do. A deleted branch could take shared refusal logic with it; Security Review checks each deleted line against its other callers.
+**What could go wrong.** A project still on an older release with the file at the old place would meet an unknown option; the message in step 2 prevents that. A deleted branch could take shared refusal logic with it; Security Review checks each deleted line against its other callers.
 
 **Cost to keep:** this removes about 735 test lines, one guide section and the flag's code from `upgrade.py`, which is the point.
 
 ## Rationale
 
-A migration step for a version nobody installs is continuing burden on a protected surface. Removal follows the board rule that deferral does not erase the obligation.
+A migration step for a release that is no longer a supported starting version is continuing burden on a protected surface. Removal follows the board rule that deferral does not erase the obligation.
 
 ## Alternatives considered
 
-- **Keep it.** Costs a protected surface and a test file; nothing stops v0.8 users except the window.
+- **Keep it.** Costs a protected surface and a test file; nothing stops its removal except the supported-source condition.
 - **Keep the command, remove only the guide.** Leaves untested code behind a missing explanation.
 - **Remove now.** Skips the window decision.
 
@@ -63,8 +63,8 @@ Measured by me: the search for the flag's name found it in `CHANGELOG.md`, `inst
 
 ## Decisions the Maintainer must make
 
-1. **The window**: is v0.8 now outside it, and if not, which release ends it? Recommendation: remove in v0.11 only if you confirm no v0.8 adopter remains.
-2. **The bridge release**: which tag does a v0.8 project upgrade through first?
+1. **The condition**: which release stops supporting v0.8 and v0.9 as starting versions? Until then this row cannot proceed; recommendation: move it to the release that drops them, not v0.11, unless you confirm no such adopter remains.
+2. **The bridge release**: which existing tag does an older project upgrade through first? Needed for the UPGRADE.md edit.
 
 ## Review -- Claude Sonnet 5.5 (Reviewer) -- 2026-12-07
 
@@ -81,3 +81,7 @@ I read the proposal, `install/UPGRADE.md`, the flag's code in `install/_scaffold
 5. **Bridge release (Decision 2) is not blocking but the UPGRADE.md edit needs it.** The v0.8 row currently says "follow the workflow directly"; the change to "upgrade first through v0.x" must be a real, existing tag.
 
 **Not checked:** which releases `upgrade.py` currently supports, every flag caller, and any v0.8 or v0.9 adopter still on the old path. The Security Review in the heavy tier must check that last item against the adopters' lockfiles.
+
+## Response -- Claude Sonnet 5.5 (Strategy) -- 2026-12-07
+
+Finding 1: the premise does not hold. I read `install/UPGRADE.md` and the `--init-lock` paragraph: v0.9 starting versions are supported and can still need the command, so the proposal now says removal waits for neither v0.8 nor v0.9 being supported, and the board row's wording is the coordinator's to fix. Finding 2 accepted: the `_OWNER_MOVES` comment is cited and Decision 1 replaced. Finding 3 accepted: `--record-move`, the table and the architecture-review entry stay and the plan traces callers first. Finding 4 accepted: a purpose-written message and its test. Finding 5 accepted: the tag must exist.
