@@ -20,7 +20,6 @@ import stat
 import subprocess
 import sys
 import tempfile
-import xml.etree.ElementTree as ET
 from pathlib import Path, PurePosixPath
 
 if __package__:
@@ -131,14 +130,19 @@ def runtime_identity(root, *, config):
         raise ValueError('MATLAB launcher must be outside the requesting checkout')
     install = Path(*launcher.parts[:-2])  # The installed launcher is at <matlabroot>/bin.
     version_bytes = _read(_plain_file(install, 'VersionInfo.xml'), 64 * 1024)
+    if b'\x00' in version_bytes or re.search(rb'<!(?:DOCTYPE|ENTITY)\b', version_bytes, re.I):
+        raise ValueError('MATLAB installation version contains an unexpected declaration')
     try:
-        if b'<!DOCTYPE' in version_bytes or b'<!ENTITY' in version_bytes:
-            raise ValueError('MATLAB installation version contains an unexpected declaration')
-        info = ET.fromstring(version_bytes)
-        build = info.findtext('version', '')
-        release = info.findtext('release', '')
-    except ET.ParseError as error:
+        version_text = version_bytes.decode('utf-8')
+    except UnicodeDecodeError as error:
         raise ValueError('MATLAB installation version could not be read') from error
+    version_text = re.sub(r'<!--.*?-->', '', version_text, flags=re.S)
+    builds = re.findall(r'<version>([^<>]+)</version>', version_text)
+    releases = re.findall(r'<release>([^<>]+)</release>', version_text)
+    if len(builds) != 1 or len(releases) != 1:
+        raise ValueError('MATLAB installation version could not be read')
+    build = builds[0].strip()
+    release = releases[0].strip()
     architecture = _architecture()
     if not (_BUILD.fullmatch(build) and _RELEASE.fullmatch(release) and architecture):
         raise ValueError('MATLAB installation identity is unavailable')
