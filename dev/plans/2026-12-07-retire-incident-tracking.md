@@ -1,7 +1,7 @@
 # Plan: Retire incident tracking and remove the generic upstream question
 
 **Source proposal**: dev/proposals/archive/2026-12-07-codex-retire-incident-tracking.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-07
 **Rules that apply**: [protected surfaces](../rules/protected-surfaces.md), [testing](../rules/testing.md), [working agreements](../rules/working-agreements.md), [certifying runs](../rules/certifying-runs.md).
@@ -80,7 +80,7 @@ Step 1 completes the prompt change on its own commit while the checker remains f
 - **Runtime retirement, `c7117043b`.** Five files passed 144 scoped cases in 70.89 seconds under Cairn Python 3.13. A temporary executable at the former checker path left its marker absent across both modes. Both native-policy readers accepted the 328 surviving rows, in order, and the exact 11 reviewed removals. The session and intent source copies match their installed twins. A disposable Git hook preserved warn, opt-in block, no-TTY refusal, stale and own claims, and the warning when ownership cannot be established. It never created a tracker or changed existing tracker bytes. The existing macOS terminal opener rejected an actual pseudo-terminal before displaying its prompt. Its code is byte-identical to the baseline. The existing terminal test seam exercised both acknowledgments through the real hook command, and the explicit override passed.
 - **Install and upgrade, `f965ad17f`.** Four public v0.10 target shapes passed: explicit modules, module additions, module removals and independent work intents. Current apply kept the old profile bytes and excluded the tracker from the lock roster. Stage and apply removed a released inventory entry and preserved an edited entry. All 21 registered source, destination and digest combinations match released Git templates from v0.3.0 through v0.10.0. Explicit removal handled both checker destinations and missing files and kept modified, unproven and project-owned archive-adjacent files. A v0.7 collaborative install reached the current layout and moved its active tools while preserving the retired checker for explicit removal. A v0.7 tracker-only install staged and applied the checker move to v0.8.0. A v0.7 collaborative install selecting v0.8.0 still refuses ten unrelated old tool destinations, with the same refusal in the pre-removal baseline.
 - **Adopter choice.** A disposable walkthrough listed two eligible records without opening them, approved one and declined the other. The operation available in the walkthrough could not safely bind deletion to the approved file, so this choice was left for the adopter. A replacement at the approved path stayed. An empty target, an outside configured name and a linked configuration file produced no question. The walkthrough opened no outside or linked source and probed no outside configured record.
-- **Cairn's rules and records, `ab5618150`.** The claim, link, snippet and general prose checks passed for 22 changed Markdown files. Neutrality and whitespace checks passed. Both public install examples show their documented module counts. The living note retains all 16 lessons as prose. The four retired tables remain recoverable at the revision named in the release evidence index. The content scanner found no flags in 197 audited files. The obsolete test link in the earlier Security Review points to the test from before retirement, available in the v0.10.0 Git tree.
+- **Cairn's rules and records, `ab5618150`.** The claim, link, snippet and general prose checks passed for 22 changed Markdown files. Neutrality and whitespace checks passed. Both public install examples show their documented module counts. The living note retains all 16 lessons as prose. The four retired tables remain recoverable at the revision named in the release evidence index. The content scanner found no flags in 197 audited files. The earlier Security Review links to the exact retired test in the v0.10.0 Git tree.
 - **Module adoption, `80b93b86a`.** Review surfaced that an edited tracker entry could block an unrelated module adoption even after the regular upgrade. Stage and module adoption now use the same parser and released inventory evidence. Seven focused tests passed under Cairn Python 3.13. Four real v0.10 fixtures adopted a current module before or after ordinary apply with either an untouched released entry or an edited one. An edited entry with mixed line endings and the old file records stayed byte-for-byte. Unknown, duplicate and malformed roster data and a nested unknown marker were refused without writes. The upgrade guide includes the documented legacy coordination-log path, which was eligible in a disposable project with neither incident-trackers nor an intent config.
 
 ## Plan costs
@@ -115,7 +115,7 @@ Revise the upgrade instructions to protect the files from which the agent learns
 
 **Protected coverage.** I compared the 11 step 2 IDs with the native policy at `9df95a8df`. Each calls the retiring checker wrapper. Each has a corresponding intent-list and intent-prune case for the launch diagnostic, UTF-8 mode, success and failure output, malformed bytes, raw output, successful stderr, or the four line-ending cases. Removing exactly those 11 leaves 328 of 339 rows in their original order. The release reader’s SHA-256 for those rows is `933294a571c303d0390588dc6bf320c43b33690ca649daea3612fadcd841b0af`. Keep the two native interpreter refusals in the real-command tests, the binding and display tests, and the owner, lock, Meter and prune guards. The contained-write fixture loses only its checker stub. [Native policy](../../tests/security_manifest.py) · [Release reader](../release/check_release_test_members.py)
 
-The standalone checker tests go with its executable. In the mixed module tests, archive registration and adoption, default selection and omission, and schema checks go with the module. Move both strategy-directory assertions. Keep repeat-install protection for adopter edits and the linked-parent refusal through a live public install, with the outside directory untouched. In the shared default-security, upgrade and hook tests, change only the retired fixture or expectation. The conflict handler still owns the warning, fresh other-session block, acknowledged override, refusal without acknowledgment, and warning when session ownership cannot be established. Its three recording calls can go without changing those outcomes. [Mixed module tests](../../tests/test_incident_trackers_module.py) · [Scaffold tests](../../tests/test_scaffold.py) · [Conflict decisions](../../templates/modules/team-gated/_intent/conflict.py)
+The standalone checker tests go with its executable. In the mixed module tests, archive registration and adoption, default selection and omission, and schema checks go with the module. Move both strategy-directory assertions. Keep repeat-install protection for adopter edits and the linked-parent refusal through a live public install, with the outside directory untouched. In the shared default-security, upgrade and hook tests, change only the retired fixture or expectation. The conflict handler still owns the warning, fresh other-session block, acknowledged override, refusal without acknowledgment, and warning when session ownership cannot be established. Its three recording calls can go without changing those outcomes. [Mixed module tests](https://github.com/MSUHydrogeology/cairn/blob/v0.10.0/tests/test_incident_trackers_module.py) · [Scaffold tests](../../tests/test_scaffold.py) · [Conflict decisions](../../templates/modules/team-gated/_intent/conflict.py)
 
 **Foundations**
 
@@ -180,3 +180,21 @@ and refuse were observed using an injected terminal. A broader historical
 collaborative layout run also refused on unrelated paths under both the
 earlier and reviewed revisions. Release certification remains due on its
 standing hosts.
+
+## Implementation closeout -- Codex (Implementation) -- 2026-12-07
+
+F1 and F2 were closed in `80b93b86a`. F3 was closed in `a6fd32a0`. The
+installed-document test checks for one default module and one high-rigor
+module by name and still checks the claims in every delivered module document.
+
+The nine-file graph run with Cairn Python 3.13.13 on macOS passed eight files.
+The claims file stopped at the old count. The named retry passed all 78 tests
+in that file. The committed coverage comparison from `027d857d3` through
+`80b93b86a` completed. Its wider selection remains part of standing release
+certification. The broader upgrade files were exercised through their
+focused cases and disposable public workflows. No release certification ran.
+
+The Internal Code Review in `a37858744` covered the combined implementation
+through `80b93b86a`, including the adoption correction and the revised
+plan's installer and protected-coverage requirements. The earlier Security
+Review link now points to the byte-identical mixed test at v0.10.0.
