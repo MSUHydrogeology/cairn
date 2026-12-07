@@ -1,6 +1,6 @@
 # Module: test-graph
 
-<!-- promises: Lists the test graph's installed tools, first steps, coverage report, graph store recovery and which commands are Cairn's own. -->
+<!-- promises: Lists the test graph's installed tools, what they need, the first steps, its read-only coverage report, and which commands are Cairn's own. -->
 
 **Selected when:** default-on.
 **Adds to:** seven tools in `dev/tools/` (`test_graph.py` and its
