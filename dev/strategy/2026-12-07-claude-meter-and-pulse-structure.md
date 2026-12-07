@@ -1,4 +1,4 @@
-# Meter and Pulse: how they are built and how to split them
+# Meter and Pulse: what serves the purpose, and how to build it
 
 **Author**: Strategy (Claude)
 **Model**: claude-opus-5-5
@@ -9,177 +9,203 @@
 
 ## Summary
 
-The Meter (`dev/tools/meter.py`, 6,309 lines) is carefully guarded but badly
-shaped: thorough safety checks, but a few very large functions, with three
-providers' log formats interleaved in one 764-line function. The Pulse tool
-(`dev/tools/pulse.py`, 1,878 lines) is better shaped but holds three unrelated
-readers, one of them really the Meter's. I recommend splitting both into one private package,
-a new private package `_measure/` in `dev/tools/`, loaded the way `intent.py` loads `_intent/`, in six steps:
-seams first, then pure moves, and the one real rewrite (the provider readers)
-last. Every command, file format and exit code an adopter sees stays the same.
-The split should start after the v0.10.1 Meter fixes land.
+About 1,500 of the two tools' 8,187 lines serve none of the Maintainer's
+four jobs (estimate), mostly in Pulse. I recommend:
 
-## The question
+- Retire Pulse as a separate tool.
+- Remove its test-report and artifact readers.
+- Fold its usage reader into the Meter.
+- Split the Meter into `_meter/` beside `meter.py`, as `_intent/` sits
+  beside `intent.py`.
+
+The order is seams, then removals, then moves, with the provider-reader
+rewrite last. The result is about 6,500 lines (estimate). Ledger history
+and the privacy promises stay. Start after v0.10.1.
+
+## The purpose
 
 The Maintainer called the two files "near unmaintainable, even by AI"
-(`f97399497`). This note covers their insides; another agent surveys all of
-`dev/tools/`.
+(`f97399497`). On 2026-12-07 they set the purpose (verbatim): "Basically, we
+want a tool that reports costs to develop plans. It shouldn't be bloated. It
+should work across at least our three agent types. It should put tables in
+each plan at archive, and summarize at the end of a session."
+
+The four jobs are:
+
+- **J1:** report plan costs.
+- **J2:** work across Codex, Claude and Antigravity.
+- **J3:** put a cost table in each plan at archive (`archive.py`).
+- **J4:** summarize at session end.
 
 ## Method
 
-Measured at `bf1293ff9` (both files last changed in `83bed9f4c`): sizes
-and nesting with Python's `ast`, callers with `git grep -w -F`, history with
-`git log --follow`. I read the key functions, the install mappings,
-`tests/test_meter.py`, `archive.py`'s Meter reader and
-`dev/measurement/README.md`. The `templates/skills/_lib/` copies are
-byte-identical (`cmp`). I ran no test, Meter, Pulse or graph and measured no
-coverage. Effort and cost below are estimates.
+Measured at `bf1293ff9` with Python's `ast` (sizes), `git log --follow`
+(history) and `git grep -l -F` over all tracked files, including what ships
+under `templates/` and `install/`. The search found the known positive
+`--artifact-input` in `dev/measurement/README.md`. The
+`templates/skills/_lib/` copies are byte-identical. I ran no test, Meter,
+Pulse or graph. A `~` marks an estimate.
 
 ## Findings
 
-### The Meter
+### How well the Meter is built
 
-**Built well:**
+**Built well:** inputs are bounded, every failure ends in a closed receipt
+that never echoes a path, and the 31 tests in `tests/test_meter.py` drive
+the real command line for all three providers, so they survive moves.
 
-- Inputs are bounded everywhere; several of its 99 module constants record
-  the measurement behind their limit.
-- Every failure ends in a closed receipt (`cairn-meter-refresh/1`) that names a
-  reason from a fixed list and never echoes a path.
-- The 31 tests in `tests/test_meter.py` drive the real command line on
-  synthetic logs for all three providers. Tests at that level survive
-  internal moves, which makes a split much safer.
+**Built badly:**
 
-**Built badly** (measured sizes):
-
-| Function | Lines | Deepest nesting |
-|---|---|---|
-| `read_records` (normalizes one log, all three providers) | 764 | 9 blocks |
-| `_scan_approved_sources` (10 parameters) | 359 | 6 |
-| `_ApprovedLineStream` (bounded file reader class) | 315 | — |
-| `_load_ledger` | 252 | 5 |
-| `_project_export` | 224 | 3 |
-
-- `read_records` opens with about 40 local variables and branches on
+- `read_records` is 764 lines, nests 9 blocks deep and branches on
   `tool ==` throughout, so changing one provider means reading all three.
   Its inner function `verify_project` is dead.
-- The ledger code carries field sets for ledger schemas 6 and 7 next to the
-  current schema 9, because it still upgrades those ledgers in place.
-- The project report format `cairn-meter-project/4` is written by
-  `meter._project_export` and checked by `pulse._parse_meter_aggregate`
-  (450 lines, reading versions 1 to 4). Nothing shared keeps the writer and
-  the checker in step.
-- Other code depends on private names: `archive.py` calls
-  `meter._fixed_user_home`, `meter._current_report_project`,
-  `meter._PULSE._parse_meter_aggregate` and `_PULSE_MAX_REPORT_BYTES`, and
-  `tests/audit_report.py` uses about ten of `pulse.py`'s private names.
-- **A defect, found by reading only:** `meter.py` loads `pulse.py` when the
-  module loads (`_PULSE = _load_shared_pulse()`, line 79), outside the
-  `try` in `main`. If `pulse.py` is missing, the Meter crashes with a
-  traceback instead of its promised closed answer.
-- Growth (sampled): 1,500 lines on 2026-11-06, 5,861 the same day, 7,223
-  on 2026-11-17, 6,309 now, over 126 commits.
+- Four more functions run 224 to 359 lines.
+- The report format is written in `meter.py` but checked in `pulse.py`,
+  and `archive.py` uses their private names.
+- **Defect (found by reading):** `meter.py` loads `pulse.py` at import
+  (line 79), outside `main`'s `try`. If `pulse.py` is missing, the result
+  is a traceback, not the promised closed answer.
+- It has grown from 1,500 to 6,309 lines since 2026-11-06.
 
-### The Pulse tool
+### What each part is for
 
-Most functions are of reasonable size. Two are not: `_parse_meter_aggregate`
-(450 lines, four schema versions interleaved by `if schema ==`) and
-`render_text` (216). The file does three unrelated jobs:
+| Part | Lines | Jobs |
+|---|---|---|
+| Meter: command line and receipts | 330 | J1, J4 |
+| Meter: consent and model settings | 780 | J1, J2 |
+| Meter: log discovery and Antigravity project search | 370 | J2 |
+| Meter: stages (tying replies to plan steps) | 240 | J1 |
+| Meter: lock, write-and-rename, bounded line reader | 565 | J1, J2 |
+| Meter: ledger checks, merge, 14-day fold | 1,200 | J1 |
+| Meter: scan, Codex fork proof, refresh | 975 | J2 |
+| Meter: provider readers, pricing, sub-agent links | 1,590 | J1, J2 |
+| Meter: report writer | 240 | J3, J4 |
+| Pulse: usage reader, report version 4 | ~420 | J3, J4 |
+| Pulse: usage rendering | ~125 | J4 |
+| `archive.py`: cost table, turnaround, test time (lines 118–425) | 308 | J3 |
+| **Serves none:** Pulse JUnit and test-inventory comparison, labels, their rendering and flags | ~700 | — |
+| **Serves none:** Pulse artifact snapshot reader | 370 | — |
+| **Serves none:** Pulse reading report versions 1 to 3 | ~200 | — |
+| **Serves none:** Meter provider-timing ("waits") checks, inside the ledger part | ~150 | — |
+| **Serves none:** Meter `requested_accounts`, spread through the readers | ~40 | — |
 
-1. Test reports: JUnit XML and test-inventory comparison, about 350 lines.
-2. The Meter's report reader, about 620 lines. This belongs with the Meter.
-3. The artifact snapshot reader for `tests/audit_report.py`, about 370
-   lines. It ships to adopters, but its only producer, `audit_report.py`,
-   does not ship (`git ls-files`; no install mapping names it). Whether
-   adopters use `--artifact-input` is unknown. It stays.
+### Parts that serve none of the four jobs
 
-The command line and rendering take about 500 lines.
+- **Test comparison.**
+  - Users: `--junit-report` and `--tier-inventory` appear only in the two
+    measurement READMEs (one ships), `pulse.py` and one archived plan. No
+    skill, rule or session step passes them.
+  - Lost: a manual comparison of two test runs; adopter use is unknown.
+- **Artifact reader.**
+  - Users: only `tests/audit_report.py --pulse-input` and one test. Neither
+    ships.
+  - Lost: Cairn's audit pulse of review files.
+- **Report versions 1 to 3.**
+  - Users: none. `meter.json` is rewritten each refresh, and `archive.py`
+    accepts only version 4.
+  - Lost: showing a stale file without refreshing.
+- **Waits.**
+  - Users: none. New ledgers hold none.
+  - Lost: nothing shown. A few lines stay to drop an old ledger's waits.
+- **`requested_accounts`.**
+  - Users: none; it is undocumented and untested. It filters nothing and
+    only marks replies unproven.
+  - Lost: nothing. Keep accepting the key, so consent files still load.
 
-## What must stay the same for adopters
+**Decided (Maintainer, 2026-12-07, verbatim):** "Remove the test report
+comparison and the artifact reader from Pulse."
 
-An installed adopter must see no change in:
+**Pulse need not remain a separate tool.** Only its usage reader and
+rendering serve the four jobs, and they belong to the Meter.
 
-- **Commands, flags and exit codes:** `dev/tools/meter.py` with bare
-  `--json`, `refresh`, `rebuild`, `--report`, `--recover-recent`, and the
-  pulse flags it accepts; `dev/tools/pulse.py` with its flags. Exit 0 or 5.
-  `session.py` runs `meter.py refresh --json` as a child process and
-  checks `cairn-meter-refresh/1`; the session-end skill names
-  `meter.py refresh --report --json`.
-- **File formats:** `~/.cairn/meter.json` version 1, `meter-models.json`
-  (`cairn-meter-models/1`), the ledger (`cairn-meter-ledger/9`, reader
-  `cairn-source-readers/9`), the lock name, and `dev/measurement/meter.json`
-  (`cairn-meter-project/4`, older versions still readable). A split that
-  changed the ledger schema or reader version would make adopters move their
-  ledger aside and, since `rebuild` does not back-fill, lose their history.
-- **Privacy promises:** consent-only reads, no paths or log text in any
-  output, closed failures.
-- **Install shape:** `meter.py` and `pulse.py` stay at their paths as thin
-  launchers. New files are verbatim, standard-library only, loaded with
-  `importlib` from beside the launcher (never `sys.path`), and installed
-  only with the Meter, as `intent.py` loads `_intent/`. A missing component
-  gives the closed answer, not a traceback.
+## What changes for adopters
+
+**What changes:**
+
+- `dev/tools/pulse.py` stops shipping. A `_RETIRED_INSTALLS` row lets
+  `upgrade --remove-retired` delete an unedited copy.
+- `refresh --report` loses the test, artifact and label flags; passing one
+  is a usage error.
+- `refresh --report --json` prints a usage-only record instead of
+  `cairn-pulse/1`, and the session-end skill text changes with it.
+- Saved reports of versions 1 to 3 are no longer read; the next refresh
+  rewrites them.
+
+**What stays:**
+
+- `meter.py` with its commands, exit codes and `cairn-meter-refresh/1`.
+- The consent file, with `requested_accounts` ignored.
+- `meter-models.json`.
+- The ledger (`cairn-meter-ledger/9`, reader `cairn-source-readers/9`)
+  and its history. A version change would force adopters to set the ledger
+  aside, and since `rebuild` does not back-fill, they would lose that
+  history.
+- `meter.json` version 4 and the archive cost tables.
+- The privacy promises: consent-only reads, no paths or log text in output,
+  closed failures.
+- New files are standard-library only, verbatim, loaded with `importlib`
+  from beside `meter.py`, and installed only with the Meter. A missing
+  component gives the closed answer.
+
+**Upgrade note (draft):** "Pulse is retired; its usage report is part of
+`meter.py refresh --report`. The test-report and artifact inputs are
+removed. Run `upgrade --remove-retired` to delete an unedited
+`dev/tools/pulse.py`. Your usage ledger and consent file are unchanged."
 
 ## Options
 
-1. **Do nothing.** No migration risk; every Meter fix keeps landing in a
-   764-line function, and the report format keeps two unsynchronized copies.
-2. **Tidy in place:** split the big functions, keep one file per tool.
-   Cheaper to install; still 6,000 lines in one file.
-3. **Split into a private package** (recommended), below.
+1. **Do nothing:** keeps the bloat.
+2. **Split everything, change nothing:** this note's first draft; it moves
+   about 1,500 lines that serve no job.
+3. **Remove, fold, then split** (recommended).
 
 ## Recommendation
 
-Use one new package, `_measure/` in `dev/tools/`, for both launchers;
-`offers_meter` always installs the two together. Line counts are current spans.
+Name the package `_meter/`, beside `meter.py`. Steps run smallest first.
 
 | Step | Work | Kind |
 |---|---|---|
-| 1 | **Seams, no behaviour change.** Give the tests one patch point for the clock, the account home and the limits that reaches every module. Today the tests patch `main.__globals__`, which stops reaching a function once it moves. Fix the import-time `pulse.py` crash. Give `archive.py` and `audit_report.py` named public readers in place of private names. | small change |
-| 2 | **One owner for the report format:** `_measure/report.py` holds the writer (`_project_export`) and the reader (`_parse_meter_aggregate`) side by side. Each launcher loads it; neither loads the other for it. | move |
-| 3 | **Leaf moves from the Meter:** `config.py` (consent and model settings, about 780 lines), `files.py` (lock, write-and-rename, `_ApprovedLineStream`, about 565), `stages.py` (about 240), `pricing.py` (about 130). | move |
-| 4 | **Ledger and scan:** `ledger.py` (schema, checks, load, merge, fold, about 1,200; it may need to split again into checks and merge), and `scan.py` (discovery, attribution search, fork proof, refresh, about 1,350). | move |
-| 5 | **Provider readers:** rewrite `read_records` as one normalizer per provider (`codex.py`, `claude.py`, `antigravity.py`) over a shared event record, one provider per commit, and remove the dead inner function. | rewrite |
-| 6 | **Pulse:** move the artifact snapshot reader to `_measure/artifacts.py`. `pulse.py` keeps the command line, the rendering and the JUnit reader, about 900 lines. Keeping the JUnit reader in place leaves the security check's B314 waiver, which is keyed to that path, untouched. | move |
+| 1 | **Seams, no behaviour change:** one test patch point for clock, home and limits that reaches moved code; fix the import crash; a public reader for `archive.py`. | small change |
+| 2 | **Remove:** the test comparison and the artifact reader (both decided), then report versions 1 to 3, waits and `requested_accounts`. Update both measurement READMEs, the session-end skill and `tests/audit_report.py`. | removal |
+| 3 | **Fold:** Pulse's remaining usage reader and rendering join the report writer in `_meter/report.py` (~700 lines). Retire `pulse.py`. | fold |
+| 4 | **Leaf moves:** `config.py` (~750), `files.py` (lock, write-and-rename, line reader, ~565), `stages.py` (~240). | move |
+| 5 | **Ledger and scan:** `ledger.py` (~1,050) and `scan.py` (~1,350). | move |
+| 6 | **Provider readers:** rewrite `read_records` as `codex.py`, `claude.py` and `antigravity.py` over a shared event record, one provider per commit. Remove the dead inner function. | rewrite |
 
-At the end `meter.py` is a launcher of about 300 lines and no component is
-expected to exceed about 1,300 (the ledger).
+**Result (estimate):** about 6,500 lines, down from 8,187, with `meter.py`
+a launcher of about 300 and no part over about 1,350. The bulk left is J2:
+reading three providers' logs incrementally without double counting.
 
-**Cost (estimated).**
+**Cost (estimated):**
 
-- Steps 2 to 4 and 6 are moves that a low-tier implementer can do, each with
-  one standard review.
-- Step 5 is new design inside a reader of private logs: high tier. A pure
-  move does not change what a high-risk surface accepts; step 5 may, so its
-  proposal should weigh the heavy review tier.
-- Each new file needs a verbatim `_SKILLS_MAPPINGS` row and lockfile entry
-  (perhaps `layout_catalog.py` rows), and must join the "Guards" lists of
-  `tests/test_meter.py` and `tests/test_replacement_tools.py`, or the graph
-  will not rerun them when a component changes.
-- Refreshing graph results for the touched files will exceed ten files, so
-  each run needs the Maintainer's approval.
+- Steps 2 and 3 change what adopters see, so they need a proposal.
+- Steps 4 and 5 are low-tier moves, each with one standard review.
+- Step 6 is high-tier design in a reader of private logs; it should weigh
+  the heavy review tier.
+- Each new file needs a `_SKILLS_MAPPINGS` row, a lockfile entry and a
+  place in `tests/test_meter.py`'s "Guards" list.
+- Graph refreshes will exceed ten files, so each needs the Maintainer's
+  approval.
 
-**Risks.**
+**Risks:**
 
-- **Tests that no longer reach the code:** a moved function might not see a
-  patched limit, so a test could pass without exercising it. Step 1 comes
-  first for this reason.
-- **An accidental schema or reader-version bump** would cost adopters their
-  ledger; a reviewer of each move reads the diff for it.
-- **Merge conflicts** with the v0.10.1 Meter fixes; start after that cut.
-- An adopter who edited `meter.py` gets the usual hash-only upgrade conflict.
+- A moved function might not see a patched limit, so a test could pass
+  without reaching the code. That is why step 1 comes first.
+- An accidental ledger-version bump would cost adopters their history.
+- Merge conflicts with the v0.10.1 fixes; start after that cut.
+- Removed flags break adopter scripts that pass them (use unknown).
 
 **Where #112 touches this, left to v0.10.1:**
 
-- Its archive-time refresh and cost table use the private names step 1
-  replaces; #112 settles what `archive.py` needs, then step 1 names it.
-- Its "proposal-stage steps" work changes stage attribution (`stages.py` in
-  step 3) and possibly the report format. If the format moves to version 5,
-  that should land before step 2, so the reader changes once.
-- The v0.12 budget guard will also read the Meter through step 1's reader.
+- Its archive refresh and cost table (J3) use the private names step 1
+  replaces; #112 settles what `archive.py` needs first.
+- Its proposal-stage steps change stage attribution and perhaps the report
+  format. A version 5 should land before step 3.
+- The v0.12 budget guard will read the Meter through step 1's reader.
 
 ## Open questions
 
-- Do adopters use `--artifact-input`? The answer decides whether the
-  artifact reader keeps shipping; this note does not recommend a change.
-- When may the in-place upgrade of schema 6, 7 and 8 ledgers retire? Retiring
-  it is an adopter-visible change, so it is a Maintainer decision, not part
-  of the split.
+- J4: today's report gives project totals by day and plan step, not this
+  session's cost. Is a per-session figure wanted? It would be new work.
+- Retiring the upgrade of schema 6 to 8 ledgers is a Maintainer decision,
+  outside this work.
