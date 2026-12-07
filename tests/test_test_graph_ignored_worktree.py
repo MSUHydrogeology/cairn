@@ -1,33 +1,41 @@
-"""Check the public graph command against the read_worktree promise.
+"""Check which paths read_worktree includes in its graph inputs.
 
 Guards:
 - dev.tools.test_graph.read_worktree
-- dev.tools.test_graph_run.main
-- dev.tools.test_graph_plugin.pytest_sessionfinish
-- tests.test_test_graph_port.ROOT
-- tests.test_test_graph_port.CANARY
-- tests.test_test_graph_port.TARGET
-- tests.test_test_graph_port._git
-- tests.test_test_graph_port._test_body
-- tests.test_test_graph_port.graph_root
-- tests.test_test_graph_port._commit_fixture
-- tests.test_test_graph_port._graph
 """
 
-from tests.test_test_graph_port import CANARY, TARGET, _commit_fixture, _graph, graph_root
+import subprocess
+
+from dev.tools.test_graph import read_worktree
 
 
-def test_named_graph_run_records_results_with_git_ignored_files(graph_root):
-    (graph_root / ".gitignore").write_text(
-        ".DS_Store\n/tests/benchmark-output/\n/" + TARGET + "\n", encoding="utf-8")
-    _commit_fixture(graph_root, ".gitignore")
-    (graph_root / "tests/unit/.DS_Store").touch()
-    output = graph_root / "tests/benchmark-output"
-    output.mkdir()
-    (output / "timings.json").write_text("{}", encoding="utf-8")
+def test_read_worktree_omits_only_untracked_ignored_paths(tmp_path):
+    worktree_tests = tmp_path / "tests"
+    worktree_tests.mkdir()
+    tracked = "tests/test_kept.py"
+    source = b"def test_example():\n    pass\n"
+    (tmp_path / tracked).write_bytes(source)
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True, capture_output=True)
+    subprocess.run(["git", "add", "-f", "--", tracked], cwd=tmp_path, check=True, capture_output=True)
+    subprocess.run(
+        ["git", "-c", "commit.gpgsign=false", "-c", "user.name=Graph Fixture",
+         "-c", "user.email=graph@example.test", "commit", "-qm", "Track a graph input"],
+        cwd=tmp_path, check=True, capture_output=True,
+    )
 
-    _graph(graph_root, "run", "--files", CANARY, TARGET)
+    ignored_file = "tests/test_local.py"
+    ignored_output = "tests/output/timings.json"
+    untracked = "tests/helper.py"
+    (tmp_path / ".gitignore").write_text("/tests/test_*.py\n/tests/output/\n", encoding="utf-8")
+    (tmp_path / ignored_file).write_bytes(source)
+    (tmp_path / untracked).write_bytes(b"VALUE = 1\n")
+    (tmp_path / ignored_output).parent.mkdir()
+    (tmp_path / ignored_output).write_text("{}", encoding="utf-8")
 
-    assert (graph_root / "target-ran").is_file()  # A tracked test stays an input despite an ignore rule.
-    status = _graph(graph_root, "status").stdout
-    assert any(line.startswith("tests/") and "green" in line.split() for line in status.splitlines())
+    tree, ids = read_worktree(tmp_path, {"kinds": {"tests/": "walked"}, "rootFiles": frozenset()})
+
+    assert tree[tracked] == source and tracked in ids
+    assert tree[untracked] == b"VALUE = 1\n" and untracked in ids
+    for ignored in (ignored_file, ignored_output):
+        assert ignored not in tree
+        assert ignored not in ids

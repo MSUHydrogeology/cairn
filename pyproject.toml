@@ -148,6 +148,7 @@ patterns = [
     "test_merge_module",
     "test_module_merge",
     "test_module_merge_lockfile",
+    "test_test_graph_ignored_worktree",
     "test_vm_tool",
 ]
 
