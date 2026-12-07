@@ -1845,7 +1845,8 @@ def canary_parts(accepted, current, tree, *, config):
         return partG
     parts = []
     general = any(old.get(key) != new.get(key) for key in (entry.rsplit('/', 1)[-1] for entry in config['home_files']))
-    testFiles = {path for path in tree if _is_listed(path, config=config)}
+    testFiles = {path for path in tree
+                 if _is_listed(path, config=config) and _is_pytest_canary((path,), config)}
     for name, marker in ((program['name'], program.get('marker')) for program in config['programs']):
         if old.get(name) == new.get(name):
             continue
@@ -1862,7 +1863,12 @@ def _general_files(tree, *, config):
     """Return the part G files: the test files of the listing under the table's ``canary_folders``."""
     folders = tuple(config['testsPrefix'] + folder + '/' for folder in config['canary_folders'])
     return {path for path in tree if _is_listed(path, config=config) and path.startswith(folders)
-            and (not config.get('plugins') or test_graph.test_plugin(path, config) == 'pytest')}
+            and _is_pytest_canary((path,), config)}
+
+
+def _is_pytest_canary(paths, config):
+    """Identify the pytest fallback by its owner, even when native canaries share its mark."""
+    return not config.get('plugins') or all(test_graph.test_plugin(path, config) == 'pytest' for path in paths)
 
 
 def _python_canaries(board, fingerprint, tree, *, config):
@@ -2578,6 +2584,14 @@ def _receipt_origin(path, origin, config):
     return origin
 
 
+def _unverified_native_inputs(paths, keys, config):
+    """Find native files whose result keys cannot match even at these inputs."""
+    if not config.get('plugins'):
+        return set()
+    return {path for path in paths if test_graph.test_plugin(path, config) not in (None, 'pytest')
+            and (not (key := keys.get(path)) or test_graph.key_mismatch(key, key))}
+
+
 def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None, *, config, named=None,
                 candidate=None, collect_roster=False, platform_files=None, release_only=frozenset()):
     """Select, run and record; return the exit status (0 green, 1 a file failed, 4 not accepted or nothing recorded).
@@ -2681,6 +2695,9 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
     selections = {}
     report = board_report(board, tree, ids, config=config, cache=selections)  # one report drives the run and its misses
     keys = report['keys']
+    if candidate is not None and (unverified := _unverified_native_inputs(chosenFiles, keys, config)):
+        print(f'nothing recorded: unverified inputs for {test_graph._safe(min(unverified))}', file=err)
+        return 4
     commit = test_graph._verify_revision(root, 'HEAD', local=True) or ''
     wanted = report['files'].keys() - release_only if full and release_only else None
     rested, files, unguarded = set(), {}, []
@@ -2790,6 +2807,8 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
             if eligible != paths:
                 return 4, None, 'test tracking or path eligibility changed before launch'
         if candidate is not None:
+            if unverified := _unverified_native_inputs(paths, keys, config):
+                return 4, None, f'unverified inputs for {test_graph._safe(min(unverified))}'
             candidate.verify()
             latest = read_board(pathStore, pytestHash, config=config, refuse_newer=True)
             cutoffs.update(dict.fromkeys(paths, latest['seq']))
@@ -2913,15 +2932,18 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
             markExpr, wantedPart = queue[index]
             index += 1
             marked = markExpr != general
+            pytestPart = _is_pytest_canary(wantedPart, config)
             if chosenFiles is not None:
                 wantedPart = wantedPart & tracked
             if canary_files is not None:
                 wantedPart = wantedPart & canary_files
             wantedPart = wantedPart - release_only
             paths = _test_paths(root, tree, wantedPart, config=config)
-            if not paths and canary_files is not None and not marked:
+            if not paths and canary_files is not None and not marked and pytestPart:
                 # A Mac-only canary cannot run here. Check one requested file from this host.
-                paths = _test_paths(root, tree, {min(wanted or chosenFiles)}, config=config)
+                candidates = {path for path in wanted or chosenFiles if _is_pytest_canary((path,), config)}
+                if candidates:
+                    paths = _test_paths(root, tree, {min(candidates)}, config=config)
             if not paths and chosenFiles is not None and not (marked and canary_files is not None):
                 print('environment not accepted: no tracked, regular test file for a required canary', file=err)
                 return 4
@@ -2930,7 +2952,7 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
             else:
                 code, folded, why = 5, None, 'no test file for this canary part'
             if code == 5 and marked:
-                if not any(expr == general for expr, _part in queue):
+                if not any(expr == general and _is_pytest_canary(part, config) for expr, part in queue):
                     queue.append((general, _general_files(tree, config=config)))
                 continue
             if folded is None:
@@ -3328,6 +3350,7 @@ def _canary_batch(label, mark, paths, applicable, roster, named, config):
     if not paths and mark == _mark_expr(config) and (
             config.get('ordinaryPlatform') is not None or config.get('ordinaryLeftOut')):
         scoped = applicable if named is None else applicable.intersection(named)
+        scoped = {path for path in scoped if _is_pytest_canary((path,), config)}
         if scoped:
             paths = {min(scoped)}
     if named is not None:
@@ -3551,7 +3574,9 @@ def _print_preview(plan, approved, out, config, limit):
     if any(batch.label.startswith('marked canary') for batch in plan.canaries):
         print('conditional: general canary fallback after verified empty marked collection; '
               'standing skips may join the refresh after admission', file=out)
-        if plan.named is not None and not any(batch.mark == _mark_expr(config) for batch in plan.canaries):
+        if plan.named is not None and not any(
+                batch.mark == _mark_expr(config) and _is_pytest_canary(batch.wanted, config)
+                for batch in plan.canaries):
             fallback = _canary_batch('conditional general canary', _mark_expr(plan.config),
                                      _general_files(plan.tree, config=plan.config), plan.applicable,
                                      _ordinary_roster(plan.tree, plan.config, plan.named), plan.named, plan.config)
@@ -3699,10 +3724,10 @@ def _save_run(root, plan, results, pending, launched, whole, out, err, config, *
     installed = False
     imported = False
 
-    unverified = ()
+    unverified = _unverified_native_inputs(results, keys, config)
     if any(test_graph._is_declared_source(path, config) and test_graph._refused_source(raw)
            for path, raw in plan.tree.items()):
-        unverified = test_graph.select_tests(plan.tree, plan.tree, config)['unverified']
+        unverified.update(test_graph.select_tests(plan.tree, plan.tree, config)['unverified'])
 
     def change(board):
         nonlocal next_recipe, update_recipe, imported
@@ -4037,8 +4062,9 @@ def _execute_ordinary(caller, root, head, plan, full, limit, approved, out, err)
     triggers = set(plan.pending['triggers']) if plan.pending else set()
     refusedBatches = []
 
-    def live_saver(batch):
-        """Return the callback that saves the files of ``batch`` that finished green while pytest runs."""
+    def live_saver(batch, pytest_paths):
+        """Save green progress for files in the pytest launch."""
+        paths = frozenset(pytest_paths)
         reader, admitted = _ProgressReader(workers), []
 
         def stop(why):
@@ -4066,7 +4092,7 @@ def _execute_ordinary(caller, root, head, plan, full, limit, approved, out, err)
                     return
                 greens = {}
                 for line in reader.take():
-                    found = _progress_pass(line, set(batch.paths), admitted[0], workers)
+                    found = _progress_pass(line, paths, admitted[0], workers)
                     if found is not None and found[0] not in liveSaved | triggers:
                         greens[found[0]] = found[1]
                 if not greens:
@@ -4111,7 +4137,7 @@ def _execute_ordinary(caller, root, head, plan, full, limit, approved, out, err)
             try:
                 status, found = _launch_plugin(backend, root, files, workers, batch.mark, config=config,
                                                fingerprint=plan.fingerprint, approved_scope=len(files) > limit,
-                                               progress=live_saver(batch) if live and backend == 'pytest' else None)
+                                               progress=live_saver(batch, files) if live and backend == 'pytest' else None)
                 results, why = _fold_plugin(backend, root, files, status, found, workers, batch.mark,
                                             config=config, measured=plan.measured, unrecorded=notRecorded)
             except (OSError, RuntimeError, ValueError) as error:
@@ -4127,12 +4153,12 @@ def _execute_ordinary(caller, root, head, plan, full, limit, approved, out, err)
             refusedBatches.extend(refusals)
             for reason in refusals:
                 print(f'nothing recorded: {test_graph._safe(reason)}', file=err)
-            if not folded:
-                return code, None
-        why = _run_binding_refusal(root, plan.ids, plan.fingerprint, config,
-                                   named=plan.named, launched=batch.paths)
+        rejected = bool(refusals and not folded)
+        why = '' if rejected else _run_binding_refusal(root, plan.ids, plan.fingerprint, config,
+                                                        named=plan.named, launched=batch.paths)
         if why:
             print(f'nothing recorded: {why}', file=err)
+        if rejected or why:
             if liveSaved:
                 print(f'kept: {len(liveSaved)} test file(s) saved green as they finished, before this', file=err)
             return code, None
@@ -4192,7 +4218,7 @@ def _execute_ordinary(caller, root, head, plan, full, limit, approved, out, err)
             if set(batch.paths) != set(batch.wanted):
                 print('environment not accepted: marked canary paths were refused', file=err)
                 return 4
-            if not any(part.mark == general for part in queue):
+            if not any(part.mark == general and _is_pytest_canary(part.wanted, config) for part in queue):
                 label = 'general canary fallback'
                 paths = _general_files(plan.tree, config=config)
                 batch = _canary_batch(label, general, paths, plan.applicable,
