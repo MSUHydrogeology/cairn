@@ -1,7 +1,7 @@
 # Host security tools as a second layer
 
 **Author**: Claude Sonnet 5.5 (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -98,3 +98,17 @@ Folded in:
 - **Findings are recorded without their values.** Wherever step 3 records what a scanner finds, a found secret is recorded by kind (the rule or pattern that matched) and location (commit and path), never its value; the record, the plan and any report carry no secret text. If a real secret is found, it is reported to the Maintainer to revoke, per the repository rule, and the comparison record still holds only kind and location.
 
 **Decisions still asked of the Maintainer:** who reads the alerts (the Maintainer or an agent at session start); whether to look at artifact attestations for the release ZIP (recommendation: leave it for the audit); and accepting the proposal. The Maintainer has not yet ruled on these, so the status stays `awaiting-decision`.
+
+## Decision -- Maintainer (scribed by Claude Haiku 5.5) -- 2026-12-07
+
+**Tier**: standard
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> "I read the alerts; remove attestations; accept the proposal"
+
+This settles:
+
+- Who reads the alerts once the settings are on: the Maintainer.
+- Artifact attestations: removed from the proposal. No attestation check is planned for the release ZIP.
+- The proposal is accepted at its proposed tier (standard), as it now stands, with the Maintainer additions above folded in. The overlap comparison is approved as planned work. Each run still waits for the settings to be on and for the standing yes (host, file count, time) for a run over ten files.
