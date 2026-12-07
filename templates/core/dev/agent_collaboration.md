@@ -396,7 +396,7 @@ A non-trivial accepted standard or heavy proposal gets a plan. A light proposal 
 
 When work intents are installed, each agent working on a plan step declares it first so its cost lands on the plan. Run `python dev/tools/intent.py stage --plan <plan> --step <step>`. Where a runtime's subagent cannot supply its own ID, its parent declares its step before launching it and keeps that step until the subagent returns.
 
-Archive a finished plan, proposal or strategy note from the checkout root with `python dev/tools/archive.py <files>`. It refuses a document whose Status is not finished, moves the file with `git mv`, repoints tracked files that cite or link to it, and writes a plan's cost table from the saved meter report. Without the meter's consent file and a saved refresh, the table says "unknown". Commit the result with its paths.
+Archive a finished plan using the [measurement closeout steps](measurement/README.md#what-belongs-here). For a finished proposal or strategy note, run `python dev/tools/archive.py <files>` from the checkout root. The tool checks each document's status, moves it with `git mv`, and repoints tracked files that cite or link to it. Commit the result with its paths.
 
 Approved scientific observation remains implementation across days; missing evidence stays unverified.
 

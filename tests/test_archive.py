@@ -106,9 +106,17 @@ def test_a_graph_run_inside_a_declared_step_lands_in_that_steps_test_time(repo, 
     declared = datetime(2027, 1, 15, 8, 0, 0, tzinfo=timezone.utc)
     stamp = declared.strftime("%Y-%m-%dT%H:%M:%SZ")
     began = declared.timestamp() + 60
+    closed = datetime.fromtimestamp(began + 5, tz=timezone.utc).isoformat()
     stages = [{"event": "stage", "ts": stamp, "run": "run-a", "plan": PLAN, "step": "C1"},
-              {"event": "stage", "ts": stamp, "run": "run-b", "plan": PLAN, "step": "C2"}]
+              {"event": "stage", "ts": stamp, "run": "run-b", "plan": PLAN, "step": "C2"},
+              {"event": "stage", "ts": closed, "run": "run-a", "plan": PLAN,
+               "step": "cairn-internal/archive-stage-end"},
+              {"event": "stage", "ts": closed, "run": "run-b",
+               "plan": "dev/plans/2026-01-01-another.md", "step": "implement"}]
     runs = [{"start": began, "end": began + 4.5, "status": 0, "run": "run-a"},
+            {"start": began + 4.5, "end": began + 8, "status": 0, "run": "run-a"},
+            {"start": began + 8, "end": began + 9, "status": 0, "run": "run-a"},
+            {"start": began + 10, "end": began + 20, "status": 0, "run": "run-b"},
             {"start": began + 10, "end": began + 11, "status": 0, "run": "run-unknown"},
             {"start": began + 20, "end": began + 25, "status": 0, "run": None}]
     (repo / "dev/intents.jsonl").write_text("".join(json.dumps(s) + "\n" for s in stages), encoding="utf-8")
@@ -119,7 +127,7 @@ def test_a_graph_run_inside_a_declared_step_lands_in_that_steps_test_time(repo, 
         {"plan": PLAN, "step": "C2", "model": "m", "tier": "high", "events": 2, "reference_tokens": {"total": 50}}]}
     run_archive(repo, monkeypatch, report)
     text = (repo / ARCHIVED).read_text(encoding="utf-8")
-    assert "| C1 | m | high | 3 | 1200 | 4.5 s | unknown |" in text
+    assert "| C1 | m | high | 3 | 1200 | 5 s | unknown |" in text
     assert "| C2 | m | high | 2 | 50 | none | unknown |" in text
 
 

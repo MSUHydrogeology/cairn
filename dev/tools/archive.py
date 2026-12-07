@@ -28,8 +28,10 @@ Promises:
 from __future__ import annotations
 
 import argparse
+from bisect import bisect_right
 import importlib.util
 import json
+import math
 import os
 import posixpath
 import re
@@ -61,6 +63,7 @@ DATED = re.compile(r"\d{4}-\d{2}-\d{2}-[^/]+\.md\Z")
 REGULAR = {b"100644", b"100755"}
 FILE_LIMIT = 16 * 1024 * 1024
 TURNAROUND_LOG = "dev/measurement/agent-turnaround.jsonl"
+_ARCHIVE_STAGE_END = "cairn-internal/archive-stage-end"
 TURNAROUND_NOTE = ("Agent turnaround sums the observed dispatches and shows their count. "
                    "Timing uses the requested model. Meter usage comes from separate observations.")
 COST_KEY = ("step", "model", "tier")
@@ -217,13 +220,6 @@ def _closeout_lines(text):
     return lines
 
 
-def _lines(path):
-    try:
-        return path.read_text(encoding="utf-8").splitlines()
-    except (OSError, UnicodeDecodeError):
-        return None
-
-
 def _records(lines):
     for line in lines:
         try:
@@ -331,41 +327,75 @@ def _turnaround_cells(root, path):
             for key, values in totals.items()}
 
 
-def _test_times(root, path):
-    """Seconds of graph runs per plan step, or None when a log cannot be read.
+def _stage_logs(root):
+    """Locate the checkout's local stages and its verified shared intent log."""
+    local = root / "dev" / "intents.jsonl"
+    try:
+        git_read._lstat_chain(str(_HERE / "_intent/shared.py"), leaf_regular=True)
+        intent = _sibling("_intent/shared")
+        if intent._REPO_ROOT == root and intent.INTENTS_LOG_PATH != local:
+            return local, intent.INTENTS_LOG_PATH
+    except (OSError, ValueError, RuntimeError, git_read.GitReadError):
+        pass
+    return (local,)
 
-    The runs log is ``runs.jsonl`` in the shared test-graph store (local, never committed). A run counts
-    toward the step that its identity last declared for this plan in ``dev/intents.jsonl``, before the run
-    started. A run whose identity is null counts toward no step.
-    """
+
+def _test_times(root, path):
+    """Count graph time from the run's latest declaration, up to an archive close."""
     try:
         common = Path(os.fsdecode(_git(root, "rev-parse", "--path-format=absolute", "--git-common-dir")).strip())
-    except ValueError:
+        runs = _checked_records(common / "test-graph" / "runs.jsonl")
+    except (OSError, UnicodeDecodeError, ValueError, git_read.GitReadError):
         return None
-    runs = _lines(common / "test-graph" / "runs.jsonl")
-    intents = _lines(root / "dev" / "intents.jsonl")
-    if runs is None or intents is None:
-        return None
-    stages = []
-    for event in _records(intents):
-        if event.get("event") != "stage" or event.get("plan") != str(path) or not event.get("run"):
-            continue
+
+    stages = defaultdict(set)
+    have_stages = False
+    for log in _stage_logs(root):
         try:
-            when = datetime.fromisoformat(str(event["ts"]).replace("Z", "+00:00")).timestamp()
-            stages.append((when, event["run"], str(event["step"])))
-        except (KeyError, TypeError, ValueError):
+            events = _checked_records(log)
+        except (OSError, UnicodeDecodeError, git_read.GitReadError):
             continue
+        have_stages = True
+        for event in events:
+            if event.get("event") != "stage" or not all(
+                    isinstance(event.get(key), str) and event[key] for key in ("run", "plan", "step")):
+                continue
+            try:
+                when = datetime.fromisoformat(str(event["ts"]).replace("Z", "+00:00")).timestamp()
+            except (KeyError, TypeError, ValueError, OverflowError):
+                continue
+            stages[event["run"]].add((when, event["plan"], event["step"]))
+    if not have_stages:
+        return None
+
+    timelines = {}
+    for run, entries in stages.items():
+        ordered = sorted(entries)
+        times = [event[0] for event in ordered]
+        if len(set(times)) == len(times):
+            timelines[run] = times, ordered
+
     seconds = defaultdict(float)
-    for run in _records(runs):
-        if not run.get("run"):
+    for run in runs:
+        identity = run.get("run")
+        if not isinstance(identity, str) or identity not in timelines:
             continue
         try:
             start, end = float(run["start"]), float(run["end"])
-        except (KeyError, TypeError, ValueError):
+        except (KeyError, TypeError, ValueError, OverflowError):
             continue
-        declared = [(when, step) for when, identity, step in stages if identity == run["run"] and when <= start]
-        if declared:
-            seconds[max(declared)[1]] += max(0.0, end - start)
+        if not math.isfinite(start) or not math.isfinite(end) or start > end:
+            continue
+        times, ordered = timelines[identity]
+        index = bisect_right(times, start) - 1
+        if index < 0:
+            continue
+        _, artifact, step = ordered[index]
+        if artifact != path or step == _ARCHIVE_STAGE_END:
+            continue
+        if index + 1 < len(ordered) and ordered[index + 1][1:] == (artifact, _ARCHIVE_STAGE_END):
+            end = min(end, times[index + 1])
+        seconds[step] += end - start
     return seconds
 
 
