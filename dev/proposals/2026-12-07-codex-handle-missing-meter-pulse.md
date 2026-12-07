@@ -1,7 +1,7 @@
 # Make Meter report when its Pulse file is missing
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: not required(light)
@@ -10,6 +10,8 @@
 **Rules that apply**: [Testing](../rules/testing.md) and [working agreements](../rules/working-agreements.md)
 
 ## Decision summary
+
+Maintainer Decision, 2026-12-07: "I accept the missing Pulse proposal at the light tier".
 
 Make Meter return its existing unavailable response when its adjacent `pulse.py` is missing. Preserve the normal import used by the archiver.
 
