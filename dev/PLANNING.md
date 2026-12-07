@@ -25,6 +25,7 @@ Focus (Maintainer, 2026-12-07): a testing tool LHM can use, the Meter's fixes an
 | 3 | ~~Have the designated handoff owner read outstanding reflections across all dates and save useful lessons in the living note before the usual prune~~ | done | [Goodnight rule](rules/custom_session_routines.md#goodnight) · [proposal](proposals/archive/2026-12-07-codex-read-reflections-before-pruning.md) |
 | 3 | ~~Review the closing steps of `session-end --handoff`, including the incident tracker check and the prompt to file improvements upstream~~ | done | [assessment](strategy/2026-12-07-codex-handoff-closing-steps.md) · run output in `a70acc9ce` |
 | 3 | ~~Remove the generic upstream question and retire incident tracking in Cairn, new installs and adopter upgrades~~ | done | [reviewed plan](plans/archive/2026-12-07-retire-incident-tracking.md) |
+| 3 | ~~Remove interactive work-intent commit confirmation and verify the remaining commit modes~~ | done | [reviewed plan](plans/archive/2026-12-07-retire-work-intent-confirm.md) |
 | 4 | ~~Fix the changelog’s link to the Consumer release record so the release ZIP can be built~~ | done | [Changelog](../CHANGELOG.md) · `e5e707125` |
 | 4 | Record plan costs completely: refresh the Meter before archiving, rewrite stale archived cost tables, and include proposal-stage steps | queued | [#112](https://github.com/MSUHydrogeology/cairn/issues/112) |
 
