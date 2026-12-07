@@ -24,7 +24,7 @@ This revision follows that direction. Choices the first draft made for adopters 
 
 I read, at Cairn `21209ab12`: the [Operator](2026-12-02-claude-operator-role.md), [promise-graph](2026-11-30-claude-the-promise-graph.md) and [adoption-levels](2026-12-02-claude-adoption-levels.md) notes, the archived [scientific-operator plan](../plans/archive/2026-12-04-codex-scientific-operator.md), the shipped guide, `templates/core/OPERATOR.md`, #19 and #113. In LHM at `9e8e2e977`: `RULES.md`, `dev/rules/run_rules.md`, `dev/rules/model_runs_for_plans.md`, `docs/theory/verification.rst`, the user guide's timing options, and the openings of the run-comparison, snow-evaluation, exchange-timing and benchmark-case documents. In modflow_tools at `11e1129f`: `tests/benchmarks/README.md`, `tests/benchmarks/baselines.md`, the pytest settings, `docs/user_guide/verifiability.md`, the CLI reference and its mass-balance check.
 
-Not done: I ran nothing, and read docs, not the comparison or scoring code. I did not search modflow_tools' tests for analytic cases, or look for LHM timing records outside Git. The published sources under "Research the guides draw on" are cited from memory; I did not re-read them for this note. The recommendation is wrong if a third adopter's checks fit none of these categories.
+Not done: I ran nothing, and read docs, not the comparison or scoring code. I did not search modflow_tools' tests for analytic cases, or look for LHM timing records outside Git. For the published sources under "Research the guides draw on", I checked each one's publisher or index record (authors, venue, volume, pages, DOI) and its abstract or table of contents, but did not read the full texts. The recommendation is wrong if a third adopter's checks fit none of these categories.
 
 ## Findings
 
@@ -83,12 +83,24 @@ Two design guides, each with the same shape: what the check is for, a structure 
 
 ## Research the guides draw on
 
-Cited from memory and not re-read for this note; the guide author reads each before citing it.
+Checked 2026-12-07 against publisher, OSTI, Crossref or index records and each work's abstract or table of contents. I did not read the full texts. The guide author reads each one in full before the guide relies on a specific passage. Each entry says what the record supports.
 
-- **Verification and validation:** Oberkampf and Roy, *Verification and Validation in Scientific Computing* (2010); Roache, *Verification and Validation in Computational Science and Engineering* (1998); Salari and Knupp, Sandia report SAND2000-1444 (2000), on manufactured solutions; Refsgaard and Henriksen, *Advances in Water Resources* 27 (2004), on vocabulary for water models.
-- **Testing code with no exact answer:** Kanewala and Bieman, *Information and Software Technology* 56 (2014), a review of testing scientific software; Chen et al., *ACM Computing Surveys* 51 (2018), on metamorphic testing.
-- **Judging fit:** Klemeš, *Hydrological Sciences Journal* 31 (1986), on split-sample tests; Bennett et al., *Environmental Modelling & Software* 40 (2013), on characterising model performance.
-- **Benchmarking:** Hoefler and Belli, SC15 (2015), twelve rules for reporting performance; Georges, Buytaert and Eeckhout, OOPSLA (2007), on statistically sound timing; Mytkowicz et al., ASPLOS (2009), on measurement bias from the setup itself; Kalibera and Jones, ISMM (2013), on repeats in reasonable time.
+- **Verification and validation:**
+  - Oberkampf and Roy, *Verification and Validation in Scientific Computing*, Cambridge University Press (2010). It has parts on code verification, solution verification, and validation and prediction. A second edition, retitled *Verification, Validation, and Uncertainty Quantification in Scientific Computing*, appeared in 2025.
+  - Roache, *Verification and Validation in Computational Science and Engineering*, Hermosa Publishers (1998). A book on verifying and validating computer codes.
+  - Salari and Knupp, *Code Verification by the Method of Manufactured Solutions*, Sandia report SAND2000-1444 (2000), doi:10.2172/759450. It sets out the manufactured-solution procedure, and its blind tests show which coding mistakes the method can and cannot expose.
+  - Refsgaard and Henriksen, *Advances in Water Resources* 27(1):71-82 (2004), doi:10.1016/j.advwatres.2003.08.006. A consistent vocabulary (verification, validation, domain of applicability) and quality-assurance framework for water models.
+- **Testing code with no exact answer:**
+  - Kanewala and Bieman, *Information and Software Technology* 56(10):1219-1232 (2014), doi:10.1016/j.infsof.2014.05.006. A review of 62 studies; it names the oracle problem (no exact answer to compare with) as a central difficulty.
+  - Chen et al., *ACM Computing Surveys* 51(1), article 4 (2018), doi:10.1145/3143561. A review of metamorphic testing as an answer to the oracle problem.
+- **Judging fit:**
+  - Klemeš, *Hydrological Sciences Journal* 31(1):13-24 (1986), doi:10.1080/02626668609491024. A hierarchy of tests that generalises the split-sample test. Passing is necessary, not sufficient, for a model to be adequate.
+  - Bennett et al., *Environmental Modelling & Software* 40:1-20 (2013). A review of numerical, graphical and qualitative performance methods, with a five-step evaluation procedure.
+- **Benchmarking:**
+  - Hoefler and Belli, SC15 (2015), doi:10.1145/2807591.2807644. Twelve rules for reporting performance. A survey of 120 papers found reporting inadequate.
+  - Georges, Buytaert and Eeckhout, OOPSLA (2007):57-76, doi:10.1145/1297105.1297033. Statistically sound timing in the presence of non-determinism.
+  - Mytkowicz et al., ASPLOS (2009):265-276, doi:10.1145/1508244.1508275. Measurement bias from small setup changes; it proposes randomising the setup.
+  - Kalibera and Jones, ISMM (2013):63-74, doi:10.1145/2464157.2464160. How many repeats a target precision needs, at each level from build to iteration.
 
 ## Open questions
 
