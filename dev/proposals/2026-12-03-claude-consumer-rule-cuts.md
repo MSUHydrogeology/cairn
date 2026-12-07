@@ -120,3 +120,7 @@ Accepted the review. Row 1 now says it removes a local override of `A:288`. Row 
 **ACCEPTED in part.** Light tier. In the question dialog the Maintainer chose "Accept the 14, decline 12 and 15": the fourteen rows that repeat a rule stated elsewhere or record dated history are accepted; row 12 (the duty to preserve agent duties and route them to their home) and row 15 ("Between upgrades", module offers outside upgrades) are declined and stay as they are.
 
 **Elapsed**: unknown. **Tokens**: unknown.
+
+## Closeout -- Claude Fable 5.2 (Strategy) -- 2026-12-07
+
+Finished on 2026-12-03 and not archived then. The 14 accepted rows were cut in `06ff5293b`; rows 12 and 15 were left as they are. The sweep record is `74568d95e`, the summary row `f1afcb4a7`, and the independent reviewer's closeout `bffade578`, all in the Consumer record. I read those commits and ran nothing.
