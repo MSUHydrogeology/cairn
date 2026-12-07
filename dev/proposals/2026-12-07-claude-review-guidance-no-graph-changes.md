@@ -1,0 +1,67 @@
+# Reviews name a plausible failure, and do not change the test graph
+
+**Author**: Claude Sonnet 5.5 (Strategy)
+**Status**: awaiting-review
+**Review**: usual
+**Proposed tier**: light
+**Plan review**: none (light has no plan)
+**Opened**: 2026-12-07
+**Rules that apply**: `dev/agent_collaboration.md` "Review rules", "The review sweep" and "Verification"; `dev/rules/testing.md`
+
+## Decision summary
+
+Cairn rewords two sentences of its review guidance. A changed behaviour with no check is no longer a finding by itself: a reviewer asks for a check only when they can name a plausible failure that matters, and a review does not ask to change how the test graph selects, saves, approves or certifies results. The edit lands in `dev/agent_collaboration.md` and its shipped copy.
+
+## Context
+
+The Maintainer, 2026-12-07 (the board row's commit `f0fd47687`): "What prompted it is that reviewers keep trying to change how the test graph itself works to tighten things, to close every test hole at any cost". The board row asks for two things: "a missing check is not a finding by itself" and "a review does not change how the test graph works".
+
+Two sentences today push the other way, read 2026-12-07:
+
+- `dev/agent_collaboration.md` line 87 (shipped copy `templates/core/dev/agent_collaboration.md` line 195): "If a required check is missing or its evidence is inadequate, the reviewer records a finding for the implementer to close." "Inadequate evidence" has no limit, so a reviewer can always find a gap, and the cheapest way to close a gap in the graph's evidence is to tighten the graph.
+- `dev/agent_collaboration.md` line 348 (shipped copy line 448): "Boundary C is independent falsification: a review names a changed behaviour that has no check at all, if there is one." This reads as a duty to list every unchecked behaviour.
+
+`dev/rules/testing.md` already says testing is "a good, functional mechanism" and not water-tight, and that where a review asks for more testing than shows a change is right, the lighter course wins. The review guidance does not say the same, so a reviewer who reads only the guidance never meets that limit. Not measured: how many past reviews asked for graph-rule changes. The Maintainer's report is the evidence, and I did not recount reviews.
+
+## Proposal
+
+Replace these sentences by exact replacement, in both files. The edit touches no tool, test or graph rule.
+
+1. Line 87 (copy 195). Replace "If a required check is missing or its evidence is inadequate, the reviewer records a finding for the implementer to close." with:
+
+   "A missing check is not a finding by itself. Record a finding when a check the plan or a rule requires is missing or its evidence is inadequate, or when you can name a plausible failure of the change that matters to the agreed outcome and no check would catch it; name the simplest reliable check that would. A review does not ask to change how the test graph selects, saves, approves or certifies results to close a gap. If you think a graph rule is wrong, say so to the Maintainer as a separate design question and stop there."
+
+2. Line 348 (copy 448). Replace "a review names a changed behaviour that has no check at all, if there is one." with "a review names a plausible failure of a changed behaviour that matters and that no check would catch, if there is one."
+
+**What it touches.** Two sentences in each of two files. Nothing else cites either sentence: I searched `dev/`, `docs/` and `templates/` for "Boundary C is independent" and found only these two files plus archived plans, which are history. No test pins either sentence (I searched tests for both phrases and found none, but I did not run the search against a known positive, so the plan-free implementer should do that before editing).
+
+**What could go wrong.** A reviewer reads "plausible failure that matters" as permission to wave a real gap through. The two limits keep this narrow: required checks and security checks stay required (the unchanged last sentence of that paragraph), and the reviewer still names the failure or does not raise it.
+
+**Cost to keep.** Lower than today: reviews get shorter, and the graph's rules change only by a proposal.
+
+## Rationale
+
+The cause is an open-ended trigger plus an easy remedy. Asking for a named failure ties each request to a reason the Maintainer can judge. Sending graph-rule opinions to the Maintainer keeps the graph's design under the Maintainer's Decision, where review notes cannot grow it.
+
+## Alternatives considered
+
+- **Do nothing.** Reviews keep asking to tighten the graph, the thing the Maintainer reported.
+- **Put the limit only in `dev/rules/testing.md`.** Reviewers need it where they read their duties, and adopters do not receive the dev rules, so the shipped guide would still pull the other way.
+- **A hard cap on findings or review length.** Rejected: a cap becomes a target agents work around, and it would also silence real findings.
+
+## Documentation / doctrine surface
+
+`dev/agent_collaboration.md` and `templates/core/dev/agent_collaboration.md`; nothing under `docs/methodology/`. These are functional prose: edit by exact replacement. Routing per [`dev/DOCUMENTATION_PLAN.md`](../DOCUMENTATION_PLAN.md).
+
+## Evidence / verification plan
+
+Measured: line numbers and sentences above, read today. Not run: any test, by the Maintainer's order for text changes. Implementation checks: the claim, link, snippet and neutrality gates on the two files, and `prose_diff.py` output in the commit body because `agent_collaboration.md` is a rule file. Does any rule weaken or disappear? One does, narrowly: "a missing check" stops being a finding alone. Required and security checks are unchanged, and a named plausible failure still earns a finding.
+
+## Signals the change is wrong
+
+- A later review passes a change whose failure a check would plainly have caught, and the review gave no named failure.
+- Reviewers stop reporting graph problems altogether instead of sending them to the Maintainer.
+
+## Decisions the Maintainer must make
+
+1. Accept at the light tier (recommended), or ask for another tier.
