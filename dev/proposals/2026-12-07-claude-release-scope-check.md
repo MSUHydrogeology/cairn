@@ -69,3 +69,14 @@ Does any rule weaken or disappear? No. The check adds a pass; `testing.md` and t
 
 1. Accept at the light tier (recommended), or ask for another tier.
 2. Whole-tree pass at the first cut, or changed-since-release only (recommended).
+
+## Review -- Claude Sonnet 5.5 (Independent Internal Proposal Reviewer, Medium) -- 2026-12-07
+
+Reviewed commit: `fca290b8f`. Read the whole body and checked it against `dev/release/RELEASE_PROCESS.md` (roster, "Checks to run"), `dev/rules/testing.md` lines 13-15 and 29, and `dev/rules/protected-surfaces.md` line 40; nothing was run.
+
+1. **The starting list does not match the scope.** The proposal says to start from `coverage --current` for entries "added or changed since the last release tag". `testing.md` line 15 says `--current` is a whole-tree inventory; line 13 describes `coverage BASE HEAD` for a committed change. A reviewer given `--current` gets the whole tree and must filter by hand, which is the cost the proposal says it avoids. Satisfier: name `coverage v<last> HEAD` (tag form, for example `v0.10.0`) as the starting list, and say `--current` is only a cross-check. The proposal also says "commit of the last release" and "last release tag" in different places; use the tag.
+2. **A finding on a protected test needs its route stated.** `protected-surfaces.md` line 40 says a test that a release document names as a guard is cut only through a Security Review. The proposal notes RELEASE_PROCESS is a guard document but then says fixes are "ordinary edits". Narrowing a guard on such a test could count as a cut. Satisfier: add one sentence that a finding on a test in that class goes to the Maintainer, not into an ordinary edit.
+3. **Placement under "Checks to run".** That section says it holds "the mechanical gates; a sweep is judgement on top of them". The new check is a judgement pass, so it belongs with the Sweep D row or a short Sweep D paragraph, not under that heading. Satisfier: put the paragraph where Sweep D is described, and change only the roster row's question by exact replacement. The roster has no Sweep D section today (Sweep B has one), so say where it goes.
+4. **"Narrow enough" for a folder guard is checkable only by guess.** "A folder guard checks every file in it" has no stated way to confirm. Satisfier: say the reviewer reads the test's own reference to the folder, or lists the rows `guard-coverage` labels as broader file or folder guards, rather than judging from the guard line alone.
+
+No objection to the tier (light) or the aim. Item 1 and 2 should be settled before the Decision; 3 and 4 are wording.
