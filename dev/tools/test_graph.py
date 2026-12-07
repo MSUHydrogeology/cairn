@@ -84,7 +84,7 @@ import tokenize
 import tomllib
 import warnings
 import xml.etree.ElementTree
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from contextvars import ContextVar
 from functools import cache, wraps
 from pathlib import Path
@@ -3010,11 +3010,12 @@ def _add_plugin_keys(keys, tree, ids, config, declarations, unreadable, guards, 
 def result_keys(tree, ids, config):
     """Return ``{test path: {entry: value}}``: what each test file's saved result rests on.
 
-    ``tree`` and ``ids`` are as ``read_worktree`` and ``read_revision`` return
-    them. An entry is held by every test file the selector would pick if that
-    entry's content changed, and its value is a hash of that content (or an
-    id Git gave it). No value depends on ``ast.dump``, so keys do not change
-    with the Python version.
+    ``tree`` and ``ids`` are as ``read_worktree`` and ``read_revision`` return them.
+
+    Promises:
+    - Each test file's key describes the inputs it guards and uses in the supplied tree.
+    - Comparable input hashes come from the source or Git blob IDs. They do
+      not depend on Python's syntax tree dump format.
     """
     codeTree = {path: raw for path, raw in tree.items() if _is_code_path(path, config)}
     allPaths = {path for path in tree if _kind(path, config) is not None}
@@ -3851,7 +3852,6 @@ def init_table(start, *, plugin=None, setup=None, native_canaries=(), tests_root
     return root, [path for path, _kind in roots], pythonpath, canaries[0] if canaries else None, created is not None
 
 
-@_reuse_source_analysis()
 def main(argv=None, out=None, err=None, start=None):
     """Run the command line; return the exit status.
 
@@ -3949,28 +3949,30 @@ def main(argv=None, out=None, err=None, start=None):
             print(f'refused: {_safe(side)!r} is not a commit here', file=err)
             return 2
         shas.append(sha)
-    try:
-        listings = [
-            (_list_worktree(root, config, err, declarations=True) if declarations else _list_worktree(root, config, err))
-            if sha is None else _list_revision(root, sha)
-            for sha in shas
-        ]
-        oldListings = {} if current else listings[0]
-        oldTree, newTree = _build_trees(root, oldListings, listings[-1], None in shas, config)
-    except (OSError, RuntimeError, ValueError, MemoryError) as error:
-        print(f'git failed: {error}', file=err)
-        return 2
-    try:
-        if declarations:
-            return _coverage_module().report(
-                config, shas, oldListings, listings[-1], oldTree, newTree, out, err,
-                current=current, owner=args.owner if args.verb == 'lookup' else None,
-            )
-        return _print_selection(select_tests(oldTree, newTree, config, None in shas), out, err, config,
-                                long=args.long)
-    except Exception as error:  # a crash must never look like "nothing to run"
-        print(f'internal error: {type(error).__name__}', file=err)
-        return 2
+    scope = _reuse_source_analysis() if args.verb == 'select' and shas[0] != shas[1] else nullcontext()
+    with scope:
+        try:
+            listings = [
+                (_list_worktree(root, config, err, declarations=True) if declarations else _list_worktree(root, config, err))
+                if sha is None else _list_revision(root, sha)
+                for sha in shas
+            ]
+            oldListings = {} if current else listings[0]
+            oldTree, newTree = _build_trees(root, oldListings, listings[-1], None in shas, config)
+        except (OSError, RuntimeError, ValueError, MemoryError) as error:
+            print(f'git failed: {error}', file=err)
+            return 2
+        try:
+            if declarations:
+                return _coverage_module().report(
+                    config, shas, oldListings, listings[-1], oldTree, newTree, out, err,
+                    current=current, owner=args.owner if args.verb == 'lookup' else None,
+                )
+            return _print_selection(select_tests(oldTree, newTree, config, None in shas), out, err, config,
+                                    long=args.long)
+        except Exception as error:  # a crash must never look like "nothing to run"
+            print(f'internal error: {type(error).__name__}', file=err)
+            return 2
 
 
 def _junit_seconds(pathJunit):
