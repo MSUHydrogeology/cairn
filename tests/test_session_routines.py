@@ -11,7 +11,7 @@ Covers:
   hard-require a team-gated module.
 * session-end (reflection-only, the safe default): scaffolds the reflection
   file at `dev/reflections/<date>-<agent>.md`; surfaces open threads.
-* `--prepare-handoff`: gathers prompts and previews without invoking either
+* `--prepare-handoff`: gathers evidence and previews pruning without invoking either
   prune helper or changing existing reflection and intent records.
 * `--dry-run`: suppresses reflection scaffolding and writes nothing.
 * `--handoff`: keeps pruning behind the owner marker and the fail-closed lock.
@@ -369,9 +369,7 @@ def repo_with_foldback(tmp_path: Path) -> Path:
 def test_session_end_without_handoff_does_NOT_surface_foldback(
     repo_with_foldback, monkeypatch, capsys
 ):
-    """(g) session-end WITHOUT --handoff does NOT surface fold-back candidates
-    and does NOT emit the capture prompt (the --handoff-only gate).
-    """
+    """Reflection-only session end does not surface fold-back candidates."""
     root = repo_with_foldback
     monkeypatch.setenv("CAIRN_AGENT", "tester")
     monkeypatch.setenv("CAIRN_SESSION", "sessG")
@@ -384,37 +382,6 @@ def test_session_end_without_handoff_does_NOT_surface_foldback(
     # Must NOT surface fold-back candidates in the reflection-only path.
     assert "MyAgingCandidate" not in out
     assert "Surfaceable candidates" not in out
-    # Must NOT emit the capture prompt.
-    assert "scan today's doctrine activity" not in out
-
-
-def test_session_end_WITH_handoff_DOES_emit_the_standing_capture_prompt(
-    repo_with_foldback, monkeypatch, capsys
-):
-    """The full handoff still asks the capture question, and that is deliberate.
-
-    The fold-back *ledger* was retired -- a candidate is now filed upstream as an
-    issue rather than staged locally -- but the *practice* of scanning for
-    portable improvements was kept on purpose. Without this positive assertion
-    the only coverage is its negative twin above, which passes just as happily
-    when the prompt does not exist at all: deleting the emit entirely leaves the
-    whole session suite green. This test is what makes the removal visible.
-    """
-    root = repo_with_foldback
-    monkeypatch.setenv("CAIRN_AGENT", "tester")
-    monkeypatch.setenv("CAIRN_SESSION", "sessG-positive")
-    monkeypatch.setenv("CAIRN_HANDOFF_OWNER", "1")
-    monkeypatch.chdir(root)
-
-    rc = lifecycle.main(["session-end", "--handoff"])
-
-    out, _err = capsys.readouterr()
-    assert rc == 0
-    assert "scan today's doctrine activity" in out, (
-        "the full handoff no longer asks the standing capture question; it "
-        "survived the ledger's retirement on purpose, so its removal is a "
-        "decision and not a side effect"
-    )
 
 
 # --- lifecycle-metrics v2 snapshot layer -------------------------------------

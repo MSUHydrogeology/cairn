@@ -2227,7 +2227,7 @@ def _do_thread_survey(root: Path) -> None:
 
 
 def _do_handoff_preparation(root: Path, args: argparse.Namespace) -> int:
-    """Gather handoff evidence and prompts without invoking either pruner."""
+    """Gather handoff evidence and preview pruning without invoking either pruner."""
     interpreter, _ = _resolve_interpreter(root)
 
     _emit_section("full-handoff preparation manifest")
@@ -2242,11 +2242,6 @@ def _do_handoff_preparation(root: Path, args: argparse.Namespace) -> int:
           f"{args.intent_grace_days}d (never an unreleased claim) if installed")
     _emit("would run the rate-limit gate (read-only) if installed")
 
-    _emit(
-        "scan today's doctrine activity for portable improvements worth "
-        "filing upstream? (capture stays judgment -- an empty capture is "
-        "success; never manufacture marginal candidates)"
-    )
     _emit_section("rate-limit gate + fold-up backlog")
     _run_evolution_infer(root, interpreter)
 
@@ -2268,8 +2263,8 @@ def cmd_session_end(args: argparse.Namespace) -> int:
     harness ignores `disable-model-invocation` and auto-fires this,
     the worst case is a stray reflection file, never a roadmap scrub.
 
-    Handoff preparation (`--prepare-handoff`): the evidence, previews and
-    prompts are gathered without pruning. Full handoff (`--handoff`): the
+    Handoff preparation (`--prepare-handoff`) gathers evidence and previews
+    pruning. Full handoff (`--handoff`): the
     mechanizable steps (prune reflections and released intents, surface active
     intents, run metrics) run **only** behind (1) a mutation manifest, (2) the
     maintainer-designation marker, and (3) the fail-closed concurrent-handoff
@@ -2300,8 +2295,8 @@ def cmd_session_end(args: argparse.Namespace) -> int:
 
     _emit(
         "reflection-only goodnight complete. The designated owner can use "
-        "--prepare-handoff to gather full-handoff evidence and prompts; "
-        "only the guarded --handoff path prunes."
+        "--prepare-handoff to gather full-handoff evidence and preview pruning. "
+        "Only the guarded --handoff path prunes."
     )
     return 0
 
@@ -2372,18 +2367,7 @@ def _do_full_handoff(root: Path, args: argparse.Namespace) -> int:
         _prune_intents(root, interpreter, args.intent_grace_days, dry_run=False)
         lock.heartbeat()
 
-        # Fold-back surfacing -- gated behind --handoff: fires
-        # only in the full-handoff path, never in the reflection-only goodnight.
         lock.heartbeat()
-
-        # Standing capture prompt.  The practice survives the ledger that
-        # used to hold its output: a candidate is filed as an issue upstream
-        # rather than staged locally, so there is nothing here to drain later.
-        _emit(
-            "scan today's doctrine activity for portable improvements worth "
-            "filing upstream? (capture stays judgment -- an empty capture is "
-            "success; never manufacture marginal candidates)"
-        )
 
         # Rate-limit-gate check -- deterministic, zero-token,
         # read-only decision-support (it emits suggestions only, mutates nothing).
@@ -2442,9 +2426,8 @@ def build_parser() -> argparse.ArgumentParser:
     handoff_mode.add_argument(
         "--prepare-handoff",
         action="store_true",
-        help="Scaffold and survey, surface intents, and emit prompts and a "
-             "prune preview without pruning. A snapshot does not establish "
-             "future quiet.",
+        help="Scaffold and survey, surface intents, and preview pruning without "
+             "deleting records. A snapshot does not establish future quiet.",
     )
     handoff_mode.add_argument(
         "--handoff",
