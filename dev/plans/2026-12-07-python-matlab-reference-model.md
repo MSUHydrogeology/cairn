@@ -1,7 +1,7 @@
 # Plan: Build the Python and MATLAB groundwater reference projects
 
 **Source proposal**: dev/proposals/archive/2026-12-07-codex-python-matlab-reference-model.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal)
 **Opened**: 2026-12-07
 **Rules that apply**: [testing](../rules/testing.md), [conventions](../rules/conventions.md), and [scientific verification](../agent_collaboration.md#verification).
@@ -12,7 +12,7 @@ Deliver two independently runnable native groundwater projects and a recorded Py
 
 ## What exists
 
-Cairn's graph can select and record Python tests in an independent Git repository. Its test root and file-key rules govern the Python project. The existing release keep list stays unchanged. The chosen Mac run location has no reference repos yet. Python 3.13.13 is present. MATLAB R2026a is installed, but starting it returned Licensing Error 10, an expired license. Continue the independent work and leave native MATLAB verification open until a licensed runtime is available.
+Cairn's graph can select and record Python tests in an independent Git repository. No reference repos exist at the chosen Mac run location yet. Python 3.13.13 is present. MATLAB initially reported an expired license. The Maintainer reactivated it and a startup probe verified R2026a Update 2 with the base MATLAB license available.
 
 ## The work
 
@@ -20,19 +20,19 @@ Proposed paths:
 
 - `reference-model/`
 
-1. **Scientific contract.** Commit the root specification and shared cases first. Freeze the model units and JSON/CSV contract, discretization and signs, each independent oracle, observation split and preprocessing, scientific tolerances, refinement ratios and benchmark acceptance. The specification includes the domain-edge correction for the discrete recharge parabola and uses the analytic finite-interval transient for convergence. An independent reader checks the mathematical answers, numerics and negative control before either solver is written.
+1. **Scientific contract.** Commit the specification and cases together before either solver. Freeze units, the JSON/CSV contract, signs, sample locations and times, error metrics and tolerances. Include the boundary-corrected recharge parabola, two-zone slopes and flux, equal-conductivity limit, mirrored mixed-flow signs, off-center pump location and balance, and separate space and time convergence against the analytic finite-interval transient. At the preset time, control the other error and keep the spatial error above round-off. Freeze the validation inputs from the fitting points and the held-out scoring limits. Fix the benchmark workloads, timed region, repetitions and independent head and water-balance answers. An independent reader checks the committed inputs, positive control and a representative planted fault before either solver is written.
 2. **Native projects.** Build Python and MATLAB in separate, sibling source folders. Each gets a solver, a public run and plot entry, native tests and benchmarks, its own project settings and instructions. Both consume the same committed cases with local paths, use the agreed tables and keep timing on each runtime's own baseline. The ports can be written in parallel after the scientific check. Test graph guards name only the source and the case data a test actually uses. Maintain at least two independently guarded Python test-file groups for the stored-result control.
 3. **Standalone runs and evidence.** In the root README, give the reproducible source-to-run steps and scope of the graph module export. Initialize the two chosen local Git repositories independently, copy the corresponding source and scientific cases from an exact Cairn revision, and copy the graph module and necessary core helpers at a pinned revision. Keep user work outside those two destinations out of the operation and avoid overwriting a pre-existing unrelated repository. Use temporary locations outside tracked paths for tables and plots. Retain the recorded graph in the designated Python run repository. Add the archived-proposal links and outcome status to the release board once implementation has evidence.
 
 ## Scope check
 
-The [accepted proposal](../proposals/archive/2026-12-07-codex-python-matlab-reference-model.md) has two outcomes. This plan covers both native projects and the Python graph. The MATLAB graph remains a required second outcome queued against a pinned, verified [#114 adapter](../PLANNING.md#v0101). Native MATLAB tests are part of this plan and depend on a licensed runtime. This plan changes no Cairn release packager, graph engine, adopter install or root test configuration. It adds no other port and no external data.
+The [accepted proposal](../proposals/archive/2026-12-07-codex-python-matlab-reference-model.md) has two outcomes. This plan covers both native projects and the Python graph. The MATLAB graph remains a required second outcome queued against a pinned, verified [#114 adapter](../PLANNING.md#v0101). Native MATLAB tests are part of this plan. This plan changes no doctrine, release packager, graph engine, adopter install or root test configuration. It adds no other port and no external data.
 
 ## Shown working
 
-- Check the shared mathematical controls before implementation and record a discriminating planted error. Run both native suites independently in their run repositories on the Mac. Require a nonempty completed pass in each. Run both public commands, verify the plot's reference series and axis labels, and compare all requested head and budget fields across languages within the specified tolerances after independent checks. Run each benchmark driver at two fixed sizes with its nontrivial correctness checks and record runtime, case count, timings and conditions.
-- Use the current Python tools in the independent repository to select named tests, run a scoped file batch and record green status. In a reversible verification commit within that run repository, change a tracked case used by one test file and demonstrate that file becomes stale while an unrelated file stays green. Revert the verification edit without disturbing user data. Confirm the run repos have different Git common directories.
-- Verify that the release keep list and Cairn's named graph collection exclude the model. Check the new Markdown links and claims and scan the model's new prose directly using the existing content scanner. Verify the tracked-tree marker checks under their existing rule. Compare the committed changes through the graph coverage command and record scoped limits. Capture the Cairn revision, tool pin, runtime versions and counts for each executed check. Keep the plan open if native MATLAB evidence is missing.
+- Check the shared mathematical controls and record a discriminating planted error. Match the expected named cases to completed passing outcomes in each native suite. Run both public commands, verify the plots' reference series and axis labels, and compare the requested head and budget fields within the specified tolerance. Time both benchmark sizes in each runtime and record correctness checks, warm-up, repetitions, median and spread.
+- Configure local source, tests and cases as graph inputs. Record two named passing files using `run --files` and `status`. Commit a reversible change to one case in the independent Python repository. Use `select BASE HEAD` and `status` to show the affected file is selected and stale and the unrelated named file remains green. Revert the verification edit and confirm the original pass applies. Confirm different Git common directories.
+- Check the committed model paths against Cairn's actual graph discovery and exact/prefix ZIP selectors. Identify one known Cairn test and one shipped member as positive controls. Run claim, link, snippet and neutrality checks and scan new model prose directly with the existing content scanner. Preserve the tracked-tree marker checks. Run the committed graph coverage comparison and record scoped limits. Capture the Cairn revision, tool pin, runtime versions and counts. Keep the plan open if native evidence is missing.
 
 ## Plan costs
 
@@ -132,3 +132,7 @@ plan touches no doctrine surface. [Root graph configuration](../../pyproject.tom
 feasible on the Mac. Completion still requires results from the native suite,
 public run and benchmark. The separate #114 adapter needs evidence of discovery,
 complete per-file results and input invalidation in the reference layout.
+
+## Response to plan review -- Codex (Implementation) -- 2026-12-07
+
+Accepted P1 through P4. The plan names the scientific discriminators and the complete native, benchmark, Python graph and collection evidence. The license startup check passed. Native execution and results remain part of implementation.
