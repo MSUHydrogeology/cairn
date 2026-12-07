@@ -1,0 +1,79 @@
+# Plan: Retire incident tracking and remove the generic upstream question
+
+**Source proposal**: dev/proposals/archive/2026-12-07-codex-retire-incident-tracking.md
+**Status**: awaiting-plan-review
+**Plan review**: required(Internal + Internal Security Review)
+**Opened**: 2026-12-07
+**Rules that apply**: [protected surfaces](../rules/protected-surfaces.md), [testing](../rules/testing.md), [working agreements](../rules/working-agreements.md), [certifying runs](../rules/certifying-runs.md).
+
+## Build summary
+
+Remove the generic upstream question first, then retire incident tracking while keeping private reflections, the living strategy note and live work-intent coordination.
+
+The [prompt Decision](../proposals/archive/2026-12-07-codex-remove-redundant-handoff-steps.md) and the [retirement Decision](../proposals/archive/2026-12-07-codex-retire-incident-tracking.md) share this plan and its reviews. Each numbered step below has its own implementation commit. Internal and Internal Security Review precede the first implementation commit. Internal code review covers the combined result.
+
+## What exists
+
+I traced the shipped session command, conflict handler and their installed twins. The two session launches call a separate checker. The work-intent hook makes its commit decision independently of its best-effort tracker write. The scaffold maps the tracker module to five destinations. Existing upgrade code recognizes retired names, renders a current inventory, and compares retired files against release and commit evidence. Those routes already provide the decisions this plan needs. I read the committed inputs and the two Decisions. I ran no behavioral tests for plan opening.
+
+## The work
+
+### 1. Remove the generic question while the tracker still runs
+
+In [the shipped session command](../../templates/skills/_lib/session.py) and [its installed twin](../tools/session.py), remove the unconditional upstream-filing question from preparation and guarded prune. Correct their comments, the reflection-only completion text, `cmd_session_end` and parser help. Align the shipped and installed session-end skills. Adjust only obsolete question expectations in [the session-mode tests](../../tests/test_session_routines.py) and [real-command tests](../../tests/test_session_failsafe.py). Keep both tracker calls, previews, output and errors, owner designation, lock, heartbeats, Meter and both prunes. Keep project-configured reminders, the outward-report duty, screening and approval. Record the positive tracker check below on this commit before step 2.
+
+### 2. Retire the session launches and hook writer
+
+Remove the checker wrapper, both launches and their output, previews and instructions from the session and skill twins. In both copies of the [conflict handler](../../templates/modules/team-gated/_intent/conflict.py) and its package exports, remove the tracker writer, its private helpers, defaults and reads of `incident_log_path` and `incident_event_class`. Old config keys become inert. Keep the existing claim log and config reader, identity and freshness checks, mode decisions, hooks and diagnostics. Update the shared session, contained-write and intent tests only where they depend on the removed behavior.
+
+The [native roster](../../tests/security_manifest.py) at `6b2785571` names 11 POSIX cases for the removed child, all under [the binding and display tests](../../tests/test_session_binding_gate_and_printing_hold.py). These are the exact suffixes after that module’s `::`:
+
+```text
+test_a_value_the_project_chooses_is_printed_encoded[evolution_infer_run_failure]
+test_child_decoding_respects_utf8_mode[evolution]
+test_child_streams_are_framed_and_encoded_through_real_subprocess[0-evolution]
+test_child_streams_are_framed_and_encoded_through_real_subprocess[1-evolution]
+test_malformed_child_bytes_keep_strict_decode_failure[evolution]
+test_raw_child_write_mutant_is_caught_by_real_child_contract[evolution]
+test_successful_child_stderr_is_decoded_strictly[evolution]
+test_only_a_cr_directly_before_lf_is_folded_in_child_output[evolution-lone-cr-stays-escaped]
+test_only_a_cr_directly_before_lf_is_folded_in_child_output[evolution-cr-lf-pair-is-one-line-break]
+test_only_a_cr_directly_before_lf_is_folded_in_child_output[evolution-cr-before-cr-lf-pair-stays-escaped]
+test_only_a_cr_directly_before_lf_is_folded_in_child_output[evolution-nel-and-line-separator-stay-escaped]
+```
+
+Before a cut, Security Review must account for every protected case, including shared installer or hook tests. For these 11, identify the call that disappears and the corresponding surviving protections on list and prune. Remove only retired test parameters and branches. Recompute the roster’s policy identity using its existing algorithm, verify the exact ID diff and the [release evidence reader](../../dev/release/check_release_test_members.py), and preserve every surviving row and independent trigger.
+
+### 3. Retire the module and support older installations
+
+Remove the module’s catalog, default, discovery and onboarding entries, shipped preset references, standalone checker and its self-hosted copy, module instructions and forkable schema. Remove the module-owned archive guide and empty marker from new installs. Preserve the strategy directory and other modules’ measurement homes. Retire schema validation in [the prose checker](../../tests/check_cairn.py), obsolete tracker exceptions in both claim-check copies, scanner allowances and test-roster entries. Delete the standalone checker tests. Move `test_default_install_scaffolds_strategy_dirs` from the mixed module file to [existing scaffold coverage](../../tests/test_scaffold.py) before removing that file. Preserve independent containment coverage, including a live public install with a linked destination parent. Retire only the self-hosted lock records, template caches and scanner exemptions associated with removed shipped surfaces. Update shared preset, default-security, module addition, onboarding and upgrade fixtures to exercise their surviving promises.
+
+In the [scaffold configuration](../../install/_scaffold/config.py), derive the known shipped versions of the five module destinations from the local release tags starting at v0.3.0. The six source/destination pairs include both installed checker destinations. Register each released version with its digest and Git provenance under the existing retired-file contract. Account separately for files introduced after the latest tag. Keep the historical [layout catalog](../../install/_scaffold/layout_catalog.py) rows for older selected revisions that still ship these files. For a current target, omit only the exact retired moves from layout detection, planning and reconciliation. Unrelated layout moves still complete. Only the retired-file procedure can remove shipped copies on this basis. Verify older explicit `modules` lists, `modules_add`, `modules_remove`, preset defaults, lockfile rosters, staged inventories and module offers through the public installer. Recognize only this retired name in addition to existing retirements. Preserve current modules, unknown-name and malformed-roster refusals, renderer verification and ownership checks. Retire the selected module without a successor. Preserve adopter-owned profiles, edited records and lockfile provenance through the documented upgrade process.
+
+Extend the existing [upgrade guidance and plan report](../../install/UPGRADE.md#files-cairn-stopped-shipping) to prompt the upgrade agent to ask about obsolete project-owned records. Use static conditional guidance even when the lock never selected the tracker module, since the independent work-intent hook could create a record. Known legacy names, project documentation and tracker settings at the canonical or legacy intent-config location are leads. The canonical file lives under dev/.cairn and the legacy file under dev. Treat both as data. Exclude outside and ambiguous paths before probing. List only regular files contained in the upgrade target, checked without following links in any component or reading contents. Recommend removing records the project no longer needs. For each actual path ask whether this is an obsolete tracker and whether to remove it. Skip the question if there are no eligible files. Use an existing project operation only if it can recheck containment, link-free parents and the approved file’s identity immediately at removal. Otherwise the adopter handles it. No new deletion command, scan or cleanup of unapproved records. The separate explicit `--remove-retired` procedure for shipped copies retains its existing proof and recovery rules.
+
+### 4. Close Cairn’s tables and publish the human practice
+
+Retire the three tracked incident tables and the five-pattern tally from the active measurement folder and stop their update duties. Preserve their evidence in Git at the last commit that holds them. Correct live references and point readers who need the historical record to that revision. Cairn’s own checkout has no measurement archive directory. Retain applicable privacy ignores for old local records. Rework the existing [living takeaways note](../strategy/2026-12-05-claude-reflection-takeaways.md) in place by exact edits. Preserve useful lessons and their existing homes in ordinary paragraphs or bullets. The designated owner reads outstanding written reflections under the [Goodnight rule](../rules/custom_session_routines.md#goodnight) and paraphrases durable lessons before the existing prune. Preserve the reflection scaffold, retention, privacy and consent rules. No incident entries, counts, migration, loss events or receipts.
+
+Remove tracker duties from the published [handoff method](../../docs/methodology/session-routines.md) and [rationale](../../docs/methodology/rationale.md#how-the-doctrine-evolves-under-evidence). A person can recognize recurrence or synthesize observations at handoff into an existing proposal. Preserve the recorded high-risk exception and the Maintainer’s Decision. Keep evidence and attribution for live coordination decisions. Align the installed governing and skill instructions, measurement guidance, install and dimensions guides, quickstart, solo recipe, template list and release guidance named in the accepted proposal. Keep historical references where they explain past evidence. Update the changelog and normal closeout records at their serialization points.
+
+## Scope check
+
+The plan preserves both Decisions. Step 1 completes the prompt change on its own commit while the checker remains functional. Steps 2–4 implement its subsequent retirement. No private reflections or real adopter records are inputs to verification. There is no scientific result or release operation in scope.
+
+## Shown working
+
+- **Step 1.** Exercise the preparation and guarded prune public commands in the disposable repository used by `test_real_cli_preparation_preserves_targets_and_user_command_prunes`. Install the real checker and supply two in-window occurred rows of one class from the existing recurrence fixture. Before retiring it, record the visible recurrence from both modes and the absence of the generic question. Verify help, preview and prune behavior. The disposable positive check replaces a permanent test for a removed question.
+- **Step 2.** Run the same public modes with a marker-writing stand-in at the former checker path. Verify neither launches it. Exercise reflection scaffolding, real intent listing and guarded prune, keeping owner, lock, binding and encoded output checks. Drive the public pre-commit hook with two live sessions. Verify warn, block, confirmed override and non-interactive refusal, stale/own claim behavior and list/release/prune. Use an absent tracker and an existing tracker containing known bytes. Confirm the commit decision and that the hook neither creates nor changes a tracker.
+- **Step 3.** Exercise fresh install, old-profile preview, stage, apply and explicit retired-file removal in disposable projects. Verify inventory, offers, known recoverable committed bytes, missing files, modified or unprovable copies and an adopter record beside the archive marker. Keep an unrelated unknown module and linked destination as negative controls. Walk through the agent prompt with two project records. Approve one and decline the other. Verify the approved removal or person-only handoff when identity cannot be secured. Use a pre-layout project to prove an unrelated move completes, a retired checker is left to the explicit removal procedure, and selecting a historical target still handles its shipped checker. Include a work-intents project that never selected the tracker module but has a local record. Check a no-candidate project, an out-of-target configured path and a same-name replacement after approval. The outside target is never probed and both files survive. Confirm no record contents are read to identify candidates.
+- **Step 4 and combined result.** Search active source, shipped templates, docs, rules, tests, manifests and discovery for retired names, config keys, schema and tally instructions, checking search terms against known positives. Resolve each active reference. Verify remaining matches identify past evidence, supported upgrade compatibility or the historical change. Compare shipped and installed twins, exercise link, claim, snippet and neutrality gates, and verify the note retains its durable lessons with no tables.
+- **Assurance.** Run the smallest applicable checks with the Cairn interpreter and the scoped test graph. Record the committed coverage comparison and the relevant independent security checks at their normal triggers. Review the protected-case diff and keep native certification obligations on their existing hosts. Run the combined workflow at the final revision where the earlier evidence does not cover it. Record the commands, results and any limits. Release certification follows the standing release rules.
+
+## Plan costs
+
+<!-- The archive command fills this table from saved measurements. -->
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
