@@ -61,3 +61,21 @@ The archive checks the batch before refresh, verifies the exact checkout's expor
 - Mac Python 3.13.13: 13 archive cases and five focused work-intent and Meter cases passed. I reran the changed test-time case and checked an isolated linked worktree with local and verified shared stages. Both passed. These checks used synthetic reports and did not access provider data.
 - The committed comparison from `0c662e549` to `fa143d99` exited 0 and nominated 25 test files. No whole suite or certification ran. Claim, link, snippet, neutrality and diff checks passed.
 - The four earlier and two graph-plan cost tables were corrected in `d5b68ad21` using archive cutoffs. That recorded 63 verified rows covering 1,034 replies, with partial source coverage. The only other plan archived on this release branch was the previously deferred Basilisk plan. Its record had no existing cost table or matching usage in the release-worktree export. [Earlier backfill context](../proposals/archive/2026-12-07-codex-complete-plan-costs.md#linked-worktree-evidence)
+
+## Code review -- Codex (Independent Internal Code Reviewer) -- 2026-12-07
+
+I reviewed `0c662e549..fa143d99`, checked all four committed code twins at `084300cc`, and ran disposable probes on Mac Python 3.13.13. A simulated refresh exception produced a path-free unavailable warning and the archive still used a verified saved report. The checks used synthetic data. Scope was the changed archive and stage behavior.
+
+**Foundations**
+
+1. **What already exists?** The verified local export, row identity, hashed run and stage timeline support the change. [Export and refresh](../tools/archive.py#L144) · [Meter attribution](../tools/meter.py#L2082)
+2. **Is the arc complete?** The marker stops direct and delegated attribution, and graph test time uses the latest stage across the verified logs. Close the gaps in fallback rows and committed archive evidence below. [Delegated attribution](../tools/meter.py#L2099) · [Graph test time](../tools/archive.py#L343)
+3. **Is there a simpler set of changes?** Reuse the same destination preflight after refresh and keep already measured pairs when the report is cached. [Archive preflight](../tools/archive.py#L637) · [Row merge](../tools/archive.py#L481)
+
+**[R1] Preserve measured pairs when using a cached export.** A plan had a saved row of 10 replies and 1,000 weighted tokens. With refresh omitted, an older verified export for the same row replaced those values with 5 and 500 even as the archive warned that current data was unavailable. Treat a cached export as evidence for missing pairs. Keep already measured pairs unless the exact checkout supplied a refreshed export. Extend the archive fixture with a same-key saved row and a lower cached reply and weight pair. [Refresh fallback](../tools/archive.py#L174) · [Row overwrite](../tools/archive.py#L500)
+
+**[R2] Repeat the batch destination check after refresh.** A synthetic refresh created a directory at the second archive destination. The tool archived the first plan and then moved the second into that directory, where the write failed. Recheck every prepared destination and its parent before the first move, alongside the existing source check. A disposable batch should refuse the new directory with both sources still in place. [Destination preflight](../tools/archive.py#L637) · [Refresh and move](../tools/archive.py#L657)
+
+**[R3] Verify the committed lifecycle documents before closing a stage.** I captured an archive stage, deleted its ready plan and committed unrelated text at the exact destination. The close command accepted it because the diff contained the expected deletion and addition. Check the committed source and destination headers against the same title and the archive tool's expected status transition for that kind of document. Add the unrelated destination to the exact-receipt check and keep the positive case on a real archive move. [Commit proof](../tools/_intent/cli.py#L150) · [Archive status handling](../tools/archive.py#L103)
+
+**Briefing for the Maintainer.** The corrections keep the accepted scope and data shapes. They prevent older evidence from replacing measured costs and make the stage end depend on a committed lifecycle archive.
