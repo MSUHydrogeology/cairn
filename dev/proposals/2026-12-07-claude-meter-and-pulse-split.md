@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Cairn rebuilds the Meter as one tool with one store, split into components, and retires Pulse and `dev/measurement/meter.json`: archive, the session-end summary and the later budget guard ask the Meter directly, which answers from the ledger. Code the Meter duplicates is replaced by machinery Cairn already ships. The note's estimate of about 5,700 lines from 8,187 assumed a rewrite of the log readers; the Maintainer has set that aside ("we don't need to rewrite the log readers at this time. We just need the code to be organized properly"), so the saving is smaller and not re-estimated. Ledger history, the consent file and the privacy promises stay. The provider readers move as they are, without redesign. It is one plan and starts after v0.10.1.
+Cairn rebuilds the Meter as one tool with one store, split into components, and retires Pulse and `dev/measurement/meter.json`: archive, the session-end summary and the later budget guard ask the Meter directly, which answers from the ledger. Code the Meter duplicates is replaced by machinery Cairn already ships. The note's estimate of about 5,700 lines from 8,187 assumed a rewrite of the log readers; the Maintainer has set that aside ("we don't need to rewrite the log readers at this time. We just need the code to be organized properly"), so the saving is smaller and not re-estimated. Ledger history in the current format, the consent file and the privacy promises stay; ledgers of schema 6 to 8 are no longer upgraded. The provider readers move as they are, without redesign. It is one plan and starts after v0.10.1.
 
 Proposed paths: `templates/skills/_lib/_meter/` (new package, one file per component).
 
@@ -27,7 +27,7 @@ Why two files today: `~/.cairn/meter/ledger.json` is the private account store; 
 Package `_meter/` ships from `templates/skills/_lib/_meter/` beside `meter.py`, loaded as `intent.py` loads `_intent/`. `meter.py` shrinks to a command-line launcher (about 300 lines). Components: `config.py`, `ledger.py`, `stages.py`, `scan.py`, `linereader.py`, `pricing.py`, `readers.py` (the provider readers, moved whole), `report.py`. Steps, in order:
 
 1. **Seams, no behaviour change.** One test patch point for the clock, account home and limits that reaches moved code; a public in-process call into the Meter for `archive.py`; a named test that the Meter gives its closed answer when `pulse.py` or `_meter/` is missing.
-2. **Remove** what serves none of the four jobs (report plan costs, work on Codex, Claude and Antigravity, a table in each plan at archive, a session-end summary): the test comparison and artifact reader, report versions 1 to 3, the provider "waits" checks, and the effect of `requested_accounts` (the key is still accepted).
+2. **Remove** what serves none of the four jobs (report plan costs, work on Codex, Claude and Antigravity, a table in each plan at archive, a session-end summary): the test comparison and artifact reader, report versions 1 to 3, the provider "waits" checks, the effect of `requested_accounts` (the key is still accepted), and the in-place upgrade of ledgers of schema 6 to 8. A ledger older than `cairn-meter-ledger/9` is no longer read; the Meter starts a new one and rebuilds it from the provider logs still on disk, so usage whose logs are gone is lost for that adopter. The Maintainer: "Absolutely retire old ledger formats. We don't need to maintain compatibility. There are few if any outside adopters."
 3. **Unify the output.** Build `report.py` on the ledger; switch archive and session-end to it; retire `pulse.py` and `meter.json`. It counts replies tied to no plan by reason, resolves bare plan names and archived paths, and shows sessions with no declared plan as "outside plans".
 4. **Reuse shipped machinery:** `git_read._checked_bytes`, `git_read._is_reparse`, `session._write_replacing`, `session.HandoffLock` if it fits, `_intent/record_io.read_log`. This needs public names in `git_read.py` and `session.py` (both security-reviewed), so each swap is its own reviewed change and the plan checks the Meter's fixed bounds survive it.
    - **4b, optional.** Replace the field-by-field ledger check (about 740 lines) with a version check, a shape check and a digest kept beside the ledger. A ledger with no digest gets the full check once, so no adopter is refused. The ledger is the Meter's own store and guards nothing; the check only catches a damaged file, which the digest still does. The Maintainer judged (2026-12-07) that this needs no Security Review, so it is an ordinary reviewed step and can be dropped without affecting the rest.
@@ -40,6 +40,7 @@ Package `_meter/` ships from `templates/skills/_lib/_meter/` beside `meter.py`, 
 - `dev/measurement/meter.json` is no longer written. `upgrade.py` uses its existence to decide on the "Turn on the usage meter" task, so that check moves to the consent file.
 - `refresh --report` loses the test, artifact and label flags (a usage error if passed); its JSON record replaces `cairn-pulse/1`; the session-end skill text changes with it.
 - Archiving with the Meter on refreshes the ledger first.
+- A ledger of schema 6 to 8 is no longer upgraded in place; the Meter starts a new one from the logs still on disk.
 - A new directory ships. An adopter who edited `meter.py` meets the usual hash conflict, and a launcher that cannot find `_meter/` gives the closed answer, so a half-applied upgrade fails closed.
 
 **Stays:** `meter.py` commands (`rebuild` an alias), exit codes (0 or 5) and the `cairn-meter-refresh/1` receipt; the consent file and `meter-models.json`; ledger `cairn-meter-ledger/9` and reader `cairn-source-readers/9`, with history (a version bump would lose it, and `rebuild` does not back-fill); the cost-table format; consent-only reads, counts-only output, closed failures.
@@ -56,7 +57,7 @@ Upgrade note (draft): "Pulse is retired and `dev/measurement/meter.json` is no l
 ## Risks
 
 - Removed flags break adopter scripts that pass them (use unknown). Adopters who used the test comparison lose it; the note found it named only in READMEs and one archived plan.
-- A ledger-version bump would cost adopters their history; each step's reviewer reads the diff for it.
+- A new ledger-version bump would cost adopters their history, as retiring the old formats now does for any adopter still on schema 6 to 8 (few if any, per the Maintainer); each step's reviewer reads the diff for it.
 - A moved reader that needs a schema or reader-version bump: stop and report. Cost, estimated: steps 2 to 5 are moves a low-tier implementer can do.
 
 ## Why heavy
@@ -74,8 +75,7 @@ You said the rest seems in order; I do not read that as answering these.
 1. **Adopter-visible removals** (step 2 and 3 above). Accepting this proposal authorizes them.
 2. **Per-session figure.** Today's report gives project totals, not this session's cost. Wanted for the session-end summary, or not? Recommendation: wanted, as part of `report.py`.
 3. **Step 4b (ledger check).** Include, or keep the full check. Recommendation: include.
-4. **Old ledgers.** When may the in-place upgrade of schema 6 to 8 ledgers retire? Outside this work unless you say so.
-5. **Run approvals** for graph runs over ten files.
+4. **Run approvals** for graph runs over ten files.
 
 ## Record
 
