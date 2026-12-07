@@ -1,10 +1,10 @@
 # Plan: Compact the test graph store
 
 **Source proposal**: dev/proposals/archive/2026-12-07-codex-compact-graph-store.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-07
-**Rules that apply**: [testing](../rules/testing.md), [certifying runs](../rules/certifying-runs.md) and [working agreements](../rules/working-agreements.md)
+**Rules that apply**: [testing](../../rules/testing.md), [certifying runs](../../rules/certifying-runs.md) and [working agreements](../../rules/working-agreements.md)
 
 ## Build summary
 
@@ -12,7 +12,7 @@ Store complete per-file input keys in less space and refuse writes that would ma
 
 ## What exists
 
-The graph runner reads strict JSON up to 16 MiB and locks around reading and replacing the saved graph. Ordinary results and release receipts use dictionaries of input names and digests in memory. Status and receipt verdicts already compare those complete dictionaries. The writer also manages earlier filenames and snapshot blobs. [Runner](../tools/test_graph_run.py) · [Receipt comparison](../tools/graph_release.py#L678)
+The graph runner reads strict JSON up to 16 MiB and locks around reading and replacing the saved graph. Ordinary results and release receipts use dictionaries of input names and digests in memory. Status and receipt verdicts already compare those complete dictionaries. The writer also manages earlier filenames and snapshot blobs. [Runner](../../tools/test_graph_run.py) · [Receipt comparison](../../tools/graph_release.py#L678)
 
 ## The work
 
@@ -36,13 +36,13 @@ The format change fits at the graph file boundary. I traced the writer, status, 
 
 **Foundations**
 
-1. **What already exists?** Keep the strict JSON reader and the checks for the decoded graph. The writer already checks and serializes the changed graph under its lock. [Reader](../tools/test_graph_run.py#L557) · [Writer](../tools/test_graph_run.py#L1037)
-2. **Is the arc complete?** Old files need the recovery message at run preparation and at publication. An existing guard checks both boundaries for a newer format and gives a place to verify the same preservation when the file is oversized. [Run preparation](../tools/test_graph_run.py#L3383) · [Preservation guard](../../tests/test_test_graph_port.py#L1909)
-3. **Is there a simpler set of changes?** Keep complete keys in memory and share one conversion for the results and receipts. The status and release comparisons can stay as written. [Status comparison](../tools/test_graph_run.py#L1453) · [Release comparison](../tools/graph_release.py#L728)
+1. **What already exists?** Keep the strict JSON reader and the checks for the decoded graph. The writer already checks and serializes the changed graph under its lock. [Reader](../../tools/test_graph_run.py#L557) · [Writer](../../tools/test_graph_run.py#L1037)
+2. **Is the arc complete?** Old files need the recovery message at run preparation and at publication. An existing guard checks both boundaries for a newer format and gives a place to verify the same preservation when the file is oversized. [Run preparation](../../tools/test_graph_run.py#L3383) · [Preservation guard](../../../tests/test_test_graph_port.py#L1909)
+3. **Is there a simpler set of changes?** Keep complete keys in memory and share one conversion for the results and receipts. The status and release comparisons can stay as written. [Status comparison](../../tools/test_graph_run.py#L1453) · [Release comparison](../../tools/graph_release.py#L728)
 
-**[R1] Keep a collection record that has no result key.** The collection-only path writes `key=keys.get(path)` before running any cases. A missing or null key remains a receipt gap in the current verdict. State explicitly that it stays missing or null on disk and does not invalidate ordinary saved results. Include it alongside a keyed receipt in the round trip. [Collection write](../tools/test_graph_run.py#L2757) · [Receipt gap](../tools/graph_release.py#L728)
+**[R1] Keep a collection record that has no result key.** The collection-only path writes `key=keys.get(path)` before running any cases. A missing or null key remains a receipt gap in the current verdict. State explicitly that it stays missing or null on disk and does not invalidate ordinary saved results. Include it alongside a keyed receipt in the round trip. [Collection write](../../tools/test_graph_run.py#L2757) · [Receipt gap](../../tools/graph_release.py#L728)
 
-**[R2] Apply the read limits before publication.** A file under 16 MiB can still exceed the table or expansion bounds. Require matching limits on writer and reader before the writer calls `prepare` or replaces the old graph. Include a small-byte candidate that fails the expansion bound in the same disposable size check. [Publication boundary](../tools/test_graph_run.py#L1041)
+**[R2] Apply the read limits before publication.** A file under 16 MiB can still exceed the table or expansion bounds. Require matching limits on writer and reader before the writer calls `prepare` or replaces the old graph. Include a small-byte candidate that fails the expansion bound in the same disposable size check. [Publication boundary](../../tools/test_graph_run.py#L1041)
 
 **Briefing for the Maintainer.** Both findings preserve existing evidence and verdicts. The Mac comparison will measure the savings and show whether independently translated records reopen.
 
@@ -52,7 +52,7 @@ R1 preserves collection-only receipts and checks their gap alongside a keyed rec
 
 ## Implementation evidence
 
-The runner writes format 12 and reads it back as complete per-file keys. `read_board` and `write_board` own the changed promises. The focused checks guard those two symbols. Legacy conversion, moves and blob pruning were removed with their tests. The guide documents rebuild and translation. The source and installed copies match. Implementation `df2e0593b` and `46c0376f`. [Reader and writer checks](../../tests/test_test_graph_store.py) · [Module guide](../modules/test-graph.md#upgrading-saved-results)
+The runner writes format 12 and reads it back as complete per-file keys. `read_board` and `write_board` own the changed promises. The focused checks guard those two symbols. Legacy conversion, moves and blob pruning were removed with their tests. The guide documents rebuild and translation. The source and installed copies match. Implementation `df2e0593b` and `46c0376f`. [Reader and writer checks](../../../tests/test_test_graph_store.py) · [Module guide](../../modules/test-graph.md#upgrading-saved-results)
 
 - On Mac Python 3.13.13, six direct store checks and eleven selected existing runner checks passed. The existing release fixture replayed saved receipts, including a newer failure at the same key. The store checks covered a null receipt key, independent format-12 input, malformed references, exact pointer files, preservation of earlier evidence and both limits before replacement.
 - A copy of the Mac graph shrank from 8,667,992 to 607,797 bytes. Its 141 files, 449 records and complete decoded data matched format 11 apart from the version number. The format-11 input SHA-256 was `dcbdf4ea6a2e531edf0cce1ae764f52ff0978b99ea801e87faaacf953819b03b`. On the same pinned read-only tree the rendered report, states and changed-input reasons matched. The report showed one green and 129 stale files.
@@ -64,14 +64,24 @@ I reviewed `df2e0593b` and `46c0376f` against the implementation evidence and co
 
 **Foundations**
 
-1. **What already exists?** The codec restores ordinary and receipt dictionaries before verdicts. A missing or null receipt key stays a receipt gap. [Codec](../tools/test_graph_run.py#L494) · [Receipt verdict](../tools/graph_release.py#L728)
-2. **Is the arc complete?** Both candidate limits run before preparation. Under the writer lock, the final check sees an oversized or incompatible graph that appeared after preparation. The existing test evidence covers changing inputs and replaying stored receipts. [Writer](../tools/test_graph_run.py#L699) · [Store checks](../../tests/test_test_graph_store.py)
-3. **Is there a simpler set of changes?** Keep the format-11 mapping in the guide. Give earlier and unidentified formats the rebuild instructions, with no extra reader or converter. [Upgrade guide](../modules/test-graph.md#upgrading-saved-results)
+1. **What already exists?** The codec restores ordinary and receipt dictionaries before verdicts. A missing or null receipt key stays a receipt gap. [Codec](../../tools/test_graph_run.py#L494) · [Receipt verdict](../../tools/graph_release.py#L728)
+2. **Is the arc complete?** Both candidate limits run before preparation. Under the writer lock, the final check sees an oversized or incompatible graph that appeared after preparation. The existing test evidence covers changing inputs and replaying stored receipts. [Writer](../../tools/test_graph_run.py#L699) · [Store checks](../../../tests/test_test_graph_store.py)
+3. **Is there a simpler set of changes?** Keep the format-11 mapping in the guide. Give earlier and unidentified formats the rebuild instructions, with no extra reader or converter. [Upgrade guide](../../modules/test-graph.md#upgrading-saved-results)
 
-**[R1] Give a recovery instruction that fits the saved format.** The probe put a format-3 graph at the canonical path. The writer preserved it but told the adopter to use the new guide to translate it directly. The guide describes only format 11, whose result and receipt keys already have the required shape. Say to set the file aside and rebuild for every older graph, and offer the documented translation only for format 11. Where the version is unknown, say explicitly that the translation instructions apply only to format 11. A direct check of the two messages suffices. [Recovery message](../tools/test_graph_run.py#L445) · [Upgrade guide](../modules/test-graph.md#upgrading-saved-results)
+**[R1] Give a recovery instruction that fits the saved format.** The probe put a format-3 graph at the canonical path. The writer preserved it but told the adopter to use the new guide to translate it directly. The guide describes only format 11, whose result and receipt keys already have the required shape. Say to set the file aside and rebuild for every older graph, and offer the documented translation only for format 11. Where the version is unknown, say explicitly that the translation instructions apply only to format 11. A direct check of the two messages suffices. [Recovery message](../../tools/test_graph_run.py#L445) · [Upgrade guide](../../modules/test-graph.md#upgrading-saved-results)
 
 ## Revised after code review -- Codex (Implementation) -- 2026-12-07
 
 R1 addressed. The archived recovery guide documents translation from format 11. All old formats get rebuild guidance, and an unknown old filename is told which format the translation covers. The direct writer check exercises formats 3 and 11 and the old locations.
 
 The review covered `df2e0593b` and `46c0376f`. This revision resolves its only finding. No follow-ups remain.
+
+## Plan costs
+
+Saved Meter report age 4 min. Overall coverage is unknown. Recent attribution recovery was partial. No measured rows match this plan.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+
+Commits: 8 before the archive commit (changed the plan or name it).
