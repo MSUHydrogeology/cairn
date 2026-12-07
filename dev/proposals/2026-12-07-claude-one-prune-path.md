@@ -1,7 +1,7 @@
 # One way to prune each scratch area
 
 **Author**: Claude Sonnet 5.5 (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
