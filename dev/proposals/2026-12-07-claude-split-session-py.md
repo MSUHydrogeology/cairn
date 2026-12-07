@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Cairn splits `session.py` (2,496 lines) into a launcher plus a package of ten components, one concern per file, with no change in what any command does; the components are Cairn's shared helpers, each given public names in the step that moves it, and `skill_copy_receipts.py` joins the package as a component. The installer loads the shared helpers from the templates folder, as it already loads `git_read.py`, and the extra copy in `install/_scaffold/` is removed. The interpreter-binding, contained-write and encoder parts move last, by cut and paste, each in its own Security-Reviewed step with a byte-identical diff. It starts after the one-prune-path plan lands and sits in the same board step as the Meter rebuild, so neither waits on the other. The installer's three look-alike functions (`_read_regular_bytes`, `_assert_fanout_contained`, `_read_git_pointer`) are replaced by the shared pieces in this same plan, each in its own reviewed step after its pair is compared line by line. This makes the plan larger: two more extra-copy steps and three replacement steps, in the installer, a protected surface.
+Cairn splits `session.py` (2,496 lines) into a launcher plus a package of ten components, one concern per file, with no change in what any command does; the components are Cairn's shared helpers, each given public names in the step that moves it, and `skill_copy_receipts.py` joins the package as a component. The installer loads the shared helpers from the templates folder, as it already loads `git_read.py`, and the extra copy in `install/_scaffold/` is removed. The interpreter-binding, contained-write and encoder parts move last, by cut and paste, each in its own Security-Reviewed step with a byte-identical diff. It starts after the one-prune-path plan lands and sits in the same board step as the Meter rebuild, so neither waits on the other. The installer's three look-alike functions (`_read_regular_bytes`, `_assert_fanout_contained`, `_read_git_pointer`) are replaced by the shared pieces in this same plan, each in its own reviewed step after its pair is compared line by line. This makes the plan larger: one removal step and three replacement steps, in the installer, a protected surface.
 
 Proposed paths: `templates/skills/_lib/_session/` (new package, one file per component).
 
@@ -143,6 +143,10 @@ The Maintainer, on the installer's copy of `skill_copy_receipts.py`: "I am almos
 ## Revision (look-alikes) -- Claude Sonnet 5.5 (Strategy) -- 2026-12-07
 
 The Maintainer answered the look-alikes question: "I would like for these to be fixed all at once."
+
+Their stated reason, verbatim: "The cost of changes to adopters now is low (mostly me). The cost in the future is potentially much higher"
+
+This is the rationale for doing the installer's replacements in this plan: adopters are few now, so a change to what they receive is cheap today, and a divergent copy left in place would cost more once there are more adopters.
 
 The Strategy session's reading (not the Maintainer's words): "these" are the installer's copies of session pieces, the extra `skill_copy_receipts.py` and the three look-alikes, and "all at once" means in this one plan, not as follow-on work. I follow that reading; say if it is wrong. The earlier recommendation (follow-on, one per change) is withdrawn, and the question is removed from the decisions put to the Maintainer.
 
