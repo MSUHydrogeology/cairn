@@ -13,7 +13,7 @@
 - **Waits:** a next move only the Maintainer can make is its own bullet under "Waiting on you", starting `**Waiting on Maintainer**: `. `python dev/tools/board.py --maintainer` reads only that line. A wait matched to a row parks that row; unmatched waits are shown as notices.
 - **Reading another release:** `python dev/tools/board.py --roadmap --release NAME` prints one section as a read-only list; no row there is a drain move.
 - **Status, where a row needs one:** `queued`, `active`, `blocked` (name what it waits on), `deferred` (name its trigger), `partial`, or `done`.
-- **Completing:** keep a completed row. Strike through its item, set `Next` to `done` and point `Record` to the commit or archived plan. Done rows leave with their release's section once that release ships (Maintainer, 2026-12-07); the changelog and `dev/plans/archive/` keep the history. An archived plan stays until a later release tag removes it, unless a live document still names it. Each leftover from a plan is fixed, rejected, a one- or two-line row here, or an issue. A deferral needs the Maintainer's word in its record.
+- **Completing and removing:** remove a completed row and add it to the count above the table; the changelog and `dev/plans/archive/` keep the history. An archived plan stays until a later release tag removes it, unless a live document still names it. Each leftover from a plan is fixed, rejected, a one- or two-line row here, or an issue. A deferral needs the Maintainer's word in its record.
 - **Security residuals** live in the [security strategy's register](../strategy/2026-08-05-codex-security-strategy.md#live-residual-register).
 
 ## Working rules not stated elsewhere
