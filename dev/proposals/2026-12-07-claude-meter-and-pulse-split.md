@@ -30,7 +30,7 @@ Package `_meter/` ships from `templates/skills/_lib/_meter/` beside `meter.py`, 
 2. **Remove** what serves none of the four jobs (report plan costs, work on Codex, Claude and Antigravity, a table in each plan at archive, a session-end summary): the test comparison and artifact reader, report versions 1 to 3, the provider "waits" checks, and the effect of `requested_accounts` (the key is still accepted).
 3. **Unify the output.** Build `report.py` on the ledger; switch archive and session-end to it; retire `pulse.py` and `meter.json`. It counts replies tied to no plan by reason, resolves bare plan names and archived paths, and shows sessions with no declared plan as "outside plans".
 4. **Reuse shipped machinery:** `git_read._checked_bytes`, `git_read._is_reparse`, `session._write_replacing`, `session.HandoffLock` if it fits, `_intent/record_io.read_log`. This needs public names in `git_read.py` and `session.py` (both security-reviewed), so each swap is its own reviewed change and the plan checks the Meter's fixed bounds survive it.
-   - **4b, optional.** Replace the field-by-field ledger check (about 740 lines) with a version check, a shape check and a digest kept beside the ledger. A ledger with no digest gets the full check once, so no adopter is refused. This weakens a defence, so it gets its own Security Review and can be dropped without affecting the rest.
+   - **4b, optional.** Replace the field-by-field ledger check (about 740 lines) with a version check, a shape check and a digest kept beside the ledger. A ledger with no digest gets the full check once, so no adopter is refused. The ledger is the Meter's own store and guards nothing; the check only catches a damaged file, which the digest still does. The Maintainer judged (2026-12-07) that this needs no Security Review, so it is an ordinary reviewed step and can be dropped without affecting the rest.
 5. **Moves:** config, line reader, stages, pricing, ledger, scan, and the provider readers. `read_records` moves unchanged, with its 764 lines and its dead inner function, and is not redesigned; splitting it by provider is left for a later proposal if wanted.
 
 ## What adopters see
@@ -59,6 +59,10 @@ Upgrade note (draft): "Pulse is retired and `dev/measurement/meter.json` is no l
 - A ledger-version bump would cost adopters their history; each step's reviewer reads the diff for it.
 - A moved reader that needs a schema or reader-version bump: stop and report. Cost, estimated: steps 2 to 5 are moves a low-tier implementer can do.
 
+## Why heavy
+
+Step 4 changes `git_read.py` and `session.py`, which are security-reviewed, and the Meter reads provider logs (outside input), so the plan carries one Security Review. Step 4b is not the reason.
+
 ## Alternatives
 
 Do nothing (the files grew from 1,500 to 6,309 lines in a month); tidy in place (still one 6,000-line file); package only, keeping Pulse (leaves two formats and the stale copy).
@@ -69,7 +73,7 @@ You said the rest seems in order; I do not read that as answering these.
 
 1. **Adopter-visible removals** (step 2 and 3 above). Accepting this proposal authorizes them.
 2. **Per-session figure.** Today's report gives project totals, not this session's cost. Wanted for the session-end summary, or not? Recommendation: wanted, as part of `report.py`.
-3. **Step 4b (ledger check).** Include behind its own Security Review, or keep the full check. Recommendation: include.
+3. **Step 4b (ledger check).** Include, or keep the full check. Recommendation: include.
 4. **Old ledgers.** When may the in-place upgrade of schema 6 to 8 ledgers retire? Outside this work unless you say so.
 5. **Run approvals** for graph runs over ten files.
 
