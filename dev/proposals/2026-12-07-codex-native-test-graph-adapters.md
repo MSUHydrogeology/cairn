@@ -7,12 +7,12 @@
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-07
 **Revised**: 2026-12-07
-**Delivery**: v0.10.1 cut held for this work; MATLAB parity with Python, tested on the Mac, plus a Mac framework that tests every language plugin before release. Not LHM.
+**Delivery**: v0.10.1 cut held for this work; MATLAB parity with Python, tested on the Mac, plus one test framework that can be adapted to every language plugin, run on the Mac before release; pytest and MATLAB are each a plugin. Not LHM.
 **Rules that apply**: [testing](../rules/testing.md), [protected surfaces](../rules/protected-surfaces.md) and [certifying runs](../rules/certifying-runs.md)
 
 ## Decision summary
 
-Give pytest, MATLAB and later frameworks one way to plug into the existing `test-graph` module. Deliver MATLAB at Python parity in v0.10.1, including mixed-project runs, saved results and certification, tested on the Mac only. Include a framework that tests all language plugins on the Mac before release. Projects enable plugins in graph settings. Each framework uses the graph’s existing commands and rules. This proposal does not change LHM; it uses Cairn’s own MATLAB reference model, and LHM can adopt it in a 0.10.1 upgrade. Decision: see the final section.
+Give pytest, MATLAB and later frameworks one way to plug into the existing `test-graph` module. Deliver MATLAB at Python parity in v0.10.1, including mixed-project runs, saved results and certification, tested on the Mac only. Include one test framework that can be adapted to test every language plugin, run on the Mac before release; pytest and MATLAB are each a plugin. Projects enable plugins in graph settings. Each framework uses the graph’s existing commands and rules. This proposal does not change LHM; it uses Cairn’s own MATLAB reference model, and LHM can adopt it in a 0.10.1 upgrade. Decision: see the final section.
 
 ## What exists
 
@@ -210,7 +210,7 @@ Context for the two numbers (Claude's questions in chat, not the Maintainer's wo
 
 - Tier: heavy. One Security Review runs at the plan stage, as the rules require.
 - Release: this work is part of v0.10.1, and the cut is held for it.
-- Testing: multi-language testing runs on the Mac only. The proposal must add a Mac framework that tests every language plugin before release.
+- Testing: multi-language testing runs on the Mac only. The proposal must add one test framework that can be adapted to test every language plugin, run on the Mac before release. Pytest and MATLAB are each a plugin.
 - LHM: out of scope. The LHM trial and LHM setup in the evidence and delivery text above are superseded by this Decision. This proposal uses Cairn's own MATLAB reference model. LHM adopts the work in a later 0.10.1 upgrade.
 
-**What was not changed.** The body above was appended to, not rewritten, as the rules require. Its LHM and licensed-host evidence items still read as written. The plan must follow this Decision and not those items. The Mac framework is new scope and has no body text yet; the plan author must add it.
+**What was not changed.** The body above was appended to, not rewritten, as the rules require. Its LHM evidence item still reads as written. The plan must follow this Decision and not that item. The certification evidence stands, on the Mac. The plugin test framework is new scope and has no body text yet; the plan author must add it.
