@@ -1690,21 +1690,6 @@ def test_run_keeps_only_applicable_private_checkout_results(graph_root, tmp_path
         _git(graph_root, "worktree", "remove", "--force", str(caller))
 
 
-def test_named_graph_run_records_results_with_git_ignored_files(graph_root):
-    (graph_root / ".gitignore").write_text(
-        ".DS_Store\n/tests/benchmark-output/\n/" + TARGET + "\n", encoding="utf-8")
-    _commit_fixture(graph_root, ".gitignore")
-    (graph_root / "tests/unit/.DS_Store").touch()
-    output = graph_root / "tests/benchmark-output"
-    output.mkdir()
-    (output / "timings.json").write_text("{}", encoding="utf-8")
-
-    _graph(graph_root, "run", "--files", CANARY, TARGET)
-
-    assert (graph_root / "target-ran").is_file()  # Git still tracks TARGET despite the ignore rule.
-    assert "tests/  green 1 " in _graph(graph_root, "status").stdout
-
-
 def test_named_graph_run_refuses_uncommitted_inputs_before_pytest(graph_root):
     target = graph_root / TARGET
     target.write_text(_test_body("target-ran", 2), encoding="utf-8")

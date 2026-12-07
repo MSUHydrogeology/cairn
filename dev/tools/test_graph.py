@@ -1031,6 +1031,10 @@ def read_worktree(root, config, err=None):
     never follows a symlink or junction; the others from ``HEAD``'s tracked
     files, opened only after the checks in ``_list_tracked``. ``err`` (default
     stderr) gets the names of refused paths.
+
+    Promises:
+    - Under walked roots, omit untracked Git-ignored paths from the returned
+      tree and IDs. Include tracked files even when an ignore pattern matches.
     """
     entries = _list_worktree(root, config, err)
     tree, ids = {}, {}
