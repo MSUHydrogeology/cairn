@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Cairn adds one short shipped guide that helps an adopter design its own benchmarking (measuring speed and memory against the code's own earlier numbers). What a project needs depends on many factors, so the guide sets out the questions to settle and a sound method, and makes no choice of scope, reference machine or order for the project. It is offered when a benchmark folder exists or a change or plan states a speed or memory effect. It is text only: no tool, no new check, and nothing in the test graph.
+Cairn adds one short shipped guide that helps an adopter design its own benchmarking (measuring speed and memory against the code's own earlier numbers). What a project needs depends on many factors, so the guide sets out the questions to settle and a sound method, and makes no choice of scope, reference machine or order for the project. It is offered when a benchmark folder exists or a change or plan states a speed or memory effect. Its centre is designing appropriate synthetic benchmark cases. It is text only: no tool, no new check, and nothing in the test graph.
 
 Proposed paths: `templates/modules/team-gated/benchmarking.md` (the module and its install wiring are the plan's to name).
 
@@ -91,3 +91,9 @@ All six findings accepted. 1: the Method now says what repeating and noise mean 
 The Maintainer, verbatim, after reading the three decisions on scope, reference machine and order: "This should help adopters design benchmarking. What they need depends on a lot of factors. None of those decisions are something to make here."
 
 Folded in: those three decisions are withdrawn from the Maintainer's list, and nothing is asked of the Maintainer here beyond accepting the proposal. The guide's purpose is to help an adopter design its benchmarking. Concretely, the guide poses each as a question for the project to answer and record, and answers none of them: whether it times whole-model runs, code components or both (with the method above for a run too long to repeat); which machine is the reference and how that is recorded; and whether it benchmarks before or after its validation work. The "recommendations" in the earlier decisions list (both scopes; one named machine; second after validation) are withdrawn and are not the guide's content. The earlier Decisions section and the board's step order are left as written history; the board needs no reorder from this proposal.
+
+## Maintainer addition -- 2026-12-07 (second)
+
+The Maintainer, verbatim: "This should be focused around designing appropriate synthetic tests, for instance."
+
+Folded in: the guide is focused on designing appropriate synthetic benchmark cases, on top of the first addition above (it helps adopters design benchmarking and decides nothing for them). Concretely it helps a project build a synthetic case whose size it controls and whose answer it knows, so a timing is of the code and not of changing data: sizes chosen to show scaling, content fixed or generated from a seed, a check that the case still gives its known answer so a "faster" run is not a wrong one, and the guide says what such a case cannot show (real-data behaviour). The Method part keeps the repeat and noise rules; the real-case use (a whole-model run) stays a question each project answers. Nothing new is asked of the Maintainer.
