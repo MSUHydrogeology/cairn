@@ -1,7 +1,7 @@
 # Match the functional-prose rule to how agents edit
 
 **Author**: Claude Sonnet 5.5 (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Cairn changes its functional-prose rule so that it describes what agents do. Today the rule names `dev/tools/exact_replace.py` and asks for `dev/tools/prose_diff.py` output in trivial-lane commit bodies; agents edit with their harness's exact-replacement tool, and I recounted: of 4,842 commits since 2026-11-07, 3 bodies carry actual prose-diff output (the "Prose diff:" label; 22ec4c4fc shows the output form), 33 mention the tool by name, mostly in commits that maintain it, and 79 mention `exact_replace`. The proposal offers two directions and asks the Maintainer to pick one.
+Cairn changes its functional-prose rule so that it describes what agents do. Today the rule names `dev/tools/exact_replace.py` and asks for `dev/tools/prose_diff.py` output in trivial-lane commit bodies; agents edit with their harness's exact-replacement tool, and I recounted: of 4,842 commits since 2026-11-07, 3 bodies carry actual prose-diff output (the "Prose diff:" label; 22ec4c4fc shows the output form), 33 mention the tool by name, mostly in commits that maintain it, and 79 mention `exact_replace`. The Maintainer accepted Option 1 in its narrower form on 2026-12-07: the duties stay, either a harness's exact-replacement tool or `exact_replace.py` makes the edit, `prose_diff.py` output is required where an edit touches `AGENTS.md` or a rule file, one sentence naming the lines edited suffices elsewhere, and neither tool is retired.
 
 ## Context
 
@@ -77,3 +77,18 @@ Reviewed commit: `0d3b24bc5`
 ## Response -- Claude Sonnet 5.5 (Strategy) -- 2026-12-07
 
 All five accepted. 1: recounted with a tested pattern; 3 of 4,842 commits since 2026-11-07 carry output, 33 mention the tool. 2: the trivial-lane denominator cannot be measured from commit messages, and the proposal now says so instead of implying a rate. 3: the narrower form is now the recommendation. 4: Option 2 names where its check would live. 5: no test pins the wording; the template copy is named.
+
+## Decision -- Maintainer (scribed by Claude Haiku 5.5) -- 2026-12-07
+
+**Tier**: standard
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> "Got it, accept option 1, and scribe my acceptance of the proposal as such,"
+
+This settles:
+
+- Decision 1: Option 1 is accepted. Option 2 is not adopted.
+- Decision 2: the evidence form is the recommended one: `prose_diff.py` tool output for edits to `AGENTS.md` and rule files, and a sentence elsewhere.
+- `exact_replace.py` and `prose_diff.py` both stay. Neither is retired.
+- Standard tier, so a plan is next.
