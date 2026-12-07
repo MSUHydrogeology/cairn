@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Cairn splits `session.py` (2,496 lines, one file) into a launcher plus a package of components, one concern per file, with no change in what any command does. The parts that decide which interpreter Cairn runs, and the parts that contain writes, move last, by cut and paste, each in its own reviewed step with a diff showing the function bodies byte-identical. The launcher keeps every name other files read and refuses a `_session/` folder that is a link or outside the tool folder. It starts after the one-prune-path plan lands, because that plan edits the reflections code in this file, and it sits in the same board step as the Meter rebuild (which starts after the v0.10.1 cut), so neither waits on the other.
+Cairn splits `session.py` (2,496 lines) into a launcher plus a package of ten components, one concern per file, with no change in what any command does; the components are Cairn's shared helpers, each given public names in the step that moves it, and `skill_copy_receipts.py` joins the package as a component. The installer loads the shared helpers from the templates folder, as it already loads `git_read.py`, and the extra copy in `install/_scaffold/` is removed. The interpreter-binding, contained-write and encoder parts move last, by cut and paste, each in its own Security-Reviewed step with a byte-identical diff. It starts after the one-prune-path plan lands and sits in the same board step as the Meter rebuild, so neither waits on the other. Whether the installer's three look-alike functions are replaced in this plan or tool by tool is put to the Maintainer.
 
 Proposed paths: `templates/skills/_lib/_session/` (new package, one file per component).
 
@@ -97,3 +97,30 @@ Reviewed commit: `5f459f0d9`
 ## Response -- Claude Sonnet 5.5 (Strategy) -- 2026-12-07
 
 All six accepted. 1: the launcher re-exports the names `board.py` and the tests read, loads `_session/` under any module name, and a test loads it the way `board.py` does (step 2). 2: the trust-root promise and the byte-copy sentence have named homes, and the launcher refuses a linked or out-of-tree `_session/` (steps 2 and 4). 3: I recommend the whole split, with cut-and-paste moves and a byte-identical function-body diff as the evidence (step 4, Decision 1). 4: `tests/security_manifest.py` and `code_map.py` are on the surface list, and the tests keep their ids or the manifest changes in the same commit (documentation surface). 5: the seams step is dropped for a measurement step with `ast` and a call graph (step 1; scope delta). 6: Decision 2 now states the order against the board and drops the sentence that made the Meter wait on this. The nine-file cost is stated in "Cost to keep" and the plan counts the layout, mapping, lockfile and upgrade rows. I did not read how the installer copies a sibling folder; the plan checks it against `_intent/`.
+
+## Revision -- Claude Sonnet 5.5 (Strategy) -- 2026-12-07
+
+The Maintainer read the proposal. Their words, verbatim:
+
+> "I like this logical breakdown."
+>
+> "We're working on this consolidation gradually. But session.py is shipped to everyone, so we can use its tools as shared helpers, right?"
+>
+> "skill_copy_receipts.py looks like a session submodule to me"
+>
+> "If they are installed everywhere then installation can use them, right?"
+>
+> "For the installer, it should just use whatever behavior it already does, but make it so we don't have divergent copies, or extras."
+
+Checked in the tree today, nothing run: `_SKILLS_MAPPINGS` installs `session.py`, `board.py`, `git_read.py`, `repo_root.py` and `skill_copy_receipts.py` in every profile, and `installed_skills()` filters out only `meter.py` and `pulse.py`, so yes to both questions. `install/_scaffold/lockfile.py` (`_git_read_helper`, line 62) already loads `templates/skills/_lib/git_read.py` by path with no copy of its own. `install/_scaffold/skill_copy_receipts.py` is byte-identical to the template copy (`cmp`), and `install.py` line 54 imports that extra copy. The installer also holds look-alikes of moved pieces: `_read_regular_bytes` (line 35) and `_assert_fanout_contained` (line 204) in `security.py`, and `_read_git_pointer` (line 591) in `install.py`.
+
+What changes:
+
+1. **Shared helpers.** Each component gets its public names in the step that moves it, not only the two the Meter needs (`_write_replacing`, `HandoffLock`). The tools and the installer call them; none keeps its own copy.
+2. **Tenth component.** Lines 350-583 hold shared helpers the table omitted: warnings, the git wrappers, and agent and session identity. They become a tenth file, so the package has ten components, not nine, plus the launcher.
+3. **`skill_copy_receipts.py` joins the package** (689 lines; only `session.py` loads it, in `_load_skill_copy_receipts`). It moves as a component, by cut and paste. The installed copies at `dev/tools/` go with it.
+4. **The installer loads it from the templates folder** the way it loads `git_read.py`, with its existing behaviour, including passing in its own safety functions to `reconcile_skill_copies`. The copy in `install/_scaffold/` is removed. The plan first finds out why that copy exists (an import-path need, a bootstrap order, or history), and keeps the extra copy if the reason holds.
+
+**Decision put to the Maintainer: the installer's three look-alikes** (`_read_regular_bytes`, `_assert_fanout_contained`, `_read_git_pointer`). Replace them in this plan, or as follow-on work, tool by tool? Recommendation: follow-on, one per reviewed change, after the trust components move. The installer is itself a protected surface (the scaffold and merge engine); the look-alikes may differ on purpose (the installer reads an untrusted target, the tool reads its own tree), and the plan must compare each pair line by line before one replaces the other, which would otherwise widen a heavy plan. The skill-copy-receipts copy is a plain duplicate and is removed here. This follows "gradually" and still ends with no divergent copies.
+
+The earlier decisions stand: scope (the whole split), and order (after the one-prune-path plan, beside the Meter rebuild).
