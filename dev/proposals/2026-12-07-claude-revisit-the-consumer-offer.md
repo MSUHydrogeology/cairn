@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Cairn runs the Consumer (its pass that cuts redundant tests and rules) on modflow_tools (the Maintainer's choice), as its own item in step 5 of v0.11, apart from Cairn's own Consumer pass, as the entire Consumer pass over the project's whole inventory (not a sample), records effort and safeguards against the record's two open questions, and then asks the Maintainer whether to offer it to adopters or keep it local. Nothing ships or changes in this proposal; the outcome is a record entry and a recommendation.
+Cairn runs the Consumer (its pass that cuts redundant tests and rules) on modflow_tools (the Maintainer's choice), as its own item in step 6 of v0.11, apart from Cairn's own Consumer pass, as the entire Consumer pass over the project's whole inventory (not a sample), records effort and safeguards against the record's two open questions, and then asks the Maintainer whether to offer it to adopters or keep it local. Nothing ships or changes in this proposal; the outcome is a record entry and a recommendation.
 
 ## Context
 
