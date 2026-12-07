@@ -3,29 +3,27 @@
 **Author**: Codex, Strategy
 **Model**: GPT-6.2-Astra, high reasoning
 **Date**: 2026-12-07
-**Status**: settled
+**Status**: promoted
 **Type**: design-exploration
-**Surfaces this would feed**: [v0.10.1 step 3](../PLANNING.md) and a possible proposal on the full-handoff routine.
+**Surfaces this would feed**: [v0.10.1 step 3](../PLANNING.md) and the two accepted proposals below.
 
 ## Summary
 
-**Remove the duplicate tracker calls.** When an installed project tracker needs checking, the designated owner can run the existing standalone command once after recording qualifying incidents. Use its existing report.
+The Maintainer accepted [removing the generic upstream question](../proposals/archive/2026-12-07-codex-remove-redundant-handoff-steps.md) and then [retiring incident tracking](../proposals/archive/2026-12-07-codex-retire-incident-tracking.md). The assessment below records the evidence and alternatives considered before those Decisions.
 
-**Retire the unconditional upstream prompt.** Keep drafting when someone finds a problem and keep the optional project practice of looking for improvements worth sharing. The Maintainer can adopt either recommendation separately.
-
-## What runs today
+## What ran at the time
 
 I traced the [session-end skill](../../templates/skills/session-end/SKILL.md) through [the session command](../../templates/skills/_lib/session.py) at `b066e76a1`. The skill translates a request for a full handoff into the owner's `--prepare-handoff`. During that initial command, `_do_handoff_preparation` prints the upstream question and calls `_run_evolution_infer`. The owner then reads reflections, performs the judgment steps and commits the handoff. The Maintainer's separate terminal command, `--handoff`, calls `_do_full_handoff`. On the successful path it repeats both outputs under the lock **after** pruning. Reflection-only runs reach neither. A guarded dry run previews the tracker check and returns before either output. Preparation with `--dry-run` still reaches both.
 
-The wrapper calls its sibling checker if installed and reports its output as advisory. It does not read a backlog. Commit `e0b83b939` retired the local list of proposed improvements and the checker's backlog count. Both session headings still advertise that count. I compared committed Git blobs for the session code, checker and session-end skill. Each shipped file matches its copy in Cairn's own installation. The tracker module ships the [standalone checker](../../templates/modules/default-on/evolution_infer.py) by default and also documents direct use. [Module contract](../../templates/modules/default-on/incident-trackers.md)
+The wrapper calls its sibling checker if installed and reports its output as advisory. It does not read a backlog. Commit `e0b83b939` retired the local list of proposed improvements and the checker's backlog count. Both session headings still advertise that count. I compared committed Git blobs for the session code, checker and session-end skill. Each shipped file matches its copy in Cairn's own installation. The tracker module ships the standalone checker by default and documents direct use. Both were in the default-on module templates at `b066e76a1`.
 
 ## Evidence for the tracker check
 
-The checker suggests considering a rule change when one event class has at least two reported `occurred` rows within the tracker's chosen window. It cannot verify the original evidence or detect missing reports. The owner still migrates qualifying incidents before reflections are pruned. The work-intents hook can also write rows for certain claim conflicts. The checker reads rows from either source. [Module guidance](../modules/incident-trackers.md) · [Published handoff method](../../docs/methodology/session-routines.md)
+The checker suggests considering a rule change when one event class has at least two reported `occurred` rows within the tracker's chosen window. It cannot verify the original evidence or detect missing reports. At the time of the assessment, the owner migrated qualifying incidents before reflections were pruned. The work-intents hook could also write rows for certain conflicts. The checker read rows from either source. The module guidance and published handoff method at `b066e76a1` describe those inputs.
 
-The Maintainer's December 5 run recorded four trackers with no in-window incident and six other measurement files skipped (`a70acc9ce`). An earlier handoff also recorded a quiet check (`a26a180b2`). I counted three tracked Markdown files in the default discovery directory with an `## Incidents` heading at `b066e76a1`. They contain one `occurred` row dated June 12, two `historical` rows dated June 12, and no rows in the Maintainer-view tracker. Comparing a committed tree with a working-directory run cannot identify the fourth tracker or establish its history. [Attestation failures](../measurement/attestation-replay-failures.md) · [Review deviations](../measurement/review-floor-deviations.md) · [Maintainer-view misses](../measurement/maintainer-view-misses.md)
+The Maintainer's December 5 run recorded four trackers with no in-window incident and six other measurement files skipped (`a70acc9ce`). An earlier handoff also recorded a quiet check (`a26a180b2`). I counted three tracked Markdown files in the default discovery directory with an `## Incidents` heading at `b066e76a1`. They contain one `occurred` row dated June 12, two `historical` rows dated June 12, and no rows in the Maintainer-view tracker. Comparing a committed tree with a working-directory run cannot identify the fourth tracker or establish its history. The [historical snapshot](../release/README.md#historical-snapshot) identifies the three files.
 
-Issue 15 exposed a real cost of hiding detail. Discovery had silently skipped a file with an unexpected table shape and printed a clean result. Repairs `32c8be94a` and `2ea3f8697` distinguish evaluated trackers, skipped files, and trackers the reader could not evaluate. The [integration tests](../../tests/integration/test_evolution_infer.py) exercise a positive recurrence, exclusions, malformed inputs, empty discovery and an installed copy. Those examples establish intended behavior. The tracked handoffs I examined supply no case where this checker triggered a proposal.
+Issue 15 exposed a real cost of hiding detail. Discovery had silently skipped a file with an unexpected table shape and printed a clean result. Repairs `32c8be94a` and `2ea3f8697` distinguish evaluated trackers, skipped files, and trackers the reader could not evaluate. The checker integration tests at `b066e76a1` exercised a positive recurrence, exclusions, malformed inputs, empty discovery and an installed copy. Those examples establish intended behavior. The tracked handoffs I examined supply no case where this checker triggered a proposal.
 
 ## Evidence for the upstream prompt
 
@@ -35,13 +33,13 @@ I checked the tracked contents and path history of [the drafts folder](../upstre
 
 ## Recommendation and alternatives
 
-1. **Use the existing tracker command when the owner needs it.** After recording any qualifying incidents, the owner can run `python dev/tools/evolution_infer.py` once before the handoff commit. Its current output already reports recurrence and incomplete reads. Remove both automatic calls and the obsolete backlog heading. Leave the standalone command and report as they are. Reflection loss adds no tracker entry.
+1. **On-demand check.** At the time of the assessment, the owner could run the standalone command once before the handoff commit. Its output reported recurrence and incomplete reads. This alternative still depended on recording qualifying incidents. The retirement Decision closed it.
 2. **Retire the unconditional question from both commands.** The published method already lets a project configure capture in its own Goodnight routine. Cairn's [custom routine](../rules/custom_session_routines.md) specifies a usage report. It has no capture step. A project that wants the reminder can ask its owner to consider portable improvements before the handoff commit. An empty capture succeeds. A concrete Cairn or dependency problem still triggers the [outward-report duty](../agent_collaboration.md#outward-reports). Keep the [publication protocol](../upstream/foldback.md#publication-protocol), including duplicate checks, screening the full public payload and approval for the actual report and destination. Reflection-derived sharing still requires the Maintainer's request and leaves filing to the person. Other Cairn issues can be filed by an agent after individual approval. A human submits a Cairn pull request.
 
 Leaving both steps alone repeats them after the owner has finished. On-demand use relies on the owner choosing to check for recurrence after migrating incidents. Retiring the generic question costs an unconfigured project its reminder. A real filing prompted by it would be grounds to reconsider that trade-off.
 
-## What needs a proposal
+## What required a proposal
 
-A separate proposal would cover the removals from the shipped routine and align the instructions, previews and checks that describe today's behavior. This can follow the owner's existing review of reflections and migration of qualifying incidents. It needs no new command, report, record or handoff stage. [Preparation and prune tests](../../tests/test_session_failsafe.py) · [Session-mode tests](../../tests/test_session_routines.py)
+The accepted proposals cover the shipped routine, its instructions, previews and checks. [Preparation and prune tests](../../tests/test_session_failsafe.py) · [Session-mode tests](../../tests/test_session_routines.py)
 
 The change would alter the behavior of a shipped Python template, which calls for heavy review under the [protected-surface rule](../rules/protected-surfaces.md). Preserve owner designation, locking, the Meter refresh, pruning and encoded child diagnostics. Retain the independently triggered [binding and display checks](../../tests/test_session_binding_gate_and_printing_hold.py). This note settles the assessment only.

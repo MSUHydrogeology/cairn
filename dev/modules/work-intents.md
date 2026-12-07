@@ -12,6 +12,11 @@ Two agents editing the same file in one checkout waste each other's work. A
 claim says, before the edit, which files a session is about to change; a
 second session sees the overlap when it claims.
 
+Before attributing uncommitted changes in a commit to another author, ask that
+author to confirm them or establish authorship from recorded provenance. A
+claim or diff alone cannot establish authorship. Keep confirmation details
+local and screen any shared summary for private or unrelated text.
+
 ## Commands
 
 - `python dev/tools/intent.py claim --files <paths> --action "<summary>"`

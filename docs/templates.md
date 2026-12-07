@@ -160,7 +160,6 @@ registry. Documentation-plan installs `dev/tools/token_budget.py`.
 | default-on | `security-verification` | compatibility presets or explicit choice; the evidence dispatcher gathers nothing until a capability is admitted |
 | default-on | `work-intents` | team and compatibility presets; its commit hooks are opt-in |
 | default-on | `test-graph` | compatibility presets or explicit choice for Python projects with `tests/` |
-| default-on | `incident-trackers` | compatibility presets or explicit choice |
 | default-on | `documentation-plan` | project, team and compatibility presets; installs `dev/tools/token_budget.py` |
 | token-gated | `python-security` | selected when `python_package` is declared and filled; never for a non-Python adopter |
 | team-gated | `dual-review` | the team has two agent types, or multiple humans |

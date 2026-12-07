@@ -21,11 +21,8 @@ them.
   subdirectory for dated CSV exports or secondary derived outputs. *The store's
   exact filename and format are owned by the metrics tooling, not fixed by this
   convention: reserve the slot, not the name.*
-* **Operational ledgers that feed the metrics** — the collision log, the
-  handoff-hazard log: records of process incidents kept so
-  the team can measure and correlate them over time.
 * **Machine-appended operational ledgers, and the readers that render them** —
-  the same slot, for records a *tool* appends rather than a person: one line
+  a tool appends one line
   per event, accumulated as work happens, with a companion reader that renders
   the accumulation for a human without re-running whatever produced it. Reserve
   the slot for both halves, and note that they are not kept the same way: the

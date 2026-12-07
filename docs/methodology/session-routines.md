@@ -358,19 +358,15 @@ for them to file. The channel is:
 A reflection is a retrospective, not a deliberation surface: a
 point that belongs in a proposal does not live in a reflection.
 
-### Goodnight-time synthesis — one stub, not one per incident
+### Goodnight-time synthesis
 
-The full-handoff owner reads the session-day's reflections not only
-to write the next plan but to **synthesize** the period's recurring
-signal. When several reflections or incidents point at the same
-failure shape, the owner aggregates them into a *single*
-doctrine-proposal stub — not one proposal per incident. This
-synthesis is one of the two triggers the doctrine-evolution gate
-permits (`rationale.md` > "How the doctrine evolves under
-evidence"): it is the routine boundary at which observed failure is
-allowed to become a doctrine change, on a cadence the team can
-absorb. A single incident does not earn a doctrine change here
-unless the Maintainer has classified it high-risk.
+Agents describe problems and lessons in their ordinary private reflections.
+At handoff, the designated owner can paraphrase a lasting lesson in the
+project’s strategy note before the reflections are pruned. When several
+observations point to the same problem, the owner may bring them together
+in one proposal. The proposal explains the evidence without quoting private
+reflections. The Maintainer decides under the
+[doctrine-change rule](rationale.md#how-the-doctrine-evolves-under-evidence).
 
 ### Goodnight foldback-capture
 
@@ -390,37 +386,6 @@ the Human Maintainer submits a Cairn pull request by hand.
 
 Cairn does not prescribe a scheduled rewrite of a project's `RULES.md`.
 A project may configure its own maintenance in its custom session routine.
-
-### Goodnight incident-tracker migration — when the incident-trackers module is installed
-
-A deployment running the **incident-trackers** module adds one more
-standing goodnight step for the full-handoff owner: read the day's
-reflections for incidents matching an event class defined in a
-tracker the deployment maintains
-(`dev/incident_log.md`, `dev/coordination_log.md`, etc. — per the
-deployment's `incident-trackers` module instantiation), and migrate
-a one-line dated entry to the matching tracker table.
-
-The migrated entry MUST populate the `Impact` column
-(`occurred` / `prevented` / `non-conflict`) and SHOULD populate
-`Resolved By` if the resolution is already known; an unresolved
-`occurred` entry uses `pending` in `Resolved By`, which is the
-signal the [adaptive-doctrine rate-limit gate](rationale.md) looks
-for when it bites on accumulated unresolved recurrences.
-**Prevented incidents** (caught before propagating) and
-**non-conflicts** (looked like the failure mode but structurally
-weren't) are logged for base-rate visibility but do NOT count
-against the rate-limit gate's trigger — only `Impact = occurred`
-rows count.
-
-The trackers feed the rate-limit gate. Their canonical 7-column
-semantic-field schema is the contract any cross-adopter harvest
-reads against; adopters with existing trackers may ship a
-per-tracker `tracker_schema.yml` mapping the adopter's columns onto
-the canonical fields. The module that was to perform that harvest
-was retired in August 2026 — the schema outlives it and binds a
-successor, so it is stated here as a standing contract rather than
-as one tool's input format.
 
 ### Adoption drift surfacing — when the upgrade tooling is installed
 

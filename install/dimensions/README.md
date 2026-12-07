@@ -67,7 +67,7 @@ what makes "the invariant core is small" an honest claim.
   The core also includes the baseline coordination tier and the
   session routines.
 * **Default-on modules** — installed unless a dimension removes
-  them: reflections, claim-check, incident-trackers,
+  them: reflections, claim-check,
   documentation-plan, content-security, and security-verification. (The
   authoritative per-module rationale is the gate table in
   `install/BOOTSTRAP.md` > I-5.)

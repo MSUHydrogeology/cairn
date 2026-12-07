@@ -139,9 +139,8 @@ From the six-axis profile, select the module set:
    **Slot-name uniqueness invariant.**  Each `<!-- cairn:slot
    <name> -->` anchor must be unique within its template file.
    Module authors who need multiple slots for related content
-   use distinct names (e.g.,
-   `goodnight-step-1-tracker-migration`,
-   `goodnight-step-2-other`).  The merge helper's parse phase
+   use distinct names, such as `reflections` and `coordination-additions`.
+   The merge helper's parse phase
    validates uniqueness + raises `DuplicateSlotError` naming the
    template path + both line numbers before any merge is
    attempted.
@@ -827,7 +826,6 @@ modules:
   # a specific reason to omit it):
   - reflections
   - claim-check
-  - incident-trackers
   - documentation-plan
   - content-security
   - security-verification

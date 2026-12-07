@@ -379,9 +379,10 @@ Reflection-only participants owe no test. Slow tests remain due at release
 and when an accepted plan, safety/security requirement or Maintainer requires them.
 
 Reflections are **per-agent and ephemeral** — they are pruned. A sub-agent
-hands its plan lessons to the coordinating session; the handoff summary turns
-each into a rule or board line, or prunes it. Other durable observations
-migrate out to doctrine or the roadmap at handoff.
+hands its plan lessons to the coordinating session. Before pruning, the handoff
+owner paraphrases lasting lessons in Cairn’s living strategy note, following
+[the Goodnight rule](rules/custom_session_routines.md#goodnight). Use the
+existing proposal or board process for changes that need a decision or work.
 
 The goodnight handoff is a status summary, a reflection, and — for the
 designated owner — a roadmap scrub and a local next-session note.

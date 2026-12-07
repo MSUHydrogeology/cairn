@@ -25,7 +25,8 @@ links. Read the written sections of each outstanding reflection. Reread a file
 if you are unsure whether an owner has read it. Skip usage attachments and keep
 reflection text private. Add each useful lesson in your own words to the
 [living takeaways note](../strategy/2026-12-05-claude-reflection-takeaways.md),
-updating an existing row when the lesson recurs. Leave out private details.
+using a paragraph or bullet. When a lesson recurs, update the existing explanation.
+Leave out private details.
 If you still have reflections to read or lessons to save, tell the Maintainer
 before the usual prune so it can wait.
 

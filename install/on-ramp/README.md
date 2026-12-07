@@ -50,7 +50,7 @@ The [disposable quickstart](../../docs/quickstart.md) uses the
 `AGENTS.md` and `RULES.md` in the project root, the work board and proposal
 template in `dev/`, and the session tool, work-intent tool and Python test graph
 in `dev/tools/`. Meter is available with consent. The preset selects
-reflections, claim check, incident trackers, the documentation plan, content
+reflections, claim check, the documentation plan, content
 security, security verification, work intents and the test graph. See the
 [template reference](../../docs/templates.md) for the full inventory.
 
