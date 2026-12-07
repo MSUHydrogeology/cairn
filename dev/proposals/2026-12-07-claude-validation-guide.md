@@ -72,3 +72,20 @@ Numbers above are the strategy note's, which read documents and ran nothing. The
 1. **Words** (note, question 1): adopt LHM's split, where "verification" means solved right and "validation" means right science, or use "validation" for all three? Recommendation: LHM's split, since it is the established usage.
 2. **Known-solution cases** (question 2): may small ones sit in the test graph as promises, or must every one stay outside? Recommendation: fast ones may, long ones run as Operator runs.
 3. **Acceptance** (question 4): who records a scientist's acceptance of a poor fit, and does a release state its validation status in its notes? Recommendation: the scientist records it with the run; release notes state it only for a release that claims skill.
+
+## Review -- Claude Sonnet 5.5 (Reviewer) -- 2026-12-07
+
+Reviewed commit: `bf1293ff9`
+
+**Tier**: standard is fair for the same reason as the benchmarking guide (new shipped file, manifests change, no code).
+
+I read the proposal, the strategy note's validation section, `templates/modules/team-gated/scientific-operator.md` and the board rows. I ran no tools or tests. The adopter facts are the note's, from documents; I did not recheck them.
+
+1. **Title and Decision 1 disagree.** The title, summary and file name use "validation" for all three checks, but Decision 1 recommends LHM's split, where "verification" is solved right and "validation" is right science. If the Maintainer accepts the recommendation, the guide's name, the "Signals" line ("read 'solved right' as 'validated'") and the summary all change. Satisfier: settle Decision 1 before the plan, and say in the summary which vocabulary the guide uses.
+2. **The summary says "nothing in the test graph" but Decision 2 may allow it.** Part 1 and the "Not in the test graph" paragraph already say fast known-solution cases may be ordinary tests. Satisfier: reword the summary to "validation runs are not in the test graph; small known-solution cases may be".
+3. **Held-out data is new doctrine with no source.** "Data used to fit are kept apart from data used to judge" is standard practice, but the proposal says neither adopter does it, so Cairn would be teaching a method it has not seen working. Scientific-validity lens: satisfier is a cited reference or a plain label ("Cairn's advice, not an adopter's practice"), and an adopter's note on what happens when the data are too few to split.
+4. **"Who accepts a miss" is an agent duty with no home.** The table has a column for it, and Decision 3 asks where a scientist's acceptance is recorded. Without the answer the column will stay empty. Satisfier: name the record (the run record) in the guide's text, not only in the decision.
+5. **Header omits `dev/rules/protected-surfaces.md`** though the manifests it names change. Satisfier: list it.
+6. **The worked example is only promised.** The plan should require the example to be run by an adopter before the guide says it works; the proposal already says so, so carry it into the plan's acceptance step.
+
+**Not checked:** the "none found in modflow_tools" search (the note calls it incomplete), the 500-word length, and #19's text against the guide.
