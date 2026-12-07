@@ -66,3 +66,20 @@ Measured so far: only the note's figures (repository settings read through the G
 2. **GitLab** (note, open question): which scanning features does the university's tier include? Only you can find out; step 2's GitLab wording waits on it.
 3. **Attestations**: should artifact attestations be looked at for the release ZIP, or is the signed tag enough? Recommendation: leave it for the audit.
 4. **Run approval** for step 3: host, file count and time, before it starts.
+
+## Review -- Claude Sonnet 5.5 (Reviewer) -- 2026-12-07
+
+Reviewed commit: `bf1293ff9`
+
+**Tier**: the header says standard but also asks for a Security Review. Under the review rules a Security Review is what heavy adds, so the header contradicts itself.
+
+I read the proposal, the review rules and `dev/rules/protected-surfaces.md`. I ran no tools or tests and did not recheck the note's settings or line counts (they date from 2026-12-04).
+
+1. **Tier and Security Review do not match.** Steps 1 to 3 are settings, prose and measurement; step 4's removals are "separate changes with their own proposals". So no step in this proposal alters what a protected surface does. Satisfier: either drop the Security Review lines and let each step-4 proposal carry one, or set heavy and name what the Security Review covers (for example, the step 4 guard-by-guard method).
+2. **Step 3 cannot run as written on an adopter.** The context says both adopters are on the university's GitLab, "where GitHub's tools do not run", yet step 3 runs "both layers" over one adopter. Satisfier: say which host tools run on the adopter (GitLab's, if the tier has them, which is Decision 2) or limit the host layer's side to Cairn and use offline equivalents on the adopter.
+3. **"Steps 1 and 2 can happen now" conflicts with Decision 2.** Step 2's GitLab wording waits on Decision 2. Satisfier: split step 2 into a GitHub half now and a GitLab half later.
+4. **Step 1 omits two settings the context found off.** Dependabot security updates and branch protection on `master` are listed as disabled, but step 1 names only secret scanning, push protection, CodeQL and private reporting. Satisfier: add them, or say why they are left.
+5. **Step 4 is a bounded audit but its stop rule is soft.** "Simplified only when it finds nothing the host layer misses" is tested on one run over history; a miss rate of zero on a small sample proves little. Satisfier: state the minimum commits and secret types in step 3 before step 4 reads it.
+6. **Dated figures.** "231 commits ahead on 2026-11-16" and the 10,000-line count are from the note and unrefreshed. Satisfier: re-measure at the plan, or mark as dated.
+
+The "alerts nobody reads" risk is named and tied to Decision 1; good. **Not checked:** the line counts, the repository settings, and which of the six module pages step 2 would edit.
