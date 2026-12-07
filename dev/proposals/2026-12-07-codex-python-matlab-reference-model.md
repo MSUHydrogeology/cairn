@@ -1,7 +1,7 @@
 # Build Python and MATLAB groundwater reference projects
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: revising
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -72,3 +72,32 @@ Give the Python project a recorded graph pass using the current Python runner. T
 Keeping the projects under `dev/` also works for packaging, with an added graph exclusion. Centralizing both test suites with shared fixtures would split each language's tests from its project. Keeping independent upstream repositories from the start would multiply review and synchronization work before either port has a stable contract. The root folder with two standalone projects keeps the contract shared and the graph histories independent.
 
 No release or adopter install changes, extra language ports, external data, graphical UI, or new common test framework are proposed. Python and the MATLAB executable were found on the Mac. Their proposed model commands and graph runs still need to be demonstrated after acceptance.
+
+## Review -- Codex (Independent Internal Proposal Reviewer) -- 2026-12-07
+
+**Tier**: usual
+
+**Model**: GPT-6.2 Sol, medium
+
+**Reviewed commit**: `7152fab8`
+
+The proposal gives Cairn two independently runnable versions of one groundwater model. Each version owns its native tests, promise graph and benchmarks. The versions share a scientific specification and reference cases, and the release excludes both. The proposal needs revision before a Decision.
+
+I read the committed proposal, the strategy notes, the release keep list, and the graph configuration, runner and test instructions. I checked how the graph locates its settings and stores results. I ran neither language suite, model, graph nor release build.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. Two small ports give the graph a native test bed and let the guides use cases with independent reference answers.
+2. **How does it fit the project?** The proposed top-level folder is outside Cairn's [configured graph roots](../../pyproject.toml) and [release keep list](../release/keep.json). Each language's folders have distinct contents to own. The shared specification and cases need one source in Cairn.
+3. **Best alternative.** A folder under `dev/` has the same release exclusion and needs an exclusion from Cairn's graph. Two separately maintained upstream repositories require coordinating changes to the scientific inputs across repositories.
+4. **What would show it wrong.** The layout fails if either exported port needs the Cairn source tree or the other port to run, a graph pass can survive a change to an input used by the test, or the proposed reference cases cannot distinguish a wrong solver from a correct one.
+
+**[R1] Make standalone setup and isolation reproducible.** The graph loads settings from the invoked script's folder and loads its pytest plug-in from the selected checkout. Its result store belongs to the Git common directory, which linked worktrees share. A caller in the Python project running Cairn's external script would select Cairn's configuration. Specify the exported repository layout and setup commands. Each port should use a separately initialized Git repository with its own root configuration, tracked copy of the canonical specification and cases, and the graph tools and plug-ins from a pinned revision under the documented local tooling path. Copy only the graph tooling and reference project files. Require a clean standalone run for each port and show that a changed tracked case used by a passing test makes its saved pass stale. Prove Cairn's own tracked graph and root pytest collection exclude the reference suites. The graph root list does not constrain pytest's recursive discovery, and the root configuration has no pytest collection settings. [Graph settings lookup](../tools/test_graph.py) · [Graph runner and store](../tools/test_graph_run.py) · [Installed graph tools](../modules/test-graph.md) · [Cairn root configuration](../../pyproject.toml)
+
+**[R2] Tie MATLAB graph completion to an available, verified adapter.** The current Python graph runner launches pytest. The board describes the MATLAB adapter as a draft design, and the design note's small trial targets an LHM test. Neither shows that this reference project's MATLAB files, path setup and cases will be discoverable and recorded. Name #114 as the prerequisite for the MATLAB graph outcome. Allow the native MATLAB implementation and evidence to proceed now. If the adapter is unfinished, keep the MATLAB graph outcome queued with this proposal as its source and an explicit readiness condition. The readiness condition is a pinned adapter revision that supports native discovery, complete per-file pass evidence and tracked input invalidation in this layout. Keep the independent MATLAB graph pass as a required delivery outcome. [Board](../PLANNING.md#v0101) · [MATLAB graph design note](../strategy/2026-12-07-codex-matlab-promise-graph.md) · [Proposal outcome sequencing](../../docs/methodology/proposals.md#outcome-sequence-and-plan-finishability)
+
+**[R3] State what the independent scientific check must lock before coding.** The proposal schedules a check of expected answers and separately says to freeze tolerances before implementation. Require one reviewed specification and case revision before either solver is written. It should record the reference derivations, named outputs and sample points, numerical limits for heads and water balance, and the expected spatial and temporal error reduction with the other error controlled. Specify the finite-domain transient's initial and boundary conditions. For example, the initial head datum matters in a transient with flow prescribed at both ends. Fix the calibration and held-out point assignment, scoring metric and limit before either port can use the held-out results to choose the simplified model. Show that a known-good case passes and a representative wrong result, such as reversed well discharge, fails. Give each benchmark workload an independent correctness reference and a defined timing protocol. The cross-language comparison can then catch translation differences after the independent checks. [Scientific verification rules](../agent_collaboration.md#verification) · [Benchmark and validation design note](../strategy/2026-12-07-claude-benchmarking-and-validation.md)
+
+**Functional prose**. The proposal leaves existing rules in force. R1 asks for evidence at the actual collection and release boundaries.
+
+**Briefing for the Maintainer**. The choice of folder controls what Cairn discovers and ships. A root-level folder avoids the current graph and release scopes. A folder under `dev/` would need an additional graph exclusion. Both layouts need the standalone setup and scientific acceptance record. The timing choice is whether #114's adapter is ready when the native work finishes. The ports can be developed while the MATLAB graph outcome stays queued with its acceptance check.
