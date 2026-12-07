@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Cairn rebuilds the Meter as one tool with one store, split into components, and retires Pulse and `dev/measurement/meter.json`: archive, the session-end summary and the later budget guard ask the Meter directly, which answers from the ledger. Code the Meter duplicates is replaced by machinery Cairn already ships. The result is about 5,700 lines from 8,187 (estimate, strategy note). Ledger history, the consent file and the privacy promises stay. The plan work is two plans: steps 1 to 5, then the provider-reader rewrite (step 6) on its own. It starts after v0.10.1.
+Cairn rebuilds the Meter as one tool with one store, split into components, and retires Pulse and `dev/measurement/meter.json`: archive, the session-end summary and the later budget guard ask the Meter directly, which answers from the ledger. Code the Meter duplicates is replaced by machinery Cairn already ships. The note's estimate of about 5,700 lines from 8,187 assumed a rewrite of the log readers; the Maintainer has set that aside ("we don't need to rewrite the log readers at this time. We just need the code to be organized properly"), so the saving is smaller and not re-estimated. Ledger history, the consent file and the privacy promises stay. The provider readers move as they are, without redesign. It is one plan and starts after v0.10.1.
 
 Proposed paths: `templates/skills/_lib/_meter/` (new package, one file per component).
 
@@ -24,15 +24,14 @@ Why two files today: `~/.cairn/meter/ledger.json` is the private account store; 
 
 ## Proposal
 
-Package `_meter/` ships from `templates/skills/_lib/_meter/` beside `meter.py`, loaded as `intent.py` loads `_intent/`. `meter.py` shrinks to a command-line launcher (about 300 lines). Components: `config.py`, `ledger.py`, `stages.py`, `scan.py`, `linereader.py`, `codex.py`, `claude.py`, `antigravity.py`, `events.py`, `report.py`. Steps, in order:
+Package `_meter/` ships from `templates/skills/_lib/_meter/` beside `meter.py`, loaded as `intent.py` loads `_intent/`. `meter.py` shrinks to a command-line launcher (about 300 lines). Components: `config.py`, `ledger.py`, `stages.py`, `scan.py`, `linereader.py`, `pricing.py`, `readers.py` (the provider readers, moved whole), `report.py`. Steps, in order:
 
 1. **Seams, no behaviour change.** One test patch point for the clock, account home and limits that reaches moved code; a public in-process call into the Meter for `archive.py`; a named test that the Meter gives its closed answer when `pulse.py` or `_meter/` is missing.
 2. **Remove** what serves none of the four jobs (report plan costs, work on Codex, Claude and Antigravity, a table in each plan at archive, a session-end summary): the test comparison and artifact reader, report versions 1 to 3, the provider "waits" checks, and the effect of `requested_accounts` (the key is still accepted).
 3. **Unify the output.** Build `report.py` on the ledger; switch archive and session-end to it; retire `pulse.py` and `meter.json`. It counts replies tied to no plan by reason, resolves bare plan names and archived paths, and shows sessions with no declared plan as "outside plans".
 4. **Reuse shipped machinery:** `git_read._checked_bytes`, `git_read._is_reparse`, `session._write_replacing`, `session.HandoffLock` if it fits, `_intent/record_io.read_log`. This needs public names in `git_read.py` and `session.py` (both security-reviewed), so each swap is its own reviewed change and the plan checks the Meter's fixed bounds survive it.
    - **4b, optional.** Replace the field-by-field ledger check (about 740 lines) with a version check, a shape check and a digest kept beside the ledger. A ledger with no digest gets the full check once, so no adopter is refused. This weakens a defence, so it gets its own Security Review and can be dropped without affecting the rest.
-5. **Moves:** config, line reader, stages, ledger, scan.
-6. **Provider readers (separate plan).** `read_records` becomes one reader per provider over a shared event record, one provider per commit, the dead inner function removed. First, a fixture for each malformed-input case the old function handles (oversize lines, truncated records, unknown event kinds, closed receipts), passing on the old code.
+5. **Moves:** config, line reader, stages, pricing, ledger, scan, and the provider readers. `read_records` moves unchanged, with its 764 lines and its dead inner function, and is not redesigned; splitting it by provider is left for a later proposal if wanted.
 
 ## What adopters see
 
@@ -50,8 +49,7 @@ Upgrade note (draft): "Pulse is retired and `dev/measurement/meter.json` is no l
 ## Evidence plan
 
 - **Moved code is still tested.** For each moved component the plan breaks the function on purpose and requires a test to fail. A test that no longer reaches moved code is the main hidden risk, which is why step 1 comes first.
-- **Same output.** The Meter's receipts, report and ledger are compared byte for byte, before and after, on one synthetic log per provider. Steps 2 and 3 change output on purpose; the plan lists each difference.
-- **Step 6, real logs.** The old and new reader run on one local log per provider, under the standing order: only match or no match and the Meter's counts are recorded, never log content.
+- **Same output.** The Meter's receipts, report and ledger are compared byte for byte, before and after, on one synthetic log per provider, which is enough because no reader logic changes. Steps 2 and 3 change output on purpose; the plan lists each difference.
 - **Upgrade.** Each new file needs a verbatim `_SKILLS_MAPPINGS` row, a lockfile entry and a place in the "Guards" lists of `tests/test_meter.py` and `tests/test_replacement_tools.py`, plus a directory mapping in the layout catalog.
 - Graph runs over ten files need the Maintainer's yes each time. Not measured yet: everything above except the note's sizes.
 
@@ -59,7 +57,7 @@ Upgrade note (draft): "Pulse is retired and `dev/measurement/meter.json` is no l
 
 - Removed flags break adopter scripts that pass them (use unknown). Adopters who used the test comparison lose it; the note found it named only in READMEs and one archived plan.
 - A ledger-version bump would cost adopters their history; each step's reviewer reads the diff for it.
-- Step 6 needs a schema or reader-version bump: stop and report. Cost, estimated: steps 2 to 5 are moves a low-tier implementer can do; step 6 is high tier.
+- A moved reader that needs a schema or reader-version bump: stop and report. Cost, estimated: steps 2 to 5 are moves a low-tier implementer can do.
 
 ## Alternatives
 
@@ -69,13 +67,12 @@ Do nothing (the files grew from 1,500 to 6,309 lines in a month); tidy in place 
 
 You said the rest seems in order; I do not read that as answering these.
 
-1. **Go or stop before step 6.** Approve steps 1 to 5 now and decide the provider rewrite after seeing them. Recommendation: that.
-2. **Adopter-visible removals** (step 2 and 3 above). Accepting this proposal authorizes them.
-3. **Per-session figure.** Today's report gives project totals, not this session's cost. Wanted for the session-end summary, or not? Recommendation: wanted, as part of `report.py`.
-4. **Step 4b (ledger check).** Include behind its own Security Review, or keep the full check. Recommendation: include.
-5. **Old ledgers.** When may the in-place upgrade of schema 6 to 8 ledgers retire? Outside this work unless you say so.
-6. **Run approvals** for graph runs over ten files, and which local logs step 6 may use.
+1. **Adopter-visible removals** (step 2 and 3 above). Accepting this proposal authorizes them.
+2. **Per-session figure.** Today's report gives project totals, not this session's cost. Wanted for the session-end summary, or not? Recommendation: wanted, as part of `report.py`.
+3. **Step 4b (ledger check).** Include behind its own Security Review, or keep the full check. Recommendation: include.
+4. **Old ledgers.** When may the in-place upgrade of schema 6 to 8 ledgers retire? Outside this work unless you say so.
+5. **Run approvals** for graph runs over ten files.
 
 ## Record
 
-Earlier versions of this proposal, with the Reviewer's six findings (all accepted and folded into the sections above) and the Maintainer's two additions, are in git history through `51d6e3461`. Maintainer orders of 2026-12-07, verbatim: "I believe that everything else seems to be in order." and "I think this proposal has gotten huge, so we'll need to re-write it."
+Earlier versions of this proposal, with the Reviewer's six findings (all accepted and folded into the sections above) and the Maintainer's two additions, are in git history through `51d6e3461`. Maintainer orders of 2026-12-07, verbatim: "I believe that everything else seems to be in order." and "I think this proposal has gotten huge, so we'll need to re-write it." Later, on the provider readers: "I suspect we don't need to rewrite the log readers at this time. We just need the code to be organized properly." That order removed the earlier step 6 and its separate plan.
