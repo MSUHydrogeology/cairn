@@ -56,3 +56,19 @@ Measured so far: nothing by me; the trial facts are from the record. The new run
 1. **Which adopter workflow**, and whether its owner agrees.
 2. **Cost ceiling** for the run (tokens or hours), so a runaway run is stopped, and the approval of the host, file list and time.
 3. **When**: before or after the v0.10.1 post-tag pass (step 0)?
+
+## Review -- Claude Sonnet 5.5 (Reviewer) -- 2026-12-07
+
+Reviewed commit: `bf1293ff9`
+
+**Tier**: light is fair: one record section, no file shipped, no safeguard changed.
+
+I read the proposal, `dev/release/consumer.md` (the trial section and its Recommendation) and `dev/PLANNING.md` rows 0 and 5. I ran no tools. The quotes from the record match it.
+
+1. **The design repeats the trial's weakness.** The first trial had two models and two matched pairs and could not separate the checklist's effect. This proposal does not say how many candidates, workflows or repeats it needs, nor what difference would count. Satisfier: state the sample (for example, N candidates, one model tier, with and without the checklist) and the result that would move the recommendation, or label the result another small trial.
+2. **"In the existing table and format" does not fit.** The record's table has columns for test functions, words, gate minutes and removals; tokens, wall time per candidate and cuts proposed, refused and held have no column. Satisfier: say the new numbers go in prose under the new heading, as the first trial's did.
+3. **Step 5's own requirements are unstated.** Candidate, host, file list and time need a yes from the Maintainer, and the adopter owner must agree first. Decision 2 asks for a cost ceiling; the proposal should say what happens at the ceiling (stop and record the partial result).
+4. **"Test runs follow the board's rule for finished code" is unclear.** A Consumer run is not obviously a test run. Satisfier: say which commands, if any, go through the graph runner.
+5. **Decision 3 is partly answered by the board.** Row 0 "run the Consumer's pass after v0.10.1" is queued and row 5 follows; both put this after the pass. Satisfier: state the board order as the default.
+
+**Not checked:** that either adopter has an inventory of useful size, and whether the module's "same four checks" apply unchanged outside a Python test suite.
