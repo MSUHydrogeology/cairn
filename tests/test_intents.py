@@ -18,7 +18,7 @@ Guards:
 - dev/tools/_intent/record_io.py
 - dev/tools/_intent/shared.py
 - dev/tools/git_read.py
-- dev/tools/meter.py
+- dev.tools.meter._scoped_run_key
 
 Whole-file guard reasons:
 dev/tools/intent.py — the test copies this whole tool into a throwaway repository and runs it.
@@ -30,7 +30,6 @@ dev/tools/_intent/hooks.py — the test copies the whole engine into a throwaway
 dev/tools/_intent/identity.py — the test copies the whole engine into a throwaway repository and runs it; this file is part of it.
 dev/tools/_intent/record_io.py — the test copies the whole engine into a throwaway repository and runs it; this file is part of it.
 dev/tools/_intent/shared.py — the test copies the whole engine into a throwaway repository and runs it; this file is part of it.
-dev/tools/meter.py — the stage test compares the recorded run key with the meter's own key.
 """
 
 import json
