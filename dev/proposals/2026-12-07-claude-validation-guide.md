@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Cairn adds one short shipped guide for validation: a project keeps a list of its scientific objectives, the check that judges each, and the reference for it. The guide names three checks (solved right, unchanged, right science) and ships as text, not as a tool or a pass-or-fail gate. Validation runs are not in the test graph; small known-solution cases may be ordinary tests (decision 2). The guide's vocabulary follows decision 1: with the recommended split, "verification" means solved right and "validation" means right science, and the file and title take the name the Maintainer picks.
+Cairn adds one short shipped guide that helps an adopter design its validation, focused on designing appropriate synthetic tests: small cases with a known answer that show the code solves its equations right. It also names the other two checks (unchanged, right science) briefly, ships as text with no tool or pass-or-fail gate, and keeps validation runs out of the test graph. What each project needs depends on its science, so the guide poses the design questions and leaves each answer to the project. The one open decision for the Maintainer is the guide's vocabulary (decision 1).
 
 Proposed paths: `templates/modules/team-gated/validation.md` (the module and its install wiring are the plan's to name).
 
@@ -93,3 +93,9 @@ I read the proposal, the strategy note's validation section, `templates/modules/
 ## Response -- Claude Sonnet 5.5 (Strategy) -- 2026-12-07
 
 All six findings accepted. 1 and 2: the summary now says which vocabulary follows decision 1 and that only small known-solution cases may be in the graph. 3: held-out data is labelled Cairn's advice, with the too-few-data case. 4: acceptance is named in the guide text and the run record; Decision 3 is narrowed to release notes. 5: header lists the protected-surfaces rule. 6: the plan's acceptance step requires an adopter to run the worked example.
+
+## Maintainer addition -- 2026-12-07
+
+The coordinator asked whether this should go back the way the benchmarking proposal did, as a guide that helps adopters design their validation, with decision 1 the only one for the Maintainer. The Maintainer, verbatim: "This should be focused around designing appropriate synthetic tests, for instance."
+
+Folded in: the guide's centre is designing synthetic tests. Concretely it helps a project choose a case whose exact answer the code did not compute (an analytic solution, a symmetry or conservation identity, a limiting case, a manufactured solution), pick a size small enough to run in seconds, state the tolerance before the run, and name the plausible error the case would catch (a reversed sign, a unit slip); it says how to tell a case that exercises the code from one that cannot fail. The "right science" fit scorecard and the objectives table stay in the guide but shorter, as the project's own design questions. Decisions 2 and 3 are withdrawn as the Maintainer's: whether small cases sit in the test graph and whether release notes state validation status are each adopter's to answer, and the guide poses them as questions; my earlier recommendations on them are not the guide's content. Only decision 1 (words) remains for the Maintainer, since the Maintainer did not address it; the recommended LHM split stands until they say otherwise.
