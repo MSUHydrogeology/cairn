@@ -70,11 +70,16 @@ def test_earlier_results_stay_in_place_and_an_exact_pointer_allows_rebuilding(st
     earlier_path = earlier_folder / runner._GRAPH_NAME
     old = json.dumps(runner._empty_board(pytest_hash) | {"format": 11, "seq": 1}).encode()
     set_aside = folder.parent / "saved-graph.json"
+    target.write_bytes(b'{"format": 3}')
+    err = io.StringIO()
+    assert not runner.write_board(folder, pytest_hash, lambda board: None, err, config=config)
+    assert "rebuild" in err.getvalue() and "translation" not in err.getvalue()
     for path in (target, earlier_name, earlier_path):
         path.write_bytes(old)
         err = io.StringIO()
         assert not runner.write_board(folder, pytest_hash, lambda board: board.update(seq=2), err, config=config)
         assert "set it aside and rebuild" in err.getvalue()
+        assert "translation from format 11" in err.getvalue()
         assert runner.read_board(folder, pytest_hash, config=config)["seq"] == 0
         assert path.read_bytes() == old
         path.rename(set_aside.with_name(f"saved-{path.parent.name}-{path.name}"))

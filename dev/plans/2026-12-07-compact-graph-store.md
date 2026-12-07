@@ -1,7 +1,7 @@
 # Plan: Compact the test graph store
 
 **Source proposal**: dev/proposals/archive/2026-12-07-codex-compact-graph-store.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-07
 **Rules that apply**: [testing](../rules/testing.md), [certifying runs](../rules/certifying-runs.md) and [working agreements](../rules/working-agreements.md)
@@ -69,3 +69,9 @@ I reviewed `df2e0593b` and `46c0376f` against the implementation evidence and co
 3. **Is there a simpler set of changes?** Keep the format-11 mapping in the guide. Give earlier and unidentified formats the rebuild instructions, with no extra reader or converter. [Upgrade guide](../modules/test-graph.md#upgrading-saved-results)
 
 **[R1] Give a recovery instruction that fits the saved format.** The probe put a format-3 graph at the canonical path. The writer preserved it but told the adopter to use the new guide to translate it directly. The guide describes only format 11, whose result and receipt keys already have the required shape. Say to set the file aside and rebuild for every older graph, and offer the documented translation only for format 11. Where the version is unknown, say explicitly that the translation instructions apply only to format 11. A direct check of the two messages suffices. [Recovery message](../tools/test_graph_run.py#L445) · [Upgrade guide](../modules/test-graph.md#upgrading-saved-results)
+
+## Revised after code review -- Codex (Implementation) -- 2026-12-07
+
+R1 addressed. The archived recovery guide documents translation from format 11. All old formats get rebuild guidance, and an unknown old filename is told which format the translation covers. The direct writer check exercises formats 3 and 11 and the old locations.
+
+The review covered `df2e0593b` and `46c0376f`. This revision resolves its only finding. No follow-ups remain.

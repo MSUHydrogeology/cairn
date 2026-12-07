@@ -444,8 +444,10 @@ def _legacy_result(pathBoard):
 
 def _legacy_reason(name, version=None):
     detail = f' (format {version})' if version is not None else ''
-    return (f'earlier graph at {name}{detail}; set it aside and rebuild, or translate it to format {FORMAT} '
-            'using the test-graph guide')
+    recovery = f'earlier graph at {name}{detail}; set it aside and rebuild'
+    if version in (None, 11):
+        recovery += '; the test-graph guide describes translation from format 11'
+    return recovery
 
 
 def _read_store_file(pathBoard, *, for_write=False):
