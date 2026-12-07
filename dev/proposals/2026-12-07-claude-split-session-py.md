@@ -124,3 +124,16 @@ What changes:
 **Decision put to the Maintainer: the installer's three look-alikes** (`_read_regular_bytes`, `_assert_fanout_contained`, `_read_git_pointer`). Replace them in this plan, or as follow-on work, tool by tool? Recommendation: follow-on, one per reviewed change, after the trust components move. The installer is itself a protected surface (the scaffold and merge engine); the look-alikes may differ on purpose (the installer reads an untrusted target, the tool reads its own tree), and the plan must compare each pair line by line before one replaces the other, which would otherwise widen a heavy plan. The skill-copy-receipts copy is a plain duplicate and is removed here. This follows "gradually" and still ends with no divergent copies.
 
 The earlier decisions stand: scope (the whole split), and order (after the one-prune-path plan, beside the Meter rebuild).
+
+## Revision (copy check) -- Claude Sonnet 5.5 (Strategy) -- 2026-12-07
+
+The Maintainer, on the installer's copy of `skill_copy_receipts.py`: "I am almost certain it's an oversight. But we can check that in proposal."
+
+**Measured (git and `grep`, nothing run):**
+- All three copies (`dev/tools/`, `templates/skills/_lib/`, `install/_scaffold/`, 482 lines each when added) arrived in one commit, `4602d9f03` (2026-11-25, "Use receipt-owned regular copies for alternate skill paths"), whose message has no body.
+- No record gives a reason for a separate installer copy. The one description is a table row in `dev/plans/archive/2026-12-03-codex-shorter-install-guides.md` (line 69), which says what the file does, not why it is a copy.
+- No test asserts the copies are identical, so they can drift without a failure. The three are byte-identical today (`cmp`, checked earlier).
+
+**Assumed:** that no import-path or bootstrap-order need forced a separate copy. Nothing found shows one, and `git_read.py` is loaded from the templates folder by the same installer, which suggests none exists. The plan still runs the installer's load with the copy removed (`tests/test_scaffold_substrate.py` asserts the package's load, refusals and import purity) before it relies on this. I read the evidence as an oversight, as the Maintainer expects.
+
+**Consequence for the documentation surface.** Removing the copy repoints the guards that name `install/_scaffold/skill_copy_receipts.py` to the one remaining file. The five test files the Strategy session named are `tests/test_engine_copy_fallback_contained.py`, `tests/test_python_floor.py`, `tests/test_scaffold_substrate.py`, `tests/test_security_leaf.py` and `tests/test_skills_fanout.py`. A `grep` today finds two more that name it in their guard lists, `tests/test_skills_install.py` (lines 29 and 40) and `tests/test_skills_upgrade.py` (lines 27 and 37), so seven files in all. `tests/test_skills_install.py` and `tests/test_skills_upgrade.py` call the path a protected refusal path, so their repointing is a reviewed change, and the plan lists any further guard lists found by an `ast` search.
