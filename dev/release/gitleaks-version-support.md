@@ -11,9 +11,8 @@ python dev/tools/run_portable_security_sweeps.py \
     --confirm-executing-an-unadmitted-binary
 ```
 
-plus a retirement log. Sits beside `dev/measurement/attestation-replay-failures.md`
-and `dev/measurement/review-floor-deviations.md`, which is where this repository
-already keeps measurement records.
+plus a retirement log. The [release evidence index](README.md#retained-records)
+identifies this ledger as the source for adapter version-support decisions.
 
 **Why it is a gate, not a document.** `tests/test_portable_security_sweeps.py`
 asserts a **bijection** between the runner's source-owned admitted-artifact set

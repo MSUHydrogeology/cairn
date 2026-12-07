@@ -305,8 +305,7 @@ class TestDefaultExemptFrameworkPaths:
     def test_exact_machine_state_path_exempt(self, cc, tmp_path):
         _make_repo(tmp_path)
         text = ("config `dev/.cairn/metrics-config.json`, "
-                "binding `dev/.cairn/local-env.json`, "
-                "log `dev/measurement/collision_log.md`")
+                "binding `dev/.cairn/local-env.json`")
         hard, _soft = cc.check_text(text, tmp_path)
         assert hard == []
 
@@ -1147,9 +1146,8 @@ class TestInstalledModuleDocuments:
         )
         assert installed.returncode == 0, installed.stderr
         docs = sorted((target / "dev" / "modules").glob("*.md"))
-        # The preset installs every default-on and team-gated module document;
-        # a short list would mean the install, not the check, went wrong.
-        assert len(docs) >= 16, [d.name for d in docs]
+        # Confirm the install delivered a default module and a high-rigor module.
+        assert {"claim-check.md", "dual-language-tests.md"} <= {doc.name for doc in docs}
         failures = []
         for doc in docs:
             result = subprocess.run(

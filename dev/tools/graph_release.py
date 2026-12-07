@@ -15,6 +15,7 @@ import hashlib
 import importlib
 import importlib.metadata
 import json
+import math
 import os
 import platform
 import re
@@ -128,7 +129,7 @@ def _pytest_sources() -> dict:
 def execution_environment(root: Path) -> dict[str, str]:
     """Return the effective release child environment shared by launch and evidence."""
     excluded = {'PWD', 'OLDPWD', 'SHLVL', '_', 'CAIRN_RELEASE_GATE_ACTIVE', 'CAIRN_FULL_SUITE',
-                'CAIRN_APPROVED_TEST_FILES'}
+                'CAIRN_APPROVED_TEST_FILES', 'CAIRN_VM_GRAPH_TEMP', 'CAIRN_VM_PYTEST_BASETEMP'}
     env = {key: value for key, value in os.environ.items() if key.upper() not in excluded
            and not key.upper().startswith(('PYTEST_', 'PYTHON', 'CAIRN_NATIVE_RUN_'))}
     env.update(PYTHONDONTWRITEBYTECODE='1', PYTHONPATH=str(root), PYTHONNOUSERSITE='1')
@@ -216,6 +217,8 @@ class Candidate:
     protected: frozenset[str]
     batch_limit: int
     verify_bytes: object
+    matlab_files: frozenset[str] = frozenset()
+    matlab_setup: str = ''
 
     def verify(self) -> None:
         """Recheck the candidate's identity and exact checkout bytes."""
@@ -334,7 +337,11 @@ def open_candidate(root: Path) -> Candidate:
         _module_at(root, module, relative)
     roster = _import_roster(root)
     security_check._verify_committed_checkout(root, head)
-    tracked = {path for path in security_check._committed_blobs(root, head) if _test_path(path)}
+    committed = security_check._committed_blobs(root, head)
+    matlab = roster.native_test_paths(root, tracked_paths={
+        path for path, (mode, _) in committed.items() if mode in ('100644', '100755')
+    })
+    tracked = {path for path in committed if _test_path(path)} | matlab
     found = roster.find_test_files(root / 'tests')
     files = frozenset(roster.certification_files(
         found, host=host, config=root / 'pyproject.toml', test_dir=root / 'tests', root=root,
@@ -347,9 +354,11 @@ def open_candidate(root: Path) -> Candidate:
     owner, _, _ = roster.classify(found, roster.load_tiers(root / 'pyproject.toml'))
     protected = {path for path in tracked if owner.get(Path(path).stem) == 'security'}
     limit = test_graph._test_file_limit(root, 'BROAD_RUN_FILE_THRESHOLD')
+    matlab_files = frozenset(matlab) if host == 'mac' else frozenset()
+    setup = test_graph.load_config(root / 'dev/tools')['plugins']['matlab']['setup'] if matlab_files else ''
     return Candidate(root, head, tree, host, platform.python_version(), files, mac_required,
                      native.other_platform, native.this_platform, frozenset(protected), limit,
-                     security_check._verify_committed_checkout)
+                     security_check._verify_committed_checkout, matlab_files, setup)
 
 
 def _validate_collection(root: Path, requested: set[str], facts: dict):
@@ -484,6 +493,119 @@ def receipts(candidate: Candidate, raw: dict, paths: set[str],
     return accepted
 
 
+_MATLAB_BRIDGE = 'dev/tools/test_graph_matlab.py'
+_MATLAB_DRIVER = 'dev/tools/test_graph_matlab_runner.m'
+_MATLAB_HASHES = ('launcher_sha256', 'version_sha256', 'bridge_sha256', 'driver_sha256')
+
+
+@lru_cache(maxsize=64)
+def _source_digest(root: Path, head: str, path: str) -> str:
+    """Read a regular tracked input in the exact acquisition commit."""
+    from dev.release import security_check
+
+    result = security_check._git_bytes_at(
+        root, '--no-replace-objects', '--literal-pathspecs', 'ls-tree', '-z', head, '--', path)
+    metadata, tab, name = result.stdout.rstrip(b'\0').partition(b'\t')
+    fields = metadata.split()
+    if (result.returncode or not tab or name != path.encode('utf-8') or len(fields) != 3
+            or fields[0] not in (b'100644', b'100755') or fields[1] != b'blob'):
+        raise ValueError('a MATLAB acquisition input is absent from the committed candidate')
+    payload = security_check._read_committed_payloads(
+        root, {path: (fields[0].decode('ascii'), fields[2].decode('ascii'))})[path]
+    return hashlib.sha256(payload).hexdigest()
+
+
+def _matlab_provenance(candidate, head, runtime, driver, setup):
+    """Require bounded runtime fields and bind the adapter, driver and setup to Git."""
+    if (not isinstance(runtime, dict)
+            or set(runtime) != {'version', 'release', 'architecture', *_MATLAB_HASHES}
+            or not isinstance(runtime['version'], str)
+            or not re.fullmatch(r'[0-9]{1,8}(?:\.[0-9]{1,8}){2,5}', runtime['version'])
+            or not isinstance(runtime['release'], str)
+            or not re.fullmatch(r'R[0-9]{4}[ab]', runtime['release'])
+            or runtime['architecture'] not in ('maca64', 'maci64')
+            or not all(isinstance(runtime[k], str) and re.fullmatch(r'[0-9a-f]{64}', runtime[k])
+                       for k in _MATLAB_HASHES)):
+        raise ValueError('the native runtime identity is unverified')
+    if (not candidate.matlab_setup or
+            runtime['bridge_sha256'] != _source_digest(candidate.root, head, _MATLAB_BRIDGE)
+            or runtime['driver_sha256'] != _source_digest(candidate.root, head, _MATLAB_DRIVER)
+            or driver != {'path': _MATLAB_DRIVER, 'sha256': runtime['driver_sha256']}
+            or setup != {'path': candidate.matlab_setup,
+                         'sha256': _source_digest(candidate.root, head, candidate.matlab_setup)}):
+        raise ValueError('the native evidence does not match the committed driver and setup')
+
+
+def _matlab_collection(candidate, raw, paths, config):
+    if (not paths or not paths <= candidate.matlab_files
+            or not isinstance(raw, dict)
+            or set(raw) != {'backend', 'runtime', 'driver', 'setup', 'files'}
+            or raw['backend'] != 'matlab' or not isinstance(raw['files'], dict)
+            or set(raw['files']) != paths):
+        raise ValueError('the MATLAB report does not match the requested roster files')
+    module_name = f'{__package__}.test_graph_matlab' if __package__ else 'test_graph_matlab'
+    matlab = importlib.import_module(module_name)
+    _module_at(candidate.root, matlab, _MATLAB_BRIDGE)
+    runtime = matlab.runtime_identity(candidate.root, config=config)
+    if not isinstance(raw['runtime'], dict) or raw['runtime'] != runtime:
+        raise ValueError('the MATLAB report has a foreign runtime identity')
+    capped_runtime = {key: value for key, value in runtime.items() if key not in ('launcher', 'matlabroot')}
+    _matlab_provenance(candidate, candidate.head, capped_runtime, raw['driver'], raw['setup'])
+    grouped = {}
+    for path in sorted(paths):
+        details = raw['files'][path]
+        cases = details.get('collected') if isinstance(details, dict) else None
+        if (not isinstance(details, dict) or set(details) != {'collected', 'outcomes'}
+                or not isinstance(cases, list) or not cases or len(cases) > 10000
+                or not all(isinstance(case, str) and case and len(case) <= 2048
+                           and case.isprintable() and not case.isspace() and '::' not in case for case in cases)
+                or len(set(cases)) != len(cases)):
+            raise ValueError('the MATLAB report has empty or ambiguous collection')
+        grouped[path] = [f'{path}::{case}' for case in cases]
+    return grouped, capped_runtime
+
+
+def collect_native(candidate, raw, paths, *, config):
+    """Independently check where a native collection came from and which files it covers."""
+    grouped, _runtime = _matlab_collection(candidate, raw, paths, config)
+    if any(raw['files'][path].get('outcomes') != {} for path in paths):
+        raise ValueError('independent MATLAB collection returned execution outcomes')
+    return grouped
+
+
+def _native_passed(outcome):
+    if not isinstance(outcome, dict) or set(outcome) != {'passed', 'failed', 'incomplete', 'duration'}:
+        return False
+    duration = outcome['duration']
+    return (outcome['passed'] is True and outcome['failed'] is False
+            and outcome['incomplete'] is False and type(duration) in (int, float)
+            and 0 <= duration < math.inf)
+
+
+def native_receipts(candidate, raw, paths, expected, origin, *, config):
+    """Admit native receipts only when independent case IDs match complete passed outcomes."""
+    grouped, runtime = _matlab_collection(candidate, raw, paths, config)
+    if any(set(grouped.get(path, ())) != set(nodes) for path, nodes in expected.items()):
+        raise ValueError('MATLAB runtime collection differs from the independent collection')
+    native_origin = {key: value for key, value in origin.items() if key != 'pytest'}
+    native_origin['backend'] = 'matlab'
+    tested = _origin_tests(candidate.root, candidate.head)
+    accepted = {}
+    for path, nodes in expected.items():
+        outcomes = raw['files'][path].get('outcomes')
+        cases = raw['files'][path]['collected']
+        if (not isinstance(outcomes, dict) or set(outcomes) != set(cases)
+                or not all(_native_passed(outcomes[case]) for case in cases)):
+            continue
+        accepted[path] = {
+            'nodes': nodes, 'phases': {f'{path}::{case}': outcomes[case] for case in cases},
+            'skips': {}, 'origin': native_origin, 'test': tested.get(path),
+            'runtime': {'backend': 'matlab', 'callable': path, 'identity': runtime,
+                        'driver': raw['driver'], 'setup': raw['setup']},
+        }
+    return accepted
+
+
 @lru_cache(maxsize=8)
 def _origin_tree(root: Path, head: str) -> str | None:
     """Read the immutable tree at the acquisition commit."""
@@ -571,11 +693,15 @@ def gap_reason(candidate: Candidate, path: str, record: object, state: object, k
     version = previous.get('python')
     pytest_version = previous.get('pytest')
     environment = previous.get('environment')
+    matlab_file = path in getattr(candidate, 'matlab_files', ())
+    backend = previous.get('backend')
+    if backend != ('matlab' if matlab_file else None):
+        return 'the receipt belongs to a different test runner'
     if (previous.get('host') != candidate.host or not isinstance(head, str)
             or not re.fullmatch(test_graph._HEX40, head) or not isinstance(tree, str)
             or not re.fullmatch(test_graph._HEX40, tree) or _origin_tree(candidate.root, head) != tree
             or not isinstance(version, str) or version.split('.')[:2] != candidate.python.split('.')[:2]
-            or not isinstance(pytest_version, str) or not pytest_version
+            or not matlab_file and (not isinstance(pytest_version, str) or not pytest_version)
             or not isinstance(environment, str) or not re.fullmatch(r'[0-9a-f]{64}', environment)):
         return 'the acquisition source or host does not match the recorded evidence'
     nodes = record.get('nodes')
@@ -609,6 +735,20 @@ def gap_reason(candidate: Candidate, path: str, record: object, state: object, k
     if not isinstance(state, dict) or state.get('state') not in ('green', 'skipped'):
         return 'the file is not green in the graph on this tree'
     runtime = record.get('runtime')
+    if matlab_file:
+        if (state.get('state') != 'green' or not isinstance(runtime, dict)
+                or set(runtime) != {'backend', 'callable', 'identity', 'driver', 'setup'}
+                or runtime['backend'] != 'matlab' or runtime['callable'] != path):
+            return 'the native file has no verified runtime origins'
+        try:
+            _matlab_provenance(candidate, head, runtime['identity'], runtime['driver'], runtime['setup'])
+        except (OSError, RuntimeError, UnicodeError, ValueError, KeyError) as error:
+            return f'the native provenance is unverified ({error})'
+        phases = record.get('phases')
+        if (record.get('skips') != {} or not isinstance(phases, dict) or set(phases) != set(nodes)
+                or not all(_native_passed(phases[node]) for node in nodes)):
+            return 'the native receipt has incomplete or ineligible case evidence'
+        return ''
     if (not isinstance(runtime, dict) or runtime.get('callable') != path
             or runtime.get('pytest') != 'pytest/__init__.py'
             or not all(isinstance(runtime.get(group), list) and runtime[group]

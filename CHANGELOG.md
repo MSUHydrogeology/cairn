@@ -12,6 +12,28 @@ Notable changes to Cairn, newest first. The format follows
 
 ## Unreleased
 
+## 0.10.1 — 2026-12-07
+
+This release brings MATLAB into Cairn's test graph alongside Python, so
+mixed-language scientific teams can run selective, promise-checked tests through
+the same workflow. For everyday work, the test graph is also faster, far smaller
+on disk (format 12 cuts Cairn's own store from 8.67 MB to 0.61 MB), and no
+longer tripped up by Git-ignored files sitting in the checkout. Around the
+graph, plan archives now capture complete cost records including source-proposal
+work, daily session-end reflections are lighter, retired incident tracking is
+cleaned out, and the installable release ZIP is back.
+
+### Major changes
+
+- **Added: MATLAB promise-graph support.** The test graph ships a MATLAB runner plugin alongside pytest through the same plugin interface, backed by independent Python and MATLAB groundwater reference models ([#114](https://github.com/MSUHydrogeology/cairn/issues/114), [test-graph guide](templates/modules/default-on/test-graph.md#matlab-tests)).
+- **Changed: Faster test-graph analysis and compact format-12 store.** The selector and status report reuse Python source analysis within a command (less than half the previous runtime on Cairn's Mac timing case with identical output). The format-12 store saved the same records in 0.61 MB instead of 8.67 MB and preserves the previous file if a replacement exceeds its read limit. On upgrade, set earlier stores aside and rebuild or translate format 11 using the [test-graph guide](templates/modules/default-on/test-graph.md#upgrading-saved-results).
+- **Fixed: Test graph with Git-ignored files.** The graph runner no longer refuses to record results when Git-ignored files (such as macOS `.DS_Store` or ignored benchmark outputs) sit under walked roots ([#113](https://github.com/MSUHydrogeology/cairn/issues/113)).
+
+### Minor changes
+
+- **Changed: Complete plan cost records and Meter missing-Pulse refusal.** Plan archives can refresh Meter once for the batch, include the source proposal's measured work, retain verified costs when the latest evidence is incomplete, and end the committing run's recorded stage after the archive commit ([#112](https://github.com/MSUHydrogeology/cairn/issues/112)). If the adjacent Pulse tool is missing, Meter returns its usual unavailable response instead of raising a traceback. Measurement guidance (including the shipped adopter copy) notes that weighted tokens divided by 1,000,000 is approximately the list price in US dollars.
+- **Changed: Lighter session-end reports and complete reflection review.** The goodnight usage report goes into the reflection as two short tables for the day rather than the full JSON record. Full-handoff preparation reads all outstanding reflections across dates and moves useful takeaways to the project's strategy note before pruning.
+- **Removed: Incident tracking and interactive work-intent confirmation.** Incident tracking and the generic upstream session-end question are retired in Cairn, new installs, and adopter upgrades; upgrades recognize older tracker installations, preserve edited material, and ask adopters about obsolete project records ([Upgrade guide](install/UPGRADE.md#project-owned-incident-records)). Work-intent pre-commit hooks warn by default and support opt-in blocking for fresh overlaps; existing `confirm` settings fall back to `warn`.
 - **Fixed: The installable ZIP can be built again.** Release 0.10.0 was published without its ZIP because the changelog linked to a file the ZIP leaves out. That link is removed.
 
 ## 0.10.0 — 2026-12-04

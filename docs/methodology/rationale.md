@@ -459,29 +459,21 @@ leads with are the **recorded deliberation lifecycle** and the
 
 ## How the doctrine evolves under evidence
 
-Cairn is a *self-improving* methodology: observed failure modes
-become doctrine changes. That feedback loop has its own failure
-mode — a team that rewrites a rule on every incident churns its
-doctrine faster than anyone can internalize it, and the churn
-itself becomes the instability. A framework that taught adopters
-to do this would be exporting the failure, not the fix. So the
-loop runs under a **rate-limit gate**, stated as core doctrine:
+A team needs time to learn a rule and see how it works. When a problem
+appears, the person proposing a doctrine change explains why the evidence
+warrants it.
 
 > **No doctrine change from a single incident** unless the
 > Maintainer explicitly classifies the incident as high-risk.
-> Otherwise the trigger requires one of:
+> Otherwise the proposal needs one of the following grounds:
 >
-> * **Recurrence** — the same failure shape occurs again (a small
->   count within a rolling window; the window length is an adopter
->   choice, recorded wherever the team tracks the recurrence).
-> * **Synthesis at a routine boundary** — the session-close routine
->   owner aggregates the period's signal into a *single*
->   doctrine-proposal stub, rather than one proposal per incident
->   (see `session-routines.md` > "Goodnight-time synthesis").
+> * **Recurrence** — a person recognizes the same failure in another
+>   situation and can explain the recurrence in a proposal.
+> * **Synthesis at handoff** — the owner brings observations from the
+>   period together in one [proposal](session-routines.md#goodnight-time-synthesis).
 
-High-risk classification is the Maintainer's, and is itself a
-recorded decision, so the audit trail survives on either side of
-the gate. Two surfaces qualify:
+The Maintainer records the reason for a high-risk classification.
+Two surfaces qualify:
 
 * a **security surface** — the change closes a vulnerability,
   hardens an authentication path, or removes a credential-leak
@@ -490,32 +482,17 @@ the gate. Two surfaces qualify:
   of work that cannot be reconstructed (stronger than "data
   quality": the bar is that the data *can't* be rebuilt).
 
-Any other "this feels urgent" framing falls outside the bypass and
-obeys the recurrence requirement.
+For other problems, use recurrence or synthesis at handoff. Measurements
+under anchor 3 can help explain the problem and its effects.
 
-The gate composes with the measurement discipline (anchor 3) as a
-matched pair: the **metrics layer diagnoses** where the apparatus
-drifts; the **gate governs how fast the team may act** on that
-diagnosis. Metrics diagnose, doctrine adapts under rate-limit, and
-the loop closes at a routine boundary rather than
-incident-by-incident — the structural ward against
-measurement-driven over-correction.
-
-The substrate is shipped by the default-on
-[`incident-trackers`](../../templates/modules/default-on/incident-trackers.md)
-module, which installs a forkable tracker template + the goodnight
-migration sub-step. Adopters fork the template to taste — one
-tracker, two trackers, or several class-specific trackers — and
-the rate-limit gate evaluates against whichever instance(s) the
-deployment maintains. The gate counts `Impact = occurred` rows
-within the rolling-window boundary the adopter pinned in the
-tracker's "What counts" sub-section.
+At handoff, the owner can draw on private reflections and paraphrase lasting
+lessons in a project strategy note. When a lesson warrants a change, the
+proposal explains what happened and the Maintainer decides.
 
 ### The reference-instance doctrine harvest
 
-The rate-limit gate governs the loop *within* an adopter: incident →
-recorded signal → doctrine change. A second loop runs the other
-direction, at framework scale. Cairn is "the generalized doctrine
+Teams use these evidence rules when proposing changes to their own
+doctrine. A second process brings lessons back to Cairn. Cairn is "the generalized doctrine
 extracted from" a reference instance — but an extraction is a
 *snapshot*: the reference instance keeps accreting operating doctrine
 incident-by-incident, and core silently falls behind. The R-F fidelity
@@ -554,8 +531,7 @@ standing process that closes that gap.
   trigger, not a vibe: a harvest fires when the reference instance has
   landed *k* operating-doctrine additions to its `AGENTS.md` /
   `agent_collaboration.md` since the last harvest (commits touching
-  those files are a cheap proxy). Like the rate-limit gate's
-  recurrence window above, *k* is the harvesting party's choice,
+  those files are a cheap proxy). The harvesting party chooses *k*,
   **recorded with the cadence** — the doctrine fixes that a count
   governs, not the specific number.
 * **Where findings go.** Until Cairn runs its own `dev/`, a finding

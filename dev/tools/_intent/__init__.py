@@ -17,7 +17,7 @@ five owned subsystems in an acyclic, downward dependency DAG:
                   read-side helpers (active intents, conflict check, iteration).
 * ``identity``  — per-session agent-identity / session-token resolution.
 * ``conflict``  — claim-TTL / stale-claim policy + the staged-path-vs-other-claim
-                  decision + incident recording + warn/confirm/block enforcement.
+                  decision and warn/block enforcement.
                   Also owns the pre-commit sentinels + git helpers, co-located at
                   their earliest consumer to keep the package acyclic.
 * ``hooks``     — post-commit / pre-commit hook install (writes ``.git/hooks/``).
@@ -76,8 +76,6 @@ from .conflict import (  # noqa: F401  (re-exported for the facade)
     ALLOW_UNCLAIMED_ENV_VAR,
     DEFAULT_CLAIM_TTL_HOURS,
     ENFORCE_MODES,
-    INCIDENT_EVENT_CLASS_DEFAULT,
-    INCIDENT_LOG_RELPATH_DEFAULT,
     INTENT_CONFIG_RELPATH,
     INTENT_CONFIG_RELPATH_CANONICAL,
     INVOKE_HINT,
@@ -86,24 +84,17 @@ from .conflict import (  # noqa: F401  (re-exported for the facade)
     _claim_is_stale,
     _classify_existing_precommit,
     _compute_overlaps,
-    _confirm_proceed,
-    _confirm_tty,
-    _describe_collision,
     _drop_stale_claims,
     _format_conflict_warning,
     _git_path,
     _git_toplevel,
-    _incident_tracker_skeleton,
-    _insert_incident_row,
     _other_session_warning,
     _precommit_check_impl,
     _precommit_hook_block,
     _precommit_shebang_is_shell,
     _read_claim_ttl_hours,
     _read_enforce_mode,
-    _read_incident_config,
     _read_solo_mode,
-    _record_incident,
     _rename_map_via_git,
     _staged_paths_via_git,
     _strip_precommit_block,

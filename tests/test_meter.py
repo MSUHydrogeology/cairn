@@ -81,9 +81,9 @@ class Setup:
     def export(self):
         return self.project / "dev/measurement/meter.json"
 
-    def stage(self, run_key, step):
+    def stage(self, run_key, step, when="2026-11-05T11:00:00Z"):
         """A stage line as `intent.py stage` writes it: when, which run, which plan and step."""
-        line = {"event": "stage", "ts": "2026-11-05T11:00:00Z", "run": run_key,
+        line = {"event": "stage", "ts": when, "run": run_key,
                 "plan": PLAN, "step": step}
         with open(self.project / "dev/intents.jsonl", "ab") as handle:
             handle.write(json.dumps(line).encode() + b"\n")
@@ -513,6 +513,29 @@ def test_a_child_reply_is_tied_to_the_parent_step_when_both_carry_the_mapped_lab
         tmp_path, monkeypatch, capsys):
     steps, _export = _child_steps(Setup(tmp_path), monkeypatch, capsys, LABEL)
     assert steps == ["C1"]
+
+
+@pytest.mark.parametrize("resumed", [False, True], ids=["untied", "resumed"])
+def test_ended_child_stage_never_falls_back_to_the_active_parent(tmp_path, monkeypatch, capsys, resumed):
+    setup = Setup(tmp_path)
+    setup.stage(run_key("codex", "thread", CODEX_THREAD), "parent")
+    child = run_key("codex", "thread", CHILD_THREAD)
+    setup.stage(child, "archive")
+    setup.stage(child, "cairn-internal/archive-stage-end", when="2026-11-05T12:00:10Z")
+    if resumed:
+        setup.stage(child, "follow-up", when="2026-11-05T12:00:20Z")
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json", now=START)
+    assert code == 0, out
+    _delegation_logs(setup, str(setup.project), str(setup.project))
+    parent_log = setup.roots["codex"] / "parent.jsonl"
+    with parent_log.open("ab") as handle:
+        handle.write(codex_log(setup.project).splitlines(keepends=True)[-1])
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
+    assert code == 0, out
+    report = json.loads(setup.export().read_text(encoding="utf-8"))
+    expected = {"parent": 1, "follow-up": 1} if resumed else {"parent": 1}
+    assert {row["step"]: row["events"] for row in report["by_plan_step"]} == expected
+    assert report["untied"] is None if resumed else report["untied"]["events"] == 1
 
 
 def test_a_child_reply_is_not_tied_when_the_parent_label_is_not_mapped(

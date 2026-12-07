@@ -1592,7 +1592,7 @@ class TestInitLock:
         ),
         ([], []),
         pytest.param(
-            ["security-review", "fold-back-ledger", "lifecycle-metrics"],
+            ["security-review", "fold-back-ledger", "lifecycle-metrics", "incident-trackers"],
             ["<!-- cairn:module id=security-review -->"],
             id="retired-roster",
         ),
@@ -3548,7 +3548,7 @@ def _commit_all(project: Path) -> None:
          "-c", "user.name=t", "commit", "-q", "-m", "fixture"], check=True)
 
 
-def _install_07_from_tag(tmp_path: Path) -> Path:
+def _install_07_from_tag(tmp_path: Path, selection: str = "preset: collaborative-team\n") -> Path:
     """A project installed by the 0.7 installer from the v0.7.0 tag.
 
     The clone keeps Git history so the lock records a real ``cairn_commit``;
@@ -3562,8 +3562,7 @@ def _install_07_from_tag(tmp_path: Path) -> Path:
     project.mkdir()
     subprocess.run(["git", "-C", str(project), "init", "-q"], check=True)
     cfg = project / "profile.yml"
-    cfg.write_text("project_name: Demo\ntest_command: pytest\n"
-                   "preset: collaborative-team\n", encoding="utf-8")
+    cfg.write_text("project_name: Demo\ntest_command: pytest\n" + selection, encoding="utf-8")
     subprocess.run([sys.executable, str(clone / "bootstrap" / "scaffold.py"),
                     "--config", str(cfg), "--target", str(project),
                     "--cairn-root", str(clone), "--allow-dev"],
@@ -3613,7 +3612,28 @@ def test_a_07_lock_with_old_module_names_upgrades(tmp_path: Path) -> None:
     lock = _lock_payload(project)
     assert "coordination-tiers" not in lock["modules"]
     assert "testing-discipline" not in lock["modules"]
+    assert "incident-trackers" not in lock["modules"]
     assert {"work-intents", "test-graph"} <= set(lock["modules"])
+    assert (project / "tools/evolution_infer.py").is_file()
+    assert not (project / "dev/tools/evolution_infer.py").exists()
+    assert (project / "dev/tools/intent.py").is_file()
+
+
+def test_a_historical_layout_still_moves_its_selected_tracker(tmp_path: Path) -> None:
+    project = _install_07_from_tag(tmp_path, "modules:\n  - incident-trackers\n")
+    pinned = _pinned_checkout(tmp_path)
+    old = project / "tools/evolution_infer.py"
+    assert old.is_file()
+    staged = _upgrade(project, "--stage", "--to", "v0.8.0", root=pinned)
+    assert staged.returncode == 0, staged.stdout + staged.stderr
+    receipt = re.search(r"--migration-receipt ([0-9a-f]{64})", staged.stdout)
+    assert receipt is not None, staged.stdout
+    applied = _upgrade(project, "--apply", "--migration-receipt", receipt.group(1),
+                       "--to", "v0.8.0", root=pinned)
+    assert applied.returncode == 0, applied.stdout + applied.stderr
+    assert not old.exists()
+    assert (project / "dev/tools/evolution_infer.py").is_file()
+    assert "incident-trackers" in _lock_payload(project)["modules"]
 
 
 def test_a_retired_owner_with_a_changed_src_is_still_unproved(tmp_path: Path) -> None:
@@ -3815,6 +3835,7 @@ def test_a_retired_module_leaves_the_inventory_block(tmp_path: Path) -> None:
     after = inv.read_text(encoding="utf-8")
     assert "id=coordination-tiers" not in after
     assert "id=testing-discipline" not in after
+    assert "id=incident-trackers" not in after
     assert after.startswith(prefix)
     assert after.endswith(suffix)
 
@@ -3918,7 +3939,7 @@ def test_a_kept_retired_entry_goes_back_where_it_was(tmp_path: Path) -> None:
         _render_module_inventory(["reflections"]),
         _render_module_inventory(["claim-check"]),
         edited,
-        _render_module_inventory(["incident-trackers"]),
+        _release_entry(u, "incident-trackers"),
     ])
     staged = u._inventory_stage_bytes(tmp_path, lock, [], CAIRN_ROOT)
     assert staged is not None
@@ -3926,8 +3947,9 @@ def test_a_kept_retired_entry_goes_back_where_it_was(tmp_path: Path) -> None:
     ids = re.findall(r"<!-- cairn:module id=([a-z0-9-]+) -->", new_text)
     # The reconciler appends the successor modules the new roster adds, after the
     # entries that stay; the kept entry keeps its place among them.
-    assert ids[:4] == ["reflections", "claim-check", "coordination-tiers", "incident-trackers"]
-    assert set(ids[4:]) <= {"work-intents", "test-graph"}
+    assert ids[:3] == ["reflections", "claim-check", "coordination-tiers"]
+    assert set(ids[3:]) == {"work-intents", "test-graph"}
+    assert "id=incident-trackers" not in new_text
     assert edited in new_text
     assert "id=testing-discipline" not in new_text
 

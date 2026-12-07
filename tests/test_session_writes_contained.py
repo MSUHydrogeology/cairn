@@ -491,7 +491,6 @@ def _full_handoff_with_meter(tmp_path, monkeypatch, capsys, receipt_body):
         record("claims")
 
     monkeypatch.setattr(lifecycle, "_prune_intents", prune_intents)
-    monkeypatch.setattr(lifecycle, "_run_evolution_infer", lambda *_args: None)
     result = lifecycle.main(["session-end", "--handoff"])
     output = capsys.readouterr()
     return root, trace, reflection, intents, reflection_prunes, result, output

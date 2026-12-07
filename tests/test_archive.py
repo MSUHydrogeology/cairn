@@ -21,6 +21,7 @@ import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -61,15 +62,19 @@ def commit_plan(root, status, extra=None):
     git(root, "commit", "-q", "-m", "plan")
 
 
-def run_archive(root, monkeypatch, report=None):
+def archive_runner(root, monkeypatch):
     # The tool imports its siblings in this process; keep bytecode out of the scratch repo.
     monkeypatch.setattr(sys, "dont_write_bytecode", True)
     namespace = runpy.run_path(str(root / "dev/tools/archive.py"), run_name="archive_test")
-    archive = namespace["archive"]
+    monkeypatch.chdir(root)
+    return namespace["archive"]
+
+
+def run_archive(root, monkeypatch, report=None):
+    archive = archive_runner(root, monkeypatch)
     archive.__globals__["_saved_costs"] = lambda _root: (
         (report, "Saved Meter report age 1 min. Overall coverage is unknown.") if report
         else (None, "Meter collection is disabled"))
-    monkeypatch.chdir(root)
     return archive(root, [PLAN])
 
 
@@ -101,9 +106,17 @@ def test_a_graph_run_inside_a_declared_step_lands_in_that_steps_test_time(repo, 
     declared = datetime(2027, 1, 15, 8, 0, 0, tzinfo=timezone.utc)
     stamp = declared.strftime("%Y-%m-%dT%H:%M:%SZ")
     began = declared.timestamp() + 60
+    closed = datetime.fromtimestamp(began + 5, tz=timezone.utc).isoformat()
     stages = [{"event": "stage", "ts": stamp, "run": "run-a", "plan": PLAN, "step": "C1"},
-              {"event": "stage", "ts": stamp, "run": "run-b", "plan": PLAN, "step": "C2"}]
+              {"event": "stage", "ts": stamp, "run": "run-b", "plan": PLAN, "step": "C2"},
+              {"event": "stage", "ts": closed, "run": "run-a", "plan": PLAN,
+               "step": "cairn-internal/archive-stage-end"},
+              {"event": "stage", "ts": closed, "run": "run-b",
+               "plan": "dev/plans/2026-01-01-another.md", "step": "implement"}]
     runs = [{"start": began, "end": began + 4.5, "status": 0, "run": "run-a"},
+            {"start": began + 4.5, "end": began + 8, "status": 0, "run": "run-a"},
+            {"start": began + 8, "end": began + 9, "status": 0, "run": "run-a"},
+            {"start": began + 10, "end": began + 20, "status": 0, "run": "run-b"},
             {"start": began + 10, "end": began + 11, "status": 0, "run": "run-unknown"},
             {"start": began + 20, "end": began + 25, "status": 0, "run": None}]
     (repo / "dev/intents.jsonl").write_text("".join(json.dumps(s) + "\n" for s in stages), encoding="utf-8")
@@ -114,7 +127,7 @@ def test_a_graph_run_inside_a_declared_step_lands_in_that_steps_test_time(repo, 
         {"plan": PLAN, "step": "C2", "model": "m", "tier": "high", "events": 2, "reference_tokens": {"total": 50}}]}
     run_archive(repo, monkeypatch, report)
     text = (repo / ARCHIVED).read_text(encoding="utf-8")
-    assert "| C1 | m | high | 3 | 1200 | 4.5 s | unknown |" in text
+    assert "| C1 | m | high | 3 | 1200 | 5 s | unknown |" in text
     assert "| C2 | m | high | 2 | 50 | none | unknown |" in text
 
 
@@ -123,6 +136,123 @@ def test_without_meter_costs_the_table_says_unknown(repo, monkeypatch, capsys):
     run_archive(repo, monkeypatch)
     assert "| Plan total | unknown |" in (repo / ARCHIVED).read_text(encoding="utf-8")
     assert "costs unknown" in capsys.readouterr().err
+
+
+def test_a_refused_batch_does_not_refresh_meter(repo, monkeypatch):
+    other = "dev/plans/2026-01-02-unready.md"
+    commit_plan(repo, "ready-to-archive", {other: "**Status**: implementing\n"})
+    archive = archive_runner(repo, monkeypatch)
+    monkeypatch.setitem(archive.__globals__, "_refresh_costs",
+                        lambda _root: pytest.fail("readiness must precede refresh"))
+    with pytest.raises(ValueError, match="not ready to archive"):
+        archive(repo, [PLAN, other], refresh_meter=True)
+    assert (repo / PLAN).is_file() and not (repo / ARCHIVED).exists()
+
+
+def test_a_destination_created_during_refresh_refuses_the_whole_move(repo, monkeypatch):
+    other = "dev/plans/2026-01-02-other.md"
+    other_archive = repo / "dev/plans/archive/2026-01-02-other.md"
+    commit_plan(repo, "ready-to-archive", {other: "**Status**: ready-to-archive\n"})
+    archive = archive_runner(repo, monkeypatch)
+
+    def refresh(_root):
+        other_archive.mkdir(parents=True)
+        return None, "synthetic report", "no fresh rows"
+
+    monkeypatch.setitem(archive.__globals__, "_refresh_costs", refresh)
+    with pytest.raises(ValueError, match="archive destination already exists"):
+        archive(repo, [PLAN, other], refresh_meter=True)
+    assert (repo / PLAN).is_file() and not (repo / ARCHIVED).exists()
+    assert (repo / other).is_file() and not list(other_archive.iterdir())
+
+
+def synthetic_meter(archive, repo, monkeypatch, binding, refresh):
+    pulse = SimpleNamespace(_PULSE_MAX_REPORT_BYTES=65536, _parse_meter_aggregate=json.loads)
+    meter_namespace = runpy.run_path(str(repo / "dev/tools/meter.py"), run_name="meter_checkout_test")
+    meter = SimpleNamespace(
+        _PULSE=pulse, Unavailable=ValueError, _fixed_user_home=lambda: repo,
+        load_config=lambda _path: {"enabled": True, "projects": [{"path": str(binding), "alias": "local"}]},
+        _current_report_project=meter_namespace["_current_report_project"],
+        _run_explicit_refresh=refresh,
+    )
+    load_sibling = archive.__globals__["_sibling"]
+    monkeypatch.setitem(archive.__globals__, "_sibling",
+                        lambda name: meter if name == "meter" else load_sibling(name))
+
+
+@pytest.mark.parametrize("fresh", [True, False], ids=["partial", "unchanged"])
+def test_archive_merges_exact_rows_and_checks_the_refreshed_export(repo, monkeypatch, capsys, fresh):
+    source = "dev/proposals/2026-01-01-source.md"
+    archived_source = "dev/proposals/archive/2026-01-01-source.md"
+    other = "dev/plans/2026-01-02-other.md"
+    other_archive = "dev/plans/archive/2026-01-02-other.md"
+    header = f"# Plan\n\n**Status**: ready-to-archive\n**Source proposal**: {archived_source}\n"
+    previous = ("\n## Plan costs\n\n| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |\n"
+                "|---|---|---|---:|---:|---:|---:|\n"
+                "| same | m | high | 2 | 200 | 8 s | 2 s (1 run) |\n"
+                "| kept | m | high | 7 | 700 | unknown | unknown |\n"
+                "| known pair | m | high | 4 | 500 | unknown | unknown |\n")
+    commit_plan(repo, "ready-to-archive", {
+        PLAN: header + previous,
+        other: header + "**Proposal costs**: omit\n",
+    })
+    export = repo / "dev/measurement/meter.json"
+    export.parent.mkdir()
+
+    def row(plan, total, *, step="same"):
+        return {"plan": plan, "step": step, "model": "m", "tier": "high",
+                "events": 3, "reference_tokens": {"total": total}}
+
+    def write_report(destination, total):
+        report = {"schema": "cairn-meter-project/4", "project_alias": "local", "untied": None,
+                  "coverage": {"reasons": []}, "by_plan_step": [
+                      row(PLAN, total), row(PLAN, None, step="known pair"),
+                      row(source, 401), row(archived_source, 402), row(other, 600),
+                      row("dev/proposals/2026-01-01-other.md", 999),
+                  ]}
+        destination.write_text(json.dumps(report), encoding="utf-8")
+
+    write_report(export, 301)
+    calls = []
+
+    def refresh():
+        calls.append(True)
+        target = repo / "other-export.json"
+        write_report(target, 302)
+        if fresh:
+            target.replace(export)
+            return {"status": "partial", "reason": "catching_up"}
+        return {"status": "ok", "reason": "none"}
+
+    archive = archive_runner(repo, monkeypatch)
+    synthetic_meter(archive, repo, monkeypatch, repo, refresh)
+    archive(repo, [PLAN, other], refresh_meter=True)
+    text = (repo / ARCHIVED).read_text(encoding="utf-8")
+    warning = capsys.readouterr().err
+    assert calls == [True]
+    usage = "3 | 302" if fresh else "2 | 200"
+    assert f"| same | m | high | {usage} | 8 s | 2 s (1 run) |" in text
+    assert "| kept | m | high | 7 | 700 | unknown | unknown |" in text
+    assert "| known pair | m | high | 4 | 500 | unknown | unknown |" in text
+    assert "2026-01-01-source.md&#58; same | m | high | 3 | 401 |" in text
+    assert "archive&#47;2026-01-01-source.md&#58; same | m | high | 3 | 402 |" in text
+    assert "999" not in text
+    assert "401" not in (repo / other_archive).read_text(encoding="utf-8")
+    if fresh:
+        assert "partial coverage (catching_up)" in text and warning == ""
+    else:
+        assert warning.count("archive: warning:") == 2
+        assert "Meter did not write a new export for this checkout" in warning
+
+
+def test_archive_does_not_refresh_from_an_unconfigured_checkout(repo, monkeypatch, capsys):
+    commit_plan(repo, "ready-to-archive")
+    archive = archive_runner(repo, monkeypatch)
+    synthetic_meter(archive, repo, monkeypatch, repo.parent,
+                    lambda: pytest.fail("the current checkout has no Meter binding"))
+    archive(repo, [PLAN], refresh_meter=True)
+    assert "checkout is not configured for Meter" in capsys.readouterr().err
+    assert "| Plan total | unknown |" in (repo / ARCHIVED).read_text(encoding="utf-8")
 
 
 @pytest.mark.skipif(os.open not in os.supports_dir_fd, reason="the pilot recorder requires directory-relative open")
@@ -169,7 +299,9 @@ def test_turnaround_preserves_the_launch_stage_and_counts_each_dispatch_once(rep
     assert "| archive | requested |" not in text
     assert text.count("## Plan costs") == 1
     if existing_usage:
-        assert "| review | metered | high | 3 | 1200 | 8 s | unknown |" in text
+        assert "| review | metered | high | 3 | 1200 | 8 s | 9 s (1 run) |" in text
+    else:
+        assert "| review | metered |" not in text
 
 
 def test_paths_and_links_to_the_plan_are_repointed_in_tracked_files(repo, monkeypatch):

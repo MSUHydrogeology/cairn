@@ -7,6 +7,29 @@ them.
 
 ## What belongs here
 
+* **Plan costs at archive.** Declare the archive step with
+  `python dev/tools/intent.py stage --plan <old-plan-path> --step archive --json`
+  and save its single JSON line in a scratch file. Run
+  `python dev/tools/archive.py --refresh-meter <plan-paths>` to preflight the
+  batch and request one refresh under the existing consent. Commit the archive
+  move. In the same run, pass the saved line on stdin to
+  `python dev/tools/intent.py stage --plan <old-plan-path> --close-archive`.
+  A failed commit leaves the stage active. Report the archiver's warning if
+  current costs could not be verified.
+
+  Declare proposal drafting and review against the exact proposal path. The
+  archive table labels proposal rows by source and preserves earlier measured
+  rows when the current export is incomplete. When a proposal leads to
+  several plans, identify the one that carries these costs and mark each
+  other plan `**Proposal costs**: omit` when opening it.
+
+  The verified export belongs to the exact checkout registered with Meter.
+  A linked worktree can share its claim log while Meter reads that checkout's
+  local stage log. For a chat launched in the worktree, use
+  `intent.py --log-path dev/intents.jsonl stage` from its root and use the
+  same log override when closing the archive step. A chat launched in the
+  main checkout still has its usage there.
+
 * **Agent turnaround pilot** — the coordinator captures `intent stage --json`
   and a unique dispatch ID before launch. On return, it pipes one JSON line to
   `python dev/tools/archive.py --record-turnaround` with `stage` (the saved
@@ -21,11 +44,8 @@ them.
   subdirectory for dated CSV exports or secondary derived outputs. *The store's
   exact filename and format are owned by the metrics tooling, not fixed by this
   convention: reserve the slot, not the name.*
-* **Operational ledgers that feed the metrics** — the collision log, the
-  handoff-hazard log: records of process incidents kept so
-  the team can measure and correlate them over time.
 * **Machine-appended operational ledgers, and the readers that render them** —
-  the same slot, for records a *tool* appends rather than a person: one line
+  a tool appends one line
   per event, accumulated as work happens, with a companion reader that renders
   the accumulation for a human without re-running whatever produced it. Reserve
   the slot for both halves, and note that they are not kept the same way: the
@@ -68,6 +88,8 @@ them.
   (Cairn's own, dated 2026-12-01) and the report says so with
   `models_config_builtin`, without marking the pulse incomplete. A configured `models_config` cannot lie inside
   any approved `projects` or `sources` folder and never uses links or hardlinks.
+  With the built-in table, weighted tokens divided by 1,000,000 is about the
+  list price in US dollars.
   A weighted total is a reference figure for comparing work, never a bill; a
   table leaves out taxes, subscriptions and introductory prices. A request whose
   prompt is over a model's long-prompt limit (for instance 100,000 or 272,000

@@ -2109,44 +2109,6 @@ def _surface_intents(root: Path, interpreter: str) -> None:
         _warn(f"could not run intent.py list: {encode_display(str(exc))}")
 
 
-
-
-def _run_evolution_infer(root: Path, interpreter: str) -> None:
-    """Run the deterministic rate-limit-gate / fold-up-backlog checker
-    (``evolution_infer.py``) read-only, if installed.
-
-    Zero-token, deterministic decision-support (self-evolution-loop Part B):
-    surfaces rate-limit suggestions + a fold-up-backlog alarm. Skip-with-note
-    when absent; never fails the handoff. The checker emits suggestions only --
-    it mutates nothing. A non-zero exit (a fail-closed tracker) is surfaced as a
-    note, not a failure."""
-    tool = _sibling_tool("evolution_infer.py")
-    if tool is None:
-        _warn(
-            "evolution_infer.py not installed -- skipping the rate-limit-gate "
-            "/ backlog check."
-        )
-        return
-    try:
-        proc = subprocess.run(
-            [interpreter, str(tool)],
-            cwd=str(root),
-            capture_output=True,
-            check=False,
-            env=_git_env(),
-        )
-        stdout = _decode_child_output(proc.stdout)
-        stderr = _decode_child_output(proc.stderr)
-        if stdout:
-            sys.stdout.write(_encode_child_output(stdout, terminate=True))
-        if proc.returncode != 0 and stderr:
-            _warn(f"evolution_infer reported: {_encode_child_output(stderr.strip())}")
-    except OSError as exc:
-        _warn(f"could not run evolution_infer.py: {encode_display(str(exc))}")
-
-
-
-
 _REFLECTION_SKELETON = """\
 # Session reflection -- {agent} -- {date} (session {session})
 
@@ -2227,7 +2189,7 @@ def _do_thread_survey(root: Path) -> None:
 
 
 def _do_handoff_preparation(root: Path, args: argparse.Namespace) -> int:
-    """Gather handoff evidence and prompts without invoking either pruner."""
+    """Gather handoff evidence and preview pruning without invoking either pruner."""
     interpreter, _ = _resolve_interpreter(root)
 
     _emit_section("full-handoff preparation manifest")
@@ -2240,15 +2202,6 @@ def _do_handoff_preparation(root: Path, args: argparse.Namespace) -> int:
     _surface_intents(root, interpreter)
     _emit(f"would prune released work-intent pairs older than "
           f"{args.intent_grace_days}d (never an unreleased claim) if installed")
-    _emit("would run the rate-limit gate (read-only) if installed")
-
-    _emit(
-        "scan today's doctrine activity for portable improvements worth "
-        "filing upstream? (capture stays judgment -- an empty capture is "
-        "success; never manufacture marginal candidates)"
-    )
-    _emit_section("rate-limit gate + fold-up backlog")
-    _run_evolution_infer(root, interpreter)
 
     _emit(
         "handoff preparation complete. This intent listing is a snapshot; it "
@@ -2268,8 +2221,8 @@ def cmd_session_end(args: argparse.Namespace) -> int:
     harness ignores `disable-model-invocation` and auto-fires this,
     the worst case is a stray reflection file, never a roadmap scrub.
 
-    Handoff preparation (`--prepare-handoff`): the evidence, previews and
-    prompts are gathered without pruning. Full handoff (`--handoff`): the
+    Handoff preparation (`--prepare-handoff`) gathers evidence and previews
+    pruning. Full handoff (`--handoff`): the
     mechanizable steps (prune reflections and released intents, surface active
     intents, run metrics) run **only** behind (1) a mutation manifest, (2) the
     maintainer-designation marker, and (3) the fail-closed concurrent-handoff
@@ -2300,8 +2253,8 @@ def cmd_session_end(args: argparse.Namespace) -> int:
 
     _emit(
         "reflection-only goodnight complete. The designated owner can use "
-        "--prepare-handoff to gather full-handoff evidence and prompts; "
-        "only the guarded --handoff path prunes."
+        "--prepare-handoff to gather full-handoff evidence and preview pruning. "
+        "Only the guarded --handoff path prunes."
     )
     return 0
 
@@ -2319,7 +2272,6 @@ def _do_full_handoff(root: Path, args: argparse.Namespace) -> int:
     _emit("would surface active intents (read-only) if installed")
     _emit(f"would prune released work-intent pairs older than "
           f"{args.intent_grace_days}d (never an unreleased claim) if installed")
-    _emit("would run the rate-limit gate (read-only) if installed")
 
     if args.dry_run:
         _emit("[dry-run] manifest only -- nothing mutated, no marker required.")
@@ -2371,24 +2323,6 @@ def _do_full_handoff(root: Path, args: argparse.Namespace) -> int:
         # claim (and a lost claim is a lost lock).
         _prune_intents(root, interpreter, args.intent_grace_days, dry_run=False)
         lock.heartbeat()
-
-        # Fold-back surfacing -- gated behind --handoff: fires
-        # only in the full-handoff path, never in the reflection-only goodnight.
-        lock.heartbeat()
-
-        # Standing capture prompt.  The practice survives the ledger that
-        # used to hold its output: a candidate is filed as an issue upstream
-        # rather than staged locally, so there is nothing here to drain later.
-        _emit(
-            "scan today's doctrine activity for portable improvements worth "
-            "filing upstream? (capture stays judgment -- an empty capture is "
-            "success; never manufacture marginal candidates)"
-        )
-
-        # Rate-limit-gate check -- deterministic, zero-token,
-        # read-only decision-support (it emits suggestions only, mutates nothing).
-        _emit_section("rate-limit gate + fold-up backlog")
-        _run_evolution_infer(root, interpreter)
 
     _emit(
         "guarded pruning complete. This command does not fill in the "
@@ -2442,9 +2376,8 @@ def build_parser() -> argparse.ArgumentParser:
     handoff_mode.add_argument(
         "--prepare-handoff",
         action="store_true",
-        help="Scaffold and survey, surface intents, and emit prompts and a "
-             "prune preview without pruning. A snapshot does not establish "
-             "future quiet.",
+        help="Scaffold and survey, surface intents, and preview pruning without "
+             "deleting records. A snapshot does not establish future quiet.",
     )
     handoff_mode.add_argument(
         "--handoff",

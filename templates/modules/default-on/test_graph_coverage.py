@@ -111,7 +111,7 @@ def _resolve(index, names, token):
     return owners, opaque
 
 
-def _index_guards(index, paths, names, *, tokenOwners=None):
+def _index_guards(index, paths, names, *, tokenOwners=None, plugin_guards=None):
     """Resolve each explicit token once and count only its valid edges."""
     config = index['config']
     tokens = defaultdict(set)
@@ -144,6 +144,13 @@ def _index_guards(index, paths, names, *, tokenOwners=None):
             issues.update(('unresolved-guard', path, token) for path in tests)
         for key in owners:
             edges[key].update(tests)
+    for test, files in (plugin_guards or {}).items():
+        for path in files:
+            tokens[path].add(test)
+            if path in paths:
+                edges[path, ''].add(test)
+            else:
+                issues.add(('unresolved-guard', test, path))
     return edges, resolutions, tokens, issues
 
 
@@ -208,7 +215,7 @@ def _correspondence(before, after, renamed, added, removed):
     return pairs, uncertain
 
 
-def _candidates(index, edges, owners):
+def _candidates(index, edges, owners, *, plugin_calls=None, plugin_promises=None):
     """Map each candidate file to the routes by which it reaches an owner."""
     candidates = defaultdict(set)
     for path, name in owners:
@@ -227,6 +234,9 @@ def _candidates(index, edges, owners):
             for userPath, userName in graph._users(index, path, name.split('.')[0]):
                 callers.update(_explicit(edges, (userPath, userName)))
                 callers.update(graph._guards(index, userPath, userName, promises=False))
+        if plugin_promises is None or path in plugin_promises:
+            for caller in (plugin_calls or {}).get(path, ()):
+                callers.update(_explicit(edges, (caller, '')))
         for paths, reason in ((direct, 'guard'), (inferred, 'import'), (callers, 'caller')):
             for pathTest in paths:
                 candidates[pathTest].add(reason)
@@ -309,6 +319,11 @@ def _inventory(index, listing, declarations, edges, out, tokens, tokenOwners):
                     else:
                         print(f'missing-symbol-promise\t{_describe(key)}', file=out)
                 print(f'guard-coverage\t{_describe(key)}\t{_guard_class(index, edges, key, tokens, tokenOwners)}', file=out)
+        elif graph._source_plugin(path, config) is not None:
+            if (path, '') not in declarations:
+                print(f'missing-file-promise\t{graph._safe(path)}', file=out)
+            print(f'guard-coverage\t{graph._safe(path)}\t{_guard_class(index, edges, (path, ""), tokens, tokenOwners)}',
+                  file=out)
         elif path.lower().endswith('.ipynb'):
             print(f'unclassified-input\t{graph._safe(path)}\tnotebook behavior', file=out)
         elif path.lower().endswith('.md') and graph._is_declaration_document(path, config):
@@ -403,13 +418,26 @@ def report(config, shas, oldListings, listing, oldTree, tree, out, err, *, curre
                 summaries[path] = cache[key]
         index = graph._build_index(codeTree, config, summaries=summaries, infer=infer)
         declarations, incomplete = _read_declarations(entries, index, documents)
+        pluginDecls, pluginUnreadable = graph._plugin_declarations(codeTree, config)
+        pluginGuards = graph._plugin_test_guards(codeTree, config, pluginDecls) if config.get('plugins') else {}
+        calls = defaultdict(set)
+        for caller, declared in pluginDecls.items():
+            if declared.promises:
+                declarations[caller, ''] = declared.promises
+            for callee in declared.calls:
+                calls[callee].add(caller)
+        incomplete.update((path, '') for path in pluginUnreadable)
         names = _owner_names(index)
         paths = {path for path in entries if graph._kind(path, config) is not None}
         tokenOwners = {}
-        guards = _index_guards(index, paths, names, tokenOwners=tokenOwners)
-        return index, declarations, incomplete, names, guards, tokenOwners
+        edges, bound, tokens, issues = _index_guards(
+            index, paths, names, tokenOwners=tokenOwners, plugin_guards=pluginGuards)
+        issues.update(('unresolved-call', caller, target) for target in calls.keys() - paths
+                      for caller in calls[target])
+        guards = edges, bound, tokens, issues
+        return index, declarations, incomplete, names, guards, tokenOwners, calls, pluginGuards
 
-    index, declarations, incomplete, names, guards, tokenOwners = inspect_side(
+    index, declarations, incomplete, names, guards, tokenOwners, pluginCalls, pluginGuards = inspect_side(
         tree, listing, infer=True)
     edges, bound, tokens, issues = guards
     if current and owner is None:
@@ -434,13 +462,13 @@ def report(config, shas, oldListings, listing, oldTree, tree, out, err, *, curre
             for key in sorted(owners | {(path, '') for path in unreadable}):
                 print(f'candidate\t{_describe(key)}', file=err)
             return 2
-        _show(_candidates(index, edges, owners), out)
+        _show(_candidates(index, edges, owners, plugin_calls=pluginCalls), out)
         return 0
 
     gaps = {key for key in declarations if not _explicit(edges, key)}
     new = set()
     if not current:
-        oldIndex, oldDeclarations, oldIncomplete, _, oldGuards, _ = inspect_side(
+        oldIndex, oldDeclarations, oldIncomplete, _, oldGuards, _, oldCalls, _ = inspect_side(
             oldTree, oldListings, infer=False)
         oldEdges, oldBound, oldTokens, oldIssues = oldGuards
         renamed = _renames(config['root'], shas, oldListings, listing)
@@ -465,11 +493,20 @@ def report(config, shas, oldListings, listing, oldTree, tree, out, err, *, curre
                         if oldListings.get(path, (None,))[0] != listing.get(path, (None,))[0]}
         owners.update((path, '') for path in changedPaths if not graph._is_code_path(path, config))
         boundNow, removedBindings = _binding_changes(oldIndex, index, owners)
-        candidates = _candidates(index, edges, owners | boundNow)
+        changedPromises = {key[0] for key in declarations.keys() | oldDeclarations.keys()
+                           if declarations.get(key) != oldDeclarations.get(key)}
+        candidates = _candidates(index, edges, owners | boundNow,
+                                 plugin_calls=pluginCalls, plugin_promises=changedPromises)
+        for target in changedPromises & oldCalls.keys():
+            for caller in oldCalls[target]:
+                for oldTest in _explicit(oldEdges, (caller, '')):
+                    test = renamed.get(oldTest, oldTest)
+                    if test in index['tests'] or test in pluginGuards:
+                        candidates[test].add('caller')
         _previous_candidates(candidates, index, oldIndex, oldEdges, removedBindings, renamed)
         _suggest_setup_checks(index, candidates, setupOwners, index['tests'], {})
         _suggest_setup_checks(oldIndex, candidates, setupOwners, index['tests'], renamed)
-        for path in changedPaths & index['tests'].keys():
+        for path in changedPaths & (index['tests'].keys() | pluginGuards.keys()):
             candidates[path].add('changed-test')
         _show(candidates, out)
         for key in sorted(setupOwners):

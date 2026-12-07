@@ -26,7 +26,6 @@ NO_PRESET_MODULE_SENTINELS = {
     "reflections": "dev/reflections/README.md",
     "claim-check": "dev/tools/claim_check.py",
     "fold-back-ledger": "dev/.cairn/cairn_foldback.md",
-    "incident-trackers": "dev/tools/evolution_infer.py",
     "documentation-plan": "dev/DOCUMENTATION_PLAN.md",
     "content-security": "dev/tools/content_scan.py",
     "security-verification": "dev/tools/run_security_verification.py",

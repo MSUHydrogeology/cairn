@@ -17,9 +17,9 @@ these opens a proposal regardless of size:
   `docs/methodology/`, the dimension matrix / module gate-table (`install/dimensions/`,
   `install/BOOTSTRAP.md`), or the framework anchors in
   `docs/methodology/rationale.md`. The kernel is what makes a thing Cairn at
-  all; it does not move silently, and a doctrine change additionally
-  clears the doctrine-evolution rate-limit gate (`docs/methodology/rationale.md`
-  > "How the doctrine evolves under evidence").
+  all. A doctrine proposal explains the recurrence, the handoff synthesis,
+  or the Maintainer’s recorded high-risk classification that warrants it
+  under `docs/methodology/rationale.md` > "How the doctrine evolves under evidence".
 * **Bootstrap fidelity / install contract** — the scaffold's install
   set, the fidelity manifest (`install/fidelity-check.md`), the gate
   manifest, the lockfile schema, or the published install manifest

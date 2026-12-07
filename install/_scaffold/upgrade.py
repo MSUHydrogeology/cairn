@@ -59,6 +59,7 @@ from .config import (
     _MODULE_SUCCESSORS,
     _MODULE_REQUIRED_TOKENS,
     _RETIRED_INSTALLS,
+    _RETIRED_WITHOUT_SUCCESSOR,
     _SKILLS_GITIGNORE,
     _SKILLS_MAPPINGS,
     _minimal_yaml_parse,
@@ -534,11 +535,9 @@ def _render_review_inventory(
     files must match the running implementation before it is reused. The
     selected template itself remains the input to reconciliation.
     """
-    retired_modules = {"fold-back-ledger", "lifecycle-metrics",
-                       "coordination-tiers", "testing-discipline"}
     if (not isinstance(modules, list)
             or any(not isinstance(name, str)
-                   or (name not in _MODULE_DISCOVERY and name not in retired_modules)
+                   or (name not in _MODULE_DISCOVERY and name not in _RETIRED_INVENTORY_IDS)
                    for name in modules)
             or len(set(modules)) != len(modules)):
         raise ModuleDiscoveryConflict(
@@ -614,7 +613,7 @@ def _render_review_inventory(
         raise ModuleDiscoveryConflict(
             f"upstream inventory has unmatched entry marker for {stack[-1]!r}")
     current_modules = [name for name in succeed_retired_modules(modules)
-                       if name not in retired_modules]
+                       if name not in _RETIRED_INVENTORY_IDS]
     return _substitute_module_inventory(text, current_modules)
 
 
@@ -2541,11 +2540,9 @@ def _adopt_token_unfilled(value: str | None) -> bool:
 
 
 _RETIRED_INVENTORY_IDS = ("fold-back-ledger", "lifecycle-metrics",
-                          "coordination-tiers", "testing-discipline")
+                          *_MODULE_SUCCESSORS, *_RETIRED_WITHOUT_SUCCESSOR)
 _INVENTORY_START = "<!-- cairn:generated-modules:start -->"
 _INVENTORY_END = "<!-- cairn:generated-modules:end -->"
-_INVENTORY_SPAN = re.compile(
-    r"<!-- cairn:module id=([a-z0-9-]+) -->.*?<!-- cairn:module-end id=\1 -->", re.S)
 
 
 _RELEASE_TAG = re.compile(r"v(\d+)\.(\d+)\.(\d+)")
@@ -2616,13 +2613,17 @@ def _rendered_inventory_entry(name: str, metadata: Any) -> str | None:
         f"<!-- cairn:module-end id={name} -->"))
 
 
-def _entry_matches_a_release(span: str, name: str, tables: list[dict[str, Any]]) -> bool:
-    """True when *span* is byte-identical to the entry some release table renders
-    for *name*: the adopter did not edit it, so it may leave the block."""
-    for table in tables:
-        if span == _rendered_inventory_entry(name, table.get(name)):
-            return True
-    return False
+def _reconcile_upgrade_inventory(text: str, modules: list[str], cairn_root: Path) -> str:
+    """Reconcile current and released entries with the same marker and ownership checks."""
+    retired = [name for name in _RETIRED_INVENTORY_IDS if f"<!-- cairn:module id={name} -->" in text]
+    tables = _release_module_tables(cairn_root) if retired else []
+    released = {
+        name: {entry for table in tables
+               if (entry := _rendered_inventory_entry(name, table.get(name))) is not None}
+        for name in retired
+    }
+    roster = [name for name in succeed_retired_modules(modules) if name not in _RETIRED_INVENTORY_IDS]
+    return _reconcile_generated_blocks(text, roster, kind="inventory", retired_inventory=released)
 
 
 def _inventory_stage_bytes(
@@ -2634,10 +2635,8 @@ def _inventory_stage_bytes(
 
     A retired entry leaves the block only when its bytes match a rendering from a
     Cairn release tag from v0.7.0 on; otherwise it stays, and a note says so.
-    Kept retired entries are not given to ``_reconcile_generated_blocks`` (it
-    refuses an unknown name), and they are put back byte for byte. The rest of
-    the block is rebuilt by that reconciler, which keeps every selected entry
-    byte for byte. Text outside the markers is kept byte for byte. Raises
+    The shared inventory reconciler preserves edited retired entries in place.
+    It also keeps every selected entry byte for byte. Text outside the markers is kept byte for byte. Raises
     ModuleDiscoveryConflict, before any stage write, for broken markers, an
     unreadable file, or a reconciler refusal.
     """
@@ -2666,42 +2665,7 @@ def _inventory_stage_bytes(
         raise ModuleDiscoveryConflict(
             f"{_INVENTORY_DST} has duplicate or missing generated markers; fix them "
             "by hand, then re-run --stage")
-    tables = _release_module_tables(cairn_root)
-    removed: list[str] = []
-    kept: list[tuple[str, str]] = []
-    working = ours_text
-    for rid in _RETIRED_INVENTORY_IDS:
-        # Only entries between the generated markers count: an adopter note below
-        # the end marker that quotes an entry is not touched.
-        body_start = working.index(_INVENTORY_START) + len(_INVENTORY_START)
-        body_end = working.index(_INVENTORY_END)
-        match = next((m for m in _INVENTORY_SPAN.finditer(working, body_start, body_end)
-                      if m.group(1) == rid), None)
-        if match is None:
-            continue
-        if _entry_matches_a_release(match.group(0), rid, tables):
-            working = working[:match.start()] + working[match.end():]
-            if working[match.start():match.start() + 1] == "\n":
-                working = working[:match.start()] + working[match.start() + 1:]
-            removed.append(rid)
-        else:
-            # A placeholder line keeps the entry's place; the reconciler sees only
-            # text there, and the entry is put back byte for byte afterwards.
-            placeholder = f"<!-- cairn:kept-retired {rid} -->"
-            kept.append((placeholder, match.group(0)))
-            print(f"  note: the retired inventory entry {rid} is kept: its text matches no "
-                  "Cairn release from v0.7.0 on, so it may be yours; check it by hand.",
-                  file=sys.stderr)
-            working = working[:match.start()] + placeholder + working[match.end():]
-    roster = [name for name in succeed_retired_modules(list(lock.get("modules") or ()))
-              if name not in _RETIRED_INVENTORY_IDS]
-    reconciled = _reconcile_generated_blocks(working, roster, kind="inventory")
-    for placeholder, span in kept:
-        if reconciled.count(placeholder) != 1:
-            raise ModuleDiscoveryConflict(
-                f"the kept retired entry could not be placed back in {_INVENTORY_DST}; "
-                "restore it by hand, then re-run --stage")
-        reconciled = reconciled.replace(placeholder, span, 1)
+    reconciled = _reconcile_upgrade_inventory(ours_text, lock.get("modules") or [], cairn_root)
     if reconciled == ours_text:
         return None
     return ours, reconciled.encode("utf-8")
@@ -2712,8 +2676,6 @@ def _prepare_module_discovery(
     *, deliver_task: str | None = None,
 ) -> list[tuple[Path, bytes]]:
     """Prepare one first-use task, when owed, and the independent inventory."""
-    from .install import _substitute_module_inventory
-
     planning = target / "dev" / "PLANNING.md"
     inventory = target / "dev" / "modules" / "README.md"
     for path in (planning, inventory):
@@ -2739,7 +2701,7 @@ def _prepare_module_discovery(
                               else b"\n") + suffix + b"\n"
         updates.append((planning, planned))
     if inventory.is_file():
-        inventory_text = inventory.read_text(encoding="utf-8")
+        inventory_text = inventory.read_bytes().decode("utf-8")
     else:
         source = templates_root / "core" / "dev" / "modules" / "README.md"
         if not source.is_file():
@@ -2747,7 +2709,7 @@ def _prepare_module_discovery(
                 "the module inventory has no trustworthy base; create "
                 "dev/modules/README.md from the current scaffold and retry")
         inventory_text = source.read_text(encoding="utf-8")
-    catalog = _substitute_module_inventory(inventory_text, modules)
+    catalog = _reconcile_upgrade_inventory(inventory_text, modules, templates_root.parent)
     if catalog.encode("utf-8") != (inventory.read_bytes()
                                     if inventory.exists() else b""):
         updates.append((inventory, catalog.encode("utf-8")))
@@ -2904,7 +2866,8 @@ def _cmd_adopt_module(
     tokens_in_lock = lock.get("tokens")
     if (
         not isinstance(modules, list)
-        or any(not isinstance(module, str) or module not in _MODULE_MAPPINGS
+        or any(not isinstance(module, str)
+               or (module not in _MODULE_MAPPINGS and module not in _RETIRED_WITHOUT_SUCCESSOR)
                for module in modules)
         or len(set(modules)) != len(modules)
         or not isinstance(files, list)
@@ -4818,6 +4781,12 @@ _LAYOUT_MOVES = tuple(
     row for row in LAYOUT_INSTALLS
     if row[1:3] != row[4:6] and row[2] != ARCHITECTURE_REVIEW_OLD
 )
+# When both destinations have retired, ordinary retired-file handling owns
+# the old copy. A selected historical release can still own the move.
+_RETIRED_LAYOUT_MOVES = frozenset(
+    row for row in _LAYOUT_MOVES
+    if row[0].removeprefix("module:") in _RETIRED_WITHOUT_SUCCESSOR
+)
 # Keys the layout move used to leave on moved records; the security verification
 # refuses them, so the final stage no longer writes them.
 _LAYOUT_LOCK_KEYS = ("layout_ancestry", "layout_base_commit", "layout_fork")
@@ -4879,9 +4848,12 @@ def _legacy_layout_paths(target: Path, templates_root: Path) -> list[str]:
     lock = _layout_decode_lock(state.raw)
     _check_lockfile_paths(lock, target, templates_root)
     records = {record["dst"] for record in lock.get("files", ())}
-    modules = set(succeed_retired_modules(list(lock.get("modules") or ())))
+    modules = {_MODULE_SUCCESSORS.get(name, name) for name in lock.get("modules") or ()}
     pending = []
-    for owner, _, old, _, _, new in _LAYOUT_MOVES:
+    for row in _LAYOUT_MOVES:
+        owner, _, old, _, new_src, new = row
+        if row in _RETIRED_LAYOUT_MOVES and not (templates_root.parent / new_src).is_file():
+            continue
         if old in records:
             pending.append(old)
         elif new not in records and (owner == "skills" or owner.removeprefix("module:") in modules):
@@ -5049,8 +5021,9 @@ def _layout_plan(target: Path, source: SourceRevision,
     if len(files) != len(lock["files"]):
         raise ScaffoldSecurityError("the lockfile records a destination more than once")
     profile = tx.read(_PROFILE_REL)
-    # The roster is read once here; a retired name reads as its successor.
-    modules = succeed_retired_modules(list(lock.get("modules") or ()))
+    # Historical destinations use the owner selected at install time. Only
+    # retirements with successors can change that owner's name during a move.
+    modules = [_MODULE_SUCCESSORS.get(name, name) for name in lock.get("modules") or ()]
     history: dict = {}
     blocks: list[str] = []
     restore: list[str] = []
@@ -5058,6 +5031,8 @@ def _layout_plan(target: Path, source: SourceRevision,
     shallow_blocked = False
     for row in _LAYOUT_MOVES:
         owner, src, dst, verbatim, new_src, new_dst = row
+        if row in _RETIRED_LAYOUT_MOVES and (owner, new_src, new_dst, verbatim) not in source.rows:
+            continue
         rec = files.get(dst)
         module = owner.removeprefix("module:") if owner.startswith("module:") else None
         unlisted_self = comparison is not None and target == source.root and (owner, dst) in SELF_HOST_UNLISTED
@@ -6258,6 +6233,9 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
     _print_upgrade_report(plans, structural, citation,
                           mode="plan (read-only)", drift=drift, span=span,
                           full_list=args.full_list)
+    print("\n  When reviewing this plan, check for obsolete incident records as described in "
+          "install/UPGRADE.md under 'Project-owned incident records'. If eligible records exist, "
+          "list their paths and ask which are obsolete and should be removed.")
     if any(fp.kind in ("retired-untouched", "retired-gone") for fp in plans):
         print("\n  To remove the untouched copies above and clear the records of "
               "the ones already deleted, run:\n"

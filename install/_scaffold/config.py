@@ -87,7 +87,6 @@ KNOWN_TOKENS: frozenset[str] = frozenset(
 _DEFAULT_ON_MODULES: tuple[str, ...] = (
     "reflections",
     "claim-check",
-    "incident-trackers",
     "documentation-plan",
     # Measured-zero install cost, with a loud modules_remove opt-out for an
     # adopter whose agents ingest only operator-attached content.
@@ -597,6 +596,99 @@ _CORE_MAPPINGS: tuple[tuple[str, str], ...] = (
 _RETIRED_INSTALLS: tuple[
     tuple[str, str, bool, tuple[tuple[str, str, str], ...]], ...
 ] = (
+    ('modules/default-on/evolution_infer.py',
+     'dev/tools/evolution_infer.py',
+     True,
+     (
+         ('4e3cce1bf45f8549ea9990627d87aa9d3dc234b86afd6adc6fd0b4a273c2e2dd',
+          'd59a4268ba287d02cabf404def9a5faa694dda61',
+          '9fb809b0056a27447835a531360784fce0e39486'),
+         ('82d196f3f6f1866621d01aa0b39d52be017a3b4f0ec9f9a6772d4518d84c9d58',
+          'fe661f18d16aa062d7b161d9e79ad5da3ae2bee8',
+          '7d7876276dd1d550f835ef9054621c772f3ae0be'),
+     )),
+    ('modules/default-on/evolution_infer.py',
+     'tools/evolution_infer.py',
+     True,
+     (
+         ('a72f4dbd36414ac6db9b65adaaf4358c831fbc4b20895310c5e92b8f2f74826b',
+          '12ec2ad28f22a7d3d9c19ce67e78d86cc625757a',
+          'bf50423d9a42bc2ce8ac19f2d15a7ae261c673ef'),
+         ('47682aaf6f0131475bf769db0a8d5e3d41477d6112645d5671a3a4793e7cb374',
+          '012d5d9e1963a90889817685affd9774846f232c',
+          'e55463262d1708ed6506f2bf5de403844de22d6f'),
+         ('4e3cce1bf45f8549ea9990627d87aa9d3dc234b86afd6adc6fd0b4a273c2e2dd',
+          'ecce3465e5e655c9a920210f832886234eeae92e',
+          '9fb809b0056a27447835a531360784fce0e39486'),
+     )),
+    ('modules/default-on/incident-trackers.md',
+     'dev/modules/incident-trackers.md',
+     False,
+     (
+         ('9a4623f68c9404249c18b90b0cc8aee54ecdd59be64d270b7206643b35714006',
+          '12ec2ad28f22a7d3d9c19ce67e78d86cc625757a',
+          '45111eb46eeb34edfc32b7a1e3bf9cd9867fb1ef'),
+         ('fa6bd4b8bbf084baa4e04df02c399cb87b3e66ac9c2ca78a34a4a54ddaf87188',
+          '012d5d9e1963a90889817685affd9774846f232c',
+          '09c786f573a394e0b36be83d57747a2654eff962'),
+         ('bde3f3e1f02f18335fc0f65eedf18c4a11f28fe553b9e3d5cb24e2291668d5e1',
+          '3bb27388fccaf51ae490e80ca4b4ab94aa5e2206',
+          'c5e674a7a46d938ab6ce49a9c68bcd728398d271'),
+         ('57aa4cb1d468f804881a70fb25eea04b8ec578bee051705d787f69465c2b004e',
+          'ecce3465e5e655c9a920210f832886234eeae92e',
+          '3fb5205086544746a2619a0f665bdad9a056c9be'),
+         ('ac34f443e6960ad5bd0b03e0fcf1ad9e6729a92b56c4b14e2960b634d556cd1f',
+          '2f9fda2ba410077e2523547b8ef3c055257ea61d',
+          'c3f563e08cce76e55f2c1193b6033fdc2055de4b'),
+         ('00d9a1b26b03f2ebd7fb2569bd6af09674ad0a5d3db71ef8f88c5237f248cd17',
+          'd59a4268ba287d02cabf404def9a5faa694dda61',
+          'a12b1807de0946fe65697c201969723b3f4ffb90'),
+         ('711fe3384add8733641391a6973ebdc6e4d1289ffa99dc4ffcbac8eb4d9d7ce1',
+          'fe661f18d16aa062d7b161d9e79ad5da3ae2bee8',
+          '1ac5588c5dba2c1d42d370fb548394efe62b622c'),
+     )),
+    ('modules/default-on/incident_log_template.md',
+     'dev/modules/incident_log_template.md',
+     False,
+     (
+         ('a9dea521dd301100c2731056c142699743a93a1336e81168e2aa33b9aecba20b',
+          '12ec2ad28f22a7d3d9c19ce67e78d86cc625757a',
+          '28588c7c4c44c9da93efd37ebc88a6d44a0d4f79'),
+         ('13ad03aa5ccb6f532baf88c26d1dba039d05dc9f5242d44d5f5cfc6810b9c3e4',
+          '012d5d9e1963a90889817685affd9774846f232c',
+          'cb73127af544f16693241eb62a7b5b575c3ef25a'),
+         ('e99a7da2bec75c89f5390f76d7b7f891d3a7aa9a62da35d0ba90be37c1058bfe',
+          'ecce3465e5e655c9a920210f832886234eeae92e',
+          '51843117a9efeb3ab56a21ad90b18cf836c0f48b'),
+         ('141fddbd4fde8d1cfdffe761b74e64ba004fc8c7ddf42eb26692f3ca7f400bd9',
+          '2f9fda2ba410077e2523547b8ef3c055257ea61d',
+          '8d25df52cc962103fa8ba44cc2c7c10acb7c8c8a'),
+         ('86f992364e560cf4c9413982bd1f5066925df08eeedb8c4bcc6b5ae2fe788c3a',
+          'd59a4268ba287d02cabf404def9a5faa694dda61',
+          '98e37de163cb893a8597512ffc7e15753c2f4145'),
+         ('6f1959d2d0ebf38ce5c5c8ae34c9805323504488d54211ef5067d67199bc9cc0',
+          'fe661f18d16aa062d7b161d9e79ad5da3ae2bee8',
+          '2fc49c02186510b8e0605f1eeaf61a5b06776d03'),
+         ('4149c02087eb1429f7a5e28c4b8a6424edf0c19c2b4ebbcfeb867893a687a123',
+          '6c3c3c9d430a5083cc3afc2c5ec13aa0f4f22914',
+          '358b64a4609677d80c5ba502bf65801c4cb51146'),
+     )),
+    ('modules/default-on/measurement-archive-README.md',
+     'dev/measurement/archive/README.md',
+     False,
+     (
+         ('ba4e4db7060904527efab2739055a8ddab809351df98a8f65d691eaf141bd7eb',
+          'd59a4268ba287d02cabf404def9a5faa694dda61',
+          'aa2e94eb2f47de81af58c88ed88cbd0c1838f9e8'),
+     )),
+    ('modules/default-on/measurement-archive/.gitkeep',
+     'dev/measurement/archive/.gitkeep',
+     True,
+     (
+         ('e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+          '2f9fda2ba410077e2523547b8ef3c055257ea61d',
+          'e69de29bb2d1d6434b8b29ae775ad8c2e48c5391'),
+     )),
     ('modules/default-on/fold-back-ledger-template.md',
      'dev/.cairn/cairn_foldback.md',
      False,
@@ -1132,30 +1224,6 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
         InstallSpec("default-on/verify_stems.py",
                     "dev/tools/verify_stems.py", verbatim=True),
     ],
-    # The deployment-side measurement substrate the adaptive-doctrine
-    # rate-limit gate (docs/methodology/rationale.md) evaluates against.
-    # Ships the module doctrine + a forkable tracker template; adopters
-    # fork the template to one or many live trackers (e.g.,
-    # dev/incident_log.md or class-specific files), then the goodnight
-    # migration sub-step feeds incident entries from reflections into
-    # the trackers.  The canonical 7-column semantic-field schema is
-    # the contract the eventual Goal 7 cross-adopter harvest reads.
-    "incident-trackers": [
-        InstallSpec("default-on/measurement-archive-README.md", "dev/measurement/archive/README.md"),
-        InstallSpec("default-on/incident-trackers.md",
-                    "dev/modules/incident-trackers.md"),
-        InstallSpec("default-on/incident_log_template.md",
-                    "dev/modules/incident_log_template.md"),
-        # Tracked home for an adopter's closed measurement records. This is
-        # module-scoped, so unselected projects do not receive archive content.
-        InstallSpec("default-on/measurement-archive/.gitkeep",
-                    "dev/measurement/archive/.gitkeep", verbatim=True),
-        # The deterministic, zero-token rate-limit-gate evaluator +
-        # fold-up-backlog checker (self-evolution-loop Part B). Reads the
-        # incident trackers and emits rate-limit suggestions only.
-        InstallSpec("default-on/evolution_infer.py",
-                    "dev/tools/evolution_infer.py", verbatim=True),
-    ],
     # The placement-decision procedure for documentation and doctrine.
     # Default-on: every adopter benefits from a four-layer routing
     # discipline (entry / governing / deliberation / descriptive).
@@ -1285,7 +1353,7 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
         ),
     ],
     # Successor of the retired `testing-discipline` module (2026-12-01): the
-    # test graph's seven tools and the advisory coupling report (its source
+    # test graph's tools and the advisory coupling report (its source
     # keeps the team-gated path, as for `work-intents`).
     "test-graph": [
         InstallSpec("default-on/test-graph.md",
@@ -1296,6 +1364,12 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
                     "dev/tools/test_graph_run.py", verbatim=True),
         InstallSpec("default-on/test_graph_plugin.py",
                     "dev/tools/test_graph_plugin.py", verbatim=True),
+        InstallSpec("default-on/test_graph_plugins.py",
+                    "dev/tools/test_graph_plugins.py", verbatim=True),
+        InstallSpec("default-on/test_graph_matlab.py",
+                    "dev/tools/test_graph_matlab.py", verbatim=True),
+        InstallSpec("default-on/test_graph_matlab_runner.m",
+                    "dev/tools/test_graph_matlab_runner.m", verbatim=True),
         InstallSpec("default-on/test_graph_certify.py",
                     "dev/tools/test_graph_certify.py", verbatim=True),
         InstallSpec("default-on/test_graph_coverage.py",
@@ -1482,7 +1556,7 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
     # a triggered remediation / on-ramp module for an adopter whose
     # architecture accreted rather than was deliberately designed.  Ships
     # the module doctrine + a forkable rubric frame the adopter fills
-    # (the incident-trackers / documentation-plan 2-spec pattern, both
+    # (the documentation-plan 2-spec pattern, both
     # substituted not verbatim).  Team-gated, opt-in -- not in any
     # default-on set or governance preset.
     "architecture-review": [
@@ -1612,9 +1686,13 @@ _MODULE_SUCCESSORS: dict[str, str] = {
 }
 
 
+_RETIRED_WITHOUT_SUCCESSOR = frozenset({"incident-trackers"})
+
+
 def succeed_retired_modules(names: list[str]) -> list[str]:
-    """Replace each retired module name with its successor, keeping order and dropping repeats."""
-    return list(dict.fromkeys(_MODULE_SUCCESSORS.get(name, name) for name in names))
+    """Return current module names in selection order, omitting retirements with no successor."""
+    return list(dict.fromkeys(_MODULE_SUCCESSORS.get(name, name) for name in names
+                              if name not in _RETIRED_WITHOUT_SUCCESSOR))
 
 
 # Human-facing discovery and first-use guidance.  The roster is the authority
@@ -1623,7 +1701,6 @@ def succeed_retired_modules(names: list[str]) -> list[str]:
 _MODULE_DISCOVERY: dict[str, tuple[str, str, str, str]] = {
     "reflections": ("Keep a short record of what changed and what the next session needs.", "dev/reflections/README.md", "Read the module and reflection guide; write one session reflection.", "A local reflection in dev/reflections/."),
     "claim-check": ("Check repository paths and line citations in durable records.", "dev/tools/claim_check.py", "Run the installed checker on one existing document.", "A report of checked path and line claims."),
-    "incident-trackers": ("Record recurring friction and incidents for later review.", "dev/modules/incident_log_template.md", "Copy the tracker template for one relevant incident class.", "A project tracker based on the shipped template."),
     "documentation-plan": ("Route project documentation to the right home.", "dev/DOCUMENTATION_PLAN.md", "Tailor the installed placement plan to this project.", "A project-specific documentation map."),
     "dual-review": ("Plan staffing for a Maintainer-called external read.", "dev/modules/dual-review.md", "Read the module and document a staffing approach if a read is called.", "A staffing choice, without creating a review obligation."),
     "domain-agents": ("Define bounded roles for specialist knowledge.", "dev/modules/domain-agents.md", "Identify one domain and a possible agent boundary.", "A candidate role boundary."),

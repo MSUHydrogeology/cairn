@@ -148,6 +148,8 @@ patterns = [
     "test_merge_module",
     "test_module_merge",
     "test_module_merge_lockfile",
+    "test_test_graph_ignored_worktree",
+    "test_test_graph_store",
     "test_vm_tool",
 ]
 
@@ -198,11 +200,10 @@ patterns = [
     "test_replacement_tools",
     "test_rules_folder_offer",
     "test_reference_scripts",
+    "test_reference_model_graph",
     "test_fork_advisory",
-    "test_evolution_infer",
     "test_deleted_tracked_markdown",
     "test_practice_modules",
-    "test_incident_trackers_module",
     "test_documentation_plan_module",
     "test_issue_capture_bootstrap",
     "test_notice_install",
@@ -215,6 +216,11 @@ patterns = [
 # Release-only test files run on their named hosts at certification. Routine graph runs omit these
 # files. Focused work on release tooling can name the affected checks. A file of
 # RELEASE_EXCLUDED_TESTS must remain Mac-only.
+
+[[tool.test_graph_roster.release_only]]
+hosts = ["mac"]
+reason = "Run both groundwater translations through the installed test graph before release."
+patterns = ["test_reference_model_graph"]
 
 [[tool.test_graph_roster.release_only]]
 hosts = ["mac"]

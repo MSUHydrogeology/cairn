@@ -70,6 +70,7 @@ RECORD_SIZE_CAP = 512
 
 #: Upper bound on individual stage plan/step name length before JSON wrapping.
 STAGE_NAME_MAX_CHARS = 2048
+ARCHIVE_STAGE_END = "cairn-internal/archive-stage-end"
 
 #: Sentinel names reserved for unattributed/overflow meter buckets.
 STAGE_RESERVED_NAMES = frozenset({

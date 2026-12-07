@@ -26,6 +26,7 @@ Guards:
 - install._scaffold.config._CORE_MAPPINGS
 - install._scaffold.cli.build_arg_parser
 - install._scaffold.cli.main
+- install._scaffold.security._assert_safe_write
 - templates/core/OPERATOR.md
 - templates/core/AGENTS.md
 - templates/core/RULES.md
@@ -626,6 +627,32 @@ class TestVendorWrapper:
 # ---------------------------------------------------------------------------
 
 class TestCLI:
+    def test_default_install_scaffolds_strategy_dirs(self, tmp_path: Path) -> None:
+        from install.scaffold import main
+        cfg = tmp_path / "profile.yml"
+        cfg.write_text("project_name: Strategy\npreset: solo-greenfield\n", encoding="utf-8")
+        assert main(["--config", str(cfg), "--target", str(tmp_path),
+                     "--cairn-root", str(repository_root(Path(__file__)))]) == 0
+        assert (tmp_path / "dev/strategy").is_dir()
+        assert (tmp_path / "dev/strategy/archive").is_dir()
+
+    def test_linked_module_parent_refuses_without_escaping(self, tmp_path: Path) -> None:
+        from install.scaffold import main
+        from install._scaffold.security import ScaffoldSecurityError
+        from tests._windows_programs import make_symlink
+
+        target = tmp_path / "project"
+        (target / "dev/tools").mkdir(parents=True)
+        outside = tmp_path / "outside"
+        outside.mkdir()
+        make_symlink(target / "dev/tools/_intent", outside, target_is_directory=True)
+        cfg = tmp_path / "profile.yml"
+        cfg.write_text("project_name: Linked module\nmodules:\n  - work-intents\n", encoding="utf-8")
+        with pytest.raises(ScaffoldSecurityError, match="symlinked parent"):
+            main(["--config", str(cfg), "--target", str(target),
+                  "--cairn-root", str(repository_root(Path(__file__)))])
+        assert list(outside.iterdir()) == []
+
     def test_dry_run_exits_zero(self, tmp_path: Path) -> None:
         cairn_root = repository_root(Path(__file__))
         cfg = tmp_path / "profile.yml"

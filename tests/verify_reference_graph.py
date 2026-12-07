@@ -1,0 +1,140 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""Verify plugin evidence using a committed translation of the groundwater model.
+
+Promises:
+- Exercise named execution, selection and saved-result reuse through a fresh
+  installed graph in an independent Git repository.
+- Show a changed committed case affects its own test file and that reverting
+  it restores applicability without rerunning that file.
+"""
+
+import argparse
+import io
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+import tomllib
+
+if __package__:
+    from ._repo_root import repository_root
+else:
+    from _repo_root import repository_root
+
+
+def _run(root, *args):
+    env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+    result = subprocess.run(args, cwd=root, env=env, capture_output=True, check=False)
+    if result.returncode:
+        output = (result.stdout + result.stderr).decode(errors="replace").strip()
+        raise RuntimeError(f"{args[0]} exited {result.returncode}: {output[-4000:]}")
+    return result.stdout
+
+
+def _git(root, *args):
+    return _run(root, "git", "-c", f"core.hooksPath={os.devnull}", "-c", "core.fsmonitor=false",
+                "-c", "user.name=Cairn reference verifier",
+                "-c", "user.email=reference-verifier@cairn.invalid",
+                "-c", "commit.gpgsign=false", *args)
+
+
+def _graph(project, tool, *args):
+    script = project / "dev/tools" / f"{tool}.py"
+    return _run(project, sys.executable, "-B", str(script), *args).decode()
+
+
+def _prepare(source, revision, language, work):
+    source_path = f"reference-model/{language}"
+    archive = _git(source, "archive", "--format=tar", revision, "--",
+                   source_path, "reference-model/cases", "reference-model/SPEC.md")
+    with tarfile.open(fileobj=io.BytesIO(archive), mode="r:") as contents:
+        contents.extractall(work, filter="data")
+    reference = work / "reference-model"
+    project = reference / language
+    shutil.move(reference / "cases", project / "cases")
+    shutil.move(reference / "SPEC.md", project / "SPEC.md")
+    profile = work / "profile.yml"
+    profile.write_text("project_name: Groundwater graph verification\nmodules:\n  - test-graph\n",
+                       encoding="utf-8")
+    _git(project, "init", "-q")
+    _run(source, sys.executable, "-B", "install/scaffold.py", "--allow-dev",
+         "--config", str(profile), "--target", str(project), "--cairn-root", str(source))
+    _git(project, "add", "--all")
+    _git(project, "commit", "-qm", "Install the graph and commit the reference translation")
+    return project
+
+
+def _check_states(project, expected):
+    """Read the exported project's installed graph and check exact file states."""
+    source = """\
+import json
+from pathlib import Path
+from dev.tools import test_graph, test_graph_run as runner
+
+root = Path.cwd()
+config = test_graph.load_config(root)
+store = runner.find_store(root)
+board = runner.read_board(store, runner.pytest_hash(root, config=config), config=config)
+tree, ids = test_graph.read_worktree(root, config)
+report = runner.board_report(board, tree, ids, config=config)
+print(json.dumps({path: info["state"] for path, info in report["files"].items()}))
+"""
+    states = json.loads(_run(project, sys.executable, "-B", "-c", source))
+    for path, required in expected.items():
+        actual = states.get(path, "missing from the report")
+        if actual != required:
+            raise AssertionError(f"expected {path} to be {required}, got {actual}")
+
+
+def verify(source, language):
+    """Check both recorded evidence and change selection for one translation."""
+    source = source.resolve()
+    _git(source, "diff", "--quiet", "HEAD", "--", "install", "templates")
+    revision = _git(source, "rev-parse", "HEAD").decode().strip()
+    with tempfile.TemporaryDirectory(prefix=f"cairn-reference-{language}-") as directory:
+        project = _prepare(source, revision, language, Path(directory))
+        config = tomllib.loads((project / "pyproject.toml").read_text(encoding="utf-8"))
+        probe = config["tool"]["cairn_reference"]
+        affected, unaffected = probe["affected"], probe["unaffected"]
+        named = list(dict.fromkeys([probe["canary"], affected, unaffected]))
+        _graph(project, "test_graph_run", "run", "--files", *named)
+        current = {affected: "green", unaffected: "green"}
+        _check_states(project, current)
+
+        case = project / probe["case"]
+        original = case.read_bytes()
+        data = json.loads(original)
+        data["initial_head_m"] += 0.125
+        case.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+        _git(project, "add", "--", probe["case"])
+        _git(project, "commit", "-qm", "Change one tracked groundwater input")
+        selected = _graph(project, "test_graph", "select", "HEAD^", "HEAD").splitlines()
+        if selected != [affected]:
+            raise AssertionError(f"expected just {affected}, got {selected}")
+        _check_states(project, {**current, affected: "stale"})
+
+        _git(project, "revert", "--no-edit", "HEAD")
+        if case.read_bytes() != original:
+            raise AssertionError("the fixture revert did not restore the case")
+        _check_states(project, current)
+        print(f"{language}: {len(named)} recorded files, case selection and reuse passed at {revision}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("languages", nargs="+")
+    arguments = parser.parse_args()
+    source = repository_root(Path(__file__))
+    for language in arguments.languages:
+        if not language.isidentifier() or not (source / "reference-model" / language / "pyproject.toml").is_file():
+            parser.error(f"unknown reference translation {language!r}")
+        verify(source, language)
+
+
+if __name__ == "__main__":
+    main()

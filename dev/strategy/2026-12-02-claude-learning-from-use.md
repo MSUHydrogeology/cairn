@@ -45,7 +45,7 @@ Measured on 2026-12-02 at `c04162d6`. I took handoff dates from `git log --grep=
 1. **Do nothing.** Lessons stay private or are pruned.
 2. **Prompts only.** Remind people to end sessions; leave lessons as they are.
 3. **Prompts plus a learning loop in guidance (recommended).** Changes to existing skills and files, no new tool.
-4. **A lesson-mining tool** that reads reflections and proposes rules. Later, if the guidance version shows the lessons are there and the routes are used.
+4. **A lesson-mining tool** was considered. The [retirement Decision](../proposals/archive/2026-12-07-codex-retire-incident-tracking.md) chose private reflections and a strategy note maintained by the handoff owner.
 
 ## Recommendation
 
@@ -57,26 +57,23 @@ Measured on 2026-12-02 at `c04162d6`. I took handoff dates from `git log --grep=
 
 **2. Three routes for a lesson into shared files.**
 - **Corrections become working agreements the same day.** When the Maintainer corrects an agent, the agent proposes one working-agreement line carrying the dated quote, and adds it on the Maintainer's yes. Private memory keeps only personal preferences and the agent's own habits. Start with a one-time audit of each harness's existing memory against the repository.
-- **A mistake seen twice becomes a fix.** Before pruning, the handoff owner copies each reflection's lessons into a short tracked lessons record: one line each, with the date, the lesson and where it went. If a lesson matches an earlier line, it becomes a proposed fix. The fix is a mechanical check where one fits, otherwise a rule written plainly.
-- **Every session end also reflects on Cairn.** The reflection gains a fourth section, "How Cairn worked": what in Cairn's rules, skills or tools helped, got in the way, or was missing this session. The section is added to the skeleton that `dev/tools/session.py` writes (`_REFLECTION_SKELETON`), so every agent in every project sees it. In an adopter, a line there becomes a drafted issue for the person to review and file; the agent never files one itself. In Cairn, it goes into the lessons record like any other lesson. (Maintainer, 2026-12-02: "Session end should trigger a reflection on the Cairn level, as well".)
+- **Recurring mistakes.** Before pruning, the owner paraphrases durable lessons in the [living strategy note](2026-12-05-claude-reflection-takeaways.md). An owner who recognizes a repeat can explain it in an ordinary proposal.
+- **Every session end also reflects on Cairn.** The reflection gains a fourth section, "How Cairn worked": what in Cairn's rules, skills or tools helped, got in the way, or was missing this session. The section is added to the skeleton that `dev/tools/session.py` writes (`_REFLECTION_SKELETON`), so every agent in every project sees it. In an adopter, a line there becomes a drafted issue for the person to review and file; the agent never files one itself. In Cairn, the owner can paraphrase a lasting lesson in the living note. (Maintainer, 2026-12-02: "Session end should trigger a reflection on the Cairn level, as well".)
 
 **3. Check that learning sticks.**
-- The lessons record shows whether a lesson recurs after its fix. A recurrence means the fix did not work: try a check instead of a rule, or a plainer rule.
+- When the same problem recurs after a fix, revisit the fix in light of the new example.
 - Rules added this way face the Consumer like any other rule. Learning adds and the Consumer removes, so the rules improve without only growing.
 
-**Order.** Session start showing the gap, the agent's offer and the "How Cairn worked" section come first: small changes to the two skills and the skeleton. The corrections route and the memory audit next, since that is where most lessons are now. Then the lessons record.
+**Order.** Session start showing the gap, the agent's offer and the "How Cairn worked" section come first: small changes to the two skills and the skeleton. The corrections route and the memory audit next, since that is where most lessons are now. The living note now holds the lessons.
 
 **Residual risk.**
 - Every lesson can become a rule, which is the growth the v0.9 tightening fought. The bar is a second occurrence, and the Consumer is the counterweight.
-- Reflections may hold private data; the lessons record carries only the lesson, never quoted content.
+- Reflections may hold private data; the living note carries only a paraphrased lesson.
 
 ## Open questions
 
-- Where the lessons record lives: `dev/measurement/`, or next to the working agreements in `dev/rules/`.
 - How session start finds the last handoff in a project that uses another marker.
 - Whether the audit of private memory should cover every harness's memory, or only the ones the Maintainer uses most.
-- How many lessons a day's handoff can carry before the record itself needs pruning.
-- Whether the Dashboard should show lesson recurrence alongside handoff gaps.
 
 ## Fold-up note
 

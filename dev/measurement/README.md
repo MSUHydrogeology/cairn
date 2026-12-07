@@ -6,6 +6,29 @@ them.
 
 ## What belongs here
 
+* **Plan costs at archive.** Declare the archive step with
+  `python dev/tools/intent.py stage --plan <old-plan-path> --step archive --json`
+  and save its single JSON line in a scratch file. Run
+  `python dev/tools/archive.py --refresh-meter <plan-paths>` to preflight the
+  batch and request one refresh under the existing consent. Commit the archive
+  move. In the same run, pass the saved line on stdin to
+  `python dev/tools/intent.py stage --plan <old-plan-path> --close-archive`.
+  A failed commit leaves the stage active. Report the archiver's warning if
+  current costs could not be verified.
+
+  Declare proposal drafting and review against the exact proposal path. The
+  archive table labels proposal rows by source and preserves earlier measured
+  rows when the current export is incomplete. When a proposal leads to
+  several plans, identify the one that carries these costs and mark each
+  other plan `**Proposal costs**: omit` when opening it.
+
+  The verified export belongs to the exact checkout registered with Meter.
+  A linked worktree can share its claim log while Meter reads that checkout's
+  local stage log. For a chat launched in the worktree, use
+  `intent.py --log-path dev/intents.jsonl stage` from its root and use the
+  same log override when closing the archive step. A chat launched in the
+  main checkout still has its usage there.
+
 * **Agent turnaround pilot** — the coordinator captures `intent stage --json`
   and a unique dispatch ID before launch. On return, it pipes one JSON line to
   `python dev/tools/archive.py --record-turnaround` with `stage` (the saved
@@ -20,16 +43,8 @@ them.
   derived outputs. *The store's exact filename and format are owned by the
   metrics tooling, not fixed by this convention: reserve the slot, not the
   name.*
-* **Operational ledgers that feed the metrics** — the collision log, the
-  handoff-hazard log: records of process incidents kept so
-  the team can measure and correlate them over time.
-* **Closed records** — completed measurement evidence whose current owners
-  and readers no longer need it among the live trackers, kept under
-  `dev/measurement/archive/`. The top level remains the home for active
-  trackers and measurement tools; a record stays at its current path while it
-  still serves a live reader, gate or recurrence process.
 * **Machine-appended operational ledgers, and the readers that render them** —
-  the same slot, for records a *tool* appends rather than a person: one line
+  a tool appends one line
   per event, accumulated as work happens, with a companion reader that renders
   the accumulation for a human without re-running whatever produced it. Reserve
   the slot for both halves, and note that they are not kept the same way: the
@@ -174,6 +189,7 @@ them.
   (Cairn's own, dated 2026-12-01) and the report says so with
   `models_config_builtin`, without marking the pulse incomplete. A configured `models_config` cannot lie inside
   any approved `projects` or `sources` folder and never uses links or hardlinks.
+  Weighted tokens divided by 1,000,000 is about the list price in US dollars.
   A weighted total is a reference figure for comparing work, never a bill; the
   table leaves out taxes, subscriptions and introductory prices (Gemini 4 Argon's,
   which ends 2026-11-30, is not used). A request whose prompt is over a model's
@@ -238,9 +254,8 @@ them.
 
 `dev/measurement/` is **measurement**, and the boundary is two-sided:
 
-* **Not itself an archive.** Historical / closed records live under
-  `dev/**/archive/`; only the `archive/` child holds closed measurement
-  evidence. Keep active ledgers at their working paths.
+* **Historical evidence.** The [release evidence index](../release/README.md#historical-snapshot)
+  identifies the Git revisions that preserve Cairn’s closed measurement records.
 * **Not framework-adopter state.** The Cairn lockfile, base cache, and
   `profile.yml` live in `dev/.cairn/` — scaffold-tool /
   framework-relationship machinery, not process-health measurement.
@@ -257,9 +272,4 @@ The two-sided exclusion — *not an archive, not adopter state* — is what keep
 this folder from becoming a miscellaneous junk drawer. A file that is neither an
 aggregate metric nor a measurement-feeding operational ledger does not belong
 here.
-
-The tracked `dev/measurement/archive/` home is delivered when the
-`incident-trackers` module is selected. It contains no Cairn project records in
-an adopter's tree; adopters place only their own closed evidence there. If the
-module is unselected, the folder marker is not installed.
 

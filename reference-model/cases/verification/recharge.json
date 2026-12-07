@@ -1,0 +1,30 @@
+{
+  "id": "recharge",
+  "length_m": 4,
+  "cells": 8,
+  "thickness_m": 2,
+  "storativity": 0.125,
+  "interface_m": 1,
+  "k_left_m_day": 1,
+  "k_right_m_day": 1,
+  "initial_head_m": 2,
+  "left": {
+    "kind": "head",
+    "value": 2
+  },
+  "right": {
+    "kind": "head",
+    "value": 2
+  },
+  "recharge_m_day": 0.25,
+  "well": {
+    "x_m": 0,
+    "extraction_m2_day": 0
+  },
+  "dt_day": 1,
+  "steps": 96,
+  "output_steps": [
+    0,
+    96
+  ]
+}

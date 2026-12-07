@@ -11,7 +11,7 @@ Covers:
   hard-require a team-gated module.
 * session-end (reflection-only, the safe default): scaffolds the reflection
   file at `dev/reflections/<date>-<agent>.md`; surfaces open threads.
-* `--prepare-handoff`: gathers prompts and previews without invoking either
+* `--prepare-handoff`: gathers evidence and previews pruning without invoking either
   prune helper or changing existing reflection and intent records.
 * `--dry-run`: suppresses reflection scaffolding and writes nothing.
 * `--handoff`: keeps pruning behind the owner marker and the fail-closed lock.
@@ -315,106 +315,6 @@ def test_reflection_filename_is_session_distinct(repo, monkeypatch, capsys):
 
 
 # --- reflection naming: <agent> tag resolves via the intent identity ----------
-
-
-# --- fold-back surfacing gate (--handoff only) -------------------------------
-
-#: A minimal foldback_suggest.py stub that prints one aging candidate line.
-_FOLDBACK_SUGGEST_STUB = """\
-#!/usr/bin/env python3
-import sys
-print("Surfaceable candidates: 1")
-print("  - MyAgingCandidate")
-sys.exit(0)
-"""
-
-#: A minimal ledger with one candidate well past the 7-day grace.
-_AGING_LEDGER = (
-    "## Open candidates\\n\\n"
-    "| Candidate | Type | Size | Status | Source |\\n"
-    "|---|---|---|---|---|\\n"
-    "| **AgingCandidate** | doctrine | small | candidate |"
-    " captured: 2020-01-01 |\\n"
-    "\\n## Already synced\\n\\n(empty)\\n"
-)
-
-
-@pytest.fixture()
-def repo_with_foldback(tmp_path: Path) -> Path:
-    """A scratch git repo with a seeded scripts/foldback_suggest.py stub
-    and a fold-back ledger carrying one aging candidate."""
-    root = tmp_path.resolve()
-    _init_repo(root)
-    _commit(root, "initial commit")
-
-    # Seed the scripts/ directory with the stub.
-    scripts = root / "scripts"
-    scripts.mkdir()
-    stub = scripts / "foldback_suggest.py"
-    stub.write_text(_FOLDBACK_SUGGEST_STUB, encoding="utf-8")
-    stub.chmod(0o755)
-
-    # Seed the fold-back ledger (not required by the lifecycle CLI itself,
-    # but makes the fixture realistic; the stub ignores it).
-    cairn_dir = root / "dev" / ".cairn"
-    cairn_dir.mkdir(parents=True)
-    (cairn_dir / "cairn_foldback.md").write_text(
-        _AGING_LEDGER, encoding="utf-8"
-    )
-    _install_synthetic_meter(root)
-
-    return root
-
-
-def test_session_end_without_handoff_does_NOT_surface_foldback(
-    repo_with_foldback, monkeypatch, capsys
-):
-    """(g) session-end WITHOUT --handoff does NOT surface fold-back candidates
-    and does NOT emit the capture prompt (the --handoff-only gate).
-    """
-    root = repo_with_foldback
-    monkeypatch.setenv("CAIRN_AGENT", "tester")
-    monkeypatch.setenv("CAIRN_SESSION", "sessG")
-    monkeypatch.chdir(root)
-
-    rc = lifecycle.main(["session-end"])  # no --handoff
-
-    out, _err = capsys.readouterr()
-    assert rc == 0
-    # Must NOT surface fold-back candidates in the reflection-only path.
-    assert "MyAgingCandidate" not in out
-    assert "Surfaceable candidates" not in out
-    # Must NOT emit the capture prompt.
-    assert "scan today's doctrine activity" not in out
-
-
-def test_session_end_WITH_handoff_DOES_emit_the_standing_capture_prompt(
-    repo_with_foldback, monkeypatch, capsys
-):
-    """The full handoff still asks the capture question, and that is deliberate.
-
-    The fold-back *ledger* was retired -- a candidate is now filed upstream as an
-    issue rather than staged locally -- but the *practice* of scanning for
-    portable improvements was kept on purpose. Without this positive assertion
-    the only coverage is its negative twin above, which passes just as happily
-    when the prompt does not exist at all: deleting the emit entirely leaves the
-    whole session suite green. This test is what makes the removal visible.
-    """
-    root = repo_with_foldback
-    monkeypatch.setenv("CAIRN_AGENT", "tester")
-    monkeypatch.setenv("CAIRN_SESSION", "sessG-positive")
-    monkeypatch.setenv("CAIRN_HANDOFF_OWNER", "1")
-    monkeypatch.chdir(root)
-
-    rc = lifecycle.main(["session-end", "--handoff"])
-
-    out, _err = capsys.readouterr()
-    assert rc == 0
-    assert "scan today's doctrine activity" in out, (
-        "the full handoff no longer asks the standing capture question; it "
-        "survived the ledger's retirement on purpose, so its removal is a "
-        "decision and not a side effect"
-    )
 
 
 # --- lifecycle-metrics v2 snapshot layer -------------------------------------

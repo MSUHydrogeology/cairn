@@ -12,6 +12,11 @@ Two agents editing the same file in one checkout waste each other's work. A
 claim says, before the edit, which files a session is about to change; a
 second session sees the overlap when it claims.
 
+Before attributing uncommitted changes in a commit to another author, ask that
+author to confirm them or establish authorship from recorded provenance. A
+claim or diff alone cannot establish authorship. Keep confirmation details
+local and screen any shared summary for private or unrelated text.
+
 ## Commands
 
 - `python dev/tools/intent.py claim --files <paths> --action "<summary>"`
@@ -38,9 +43,9 @@ Both hooks are opt-in; the installer never adds them.
 - `python dev/tools/intent.py install-hook` adds a post-commit hook that
   releases the committing session's claims on the paths the commit touched.
 - `python dev/tools/intent.py install-precommit` adds a pre-commit check that
-  warns about staged paths with no claim. Set `"enforce": "block"` in
-  `dev/.cairn/intent-config.json` to refuse a commit that overlaps a fresh
-  claim from another live session.
+  warns about staged paths with no claim or a claim held by another session.
+  Set `"enforce": "block"` in `dev/.cairn/intent-config.json` to refuse a commit
+  that overlaps a fresh claim from another live session.
 - `python dev/tools/intent.py hooks-status` reports which are installed.
 
 Each session needs its own identity. The tool reads the harness's session

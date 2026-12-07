@@ -7,7 +7,7 @@ Covers the load-bearing safety properties:
   non-interactively (exits non-zero, never blocks on input); with the marker it
   proceeds.
 * **Non-destructive handoff preparation.** The real `tools/session.py` command
-  surfaces a changed intent log, emits its prompts and prune preview, and
+  surfaces a changed intent log, previews pruning, and
   preserves both targets until the user-run guarded command.
 * **`--handoff --dry-run` mutation manifest.**  Emits the manifest, mutates
   nothing, needs no marker.
@@ -233,8 +233,6 @@ def test_real_cli_preparation_preserves_targets_and_user_command_prunes(
     assert before.returncode == 0, before.stderr
     assert "would prune 1 reflection" in before.stdout
     assert "active work-intents" in before.stdout
-    assert "scan today's doctrine activity" in before.stdout
-    assert "rate-limit gate + fold-up backlog" in before.stdout
     assert "cannot prove that no session is appending" in before.stdout
     assert old_reflection.read_bytes() == b"old reflection\n"
     assert not intent_log.exists()

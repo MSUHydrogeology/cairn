@@ -396,7 +396,7 @@ A non-trivial accepted standard or heavy proposal gets a plan. A light proposal 
 
 When work intents are installed, each agent working on a plan step declares it first so its cost lands on the plan. Run `python dev/tools/intent.py stage --plan <plan> --step <step>`. Where a runtime's subagent cannot supply its own ID, its parent declares its step before launching it and keeps that step until the subagent returns.
 
-Archive a finished plan, proposal or strategy note from the checkout root with `python dev/tools/archive.py <files>`. It refuses a document whose Status is not finished, moves the file with `git mv`, repoints tracked files that cite or link to it, and writes a plan's cost table from the saved meter report. Without the meter's consent file and a saved refresh, the table says "unknown". Commit the result with its paths.
+Archive a finished plan using the [measurement closeout steps](measurement/README.md#what-belongs-here). For a finished proposal or strategy note, run `python dev/tools/archive.py <files>` from the checkout root. The tool checks each document's status, moves it with `git mv`, and repoints tracked files that cite or link to it. Commit the result with its paths.
 
 Approved scientific observation remains implementation across days; missing evidence stays unverified.
 
@@ -486,9 +486,10 @@ Reflection-only participants owe no test. Slow tests remain due at release
 and when an accepted plan, safety/security requirement or Maintainer requires them.
 
 Reflections are **per-agent and ephemeral** — they are pruned. A sub-agent
-hands its plan lessons to the coordinating session; the handoff summary turns
-each into a rule or board line, or prunes it. Other durable observations
-migrate out to doctrine or the roadmap at handoff.
+hands its plan lessons to the coordinating session. A project that keeps a
+strategy note for reflection lessons can have its handoff owner paraphrase
+lasting lessons there before pruning. Use the existing proposal or board
+process for changes that need a decision or work. Keep reflection text private.
 
 <!-- cairn:slot reflections -->
 (Filled from the `reflections` default-on module when installed: the

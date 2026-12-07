@@ -14,7 +14,7 @@
 # Resulting module roster (from `preset: solo-greenfield` expansion in
 # install/_scaffold/config.py's _PRESETS):
 #
-#   Default-on (always): reflections, claim-check, incident-trackers,
+#   Default-on (always): reflections, claim-check,
 #     documentation-plan, content-security, security-verification,
 #     work-intents, and test-graph.
 #   Team-gated baseline: (none -- no axis fires a team-gated module).

@@ -13,7 +13,7 @@
 #
 # Resulting module roster (from `preset: high-rigor-legacy` expansion):
 #
-#   Default-on (always): reflections, claim-check, incident-trackers,
+#   Default-on (always): reflections, claim-check,
 #     documentation-plan, content-security, security-verification,
 #     work-intents, test-graph.
 #   Team-gated baseline: legacy-agent, security-review,

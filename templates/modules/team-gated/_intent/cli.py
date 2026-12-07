@@ -10,6 +10,7 @@ install-precommit / hooks-status / precommit-check / auto-release dispatch, plus
 
 Promises:
 - Dispatch claim, release, stage, listing and hook commands to their owning operations.
+- Close only the captured current stage of the same run after its document's archive commit.
 - Report command outcomes and conflicting claims through the CLI.
 - Report retired hook launchers and offer per-hook opt-in refresh.
 """
@@ -21,14 +22,17 @@ import argparse
 import difflib
 import json
 import os
+import re
 import sys
-from pathlib import Path
+from datetime import datetime, timezone
+from pathlib import Path, PurePosixPath
 from typing import List, Optional
 
 from .shared import (
-    INTENTS_LOG_PATH, _read_nul_delimited_paths, claim_covers, normalize_path,
+    INTENTS_LOG_PATH, _REPO_ROOT, _read_nul_delimited_paths, claim_covers, normalize_path,
 )
 from .record_io import (
+    ARCHIVE_STAGE_END,
     DEFAULT_PRUNE_GRACE_DAYS,
     _ShortAppend,
     _claim_span_base,
@@ -38,6 +42,7 @@ from .record_io import (
     conflict_check,
     prune_released_pairs,
     read_log,
+    validate_stage_name,
     write_claim,
     write_release,
     write_stage,
@@ -55,6 +60,7 @@ from .conflict import (
     INVOKE_HINT,
     _format_conflict_warning,
     _committed_paths_via_git,
+    _git_read,
     _head_commit_via_git,
     _precommit_check_impl,
     _git_toplevel,
@@ -141,21 +147,124 @@ def _cmd_release(args) -> int:
     return 0
 
 
+def _committed_archive_header(root, git, object_id):
+    """Read a lifecycle header from the exact blob named by the commit diff."""
+    if not re.fullmatch(rb"[a-f0-9]{40}(?:[a-f0-9]{24})?", object_id):
+        raise ValueError("could not verify the committed archive document")
+    result = git.run_git(root, ("cat-file", "blob", object_id.decode("ascii")),
+                         output_limit=16 * 1024 * 1024)
+    if result.state != "completed" or result.returncode != 0:
+        raise ValueError("could not read the committed archive document")
+    header = re.split(r"(?m)^## ", result.stdout.decode("utf-8"), maxsplit=1)[0]
+    titles = re.findall(r"(?m)^# ([^\r\n]+)", header)
+    statuses = re.findall(r"(?m)^\*\*Status\*\*:[ \t]*([^\r\n]+)", header)
+    if len(titles) != 1 or len(statuses) != 1 or not titles[0].strip() or not statuses[0].strip():
+        raise ValueError("expected one title and one status in the committed archive document")
+    living = bool(re.search(r"(?m)^\*\*Type\*\*:[ \t]*living-reference\b", header))
+    return titles[0].strip(), statuses[0].strip(), living
+
+
+def _archive_commit(root: Path, source: str) -> tuple[str, int]:
+    """Prove that HEAD moved the committed lifecycle document into its archive."""
+    safe = validate_stage_name(source, field="plan")
+    path = PurePosixPath(safe)
+    if (len(path.parts) != 3 or path.parts[0] != "dev"
+            or path.parts[1] not in {"plans", "proposals", "strategy"}
+            or not re.fullmatch(r"\d{4}-\d{2}-\d{2}-[^/]+\.md", path.name)
+            or path.name.endswith("--appendix.md") or any(c in safe for c in "*?[]")
+            or not safe.isprintable()):
+        raise ValueError("archive close requires an exact active lifecycle document")
+    if _git_toplevel() != root:
+        raise ValueError("run archive close from the tool's checkout")
+    head = _head_commit_via_git(root)
+    if head is None:
+        raise ValueError("could not read the archive commit")
+    target = (path.parent / "archive" / path.name).as_posix()
+    git = _git_read()
+    move = git.run_git(root, ("diff-tree", "--no-commit-id", "--no-renames", "-r", "-z",
+                              head, "--", safe, target), output_limit=8192)
+    if move.state != "completed" or move.returncode != 0:
+        raise ValueError("could not read the archive commit")
+    fields = move.stdout.split(b"\0")
+    changes = {}
+    if fields[-1] == b"" and len(fields) == 5:
+        for metadata, name in zip(fields[0:4:2], fields[1:4:2]):
+            fields_in_change = metadata.split()
+            if len(fields_in_change) != 5:
+                break
+            changes[name] = fields_in_change
+    regular = (b"100644", b"100755")
+    old_mode, gone, old_blob, _, delete = changes.get(safe.encode(), (None,) * 5)
+    absent, new_mode, _, new_blob, add = changes.get(target.encode(), (None,) * 5)
+    if (old_mode not in (b":100644", b":100755") or gone != b"000000" or delete != b"D"
+            or absent != b":000000" or new_mode not in regular or add != b"A"):
+        raise ValueError("the current commit does not move that document to its archive")
+    old_title, old_status, old_living = _committed_archive_header(root, git, old_blob)
+    new_title, new_status, new_living = _committed_archive_header(root, git, new_blob)
+    kind = path.parts[1]
+    if kind == "plans":
+        valid_transition = (old_status, new_status) == ("ready-to-archive", "archived")
+    else:
+        terminal = {"accepted", "rejected", "superseded"} if kind == "proposals" else {"settled", "promoted"}
+        valid_transition = old_status == new_status and old_status.split(" ", 1)[0] in terminal
+        if kind == "strategy" and (old_living or new_living):
+            valid_transition = False
+    if old_title != new_title or not valid_transition:
+        raise ValueError("the committed archive does not preserve the title and expected lifecycle status")
+    stamp = git.run_git(root, ("show", "-s", "--format=%ct", head), output_limit=256)
+    if stamp.state != "completed" or stamp.returncode != 0 or not stamp.stdout.strip().isdigit():
+        raise ValueError("could not read the archive commit time")
+    return head, int(stamp.stdout.strip())
+
+
+def _close_archived_stage(run, plan, log_path):
+    """End the captured declaration after the matching archive commit."""
+    line = sys.stdin.readline(4096)
+    if not line.endswith("\n") or sys.stdin.read(1):
+        raise ValueError("supply the captured stage JSON as one line")
+    captured = json.loads(line)
+    if (not isinstance(captured, dict)
+            or set(captured) != {"event", "ts", "run", "plan", "step"}
+            or captured["event"] != "stage" or captured["run"] != run
+            or captured["plan"] != plan or captured["step"] == ARCHIVE_STAGE_END):
+        raise ValueError("the captured stage is not this run's declaration for the document")
+    head, committed_at = _archive_commit(_REPO_ROOT, plan)
+    # Fix the marker time before reading the stage log. A declaration made
+    # while this operation finishes will sort after the marker.
+    closed_at = datetime.now(timezone.utc)
+    declarations = []
+    for row in read_log(log_path=log_path, strict=True):
+        if row["event"] == "stage" and row["run"] == run:
+            when = datetime.fromisoformat(row["ts"].replace("Z", "+00:00"))
+            if when.tzinfo is None:
+                raise ValueError("this run has a stage without a timezone")
+            declarations.append((when, row))
+    latest = max((when for when, _row in declarations), default=None)
+    latest_rows = [row for when, row in declarations if when == latest]
+    if latest_rows != [captured]:
+        raise ValueError("the captured stage is no longer this run's latest declaration")
+    if int(latest.timestamp()) > committed_at or latest >= closed_at:
+        raise ValueError("the captured stage must precede the archive commit")
+    if _head_commit_via_git(_REPO_ROOT) != head:
+        raise ValueError("the current commit changed before stage close")
+    return write_stage(run=run, plan=plan, step=ARCHIVE_STAGE_END, ts=closed_at, log_path=log_path)
+
+
 def _cmd_stage(args) -> int:
-    """``intent stage`` -- declare active plan and step for the current run."""
+    """``intent stage`` -- declare or end a stage for the current run."""
     log_path = (
         Path(args.log_path) if args.log_path is not None else INTENTS_LOG_PATH
     )
     try:
         run_hash, provider, run_kind = stage_identity(
             args.provider, args.run_kind, args.run, args.parent_session)
-        record = write_stage(
-            run=run_hash,
-            plan=args.plan,
-            step=args.step,
-            log_path=log_path,
-        )
-    except (ValueError, OSError) as exc:
+        if args.close_archive:
+            record = _close_archived_stage(run_hash, args.plan, log_path)
+        else:
+            if args.step == ARCHIVE_STAGE_END:
+                raise ValueError("the archive end step is reserved")
+            record = write_stage(run=run_hash, plan=args.plan, step=args.step, log_path=log_path)
+    except (ValueError, OSError, RuntimeError) as exc:
         sys.stderr.write(f"intent: {exc}\n")
         return 2
     if getattr(args, "json", False):
@@ -164,8 +273,9 @@ def _cmd_stage(args) -> int:
         )
     else:
         kind_note = f", kind={run_kind}" if run_kind is not None else ""
+        action = "closed" if args.close_archive else "recorded"
         sys.stderr.write(
-            f"intent: stage recorded (plan={record.plan!r}, "
+            f"intent: stage {action} (plan={record.plan!r}, "
             f"step={record.step!r}, run={record.run[:12]}...{kind_note}).\n"
         )
     if (provider == "claude" and run_kind == "session"
@@ -499,12 +609,11 @@ def _cmd_precommit_check(args) -> int:
     """``intent _precommit_check`` -- the pre-commit hook's worker.
 
     Emits classified warnings to stderr, then applies the configured enforce
-    mode (#53): ``warn`` (exit 0; **the shipped default**), ``confirm`` (prompt;
-    proceed on ack, else degrade to ``block`` with no TTY), ``block`` (exit
-    non-zero; opt-in with ``"enforce": "block"``) -- but a block only fires when a
-    *different live session* holds a **fresh** (within-TTL) claim on a staged
-    path **and** the committer has a per-session token. An unclaimed path still
-    only warns; the bypass env var / solo mode always exempts. **Fail-open by
+    mode (#53): ``warn`` (exit 0, the shipped default) or opt-in ``block``.
+    A block requires a **fresh** (within-TTL) claim from a *different live
+    session* on a staged path **and** a per-session token for the committer.
+    An unclaimed path still only warns. The bypass environment variable and
+    solo mode always exempt the committer. **Fail-open by
     construction:** any internal error returns 0 (the hook no longer carries
     ``|| true``, so a crash must not wedge commits)."""
     try:
@@ -618,9 +727,14 @@ def _build_parser():
         "--plan", required=True,
         help="Relative forward-slash plan path or identifier.",
     )
-    p_stage.add_argument(
-        "--step", required=True,
+    stage_action = p_stage.add_mutually_exclusive_group(required=True)
+    stage_action.add_argument(
+        "--step",
         help="Active step name or identifier within the plan.",
+    )
+    stage_action.add_argument(
+        "--close-archive", action="store_true",
+        help="Close the stage captured on stdin after its document's archive commit.",
     )
     p_stage.add_argument(
         "--run", default=None,

@@ -1,0 +1,29 @@
+{
+  "id": "validation",
+  "length_m": 4,
+  "cells": 8,
+  "thickness_m": 1,
+  "storativity": 0.125,
+  "interface_m": 1,
+  "k_left_m_day": 0.9803921568627451,
+  "k_right_m_day": 2.380952380952381,
+  "initial_head_m": 5,
+  "left": {
+    "kind": "head",
+    "value": 5
+  },
+  "right": {
+    "kind": "inflow",
+    "value": -1
+  },
+  "recharge_m_day": 0,
+  "well": {
+    "x_m": 0,
+    "extraction_m2_day": 0
+  },
+  "dt_day": 1,
+  "steps": 160,
+  "output_steps": [
+    160
+  ]
+}

@@ -3,19 +3,14 @@
 """The test graph's shared store: one folder per repository, read with suspicion.
 
 The store is ``test-graph/`` in the git common directory, so every worktree
-of a repository shares it. A store left in ``promise-board-4/`` (its earlier name) is moved
-to ``test-graph/`` once, by ``find_store``, and never deleted. It holds ``graph-<platform>.json`` (an earlier
-``board-<platform>.json`` is still read, and is rewritten as a stub when the graph file is written) and
-``blobs/<40-hex>``, copies of source inputs named by Git blob ID. Everything
-read from it is data: it is size-capped, parsed as plain JSON, validated in
-full, and a blob is used only after its hash matches its name. A store that
-fails any check reads as an empty graph. Nothing read from the store is run,
-imported or used as a path.
+of a repository shares it. Each host has a compact JSON file,
+graph-<platform>.json. Its input names and digests are shared on disk and
+read back as complete keys. Nothing from the store is executed or imported.
 
 This part holds the store (find it, read it, write it with a merge, keep each result's
 own key), how a run becomes a pass or a failure, the green rule, ``status``, which prints
 each test file's state and writes nothing, and ``run``, the only code that starts pytest.
-It uses only the standard library.
+It also dispatches approved batches to native runners and uses only the standard library.
 
   python test_graph_run.py status
   python test_graph_run.py run [--preview] [--full] [--maintainer-approved N] [--retry] [-n N]
@@ -24,20 +19,6 @@ It uses only the standard library.
   python test_graph_run.py certify
 
 Promises:
-- ``find_store`` uses the repository's verified common Git directory. The store
-  is shared by worktrees, and a lookup without creation leaves no directory.
-- ``read_board`` validates bounded JSON and uses only blobs matching their ids.
-  An unusable graph reads empty. Bad source blobs are treated as opaque.
-- ``write_board`` merges concurrent writes. Each record holds the test file's result
-  key and the commit it ran at; nothing is evicted. A graph of formats 4 to 10
-  is converted when it is read, in memory: a record whose snapshot is still
-  stored gets the key computed from that snapshot's files, and any other record
-  is dropped. The first write saves the converted graph (format 11) and removes
-  blobs no other platform's graph names. A failed replacement retains the old
-  file. Newer formats are left untouched.
-- A stored root file is matched exactly. A test record or miss must name a test
-  under the configured tests folder. Another worktree's unknown roots do not
-  invalidate the rest of the graph. Format 3 imports are package-mode only.
 - ``status`` and ``certify`` are read-only. Green means a passing record whose key
   equals the key of today's tree and no later failure at that key. The report shows
   skipped, failed, unguarded and stale results and the active table summary.
@@ -68,9 +49,7 @@ Promises:
 - The plug-in and imported code come from the configured checkout. A package-free
   run checks the controller and every worker, with each reported module confined
   to its own code folder. Missing evidence or another folder's path is refused.
-- The first package-mode run can import a valid older store without changing its
-  files. A bad or incomplete older store imports nothing. An invalid repository
-  table exits before Git, store creation or pytest.
+- An invalid repository table exits before Git, store creation or pytest.
 - A guard-list edit needs a fresh result. A newer applicable failure still
   blocks an older pass, skip or disposition through concurrent publication
   in ordinary and native runs.
@@ -86,9 +65,9 @@ Promises:
 import argparse
 import ast
 import contextlib
-import copy
 import dataclasses
 import hashlib
+import importlib
 import io
 import json
 import math
@@ -111,31 +90,21 @@ else:  # run as a script: the tool's own folder is the first sys.path entry
     import test_graph
     import test_graph_environment
 
-# Bump only when a change alters what a recorded pass means, or when code of the current format would misread
-# a graph this code writes. Formats 4 through 11 share ``test-graph/`` (a ``promise-board-4/`` store is moved there once). Each runner refuses to replace
-# a graph above its own format. Format 3 lives in its own folder and can be imported by a package-root project.
-FORMAT = 11
-_READ_FORMATS = (4, 5, 6, 7, 8, 9, 10, 11)
+# Bump when an older runner would misread a graph this code writes.
+FORMAT = 12
 _STORE_NAME = 'test-graph'
-_MOVED_STORE_NAME = 'promise-board-4'  # the store's earlier name: moved to _STORE_NAME once, never deleted
-_OLD_STORE_NAME = 'promise-board'
-_OLD_FORMAT = 3
-_GRAPH_NAME = f'graph-{sys.platform}.json'  # the results file; ``_BOARD_NAME`` is its earlier name
-_BOARD_NAME = f'board-{sys.platform}.json'
-_STUB_FORMAT = 99  # the format number of an earlier-name file rewritten as a stub: above any older tool code reads, and far above ``FORMAT``
+_LEGACY_STORES = ('promise-board-4', 'promise-board')
+_GRAPH_NAME = f'graph-{sys.platform}.json'
+_STUB_FORMAT = 99
 _WRITER_LOCK = 'writer.lock'  # shared by graph versions that write this store
 _LOCK_TIMEOUT = 10.0  # seconds a writer waits for the store lock before it records nothing
 _BOARD_LIMIT = 16 * 1024 * 1024
 _STUB_LIMIT = 4096
-_BLOB_LIMIT = 2 * 1024 * 1024
-_MAX_SNAPSHOTS = 8  # the most snapshots a graph of formats 4 to 9 holds; read only, to convert it
 _MAX_PATHS = 20000
 _MAX_FINGERPRINTS = 4
-_MAX_PLATFORM_BOARDS = 16  # graph files one store may hold before pruning is declined
 _REPLACE_RETRIES = 5
 _REPLACE_PAUSE = 0.2
 _BLOB_ID = re.compile(r'[0-9a-f]{40}')
-_MARKDOWN_ID = re.compile(r'md-(?:file|other):[0-9a-f]{40}')
 _SNAPSHOT_NAME = re.compile(r'[0-9a-f]{64}')
 _GENERATION = re.compile(r'[0-9a-f]{32}')
 # Nothing read from the store or the tree is ever put into the pytest start: its values come from the
@@ -161,16 +130,13 @@ _RESULT_OPTIONS = ('keyword', 'markexpr', 'deselect', 'maxfail', 'lf', 'stepwise
 _DROPPED_VARIABLES = ('PYTEST_ADDOPTS', 'PYTEST_PLUGINS')
 # A file's records: a pass, a failure, or "skip" (every collected test skipped: not a pass, not a failure).
 _OUTCOMES = ('pass', 'fail', 'skip')
-_LEGACY_RECORD_KEYS = {'snapshot', 'seq', 'skipped', 'seconds', 'worktree'}  # formats 4 to 9
 _RECORD_KEYS = {'key', 'commit', 'seq', 'skipped', 'seconds', 'worktree'}
-_OLD_BOARD_KEYS = {'format', 'pytestIni', 'seq', 'fingerprints', 'files'}  # formats 4 to 10: no generation token
-_BOARD_KEYS = _OLD_BOARD_KEYS | {'generation'}  # format 11: a random token made when the graph is created
-_CERTIFICATION_BASE_KEY = 'certification_base'  # formats 9 only; dropped when a graph is converted
-_CERTIFICATION_BASE_KEYS = {'version', 'head', 'tree', 'host', 'python', 'environment', 'snapshot', 'seq'}
+_BOARD_KEYS = {'format', 'pytestIni', 'seq', 'fingerprints', 'files', 'generation'}
+_KEY_TABLE = 'keyTable'
 _KEY_ENTRY_LIMIT = 500
+_MAX_KEY_REFERENCES = 1_000_000  # bounds both the table and all expanded key entries
 # The miss log: an optional top-level key (a graph without it is valid); display data only, never a path or argument.
 _MISS_KEY = 'misses'
-_LEGACY_MISS_KEYS = {'path', 'seq', 'snapshot', 'worktree', 'changed', 'more'}
 _MISS_KEYS = {'path', 'seq', 'commit', 'worktree', 'changed', 'more'}
 _MAX_MISSES = 50
 _MAX_MISS_DEFS = 50
@@ -206,48 +172,13 @@ def _is_plain(pathItem, pathParent):
 
 
 def _store_is_plain(pathStore):
-    """Return True if the store folder and its ``blobs/`` are neither links nor outside the common directory.
+    """Return True if the store folder is plain and inside the common directory.
 
-    The check ``find_store`` makes once; it is repeated immediately before every write and before the
-    blob deletion, because a run can take a long time and a folder can be swapped meanwhile.
+    Check again before publishing because a run can take time and the
+    store can be swapped meanwhile.
     """
     pathCommon = Path(pathStore).parent
-    return _is_plain(Path(pathStore), pathCommon) and _is_plain(Path(pathStore) / 'blobs', pathCommon)
-
-
-def _holds_no_link(pathFolder):
-    """Return True if ``pathFolder`` and everything under it is a plain folder or file (no link, no junction)."""
-    for pathHere, names, files in os.walk(pathFolder, followlinks=False):
-        if any((Path(pathHere) / name).is_symlink() or (Path(pathHere) / name).is_junction()
-               for name in (*names, *files)):
-            return False
-    return True
-
-
-def _move_earlier_store(pathCommon, pathStore):
-    """Move a ``promise-board-4/`` store to ``test-graph/`` once; never merge, never delete.
-
-    Does nothing unless ``test-graph/`` is absent and ``promise-board-4/`` is present. The old folder is
-    moved only if it, its ``blobs/`` and everything under it is plain (no link or junction, inside the
-    common directory); otherwise it is left where it is, one line on stderr says so, and this run uses a
-    new, empty ``test-graph/``. If both exist, ``test-graph/`` is used and the old folder is not touched.
-    A move that fails (another run moved it first, or the system refused) leaves both as they were.
-    """
-    pathOld = pathCommon / _MOVED_STORE_NAME
-    if os.path.lexists(pathStore) or not os.path.lexists(pathOld):
-        return
-    if not (_is_plain(pathOld, pathCommon) and pathOld.is_dir() and _holds_no_link(pathOld)):
-        print(f'graph store not moved: {_MOVED_STORE_NAME}/ is a link, holds a link or is not a folder; '
-              f'it was left as it is', file=sys.stderr)
-        return
-    try:
-        os.rename(pathOld, pathStore)
-    except OSError as error:
-        if not os.path.lexists(pathStore):
-            print(f'graph store not moved: {type(error).__name__}; {_MOVED_STORE_NAME}/ was left as it is',
-                  file=sys.stderr)
-        return
-    print(f'moved the graph store {_MOVED_STORE_NAME}/ to {_STORE_NAME}/', file=sys.stderr)
+    return _is_plain(Path(pathStore), pathCommon)
 
 
 def find_store(root, create=False):
@@ -255,17 +186,19 @@ def find_store(root, create=False):
 
     Git runs once, through ``test_graph._run_git``. The store is refused unless
     the repository's top folder is ``root`` and the common directory holds
-    ``HEAD`` and ``objects``; ``test-graph/`` and ``blobs/`` must be neither
-    symlinks nor junctions and must resolve inside the common directory, before
-    and after they are created. Without ``create`` nothing is created and the
-    returned folder may not exist yet.
+    ``HEAD`` and ``objects``.
+
+    Promises:
+    - Resolve ``test-graph/`` in the verified common Git directory shared by
+      this repository's worktrees. Refuse a linked folder.
+    - Create the folder only when requested. Leave earlier folders in place.
 
     Parameters
     ----------
     root : pathlib.Path
         The worktree root.
     create : bool, optional
-        Create ``test-graph/`` and ``blobs/`` when absent.
+        Create ``test-graph/`` when absent.
 
     Returns
     -------
@@ -287,21 +220,17 @@ def find_store(root, create=False):
     if not ((pathCommon / 'HEAD').is_file() and (pathCommon / 'objects').is_dir()):
         return None
     pathStore = pathCommon / _STORE_NAME
-    _move_earlier_store(pathCommon, pathStore)
-    pathBlobs = pathStore / 'blobs'
-    if not (_is_plain(pathStore, pathCommon) and _is_plain(pathBlobs, pathCommon)):
+    if not _is_plain(pathStore, pathCommon):
         return None
     if create:
         pathStore.mkdir(exist_ok=True)
-        pathBlobs.mkdir(exist_ok=True)
-        if not (_is_plain(pathStore, pathCommon) and _is_plain(pathBlobs, pathCommon)
-                and pathStore.is_dir() and pathBlobs.is_dir()):
+        if not (_is_plain(pathStore, pathCommon) and pathStore.is_dir()):
             return None
     return pathStore
 
 
 def _valid_path(path, roots=None, *, config):
-    """Return True for a snapshot path the store may hold.
+    """Return True for a path the store may hold.
 
     It must start with one of ``roots`` (default: every prefix of ``config['kinds']``, each ending
     in ``/``) or, with the default roots, exactly match a configured root file. It must hold
@@ -317,15 +246,6 @@ def _valid_path(path, roots=None, *, config):
         and '\\' not in path and '::' not in path
         and all(part not in ('', '.', '..') for part in path.split('/'))
     )
-
-
-def _under_no_root(path, config):
-    """Return True for a well-formed path that is under no root of this table (another worktree's root).
-
-    Every shape rule of ``_valid_path`` holds, only the root prefix does not. Such an entry is left out of a
-    graph on read (see ``_valid_board``); a malformed path is not "under no root", it refuses the graph.
-    """
-    return _valid_path(path, ('',), config=config) and not _valid_path(path, config=config)
 
 
 def _is_count(value):
@@ -348,43 +268,17 @@ def _valid_key(key):
                     and len(value) <= 200 for name, value in key.items()))
 
 
-def _valid_board(board, oldFormat=False, *, config):
-    """Return True only if the whole shape of a parsed graph is valid (see ``_board_refusal``)."""
-    return not _board_refusal(board, oldFormat, config=config)
+def _valid_board(board, *, config):
+    """Return True only if the shape of the expanded graph is valid."""
+    return not _board_refusal(board, config=config)
 
 
-def _board_refusal(board, oldFormat=False, *, config):
-    """Return '' if the whole shape of a parsed graph is valid, else fixed text naming the first rule it fails.
+def _board_refusal(board, *, config):
+    """Return a fixed reason if an expanded graph is unusable, else an empty string.
 
-    The text never holds any of the graph's content.
-
-    With ``oldFormat`` the rules are those of format 3: ``format`` is 3 and a snapshot path starts
-    with the table's package or tests root (the two roots a format 3 graph knew). The import of the old graph uses that, and nothing else does.
-
-    A root that is added, dropped or renamed never invalidates the rest of the graph: the store is shared by
-    worktrees whose tables may name different roots. A snapshot path that passes every shape rule of ``_valid_path``
-    but is under no root of this table, and a ``files`` key or a ``misses`` path that passes them but is no test file
-    of this table, is deleted, in place, and does not invalidate the graph. Certification snapshots retain
-    well-formed retired root-level data so the release verifier can prove their original input digest.
-    A dropped path is never opened, names no blob and reaches no pytest
-    argument; a test file's dropped record reads as no record (never green); a dropped miss loses only log
-    history; the next write leaves them out. A path of the wrong shape and everything under ``oldFormat`` stay strict.
-
-    Every string must encode to UTF-8 and be printable, ids must match their
-    expressions in full, counts and times must be finite and non-negative, and
-    the limits on snapshots, paths and fingerprints must hold. ``format`` is 11, or 10 for a graph without the
-    ``generation`` token, or 4 to 9 for a graph that still holds snapshots (3 with ``oldFormat``). The top-level ``pytestIni`` is
-    kept for graphs already written: it must be 64 lowercase hex characters and is not compared
-    with anything (the hash of the pytest settings file is part of the environment fingerprint now). A
-    fingerprint has one of three shapes: the three old keys, plus ``pytestIni``, plus ``config``
-    (format 5); each hash must be 64 lowercase hex characters. Format 7 can hold independently
-    validated certification receipts. Format 8 records Markdown file type.
-    Format 9 can retain one current release input record. Format 10 holds no snapshots and no release input
-    record: each record carries its test file's result key and the commit it ran at. Format 11 adds ``generation``,
-    32 lowercase hex characters made once when the graph is created (``_empty_board``).
+    Well-formed ordinary records and misses from another worktree's test
+    roots are dropped here. They do not invalidate the rest of the graph.
     """
-    if oldFormat and not config['packagePrefix']:
-        return 'the old-format graph needs a package folder'
     stack = [board]
     while stack:
         item = stack.pop()
@@ -402,70 +296,22 @@ def _board_refusal(board, oldFormat=False, *, config):
             stack.extend(item)
         elif not (item is None or isinstance(item, (bool, int, float))):
             return 'a stored value has a type a graph never holds'
-    legacy = isinstance(board, dict) and 'snapshots' in board  # formats 4 to 9 (3 with ``oldFormat``)
-    tokenless = legacy or isinstance(board, dict) and board.get('format') == 10  # no generation token yet
-    required = _OLD_BOARD_KEYS if tokenless else _BOARD_KEYS
-    allowed = required | {_MISS_KEY, _CERTIFICATION_KEY} | ({'snapshots', _CERTIFICATION_BASE_KEY} if legacy else set())
-    if not (isinstance(board, dict) and required <= set(board) <= allowed):
+    allowed = _BOARD_KEYS | {_MISS_KEY, _CERTIFICATION_KEY}
+    if not (isinstance(board, dict) and _BOARD_KEYS <= set(board) <= allowed):
         return 'the top-level keys are not the keys of a graph'
-    if legacy and not required | {'snapshots'} <= set(board):
-        return 'the snapshots key is missing from an older graph'
-    if oldFormat and not legacy:
-        return 'an old-format graph holds no snapshots'
-    if isinstance(board['format'], bool) or board['format'] not in (
-            (_OLD_FORMAT,) if oldFormat else _READ_FORMATS[:-2] if legacy else _READ_FORMATS[-2:]):
+    if type(board['format']) is not int or board['format'] != FORMAT:
         return 'the format number is not one this tool reads'
     if not (isinstance(board['pytestIni'], str) and _SNAPSHOT_NAME.fullmatch(board['pytestIni'])
             and _is_count(board['seq'])
-            and (tokenless or isinstance(board['generation'], str) and _GENERATION.fullmatch(board['generation']))):
+            and isinstance(board['generation'], str) and _GENERATION.fullmatch(board['generation'])):
         return 'the pytest settings hash, the sequence number or the generation token is malformed'
     if _CERTIFICATION_KEY in board:
         receipts = board[_CERTIFICATION_KEY]
-        if (board['format'] < 7 or not isinstance(receipts, dict) or len(receipts) > _MAX_PATHS
+        if (not isinstance(receipts, dict) or len(receipts) > _MAX_PATHS
                 or not all(_valid_path(path, config=config) and isinstance(record, dict)
+                           and (record.get('key') is None or _valid_key(record['key']))
                            for path, record in receipts.items())):
             return 'the certification receipts are malformed'
-    if _CERTIFICATION_BASE_KEY in board:
-        base = board[_CERTIFICATION_BASE_KEY]
-        if (board['format'] < 9 or not isinstance(base, dict) or set(base) != _CERTIFICATION_BASE_KEYS
-                or type(base.get('version')) is not int or base['version'] != 1
-                or not all(isinstance(base.get(key), str) and _BLOB_ID.fullmatch(base[key])
-                           for key in ('head', 'tree'))
-                or base.get('host') not in ('mac', 'linux', 'windows')
-                or not isinstance(base.get('python'), str) or len(base['python']) > 64
-                or not isinstance(base.get('environment'), str) or not _SNAPSHOT_NAME.fullmatch(base['environment'])
-                or not isinstance(base.get('snapshot'), str) or base['snapshot'] not in board['snapshots']
-                or type(base.get('seq')) is not int or not 0 < base['seq'] <= board['seq']):
-            return 'the release input record is malformed'
-    snapshots = board['snapshots'] if legacy else {}
-    if not isinstance(snapshots, dict) or len(snapshots) > _MAX_SNAPSHOTS:
-        return 'the snapshots are malformed or too many'
-    certified_snapshots = {receipt['snapshot'] for receipt in board.get(_CERTIFICATION_KEY, {}).values()
-                           if isinstance(receipt.get('snapshot'), str)}
-    if _CERTIFICATION_BASE_KEY in board:
-        certified_snapshots.add(board[_CERTIFICATION_BASE_KEY]['snapshot'])
-    for name, snapshot in snapshots.items():
-        if not (_SNAPSHOT_NAME.fullmatch(name) and isinstance(snapshot, dict)
-                and set(snapshot) == {'used', 'paths'} and _is_count(snapshot['used'])):
-            return 'a snapshot is malformed'
-        paths = snapshot['paths']
-        if not isinstance(paths, dict) or len(paths) > _MAX_PATHS:
-            return 'a snapshot has malformed or too many paths'
-        retired = set()
-        if not oldFormat:
-            outside = {path for path in paths if _under_no_root(path, config)
-                       or path in config.get('unreadFiles', ())}  # a file later made unread is dropped, not fatal
-            if name in certified_snapshots:
-                retired = {path for path in outside if '/' not in path}
-            for path in outside - retired:
-                del paths[path]
-        if not all((_valid_path(path, (config['packagePrefix'], config['testsPrefix']) if oldFormat else None, config=config)
-                    or path in retired)
-                   and isinstance(blobId, str) and (
-                       _BLOB_ID.fullmatch(blobId) or board['format'] >= 8 and path.lower().endswith('.md')
-                       and (path in retired or test_graph._is_data(path, config)) and _MARKDOWN_ID.fullmatch(blobId))
-                   for path, blobId in paths.items()):
-            return 'a snapshot path or blob id is malformed'
     fingerprints = board['fingerprints']
     if not isinstance(fingerprints, list) or len(fingerprints) > _MAX_FINGERPRINTS:
         return 'the environment records are malformed or too many'
@@ -482,22 +328,20 @@ def _board_refusal(board, oldFormat=False, *, config):
     files = board['files']
     if not isinstance(files, dict) or len(files) > _MAX_PATHS:
         return 'the file records are malformed or too many'
-    if not oldFormat:  # a record of a path that is no test file of this table is another worktree's: left out, so it never reads green here
-        for path in [path for path in files if _valid_path(path, ('',), config=config)
-                     and not test_graph._is_test_file(path, config)]:
+    for path in list(files):
+        if _valid_path(path, ('',), config=config) and not test_graph._is_test_file(path, config):
             del files[path]
     for path, entry in files.items():
         if not (_valid_path(path, config=config) and test_graph._is_test_file(path, config)
                 and isinstance(entry, dict) and set(entry) <= set(_OUTCOMES)):
             return 'a file record has a bad path or outcome'
         for records in entry.values():
-            if not (isinstance(records, list) and 1 <= len(records) <= (_MAX_SNAPSHOTS if legacy else _MAX_RECORDS)
+            if not (isinstance(records, list) and 1 <= len(records) <= _MAX_RECORDS
                     and all(isinstance(record, dict) for record in records)):
                 return "a file's result records are malformed"
             for record in records:
-                if not (set(record) == (_LEGACY_RECORD_KEYS if legacy else _RECORD_KEYS)
-                        and (isinstance(record['snapshot'], str) and record['snapshot'] in snapshots if legacy
-                             else _valid_key(record['key']) and _valid_commit(record['commit']))
+                if not (set(record) == _RECORD_KEYS
+                        and _valid_key(record['key']) and _valid_commit(record['commit'])
                         and _is_count(record['seq'])
                         and record['seq'] <= board['seq'] and _is_count(record['skipped'])
                         and isinstance(record['seconds'], (int, float))
@@ -505,21 +349,18 @@ def _board_refusal(board, oldFormat=False, *, config):
                         and math.isfinite(record['seconds']) and record['seconds'] >= 0
                         and isinstance(record['worktree'], str) and len(record['worktree']) <= 200):
                     return 'a result record is malformed'
-            if legacy and len({record['snapshot'] for record in records}) != len(records):
-                return 'a file holds two records for one snapshot'
     misses = board.get(_MISS_KEY, [])
     if not (isinstance(misses, list) and len(misses) <= _MAX_MISSES):
         return 'the miss log is malformed or too long'
-    if not oldFormat:  # a log line about a path that is no test file of this table: only log history is lost
-        misses[:] = [miss for miss in misses
-                     if not (isinstance(miss, dict) and isinstance(miss.get('path'), str) and _valid_path(miss['path'], ('',), config=config)
-                          and not test_graph._is_test_file(miss['path'], config))]
-    for miss in misses:  # a snapshot named here need not exist any more: it is text, never opened
-        if not (isinstance(miss, dict) and set(miss) == (_LEGACY_MISS_KEYS if legacy else _MISS_KEYS)
+    misses[:] = [miss for miss in misses
+                 if not (isinstance(miss, dict) and isinstance(miss.get('path'), str)
+                         and _valid_path(miss['path'], ('',), config=config)
+                         and not test_graph._is_test_file(miss['path'], config))]
+    for miss in misses:
+        if not (isinstance(miss, dict) and set(miss) == _MISS_KEYS
                 and _valid_path(miss['path'], config=config) and test_graph._is_test_file(miss['path'], config)
                 and _is_count(miss['seq']) and miss['seq'] <= board['seq'] and _is_count(miss['more'])
-                and (isinstance(miss['snapshot'], str) and _SNAPSHOT_NAME.fullmatch(miss['snapshot']) if legacy
-                     else _valid_commit(miss['commit']))
+                and _valid_commit(miss['commit'])
                 and isinstance(miss['worktree'], str) and len(miss['worktree']) <= 200
                 and isinstance(miss['changed'], list) and len(miss['changed']) <= _MAX_MISS_DEFS
                 and all(isinstance(item, list) and len(item) == 3
@@ -553,115 +394,91 @@ def _empty_board(pytestHash):
     }
 
 
-def _read_json(pathFile, limit):
+class _StoredBoardError(ValueError):
+    """A saved graph that must be left intact."""
+
+
+def _read_json(pathFile, limit, *, refuse_large=False):
     """Return the parsed JSON of a plain regular file, or None if it is missing or not acceptable.
 
     The file must be neither a link nor outside its folder, at most ``limit`` bytes (checked by
-    ``stat`` and again on the one read of ``limit`` plus one byte), strict UTF-8, with repeated keys,
-    ``NaN`` and ``Infinity`` refused. Any exception while reading or parsing gives None.
+    the open file's size and again on the bounded read). Refuse invalid UTF-8,
+    repeated keys and non-finite constants. With ``refuse_large``, report an
+    oversized result separately from JSON that cannot be read.
     """
     try:
         if not (_is_plain(pathFile, pathFile.parent) and pathFile.is_file()):
             return None
-        if pathFile.stat().st_size > limit:
-            return None
         with pathFile.open('rb') as handle:
-            raw = handle.read(limit + 1)
-        if len(raw) > limit:
+            raw = None if os.fstat(handle.fileno()).st_size > limit else handle.read(limit + 1)
+        if raw is None or len(raw) > limit:
+            if refuse_large:
+                raise _StoredBoardError(f'the graph file exceeds the {limit}-byte read limit; '
+                                        'set it aside before rebuilding')
             return None
         return json.loads(
             raw.decode('utf-8'), object_pairs_hook=_refuse_duplicates, parse_constant=_refuse_constant)
+    except _StoredBoardError:
+        raise
     except (OSError, ValueError, RecursionError, MemoryError, UnicodeError, TypeError):
         return None
 
 
-class _NewerBoardError(ValueError):
-    """A store written by a newer runner must be left intact."""
+def _legacy_result(pathBoard):
+    """Name earlier evidence when the canonical file is absent."""
+    pathStore = pathBoard.parent
+    oldName = pathBoard.name.replace('graph-', 'board-', 1)
+    for folder in (pathStore.name, *_LEGACY_STORES):
+        earlierStore = pathStore.parent / folder
+        if not (_is_plain(earlierStore, pathStore.parent) and earlierStore.is_dir()):
+            continue
+        if folder != pathStore.name and os.path.lexists(earlierStore / pathBoard.name):
+            return f'{folder}/{pathBoard.name}'
+        earlier = earlierStore / oldName
+        if os.path.lexists(earlier):
+            stub = _read_json(earlier, _STUB_LIMIT)
+            if stub != {'format': _STUB_FORMAT, 'movedTo': pathBoard.name} or type(stub['format']) is not int:
+                return f'{folder}/{oldName}'
+    return ''
 
 
-def _reject_newer_board(board):
-    """Refuse an explicitly newer format before a run or store write."""
-    version = board.get('format') if isinstance(board, dict) else None
-    if type(version) is int and version > FORMAT:
-        raise _NewerBoardError(f'the graph was written by newer tool code (format {version}); use that code')
+def _legacy_reason(name, version=None):
+    detail = f' (format {version})' if version is not None else ''
+    recovery = f'earlier graph at {name}{detail}; set it aside and rebuild'
+    if version in (None, 11):
+        recovery += '; the test-graph guide describes translation from format 11'
+    return recovery
 
 
-def _results_names(platform=None):
-    """Return ``(graph file name, earlier file name)`` for ``platform`` (default: this host)."""
-    if platform is None:
-        return _GRAPH_NAME, _BOARD_NAME
-    return f'graph-{platform}.json', f'board-{platform}.json'
-
-
-def _is_stub(pathOld, nameGraph):
-    """Return True if ``pathOld`` holds exactly the stub that points at ``nameGraph``.
-
-    The stub is ``{"format": 99, "movedTo": nameGraph}``: older tool code stops at its ``format`` check
-    with "newer tool code". A real graph file never holds ``movedTo``.
-    """
-    body = _read_json(pathOld, _STUB_LIMIT)
-    return (isinstance(body, dict) and set(body) == {'format', 'movedTo'} and body['movedTo'] == nameGraph
-            and type(body['format']) is int and body['format'] == _STUB_FORMAT)
-
-
-def _results_path(pathStore, platform=None, names=None):
-    """Return the results file to read for ``platform``: the graph file if present, else the earlier file.
-
-    An earlier file that is a stub is never returned: a damaged graph file then reads as an empty graph
-    (as it always did) and never as "newer tool code". When neither is usable the graph file's path comes back.
-    ``names`` is a ``_results_names`` pair a long operation fixed at its start.
-    """
-    nameGraph, nameOld = names or _results_names(platform)
-    pathGraph = Path(pathStore) / nameGraph
-    pathOld = Path(pathStore) / nameOld
-    if os.path.lexists(pathGraph) or not os.path.lexists(pathOld) or _is_stub(pathOld, nameGraph):
-        return pathGraph
-    return pathOld
-
-
-def _results_exist(pathStore):
-    """Return True if this host's store holds a results file under either name; a stub alone is not one."""
-    nameGraph, nameOld = _results_names()
-    return (os.path.lexists(Path(pathStore) / nameGraph)
-            or os.path.lexists(Path(pathStore) / nameOld) and not _is_stub(Path(pathStore) / nameOld, nameGraph))
-
-
-def _write_stub(pathStore):
-    """Rewrite this host's earlier-name file as the stub; leave it alone on any failure (it stays valid).
-
-    Called only after the graph file was replaced, and only where an earlier-name file exists (a fresh store gets
-    none). Nothing is deleted.
-    """
-    pathOld = Path(pathStore) / _BOARD_NAME
+def _read_store_file(pathBoard, *, for_write=False):
+    """Read the canonical file and report an unavailable or incompatible graph."""
+    if not os.path.lexists(pathBoard):
+        name = _legacy_result(pathBoard)
+        if name and for_write:
+            raise _StoredBoardError(_legacy_reason(name))
+        return None, _legacy_reason(name) if name else 'no graph file is stored for this host'
     try:
-        if (not os.path.lexists(pathOld) or os.path.isdir(pathOld) or _is_stub(pathOld, _GRAPH_NAME)
-                or not _store_is_plain(pathStore)):
-            return
-        handleId, nameTemp = tempfile.mkstemp(dir=pathStore, suffix='.tmp')
-        pathTemp = Path(nameTemp)
-        try:
-            with os.fdopen(handleId, 'wb') as handle:
-                handle.write(json.dumps({'format': _STUB_FORMAT, 'movedTo': _GRAPH_NAME}, sort_keys=True).encode('utf-8'))
-            os.replace(pathTemp, pathOld)
-        finally:
-            pathTemp.unlink(missing_ok=True)
-    except OSError:
-        pass
-
-
-def _tokenless_generation(board):
-    """Return the token of a graph that has none: a hash of its stored text, so every read of it agrees until it is written."""
-    text = json.dumps(board, sort_keys=True, allow_nan=False)
-    return hashlib.sha256(text.encode('utf-8')).hexdigest()[:32]
+        board = _read_json(pathBoard, _BOARD_LIMIT, refuse_large=True)
+    except _StoredBoardError as error:
+        if for_write:
+            raise
+        return None, str(error)
+    version = board.get('format') if isinstance(board, dict) else None
+    reason = ''
+    if type(version) is int and version > FORMAT:
+        reason = f'the graph file was written by newer tool code (format {version}); use that code'
+    elif type(version) is int and 3 <= version < FORMAT:
+        reason = _legacy_reason(f'{pathBoard.parent.name}/{pathBoard.name}', version)
+    if reason and for_write:
+        raise _StoredBoardError(reason)
+    if board is None:
+        reason = 'the graph file cannot be read (a link, too large, not strict UTF-8 JSON, or a repeated key)'
+    return board, reason
 
 
 def _launch_generation(board):
-    """Return the generation token a run launched on ``board`` keeps, or '' when there was no stored graph to replace.
-
-    An empty graph, and an older graph still to be imported (format 3), have none: the token a read of an
-    empty graph makes is not stored, so another read would not match it.
-    """
-    return board['generation'] if board['seq'] and board['format'] != _OLD_FORMAT else ''
+    """Return the saved graph's generation, or an empty string if nothing was recorded."""
+    return board['generation'] if board['seq'] else ''
 
 
 def _generation_refusal(launched, board):
@@ -676,163 +493,103 @@ def _generation_refusal(launched, board):
     return ''
 
 
-def read_board(pathStore, pytestHash, *, config, refuse_newer=False):
-    """Return the stored graph, or an empty one when anything about it is wrong.
-
-    The file is read by ``_read_json`` (checked, sized, read from one handle of at most 16 MiB
-    plus one byte, strict UTF-8, repeated keys, ``NaN`` and ``Infinity`` refused). Any exception,
-    a wrong ``format`` or any failed shape rule (a value of the wrong type included) gives an empty
-    graph with no part of the stored one kept. A different settings file does not: it is part of the
-    environment fingerprint, so it runs the canary. Callers about to run pytest
-    or write the store can opt into explicit refusal of a newer format.
-
-    Parameters
-    ----------
-    pathStore : pathlib.Path
-        The store folder from ``find_store``.
-    pytestHash : str
-        SHA-256 of the pytest settings file as 64 lowercase hex characters; only an empty graph holds it.
-
-    Returns
-    -------
-    dict
-        The graph; an empty one has no records. A graph of formats 4 to 10 comes back converted to format 11
-        (``convert_board``; format 10 only gains its token); the file is replaced by the next write.
-    """
-    board = _read_json(_results_path(pathStore), _BOARD_LIMIT)
-    if refuse_newer:
-        _reject_newer_board(board)
-    try:
-        if board is not None and _valid_board(board, config=config):
-            if 'snapshots' in board:
-                return convert_board(board, Path(pathStore) / 'blobs', config=config)
-            if board['format'] != FORMAT:  # format 10: every record kept, a token added
-                board['generation'] = _tokenless_generation(board)
-                board['format'] = FORMAT
-            return board
-    except (TypeError, ValueError, RecursionError, MemoryError, OSError):
-        pass
-    return _empty_board(pytestHash)
-
-
-def read_blob(pathBlobs, blobId):
-    """Return a stored blob's bytes, or the opaque stand-in for that path.
-
-    The blob is opened only after the id matches ``[0-9a-f]{40}``, only if it
-    is a regular file that is neither a symlink nor a junction, and read once
-    (at most 2 MiB plus one byte). The bytes returned are the bytes hashed.
-    A blob that is missing, too big, unreadable or whose git hash differs from
-    its name becomes ``b'\\0missing <id>'``, which the selector treats as
-    opaque: it selects more, never less.
-    """
-    standIn = b'\0missing ' + str(blobId).encode('ascii', 'replace')
-    if not (isinstance(blobId, str) and _BLOB_ID.fullmatch(blobId)):
-        return standIn
-    pathBlob = Path(pathBlobs) / blobId
-    try:
-        if not (_is_plain(pathBlob, pathBlob.parent) and pathBlob.is_file()):
-            return standIn
-        with pathBlob.open('rb') as handle:
-            data = handle.read(_BLOB_LIMIT + 1)
-    except (OSError, MemoryError):
-        return standIn
-    if len(data) > _BLOB_LIMIT:
-        return standIn
-    digest = test_graph._blob_digest(len(data))
-    digest.update(data)
-    return data if digest.hexdigest() == blobId else standIn
-
-
-def snapshot_tree(pathBlobs, snapshotPaths, *, config, current=None, currentIds=None):
-    """Return ``{path: bytes}`` for a stored snapshot, the shape ``select_tests`` takes.
-
-    Use current bytes for identical inputs. Older plain or declared-root
-    snapshots may carry only an ID. Recover exact bytes locally when possible.
-    """
-    tree = {}
-    current = {} if current is None else current
-    currentIds = {} if currentIds is None else currentIds
-    for path, identity in snapshotPaths.items():
-        if not test_graph._has_source_bytes(path, config):
-            tree[path] = identity.encode('ascii')
-        elif currentIds.get(path) == identity and path in current:
-            tree[path] = current[path]
-        else:
-            blobId = test_graph._source_blob_id(path, identity, config)
-            if blobId is None:
-                tree[path] = b'\0unreadable ' + identity.encode('ascii')
-                continue
-            data = read_blob(pathBlobs, blobId)
-            if (data.startswith(b'\0missing ')
-                    and test_graph._kind(path, config) in ('plain', 'declared')):
-                local = test_graph._read_local_blob(config['root'], blobId)
-                if local is not None:
-                    data = local
-            tree[path] = data
-    return tree
-
-
-_CONVERTED_KEYS = {}  # (blobs folder, snapshot name, paths hash) -> {test path: key}; one conversion per process
-
-
-def _snapshot_keys(pathBlobs, name, paths, *, config):
-    """Return ``{test path: result key}`` for one stored snapshot, or None if a source blob is gone.
-
-    The keys are made once from the snapshot's own files, as ``test_graph.result_keys`` makes them for
-    today's tree. A source file whose blob is missing or does not match its name makes the snapshot
-    unusable: its records are left out and read as no record.
-    """
-    token = (str(pathBlobs), name, hashlib.sha256(json.dumps(sorted(paths.items())).encode('utf-8')).hexdigest())
-    if token not in _CONVERTED_KEYS:
-        tree = snapshot_tree(pathBlobs, paths, config=config)
-        gone = any(raw.startswith((b'\0missing ', b'\0unreadable ')) and test_graph._has_source_bytes(path, config)
-                   for path, raw in tree.items())
-        _CONVERTED_KEYS[token] = None if gone else test_graph.result_keys(tree, dict(paths), config)
-    return _CONVERTED_KEYS[token]
-
-
-def convert_board(board, pathBlobs, *, config):
-    """Return a format 11 graph made from a valid graph of formats 3 to 9, which holds snapshots.
-
-    Each record of a test file whose snapshot is still stored gets the key of that file computed from the
-    snapshot's files, and no commit (''); a record whose snapshot or source blobs are gone is dropped, so the
-    file reads as no record there. A file keeps at most the newest records of an outcome the format allows. The
-    certification receipts keep their fields, gain the same key, and lose their snapshot name; the release input
-    record is dropped. A miss keeps its text and loses its snapshot name. The result is a new graph; the
-    argument is not changed.
-    """
-    converted = {key: copy.deepcopy(value) for key, value in board.items()
-                 if key not in ('snapshots', _CERTIFICATION_BASE_KEY)}
-    converted['format'] = FORMAT
-    converted['generation'] = _tokenless_generation(board)
+def _map_result_keys(board, transform):
+    """Transform only saved input keys, leaving other evidence fields alone."""
     files = {}
     for path, entry in board['files'].items():
-        kept = {}
+        files[path] = {}
         for outcome, records in entry.items():
-            rows = []
-            for record in records:
-                stored = board['snapshots'].get(record['snapshot'])
-                keys = None if stored is None else _snapshot_keys(
-                    pathBlobs, record['snapshot'], stored['paths'], config=config)
-                if keys is not None and path in keys:
-                    rows.append({'key': keys[path], 'commit': '', 'seq': record['seq'], 'skipped': record['skipped'],
-                                 'seconds': record['seconds'], 'worktree': record['worktree']})
-            rows.sort(key=lambda row: row['seq'])
-            if rows:
-                kept[outcome] = rows[-_MAX_RECORDS:]
-        if kept:
-            files[path] = kept
-    converted['files'] = files
-    for path, receipt in converted.get(_CERTIFICATION_KEY, {}).items():
-        name = receipt.pop('snapshot', None)
-        stored = board['snapshots'].get(name) if isinstance(name, str) else None
-        keys = None if stored is None else _snapshot_keys(pathBlobs, name, stored['paths'], config=config)
-        if keys is not None and path in keys:
-            receipt['key'] = keys[path]
-    for miss in converted.get(_MISS_KEY, []):
-        miss.pop('snapshot', None)
-        miss['commit'] = ''
-    return converted
+            if not isinstance(records, list):
+                raise ValueError('a file has malformed result records')
+            files[path][outcome] = [{**record, 'key': transform(record['key'])} for record in records]
+    mapped = {**board, 'files': files}
+    if _CERTIFICATION_KEY in board:
+        mapped[_CERTIFICATION_KEY] = {
+            path: record if record.get('key') is None else {**record, 'key': transform(record['key'])}
+            for path, record in board[_CERTIFICATION_KEY].items()
+        }
+    return mapped
+
+
+def _compact_board(board):
+    """Encode complete keys from the validated graph using one shared table."""
+    entries = {}
+    references = 0
+
+    def encode(key):
+        nonlocal references
+        references += len(key)
+        if references > _MAX_KEY_REFERENCES:
+            raise ValueError('too many result key references')
+        return [entries.setdefault(pair, len(entries)) for pair in key.items()]
+
+    compact = _map_result_keys(board, encode)
+    compact[_KEY_TABLE] = list(entries)
+    return compact
+
+
+def _expand_board(board):
+    """Validate key references and expand them to complete input keys."""
+    if not (isinstance(board, dict) and type(board.get('format')) is int and board['format'] == FORMAT):
+        raise ValueError('the format number is not one this tool reads')
+    table = board.get(_KEY_TABLE)
+    if not isinstance(table, list) or len(table) > _MAX_KEY_REFERENCES:
+        raise ValueError('the result key table is malformed or too long')
+    pairs = set()
+    for pair in table:
+        if not (isinstance(pair, list) and len(pair) == 2
+                and isinstance(pair[0], str) and len(pair[0]) <= _KEY_ENTRY_LIMIT
+                and isinstance(pair[1], str) and len(pair[1]) <= 200
+                and all(value.isprintable() for value in pair)):
+            raise ValueError('a result key table entry is malformed')
+        item = tuple(pair)
+        if item in pairs:
+            raise ValueError('the result key table repeats an entry')
+        pairs.add(item)
+    references = 0
+
+    def decode(indices):
+        nonlocal references
+        if not isinstance(indices, list) or not 0 < len(indices) <= _MAX_PATHS:
+            raise ValueError('a result key has malformed references')
+        references += len(indices)
+        if references > _MAX_KEY_REFERENCES:
+            raise ValueError('too many result key references')
+        key = {}
+        for index in indices:
+            if type(index) is not int or not 0 <= index < len(table):
+                raise ValueError('a result key references a missing entry')
+            name, digest = table[index]
+            if name in key:
+                raise ValueError('a result key repeats an input name')
+            key[name] = digest
+        return key
+
+    expanded = _map_result_keys(board, decode)
+    del expanded[_KEY_TABLE]
+    return expanded
+
+
+def read_board(pathStore, pytestHash, *, config, refuse_newer=False):
+    """Read a compact graph as complete keys, or return an empty graph.
+
+    Promises:
+    - Expand valid references into the complete keys of ordinary results and
+      certification receipts. A missing or null receipt key stays as it is.
+    - Invalid or out-of-bounds references leave the graph empty. Preserve
+      valid evidence when this checkout uses different test roots.
+    - With ``refuse_newer``, report an incompatible format or oversized file
+      instead of returning an empty graph for a caller about to write.
+    """
+    board, reason = _read_store_file(Path(pathStore) / _GRAPH_NAME, for_write=refuse_newer)
+    if not reason:
+        try:
+            expanded = _expand_board(board)
+            if _valid_board(expanded, config=config):
+                return expanded
+        except (AttributeError, KeyError, TypeError, ValueError, RecursionError, MemoryError, OSError):
+            pass
+    return _empty_board(pytestHash)
 
 
 def merge_run(board, keys, commit, results, worktreeName, misses=()):
@@ -941,71 +698,16 @@ def _writer_lock(pathStore):
         os.close(fd)
 
 
-def _store_blob_references(pathStore, pathBoard, board):
-    """Return the blob ids that this graph or any other platform's graph names, or None to decline pruning.
-
-    Promises:
-    - Called under the writer lock. ``board`` (this platform's, just written) counts first; then every
-      other platform's results file in the store (``graph-*.json``, or ``board-*.json`` where it has no graph file; a stub is skipped) is read by ``_read_json`` and every id in its snapshots counts
-      (a format 10 graph has none, so a store whose graphs are all format 10 keeps no blob).
-    - ``md-file:`` and ``md-other:`` are stripped: the hex of both counts, though the second names no blob.
-    - Other graphs are not passed to ``_valid_board`` (it would drop paths outside this configuration's
-      roots, and so ids another platform still needs).
-    - None (no pruning) when any other graph is unreadable (``_read_json`` gives None, ``format`` outside
-      ``_READ_FORMATS``, over ``_MAX_SNAPSHOTS`` snapshots or ``_MAX_PATHS`` paths, or not a link-free
-      file), when there are more than ``_MAX_PLATFORM_BOARDS`` graph files, or when an id is not 40-hex.
-    """
-    def raw_id(blobId):
-        return blobId.partition(':')[2] if blobId.startswith(('md-file:', 'md-other:')) else blobId
-
-    named = {raw_id(blobId) for snapshot in board.get('snapshots', {}).values()
-             for blobId in snapshot['paths'].values()}
-    platforms = sorted({found.name.partition('-')[2][:-len('.json')]
-                        for pattern in ('graph-*.json', 'board-*.json') for found in pathStore.glob(pattern)})
-    for index, platform in enumerate(platforms):
-        if index >= _MAX_PLATFORM_BOARDS:
-            return None
-        nameGraph = _results_names(platform)[0]
-        if nameGraph == pathBoard.name:
-            continue
-        pathOther = _results_path(pathStore, platform)
-        if pathOther.name == nameGraph and not os.path.lexists(pathOther):
-            continue  # only a stub is left for this platform: it names no blob
-        other = _read_json(pathOther, _BOARD_LIMIT)
-        if not (isinstance(other, dict) and type(other.get('format')) is int and other['format'] in _READ_FORMATS
-                and isinstance(other.get('snapshots', {}), dict) and len(other.get('snapshots', {})) <= _MAX_SNAPSHOTS):
-            return None
-        for snapshot in other.get('snapshots', {}).values():
-            if not (isinstance(snapshot, dict) and isinstance(snapshot.get('paths'), dict)
-                    and len(snapshot['paths']) <= _MAX_PATHS):
-                return None
-            for blobId in snapshot['paths'].values():
-                if not isinstance(blobId, str) or not _BLOB_ID.fullmatch(raw_id(blobId)):
-                    return None
-                named.add(raw_id(blobId))
-    return named
-
-
 def write_board(pathStore, pytestHash, change, err=None, *, config, prepare=None, published=None):
     """Re-read the graph, apply ``change`` to what was read, and replace the file.
 
-    A store-wide lock (``_writer_lock``) serializes the fresh graph read, blob writes, graph
-    replacement and deletion of old blobs with cooperating graph writers. A busy writer waits up
-    to ``_LOCK_TIMEOUT`` seconds, then records nothing and prints why. The lock file is never
-    written or deleted. If the graph is not replaced (a refusal, or any exception, ``ValueError`` from
-    ``change`` or ``prepare`` included, which reaches the caller after the cleanup) no blob is deleted.
-    The new text goes to a temporary file and is
-    checked again at replacement. On ``PermissionError`` the replace is retried 5 times,
-    0.2 s apart; then the temporary file is deleted and nothing is recorded.
-    The result must pass the same shape rules as a read, or it is not written, and it is written as
-    ``FORMAT`` (a format-4 or format-5 graph is upgraded, its records kept). A graph file whose
-    ``format`` is an integer above ``FORMAT`` is never replaced (it was written by newer tool code).
-    After the replace, blobs that no snapshot of this graph or of any other platform's graph names are
-    deleted (``_store_blob_references``; only names that match ``[0-9a-f]{40}``, regular files, not
-    links). If another graph cannot be read in full, nothing is deleted and one line says so on ``err``. The store folder and
-    ``blobs/`` are checked again (``_store_is_plain``) before the temporary file is made,
-    before the replace and before the deletion; a failed check means nothing is
-    written (or, after the replace, nothing is deleted).
+    Promises:
+    - Hold the store-wide lock across the fresh read, change and replacement.
+      Save full per-file keys and tested commits through the shared key table.
+    - Refuse a replacement that exceeds the reader's byte or expansion limits
+      before preparing it. Leave incompatible or oversized saved files and
+      earlier snapshot data in place.
+    - A busy lock or failed replacement leaves the saved graph intact.
 
     Parameters
     ----------
@@ -1025,8 +727,7 @@ def write_board(pathStore, pytestHash, change, err=None, *, config, prepare=None
     """
     err = sys.stderr if err is None else err
     pathStore = Path(pathStore)
-    names = _results_names()
-    pathBoard = pathStore / names[0]
+    pathBoard = pathStore / _GRAPH_NAME
     pathTemp = None
     if not _store_is_plain(pathStore):
         print('nothing recorded: the store folder is not plain any more', file=err)
@@ -1045,18 +746,27 @@ def write_board(pathStore, pytestHash, change, err=None, *, config, prepare=None
                     if not _valid_board(board, config=config):
                         print('nothing recorded: the new graph did not pass its own checks', file=err)
                         return False
-                    handle.write(json.dumps(board, sort_keys=True, allow_nan=False).encode('utf-8'))
+                    try:
+                        compact = _compact_board(board)
+                    except ValueError as error:
+                        print(f'nothing recorded: {error}', file=err)
+                        return False
+                    raw = json.dumps(compact, sort_keys=True, allow_nan=False, separators=(',', ':')).encode('utf-8')
+                    if len(raw) > _BOARD_LIMIT:
+                        print(f'nothing recorded: the new graph would exceed the {_BOARD_LIMIT}-byte read limit', file=err)
+                        return False
+                    handle.write(raw)
                 if not _store_is_plain(pathStore):
                     print('nothing recorded: the store folder is not plain any more', file=err)
                     return False
                 if os.path.isdir(pathBoard):
                     print(f'nothing recorded: a folder is at the graph file name {test_graph._safe(str(pathBoard))}', file=err)
                     return False
-                _reject_newer_board(_read_json(_results_path(pathStore, names=names), _BOARD_LIMIT))
+                _read_store_file(pathBoard, for_write=True)
                 if prepare is not None:
                     prepare()
                 for attempt in range(_REPLACE_RETRIES + 1):
-                    _reject_newer_board(_read_json(_results_path(pathStore, names=names), _BOARD_LIMIT))
+                    _read_store_file(pathBoard, for_write=True)
                     try:
                         os.replace(pathTemp, pathBoard)
                         break
@@ -1065,23 +775,8 @@ def write_board(pathStore, pytestHash, change, err=None, *, config, prepare=None
                             print('nothing recorded: the graph file is in use', file=err)
                             return False
                         time.sleep(_REPLACE_PAUSE)
-                _write_stub(pathStore)
                 if published is not None:
                     published()
-                if _store_is_plain(pathStore):
-                    try:
-                        named = _store_blob_references(pathStore, pathBoard, board)
-                        if named is None:
-                            print('test graph blobs not pruned: another platform graph could not be read in full',
-                                  file=err)
-                        else:
-                            for pathBlob in (pathStore / 'blobs').iterdir():
-                                if (_BLOB_ID.fullmatch(pathBlob.name) and pathBlob.name not in named
-                                        and not pathBlob.is_symlink() and not pathBlob.is_junction()
-                                        and pathBlob.is_file()):
-                                    pathBlob.unlink(missing_ok=True)
-                    except OSError:
-                        pass
                 return True
             finally:
                 if _store_is_plain(pathStore) and pathTemp is not None:
@@ -1089,7 +784,7 @@ def write_board(pathStore, pytestHash, change, err=None, *, config, prepare=None
                         pathTemp.unlink(missing_ok=True)
                     except OSError as error:
                         print(f'test graph store cleanup failed: {type(error).__name__}', file=err)
-    except _NewerBoardError as error:
+    except _StoredBoardError as error:
         print(f'nothing recorded: {error}', file=err)
         return False
     except _LockRefused as error:
@@ -1100,99 +795,18 @@ def write_board(pathStore, pytestHash, change, err=None, *, config, prepare=None
         return False
 
 
-def _older_board_note(pathStore, config):
-    """Return a hint for an empty graph when the old store folder holds a graph file, else ''. Reads nothing."""
-    if config['packagePrefix'] and os.path.lexists(Path(pathStore).parent / _OLD_STORE_NAME / _BOARD_NAME):
-        return f' (an older graph is in {_OLD_STORE_NAME}/: the next `run` tries to import it)'
-    return ''
-
-
 def _board_file_reason(pathStore, *, config):
-    """Return fixed text saying why the stored graph file reads as an empty graph, or '' if the file is a valid graph.
-
-    The file is read again: it is missing, unreadable, written by newer tool code, or fails a shape rule
-    (``_board_refusal``). The text never holds any of the file's content.
-    """
-    pathBoard = _results_path(pathStore)
-    if not os.path.lexists(pathBoard):
-        return 'no graph file is stored for this host'
-    board = _read_json(pathBoard, _BOARD_LIMIT)
-    if board is None:
-        return 'the graph file cannot be read (a link, too large, not strict UTF-8 JSON, or a repeated key)'
-    version = board.get('format') if isinstance(board, dict) else None
-    if type(version) is int and version > FORMAT:
-        return f'the graph file was written by newer tool code (format {version}); use that code'
+    """Explain a graph read without quoting arbitrary stored text."""
+    board, reason = _read_store_file(Path(pathStore) / _GRAPH_NAME)
+    if reason:
+        return reason
     try:
-        reason = _board_refusal(board, config=config)
-    except (TypeError, ValueError, RecursionError, MemoryError, OSError):
+        reason = _board_refusal(_expand_board(board), config=config)
+    except ValueError as error:
+        return str(error)
+    except (AttributeError, KeyError, TypeError, RecursionError, MemoryError, OSError):
         return 'the graph file could not be checked'
     return f'the graph file fails a shape rule: {reason}' if reason else ''
-
-
-def _read_old_board(pathStore, err, *, config):
-    """Validate an older package-mode graph without creating a store.
-
-    Called only by ``run`` when the new store holds no graph file. The old folder
-    (``promise-board/``, beside this one in the git common directory) is only read, never
-    written to, deleted from or replaced: the folder and its ``blobs/`` must be plain (no link, inside
-    the common directory); ``board-<platform>.json`` is read by ``_read_json`` and must pass
-    ``_valid_board`` with the format 3 rules; each blob a snapshot names for a code path is read by
-    ``read_blob`` (name check, 2 MiB cap, the hash of the bytes read). Any failure, a single bad or missing blob included, imports nothing, says so
-    on ``err`` and leaves the new store without a graph. The records, fingerprints and misses carry
-    over unchanged (every old path is also valid under format 4); the new graph is written by
-    ``write_board``, and only if it is still empty when written. The graph is converted to records that carry
-    their own keys (``convert_board``), with the old folder's blobs, so nothing is copied into the new store.
-    """
-    pathOld = Path(pathStore).parent / _OLD_STORE_NAME
-    if not config['packagePrefix']:
-        if os.path.lexists(pathOld / _BOARD_NAME):
-            print('old graph not imported: format 3 requires a package root', file=err)
-        return None
-    pathCommon = Path(pathStore).parent
-    if not (_is_plain(pathOld, pathCommon) and _is_plain(pathOld / 'blobs', pathCommon)):
-        print('old graph not imported: the old store folder is not plain', file=err)
-        return None
-    if not os.path.lexists(pathOld / _BOARD_NAME):
-        return None
-    old = _read_json(pathOld / _BOARD_NAME, _BOARD_LIMIT)
-    try:
-        valid = old is not None and _valid_board(old, oldFormat=True, config=config)
-    except (TypeError, ValueError, RecursionError, MemoryError):
-        valid = False
-    if not valid:
-        print('old graph not imported: it did not pass the format 3 checks', file=err)
-        return None
-    if any(read_blob(pathOld / 'blobs', blobId).startswith(b'\0missing ')
-           for snapshot in old['snapshots'].values() for path, blobId in snapshot['paths'].items()
-           if test_graph._is_code_path(path, config)):
-        print('old graph not imported: a blob is missing or does not match its name', file=err)
-        return None
-    converted = convert_board(old, pathOld / 'blobs', config=config)
-    converted['format'] = _OLD_FORMAT  # marks the graph as imported; ``write_board`` writes it as ``FORMAT``
-    return converted
-
-
-def _import_old_board(root, pathStore, pytestHash, out, err, *, config):
-    """Import a validated format-3 graph under the shared writer lock."""
-    old = _read_old_board(pathStore, err, config=config)
-    if old is None:
-        return None
-    pathMade = find_store(root, create=True)
-    if pathMade is None:
-        print('old graph not imported: no usable store for this repository', file=err)
-        return None
-    applied = []
-
-    def change(board):
-        if not board['seq']:  # another run may have written a graph meanwhile: never replace it
-            board.update(old, format=FORMAT)
-            applied.append(True)
-    if not write_board(pathMade, pytestHash, change, err, config=config):
-        return None
-    if applied:
-        print(f"imported the format {_OLD_FORMAT} graph of {_OLD_STORE_NAME}/: "
-              f"{len(old['files'])} test file(s); that folder was not changed", file=out)
-    return read_board(pathMade, pytestHash, config=config)
 
 
 def classify_file(collected, outcomes):
@@ -1413,7 +1027,9 @@ def _applicable_paths(tree, *, config):
     """
     companions = _platform_companions(config)
     return {path for path, raw in tree.items()
-            if _is_listed(path, config=config) and (companions is None or not _excluded_on_platform(raw, companions))}
+            if _is_listed(path, config=config)
+            and (companions is None or config.get('plugins') and test_graph.test_plugin(path, config) != 'pytest'
+                 or not _excluded_on_platform(raw, companions))}
 
 
 def _with_skip_mark_leftout(tree, config):
@@ -1792,6 +1408,12 @@ def environment_fingerprint(root, *, config):
         programs[name] = digest.hexdigest()
     for entry in config['home_files']:
         programs[entry.rsplit('/', 1)[-1]] = _hash_file(Path.home().joinpath(*entry.split('/')))
+    for backend in config.get('runPlugins', ()):
+        if backend != 'pytest':
+            runner = _native_plugin(backend)
+            programs[_runner_identity_key(backend)] = _binding(runner.runtime_identity(root, config=config))
+    if config.get('runPlugins') and not _uses_pytest(config):
+        programs[_NATIVE_ONLY_FINGERPRINT] = '1'
     return {
         'deps': _deps_part(root, config),
         'python': f'{sys.version_info.major}.{sys.version_info.minor}',
@@ -1836,7 +1458,8 @@ def canary_parts(accepted, current, tree, *, config):
         return partG
     parts = []
     general = any(old.get(key) != new.get(key) for key in (entry.rsplit('/', 1)[-1] for entry in config['home_files']))
-    testFiles = {path for path in tree if _is_listed(path, config=config)}
+    testFiles = {path for path in tree
+                 if _is_listed(path, config=config) and _is_pytest_canary((path,), config)}
     for name, marker in ((program['name'], program.get('marker')) for program in config['programs']):
         if old.get(name) == new.get(name):
             continue
@@ -1852,10 +1475,16 @@ def canary_parts(accepted, current, tree, *, config):
 def _general_files(tree, *, config):
     """Return the part G files: the test files of the listing under the table's ``canary_folders``."""
     folders = tuple(config['testsPrefix'] + folder + '/' for folder in config['canary_folders'])
-    return {path for path in tree if _is_listed(path, config=config) and path.startswith(folders)}
+    return {path for path in tree if _is_listed(path, config=config) and path.startswith(folders)
+            and _is_pytest_canary((path,), config)}
 
 
-def _canary_plan(board, fingerprint, tree, *, config):
+def _is_pytest_canary(paths, config):
+    """Identify the pytest fallback by its owner, even when native canaries share its mark."""
+    return not config.get('plugins') or all(test_graph.test_plugin(path, config) == 'pytest' for path in paths)
+
+
+def _python_canaries(board, fingerprint, tree, *, config):
     """Return the canary parts a plain run passes before its normal selection.
 
     With no accepted environment on the graph, the plan is part G (a changed dependency entry).
@@ -1865,6 +1494,52 @@ def _canary_plan(board, fingerprint, tree, *, config):
         return [(_mark_expr(config), _general_files(tree, config=config))]
     newest = max(board['fingerprints'], key=lambda entry: entry['seq'])
     return canary_parts(newest, fingerprint, tree, config=config) or [(_mark_expr(config), _general_files(tree, config=config))]
+
+
+def _runner_identity_key(backend):
+    return '@runner:' + backend  # outside the configured program and home-file namespaces
+
+
+_NATIVE_ONLY_FINGERPRINT = '@runner:no-pytest'
+
+
+def _fingerprint_programs(fingerprint):
+    try:
+        programs = json.loads(fingerprint.get('programs', ''))
+    except (TypeError, ValueError):
+        return {}
+    return programs if isinstance(programs, dict) else {}
+
+
+def _environment_scope(fingerprint, backends):
+    """Leave out runtime identities for plugins outside this invocation's scope."""
+    value = fingerprint.get('programs', '')
+    if '@runner:' not in value:
+        return fingerprint
+    programs = _fingerprint_programs(fingerprint)
+    kept = {key: identity for key, identity in programs.items()
+            if not key.startswith('@runner:') or key.removeprefix('@runner:') in backends}
+    if kept == programs:
+        return fingerprint
+    return {**fingerprint, 'programs': json.dumps(kept, sort_keys=True)}
+
+
+def _canary_plan(board, fingerprint, tree, *, config):
+    active = config.get('runPlugins')
+    if active is None:
+        return _python_canaries(board, fingerprint, tree, config=config)
+    parts = []
+    if 'pytest' in active:
+        python = _environment_scope(fingerprint, ())
+        if not _is_admitted(board, python):
+            accepted = [_environment_scope(entry, ()) for entry in board['fingerprints']
+                        if _NATIVE_ONLY_FINGERPRINT not in _fingerprint_programs(entry)]
+            parts += _python_canaries({'fingerprints': accepted}, python, tree, config=config)
+    for backend in active:
+        if backend != 'pytest' and not _is_admitted(board, _environment_scope(fingerprint, (backend,)),
+                                                    pytest=False):
+            parts.append((_mark_expr(config), set(config['plugins'][backend]['canaries'])))
+    return parts
 
 
 def _stamp_environment(board, fingerprint):
@@ -2428,21 +2103,106 @@ def _release_only_files(root):
     return frozenset() if roster is None else roster.release_only_paths(root)
 
 
-def _collect_release(candidate, paths, *, config):
+def _native_plugin(backend):
+    """Load a bundled runner only when its selected files need it."""
+    plugin = test_graph.test_graph_plugins.PLUGINS.get(backend)
+    if plugin is None or not plugin.runner_module:
+        raise ValueError('the selected runner plugin has no launcher')
+    module = f'{__package__}.{plugin.runner_module}' if __package__ else plugin.runner_module
+    return importlib.import_module(module)
+
+
+def _plugin_batches(paths, config):
+    """Group an already checked selection by its registered test owner."""
+    batches = {}
+    for path in paths:
+        backend = test_graph.test_plugin(path, config) if config.get('plugins') else 'pytest'
+        if backend is None:
+            raise ValueError('a selected file has no runner plugin')
+        batches.setdefault(backend, []).append(path)
+    return batches
+
+
+def _scope_plugins(config, paths):
+    if not config.get('plugins'):
+        return config
+    return {**config, 'runPlugins': tuple(sorted(_plugin_batches(paths, config)))}
+
+
+def _launch_plugin(backend, root, paths, workers=None, mark=None, *, config, fingerprint=None, **options):
+    """Launch a registered framework with its own execution and evidence transport."""
+    if backend == 'pytest':
+        return start_pytest(root, paths, workers, mark, config=config, **options)
+    runner = _native_plugin(backend)
+    raw = runner.run(root, paths, config=config, collect_only=options.get('collect_only', False))
+    _RUN_TOTALS['launched'] = True
+    if (fingerprint is not None and _fingerprint_programs(fingerprint).get(_runner_identity_key(backend))
+            != _binding(raw['runtime'])):
+        raise ValueError('the runner runtime did not match the approved launch environment')
+    failed = any(not result['passed']
+                 for file in raw['files'].values() for result in file['outcomes'].values())
+    return int(failed), raw
+
+
+def _fold_plugin(backend, root, paths, status, raw, workers=None, mark=None, *, config, **options):
+    """Build the same per-file merge rows from each plugin's verified report."""
+    if backend == 'pytest':
+        return fold_results(root, paths, status, raw, workers, mark, config=config, **options)
+    rows = {}
+    for path, file in raw['files'].items():
+        outcomes = {name: 'passed' if outcome['passed'] else 'failed'
+                    for name, outcome in file['outcomes'].items()}
+        row = classify_file(file['collected'], outcomes)
+        row['seconds'] = sum(outcome['duration'] for outcome in file['outcomes'].values())
+        rows[path] = row
+    return rows, ''
+
+
+def _collect_release(candidate, paths, *, config, fingerprint=None):
     """Collect exact IDs without executing any case, using the regular launch path."""
     candidate.verify()
-    status, raw = start_pytest(candidate.root, paths, config=config, certificate=True, collect_only=True)
-    plugin = candidate.root.joinpath(*config['toolFolder'].split('/'), _PLUGIN_NAME + '.py')
-    if (status != 0 or raw is None or Path(raw['plugin']).resolve() != plugin.resolve()
-            or raw['workerCollections'] or raw['workerPlugins'] or raw['workerFiles']
-            or raw['workersMissing'] or raw['distribution'] not in (None, 'no')):
-        raise ValueError('the independent serial collection failed or used a foreign plug-in')
-    why = _check_code_reports(candidate.root, raw, None, config)
-    if why:
-        raise ValueError(why)
-    nodes, _origins = _release_support().collect_nodes(candidate, raw, set(paths))
+    release = _release_support()
+    collected = {}
+    for backend, files in _plugin_batches(paths, config).items():
+        status, raw = _launch_plugin(backend, candidate.root, files, config=config,
+                                     fingerprint=fingerprint, certificate=True, collect_only=True)
+        if backend == 'pytest':
+            plugin = candidate.root.joinpath(*config['toolFolder'].split('/'), _PLUGIN_NAME + '.py')
+            if (status != 0 or raw is None or Path(raw['plugin']).resolve() != plugin.resolve()
+                    or raw['workerCollections'] or raw['workerPlugins'] or raw['workerFiles']
+                    or raw['workersMissing'] or raw['distribution'] not in (None, 'no')):
+                raise ValueError('the independent serial collection failed or used a foreign plug-in')
+            why = _check_code_reports(candidate.root, raw, None, config)
+            if why:
+                raise ValueError(why)
+            nodes, _origins = release.collect_nodes(candidate, raw, set(files))
+        else:
+            nodes = release.collect_native(candidate, raw, set(files), config=config)
+        collected.update(nodes)
     candidate.verify()
-    return nodes
+    return collected
+
+
+def _plugin_receipts(release, backend, candidate, raw, paths, expected, origin, *, config):
+    """Use the acquisition reader for the selected file's framework."""
+    if backend == 'pytest':
+        return release.receipts(candidate, raw, set(paths), expected, origin)
+    return release.native_receipts(candidate, raw, set(paths), expected, origin, config=config)
+
+
+def _receipt_origin(path, origin, config):
+    """Match the independently collected roster to its backend on a later launch."""
+    if config.get('plugins') and (backend := test_graph.test_plugin(path, config)) != 'pytest':
+        return {**origin, 'backend': backend}
+    return origin
+
+
+def _unverified_native_inputs(paths, keys, config):
+    """Find native files whose result keys cannot match even at these inputs."""
+    if not config.get('plugins'):
+        return set()
+    return {path for path in paths if test_graph.test_plugin(path, config) not in (None, 'pytest')
+            and (not (key := keys.get(path)) or test_graph.key_mismatch(key, key))}
 
 
 def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None, *, config, named=None,
@@ -2451,8 +2211,7 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
 
     The worktree is read once before pytest starts, every root in one call; that reading is the
     tree recorded, and a read after each start must give the same ids or nothing is recorded (the
-    message names up to five paths that changed). A project with a package root and no new graph file
-    can import the format 3 graph of ``promise-board/`` first (``_import_old_board``).
+    message names up to five paths that changed).
     ``--full`` runs every file in scope, uses no pass record to skip one, never runs a canary, and
     accepts the current environment when its results are recorded, failures included. A plain run
     in an accepted environment starts the files that are stale (a ``skipped`` file is not
@@ -2491,7 +2250,7 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
     pytestHash = pytest_hash(root, config=config)
     try:
         board = read_board(pathStore, pytestHash, config=config, refuse_newer=True)
-    except _NewerBoardError as error:
+    except _StoredBoardError as error:
         print(f'nothing recorded: {error}', file=err)
         return 4
     initial = candidate is not None and full
@@ -2530,16 +2289,15 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
                                   or (not initial and len(chosenFiles) > candidate.batch_limit)):
         print('nothing recorded: choose a bounded batch of required certification files', file=err)
         return 4
-    if not _results_exist(pathStore):  # a new store: the old graph is imported once
-        board = _import_old_board(root, pathStore, pytestHash, out, err, config=config) or board
     status = environment_gate(board, full, err, explicit=named is not None)
     if status is not None:
         return status
+    config = _scope_plugins(config, chosenFiles if chosenFiles is not None
+                            else _test_paths(root, tree, config=config))
     fingerprint = environment_fingerprint(root, config=config)
     if candidate is not None:
         origin = candidate.origin(fingerprint)
-    accepted = any(
-        {key: entry.get(key) for key in _ENVIRONMENT_KEYS} == fingerprint for entry in board['fingerprints'])
+    accepted = _is_admitted(board, fingerprint)
     name = test_graph._safe(Path(root).name)[:200]
     if candidate is not None:
         candidate.verify()
@@ -2547,6 +2305,9 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
     selections = {}
     report = board_report(board, tree, ids, config=config, cache=selections)  # one report drives the run and its misses
     keys = report['keys']
+    if candidate is not None and (unverified := _unverified_native_inputs(chosenFiles, keys, config)):
+        print(f'nothing recorded: unverified inputs for {test_graph._safe(min(unverified))}', file=err)
+        return 4
     commit = test_graph._verify_revision(root, 'HEAD', local=True) or ''
     wanted = report['files'].keys() - release_only if full and release_only else None
     rested, files, unguarded = set(), {}, []
@@ -2576,14 +2337,15 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
         rested = set()
         collect = set(chosenFiles) if collect_roster else {
             path for path in wanted if not (isinstance(saved.get(path), dict)
-            and saved[path].get('origin') == origin and isinstance(saved[path].get('nodes'), list)
+            and saved[path].get('origin') == _receipt_origin(path, origin, config)
+            and isinstance(saved[path].get('nodes'), list)
             and saved[path]['nodes'])}
         if collect:
             paths = _test_paths(root, tree, _tracked_tests(root, config) & collect, config=config)
             if set(paths) != collect:
                 print('nothing recorded: a required test changed before collection', file=err)
                 return 4
-            expected.update(_collect_release(candidate, paths, config=config))
+            expected.update(_collect_release(candidate, paths, config=config, fingerprint=fingerprint))
         if collect_roster:
             store = find_store(root, create=True)
             if store is None:
@@ -2602,7 +2364,8 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
                     if _release_gap(release, candidate, path, current.get(path), fresh_report, fresh_tests):
                         collection = hashlib.sha256(
                             json.dumps(sorted(nodes)).encode('utf-8')).hexdigest()
-                        current[path] = {'origin': origin, 'nodes': nodes, 'phases': {}, 'skips': {},
+                        current[path] = {'origin': _receipt_origin(path, origin, config),
+                                         'nodes': nodes, 'phases': {}, 'skips': {},
                                          'key': keys.get(path), 'seq': seq, 'collection': collection,
                                          'test': ids.get(path)}
 
@@ -2654,29 +2417,41 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
             if eligible != paths:
                 return 4, None, 'test tracking or path eligibility changed before launch'
         if candidate is not None:
+            if unverified := _unverified_native_inputs(paths, keys, config):
+                return 4, None, f'unverified inputs for {test_graph._safe(min(unverified))}'
             candidate.verify()
             latest = read_board(pathStore, pytestHash, config=config, refuse_newer=True)
             cutoffs.update(dict.fromkeys(paths, latest['seq']))
-        code, found = start_pytest(root, paths, workers, markExpr, config=config,
-                                   certificate=candidate is not None, initial=initial)
-        folded, why = fold_results(root, paths, code, found, workers, markExpr, config=config)
-        if folded is not None:
-            after = test_graph.read_worktree(root, config, io.StringIO())[1]  # the same roots as the tree read first
+        code, folded = 0, {}
+        for backend, files in _plugin_batches(paths, config).items():
+            try:
+                status, found = _launch_plugin(backend, root, files, workers, markExpr, config=config,
+                                               fingerprint=fingerprint, certificate=candidate is not None,
+                                               initial=initial)
+            except (OSError, ValueError, RuntimeError) as error:
+                return 4, None, str(error)
+            results, why = _fold_plugin(backend, root, files, status, found, workers, markExpr, config=config)
+            if results is None:
+                return status, None, why
+            code = max(status, code)
+            folded.update(results)
+            after = test_graph.read_worktree(root, config, io.StringIO())[1]
             changed = sorted(path for path in {*ids, *after} if ids.get(path) != after.get(path))
             if changed:
                 shown = ', '.join(test_graph._safe(path) for path in changed[:_SHOWN_CHANGED])
                 more = f' and {len(changed) - _SHOWN_CHANGED} more' if len(changed) > _SHOWN_CHANGED else ''
-                folded, why = None, f'the worktree changed during the run: {shown}{more}'
-        if candidate is not None:
-            candidate.verify()
-            selected = set(paths) & expected.keys()
-            if selected and folded is not None:
-                try:
-                    evidence.update(release.receipts(candidate, found, set(paths),
-                                                     {path: expected[path] for path in selected}, origin))
-                except ValueError as error:
-                    print(f'release evidence refused: {test_graph._safe(str(error))}', file=err)
-        return code, folded, why
+                return code, None, f'the worktree changed during the run: {shown}{more}'
+            if candidate is not None:
+                candidate.verify()
+                selected = set(files) & expected.keys()
+                if selected:
+                    try:
+                        receipts = _plugin_receipts(release, backend, candidate, found, files,
+                                                    {path: expected[path] for path in selected}, origin, config=config)
+                        evidence.update(receipts)
+                    except ValueError as error:
+                        print(f'release evidence refused: {test_graph._safe(str(error))}', file=err)
+        return code, folded, ''
 
     def spread(failedPaths):
         """The files one level of spread adds to a failure, still to run."""
@@ -2767,15 +2542,18 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
             markExpr, wantedPart = queue[index]
             index += 1
             marked = markExpr != general
+            pytestPart = _is_pytest_canary(wantedPart, config)
             if chosenFiles is not None:
                 wantedPart = wantedPart & tracked
             if canary_files is not None:
                 wantedPart = wantedPart & canary_files
             wantedPart = wantedPart - release_only
             paths = _test_paths(root, tree, wantedPart, config=config)
-            if not paths and canary_files is not None and not marked:
+            if not paths and canary_files is not None and not marked and pytestPart:
                 # A Mac-only canary cannot run here. Check one requested file from this host.
-                paths = _test_paths(root, tree, {min(wanted or chosenFiles)}, config=config)
+                candidates = {path for path in wanted or chosenFiles if _is_pytest_canary((path,), config)}
+                if candidates:
+                    paths = _test_paths(root, tree, {min(candidates)}, config=config)
             if not paths and chosenFiles is not None and not (marked and canary_files is not None):
                 print('environment not accepted: no tracked, regular test file for a required canary', file=err)
                 return 4
@@ -2784,7 +2562,7 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
             else:
                 code, folded, why = 5, None, 'no test file for this canary part'
             if code == 5 and marked:
-                if not any(expr == general for expr, _part in queue):
+                if not any(expr == general and _is_pytest_canary(part, config) for expr, part in queue):
                     queue.append((general, _general_files(tree, config=config)))
                 continue
             if folded is None:
@@ -2876,7 +2654,7 @@ def _binding(value):
 def _ordinary_fingerprint(root, *, config, measured=None):
     """Add installed-package evidence without changing the graph's digest fields."""
     fingerprint = environment_fingerprint(root, config=config)
-    if config.get('watched_distributions'):
+    if _uses_pytest(config) and config.get('watched_distributions'):
         measured = _measure_environment(config) if measured is None else measured
         fingerprint['config'] = _binding([config['settingsHash'], test_graph_environment.identity(measured)])
     return fingerprint
@@ -3040,9 +2818,26 @@ def _measure_environment(config):
     return measured
 
 
-def _is_admitted(board, fingerprint):
-    return board['format'] >= 8 and any(
-        {key: value for key, value in entry.items() if key != 'seq'} == fingerprint for entry in board['fingerprints'])
+def _is_admitted(board, fingerprint, *, pytest=None):
+    """Use the existing acceptance stamps for only the runners used by this selection."""
+    if board.get('format', FORMAT) < 8:
+        return False
+    programs = _fingerprint_programs(fingerprint)
+    if pytest is None:
+        pytest = _NATIVE_ONLY_FINGERPRINT not in programs
+    entries = [{key: value for key, value in entry.items() if key != 'seq'} for entry in board['fingerprints']]
+    if pytest and not any(_NATIVE_ONLY_FINGERPRINT not in _fingerprint_programs(entry)
+                          and _environment_scope(entry, ()) == _environment_scope(fingerprint, ())
+                          for entry in entries):
+        return False
+    native = {key.removeprefix('@runner:') for key in programs
+              if key.startswith('@runner:') and key != _NATIVE_ONLY_FINGERPRINT}
+    return all(any(_environment_scope(entry, (backend,)) == _environment_scope(fingerprint, (backend,))
+                   for entry in entries) for backend in native)
+
+
+def _uses_pytest(config):
+    return 'pytest' in config.get('runPlugins', ('pytest',))
 
 
 def _startup_refusal(root, config):
@@ -3158,10 +2953,14 @@ def _selection_batch(wanted, whole, applicable, general, label='refresh'):
 
 
 def _canary_batch(label, mark, paths, applicable, roster, named, config):
+    if config.get('plugins') and paths and all(test_graph.test_plugin(path, config) != 'pytest' for path in paths):
+        scoped = applicable if named is None else applicable.intersection(named)
+        return RunBatch(label, mark, sorted(paths & roster & scoped), dict.fromkeys(paths, label))
     paths = paths & roster
     if not paths and mark == _mark_expr(config) and (
             config.get('ordinaryPlatform') is not None or config.get('ordinaryLeftOut')):
         scoped = applicable if named is None else applicable.intersection(named)
+        scoped = {path for path in scoped if _is_pytest_canary((path,), config)}
         if scoped:
             paths = {min(scoped)}
     if named is not None:
@@ -3193,8 +2992,8 @@ def _environment_change_notice(board, fingerprint):
 
 
 def _prepare_run(root, full, options, resume, out, err, config, *, named=None):
-    """Use one read-only plan for previews and launches, including older receipts."""
-    why = _startup_refusal(Path(root), config)
+    """Use one read-only plan for previews and launches, for the requested files."""
+    why = '' if config.get('plugins') else _startup_refusal(Path(root), config)
     if why:
         print(f'nothing recorded: {why}', file=err)
         return None, 4
@@ -3205,19 +3004,25 @@ def _prepare_run(root, full, options, resume, out, err, config, *, named=None):
     pytestHash = pytest_hash(root, config=config)
     try:
         board = read_board(pathStore, pytestHash, config=config, refuse_newer=True)
-    except _NewerBoardError as error:
+    except _StoredBoardError as error:
         print(f'nothing recorded: {error}', file=err)
         return None, 4
-    if not _results_exist(pathStore) and config['packagePrefix']:
-        old = _read_old_board(pathStore, err, config=config)
-        if old is not None:
-            board = old
     if named is None:
         status = environment_gate(board, full, err)
         if status is not None:
             return None, status
+    pluginInputs = None
+    if config.get('plugins'):
+        pluginInputs = test_graph.read_worktree(root, config, err)
+        config = _with_skip_mark_leftout(pluginInputs[0], config)
+        eligible = _ordinary_paths(root, pluginInputs[0], config, named)
+        config = _scope_plugins(config, eligible if named is None else eligible.intersection(named))
+        why = _startup_refusal(Path(root), config) if _uses_pytest(config) else ''
+        if why:
+            print(f'nothing recorded: {why}', file=err)
+            return None, 4
     try:
-        measured = _measure_environment(config)
+        measured = _measure_environment(config) if _uses_pytest(config) else None
         fingerprint = _ordinary_fingerprint(root, config=config, measured=measured)
     except (ValueError, OSError, RuntimeError) as error:
         print(f'environment not accepted: {test_graph._safe(str(error))}', file=err)
@@ -3226,7 +3031,7 @@ def _prepare_run(root, full, options, resume, out, err, config, *, named=None):
     if not admitted and not full and board['fingerprints'] and not config.get('ordinaryNewEnvironment'):
         print(_environment_change_notice(board, fingerprint), file=err)
         return None, 3
-    tree, ids = test_graph.read_worktree(root, config, err)
+    tree, ids = pluginInputs if pluginInputs is not None else test_graph.read_worktree(root, config, err)
     config = _with_skip_mark_leftout(tree, config)
     eligible = _ordinary_paths(root, tree, config, named)
     applicable = eligible
@@ -3350,8 +3155,6 @@ def _print_preview(plan, approved, out, config, limit):
     initial = {path for batch in plan.initial for path in batch.paths}
     counted = initial | _prior_launches(plan)
     print(f'preview: {len(initial)} initial test file(s) of {len(plan.applicable)} applicable', file=out)
-    if plan.board['format'] == _OLD_FORMAT:
-        print(f'older graph: validated receipts in {_OLD_STORE_NAME}/ will carry forward after admission', file=out)
     if plan.pending:
         print(f"resume: {plan.pending['phase']}; {len(counted)} file(s) including earlier launches", file=out)
     if _needs_approval(plan, counted, limit):
@@ -3375,7 +3178,9 @@ def _print_preview(plan, approved, out, config, limit):
     if any(batch.label.startswith('marked canary') for batch in plan.canaries):
         print('conditional: general canary fallback after verified empty marked collection; '
               'standing skips may join the refresh after admission', file=out)
-        if plan.named is not None and not any(batch.mark == _mark_expr(config) for batch in plan.canaries):
+        if plan.named is not None and not any(
+                batch.mark == _mark_expr(config) and _is_pytest_canary(batch.wanted, config)
+                for batch in plan.canaries):
             fallback = _canary_batch('conditional general canary', _mark_expr(plan.config),
                                      _general_files(plan.tree, config=plan.config), plan.applicable,
                                      _ordinary_roster(plan.tree, plan.config, plan.named), plan.named, plan.config)
@@ -3515,21 +3320,20 @@ def _save_run(root, plan, results, pending, launched, whole, out, err, config, *
     if store != plan.store:
         return False, False
     name = test_graph._safe(Path(root).name)[:200]
-    cache = None if plan.board['format'] == _OLD_FORMAT else plan.selections
+    cache = plan.selections
     keys = plan.report['keys']
     misses = [] if partial else find_misses(plan.report, plan.tree, plan.ids, results, name, config=config)
     next_recipe = None
     update_recipe = False
     installed = False
-    imported = False
 
-    unverified = ()
+    unverified = _unverified_native_inputs(results, keys, config)
     if any(test_graph._is_declared_source(path, config) and test_graph._refused_source(raw)
            for path, raw in plan.tree.items()):
-        unverified = test_graph.select_tests(plan.tree, plan.tree, config)['unverified']
+        unverified.update(test_graph.select_tests(plan.tree, plan.tree, config)['unverified'])
 
     def change(board):
-        nonlocal next_recipe, update_recipe, imported
+        nonlocal next_recipe, update_recipe
         why = _generation_refusal(_launch_generation(plan.board), board)
         if why:
             print(why, file=err)
@@ -3562,9 +3366,6 @@ def _save_run(root, plan, results, pending, launched, whole, out, err, config, *
             print('nothing recorded: the caller changed an environment admission input', file=err)
             return False
         incumbent = _read_recipe(store, board, config)
-        imported = not board['seq'] and plan.board['format'] == _OLD_FORMAT
-        if imported:
-            board.update(copy.deepcopy(plan.board), format=FORMAT)
         current = board_report(board, plan.tree, plan.ids, config=config, cache=cache)['files']
         unchanged_recipe = incumbent == plan.saved
         if not partial and plan.pending and not (unchanged_recipe and incumbent
@@ -3840,7 +3641,7 @@ def _run_ordinary(root, full, workers, out, err, retry=False, spot=None, seed=No
     try:
         if head is None:
             raise ValueError('commit the test inputs before running the graph')
-        with _ordinary_checkout(root, head, plan, config, err) as acquisition:
+        with _ordinary_checkout(root, head, plan, plan.config, err) as acquisition:
             return _execute_ordinary(root, acquisition, head, plan, full, limit, approved, out, err)
     except (ValueError, OSError) as error:
         print(f'nothing recorded: {test_graph._safe(str(error))}', file=err)
@@ -3859,9 +3660,11 @@ def _execute_ordinary(caller, root, head, plan, full, limit, approved, out, err)
     groups = {}  # each run file's reason group, for the summary
     liveSaved, liveStopped = set(), []  # files saved green as they finished; why per-file saving stopped
     triggers = set(plan.pending['triggers']) if plan.pending else set()
+    refusedBatches = []
 
-    def live_saver(batch):
-        """Return the callback that saves the files of ``batch`` that finished green while pytest runs."""
+    def live_saver(batch, pytest_paths):
+        """Save green progress for files in the pytest launch."""
+        paths = frozenset(pytest_paths)
         reader, admitted = _ProgressReader(workers), []
 
         def stop(why):
@@ -3889,7 +3692,7 @@ def _execute_ordinary(caller, root, head, plan, full, limit, approved, out, err)
                     return
                 greens = {}
                 for line in reader.take():
-                    found = _progress_pass(line, set(batch.paths), admitted[0], workers)
+                    found = _progress_pass(line, paths, admitted[0], workers)
                     if found is not None and found[0] not in liveSaved | triggers:
                         greens[found[0]] = found[1]
                 if not greens:
@@ -3928,19 +3731,34 @@ def _execute_ordinary(caller, root, head, plan, full, limit, approved, out, err)
         cutoffs.update(dict.fromkeys(batch.paths, latest['seq']))
         launched.update(batch.paths)
         live = plan.admitted and batch.mark == general and not plan.canaries and not liveStopped
-        code, found = start_pytest(root, batch.paths, workers, batch.mark, config=config,
-                                   approved_scope=len(batch.paths) > limit,
-                                   progress=live_saver(batch) if live else None)
-        notRecorded = []
-        folded, why = fold_results(root, batch.paths, code, found, workers, batch.mark,
-                                   config=config, measured=plan.measured, unrecorded=notRecorded)
-        for path, reason in notRecorded:
-            print(f'not recorded: {test_graph._safe(path)}: {reason}', file=err)
-        if folded is not None:
-            why = _run_binding_refusal(root, plan.ids, plan.fingerprint, config,
-                                       named=plan.named, launched=batch.paths)
+        code, folded, refusals = 0, {}, []
+        for backend, files in _plugin_batches(batch.paths, config).items():
+            notRecorded = []
+            try:
+                status, found = _launch_plugin(backend, root, files, workers, batch.mark, config=config,
+                                               fingerprint=plan.fingerprint, approved_scope=len(files) > limit,
+                                               progress=live_saver(batch, files) if live and backend == 'pytest' else None)
+                results, why = _fold_plugin(backend, root, files, status, found, workers, batch.mark,
+                                            config=config, measured=plan.measured, unrecorded=notRecorded)
+            except (OSError, RuntimeError, ValueError) as error:
+                status, results, why = 4, None, str(error)
+            for path, reason in notRecorded:
+                print(f'not recorded: {test_graph._safe(path)}: {reason}', file=err)
+            code = max(code, status)
+            if results is None:
+                refusals.append(why)
+            else:
+                folded.update(results)
+        if refusals:
+            refusedBatches.extend(refusals)
+            for reason in refusals:
+                print(f'nothing recorded: {test_graph._safe(reason)}', file=err)
+        rejected = bool(refusals and not folded)
+        why = '' if rejected else _run_binding_refusal(root, plan.ids, plan.fingerprint, config,
+                                                        named=plan.named, launched=batch.paths)
         if why:
             print(f'nothing recorded: {why}', file=err)
+        if rejected or why:
             if liveSaved:
                 print(f'kept: {len(liveSaved)} test file(s) saved green as they finished, before this', file=err)
             return code, None
@@ -4000,7 +3818,7 @@ def _execute_ordinary(caller, root, head, plan, full, limit, approved, out, err)
             if set(batch.paths) != set(batch.wanted):
                 print('environment not accepted: marked canary paths were refused', file=err)
                 return 4
-            if not any(part.mark == general for part in queue):
+            if not any(part.mark == general and _is_pytest_canary(part.wanted, config) for part in queue):
                 label = 'general canary fallback'
                 paths = _general_files(plan.tree, config=config)
                 batch = _canary_batch(label, general, paths, plan.applicable,
@@ -4072,7 +3890,8 @@ def _execute_ordinary(caller, root, head, plan, full, limit, approved, out, err)
     for path in sorted(path for path in liveSaved if results.get(path, {}).get('outcome') not in (None, 'pass')):
         print(f'failed after it was saved green (teardown): {test_graph._safe(path)}; the failure is recorded',
               file=err)
-    return _print_run_results(plan, results, bool(plan.canaries) or full and bool(results), out, groups)
+    status = _print_run_results(plan, results, bool(plan.canaries) or full and bool(results), out, groups)
+    return 4 if refusedBatches else status
 
 
 def _read_accepted(root, *, config, err=None):
@@ -4155,6 +3974,7 @@ def certify_command(root, board, pathStore, out, err, *, config):
     markOut = sorted(config.get('ordinaryLeftOut', frozenset()))
     files = _on_host(board_report(board, tree, ids, config=config), config)['files']
     try:
+        config = _scope_plugins(config, files)
         environment = _is_admitted(board, _ordinary_fingerprint(root, config=config))
     except (OSError, RuntimeError, ValueError):
         environment = False
@@ -4218,9 +4038,9 @@ def _release_verdict(candidate, board, pathStore, out, err, config, *, fingerpri
         tree, ids = test_graph.read_worktree(candidate.root, config, err)
         report = board_report(board, tree, ids, config=config)
         if fingerprint is None:
+            config = _scope_plugins(config, candidate.files)
             fingerprint = environment_fingerprint(candidate.root, config=config)
-        accepted = any({key: entry.get(key) for key in _ENVIRONMENT_KEYS} == fingerprint
-                       for entry in board['fingerprints'])
+        accepted = _is_admitted(board, fingerprint)
         verified_tests = graph_release.verified_acquisition_tests(
             candidate, board.get(_CERTIFICATION_KEY, {}), candidate.files)
         projection = _certify_core().project(
@@ -4263,6 +4083,7 @@ def _release_verdict(candidate, board, pathStore, out, err, config, *, fingerpri
 def _run_release_spot_check(candidate, board, path_store, seed, out, err, *, config):
     verdict = io.StringIO()
     try:
+        config = _scope_plugins(config, candidate.files)
         fingerprint = environment_fingerprint(candidate.root, config=config)
         origin = candidate.origin(fingerprint)
         if _release_verdict(candidate, board, path_store, verdict, err, config, fingerprint=fingerprint):
@@ -4282,15 +4103,19 @@ def _run_release_spot_check(candidate, board, path_store, seed, out, err, *, con
         candidate.verify()
         if candidate.origin(environment_fingerprint(candidate.root, config=config)) != origin:
             raise ValueError('the release environment changed before execution')
-        code, raw = start_pytest(candidate.root, paths, config=config, certificate=True,
-                                 shuffle_seed=seed)
-        candidate.verify()
-        if candidate.origin(environment_fingerprint(candidate.root, config=config)) != origin:
-            raise ValueError('the release environment changed during execution')
-        folded, why = fold_results(candidate.root, paths, code, raw, config=config)
-        if code != 0 or folded is None:
-            raise ValueError(why or f'pytest exited with status {code}')
-        receipts = _release_support().receipts(candidate, raw, selected, expected, origin)
+        receipts = {}
+        release = _release_support()
+        for backend, files in _plugin_batches(paths, config).items():
+            code, raw = _launch_plugin(backend, candidate.root, files, config=config, certificate=True,
+                                       fingerprint=fingerprint, shuffle_seed=seed)
+            candidate.verify()
+            if candidate.origin(environment_fingerprint(candidate.root, config=config)) != origin:
+                raise ValueError('the release environment changed during execution')
+            folded, why = _fold_plugin(backend, candidate.root, files, code, raw, config=config)
+            if code != 0 or folded is None:
+                raise ValueError(why or f'{backend} exited with status {code}')
+            receipts.update(_plugin_receipts(release, backend, candidate, raw, files,
+                                             {path: expected[path] for path in files}, origin, config=config))
         if set(receipts) != selected:
             raise ValueError('accepted outcomes are incomplete for the sampled files')
         if not any(len(row['nodes']) > len(row['skips']) for row in receipts.values()):
@@ -4310,7 +4135,7 @@ def _run_release_spot_check(candidate, board, path_store, seed, out, err, *, con
     return 0
 
 
-_RUN_TOTALS = {}  # the last printed run's file count and summed file seconds, and whether pytest started; read by _log_run
+_RUN_TOTALS = {}  # the last printed run's counts, summed file time, and launch state; read by _log_run
 
 
 def _run_identity():
@@ -4515,12 +4340,13 @@ def main(argv=None, out=None, err=None, start=None):
             reason = _board_file_reason(pathStore, config=config)
             reason = f'; {reason}' if reason else ''
             print('the graph is empty: nothing has been recorded for this repository and its pytest settings'
-                  f'{_older_board_note(pathStore, config)}{reason}', file=out)
+                  f'{reason}', file=out)
             return 0
-        tree, ids = test_graph.read_worktree(root, config)
-        config = _with_skip_mark_leftout(tree, config)
-        render_board(_on_host(board_report(board, tree, ids, config=config), config), out,
-                     codeLabel='package' if config['packagePrefix'] else 'code-root')
+        with test_graph._reuse_source_analysis():
+            tree, ids = test_graph.read_worktree(root, config)
+            config = _with_skip_mark_leftout(tree, config)
+            render_board(_on_host(board_report(board, tree, ids, config=config), config), out,
+                         codeLabel='package' if config['packagePrefix'] else 'code-root')
         if config.get('ordinaryLeftOut'):
             print(f"{len(config['ordinaryLeftOut'])} test file(s) left out by this platform's skip mark", file=out)
         misses = board.get(_MISS_KEY, [])

@@ -17,6 +17,8 @@ Promises:
   and counts only appended usage.
 - Keeps verified subagent links across refreshes while replies are retained,
   and leaves conflicting links untied.
+- Leaves replies after a run's archive stage ends untied until it declares
+  another stage, including replies that could otherwise inherit a parent stage.
 - Refreshes usage from a valid ledger with older provider timing, drops that
   timing, and preserves usage and its attribution.
 - Installs byte for byte as shipped, creating no consent file and no usage
@@ -76,7 +78,7 @@ def _load_shared_pulse():
     return module
 
 
-_PULSE = _load_shared_pulse()
+_PULSE = None if __name__ == "__main__" else _load_shared_pulse()
 LEDGER_SCHEMA = "cairn-meter-ledger/9"
 _OLD_LEDGER_SCHEMAS = frozenset({"cairn-meter-ledger/3", "cairn-meter-ledger/4",
                                  "cairn-meter-ledger/5"})
@@ -138,6 +140,7 @@ MAX_CLAIM_BYTES = 8 * 1024 * 1024
 MAX_CLAIM_LINE = 64 * 1024
 MAX_RUN_ID_CHARS = 4096
 STAGE_NAME_MAX_CHARS = 2048
+ARCHIVE_STAGE_END = "cairn-internal/archive-stage-end"
 STAGE_RESERVED_NAMES = frozenset({
     "untied", "before run tracking", "before_run_tracking", "other",
 })
@@ -2070,6 +2073,12 @@ def _build_stage_index(stages):
     return index
 
 
+def _stage_at(timeline, instant_dt):
+    if not timeline:
+        return None
+    return next((entry for entry in reversed(timeline) if entry[0] <= instant_dt), None)
+
+
 def _tie_instant(project_alias, run_key, run_kind, instant_dt, stage_index, *, scoped=False):
     """Determine (tie_status, plan, step) at UTC instant_dt under run tie rules."""
     if run_kind is None:
@@ -2079,16 +2088,11 @@ def _tie_instant(project_alias, run_key, run_kind, instant_dt, stage_index, *, s
     timeline = stage_index.get((project_alias, run_key), _MISSING_STAGE_RUN)
     if timeline is _MISSING_STAGE_RUN or timeline is None:
         return ("untied", None, None)
-    if instant_dt < timeline[0][0]:
-        if run_kind == "subagent" and not scoped:
-            return ("tied", timeline[0][1], timeline[0][2])
+    chosen = _stage_at(timeline, instant_dt)
+    if chosen is None and run_kind == "subagent" and not scoped:
+        chosen = timeline[0]
+    if chosen is None or chosen[2] == ARCHIVE_STAGE_END:
         return ("untied", None, None)
-    chosen = timeline[0]
-    for entry in timeline:
-        if entry[0] <= instant_dt:
-            chosen = entry
-        else:
-            break
     return ("tied", chosen[1], chosen[2])
 
 
@@ -2099,7 +2103,11 @@ def _tie_record(project_alias, record, instant_dt, stage_index):
     link = record.get("delegation")
     if direct[0] == "tied" or link is None or instant_dt is None or project_alias is None:
         return direct
-    if stage_index.get((project_alias, scope), _MISSING_STAGE_RUN) is None:
+    own_timeline = stage_index.get((project_alias, scope), _MISSING_STAGE_RUN)
+    if own_timeline is None:
+        return direct
+    own_stage = _stage_at(own_timeline, instant_dt) if own_timeline is not _MISSING_STAGE_RUN else None
+    if own_stage is not None and own_stage[2] == ARCHIVE_STAGE_END:
         return direct
     start = _parse_utc_instant(link["started_at"])
     timeline = stage_index.get((project_alias, link["parent_scope"]))
@@ -3136,7 +3144,7 @@ def _recompute_aggregates(events, config, models_config=None, stages=()):
         for name in (*_EVENT_KIND_NAMES, "total"):
             values = [row[name] for row in weighted]
             reference[name] = (None if any(value is None for value in values)
-                               else _fraction_text(sum(
+                               else _PULSE._fraction_text(sum(
                                    (Fraction(Decimal(value)) for value in values),
                                    Fraction(0))))
         if tie_status == "tied" and group["instants"]:
@@ -3182,7 +3190,7 @@ def _add_rows(left, right, current_ratio_version=None):
         reference = {}
         for name in (*_EVENT_KIND_NAMES, "total"):
             pair = (left["reference_tokens"][name], right["reference_tokens"][name])
-            reference[name] = None if None in pair else _fraction_text(
+            reference[name] = None if None in pair else _PULSE._fraction_text(
                 Fraction(Decimal(pair[0])) + Fraction(Decimal(pair[1])))
     if left["tie_status"] == "tied":
         instants = [_parse_utc_instant(ts)
@@ -3313,7 +3321,7 @@ def _sum_usage_rows(rows):
     }
     reference = {
         name: (None if any(r["reference_tokens"][name] is None for r in rows)
-               else _fraction_text(sum(
+               else _PULSE._fraction_text(sum(
                    (Fraction(Decimal(r["reference_tokens"][name])) for r in rows),
                    Fraction(0))))
         for name in (*_EVENT_KIND_NAMES, "total")
@@ -3402,7 +3410,7 @@ def _project_export(ledger, config, project_alias, models_config=None):
         for name in (*_EVENT_KIND_NAMES, "total"):
             values = [row[name] for row in weighted]
             reference[name] = (None if any(value is None for value in values)
-                               else _fraction_text(sum(
+                               else _PULSE._fraction_text(sum(
                                    (Fraction(Decimal(value)) for value in values),
                                    Fraction(0))))
         resolved_model = (effective if effective is not None
@@ -4889,9 +4897,6 @@ def _unknown_kinds():
     return {name: None for name in _EVENT_KIND_NAMES}
 
 
-_fraction_text = _PULSE._fraction_text
-
-
 def _lookup_model_weights(model, models_config):
     """Return configured weight spec for `model`, failing ambiguous prefix matches closed."""
     if models_config is None or model is None:
@@ -5012,7 +5017,7 @@ def _weighted_reference_tokens(event, models_config=None):
                     + Fraction(*long) * ttl["one_hour"])
     total = (None if any(value is None for value in components.values())
              else sum(components.values(), Fraction(0)))
-    return {name: _fraction_text(value) for name, value in
+    return {name: _PULSE._fraction_text(value) for name, value in
             {**components, "total": total}.items()}
 
 
@@ -6211,9 +6216,13 @@ def main():
     Promises:
     - Returns a closed status or refresh receipt on failures without exposing
       paths or tracebacks.
+    - Missing adjacent Pulse makes the command unavailable before collection.
     - Never presents normalized global coverage as known.
     """
+    global _PULSE
     try:
+        if _PULSE is None:
+            _PULSE = _load_shared_pulse()
         return _main()
     except Exception:
         as_json = "--json" in sys.argv[1:]

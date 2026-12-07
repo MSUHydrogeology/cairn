@@ -18,10 +18,26 @@ non-private instruction here to reoffer only on request. Otherwise add nothing.
 
 ## Goodnight
 
+**Designated handoff owner.** During handoff preparation, before filling in
+your own reflection, look across all dates in this checkout’s `dev/reflections/`.
+Use only ignored, untracked regular reflection files reached without following
+links. Read the written sections of each outstanding reflection. Reread a file
+if you are unsure whether an owner has read it. Skip usage attachments and keep
+reflection text private. Add each useful lesson in your own words to the
+[living takeaways note](../strategy/2026-12-05-claude-reflection-takeaways.md),
+using a paragraph or bullet. When a lesson recurs, update the existing explanation.
+Leave out private details.
+If you still have reflections to read or lessons to save, tell the Maintainer
+before the usual prune so it can wait.
+
 **Usage report, every goodnight (reflection-only included).** When Meter is
 installed, run `python dev/tools/meter.py refresh --report --json` once, or use the
-result if the session-end skill has already run it. On success, include the
-complete sanitized `cairn-pulse/1` record in the reflection. For a closed
+result if the session-end skill has already run it. On success, do not paste
+the `cairn-pulse/1` record into the reflection; it is too long to read.
+Summarize it there as two short tables for the current day: replies and
+weighted tokens by tool, model and tier, and by the plan or proposal the work
+was tied to, with untied work as its own row. Add the coverage the record
+states. For a closed
 `partial`, `unavailable` or `disabled` receipt, include only the status and
 reason as reported; missing or failed usage is never zero. Do not read an older
 `meter.json` export in `dev/measurement/`, pass an aggregate path, or commit a

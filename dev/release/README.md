@@ -35,8 +35,10 @@ git show 1cb85334594308d6b3c7afc3fd35f6fbbd1ae237:dev/measurement/<path>
 Replace `<path>` with its path below `dev/measurement/`. The 48 files comprise
 nine other root notes, all nine files under `archive/`, and all 30 files under
 `ceremony-scripts-2026-10-28/`. They remain in the local checkout and are no
-longer tracked. The live incident ledgers
-`attestation-replay-failures.md`, `maintainer-view-misses.md`, and
-`review-floor-deviations.md`, the measurement README, the Windows native rerun
-cited by the architecture review, and `queued-issue-drafts.md` remain tracked
-at their current paths.
+longer tracked. The measurement README, the Windows native rerun cited by the
+architecture review, and `queued-issue-drafts.md` remain tracked.
+
+The later incident records are preserved in Git. Use the same command with
+revision `f965ad17f30a95018d76c4d0640f661aa7f476f5` and the filename
+`attestation-replay-failures.md`, `maintainer-view-misses.md`,
+`review-floor-deviations.md` or `lifecycle-recurrences.md`.

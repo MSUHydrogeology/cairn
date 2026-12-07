@@ -5,8 +5,7 @@
 """Work-intent engine — conflict-check subsystem.
 
 Pre-commit conflict detection: claim-TTL / stale-claim policy, the
-staged-path-vs-other-claim decision, incident-tracker recording, and the
-warn/confirm/block enforcement (incl. the no-TTY confirm degrade-to-block). Its
+staged-path-vs-other-claim decision, and warn/block enforcement. Its
 fail-open TTL/stale fallback (`_claim_is_stale` errors -> treat-as-stale ->
 dropped from the block set) is preserved verbatim across the move.
 
@@ -28,7 +27,7 @@ import os
 import shlex
 import sys
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Dict, List, Optional, Sequence
 
 from .shared import (
     INTENTS_LOG_PATH,
@@ -83,20 +82,6 @@ INTENT_CONFIG_RELPATH_CANONICAL = "dev/.cairn/intent-config.json"
 #: live committer. Configurable via ``dev/intent-config.json``
 #: ``"claim_ttl_hours"``.
 DEFAULT_CLAIM_TTL_HOURS = 4.0
-
-
-#: Sensing write-path (self-evolution-loop Part B): where the pre-commit hook
-#: records a work-intent collision as an ``incident-trackers`` row, and the
-#: adopter-defined event-class name for it. Both overridable in
-#: ``dev/intent-config.json`` (``"incident_log_path"`` / ``"incident_event_class"``).
-#: The default tracker is the staged-index / coordination collision log (the
-#: D-IR3-cited surface). Recording is **best-effort & fail-safe**: it never
-#: blocks, slows, or fails a commit, and only ever *appends a row* -- never
-#: a ``git reset`` or index mutation.
-INCIDENT_LOG_RELPATH_DEFAULT = "dev/measurement/collision_log.md"
-
-
-INCIDENT_EVENT_CLASS_DEFAULT = "work-intent-claim-conflict"
 
 
 #: Adopter-facing invocation hint for run-guidance strings.  The scaffold
@@ -280,20 +265,17 @@ def _read_solo_mode(repo_root: Path) -> bool:
 
 #: Enforce modes for the pre-commit coordination check (concurrent-session
 #: coordination Layer 2 / #53). ``warn`` = surface, exit 0 (never blocks);
-#: ``confirm`` = prompt, proceed on acknowledgement, degrade to ``block`` with
-#: no TTY; ``block`` = refuse (non-zero exit) a commit touching a
+#: ``block`` = refuse (non-zero exit) a commit touching a
 #: *different* active session's claimed path. **The shipped default (absent /
 #: malformed / unrecognized config) is ``warn``** -- Cairn's process checks
 #: warn and do not block. An adopter opts in to refusal with an explicit
-#: ``"enforce": "block"`` (or ``"confirm"``).
-ENFORCE_MODES = ("warn", "confirm", "block")
+#: ``"enforce": "block"``.
+ENFORCE_MODES = ("warn", "block")
 
 
 def _read_enforce_mode(repo_root: Path) -> str:
-    """Read ``"enforce"`` from ``dev/intent-config.json`` -- ``warn`` /
-    ``confirm`` / ``block``. **Absent / malformed / unrecognized → ``warn``**
-    -- the shipped default: surface the overlap, never refuse. An adopter opts
-    in to refusal with an explicit ``"enforce": "block"``. Parallel to
+    """Read ``"enforce"`` from the intent configuration. Absent, malformed or
+    unrecognized values use ``warn``, the shipped default. Parallel to
     :func:`_read_solo_mode`.
 
     Note: ``block`` is opt-in; it only refuses a commit when a **different
@@ -399,127 +381,6 @@ def _drop_stale_claims(
     ]
 
 
-def _read_incident_config(repo_root: Path) -> Tuple[str, str]:
-    """``(incident_log_path, event_class)`` from ``dev/intent-config.json``.
-
-    Fail-safe: absent / malformed / non-string values fall back to
-    :data:`INCIDENT_LOG_RELPATH_DEFAULT` / :data:`INCIDENT_EVENT_CLASS_DEFAULT`.
-    """
-    log_path = INCIDENT_LOG_RELPATH_DEFAULT
-    event_class = INCIDENT_EVENT_CLASS_DEFAULT
-    cfg = _resolve_intent_config(repo_root)
-    try:
-        if cfg.exists():
-            data = json.loads(cfg.read_text(encoding="utf-8"))
-            if isinstance(data, dict):
-                lp = data.get("incident_log_path")
-                ec = data.get("incident_event_class")
-                if isinstance(lp, str) and lp.strip():
-                    log_path = lp.strip()
-                if isinstance(ec, str) and ec.strip():
-                    event_class = ec.strip()
-    except (OSError, ValueError):
-        pass
-    return log_path, event_class
-
-
-def _describe_collision(other: Dict[str, List[Dict[str, object]]]) -> str:
-    """A one-line, pipe-safe description of an other-session overlap."""
-    paths = sorted(other.keys())
-    agents = sorted({
-        str(c.get("agent", "?"))
-        for claims in other.values() for c in claims
-    })
-    return (
-        f"work-intent collision: staged path(s) {', '.join(paths[:5])} "
-        f"held by another session ({', '.join(agents[:5])})"
-    )
-
-
-def _incident_tracker_skeleton(event_class: str) -> str:
-    """A minimal but machine-evaluable incident tracker (created when the
-    configured log is absent -- the 'closed' failure mode: create the log,
-    do not silently drop the incident)."""
-    return (
-        "# Coordination incident log (auto-created by the work-intent hook)\n\n"
-        "**Rolling window**: 14 days.\n\n"
-        "## What counts\n\n"
-        f"* **Class name** -- `{event_class}` (auto-recorded by the "
-        "work-intent pre-commit hook).\n"
-        "* **Criteria for \"same shape\" recurrence** -- <define>; until you "
-        "do, the rate-limit gate counts by event-class match within the "
-        "rolling window.\n"
-        "* **What does NOT count** -- `Impact = prevented` / `non-conflict` "
-        "rows (base-rate visibility only).\n\n"
-        "## Incidents\n\n"
-        "| Date | Event Class | Description | Recurrence-Window Match "
-        "| Impact | Migrated From Reflection | Resolved By |\n"
-        "|------|-------------|-------------|------------------------"
-        "|--------|-------------------------|-------------|\n"
-    )
-
-
-def _insert_incident_row(path: Path, row: str) -> None:
-    """Insert *row* after the last data row of the ``## Incidents`` markdown
-    table, atomically (write a temp file + ``os.replace``). Falls back to an
-    EOF append if the table cannot be located -- the row is never dropped."""
-    text = path.read_text(encoding="utf-8")
-    lines = text.splitlines(keepends=True)
-    insert_at: Optional[int] = None
-    in_incidents = False
-    for i, line in enumerate(lines):
-        stripped = line.strip()
-        if stripped.startswith("## ") and stripped[3:].strip().lower().startswith(
-            "incidents"
-        ):
-            in_incidents = True
-            continue
-        if in_incidents:
-            if stripped.startswith("## "):
-                break  # next section -- the table ended above
-            if stripped.startswith("|"):
-                insert_at = i + 1  # just after this table row
-    if insert_at is None:
-        new_text = text + ("" if text.endswith("\n") else "\n") + row
-    else:
-        new_text = "".join(lines[:insert_at]) + row + "".join(lines[insert_at:])
-    tmp = path.with_name(path.name + ".intent-incident.tmp")
-    tmp.write_text(new_text, encoding="utf-8")
-    os.replace(tmp, path)
-
-
-def _record_incident(
-    repo_root: Path, *, impact: str, description: str,
-) -> None:
-    """Append one incident row to the configured tracker -- **best-effort,
-    fail-safe, non-blocking**. Creates a minimal tracker if absent
-    ('closed': create, don't drop). On ANY error, writes a *visible* skip note
-    to stderr and returns -- it never raises and never affects the
-    commit's exit code. Only ever appends a row."""
-    try:
-        log_path, event_class = _read_incident_config(repo_root)
-        today = datetime.datetime.now().astimezone().date().isoformat()
-        desc = description.replace("|", r"\|").replace("\n", " ").strip()[:200]
-        # ``direct`` = logged without passing through a reflection; ``pending``
-        # = no resolution yet; ``auto`` = recurrence to be evaluated by the
-        # inference tool, not computed in the fail-safe hot path.
-        row = (
-            f"| {today} | {event_class} | {desc} | auto | {impact} "
-            "| direct | pending |\n"
-        )
-        path = repo_root / log_path
-        if not path.exists():
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(_incident_tracker_skeleton(event_class), encoding="utf-8")
-        _insert_incident_row(path, row)
-    except Exception as exc:  # noqa: BLE001 -- fail-safe; never wedge a commit
-        sys.stderr.write(
-            f"intent: could not record the coordination incident "
-            f"({exc!r}); the commit is unaffected. Record it by hand if your "
-            "team tracks recurrence.\n"
-        )
-
-
 def _precommit_shebang_is_shell(first_line: str) -> bool:
     """True when ``first_line`` is a shebang naming a POSIX shell.
 
@@ -578,13 +439,12 @@ def _precommit_hook_block(python_exe: str, intent_path: Path) -> str:
     Like the post-commit block, the interpreter + script paths are baked
     in via ``shlex.quote`` (no ``python -m`` PATH/package assumption, no
     shell expansion of a metacharacter-bearing path).  The check's exit code
-    **propagates** (no ``|| true``) so the ``confirm`` / ``block`` enforce
-    modes can refuse the commit; the check is fail-open by construction (an
-    internal error returns 0). The shipped default is ``warn``, which exits 0;
-    only an opted-in ``block`` (or ``confirm``) refuses a claim on a path a
-    *different live session* holds. ``warn`` mode, an exempt/no-token
-    committer, and any clean (0) result exit 0 and fall through to any
-    composed later hook content.
+    **propagates** (no ``|| true``) so ``block`` can refuse the commit.
+    The check is fail-open by construction (an internal error returns 0).
+    The shipped default is ``warn``, which exits 0. Only ``block`` refuses
+    a commit that touches a *different live session's* claimed path.
+    With ``warn``, an exemption or no session token, the check exits 0
+    and lets any later hook content run, as it does after a clean check.
     """
     py_q = shlex.quote(python_exe)
     path_q = shlex.quote(str(intent_path))
@@ -877,42 +737,6 @@ def _rename_map_via_git(
     return rename_map
 
 
-def _confirm_tty():
-    """An open ``r+`` handle to the controlling terminal, or ``None``.
-
-    ``confirm`` mode prompts here -- not via ``sys.stdin``, which a git hook
-    redirects to ``/dev/null``. No controlling terminal (a headless / CI
-    agent) → ``None`` → ``confirm`` degrades to ``block``. Factored for
-    test injection."""
-    try:
-        return open("/dev/tty", "r+")  # noqa: SIM115
-    except OSError:
-        return None
-
-
-def _confirm_proceed() -> bool:
-    """Prompt the controlling terminal for explicit acknowledgement.
-    No TTY → ``False`` (caller degrades to ``block``)."""
-    tty = _confirm_tty()
-    if tty is None:
-        return False
-    try:
-        tty.write(
-            "intent: a DIFFERENT active session claims a staged path. "
-            "Proceed with this commit? [y/N] "
-        )
-        tty.flush()
-        ans = (tty.readline() or "").strip().lower()
-    except OSError:
-        return False
-    finally:
-        try:
-            tty.close()
-        except OSError:
-            pass
-    return ans in ("y", "yes")
-
-
 def _precommit_check_impl(args) -> int:
     log_path = (
         Path(args.log_path) if args.log_path is not None else INTENTS_LOG_PATH
@@ -1003,34 +827,10 @@ def _precommit_check_impl(args) -> int:
             "warned above but not enforced; provide a session token, or use "
             "per-agent worktree isolation (the durable cure).\n"
         )
-        # No-token ownership is unprovable -> not classifiable as a different
-        # session's collision, so we record NO incident (tagging it would
-        # over-count the rate-limit gate -- the named mis-tag failure).
-        return 0
-    # A provably-different live session's fresh claim overlaps a staged path
-    # (the incident's Impact bakes in the enforce decision under an opted-in
-    # block or confirm). The recording is best-effort & fail-safe -- it never
-    # changes the return value below.
-    incident_desc = _describe_collision(other)
-    if mode == "block":
-        sys.stderr.write(
-            "intent: enforce=block -- refusing this commit (a different "
-            f"active session claims a staged path). Override: set "
-            f"{ALLOW_UNCLAIMED_ENV_VAR}=1 to commit anyway.\n"
-        )
-        # Blocked -> the collision was *prevented* by the structural gate.
-        _record_incident(top, impact="prevented", description=incident_desc)
-        return 1
-    # confirm: proceed only on explicit acknowledgement; no TTY -> block.
-    if _confirm_proceed():
-        # Proceeded past a confirmed different-session claim -> *occurred*
-        # (a knowing override; the signal the rate-limit gate counts).
-        _record_incident(top, impact="occurred", description=incident_desc)
         return 0
     sys.stderr.write(
-        "intent: enforce=confirm -- not acknowledged (or no TTY); refusing "
-        f"(degraded to block). Override: set {ALLOW_UNCLAIMED_ENV_VAR}=1.\n"
+        "intent: enforce=block -- refusing this commit (a different "
+        f"active session claims a staged path). Override: set "
+        f"{ALLOW_UNCLAIMED_ENV_VAR}=1 to commit anyway.\n"
     )
-    # Degraded to block -> *prevented*.
-    _record_incident(top, impact="prevented", description=incident_desc)
     return 1

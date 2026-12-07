@@ -108,7 +108,7 @@ _PKG_DSTS = [f"dev/tools/_intent/{n}.py" for n in _PKG_NAMES]
 
 # Expected adoptable modules, kept independent of the installer registry.
 _ADOPTION_MODULES = (
-    "reflections", "claim-check", "incident-trackers", "documentation-plan",
+    "reflections", "claim-check", "documentation-plan",
     "dual-review", "domain-agents", "legacy-agent", "dual-language-tests",
     "work-intents", "security-review", "issue-capture", "model-selection",
     "test-graph", "doc-drift-prevention", "examples-gallery",
@@ -416,6 +416,25 @@ def test_staged_module_discovery_refuses_changed_inputs(
     assert planning.read_bytes() == (changed_bytes if path == planning else before[0])
     assert inventory.read_bytes() == (changed_bytes if path == inventory else before[1])
     assert lock.read_bytes() == before[2]
+
+
+@pytest.mark.parametrize("old_roster", [True, False], ids=["before-upgrade", "after-upgrade"])
+def test_adoption_preserves_an_edited_retired_inventory_entry(tmp_path: Path, old_roster: bool) -> None:
+    target = tmp_path.resolve()
+    _install(target)
+    lock = s.read_lockfile(target)
+    if old_roster:
+        lock["modules"].append("incident-trackers")
+        _write_lock(target, lock)
+    inventory = target / "dev/modules/README.md"
+    edited = (b"<!-- cairn:module id=incident-trackers -->\r\n"
+              b"My project note.\r\n<!-- cairn:module-end id=incident-trackers -->")
+    marker = b"<!-- cairn:generated-modules:start -->"
+    inventory.write_bytes(inventory.read_bytes().replace(marker, marker + b"\n" + edited, 1))
+    assert s.main(["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT),
+                   "--adopt-module", "examples-gallery"]) == 0
+    assert edited in inventory.read_bytes()
+    assert b"<!-- cairn:module id=examples-gallery -->" in inventory.read_bytes()
 
 
 @pytest.mark.parametrize("board_bytes", ["lf", "crlf-bom-no-final-newline"])
