@@ -29,3 +29,19 @@ Keep graph selection, verdicts, keys, per-file commits, receipt replay, test his
 
 - Compare complete keys, status including changed-input reasons, and receipt verdicts before and after a round trip. Use focused existing guards of the reader and writer where they cover these promises. Adapt their current-format fixtures and remove cases that only guard the retired formats.
 - In a disposable store, check that both an over-limit candidate and an already oversized file leave the last bytes in place. Exercise malformed references including repeated names, old-format recovery, an inert pointer on rebuild and reopen, and a valid independently translated file. Measure written bytes from a copy of the supplied Mac graph. Use the prose gates and a committed coverage comparison at handoff.
+
+## Plan review -- Codex (Internal Plan Reviewer) -- 2026-12-07
+
+The format change fits at the graph file boundary. I traced the writer, status, release collection and receipt verdict at `a38d9892b`. I ran no graph commands or size measurements.
+
+**Foundations**
+
+1. **What already exists?** Keep the strict JSON reader and the checks for the decoded graph. The writer already checks and serializes the changed graph under its lock. [Reader](../tools/test_graph_run.py#L557) · [Writer](../tools/test_graph_run.py#L1037)
+2. **Is the arc complete?** Old files need the recovery message at run preparation and at publication. An existing guard checks both boundaries for a newer format and gives a place to verify the same preservation when the file is oversized. [Run preparation](../tools/test_graph_run.py#L3383) · [Preservation guard](../../tests/test_test_graph_port.py#L1909)
+3. **Is there a simpler set of changes?** Keep complete keys in memory and share one conversion for the results and receipts. The status and release comparisons can stay as written. [Status comparison](../tools/test_graph_run.py#L1453) · [Release comparison](../tools/graph_release.py#L728)
+
+**[R1] Keep a collection record that has no result key.** The collection-only path writes `key=keys.get(path)` before running any cases. A missing or null key remains a receipt gap in the current verdict. State explicitly that it stays missing or null on disk and does not invalidate ordinary saved results. Include it alongside a keyed receipt in the round trip. [Collection write](../tools/test_graph_run.py#L2757) · [Receipt gap](../tools/graph_release.py#L728)
+
+**[R2] Apply the read limits before publication.** A file under 16 MiB can still exceed the table or expansion bounds. Require matching limits on writer and reader before the writer calls `prepare` or replaces the old graph. Include a small-byte candidate that fails the expansion bound in the same disposable size check. [Publication boundary](../tools/test_graph_run.py#L1041)
+
+**Briefing for the Maintainer.** Both findings preserve existing evidence and verdicts. The Mac comparison will measure the savings and show whether independently translated records reopen.
