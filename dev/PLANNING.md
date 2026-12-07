@@ -6,8 +6,9 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 
 ## Where Cairn stands
 
-- Released: [0.10.0](https://github.com/MSUHydrogeology/cairn/releases/tag/v0.10.0) on 2026-12-05 with GitHub source archives, DOI [10.5281/zenodo.24866156](https://doi.org/10.5281/zenodo.24866156). Earlier releases: [0.9.1](https://github.com/MSUHydrogeology/cairn/releases/tag/v0.9.1) on 2026-12-03, DOI [10.5281/zenodo.24783828](https://doi.org/10.5281/zenodo.24783828), with its installable ZIP; before it [0.9.0](https://github.com/MSUHydrogeology/cairn/releases/tag/v0.9.0), DOI [10.5281/zenodo.24734513](https://doi.org/10.5281/zenodo.24734513).
-- Standing directions, in short: science projects first; ship good code, not perfect; Windows is an equal partner; run the fewest tests, once; v0.9 is a tightening release, defects first. Full text: [`rules/planning-board.md`](rules/planning-board.md) > Standing directions.
+- **Latest release:** Cairn [0.10.0](https://github.com/MSUHydrogeology/cairn/releases/tag/v0.10.0) came out on 2026-12-05, DOI [10.5281/zenodo.24866156](https://doi.org/10.5281/zenodo.24866156). Earlier releases are described in the [changelog](../CHANGELOG.md), and their DOIs are in [`CITATION.cff`](../CITATION.cff).
+- **Now:** work is on v0.11, on the `0.11-dev` branch. Its focus and its work list, in order, are in the v0.11 section below.
+- **Standing directions, in short:** science projects come first. Ship good scientific code, not perfect. Windows is an equal partner with macOS and Linux. Run the fewest tests that show a change is right, and run them once. The full list is in [`rules/planning-board.md`](rules/planning-board.md), under "The Maintainer's standing directions".
 
 ## Waiting on you
 
