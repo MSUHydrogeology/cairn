@@ -52,6 +52,7 @@ Focus (Maintainer, 2026-12-07): make sure everything Cairn has built is well bui
 | 7 | Adopter layout-page trial | ready to implement | [trial](plans/2026-11-20-layout-page-trial.md) |
 | 8 | Release preflight: cheap checks first, and an install from the ZIP before publishing | accepted at light tier; ready to implement | [proposal](proposals/2026-12-07-claude-release-preflight.md) · [note](strategy/2026-12-04-codex-v011-release-preflight.md) |
 | 8 | Add a release step that checks promises and guards are scoped narrowly enough and are still useful | accepted at light tier, changed since the last release only; ready to implement | [proposal](proposals/2026-12-07-claude-release-scope-check.md) · [testing rule](rules/testing.md) · [release procedure](release/RELEASE_PROCESS.md) · the Maintainer's words in this row's commit |
+| 8 | ~~Have the release procedure open each changelog section with a short paragraph on what the release is for, with the emphasis settled with the Maintainer~~ | done | [release procedure](release/RELEASE_PROCESS.md) · the Maintainer's words in this row's commit |
 
 ## v0.12
 

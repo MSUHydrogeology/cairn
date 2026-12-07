@@ -311,7 +311,10 @@ and publication stay with the Maintainer.
   names MIT, the same as `CITATION.cff`, which lists the single license.
 * `CHANGELOG.md` — first consolidate `## Unreleased` for a human reader: merge
   entries that describe the same change, drop entries a later entry undid, and
-  group what remains by what a user or adopter notices. Then rename it to
+  group what remains by what a user or adopter notices. Then open the section
+  with one short paragraph, in plain words, saying what this release is for and
+  what matters most in it. Show the draft to the Maintainer and settle the
+  emphasis before the section is renamed. Then rename it to
   `## <version> — <date>`, and open a fresh empty `Unreleased` above it.
 * **The GitHub release notes** — copied from that renamed changelog section,
   never drafted in a separate file: a kept draft goes stale (the 0.4.0 draft
