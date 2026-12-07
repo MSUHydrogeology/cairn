@@ -23,7 +23,7 @@ External-repo paths: `dev/tests/matlab/run_all.m`, `dev/tests/matlab/characteriz
 
 ## What belongs in the graph
 
-The existing design gives each promise a source owner, each test file a result and each saved result the hashes of its inputs and the commit tested. A block is green when every file that guards it has a current pass. An unguarded promise stays visible. Those rules already describe a Python and a MATLAB test of the same behavior. [Original design, “The concept”](2026-11-30-claude-the-promise-graph.md#the-concept)
+The graph gives each promise a source owner and records a verdict for each test file. A saved result is tied to its input hashes and the commit tested. Promise declarations and guards guide selection and coverage. A Python test and a MATLAB test can guard the same owner and keep their own file results. [Current graph](../modules/test-graph.md) · [Archived starting note](archive/2026-11-30-claude-the-promise-graph.md)
 
 For the LHM trial, the model function could own one file-level `% Promises:` block covering the result and its units. The MATLAB test could name that file in a `% Guards:` list. Repository-relative paths distinguish same-named files. The test’s existing numerical assertions would still provide the evidence. The graph also needs the files used to produce it, including the shared comparison helper, the conversion function MATLAB resolved and the path setup. Those inputs can be declared for the trial. Inspect their resolved locations in the private checkout before reusing a result. This matters in LHM, which has a `unit_conversions.m` under both `frontend/` and `lhm/`.
 

@@ -3,13 +3,15 @@
 **Author**: Claude Fable 5.2 (Implementation)
 **Model**: claude-fable-5-2
 **Date**: 2026-11-30
-**Status**: living
-**Type**: living-reference
+**Status**: settled
+**Type**: design-exploration
 **Surfaces this would feed**: `dev/rules/testing.md`; the graph plans and proposals of 2026-11-30; the board's step 2 rows.
 
 ## Summary
 
-Read this before any work on the test graph. The graph is a settled design, written down over three weeks in modflow_tools and adopted by Cairn on 2026-11-24; do not re-derive it from the code.
+**Retired 2026-12-07.** The Maintainer: "We have chosen not to have tests go green for blocks. So I think we are ready to retire the note". Before graph work, read the graph as built: the [module page](../../modules/test-graph.md), the [testing rule](../../rules/testing.md) and the tools' own promise blocks. This note is history. Its measurements are from 2026-11-30, and the promise-block report in item 3 and in recommendation 3 was not built.
+
+The graph is a settled design, written down over three weeks in modflow_tools and adopted by Cairn on 2026-11-24.
 
 **Conclusion.** The graph works in modflow_tools because its tests guard promises in Python and its store is kept full. It fails in Cairn for five measured reasons: Cairn's tests guard files, most of Cairn is Markdown that the graph treats as plain data, path text is read as a guard, planning documents are graph inputs, and the store was never filled. The Maintainer's 2026-11-30 decisions are not yet in either copy.
 
