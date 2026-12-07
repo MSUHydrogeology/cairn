@@ -12,6 +12,8 @@ Notable changes to Cairn, newest first. The format follows
 
 ## Unreleased
 
+- **Meter.** If the adjacent Pulse tool is missing, Meter returns its usual unavailable response.
+
 - **Test graph.** The selector and status report reuse Python source analysis within a command. On Cairn's Mac timing case, both took less than half the previous time and produced the same output. The format-12 store saved the same records in 0.61 MB instead of 8.67 MB, and the runner preserves the previous file if a replacement exceeds its read limit. On upgrade, set earlier stores aside and rebuild or translate format 11 using the [module guide](templates/modules/default-on/test-graph.md#upgrading-saved-results).
 
 - **Interactive work-intent confirmation retired.** The pre-commit hook warns by default and supports opt-in blocking for fresh overlaps. Existing `confirm` settings fall back to `warn`.
