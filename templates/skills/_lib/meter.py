@@ -17,6 +17,8 @@ Promises:
   and counts only appended usage.
 - Keeps verified subagent links across refreshes while replies are retained,
   and leaves conflicting links untied.
+- Leaves replies after a run's archive stage ends untied until it declares
+  another stage, including replies that could otherwise inherit a parent stage.
 - Refreshes usage from a valid ledger with older provider timing, drops that
   timing, and preserves usage and its attribution.
 - Installs byte for byte as shipped, creating no consent file and no usage
@@ -138,6 +140,7 @@ MAX_CLAIM_BYTES = 8 * 1024 * 1024
 MAX_CLAIM_LINE = 64 * 1024
 MAX_RUN_ID_CHARS = 4096
 STAGE_NAME_MAX_CHARS = 2048
+ARCHIVE_STAGE_END = "cairn-internal/archive-stage-end"
 STAGE_RESERVED_NAMES = frozenset({
     "untied", "before run tracking", "before_run_tracking", "other",
 })
@@ -2070,6 +2073,12 @@ def _build_stage_index(stages):
     return index
 
 
+def _stage_at(timeline, instant_dt):
+    if not timeline:
+        return None
+    return next((entry for entry in reversed(timeline) if entry[0] <= instant_dt), None)
+
+
 def _tie_instant(project_alias, run_key, run_kind, instant_dt, stage_index, *, scoped=False):
     """Determine (tie_status, plan, step) at UTC instant_dt under run tie rules."""
     if run_kind is None:
@@ -2079,16 +2088,11 @@ def _tie_instant(project_alias, run_key, run_kind, instant_dt, stage_index, *, s
     timeline = stage_index.get((project_alias, run_key), _MISSING_STAGE_RUN)
     if timeline is _MISSING_STAGE_RUN or timeline is None:
         return ("untied", None, None)
-    if instant_dt < timeline[0][0]:
-        if run_kind == "subagent" and not scoped:
-            return ("tied", timeline[0][1], timeline[0][2])
+    chosen = _stage_at(timeline, instant_dt)
+    if chosen is None and run_kind == "subagent" and not scoped:
+        chosen = timeline[0]
+    if chosen is None or chosen[2] == ARCHIVE_STAGE_END:
         return ("untied", None, None)
-    chosen = timeline[0]
-    for entry in timeline:
-        if entry[0] <= instant_dt:
-            chosen = entry
-        else:
-            break
     return ("tied", chosen[1], chosen[2])
 
 
@@ -2099,7 +2103,11 @@ def _tie_record(project_alias, record, instant_dt, stage_index):
     link = record.get("delegation")
     if direct[0] == "tied" or link is None or instant_dt is None or project_alias is None:
         return direct
-    if stage_index.get((project_alias, scope), _MISSING_STAGE_RUN) is None:
+    own_timeline = stage_index.get((project_alias, scope), _MISSING_STAGE_RUN)
+    if own_timeline is None:
+        return direct
+    own_stage = _stage_at(own_timeline, instant_dt) if own_timeline is not _MISSING_STAGE_RUN else None
+    if own_stage is not None and own_stage[2] == ARCHIVE_STAGE_END:
         return direct
     start = _parse_utc_instant(link["started_at"])
     timeline = stage_index.get((project_alias, link["parent_scope"]))

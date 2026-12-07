@@ -83,9 +83,10 @@ class Repo:
         return subprocess.run(["git", *args], cwd=self.root, env=self.env, check=check,
                               capture_output=True, text=True)
 
-    def intent(self, *args, **env):
+    def intent(self, *args, input_text=None, **env):
         return subprocess.run([sys.executable, str(self.root / "tools/intent.py"), *args],
-                              cwd=self.root, env={**self.env, **env}, capture_output=True, text=True)
+                              cwd=self.root, env={**self.env, **env}, input=input_text,
+                              capture_output=True, text=True)
 
     def write(self, name, text="x\n"):
         (self.root / name).parent.mkdir(parents=True, exist_ok=True)
@@ -147,6 +148,46 @@ def test_stage_records_the_run_key_the_meter_reads_and_no_raw_session_id(repo):
     assert record["run"] and session not in record["run"]
     assert (record["plan"], record["step"]) == ("dev/plans/p.md", "C1")
     assert session not in repo.log.read_text(encoding="utf-8") + stage.stdout + stage.stderr
+
+
+def test_archive_close_ends_only_the_captured_run_after_the_exact_commit(repo):
+    plan = "dev/plans/2026-12-07-sample.md"
+    archived = "dev/plans/archive/2026-12-07-sample.md"
+    repo.write(plan, "# Plan\n\n**Status**: ready-to-archive\n")
+    repo.git("commit", "-qm", "prepare plan")
+
+    def declare(thread, step="archive"):
+        result = repo.intent("stage", "--plan", plan, "--step", step, "--json", CODEX_THREAD_ID=thread)
+        assert result.returncode == 0, result.stderr
+        return result.stdout
+
+    def close(captured, thread="archiving-thread"):
+        return repo.intent("stage", "--plan", plan, "--close-archive", "--json",
+                           input_text=captured, CODEX_THREAD_ID=thread)
+
+    original = declare("archiving-thread")
+    other = declare("other-thread", step="review")
+    (repo.root / archived).parent.mkdir()
+    repo.git("mv", "--", plan, archived)
+    staged = repo.records()
+    assert close(original).returncode != 0
+    assert repo.records() == staged
+    latest = declare("archiving-thread")
+    repo.git("commit", "-qm", "archive plan")
+    before_close = repo.records()
+    assert close(original).returncode != 0
+    assert close(other).returncode != 0
+    assert repo.records() == before_close
+
+    result = close(latest)
+    assert result.returncode == 0, result.stderr
+    marker = json.loads(result.stdout)
+    assert (marker["event"], marker["run"], marker["plan"], marker["step"]) == (
+        "stage", json.loads(latest)["run"], plan, "cairn-internal/archive-stage-end")
+    assert repo.records() == [*before_close, marker]
+    assert close(latest).returncode != 0   # a retry cannot end a later stage
+    following = json.loads(declare("archiving-thread", step="follow-up"))
+    assert repo.records() == [*before_close, marker, following]
 
 
 def test_stage_reads_a_delegated_agent_log_only_with_meter_consent(repo):
