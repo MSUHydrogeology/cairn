@@ -13,6 +13,8 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 ## Waiting on you
 
 - **Waiting on Maintainer**: Turn on the security settings for Cairn's repository on GitHub (step 1 of the accepted host security proposal).
+- **Waiting on Maintainer**: Decide the [release preflight proposal](proposals/2026-12-07-claude-release-preflight.md) (light tier).
+- **Waiting on Maintainer**: Decide the [`session.py` split proposal](proposals/2026-12-07-claude-split-session-py.md) (heavy tier).
 
 ## v0.10.1
 
@@ -40,7 +42,7 @@ Focus (Maintainer, 2026-12-07): make sure everything Cairn has built is well bui
 | 1 | Assess every tool in `dev/tools/`: is it used, does it work, does it need more investment | both proposals accepted; their plans are next | [assessment note](strategy/2026-12-07-claude-dev-tools-assessment.md) · [one prune path](proposals/2026-12-07-claude-one-prune-path.md) · [prose rule](proposals/2026-12-07-claude-prose-rule-matches-practice.md) |
 | 1 | Name `archive.py`, `test_coupling.py` and `push_signed_release.sh` in the records that should point to them | queued; trivial lane; the release-procedure line needs the Maintainer's word | [assessment note](strategy/2026-12-07-claude-dev-tools-assessment.md) |
 | 1 | Rebuild the Meter as one tool in components and retire Pulse | accepted at heavy tier; its plan is next; starts after the v0.10.1 cut | [proposal](proposals/2026-12-07-claude-meter-and-pulse-split.md) · [design note](strategy/2026-12-07-claude-meter-and-pulse-structure.md) |
-| 1 | Split `session.py` into components | proposal in review | [proposal](proposals/2026-12-07-claude-split-session-py.md) |
+| 1 | Split `session.py` into components | reviewed; awaiting the Maintainer's decision | [proposal](proposals/2026-12-07-claude-split-session-py.md) |
 | 1 | Remove `upgrade --documentation-plan-moved` | accepted at light tier; ready to implement | [proposal](proposals/2026-12-07-claude-remove-documentation-plan-moved.md) |
 | 2 | Reference model: add R, C++, Fortran, C, Julia, Java, Rust and JavaScript, with a graph plugin for each | needs a proposal; starts after `0.10.1-dev` merges here | [note](strategy/2026-12-07-claude-reference-model-in-many-languages.md) · [#114](https://github.com/MSUHydrogeology/cairn/issues/114) |
 | 3 | Benchmarking guide: how well does the code perform? | accepted; its plan is next | [proposal](proposals/2026-12-07-claude-benchmarking-guide.md) · [design note](strategy/2026-12-07-claude-benchmarking-and-validation.md) |
@@ -48,7 +50,7 @@ Focus (Maintainer, 2026-12-07): make sure everything Cairn has built is well bui
 | 5 | Host security tools as a second layer beside Cairn's own checks | accepted; its plan is next; the Maintainer turns the settings on and reads the alerts | [proposal](proposals/2026-12-07-claude-host-security-layer.md) · [strategy note](strategy/2026-12-04-claude-host-security-tools.md) |
 | 6 | Run the Consumer on modflow_tools, then decide whether to offer it | accepted at light tier; the run waits for the Maintainer's yes on host, file count and time | [proposal](proposals/2026-12-07-claude-revisit-the-consumer-offer.md) · [v0.10 trial](release/consumer.md#scientific-fixture-trial) |
 | 6 | Adopter layout-page trial | ready to implement | [trial](plans/2026-11-20-layout-page-trial.md) |
-| 7 | Release preflight: cheap checks first, and an install from the ZIP before publishing | proposal in review | [proposal](proposals/2026-12-07-claude-release-preflight.md) · [note](strategy/2026-12-04-codex-v011-release-preflight.md) |
+| 7 | Release preflight: cheap checks first, and an install from the ZIP before publishing | reviewed; awaiting the Maintainer's decision | [proposal](proposals/2026-12-07-claude-release-preflight.md) · [note](strategy/2026-12-04-codex-v011-release-preflight.md) |
 
 ## v0.12
 
