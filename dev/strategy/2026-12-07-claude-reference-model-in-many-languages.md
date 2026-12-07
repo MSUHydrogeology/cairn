@@ -88,7 +88,9 @@ Done in v0.10.1: the specification was written and independently checked before 
 2. Accept a copy when its own tests pass within the specification's tolerance; answers differ in the last digits between languages, so copies are never compared byte for byte.
 3. Use the copies as the test bed for issue #114's adapters, MATLAB first.
 
-**Residual risk.** The copies drift unless the model is frozen once they agree, since each change is made in every language.
+**The model grows.** The Maintainer, 2026-12-07: "We will then add to the reference model as needed to make sure our testing suite is correct. This reference model will be used for much future work." Each language plugin is tested on its copy.
+
+**Residual risk.** Each addition is made in every language, so the copies can drift. Add to the specification and the case files first, then to every copy.
 
 ## Open questions
 
