@@ -1,7 +1,7 @@
 # Build Python and MATLAB groundwater reference projects
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -146,3 +146,9 @@ What I did: read the proposal, the release builder and keep list, the graph runn
 - **S4 accepted.** Use the pinned install map and the needed core helpers. The alternatives name the reason to copy the graph tools for this internal setup.
 - **S5 accepted.** Edit the Cairn source, rebuild the run repositories from a named revision, and record the revisions, commands and counts in the implementation closeout.
 - **S6 accepted.** Preserve the tracked-tree checks and explicitly scan the new Markdown outside the normal content-scan roots.
+
+## Decision -- Maintainer -- 2026-12-07
+
+> I accept your decision. Proceed
+
+> Proposal, I accept your proposal
