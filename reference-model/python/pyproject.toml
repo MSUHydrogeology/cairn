@@ -1,0 +1,28 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.test_graph]
+roots = [
+    {path = "tests", kind = "tests"},
+    {path = "src", kind = "code"},
+    {path = "cases", kind = "code"},
+]
+pythonpath = ["src"]
+pytest_config = "pyproject.toml"
+root_files = ["SPEC.md"]
+text_guards = false
+canary_folders = ["canary"]
+broad_folders = []
+program_folders = []
+home_files = []
+deps_skip_extras = []
+deps_skip_packages = []
+programs = []
+reexport_module = ""
+dispatch_file = ""
+dispatch_prefix = ""
+skip_marker = ""
+skip_folder = ""
+skip_plugin = ""
+guard_marker = ""
