@@ -4742,10 +4742,11 @@ def main(argv=None, out=None, err=None, start=None):
             print('the graph is empty: nothing has been recorded for this repository and its pytest settings'
                   f'{_older_board_note(pathStore, config)}{reason}', file=out)
             return 0
-        tree, ids = test_graph.read_worktree(root, config)
-        config = _with_skip_mark_leftout(tree, config)
-        render_board(_on_host(board_report(board, tree, ids, config=config), config), out,
-                     codeLabel='package' if config['packagePrefix'] else 'code-root')
+        with test_graph._reuse_source_analysis():
+            tree, ids = test_graph.read_worktree(root, config)
+            config = _with_skip_mark_leftout(tree, config)
+            render_board(_on_host(board_report(board, tree, ids, config=config), config), out,
+                         codeLabel='package' if config['packagePrefix'] else 'code-root')
         if config.get('ordinaryLeftOut'):
             print(f"{len(config['ordinaryLeftOut'])} test file(s) left out by this platform's skip mark", file=out)
         misses = board.get(_MISS_KEY, [])

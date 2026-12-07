@@ -84,6 +84,9 @@ import tokenize
 import tomllib
 import warnings
 import xml.etree.ElementTree
+from contextlib import contextmanager
+from contextvars import ContextVar
+from functools import cache, wraps
 from pathlib import Path
 
 if __package__:
@@ -102,6 +105,51 @@ _OPAQUE_ERRORS = (
     RecursionError,
     MemoryError,
 )
+_SOURCE_ANALYSIS = ContextVar('graph_source_analysis', default=None)
+
+
+@contextmanager
+def _reuse_source_analysis():
+    """Share source facts across the nested analyses of a single command."""
+    if _SOURCE_ANALYSIS.get() is not None:
+        yield
+        return
+    token = _SOURCE_ANALYSIS.set({})
+    try:
+        yield
+    finally:
+        _SOURCE_ANALYSIS.reset(token)
+
+
+def _source_fact(function):
+    """Memoize a read-only source fact only inside an active analysis."""
+    @wraps(function)
+    def read(*args, **kwargs):
+        analysis = _SOURCE_ANALYSIS.get()
+        if analysis is None:
+            return function(*args, **kwargs)
+        cached = analysis.get(function)
+        if cached is None:
+            cached = analysis[function] = cache(function)
+        return cached(*args, **kwargs)
+    return read
+
+
+@_source_fact
+def _parsed_source(source):
+    """Parse the exact bytes with the default module parser and keep its syntax refusal."""
+    try:
+        return ast.parse(source)
+    except SyntaxError:
+        return None
+
+
+def _source_tree(source):
+    """Return a shared read-only syntax tree or signal an opaque input."""
+    tree = _parsed_source(source)
+    if tree is None:
+        raise SyntaxError('unparseable Python source')
+    return tree
 
 
 def _test_file_limit(root, name, *, default=None):
@@ -141,10 +189,10 @@ def _normalize_newlines(rawBytes):
 
 
 _CODING_LINE = re.compile(r'[ \t\f]*#.*?coding[:=][ \t]*[-\w.]+')
-_COMMENT_FREE = {}  # hash of normalized source -> its comment-free lines (or None); a small cache, cleared when full
 _TOKEN_ERRORS = (*_OPAQUE_ERRORS, tokenize.TokenError, LookupError)
 
 
+@_source_fact
 def _comment_free_lines(source):
     """Return a source file's lines with comments and blank lines removed, or None if it cannot be tokenized or parsed.
 
@@ -156,13 +204,10 @@ def _comment_free_lines(source):
     ``FSTRING_START`` to ``FSTRING_END``), is kept whole. A shebang and a ``coding:`` comment in the first two
     lines stay. A file that is not UTF-8 gives None: the callers then use the file's Git blob id.
     """
-    cacheKey = hashlib.blake2b(source, digest_size=16).digest()
-    if cacheKey in _COMMENT_FREE:
-        return _COMMENT_FREE[cacheKey]
     try:
         with warnings.catch_warnings():
             warnings.simplefilter('ignore')
-            ast.parse(source)
+            _source_tree(source)
             encoding = tokenize.detect_encoding(io.BytesIO(source).readline)[0]
             if encoding not in ('utf-8', 'utf-8-sig'):
                 raise ValueError('not UTF-8')
@@ -188,9 +233,6 @@ def _comment_free_lines(source):
                 result.append(None if not line.strip() and number not in held else line)
     except _TOKEN_ERRORS:
         result = None
-    if len(_COMMENT_FREE) >= 256:
-        _COMMENT_FREE.clear()
-    _COMMENT_FREE[cacheKey] = result
     return result
 
 
@@ -233,23 +275,24 @@ def _doc_section(node, name):
     return lines[start + 1:]
 
 
-def _strip_docstrings(tree):
-    """Remove the leading docstring of the module, of each class and of each function.
-
-    Parameters
-    ----------
-    tree : ast.Module
-        A parsed module; it is changed in place.
-    """
-    for node in ast.walk(tree):
-        if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
-            first = node.body[0] if node.body else None
-            if (
-                isinstance(first, ast.Expr)
-                and isinstance(first.value, ast.Constant)
-                and isinstance(first.value.value, str)
-            ):
-                node.body = node.body[1:]
+def _without_docstrings(node):
+    """Copy the statement branches that change when leading docstrings are removed."""
+    changes = {}
+    for field, children in ast.iter_fields(node):
+        if not isinstance(children, list) or not children or not isinstance(children[0], _BLOCK_TYPES):
+            continue  # expressions never enclose function or class statements
+        body = children
+        if (field == 'body' and isinstance(node, (ast.Module, *_DEFINITION_TYPES))
+                and ast.get_docstring(node, clean=False) is not None):
+            body = children[1:]
+        revised = [_without_docstrings(child) for child in body]
+        if body is not children or any(new is not old for new, old in zip(revised, children)):
+            changes[field] = revised
+    if not changes:
+        return node
+    revised = copy.copy(node)
+    vars(revised).update(changes)
+    return revised
 
 
 def _collect_definitions(nodes, prefix, found):
@@ -412,6 +455,7 @@ def _module_units(tree, docText):
     return units
 
 
+@_source_fact
 def _module_definitions(rawBytes, *, promises):
     """Return whether a file is opaque, and a digest for each definition in it.
 
@@ -438,13 +482,12 @@ def _module_definitions(rawBytes, *, promises):
     try:
         with warnings.catch_warnings():
             warnings.simplefilter('ignore')
-            tree = ast.parse(_normalize_newlines(rawBytes))
+            tree = _source_tree(_normalize_newlines(rawBytes))
             docText = ast.get_docstring(tree, clean=False) if b'__doc__' in rawBytes else None
-            definitions = _collect_definitions(tree.body, '', [])
-            texts = _promise_texts(tree, definitions) if promises else {}
-            _strip_docstrings(tree)
+            texts = _promise_texts(tree, _collect_definitions(tree.body, '', [])) if promises else {}
+            tree = _without_docstrings(tree)
             ast.dump(tree)
-            for qualName, node in definitions:
+            for qualName, node in _collect_definitions(tree.body, '', []):
                 texts.setdefault(qualName, []).append(_definition_text(node))
             for key, parts in _module_units(tree, docText).items():
                 texts.setdefault(key, []).extend(parts)
@@ -457,6 +500,7 @@ def _module_definitions(rawBytes, *, promises):
     return False, digests
 
 
+@_source_fact
 def _block_digests(rawBytes):
     """Return ``{unit key: SHA-256}`` for each promise block of a source file, read from its text alone.
 
@@ -471,7 +515,7 @@ def _block_digests(rawBytes):
     try:
         with warnings.catch_warnings():
             warnings.simplefilter('ignore')
-            tree = ast.parse(_normalize_newlines(rawBytes))
+            tree = _source_tree(_normalize_newlines(rawBytes))
             texts = _promise_texts(tree, _collect_definitions(tree.body, '', []))
     except _OPAQUE_ERRORS:
         return {}
@@ -610,7 +654,7 @@ def _declared_input(path, raw, blobId):
         try:
             if path.endswith('.py'):
                 raw.decode('utf-8')
-                tree = ast.parse(_normalize_newlines(raw))
+                tree = _source_tree(_normalize_newlines(raw))
                 definitions = _collect_definitions(tree.body, '', [])
                 if not all(all(parts) for parts in _promise_texts(tree, definitions).values()):
                     raise ValueError('empty Python promise declaration')
@@ -1377,7 +1421,7 @@ def _summarize(path, rawBytes, config, needles=(), *, declarations=False):
     try:
         with warnings.catch_warnings():
             warnings.simplefilter('ignore')
-            tree = ast.parse(_normalize_newlines(rawBytes))
+            tree = _source_tree(_normalize_newlines(rawBytes))
             summary = {'path': path, 'kinds': {}, 'topDefs': set(), 'refs': {}}
             definitions = _collect_definitions(tree.body, '', [])
             for qualName, node in definitions:
@@ -2241,7 +2285,7 @@ def _guard_declaration(raw, config):
     try:
         with warnings.catch_warnings():
             warnings.simplefilter('ignore')
-            promises, paths = _test_guards(ast.parse(_normalize_newlines(raw)), config, issues)
+            promises, paths = _test_guards(_source_tree(_normalize_newlines(raw)), config, issues)
     except _OPAQUE_ERRORS:
         return None
     return promises, paths, issues
@@ -2325,6 +2369,7 @@ def _edited_owner_tests(oldTree, newTree, config):
     return picked, unverified, guarded
 
 
+@_reuse_source_analysis()
 def select_tests(oldTree, newTree, config, worktreeLimited=False):
     """Name the test files to rerun for the difference between two trees.
 
@@ -2641,6 +2686,7 @@ def _bound_names(node):
     return ()
 
 
+@_source_fact
 def _source_layout(rawBytes):
     """Return the lines of a source file and where its names are bound, or None if it cannot be parsed.
 
@@ -2655,7 +2701,7 @@ def _source_layout(rawBytes):
     try:
         with warnings.catch_warnings():
             warnings.simplefilter('ignore')
-            tree = ast.parse(normalized)
+            tree = _source_tree(normalized)
             named = [
                 (frozenset(names), *_span(node)) for node in _walk_statements(tree.body)
                 if hasattr(node, 'lineno') and (names := _bound_names(node))
@@ -2756,7 +2802,7 @@ def _test_hash(raw, layout):
         try:
             with warnings.catch_warnings():
                 warnings.simplefilter('ignore')
-                tree = ast.parse(text.encode('utf-8'))
+                tree = _source_tree(text.encode('utf-8'))
             normalized = text.encode('utf-8')
         except _OPAQUE_ERRORS:
             tree = layout['tree']
@@ -2960,6 +3006,7 @@ def _add_plugin_keys(keys, tree, ids, config, declarations, unreadable, guards, 
                 keys[test]['plugin:promise:' + callee] = value
 
 
+@_reuse_source_analysis()
 def result_keys(tree, ids, config):
     """Return ``{test path: {entry: value}}``: what each test file's saved result rests on.
 
@@ -3804,6 +3851,7 @@ def init_table(start, *, plugin=None, setup=None, native_canaries=(), tests_root
     return root, [path for path, _kind in roots], pythonpath, canaries[0] if canaries else None, created is not None
 
 
+@_reuse_source_analysis()
 def main(argv=None, out=None, err=None, start=None):
     """Run the command line; return the exit status.
 

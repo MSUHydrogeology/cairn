@@ -1,7 +1,7 @@
 # Plan: Reuse source analysis within a test graph command
 
 **Source proposal**: dev/proposals/archive/2026-12-07-codex-reuse-graph-source-analysis.md
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal)
 **Opened**: 2026-12-07
 **Rules that apply**: [testing](../rules/testing.md) and [working agreements](../rules/working-agreements.md)
