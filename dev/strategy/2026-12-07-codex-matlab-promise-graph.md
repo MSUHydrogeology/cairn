@@ -3,7 +3,7 @@
 **Author**: Codex (Strategy)
 **Model**: gpt-6.2-astra
 **Date**: 2026-12-07
-**Status**: promoted (→ [native test graph adapter proposal](../proposals/2026-12-07-codex-native-test-graph-adapters.md))
+**Status**: promoted (→ [native test graph adapter proposal](../proposals/archive/2026-12-07-codex-native-test-graph-adapters.md))
 **Type**: design-exploration
 **Surfaces this would feed**: [v0.10.1 step 2](../PLANNING.md#v0101), issue #114, and a possible test-graph proposal.
 
