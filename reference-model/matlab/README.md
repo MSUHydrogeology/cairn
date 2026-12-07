@@ -38,7 +38,15 @@ individual solve times and their median, minimum and maximum in seconds.
 For a Mac benchmark report, replace `MODEL_REVISION` with the pinned
 Cairn model revision. The benchmark prints that revision, the supplied host
 details and the MATLAB runtime alongside the timings.
-The MATLAB graph run awaits native adapter support.
+
+In the [standalone run repository](../README.md#prepare-a-run-repository),
+the installed graph can record the native tests. The public test is the
+configured MATLAB canary for the first run.
+
+```sh
+python -B dev/tools/test_graph_run.py run --files tests/testPublic.m tests/testSteady.m
+python -B dev/tools/test_graph_run.py status
+```
 
 When working in the Cairn source tree, run from `reference-model/matlab`
 and use `../cases/demo.json` and `../cases/benchmark.json` in the public
