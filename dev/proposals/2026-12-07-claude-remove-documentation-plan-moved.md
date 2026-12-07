@@ -1,8 +1,8 @@
 # Remove `upgrade --documentation-plan-moved`
 
 **Author**: Claude Sonnet 5.5 (Strategy)
-**Status**: awaiting-review
-**Review**: usual + Security Review
+**Status**: awaiting-decision
+**Review**: usual
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-07
