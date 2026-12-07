@@ -1,7 +1,7 @@
 # Plan: Build the Python and MATLAB groundwater reference projects
 
 **Source proposal**: dev/proposals/archive/2026-12-07-codex-python-matlab-reference-model.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-07
 **Rules that apply**: [testing](../rules/testing.md), [conventions](../rules/conventions.md), and [scientific verification](../agent_collaboration.md#verification).
@@ -159,3 +159,55 @@ The six held-out points scored 0.052440265841064 m, below 0.125 m.
 Both benchmark cases met their independent head and water-budget limits.
 These checks used analytical and arithmetic probes. The native suites,
 public entry points and timing runs still need to be exercised.
+
+## Implementation evidence
+
+The independent run repositories are `~/Modeling/cairn-reference-runs/python`
+and `~/Modeling/cairn-reference-runs/matlab`, each with its own `.git`
+directory. Their initial commits are `2c2affa` and `62c8c0f`, exported from
+Cairn `83f289f13` with the graph tools pinned to `cacbc347d`. The final
+`a19d3cce` plot change was exported to MATLAB run commit `d1b6d18`.
+
+- Python 3.13.13 passed all 19 named native cases. The graph recorded five
+  cases across `reference-model/python/tests/canary/test_import.py`,
+  `reference-model/python/tests/test_series.py` and
+  `reference-model/python/tests/test_recharge.py`. Native pytest passed the other 14 cases across
+  `test_demo.py`, `test_pump.py`, `test_refinement.py` and `test_validation.py`.
+  The graph declined the seven-file selection at its whole-graph approval gate.
+- MATLAB R2026a Update 2 (`26.1.0.3251617`) passed all 11 named native
+  cases. Both suites completed with zero failures, skips or incomplete cases.
+  After the plot contrast fix, MATLAB passed the focused public test again
+  and exported a PNG with readable axes and legend.
+- Both public run commands produced the same table headers, row order and
+  requested times. The demo has 128 head and 128 budget rows. The pump case
+  has 24 head and 96 budget rows. All numeric fields agreed within the
+  specification limits. The largest absolute head difference was
+  3.22 × 10⁻¹⁵ m. The largest absolute budget difference was
+  1.39 × 10⁻¹⁴ m²/day. Public plot checks exercised curve data and labels.
+- In the Python run repository, changing only the series case at `6f15258`
+  selected only `test_series.py` and marked its result stale.
+  `test_recharge.py` stayed green. The revert at `e62c90f`
+  restored the original bytes and green results.
+- Cairn graph discovery and the release ZIP selectors excluded all 39 model
+  paths. `tests/test_intents.py` was a positive discovery control, and
+  `README.md` and `install/scaffold.py` were positive release controls for
+  the exact and prefix rules. Claim, link, snippet and direct content checks
+  passed on model prose. Neutrality reported zero failures. The tracked-file
+  security marker check passed. Cairn's committed graph coverage command exited
+  zero with advisory findings on existing Cairn paths. This is scoped evidence
+  for the reference model. Release certification was outside this run.
+
+On an Apple M4 Pro (Mac16,8), macOS 27.2.1, both benchmark drivers checked
+reference head, storage and water balance before accepting each workload's
+timings. Both used `83f289f13`, one warm-up and five timed solves per workload.
+Setup and plotting were outside the timed region. Times are in seconds.
+
+| Runtime | Cells × steps | Five elapsed times | Median | Min–max |
+|---|---:|---|---:|---|
+| Python 3.13.13 | 128 × 32 | 0.000942875, 0.000933458, 0.000918500, 0.000933834, 0.000918167 | 0.000933458 | 0.000918167–0.000942875 |
+| Python 3.13.13 | 512 × 128 | 0.014332000, 0.014301542, 0.014391792, 0.013927500, 0.014261667 | 0.014301542 | 0.013927500–0.014391792 |
+| MATLAB R2026a Update 2 | 128 × 32 | 0.029212292, 0.018874042, 0.012829458, 0.011516333, 0.012594583 | 0.012829458 | 0.011516333–0.029212292 |
+| MATLAB R2026a Update 2 | 512 × 128 | 0.013250708, 0.014083042, 0.013609792, 0.013085417, 0.012048417 | 0.013250708 | 0.012048417–0.014083042 |
+
+Remaining accepted outcome waits on a pinned #114 MATLAB adapter with native
+discovery, complete per-file results and tracked case invalidation.
