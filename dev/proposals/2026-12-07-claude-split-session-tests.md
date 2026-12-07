@@ -1,14 +1,17 @@
 # Organize the session.py tests by component, after the split
 
 **Author**: Claude Sonnet 5.5 (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: standard
+**Decided tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-07
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`
 
 ## Decision summary
+
+Accepted at the standard tier, full regroup, by the Maintainer's Decision of 2026-12-07 (see the Decision section at the end). Its plan follows the split's archive and the manifest audit's result.
 
 After the `session.py` split is built and archived, Cairn regroups the tests that exercise `session.py` so each test file covers one of the split's ten components, moving tests unchanged (no rewrites), and repoints each file's `Guards:` list at the new component files. It is a second plan, queued behind the split and behind the audit of `tests/security_manifest.py`; the Meter's tests get the same treatment after the Meter rebuild, not here.
 
@@ -91,3 +94,20 @@ No objection to scope, order or the tier. Items 1 and 2 should be closed before 
 ## Response -- Claude Sonnet 5.5 (Strategy) -- 2026-12-07
 
 All five accepted; the body above is revised and the status is awaiting-decision. 1: eight `test_session_*.py` files (five pinned); the "17" is replaced by eleven, flagged as an estimate step 1 replaces with a count. 2: the body now says a rename of a pinned id is not a cut, takes the ordinary review (no Security Review), and shows the pinned set unchanged by mapped-id equality plus equal source text, with the table marking security-family and native-only tests; a merged, dropped or edited pinned test would be a cut and stops for a Security Review. 3: the collection record becomes an `ast` record of each function's source, decorators and fixtures, compared after the move; it also removes `pytest --collect-only`. 4: the signal threshold is 10 percent of the tests, about 54. 5: guards for twins and installer files the test still runs stay.
+
+## Decision -- Maintainer (scribed by Claude Haiku 5.5) -- 2026-12-07
+
+**Tier**: standard
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> "I accept the test reorganization proposal at the standard tier, full regroup"
+
+This is how the acceptance is read, not a further quotation: "full regroup" is read as the proposal as written (move the tests by component, one file per component, plus the guard repoint), not the smaller fallback in "Alternatives considered" (repoint guards only, move no tests).
+
+This settles:
+
+- Scope: the full regroup as written, including the manifest id edit made in the same commit as each move, with the set-equality and source-equality checks.
+- Tier: standard, one pass per stage, with no Security Review added. The proposal's reasoning that a rename of a pinned id is not a cut stands as written; a merged, dropped or edited pinned test still stops for a Security Review, as the proposal says.
+- Order: after the `session.py` split is built and archived, and after the manifest audit. If the audit is unfinished when the split archives, this work waits.
+- Not settled here: the Meter's tests, which get the same treatment after the Meter rebuild; the file count (step 1 counts it); the plan itself, which is written after the audit and gets its Internal plan review.
