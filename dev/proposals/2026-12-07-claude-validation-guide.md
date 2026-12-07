@@ -6,11 +6,11 @@
 **Proposed tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-07
-**Rules that apply**: bright lines only
+**Rules that apply**: `dev/rules/protected-surfaces.md` (the install and fidelity manifests change; it stays standard because it adds one file and changes no behavior of those surfaces)
 
 ## Decision summary
 
-Cairn adds one short shipped guide for validation: a project keeps a list of its scientific objectives, the check that judges each, and the reference for it. The guide names three checks (solved right, unchanged, right science) and ships as text, not as a tool, a pass-or-fail gate, or part of the test graph.
+Cairn adds one short shipped guide for validation: a project keeps a list of its scientific objectives, the check that judges each, and the reference for it. The guide names three checks (solved right, unchanged, right science) and ships as text, not as a tool or a pass-or-fail gate. Validation runs are not in the test graph; small known-solution cases may be ordinary tests (decision 2). The guide's vocabulary follows decision 1: with the recommended split, "verification" means solved right and "validation" means right science, and the file and title take the name the Maintainer picks.
 
 Proposed paths: `templates/modules/team-gated/validation.md` (the module and its install wiring are the plan's to name).
 
@@ -31,9 +31,9 @@ One guide, about 500 words, built on the three checks:
 
 1. **Solved right (verification).** Conservation and bound checks in the code, plus small known-solution cases. Reference: the equation's own answer. A miss is a defect.
 2. **Unchanged (regression).** A pointer to the shipped result check. No new text.
-3. **Right science (fit).** A scorecard against observations. Metrics and thresholds are stated before the run; several thresholds are scored where the choice is arbitrary; missing data count as missing; data used to fit the model are kept apart from data used to judge it. That last point is standard practice and I did not see it in either adopter. Raw scores stay in the private run location; a tracked summary carries only approved non-private facts. A scientist, not an agent, accepts a poor fit.
+3. **Right science (fit).** A scorecard against observations. Metrics and thresholds are stated before the run; several thresholds are scored where the choice is arbitrary; missing data count as missing; data used to fit the model are kept apart from data used to judge it. That last point is Cairn's advice from standard practice, not an adopter's practice, and I have no reference to cite; the guide labels it so and says what to do when the data are too few to split (state it, and treat the fit as untested on held-out data). Raw scores stay in the private run location; a tracked summary carries only approved non-private facts. A scientist, not an agent, accepts a poor fit, and the acceptance goes in the run record, in a line saying who accepted it and why.
 
-**The objectives list.** One short table in the project's own records: objective, the check that judges it, the reference, who accepts a miss. The guide supplies the table shape; the content is the project's.
+**The objectives list.** One short table in the project's own records: objective, the check that judges it, the reference, who accepts a miss (recorded in the run record). The guide supplies the table shape; the content is the project's.
 
 **Offer trigger.** The guide is offered when the scientific-operator guide is in use, or observation data or a comparison command exists.
 
@@ -59,7 +59,7 @@ A new shipped template, module list entry, install manifest and fidelity manifes
 
 ## Evidence / verification plan
 
-Numbers above are the strategy note's, which read documents and ran nothing. The plan will recheck each adopter fact against the source it cites, and run `tests/check_cairn.py` and the scaffold `--manifest` dry run. No test suite for text. One scientific check belongs in the guide's own worked example: a known-solution case compared with a value the code did not compute, which would catch a reversed sign or a unit slip. The guide must state that example, not claim it works until an adopter runs it.
+Numbers above are the strategy note's, which read documents and ran nothing. The plan will recheck each adopter fact against the source it cites, and run `tests/check_cairn.py` and the scaffold `--manifest` dry run. No test suite for text. One scientific check belongs in the guide's own worked example: a known-solution case compared with a value the code did not compute, which would catch a reversed sign or a unit slip. The guide must state that example, not claim it works until an adopter runs it; the plan's acceptance step requires that run.
 
 ## Signals the change is wrong
 
@@ -71,7 +71,7 @@ Numbers above are the strategy note's, which read documents and ran nothing. The
 
 1. **Words** (note, question 1): adopt LHM's split, where "verification" means solved right and "validation" means right science, or use "validation" for all three? Recommendation: LHM's split, since it is the established usage.
 2. **Known-solution cases** (question 2): may small ones sit in the test graph as promises, or must every one stay outside? Recommendation: fast ones may, long ones run as Operator runs.
-3. **Acceptance** (question 4): who records a scientist's acceptance of a poor fit, and does a release state its validation status in its notes? Recommendation: the scientist records it with the run; release notes state it only for a release that claims skill.
+3. **Acceptance** (question 4): does a release state its validation status in its notes? (The guide already places the scientist's acceptance in the run record.) Recommendation: release notes state it only for a release that claims skill.
 
 ## Review -- Claude Sonnet 5.5 (Reviewer) -- 2026-12-07
 
@@ -89,3 +89,7 @@ I read the proposal, the strategy note's validation section, `templates/modules/
 6. **The worked example is only promised.** The plan should require the example to be run by an adopter before the guide says it works; the proposal already says so, so carry it into the plan's acceptance step.
 
 **Not checked:** the "none found in modflow_tools" search (the note calls it incomplete), the 500-word length, and #19's text against the guide.
+
+## Response -- Claude Sonnet 5.5 (Strategy) -- 2026-12-07
+
+All six findings accepted. 1 and 2: the summary now says which vocabulary follows decision 1 and that only small known-solution cases may be in the graph. 3: held-out data is labelled Cairn's advice, with the too-few-data case. 4: acceptance is named in the guide text and the run record; Decision 3 is narrowed to release notes. 5: header lists the protected-surfaces rule. 6: the plan's acceptance step requires an adopter to run the worked example.
