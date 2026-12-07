@@ -51,7 +51,7 @@ Focus (Maintainer, 2026-12-07): make sure everything Cairn has built is well bui
 | 4 | Security: is the code secure? Host security tools as a second layer, never a replacement: turn them on for Cairn, tell adopters to do the same, measure overlap with Cairn's checks on real history, then audit the weight of Cairn's scanner wrappers | proposal reviewed; the Maintainer's Decision is next; turning the tools on is the Maintainer's repository settings | [Proposal](proposals/2026-12-07-claude-host-security-layer.md) · [Strategy note](strategy/2026-12-04-claude-host-security-tools.md) |
 | 5 | Revisit whether to offer the Consumer after trying it on a larger adopter workflow | proposal reviewed; the Maintainer's Decision is next | [Proposal](proposals/2026-12-07-claude-revisit-the-consumer-offer.md) · [v0.10 trial](release/consumer.md#scientific-fixture-trial) |
 | any | Adopter layout-page trial: prepare a new draft and matched trial tasks in the approved workspace | ready to implement | [Trial](plans/2026-11-20-layout-page-trial.md) |
-| any | Remove `upgrade --documentation-plan-moved` once every supported starting version already uses the new path; v0.8 and v0.9 projects can both still need it | proposal reviewed; the Maintainer's Decision is next | [Proposal](proposals/2026-12-07-claude-remove-documentation-plan-moved.md) |
+| any | Remove `upgrade --documentation-plan-moved` now that v0.8 leaves the two-release upgrade window: v0.11 upgrades directly from v0.9 and v0.10 only (Maintainer, 2026-12-07) | proposal reviewed; the Maintainer's Decision is next | [Proposal](proposals/2026-12-07-claude-remove-documentation-plan-moved.md) |
 
 ## v0.12
 
