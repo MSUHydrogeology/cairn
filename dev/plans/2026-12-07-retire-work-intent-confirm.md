@@ -47,3 +47,15 @@ The plan can deliver the accepted retirement in two engine files and their calle
 **Finding.** `tests/test_intents.py` checks a two-session overlap when recording claims. Its Git commit checks cover unclaimed files, own claims, folder claims and release after commit. Clarify that the fresh overlap in warn and block modes, the explicit override, the old value from each config location, and the stale claim need focused Git commit evidence. Reuse the existing fixture and retain the standing tests. I found no prompt helper references in the committed tests, so record that there were no prompt-only tests to remove if the implementation inventory agrees.
 
 **Coverage.** I read the plan, Decision, engine, CLI, facade, guides and tests at `f4723e226`. I checked the retirement search against the existing prompt literal and `/dev/tty`, and searched separately for the old mode in the governing prose. I did not run behavior tests.
+
+## Plan review -- Codex (GPT-6.2 Astra, high) -- 2026-12-07
+
+**Obligation**: Internal Security Review
+
+I found no security blocker. Removing the terminal prompt leaves one existing refusal path for projects that previously selected confirmation.
+
+1. **What already exists?** In `dev/tools/_intent/conflict.py`, both configuration locations feed the same reader. Mapping the exact old string there preserves canonical-file precedence and the warning fallback for other unknown values.
+2. **Is the arc complete?** The hook reports other-session overlaps before checking the override. For the planned override case, verify that Git commits and still reports the overlapping path. The same fresh claim without the override provides the refusal case. The existing hook installation safeguards continue to apply.
+3. **Is there a simpler set of changes?** Reuse the existing block decision in both engine copies. Its checks already exclude stale claims, own claims and committers without a session token from refusal.
+
+**Coverage.** At `f4723e226` I traced the configuration, warning, override and refusal paths. I checked the prompt search against the terminal opener, read `tests/test_intents.py` and checked the protected roster and `install/SAFETY.md`. I found no standing prompt-only test to retire. I ran no behavior tests. The planned Git commit checks supply the implementation evidence.
