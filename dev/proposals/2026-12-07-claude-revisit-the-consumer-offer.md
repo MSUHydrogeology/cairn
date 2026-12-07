@@ -19,11 +19,11 @@ The record at [`dev/release/consumer.md`](../release/consumer.md#scientific-fixt
 ## Proposal
 
 1. **Pick a workflow** with the Maintainer: a larger adopter (LHM or modflow_tools), with a reachable test or rule inventory. The adopter owner agrees first; adopter data stays private, so only counts and findings go in the record.
-2. **Run it** under the Consumer module's own procedure with the same four checks, with the draft checklist and without it, using one model tier. Measure what the trial did not: tokens and wall time per candidate, the number of cuts proposed, refused and held, and how many a reviewer would restore.
-3. **Record** the result under a new heading in `dev/release/consumer.md`, in the existing table and format, and keep collected inventories and run output local, as the record already requires.
+2. **Run it** under the Consumer module's own procedure with the same four checks (the module's checks may not all apply outside a Python test suite; the record says which did). Sample: four candidates at one model tier, two with the draft checklist and two without, on the one workflow. This is another small trial and is labelled so; it moves the recommendation only if the checklist pair differs from the no-checklist pair in cuts a reviewer would restore by at least two, or if any bad cut passes the checks. Measure what the first trial did not: tokens and wall time per candidate, and cuts proposed, refused, held and restored.
+3. **Record** the result under a new heading in `dev/release/consumer.md`, in prose as the first trial's was (the existing table has no columns for tokens, time or cut counts), and keep collected inventories and run output local, as the record already requires.
 4. **Conclude** with a recommendation (offer, offer with changes, or keep local) and the evidence for it. The Maintainer decides.
 
-No safeguard is edited, loosened or bypassed. A run over ten or more files needs the Maintainer's yes on host, file list and time before it starts; this proposal does not give that yes. Test runs follow the board's rule for finished code (recorded through the graph runner).
+No safeguard is edited, loosened or bypassed. The adopter owner agrees first, and the host, file list and time need the Maintainer's yes before the run starts; this proposal does not give that yes. At the cost ceiling the run stops and the partial result is recorded as partial. Any test command the Consumer's checks run goes through the graph runner, recorded; the model sessions themselves are not tests.
 
 **Cost to keep:** one record section. If the answer is "offer", offering is a separate proposal, since it changes what adopters receive.
 
@@ -55,7 +55,7 @@ Measured so far: nothing by me; the trial facts are from the record. The new run
 
 1. **Which adopter workflow**, and whether its owner agrees.
 2. **Cost ceiling** for the run (tokens or hours), so a runaway run is stopped, and the approval of the host, file list and time.
-3. **When**: before or after the v0.10.1 post-tag pass (step 0)?
+3. **When**: the board already puts the post-tag pass (row 0) before this; the default is after it. Say so only if you want otherwise.
 
 ## Review -- Claude Sonnet 5.5 (Reviewer) -- 2026-12-07
 
@@ -72,3 +72,7 @@ I read the proposal, `dev/release/consumer.md` (the trial section and its Recomm
 5. **Decision 3 is partly answered by the board.** Row 0 "run the Consumer's pass after v0.10.1" is queued and row 5 follows; both put this after the pass. Satisfier: state the board order as the default.
 
 **Not checked:** that either adopter has an inventory of useful size, and whether the module's "same four checks" apply unchanged outside a Python test suite.
+
+## Response -- Claude Sonnet 5.5 (Strategy) -- 2026-12-07
+
+All five accepted. 1: the sample and the result that would move the recommendation are stated, and it is labelled another small trial. 2: results go in prose. 3: the owner's agreement, the yes, and the stop at the ceiling are stated. 4: only test commands go through the graph runner. 5: the board order is the default in Decision 3.
