@@ -1,7 +1,7 @@
 # Plan: Record complete, bounded Meter costs at archive
 
 **Source proposal**: dev/proposals/archive/2026-12-07-codex-complete-plan-costs.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-07
 **Rules that apply**: [Testing](../rules/testing.md) and [working agreements](../rules/working-agreements.md)
@@ -53,3 +53,11 @@ The plan fits the existing archive, Meter export and work-intent records. I trac
 - R1. Finish readiness, destination and document checks for the whole batch before invoking Meter. A mixed batch with one refused plan will verify that refresh is never called.
 - R2. The close command takes the exact JSON declaration saved by `intent stage --json` before the move. Confirm the committing run, managed path, successful commit and latest matching declaration. Check a newer stage with the same plan and step, and prevent delegated fallback after an explicit close. Record the close time so a declaration made afterward remains usable.
 - R3. A successful receipt alone does not prove freshness. Compare the verified export's file identity before and after refresh. An unchanged export can supply verified saved rows with a warning, while a partial refresh may supply proven fresh rows. Cover a refresh that wrote elsewhere.
+
+## Implementation evidence
+
+The archive checks the batch before refresh, verifies the exact checkout's export, and keeps earlier measured rows. Closeout verifies the committed move and the original declaration. Usage and graph test time stop at that boundary. The source and shipped code match. Implementation `da518a1fe`, `16a1bba35`, and `fa143d99`. [Archive tests](../../tests/test_archive.py) · [Stage tests](../../tests/test_intents.py) · [Meter tests](../../tests/test_meter.py)
+
+- Mac Python 3.13.13: 13 archive cases and five focused work-intent and Meter cases passed. I reran the changed test-time case and checked an isolated linked worktree with local and verified shared stages. Both passed. These checks used synthetic reports and did not access provider data.
+- The committed comparison from `0c662e549` to `fa143d99` exited 0 and nominated 25 test files. No whole suite or certification ran. Claim, link, snippet, neutrality and diff checks passed.
+- The four earlier and two graph-plan cost tables were corrected in `d5b68ad21` using archive cutoffs. That recorded 63 verified rows covering 1,034 replies, with partial source coverage. The only other plan archived on this release branch was the previously deferred Basilisk plan. Its record had no existing cost table or matching usage in the release-worktree export. [Earlier backfill context](../proposals/archive/2026-12-07-codex-complete-plan-costs.md#linked-worktree-evidence)
