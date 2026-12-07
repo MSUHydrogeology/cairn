@@ -7,6 +7,29 @@ them.
 
 ## What belongs here
 
+* **Plan costs at archive.** Declare the archive step with
+  `python dev/tools/intent.py stage --plan <old-plan-path> --step archive --json`
+  and save its single JSON line in a scratch file. Run
+  `python dev/tools/archive.py --refresh-meter <plan-paths>` to preflight the
+  batch and request one refresh under the existing consent. Commit the archive
+  move. In the same run, pass the saved line on stdin to
+  `python dev/tools/intent.py stage --plan <old-plan-path> --close-archive`.
+  A failed commit leaves the stage active. Report the archiver's warning if
+  current costs could not be verified.
+
+  Declare proposal drafting and review against the exact proposal path. The
+  archive table labels proposal rows by source and preserves earlier measured
+  rows when the current export is incomplete. When a proposal leads to
+  several plans, identify the one that carries these costs and mark each
+  other plan `**Proposal costs**: omit` when opening it.
+
+  The verified export belongs to the exact checkout registered with Meter.
+  A linked worktree can share its claim log while Meter reads that checkout's
+  local stage log. For a chat launched in the worktree, use
+  `intent.py --log-path dev/intents.jsonl stage` from its root and use the
+  same log override when closing the archive step. A chat launched in the
+  main checkout still has its usage there.
+
 * **Agent turnaround pilot** — the coordinator captures `intent stage --json`
   and a unique dispatch ID before launch. On return, it pipes one JSON line to
   `python dev/tools/archive.py --record-turnaround` with `stage` (the saved

@@ -1,7 +1,7 @@
 # Plan: Record complete, bounded Meter costs at archive
 
 **Source proposal**: dev/proposals/archive/2026-12-07-codex-complete-plan-costs.md
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal)
 **Opened**: 2026-12-07
 **Rules that apply**: [Testing](../rules/testing.md) and [working agreements](../rules/working-agreements.md)
