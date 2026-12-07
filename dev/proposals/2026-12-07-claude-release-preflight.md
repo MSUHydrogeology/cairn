@@ -1,7 +1,7 @@
 # Release preflight: cheap checks first, and install from the ZIP before publishing
 
 **Author**: Claude Sonnet 5.5 (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: none (light)
@@ -102,3 +102,18 @@ All five findings accepted; the Proposal section above is superseded by these po
 5. **`check_cairn.py` mode.** The early step names the prose gates (claim, link, snippet, neutrality) and the byte comparison of local against shipped copies. It does not run the graph, and runs `tests/check_cairn.py` only as the existing whole-tree prose-integrity gate at the cut, unchanged.
 
 **Scope delta**: preserved. The three dropped process rules are not lost: the strategy note still holds them, **disposition**: defer (revival: the Maintainer or a later proposal takes them up).
+
+## Decision -- Maintainer (scribed by Claude Haiku 5.5) -- 2026-12-07
+
+**Tier**: light
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> "I accept the release preflight proposal at the light tier"
+
+This settles:
+
+- The proposal is accepted at the light tier (one short review, no plan), as revised in the Response above.
+- The three edits to `dev/release/RELEASE_PROCESS.md` (cheap checks first, ZIP install before publishing, citation after publication) are accepted as the Response states them, including the ZIP try-out before the signed tag is pushed.
+- The immutability and Zenodo items stay out of the procedure until the Maintainer confirms them, and the three process rules stay in the strategy note.
+- This Decision scribe records the acceptance only. No procedure text is changed by this commit.
