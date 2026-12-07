@@ -1,0 +1,68 @@
+# Host security tools as a second layer
+
+**Author**: Claude Sonnet 5.5 (Strategy)
+**Status**: awaiting-review
+**Review**: usual + Security Review
+**Proposed tier**: standard
+**Plan review**: required(Internal + Internal Security Review)
+**Opened**: 2026-12-07
+**Rules that apply**: dev/rules/protected-surfaces.md
+
+## Decision summary
+
+Cairn turns on the free security scanning its host offers, tells adopters to do the same in each security module, measures what the host layer and Cairn's own checks each miss on real history, and then audits the weight of Cairn's scanner wrappers. Cairn's checks stay; host tools are added, never substituted.
+
+## Context
+
+The strategy note [Host security tools](../strategy/2026-12-04-claude-host-security-tools.md), measured 2026-12-04 at `22ec4c4fc`, found that on `MSUHydrogeology/cairn`:
+
+- secret scanning, push protection and Dependabot security updates are disabled; only Dependabot alerts are on;
+- `master` has no branch protection and the repository has no workflows, so no code scanning;
+- both adopters sit on the university's GitLab, where GitHub's tools do not run;
+- Cairn's security scripts mostly wrap standard scanners (Gitleaks, Bandit, pip-audit): about 10,000 lines of wrapper without the content scan, plus 6,206 lines of security tests and 11,585 words in six module pages.
+
+The Maintainer, 2026-12-04, against retiring duplicated checks: "If we all rely on a single tool, then we are all equally vulnerable". The note did not run any scanner or compare findings; how host tools behave is from general knowledge.
+
+## Proposal
+
+Four steps, in the note's order. Each is its own unit of work.
+
+1. **Turn on the host layer for Cairn.** Secret scanning, push protection, CodeQL default setup and private vulnerability reporting. These are repository settings, which only the Maintainer changes; this step is the Maintainer's, and an agent does not make it. Say who reads the alerts when it is done.
+2. **Tell adopters.** One short paragraph in each security module: turn on what your host provides as well, with the GitHub and GitLab names. In the adoption levels, "turn on your host's secret scanning" becomes the level 1 security step. Text only.
+3. **Measure overlap.** Run both layers over the same commits of Cairn and one adopter. Record what each finds that the other misses, for secrets and Python patterns. For dependencies, check whether the two advisory sources differ in practice. A run over many files needs the Maintainer's yes (host, count, time) first.
+4. **Audit the wrapping.** For each refusal and guard in the wrappers, ask what attack it stops and whether a scientific project faces it. A Cairn check is simplified only when it finds nothing the host layer misses, rests on the same source, and is not the only layer for a GitLab or offline project. Each removal goes through a Security Review, with the guard's reason recorded first.
+
+Steps 1 and 2 can happen now. Steps 3 and 4 are v0.11 work, and 3 feeds 4. Step 4's removals are separate changes with their own proposals; this proposal does not authorize any.
+
+**What could go wrong.** Alerts nobody reads protect nothing. A private adopter repository should check its data rules before a host tool reads its code. The audit could cut a guard that mattered; the Security Review is the control. The wrappers are protected surfaces (`run_portable_security_sweeps.py`, the security stack), so step 4 changes carry heavy-tier obligations even though this proposal's own scope is settings, text and measurement.
+
+## Rationale
+
+A host layer costs little and is independent of Cairn's: different engine, patterns and moment (a push, against Cairn's local, offline, pre-push check; agents commit locally for days, 231 commits ahead on 2026-11-16). Measuring before cutting answers "are we overdoing it" with numbers, not a guess.
+
+## Alternatives considered
+
+- **Do nothing.** One layer, free ones ignored.
+- **Rely on the host and retire Cairn's duplicates.** Rejected by the Maintainer; it also leaves GitLab adopters with less.
+- **Audit first, host layer later.** The settings are cheap and the audit's comparison needs the host layer running, so the order stays.
+
+## Documentation / doctrine surface
+
+Step 2 edits the security modules in `templates/modules/` and the adoption-levels note (shipped prose, not code). Step 3's results go in a strategy or record file. No rule file changes here; if step 4 changes the security stack, its proposal names the surfaces. Routing per [`dev/DOCUMENTATION_PLAN.md`](../DOCUMENTATION_PLAN.md).
+
+## Evidence / verification plan
+
+Measured so far: only the note's figures (repository settings read through the GitHub API, line counts with `wc -l`), which I did not recheck. Step 1 is verified by reading the settings back. Step 2 by the prose gates. Step 3 is the evidence: a table of findings per layer on named commits, each miss traceable to a commit. No scientific result is touched, so no expected-value check applies.
+
+## Signals the change is wrong
+
+- The host layer produces alerts nobody reads after a month.
+- The measurement shows the host layer finds nothing new, and the Maintainer judges the effort wasted.
+- A guard removed in step 4 is later shown to have stopped a real fault.
+
+## Decisions the Maintainer must make
+
+1. **Repository settings** (step 1): will you turn them on, and who reads the alerts: you, or an agent at session start?
+2. **GitLab** (note, open question): which scanning features does the university's tier include? Only you can find out; step 2's GitLab wording waits on it.
+3. **Attestations**: should artifact attestations be looked at for the release ZIP, or is the signed tag enough? Recommendation: leave it for the audit.
+4. **Run approval** for step 3: host, file count and time, before it starts.
