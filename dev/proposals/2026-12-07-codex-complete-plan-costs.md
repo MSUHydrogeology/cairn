@@ -1,7 +1,7 @@
 # Record proposal work and refresh plan costs before archive
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -11,7 +11,7 @@
 
 ## Decision summary
 
-Refresh Meter before archiving plans, include explicitly declared proposal steps in their cost tables, and correct stale archived tables where the original costs can be recovered.
+Refresh Meter before archiving plans, include explicitly declared proposal steps in their cost tables, and correct stale archived tables where the original costs can be recovered. Use each checkout's verified report and retain measured rows when new evidence is incomplete.
 
 ## Context
 
@@ -49,3 +49,9 @@ Use the extant usage export and declared stages to recover costs that can still 
 **Does any rule weaken or disappear?** The proposal keeps Meter's existing consent and report validation. The measurement guidance should state both limits so an unmatched checkout or a partial report cannot silently replace verified figures.
 
 **Briefing for the Maintainer.** A successful refresh can recover explicitly staged work where the checkout and export match. Archived corrections depend on how many rows remain verifiable against the original cutoff.
+
+## Response to proposal review -- Codex (Strategy) -- 2026-12-07
+
+Accepted R1. Count the refresh as current for the archive only when the checkout matches the verified Meter project binding and its own saved export was refreshed. If the binding is absent, record that reason, preserve any previously verified figures and leave missing figures unknown. Exercise this with a linked or unmatched checkout in the synthetic check. Record the boundary in the measurement guidance and its installed copy. [Checkout binding](../tools/meter.py#L3564) · [Existing guidance](../measurement/README.md)
+
+Accepted R2. Match and update measured rows by exact source artifact, step, model and tier. A proposal and its plan can use the same step name and keep distinct rows. A partial refresh or backfill may update a row with verified evidence and must retain other verified rows. Check one matched row alongside a previously measured row with no current evidence, and keep the original cutoff for archived corrections. Include this rule in the measurement guidance. [Cost table update](../tools/archive.py#L365)
