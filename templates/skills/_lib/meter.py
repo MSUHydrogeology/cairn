@@ -76,7 +76,7 @@ def _load_shared_pulse():
     return module
 
 
-_PULSE = _load_shared_pulse()
+_PULSE = None if __name__ == "__main__" else _load_shared_pulse()
 LEDGER_SCHEMA = "cairn-meter-ledger/9"
 _OLD_LEDGER_SCHEMAS = frozenset({"cairn-meter-ledger/3", "cairn-meter-ledger/4",
                                  "cairn-meter-ledger/5"})
@@ -3136,7 +3136,7 @@ def _recompute_aggregates(events, config, models_config=None, stages=()):
         for name in (*_EVENT_KIND_NAMES, "total"):
             values = [row[name] for row in weighted]
             reference[name] = (None if any(value is None for value in values)
-                               else _fraction_text(sum(
+                               else _PULSE._fraction_text(sum(
                                    (Fraction(Decimal(value)) for value in values),
                                    Fraction(0))))
         if tie_status == "tied" and group["instants"]:
@@ -3182,7 +3182,7 @@ def _add_rows(left, right, current_ratio_version=None):
         reference = {}
         for name in (*_EVENT_KIND_NAMES, "total"):
             pair = (left["reference_tokens"][name], right["reference_tokens"][name])
-            reference[name] = None if None in pair else _fraction_text(
+            reference[name] = None if None in pair else _PULSE._fraction_text(
                 Fraction(Decimal(pair[0])) + Fraction(Decimal(pair[1])))
     if left["tie_status"] == "tied":
         instants = [_parse_utc_instant(ts)
@@ -3313,7 +3313,7 @@ def _sum_usage_rows(rows):
     }
     reference = {
         name: (None if any(r["reference_tokens"][name] is None for r in rows)
-               else _fraction_text(sum(
+               else _PULSE._fraction_text(sum(
                    (Fraction(Decimal(r["reference_tokens"][name])) for r in rows),
                    Fraction(0))))
         for name in (*_EVENT_KIND_NAMES, "total")
@@ -3402,7 +3402,7 @@ def _project_export(ledger, config, project_alias, models_config=None):
         for name in (*_EVENT_KIND_NAMES, "total"):
             values = [row[name] for row in weighted]
             reference[name] = (None if any(value is None for value in values)
-                               else _fraction_text(sum(
+                               else _PULSE._fraction_text(sum(
                                    (Fraction(Decimal(value)) for value in values),
                                    Fraction(0))))
         resolved_model = (effective if effective is not None
@@ -4889,9 +4889,6 @@ def _unknown_kinds():
     return {name: None for name in _EVENT_KIND_NAMES}
 
 
-_fraction_text = _PULSE._fraction_text
-
-
 def _lookup_model_weights(model, models_config):
     """Return configured weight spec for `model`, failing ambiguous prefix matches closed."""
     if models_config is None or model is None:
@@ -5012,7 +5009,7 @@ def _weighted_reference_tokens(event, models_config=None):
                     + Fraction(*long) * ttl["one_hour"])
     total = (None if any(value is None for value in components.values())
              else sum(components.values(), Fraction(0)))
-    return {name: _fraction_text(value) for name, value in
+    return {name: _PULSE._fraction_text(value) for name, value in
             {**components, "total": total}.items()}
 
 
@@ -6211,9 +6208,13 @@ def main():
     Promises:
     - Returns a closed status or refresh receipt on failures without exposing
       paths or tracebacks.
+    - Missing adjacent Pulse makes the command unavailable before collection.
     - Never presents normalized global coverage as known.
     """
+    global _PULSE
     try:
+        if _PULSE is None:
+            _PULSE = _load_shared_pulse()
         return _main()
     except Exception:
         as_json = "--json" in sys.argv[1:]

@@ -47,3 +47,9 @@ The fix restores Meter's existing unavailable response at the command boundary. 
 ## Response to proposal review -- Codex (Strategy) -- 2026-12-07
 
 Accepted R1. The fix must cover the module-level `_fraction_text` alias as well as the Pulse load. With Pulse present, preserve the archiver's import of Meter and its access to the verified report reader. Show both missing-Pulse responses through the isolated command and exercise the existing synthetic report path, including the archiver's Meter import. [Meter alias](../tools/meter.py#L4892) · [Archive import](../tools/archive.py#L118)
+
+## Implementation evidence -- Codex (Implementation) -- 2026-12-07
+
+Meter loads Pulse under `main`'s error boundary when invoked as a command. Importers still load the verified neighboring file normally. There is no top-level fraction alias to evaluate before the command boundary. The shipped copy matches.
+
+On Mac Python 3.13.13, an isolated Meter copy without Pulse returned exit 5 for JSON status, JSON refresh and text rebuild. Each had the existing response and empty stderr. The normal archive import and the existing synthetic public-report check passed. These checks used no live Meter data.
