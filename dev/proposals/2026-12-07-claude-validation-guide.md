@@ -1,7 +1,7 @@
 # Validation guide: does the code meet its scientific objectives?
 
 **Author**: Claude Sonnet 5.5 (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Cairn adds one shipped guide that helps an adopter design its own validation, driven by the science and well researched: a clear structure (objectives, the check that judges each, its reference) across three checks (solved right, unchanged, right science), centred on identifying and designing appropriate synthetic cases, meaning small made-up inputs whose correct answer is known in advance. It draws on published verification and validation practice, decides none of the project's choices, ships as text with no tool or pass-or-fail gate, and keeps validation runs out of the test graph. The one open decision for the Maintainer is the guide's vocabulary (decision 1).
+Cairn adds one shipped guide that helps an adopter design its own validation, driven by the science and well researched: a clear structure (objectives, the check that judges each, its reference) across three checks (solved right, unchanged, right science), centred on identifying and designing appropriate synthetic cases, meaning small made-up inputs whose correct answer is known in advance. It draws on published verification and validation practice, decides none of the project's choices, ships as text with no tool or pass-or-fail gate, and keeps validation runs out of the test graph. The Maintainer chose the standard split: "verification" means solved right and "validation" means right science.
 
 Proposed paths: `templates/modules/team-gated/validation.md` (the module and its install wiring are the plan's to name).
 
@@ -105,3 +105,17 @@ Folded in, following the revised design note ([note](../strategy/2026-12-07-clau
 - **Unchanged and right science** stay short: a pointer to the shipped result check, and design questions for fit (metrics stated before the run, several thresholds, missing data, fit data kept apart from judge data, who accepts a poor fit and where it is recorded).
 - **Researched.** The guide draws on the sources the note lists: Oberkampf and Roy (2010), Roache (1998), Salari and Knupp (Sandia SAND2000-1444), Refsgaard and Henriksen (2004), Kanewala and Bieman (2014), Chen et al. (2018), Klemeš (1986) and Bennett et al. (2013). The note checked their publisher or index records and abstracts, not the full texts, so the guide's author reads each in full before the guide relies on a specific passage, and the guide cites by the record the note gives. This also answers the earlier finding that the held-out-data advice had no source.
 - **Decisions.** Decisions 2 and 3 (small cases in the test graph; release-note status) are withdrawn as the Maintainer's and are posed in the guide as questions each project answers; my earlier recommendations on them are not the guide's content. Only decision 1 (words) remains; the Maintainer's words did not address it, and the recommended LHM split stands until they say otherwise.
+
+## Decision -- Maintainer (scribed by Claude Haiku 5.5) -- 2026-12-07
+
+**Tier**: standard
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> "Use the standard verification and validation split; accept 4, 5 and 8"
+
+This settles:
+
+- The vocabulary (decision 1): "verification" means solved right, and "validation" means right science. This is the split the Maintainer named, which the proposal recommended.
+- The proposal is accepted at its proposed tier (standard), as it now stands, with the Maintainer additions above folded in.
+- In the coordinator's numbered list, this is item 5.
