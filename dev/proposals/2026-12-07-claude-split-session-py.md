@@ -1,7 +1,7 @@
 # Split session.py into components, trust root last
 
 **Author**: Claude Sonnet 5.5 (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Cairn splits `session.py` (2,496 lines, one file) into a launcher plus a package of components, one concern per file, with no change in what any command does. The parts that decide which interpreter Cairn runs, and the parts that contain writes, move last and each in its own reviewed step. It starts after the one-prune-path plan lands, because that plan edits the reflections code in this file.
+Cairn splits `session.py` (2,496 lines, one file) into a launcher plus a package of components, one concern per file, with no change in what any command does. The parts that decide which interpreter Cairn runs, and the parts that contain writes, move last, by cut and paste, each in its own reviewed step with a diff showing the function bodies byte-identical. The launcher keeps every name other files read and refuses a `_session/` folder that is a link or outside the tool folder. It starts after the one-prune-path plan lands, because that plan edits the reflections code in this file, and it sits in the same board step as the Meter rebuild (which starts after the v0.10.1 cut), so neither waits on the other.
 
 Proposed paths: `templates/skills/_lib/_session/` (new package, one file per component).
 
@@ -36,10 +36,10 @@ Other files depend on it: `board.py` loads it by path (line 584), the Meter prop
 
 ## Proposal
 
-1. **Seams, no behaviour change.** Before moving anything, give tests one patch point per outside effect (clock, process, git, filesystem) that reaches moved code, and list which of the 29 test files import private names. This is the Meter plan's step 1 applied here, because a test that no longer reaches moved code is the main hidden risk.
-2. **Package and launcher.** `session.py` shrinks to a launcher (argument parsing and `main`, about 150 lines) that loads `_session/` the way `intent.py` loads `_intent/`. The installed copy and the template copy stay byte-identical. A launcher that cannot find `_session/` prints a plain message and exits non-zero, so a half-applied upgrade fails closed. The plan decides whether the launcher is a file and not a package at the module path other tools load by path.
+1. **Measure first, no seam step.** The tests mostly run the file as a script or load it by path, so a patch-point step has no purpose. The plan instead produces, with `ast`, the list of tests that import private names, and a call graph of the nine groups, which decides whether one concern per file is possible without a shared helpers file. It adds a seam only where that list shows a test that would stop reaching moved code.
+2. **Package and launcher.** `session.py` shrinks to a launcher (argument parsing and `main`, about 150 lines). `board.py` loads the file as a loose module (`spec_from_file_location`, no `sys.modules` entry) and reads `encode_display` and the status vocabulary from it, so the launcher re-exports every name `board.py` and the tests read, and loads `_session/` relative to its own path under any module name it is given. A test loads it the way `board.py` does. Like `intent.py`, the launcher never executes code from a `_session/` that is a link or lies outside the tool folder, and when the folder is missing or refused it prints a plain message and exits non-zero, so a half-applied upgrade fails closed. The installed and template copies stay byte-identical.
 3. **Move the safe components first**, one per commit: handoff steps, handoff lock, skill-copy refresh, git state, session start and session end. The prune code moves as the one-prune-path plan leaves it, stricter reflections checks included.
-4. **Move the trust parts last, each its own reviewed step with a Security Review:** the interpreter binding, the contained file work and the terminal encoder. They move unchanged, with no edit to schema, validation order, fallback, warnings or subprocess use. Each stays the single copy; `meter.py` and others reuse it through a public name rather than a second copy.
+4. **Move the trust parts last, each its own reviewed step with a Security Review:** the interpreter binding, the contained file work and the terminal encoder. They move by cut and paste, with no edit to schema, validation order, fallback, warnings or subprocess use. The evidence is a diff showing each function body byte-identical to its old text; a reviewer cannot judge "unchanged" from two files otherwise. The trust-root promise ("Changes to its schema, validation order, fallback disposition, warning visibility, or subprocess use take a Security Review") and the "no second escape table" sentence move into the docstrings of the components that hold them, the launcher docstring points to them, and the byte-copy sentence in `protected-surfaces.md` is widened to the whole `_session/` folder. Each stays the single copy; `meter.py` and others reuse it through a public name rather than a second copy.
 5. **Public names.** Components that others call (`_write_replacing`, `HandoffLock`) get public names once, in the step that moves them, which serves the Meter plan without a separate change.
 
 **What could go wrong.** A moved function silently loses its test; a path or load-order change makes the launcher import a stale installed copy; the template and installed copies drift. The plan breaks one function per component on purpose and requires a test to fail, and compares command output byte for byte before and after on one synthetic repository.
@@ -58,7 +58,7 @@ The Maintainer found `meter.py` near unmaintainable and wants its code "organize
 
 ## Documentation / doctrine surface
 
-`dev/modules/` pages that name `session.py`, `dev/rules/protected-surfaces.md` (the byte-copy sentence and the trust-root note), `dev/measurement/architecture_review.md` (two rows name functions by path), the layout catalog, the install mappings, the lockfile, the CHANGELOG and an upgrade note. Routing per [`dev/DOCUMENTATION_PLAN.md`](../DOCUMENTATION_PLAN.md).
+`dev/modules/` pages that name `session.py`, `dev/rules/protected-surfaces.md` (the byte-copy sentence and the trust-root note), `dev/measurement/architecture_review.md` (two rows name functions by path), `tests/security_manifest.py` (about 113 session entries pinned by test id and parametrization, with a High classification note) and `dev/tools/code_map.py`, which names the module. The hostile-state tests keep their ids, or the manifest changes in the same commit with the reason recorded. Also the layout catalog (its row near line 120), the install mappings, the lockfile, the CHANGELOG and an upgrade note. Routing per [`dev/DOCUMENTATION_PLAN.md`](../DOCUMENTATION_PLAN.md).
 
 ## Evidence / verification plan
 
@@ -72,8 +72,12 @@ Measured so far: line counts and `def` positions from the file, and 29 test file
 
 ## Decisions the Maintainer must make
 
-1. **Scope:** the whole split (recommended), or stop after step 3 and leave the trust parts in one file?
-2. **Order:** after the one-prune-path plan, and before or after the Meter rebuild (the Meter's step 4 needs the public names in step 5 here)? Recommendation: this first.
+1. **Scope:** the whole split, recommended, because the trust parts move by cut and paste with a byte-identical diff as evidence, which a reviewer can check; stopping after step 3 leaves the file near 2,000 lines and the guards unreviewable alone. Say if you want the smaller scope.
+2. **Order:** after the one-prune-path plan. The board puts this split and the Meter rebuild in v0.11 step 1, after the v0.10.1 cut. The Meter's step 4 needs public names that step 5 here creates, so the plan for the Meter reuses `session.py` as it stands at that time; neither waits on the other, and the later one adopts the earlier one's names.
+
+## Scope delta
+
+**Scope delta**: preserved. The separate seams step is replaced by a measurement step (**disposition**: accept), because the tests are mostly script-level.
 
 ## Review -- Claude Sonnet 5.5 (Reviewer) -- 2026-12-07
 
@@ -89,3 +93,7 @@ Reviewed commit: `5f459f0d9`
 6. **Cost and ordering.** The 90-definition split gives nine files; the layout catalog row (`layout_catalog.py` line 120), install mappings, lockfile and the upgrade path each grow. Decision 2 asks about order relative to the Meter rebuild but the board's v0.10.1 focus puts the Meter first. Satisfier: state the answer against the board, not only "this first", or drop the sentence that makes the Meter's step 4 wait on this.
 
 **Not checked:** whether the installer and upgrader copy a sibling folder for `_intent/` the same way they would for `_session/` (I did not read `install/_scaffold`); the dependencies between the nine groups (a call graph), which decide whether "one concern per file" is possible without a shared helpers file; Windows behaviour.
+
+## Response -- Claude Sonnet 5.5 (Strategy) -- 2026-12-07
+
+All six accepted. 1: the launcher re-exports the names `board.py` and the tests read, loads `_session/` under any module name, and a test loads it the way `board.py` does (step 2). 2: the trust-root promise and the byte-copy sentence have named homes, and the launcher refuses a linked or out-of-tree `_session/` (steps 2 and 4). 3: I recommend the whole split, with cut-and-paste moves and a byte-identical function-body diff as the evidence (step 4, Decision 1). 4: `tests/security_manifest.py` and `code_map.py` are on the surface list, and the tests keep their ids or the manifest changes in the same commit (documentation surface). 5: the seams step is dropped for a measurement step with `ast` and a call graph (step 1; scope delta). 6: Decision 2 now states the order against the board and drops the sentence that made the Meter wait on this. The nine-file cost is stated in "Cost to keep" and the plan counts the layout, mapping, lockfile and upgrade rows. I did not read how the installer copies a sibling folder; the plan checks it against `_intent/`.
