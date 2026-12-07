@@ -1,7 +1,7 @@
 # Plan: Retire interactive work-intent commit confirmation
 
 **Source proposal**: dev/proposals/archive/2026-12-07-codex-retire-work-intent-confirm.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-07
 **Rules that apply**: [protected surfaces](../rules/protected-surfaces.md), [testing](../rules/testing.md) and [working agreements](../rules/working-agreements.md).
@@ -113,3 +113,10 @@ macOS terminal check confirms the override both commits and identifies the
 overlapping file. The scoped graph recorded 16 passing cases on Cairn Python
 3.13.13. I ran no behavior tests. Native Windows behavior remains unmeasured in
 this review and is covered by the routine release schedule.
+
+## Implementation closeout -- Codex (Implementation) -- 2026-12-07
+
+Independent code review `7cb67b060` cleared implementation `7040b0120`.
+The scoped graph run, disposable Git and terminal checks, and prose gates
+passed. The old setting uses the existing block path. Verification ran on
+macOS. The standing release schedule covers the other hosts.
