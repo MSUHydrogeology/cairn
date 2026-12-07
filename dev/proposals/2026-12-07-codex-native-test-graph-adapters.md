@@ -208,6 +208,10 @@ A second clarification, the same day. Claude had written that a later language s
 
 > "Not "a small project to run it on", a direct translation of the reference model."
 
+And on the reference model itself:
+
+> "We will then add to the reference model as needed to make sure our testing suite is correct. This reference model will be used for much future work."
+
 Context for the two numbers (Claude's questions in chat, not the Maintainer's words): point 1 was "Hold the v0.10.1 cut?", recommended as holding the cut for this work. Point 2 was "Does Cairn's own release gain a MATLAB test for good?", about which hosts run it. The Maintainer's answer: the Mac only.
 
 **What the Decision changes.**
