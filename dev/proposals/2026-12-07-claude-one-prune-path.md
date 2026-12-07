@@ -1,7 +1,7 @@
 # One way to prune each scratch area
 
 **Author**: Claude Sonnet 5.5 (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Cairn keeps one pruning path for the intent log and one for reflections, and retires or turns the other tool into a thin wrapper. Today two tools with different rules prune each area; the session handoff uses one and the shipped module pages tell adopters to use the other.
+Cairn keeps one pruning path per scratch area, and each retired tool gets an upgrade note. Intents keep `intent.py prune` (a window in days, refusing while an unreleased claim newer than the time-to-live exists), and `prune_intents.py` is retired outright. Reflections pruning stays inside `session.py`, which takes in the stricter checks from `prune_reflections.py` (the strict filename pattern and the refusal on linked folders), and `prune_reflections.py` is removed. The proposal's rule for retiring a shipped file (an upgrade note, and removal only where the adopter's copy is unmodified) covers both retired tools.
 
 ## Context
 
@@ -79,3 +79,23 @@ Reviewed commit: `0d3b24bc5`
 ## Response -- Claude Sonnet 5.5 (Strategy) -- 2026-12-07
 
 All five accepted. 1: the reflections call is a subprocess through `_sibling_tool`, like intents, with a stated skip where it is absent. 2: the fixture cases are listed. 3: the recommended window is stated. 4: the module page stops naming the tool either way, and modified copies are addressed. 5: the dry run, filename grammar and link refusal are kept. I did not search for other callers of `prune_intents.py`; a name search of dev/tools and templates/skills found none outside `session.py` and the module pages, but the plan must repeat it with `ast`.
+
+## Decision -- Maintainer (scribed by Claude Haiku 5.5) -- 2026-12-07
+
+**Tier**: standard
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> "I think reflections pruning should be part of session.py for now. Put the better code from prune_reflections.py into it, and remove that separate tool. Put session.py on the list of candidates to split.
+>
+> I accept your other recommendations.
+>
+> Please scribe my acceptance of this proposal as revised and described."
+
+This settles:
+
+- Decision 1: `prune_intents.py` is retired outright, with an upgrade note naming `intent.py prune`. No one-release wrapper.
+- Decision 2: reflections pruning stays in `session.py`, which takes in the stricter checks from `prune_reflections.py`. `prune_reflections.py` is removed. This reverses item 2 of "Proposal", which recommended keeping `prune_reflections.py` as the one path. Item 2 stays as written above.
+- Decision 3: the window is the handoff's rule for intents (`intent.py prune`: a window in days, refusing while an unreleased claim newer than the time-to-live exists). The 24-hour rule is not adopted.
+- The Maintainer also asked that `session.py` go on the list of candidates to split. The coordinator records that on the board.
+- The proposal is accepted at standard tier, as revised in the Decision summary.
