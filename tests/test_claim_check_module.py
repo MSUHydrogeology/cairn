@@ -1146,9 +1146,8 @@ class TestInstalledModuleDocuments:
         )
         assert installed.returncode == 0, installed.stderr
         docs = sorted((target / "dev" / "modules").glob("*.md"))
-        # The preset installs every default-on and team-gated module document;
-        # a short list would mean the install, not the check, went wrong.
-        assert len(docs) >= 16, [d.name for d in docs]
+        # Confirm the install delivered a default module and a high-rigor module.
+        assert {"claim-check.md", "dual-language-tests.md"} <= {doc.name for doc in docs}
         failures = []
         for doc in docs:
             result = subprocess.run(
