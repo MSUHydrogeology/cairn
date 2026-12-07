@@ -13,6 +13,7 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 ## Waiting on you
 
 - **Waiting on Maintainer**: Turn on the security settings for Cairn's repository on GitHub (step 1 of the accepted host security proposal).
+- **Waiting on Maintainer**: Decide the [session test reorganization proposal](proposals/2026-12-07-claude-split-session-tests.md) (standard tier).
 
 ## v0.10.1
 
@@ -42,7 +43,7 @@ Focus (Maintainer, 2026-12-07): make sure everything Cairn has built is well bui
 | 2 | Name `archive.py`, `test_coupling.py` and `push_signed_release.sh` in the records that should point to them | queued; trivial lane; the release-procedure line needs the Maintainer's word | [assessment note](strategy/2026-12-07-claude-dev-tools-assessment.md) |
 | 2 | Split `session.py` into components that serve as Cairn's shared helpers; before the Meter rebuild | accepted at heavy tier; its plan is next, after the one-prune-path plan | [proposal](proposals/2026-12-07-claude-split-session-py.md) |
 | 2 | Rebuild the Meter as one tool in components and retire Pulse | accepted at heavy tier; its plan follows the `session.py` split and the v0.10.1 cut | [proposal](proposals/2026-12-07-claude-meter-and-pulse-split.md) · [design note](strategy/2026-12-07-claude-meter-and-pulse-structure.md) |
-| 2 | Organize the tests by component after each split: the tests that call `session.py` first, then the Meter's | proposal in review; follows the split and the manifest audit | [proposal](proposals/2026-12-07-claude-split-session-tests.md) |
+| 2 | Organize the tests by component after each split: the tests that call `session.py` first, then the Meter's | reviewed; awaiting the Maintainer's decision; follows the split and the manifest audit | [proposal](proposals/2026-12-07-claude-split-session-tests.md) |
 | 2 | Remove `upgrade --documentation-plan-moved` | accepted at light tier; ready to implement | [proposal](proposals/2026-12-07-claude-remove-documentation-plan-moved.md) |
 | 3 | Reference model: add R, C++, Fortran, C, Julia, Java, Rust and JavaScript, with a graph plugin for each | needs a proposal; starts after `0.10.1-dev` merges here | [note](strategy/2026-12-07-claude-reference-model-in-many-languages.md) · [#114](https://github.com/MSUHydrogeology/cairn/issues/114) |
 | 4 | Benchmarking guide: how well does the code perform? | accepted; its plan is next | [proposal](proposals/2026-12-07-claude-benchmarking-guide.md) · [design note](strategy/2026-12-07-claude-benchmarking-and-validation.md) |
