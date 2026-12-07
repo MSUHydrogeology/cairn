@@ -11,7 +11,7 @@ assert(strcmp(model.left.kind, 'head') && strcmp(model.right.kind, 'head') && ..
     model.recharge_m_day == 0 && model.well.extraction_m2_day == 0, ...
     'groundwater:PlotCase', 'The exact overlay requires a uniform aquifer with a left head step.');
 heads = groundwater_solve(model);
-figureHandle = figure('Visible', 'off', 'Color', 'w');
+figureHandle = figure('Visible', 'off', 'Theme', 'light', 'Color', 'w');
 try
     axesHandle = axes(figureHandle);
     hold(axesHandle, 'on');

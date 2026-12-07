@@ -51,7 +51,9 @@ revisions. Use `python` on one invocation and `matlab` on the other.
 
 The tool list follows the graph module's installed scripts and its
 repository-root helper. Check the installer file map when changing the graph
-pin. The initial-copy command stops at an existing project directory. To
+pin. The standalone workflow supports `select`, `run --files` and `status`.
+Roster, coupling and release certification use Cairn's main project setup.
+The initial-copy command stops at an existing project directory. To
 refresh a run repository, first check its Git status. Extract the new
 committed snapshot to a fresh temporary directory and review updates to the
 imported paths before committing them. Preserve the run repository's Git
