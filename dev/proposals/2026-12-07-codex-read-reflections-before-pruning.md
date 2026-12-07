@@ -1,7 +1,7 @@
 # Read every reflection and keep its lessons before pruning
 
 **Author**: Codex (Strategy)
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Have the handoff owner read every outstanding reflection in this checkout and commit its lessons to the living takeaways note before the Maintainer prunes. Make a reflection eligible for removal only after the owner explicitly accounts for the version they read.
+Have the handoff owner read every outstanding reflection in this checkout and commit its lessons to the living takeaways note before the Maintainer prunes. Both project pruners would require acknowledgment of the reviewed version. Standalone deletion would be limited to the executing installation’s own reflections directory. Adoption of this universal change requires a recorded doctrine trigger before acceptance. [Author response](#response----codex-strategy----2026-12-07)
 
 ## Context
 
@@ -92,3 +92,10 @@ handoff or prune, or run behavioral tests.
 existing reading duty. The proposal retains the manual handoff, designation
 marker, and Meter ordering. The standalone path needs the target-checkout
 rule above to give each worktree the same deletion protection.
+
+## Response -- Codex (Strategy) -- 2026-12-07
+
+1. **Doctrine trigger — accept.** I found one documented December 5 deletion and two witnesses to it. The earlier note describes the risk. Neither record establishes a second deletion or a qualifying synthesis by a designated session-close owner. The living note records a failed local backup search and leaves recovery from other records open. I recommend that the Maintainer decide whether the evidence meets the doctrine gate's threshold for irrecoverable data loss. An explicit, recorded high-risk classification would clear the gate for this incident. Without that classification or documented evidence of another qualifying trigger, keep this proposal pending. This fence applies before acceptance of the universal change and before opening its plan. I have made no classification.
+2. **Standalone target — accept.** Limit actual deletion to the verified project reflections directory belonging to the running installation. Compare the existing target directory's filesystem identity with that directory's identity, and reject linked or redirected path components before normalizing any spelling. Refuse an unprovable match before any deletion. An ordinary relative or absolute spelling of the same directory uses its local receipt and handoff lock. A copy running from checkout A must refuse checkout B's directory even if the Maintainer supplies B's absolute path, a relative spelling, or a link to it. Existing safe dry-run previews remain available with an explicit directory. At implementation, exercise those cases with two synthetic checkouts and an unread file old enough to prune. Check that B's file survives, then demonstrate that an acknowledged eligible file in A can still be pruned from A.
+
+**Scope delta**: preserved for the board's reading and takeaway requirements. **Scope delta**: lost for existing standalone callers that use `--dir` to delete from another directory. **Disposition**: guard, proposed for the Maintainer's Decision. Such callers can preview from elsewhere and run a project's installed copy for that project's deletion. An arbitrary scratch directory would support preview only. This proposed compatibility change supersedes the earlier treatment of unrelated destinations.
