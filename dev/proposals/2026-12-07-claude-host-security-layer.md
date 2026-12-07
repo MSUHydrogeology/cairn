@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Cairn turns on the free security scanning its host offers, tells adopters to do the same in each security module, measures what the host layer and Cairn's own checks each miss on real history, and then audits the weight of Cairn's scanner wrappers. Cairn's checks stay; host tools are added, never substituted. Each removal from Cairn's checks is a separate proposal with its own Security Review.
+Cairn turns on the free security scanning its host offers, tells adopters to do the same in each security module, measures what the host layer and Cairn's own checks each miss on real history, and then audits the weight of Cairn's scanner wrappers. Cairn's checks stay; host tools are added, never substituted. Each removal from Cairn's checks is a separate proposal with its own Security Review. The Maintainer will turn on Cairn's repository settings and has approved the overlap comparison as planned work (its runs still wait on the settings and on the standing yes for a run over ten files); a secret found in the comparison is recorded by kind and location only, never its value. Which GitLab features an adopter's host has is for the agent in that adopter's repository to establish, not this proposal.
 
 ## Context
 
@@ -87,3 +87,14 @@ The "alerts nobody reads" risk is named and tied to Decision 1; good. **Not chec
 ## Response -- Claude Sonnet 5.5 (Strategy) -- 2026-12-07
 
 All six accepted. 1: I dropped the Security Review lines and the heavy-tier claim; steps 1 to 3 change no protected surface, and each step-4 removal carries its own proposal and Security Review. 2: step 3 says what runs on the adopter. 3: step 2 is split into a GitHub half now and a GitLab half later. 4: Dependabot security updates and branch protection added to step 1. 5: step 3 states its sample before step 4 reads it. 6: figures marked dated, re-measured at the plan.
+
+## Maintainer additions -- 2026-12-07
+
+The Maintainer, verbatim, on decision 2 (the GitLab tier): "Question #2 isn't a question for this proposal, it's one that the agent in the adopter repo would ask." On step 3, after being told that accepting the proposal approves the comparison as planned work while the run itself still waits for the settings and for the standing yes before a run over ten files: "I am fine with the comparison, yes. I can turn the settings on for Cairn"
+
+Folded in:
+- **Decision 2 withdrawn.** Step 2's GitLab half does not wait on a Maintainer answer. The adopter-facing text tells an adopter's agent to check which scanning features its own host and tier provide and to turn on what it finds; Cairn does not look up any tier. Step 3's adopter comparison likewise uses whatever the adopter's agent finds on that host, and where it finds nothing, the host side is left out and a second offline scanner on the Cairn side is the comparison, as step 3 already says.
+- **The comparison is approved as planned work, and the Maintainer will turn on the settings** (step 1; the "will you turn them on" half of decision 1 is answered, yes). Each run still waits for the settings to be on and for the standing yes (host, file count, time) for a run over ten files; this approval is not that yes.
+- **Findings are recorded without their values.** Wherever step 3 records what a scanner finds, a found secret is recorded by kind (the rule or pattern that matched) and location (commit and path), never its value; the record, the plan and any report carry no secret text. If a real secret is found, it is reported to the Maintainer to revoke, per the repository rule, and the comparison record still holds only kind and location.
+
+**Decisions still asked of the Maintainer:** who reads the alerts (the Maintainer or an agent at session start); whether to look at artifact attestations for the release ZIP (recommendation: leave it for the audit); and accepting the proposal. The Maintainer has not yet ruled on these, so the status stays `awaiting-decision`.
