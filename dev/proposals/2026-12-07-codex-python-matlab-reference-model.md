@@ -1,7 +1,7 @@
 # Build Python and MATLAB groundwater reference projects
 
 **Author**: Codex (Strategy)
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Build the Python and MATLAB copies of a small one-dimensional groundwater model now for Cairn development on the Mac. Give each copy its own project, native tests, promise graph and benchmarks. Keep the common scientific specification and reference data in one place.
+Build the Python and MATLAB copies of a small one-dimensional groundwater model now for Cairn development on the Mac. Give each copy an independent Git project, native tests, promise graph and benchmarks. Keep one source for the shared specification and cases. The MATLAB graph depends on native runner support from #114.
 
 ## Context
 
@@ -47,25 +47,29 @@ reference-model/
 
 The root folder gives the projects a visible home beside Cairn. Both `dev/` and `tests/` are excluded from the installable ZIP. Cairn's graph walks both trees, so putting the model in either would require checking that it stays outside Cairn's own input or test set. The proposed root is outside Cairn's configured graph roots and has no selector in the release keep list. Leave the release keep list and graph roster alone and verify both boundaries. [Graph settings](../../pyproject.toml) · [Release keep list](../release/keep.json)
 
-Each project owns its solver, CLI, plot entry, tests, benchmark driver and runtime requirements. Future ports add one sibling. `SPEC.md` and `cases/` own the model contract and scientific inputs across projects. Each test suite owns its assertions and stable case names. A test in one language calling the other solver for its answer would mask defects. Keep generated tables, plots, timing logs and graph state in caller-chosen output locations. Add a folder only when there is something to put in it.
+Each project owns its solver, CLI, plot entry, tests, benchmark driver and runtime requirements. Future ports add one sibling. `SPEC.md` and `cases/` own the model contract and scientific inputs across projects. Each test suite owns its assertions and stable case names. Group tests in files by promises with distinct inputs so the graph can retain a pass for an unrelated case. A test in one language calling the other solver for its answer would mask defects. Send generated tables, plots and timing logs to caller-chosen output directories. Add a folder only when there is something to put in it.
 
-Track plain project directories in Cairn. To run a project independently, copy its files and the shared specification and cases into a caller-owned Git checkout. The model's commands resolve cases inside that checkout. Install the graph tools from the same pinned Cairn revision into each checkout and use that project's settings. Each checkout has its own graph result store and test root. This matches the graph's existing requirement for a Git root and a configuration at that root. No nested Git records or vendored graph engine are needed. Verify that Cairn's normal test commands leave the reference projects out. [Graph configuration reader](../tools/test_graph.py) · [Graph runner](../tools/test_graph_run.py)
+Track plain project directories in Cairn. For each port, choose a destination outside Cairn and initialize a separate Git repository with `git init`. Copy that port's contents to its root, with `SPEC.md` and `cases/` beside its `pyproject.toml`. Keep the copied cases tracked and resolve them inside the project. Extract only the graph tools, including the Python runner's pytest plug-in and Git reader, from a pinned Cairn revision into the new repository's `dev/tools/`. At the current revision the tool archive can be selected with `git archive <revision> -- ':(glob)dev/tools/test_graph*.py' dev/tools/git_read.py`. Verify the tool list for the pin used, commit those inputs locally, then invoke the copied graph tools from their project. The independent repositories give them different Git common directories and result stores. [Graph configuration reader](../tools/test_graph.py) · [Graph runner](../tools/test_graph_run.py)
+
+Check Cairn's tracked graph collection and recursive root pytest collection for isolation. Apply one root pytest exclusion for `reference-model/` if recursive collection reaches the port tests. The port tests run from their independently initialized checkouts. Check the ZIP selector separately against the new paths.
 
 ## Scientific model and cases
 
 Use a uniform cell-centered grid for confined flow with constant thickness and storativity. Implicit time stepping conserves storage, boundary flow, recharge and the discharge of one pumping well. Support a fixed head or a specified inward flow at either end. Put the conductivity change on a cell face and compute its conductance from the two half-cell resistances in series. Specify the sign convention and how to assign a well position to a cell before either port is written. [USGS MODFLOW 6 Groundwater Flow Model, chapter 4](https://pubs.usgs.gov/tm/06/a55/tm6a55.pdf#page=68)
 
-Both ports read the same small JSON cases and write CSV tables of heads and the water budget. Each port renders one head profile at several times with the exact reference curve labeled. Own the numerical behavior with promises in each solver and guards in each native suite. Freeze case IDs, units, sample points and tolerances in the common specification before implementing.
+Both ports read the same small JSON cases and write CSV tables of heads and the water budget. Each port renders one head profile at several times with the exact reference curve labeled. Own the numerical behavior with promises in each solver and guards in each native suite. Before either solver is written, commit and independently review one specification and cases revision. It must fix the analytic derivations, case IDs, units, sample points, head and balance tolerances, refinement ratios, observation split and scoring limit. Recheck acceptance before changing any of those inputs.
 
-- **Verification.** Check the recharge parabola, the two-zone slopes and flux, a finite-interval transient against an analytic solution, and grid and time convergence measured with the other error controlled. Use a mixed boundary case and its mirror to check flow signs. Use an off-center pumping case to check where drawdown occurs and compare storage change to an independent whole-domain balance. Equal conductivities must reduce to the one-zone case.
+- **Verification.** Check the recharge parabola, the two-zone slopes and flux, and an initially level finite interval with one fixed head stepped at time zero and the other held at the initial head. Use the interval's analytic diffusion solution for that transient. Check about second-order spatial convergence on the smooth steady recharge case and first-order time convergence with spatial error controlled. Use a mixed boundary case and its mirror to check flow signs. Use an off-center pumping case to check where drawdown occurs and compare storage change to an independent whole-domain balance. Equal conductivities must reduce to the one-zone case. As a hand check, a 4 m interval with heads of 4 m and 2 m and a break at 1 m with transmissivities of 1 and 3 m²/day has a steady rightward discharge per unit width of 1 m²/day. Require a correct case to pass and a planted reversed pumping sign or wrong interface conductance to fail.
 - **Validation exercise.** Use separately derived three-zone steady heads with one fixed, recorded noise realization as synthetic observations for a two-zone model. Keep the observations used to choose the simplified model apart from the held-out points. Set the head error metric and limit before scoring. Commit the observation values once so languages do not have to reproduce the same random-number stream. The demonstration tests the validation procedure on synthetic data.
-- **Benchmark.** Use two fixed workload sizes and a warm solver in each runtime. Record the hardware, runtime, revision, median and spread. Check the water balance and one nontrivial head or drawdown in each measured workload. Compare future timings with the same runtime's earlier measurements. Keep speed out of correctness thresholds.
+- **Benchmark.** Use two fixed workload sizes and a warm solver in each runtime. Fix the size, time steps and repetitions beforehand. Time the numerical solve with startup, input loading and plotting outside the interval. Record the hardware, runtime, revision, median and spread. Check each workload against an independent water balance and a nontrivial reference head or drawdown. Compare future timings with the same runtime's earlier measurements. Keep speed out of correctness thresholds.
 
 ## Delivery and review
 
 Build the specification and shared cases first and have their expected answers independently checked. Then build the ports in parallel. Run Python and MATLAB tests independently on the Mac. Require a nonempty native suite with completed passing cases. Compare the two production outputs at matching locations and times within the specified tolerance after each port passes its independent cases. Read the plot's data and labels through its public route. Reports should record what ran and which runtime produced the evidence. [MathWorks native test runner](https://www.mathworks.com/help/matlab/ref/runtests.html)
 
-Give the Python project a recorded graph pass using the current Python runner. The MATLAB project needs native MATLAB test discovery, execution and recorded outcomes from [the language-independent graph work on the board](../PLANNING.md#v0101). Review that engine change under #114 as a companion change. The native solver and tests can proceed in parallel. Completion of the MATLAB graph requires a recorded pass in its own checkout and evidence that changing a guarded input invalidates that pass. An empty, failed or incomplete MATLAB run cannot produce a pass. The model work does not by itself complete the LHM trial.
+**First outcome.** Deliver both native ports and a recorded Python graph pass. Run the installed graph's `select`, `run --files` and `status` in the Python repository. Change one tracked case and show that its test's saved pass goes stale while an unrelated case file's pass remains current. Check startup and native results from both independent repositories.
+
+**MATLAB graph outcome.** Keep this required outcome queued behind [the native MATLAB graph adapter in #114](../PLANNING.md#v0101). Open its plan once a pinned adapter revision supports native test discovery, complete per-file outcomes and tracked case inputs in this layout. Require a recorded pass in MATLAB's own repository and the same changed-case and unaffected-case checks as Python. An empty, failed or incomplete MATLAB run cannot produce a pass. Keep this graph outcome open while the native solver and test work proceeds. The reference model and LHM's adoption trial have their own evidence.
 
 ## Alternatives and limits
 
@@ -101,3 +105,9 @@ I read the committed proposal, the strategy notes, the release keep list, and th
 **Functional prose**. The proposal leaves existing rules in force. R1 asks for evidence at the actual collection and release boundaries.
 
 **Briefing for the Maintainer**. The choice of folder controls what Cairn discovers and ships. A root-level folder avoids the current graph and release scopes. A folder under `dev/` would need an additional graph exclusion. Both layouts need the standalone setup and scientific acceptance record. The timing choice is whether #114's adapter is ready when the native work finishes. The ports can be developed while the MATLAB graph outcome stays queued with its acceptance check.
+
+## Response -- Codex (Strategy) -- 2026-12-07
+
+- **R1 accepted.** The setup now requires separate Git roots, specifies the local tools and tracked common cases, and checks each saved result and both Cairn collection boundaries.
+- **R2 accepted.** The delivery order names the #114 prerequisite and the evidence required before the MATLAB graph outcome is complete. The native projects can proceed together.
+- **R3 accepted.** The scientific specification now locks before either solver, with a finite-domain transient, explicit trial controls and a benchmark timing and correctness protocol.
