@@ -15,7 +15,7 @@ imported or used as a path.
 This part holds the store (find it, read it, write it with a merge, keep each result's
 own key), how a run becomes a pass or a failure, the green rule, ``status``, which prints
 each test file's state and writes nothing, and ``run``, the only code that starts pytest.
-It uses only the standard library.
+It also dispatches approved batches to native runners and uses only the standard library.
 
   python test_graph_run.py status
   python test_graph_run.py run [--preview] [--full] [--maintainer-approved N] [--retry] [-n N]
@@ -89,6 +89,7 @@ import contextlib
 import copy
 import dataclasses
 import hashlib
+import importlib
 import io
 import json
 import math
@@ -1413,7 +1414,9 @@ def _applicable_paths(tree, *, config):
     """
     companions = _platform_companions(config)
     return {path for path, raw in tree.items()
-            if _is_listed(path, config=config) and (companions is None or not _excluded_on_platform(raw, companions))}
+            if _is_listed(path, config=config)
+            and (companions is None or config.get('plugins') and test_graph.test_plugin(path, config) != 'pytest'
+                 or not _excluded_on_platform(raw, companions))}
 
 
 def _with_skip_mark_leftout(tree, config):
@@ -1792,6 +1795,12 @@ def environment_fingerprint(root, *, config):
         programs[name] = digest.hexdigest()
     for entry in config['home_files']:
         programs[entry.rsplit('/', 1)[-1]] = _hash_file(Path.home().joinpath(*entry.split('/')))
+    for backend in config.get('runPlugins', ()):
+        if backend != 'pytest':
+            runner = _native_plugin(backend)
+            programs[_runner_identity_key(backend)] = _binding(runner.runtime_identity(root, config=config))
+    if config.get('runPlugins') and not _uses_pytest(config):
+        programs[_NATIVE_ONLY_FINGERPRINT] = '1'
     return {
         'deps': _deps_part(root, config),
         'python': f'{sys.version_info.major}.{sys.version_info.minor}',
@@ -1852,10 +1861,11 @@ def canary_parts(accepted, current, tree, *, config):
 def _general_files(tree, *, config):
     """Return the part G files: the test files of the listing under the table's ``canary_folders``."""
     folders = tuple(config['testsPrefix'] + folder + '/' for folder in config['canary_folders'])
-    return {path for path in tree if _is_listed(path, config=config) and path.startswith(folders)}
+    return {path for path in tree if _is_listed(path, config=config) and path.startswith(folders)
+            and (not config.get('plugins') or test_graph.test_plugin(path, config) == 'pytest')}
 
 
-def _canary_plan(board, fingerprint, tree, *, config):
+def _python_canaries(board, fingerprint, tree, *, config):
     """Return the canary parts a plain run passes before its normal selection.
 
     With no accepted environment on the graph, the plan is part G (a changed dependency entry).
@@ -1865,6 +1875,52 @@ def _canary_plan(board, fingerprint, tree, *, config):
         return [(_mark_expr(config), _general_files(tree, config=config))]
     newest = max(board['fingerprints'], key=lambda entry: entry['seq'])
     return canary_parts(newest, fingerprint, tree, config=config) or [(_mark_expr(config), _general_files(tree, config=config))]
+
+
+def _runner_identity_key(backend):
+    return '@runner:' + backend  # outside the configured program and home-file namespaces
+
+
+_NATIVE_ONLY_FINGERPRINT = '@runner:no-pytest'
+
+
+def _fingerprint_programs(fingerprint):
+    try:
+        programs = json.loads(fingerprint.get('programs', ''))
+    except (TypeError, ValueError):
+        return {}
+    return programs if isinstance(programs, dict) else {}
+
+
+def _environment_scope(fingerprint, backends):
+    """Leave out runtime identities for plugins outside this invocation's scope."""
+    value = fingerprint.get('programs', '')
+    if '@runner:' not in value:
+        return fingerprint
+    programs = _fingerprint_programs(fingerprint)
+    kept = {key: identity for key, identity in programs.items()
+            if not key.startswith('@runner:') or key.removeprefix('@runner:') in backends}
+    if kept == programs:
+        return fingerprint
+    return {**fingerprint, 'programs': json.dumps(kept, sort_keys=True)}
+
+
+def _canary_plan(board, fingerprint, tree, *, config):
+    active = config.get('runPlugins')
+    if active is None:
+        return _python_canaries(board, fingerprint, tree, config=config)
+    parts = []
+    if 'pytest' in active:
+        python = _environment_scope(fingerprint, ())
+        if not _is_admitted(board, python):
+            accepted = [_environment_scope(entry, ()) for entry in board['fingerprints']
+                        if _NATIVE_ONLY_FINGERPRINT not in _fingerprint_programs(entry)]
+            parts += _python_canaries({'fingerprints': accepted}, python, tree, config=config)
+    for backend in active:
+        if backend != 'pytest' and not _is_admitted(board, _environment_scope(fingerprint, (backend,)),
+                                                    pytest=False):
+            parts.append((_mark_expr(config), set(config['plugins'][backend]['canaries'])))
+    return parts
 
 
 def _stamp_environment(board, fingerprint):
@@ -2428,21 +2484,98 @@ def _release_only_files(root):
     return frozenset() if roster is None else roster.release_only_paths(root)
 
 
-def _collect_release(candidate, paths, *, config):
+def _native_plugin(backend):
+    """Load a bundled runner only when its selected files need it."""
+    plugin = test_graph.test_graph_plugins.PLUGINS.get(backend)
+    if plugin is None or not plugin.runner_module:
+        raise ValueError('the selected runner plugin has no launcher')
+    module = f'{__package__}.{plugin.runner_module}' if __package__ else plugin.runner_module
+    return importlib.import_module(module)
+
+
+def _plugin_batches(paths, config):
+    """Group an already checked selection by its registered test owner."""
+    batches = {}
+    for path in paths:
+        backend = test_graph.test_plugin(path, config) if config.get('plugins') else 'pytest'
+        if backend is None:
+            raise ValueError('a selected file has no runner plugin')
+        batches.setdefault(backend, []).append(path)
+    return batches
+
+
+def _scope_plugins(config, paths):
+    if not config.get('plugins'):
+        return config
+    return {**config, 'runPlugins': tuple(sorted(_plugin_batches(paths, config)))}
+
+
+def _launch_plugin(backend, root, paths, workers=None, mark=None, *, config, fingerprint=None, **options):
+    """Launch a registered framework with its own execution and evidence transport."""
+    if backend == 'pytest':
+        return start_pytest(root, paths, workers, mark, config=config, **options)
+    runner = _native_plugin(backend)
+    raw = runner.run(root, paths, config=config, collect_only=options.get('collect_only', False))
+    _RUN_TOTALS['launched'] = True
+    if (fingerprint is not None and _fingerprint_programs(fingerprint).get(_runner_identity_key(backend))
+            != _binding(raw['runtime'])):
+        raise ValueError('the runner runtime did not match the approved launch environment')
+    failed = any(not result['passed']
+                 for file in raw['files'].values() for result in file['outcomes'].values())
+    return int(failed), raw
+
+
+def _fold_plugin(backend, root, paths, status, raw, workers=None, mark=None, *, config, **options):
+    """Build the same per-file merge rows from each plugin's verified report."""
+    if backend == 'pytest':
+        return fold_results(root, paths, status, raw, workers, mark, config=config, **options)
+    rows = {}
+    for path, file in raw['files'].items():
+        outcomes = {name: 'passed' if outcome['passed'] else 'failed'
+                    for name, outcome in file['outcomes'].items()}
+        row = classify_file(file['collected'], outcomes)
+        row['seconds'] = sum(outcome['duration'] for outcome in file['outcomes'].values())
+        rows[path] = row
+    return rows, ''
+
+
+def _collect_release(candidate, paths, *, config, fingerprint=None):
     """Collect exact IDs without executing any case, using the regular launch path."""
     candidate.verify()
-    status, raw = start_pytest(candidate.root, paths, config=config, certificate=True, collect_only=True)
-    plugin = candidate.root.joinpath(*config['toolFolder'].split('/'), _PLUGIN_NAME + '.py')
-    if (status != 0 or raw is None or Path(raw['plugin']).resolve() != plugin.resolve()
-            or raw['workerCollections'] or raw['workerPlugins'] or raw['workerFiles']
-            or raw['workersMissing'] or raw['distribution'] not in (None, 'no')):
-        raise ValueError('the independent serial collection failed or used a foreign plug-in')
-    why = _check_code_reports(candidate.root, raw, None, config)
-    if why:
-        raise ValueError(why)
-    nodes, _origins = _release_support().collect_nodes(candidate, raw, set(paths))
+    release = _release_support()
+    collected = {}
+    for backend, files in _plugin_batches(paths, config).items():
+        status, raw = _launch_plugin(backend, candidate.root, files, config=config,
+                                     fingerprint=fingerprint, certificate=True, collect_only=True)
+        if backend == 'pytest':
+            plugin = candidate.root.joinpath(*config['toolFolder'].split('/'), _PLUGIN_NAME + '.py')
+            if (status != 0 or raw is None or Path(raw['plugin']).resolve() != plugin.resolve()
+                    or raw['workerCollections'] or raw['workerPlugins'] or raw['workerFiles']
+                    or raw['workersMissing'] or raw['distribution'] not in (None, 'no')):
+                raise ValueError('the independent serial collection failed or used a foreign plug-in')
+            why = _check_code_reports(candidate.root, raw, None, config)
+            if why:
+                raise ValueError(why)
+            nodes, _origins = release.collect_nodes(candidate, raw, set(files))
+        else:
+            nodes = release.collect_native(candidate, raw, set(files), config=config)
+        collected.update(nodes)
     candidate.verify()
-    return nodes
+    return collected
+
+
+def _plugin_receipts(release, backend, candidate, raw, paths, expected, origin, *, config):
+    """Use the acquisition reader for the selected file's framework."""
+    if backend == 'pytest':
+        return release.receipts(candidate, raw, set(paths), expected, origin)
+    return release.native_receipts(candidate, raw, set(paths), expected, origin, config=config)
+
+
+def _receipt_origin(path, origin, config):
+    """Match the independently collected roster to its backend on a later launch."""
+    if config.get('plugins') and (backend := test_graph.test_plugin(path, config)) != 'pytest':
+        return {**origin, 'backend': backend}
+    return origin
 
 
 def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None, *, config, named=None,
@@ -2535,11 +2668,12 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
     status = environment_gate(board, full, err, explicit=named is not None)
     if status is not None:
         return status
+    config = _scope_plugins(config, chosenFiles if chosenFiles is not None
+                            else _test_paths(root, tree, config=config))
     fingerprint = environment_fingerprint(root, config=config)
     if candidate is not None:
         origin = candidate.origin(fingerprint)
-    accepted = any(
-        {key: entry.get(key) for key in _ENVIRONMENT_KEYS} == fingerprint for entry in board['fingerprints'])
+    accepted = _is_admitted(board, fingerprint)
     name = test_graph._safe(Path(root).name)[:200]
     if candidate is not None:
         candidate.verify()
@@ -2576,14 +2710,15 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
         rested = set()
         collect = set(chosenFiles) if collect_roster else {
             path for path in wanted if not (isinstance(saved.get(path), dict)
-            and saved[path].get('origin') == origin and isinstance(saved[path].get('nodes'), list)
+            and saved[path].get('origin') == _receipt_origin(path, origin, config)
+            and isinstance(saved[path].get('nodes'), list)
             and saved[path]['nodes'])}
         if collect:
             paths = _test_paths(root, tree, _tracked_tests(root, config) & collect, config=config)
             if set(paths) != collect:
                 print('nothing recorded: a required test changed before collection', file=err)
                 return 4
-            expected.update(_collect_release(candidate, paths, config=config))
+            expected.update(_collect_release(candidate, paths, config=config, fingerprint=fingerprint))
         if collect_roster:
             store = find_store(root, create=True)
             if store is None:
@@ -2602,7 +2737,8 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
                     if _release_gap(release, candidate, path, current.get(path), fresh_report, fresh_tests):
                         collection = hashlib.sha256(
                             json.dumps(sorted(nodes)).encode('utf-8')).hexdigest()
-                        current[path] = {'origin': origin, 'nodes': nodes, 'phases': {}, 'skips': {},
+                        current[path] = {'origin': _receipt_origin(path, origin, config),
+                                         'nodes': nodes, 'phases': {}, 'skips': {},
                                          'key': keys.get(path), 'seq': seq, 'collection': collection,
                                          'test': ids.get(path)}
 
@@ -2657,26 +2793,36 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
             candidate.verify()
             latest = read_board(pathStore, pytestHash, config=config, refuse_newer=True)
             cutoffs.update(dict.fromkeys(paths, latest['seq']))
-        code, found = start_pytest(root, paths, workers, markExpr, config=config,
-                                   certificate=candidate is not None, initial=initial)
-        folded, why = fold_results(root, paths, code, found, workers, markExpr, config=config)
-        if folded is not None:
-            after = test_graph.read_worktree(root, config, io.StringIO())[1]  # the same roots as the tree read first
+        code, folded = 0, {}
+        for backend, files in _plugin_batches(paths, config).items():
+            try:
+                status, found = _launch_plugin(backend, root, files, workers, markExpr, config=config,
+                                               fingerprint=fingerprint, certificate=candidate is not None,
+                                               initial=initial)
+            except (OSError, ValueError, RuntimeError) as error:
+                return 4, None, str(error)
+            results, why = _fold_plugin(backend, root, files, status, found, workers, markExpr, config=config)
+            if results is None:
+                return status, None, why
+            code = max(status, code)
+            folded.update(results)
+            after = test_graph.read_worktree(root, config, io.StringIO())[1]
             changed = sorted(path for path in {*ids, *after} if ids.get(path) != after.get(path))
             if changed:
                 shown = ', '.join(test_graph._safe(path) for path in changed[:_SHOWN_CHANGED])
                 more = f' and {len(changed) - _SHOWN_CHANGED} more' if len(changed) > _SHOWN_CHANGED else ''
-                folded, why = None, f'the worktree changed during the run: {shown}{more}'
-        if candidate is not None:
-            candidate.verify()
-            selected = set(paths) & expected.keys()
-            if selected and folded is not None:
-                try:
-                    evidence.update(release.receipts(candidate, found, set(paths),
-                                                     {path: expected[path] for path in selected}, origin))
-                except ValueError as error:
-                    print(f'release evidence refused: {test_graph._safe(str(error))}', file=err)
-        return code, folded, why
+                return code, None, f'the worktree changed during the run: {shown}{more}'
+            if candidate is not None:
+                candidate.verify()
+                selected = set(files) & expected.keys()
+                if selected:
+                    try:
+                        receipts = _plugin_receipts(release, backend, candidate, found, files,
+                                                    {path: expected[path] for path in selected}, origin, config=config)
+                        evidence.update(receipts)
+                    except ValueError as error:
+                        print(f'release evidence refused: {test_graph._safe(str(error))}', file=err)
+        return code, folded, ''
 
     def spread(failedPaths):
         """The files one level of spread adds to a failure, still to run."""
@@ -2876,7 +3022,7 @@ def _binding(value):
 def _ordinary_fingerprint(root, *, config, measured=None):
     """Add installed-package evidence without changing the graph's digest fields."""
     fingerprint = environment_fingerprint(root, config=config)
-    if config.get('watched_distributions'):
+    if _uses_pytest(config) and config.get('watched_distributions'):
         measured = _measure_environment(config) if measured is None else measured
         fingerprint['config'] = _binding([config['settingsHash'], test_graph_environment.identity(measured)])
     return fingerprint
@@ -3040,9 +3186,26 @@ def _measure_environment(config):
     return measured
 
 
-def _is_admitted(board, fingerprint):
-    return board['format'] >= 8 and any(
-        {key: value for key, value in entry.items() if key != 'seq'} == fingerprint for entry in board['fingerprints'])
+def _is_admitted(board, fingerprint, *, pytest=None):
+    """Use the existing acceptance stamps for only the runners used by this selection."""
+    if board.get('format', FORMAT) < 8:
+        return False
+    programs = _fingerprint_programs(fingerprint)
+    if pytest is None:
+        pytest = _NATIVE_ONLY_FINGERPRINT not in programs
+    entries = [{key: value for key, value in entry.items() if key != 'seq'} for entry in board['fingerprints']]
+    if pytest and not any(_NATIVE_ONLY_FINGERPRINT not in _fingerprint_programs(entry)
+                          and _environment_scope(entry, ()) == _environment_scope(fingerprint, ())
+                          for entry in entries):
+        return False
+    native = {key.removeprefix('@runner:') for key in programs
+              if key.startswith('@runner:') and key != _NATIVE_ONLY_FINGERPRINT}
+    return all(any(_environment_scope(entry, (backend,)) == _environment_scope(fingerprint, (backend,))
+                   for entry in entries) for backend in native)
+
+
+def _uses_pytest(config):
+    return 'pytest' in config.get('runPlugins', ('pytest',))
 
 
 def _startup_refusal(root, config):
@@ -3158,6 +3321,9 @@ def _selection_batch(wanted, whole, applicable, general, label='refresh'):
 
 
 def _canary_batch(label, mark, paths, applicable, roster, named, config):
+    if config.get('plugins') and paths and all(test_graph.test_plugin(path, config) != 'pytest' for path in paths):
+        scoped = applicable if named is None else applicable.intersection(named)
+        return RunBatch(label, mark, sorted(paths & roster & scoped), dict.fromkeys(paths, label))
     paths = paths & roster
     if not paths and mark == _mark_expr(config) and (
             config.get('ordinaryPlatform') is not None or config.get('ordinaryLeftOut')):
@@ -3194,7 +3360,7 @@ def _environment_change_notice(board, fingerprint):
 
 def _prepare_run(root, full, options, resume, out, err, config, *, named=None):
     """Use one read-only plan for previews and launches, including older receipts."""
-    why = _startup_refusal(Path(root), config)
+    why = '' if config.get('plugins') else _startup_refusal(Path(root), config)
     if why:
         print(f'nothing recorded: {why}', file=err)
         return None, 4
@@ -3216,8 +3382,18 @@ def _prepare_run(root, full, options, resume, out, err, config, *, named=None):
         status = environment_gate(board, full, err)
         if status is not None:
             return None, status
+    pluginInputs = None
+    if config.get('plugins'):
+        pluginInputs = test_graph.read_worktree(root, config, err)
+        config = _with_skip_mark_leftout(pluginInputs[0], config)
+        eligible = _ordinary_paths(root, pluginInputs[0], config, named)
+        config = _scope_plugins(config, eligible if named is None else eligible.intersection(named))
+        why = _startup_refusal(Path(root), config) if _uses_pytest(config) else ''
+        if why:
+            print(f'nothing recorded: {why}', file=err)
+            return None, 4
     try:
-        measured = _measure_environment(config)
+        measured = _measure_environment(config) if _uses_pytest(config) else None
         fingerprint = _ordinary_fingerprint(root, config=config, measured=measured)
     except (ValueError, OSError, RuntimeError) as error:
         print(f'environment not accepted: {test_graph._safe(str(error))}', file=err)
@@ -3226,7 +3402,7 @@ def _prepare_run(root, full, options, resume, out, err, config, *, named=None):
     if not admitted and not full and board['fingerprints'] and not config.get('ordinaryNewEnvironment'):
         print(_environment_change_notice(board, fingerprint), file=err)
         return None, 3
-    tree, ids = test_graph.read_worktree(root, config, err)
+    tree, ids = pluginInputs if pluginInputs is not None else test_graph.read_worktree(root, config, err)
     config = _with_skip_mark_leftout(tree, config)
     eligible = _ordinary_paths(root, tree, config, named)
     applicable = eligible
@@ -3840,7 +4016,7 @@ def _run_ordinary(root, full, workers, out, err, retry=False, spot=None, seed=No
     try:
         if head is None:
             raise ValueError('commit the test inputs before running the graph')
-        with _ordinary_checkout(root, head, plan, config, err) as acquisition:
+        with _ordinary_checkout(root, head, plan, plan.config, err) as acquisition:
             return _execute_ordinary(root, acquisition, head, plan, full, limit, approved, out, err)
     except (ValueError, OSError) as error:
         print(f'nothing recorded: {test_graph._safe(str(error))}', file=err)
@@ -3859,6 +4035,7 @@ def _execute_ordinary(caller, root, head, plan, full, limit, approved, out, err)
     groups = {}  # each run file's reason group, for the summary
     liveSaved, liveStopped = set(), []  # files saved green as they finished; why per-file saving stopped
     triggers = set(plan.pending['triggers']) if plan.pending else set()
+    refusedBatches = []
 
     def live_saver(batch):
         """Return the callback that saves the files of ``batch`` that finished green while pytest runs."""
@@ -3928,17 +4105,32 @@ def _execute_ordinary(caller, root, head, plan, full, limit, approved, out, err)
         cutoffs.update(dict.fromkeys(batch.paths, latest['seq']))
         launched.update(batch.paths)
         live = plan.admitted and batch.mark == general and not plan.canaries and not liveStopped
-        code, found = start_pytest(root, batch.paths, workers, batch.mark, config=config,
-                                   approved_scope=len(batch.paths) > limit,
-                                   progress=live_saver(batch) if live else None)
-        notRecorded = []
-        folded, why = fold_results(root, batch.paths, code, found, workers, batch.mark,
-                                   config=config, measured=plan.measured, unrecorded=notRecorded)
-        for path, reason in notRecorded:
-            print(f'not recorded: {test_graph._safe(path)}: {reason}', file=err)
-        if folded is not None:
-            why = _run_binding_refusal(root, plan.ids, plan.fingerprint, config,
-                                       named=plan.named, launched=batch.paths)
+        code, folded, refusals = 0, {}, []
+        for backend, files in _plugin_batches(batch.paths, config).items():
+            notRecorded = []
+            try:
+                status, found = _launch_plugin(backend, root, files, workers, batch.mark, config=config,
+                                               fingerprint=plan.fingerprint, approved_scope=len(files) > limit,
+                                               progress=live_saver(batch) if live and backend == 'pytest' else None)
+                results, why = _fold_plugin(backend, root, files, status, found, workers, batch.mark,
+                                            config=config, measured=plan.measured, unrecorded=notRecorded)
+            except (OSError, RuntimeError, ValueError) as error:
+                status, results, why = 4, None, str(error)
+            for path, reason in notRecorded:
+                print(f'not recorded: {test_graph._safe(path)}: {reason}', file=err)
+            code = max(code, status)
+            if results is None:
+                refusals.append(why)
+            else:
+                folded.update(results)
+        if refusals:
+            refusedBatches.extend(refusals)
+            for reason in refusals:
+                print(f'nothing recorded: {test_graph._safe(reason)}', file=err)
+            if not folded:
+                return code, None
+        why = _run_binding_refusal(root, plan.ids, plan.fingerprint, config,
+                                   named=plan.named, launched=batch.paths)
         if why:
             print(f'nothing recorded: {why}', file=err)
             if liveSaved:
@@ -4072,7 +4264,8 @@ def _execute_ordinary(caller, root, head, plan, full, limit, approved, out, err)
     for path in sorted(path for path in liveSaved if results.get(path, {}).get('outcome') not in (None, 'pass')):
         print(f'failed after it was saved green (teardown): {test_graph._safe(path)}; the failure is recorded',
               file=err)
-    return _print_run_results(plan, results, bool(plan.canaries) or full and bool(results), out, groups)
+    status = _print_run_results(plan, results, bool(plan.canaries) or full and bool(results), out, groups)
+    return 4 if refusedBatches else status
 
 
 def _read_accepted(root, *, config, err=None):
@@ -4155,6 +4348,7 @@ def certify_command(root, board, pathStore, out, err, *, config):
     markOut = sorted(config.get('ordinaryLeftOut', frozenset()))
     files = _on_host(board_report(board, tree, ids, config=config), config)['files']
     try:
+        config = _scope_plugins(config, files)
         environment = _is_admitted(board, _ordinary_fingerprint(root, config=config))
     except (OSError, RuntimeError, ValueError):
         environment = False
@@ -4218,9 +4412,9 @@ def _release_verdict(candidate, board, pathStore, out, err, config, *, fingerpri
         tree, ids = test_graph.read_worktree(candidate.root, config, err)
         report = board_report(board, tree, ids, config=config)
         if fingerprint is None:
+            config = _scope_plugins(config, candidate.files)
             fingerprint = environment_fingerprint(candidate.root, config=config)
-        accepted = any({key: entry.get(key) for key in _ENVIRONMENT_KEYS} == fingerprint
-                       for entry in board['fingerprints'])
+        accepted = _is_admitted(board, fingerprint)
         verified_tests = graph_release.verified_acquisition_tests(
             candidate, board.get(_CERTIFICATION_KEY, {}), candidate.files)
         projection = _certify_core().project(
@@ -4263,6 +4457,7 @@ def _release_verdict(candidate, board, pathStore, out, err, config, *, fingerpri
 def _run_release_spot_check(candidate, board, path_store, seed, out, err, *, config):
     verdict = io.StringIO()
     try:
+        config = _scope_plugins(config, candidate.files)
         fingerprint = environment_fingerprint(candidate.root, config=config)
         origin = candidate.origin(fingerprint)
         if _release_verdict(candidate, board, path_store, verdict, err, config, fingerprint=fingerprint):
@@ -4282,15 +4477,19 @@ def _run_release_spot_check(candidate, board, path_store, seed, out, err, *, con
         candidate.verify()
         if candidate.origin(environment_fingerprint(candidate.root, config=config)) != origin:
             raise ValueError('the release environment changed before execution')
-        code, raw = start_pytest(candidate.root, paths, config=config, certificate=True,
-                                 shuffle_seed=seed)
-        candidate.verify()
-        if candidate.origin(environment_fingerprint(candidate.root, config=config)) != origin:
-            raise ValueError('the release environment changed during execution')
-        folded, why = fold_results(candidate.root, paths, code, raw, config=config)
-        if code != 0 or folded is None:
-            raise ValueError(why or f'pytest exited with status {code}')
-        receipts = _release_support().receipts(candidate, raw, selected, expected, origin)
+        receipts = {}
+        release = _release_support()
+        for backend, files in _plugin_batches(paths, config).items():
+            code, raw = _launch_plugin(backend, candidate.root, files, config=config, certificate=True,
+                                       fingerprint=fingerprint, shuffle_seed=seed)
+            candidate.verify()
+            if candidate.origin(environment_fingerprint(candidate.root, config=config)) != origin:
+                raise ValueError('the release environment changed during execution')
+            folded, why = _fold_plugin(backend, candidate.root, files, code, raw, config=config)
+            if code != 0 or folded is None:
+                raise ValueError(why or f'{backend} exited with status {code}')
+            receipts.update(_plugin_receipts(release, backend, candidate, raw, files,
+                                             {path: expected[path] for path in files}, origin, config=config))
         if set(receipts) != selected:
             raise ValueError('accepted outcomes are incomplete for the sampled files')
         if not any(len(row['nodes']) > len(row['skips']) for row in receipts.values()):
@@ -4310,7 +4509,7 @@ def _run_release_spot_check(candidate, board, path_store, seed, out, err, *, con
     return 0
 
 
-_RUN_TOTALS = {}  # the last printed run's file count and summed file seconds, and whether pytest started; read by _log_run
+_RUN_TOTALS = {}  # the last printed run's counts, summed file time, and launch state; read by _log_run
 
 
 def _run_identity():
