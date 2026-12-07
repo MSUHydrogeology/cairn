@@ -10,17 +10,21 @@
 
 ## Summary
 
-Cairn should offer benchmarking and validation as two short guides, not a framework, not a tool, and not part of the test graph. **Benchmarking** asks "how fast and how large?" and compares the code with its own earlier numbers on the same machine. **Validation** asks "does the code meet its scientific objectives?" and compares it with known solutions or observations. Validation splits into three checks: is the arithmetic right, did the answer change, and is the science right. Both reuse the run record the Operator guide already ships. Write validation first: a wrong number is science's main risk. No Cairn tool until two adopters need the same one. This note authorizes no work.
+Cairn should offer benchmarking and validation as two short guides that help an adopter design its own benchmarking and its own validation. They are not a framework, not a tool, and not part of the test graph. Each guide is driven by the science: it draws on the published practice for its kind of check, gives a clear structure to design with, and centres on designing appropriate synthetic cases (small made-up inputs whose correct answer is known in advance). What a project needs depends on its science, data, machines and budget, so the guides pose the design questions and decide none of them. **Benchmarking** asks "how fast and how large?" against the code's own earlier numbers. **Validation** asks "does the code meet its scientific objectives?" against known answers or observations, through three checks: solved right, unchanged, right science. Both reuse the run record the Operator guide already ships. No Cairn tool until two adopters need the same one. This note authorizes no work.
 
 ## The question
 
 The Maintainer, 2026-12-07: "We now need to expand our lens to focus on two new questions: 'How well does the code perform?' and 'Does the code accomplish its scientific objectives?'" On the graph: "Do we really need the graph for this? This seems really pretty different." And: "'unit testing' 'benchmarking' and 'validation' are three separate ideas."
 
+Later the same day, on the benchmarking guide: "This should help adopters design benchmarking. What they need depends on a lot of factors. None of those decisions are something to make here." And: "This should be focused around designing appropriate synthetic tests, for instance." Asked whether the validation guide should likewise help adopters design their validation: "Yes, the validation guide should be exactly that. Both it and the benchmarking guide should be driven by the science. They should be well-researched and offer clear structures to help the adopters design their own implementations, and identify appropriate cases to develop,"
+
+This revision follows that direction. Choices the first draft made for adopters (case sizes, triggers, which machine, whether small cases enter the graph, release-note status) are now questions each guide poses.
+
 ## Method
 
 I read, at Cairn `21209ab12`: the [Operator](2026-12-02-claude-operator-role.md), [promise-graph](2026-11-30-claude-the-promise-graph.md) and [adoption-levels](2026-12-02-claude-adoption-levels.md) notes, the archived [scientific-operator plan](../plans/archive/2026-12-04-codex-scientific-operator.md), the shipped guide, `templates/core/OPERATOR.md`, #19 and #113. In LHM at `9e8e2e977`: `RULES.md`, `dev/rules/run_rules.md`, `dev/rules/model_runs_for_plans.md`, `docs/theory/verification.rst`, the user guide's timing options, and the openings of the run-comparison, snow-evaluation, exchange-timing and benchmark-case documents. In modflow_tools at `11e1129f`: `tests/benchmarks/README.md`, `tests/benchmarks/baselines.md`, the pytest settings, `docs/user_guide/verifiability.md`, the CLI reference and its mass-balance check.
 
-Not done: I ran nothing, and read docs, not the comparison or scoring code. I did not search modflow_tools' tests for analytic cases, or look for LHM timing records outside Git. The recommendation is wrong if a third adopter's checks fit none of these categories.
+Not done: I ran nothing, and read docs, not the comparison or scoring code. I did not search modflow_tools' tests for analytic cases, or look for LHM timing records outside Git. The published sources under "Research the guides draw on" are cited from memory; I did not re-read them for this note. The recommendation is wrong if a third adopter's checks fit none of these categories.
 
 ## Findings
 
@@ -38,45 +42,59 @@ Not done: I ran nothing, and read docs, not the comparison or scoring code. I di
 |---|---|---|
 | Compared with | the code's own earlier numbers, same machine and environment | a known solution, a recorded known-good run, or observations |
 | Result | a noisy measurement: needs repeats and a stated noise level | repeatable: a residual, a difference, or scores |
-| Case | small, standard, public or synthetic; sizes chosen to show scaling | known-solution cases (synthetic); real regions and observations (often private) |
-| A miss means | a trade-off the developer weighs with the Maintainer | a defect (solved wrong), a finding (changed), or the scientist's judgement (fit) |
+| Synthetic case | size is a dial the project controls; the known answer only guards against a "faster" wrong run | the known answer is the point: the case is built so a plausible error shows |
+| A miss means | a trade-off the project weighs | a defect (solved wrong), a finding (changed), or the scientist's judgement (fit) |
 | Out of date when | the machine, environment or case changes | the reference, observations, period or physics change |
-| Runs when | a plan claims or risks speed or memory; before a release | a plan touches numerics or physics, per its run budget; a release that claims skill |
+| Typical trigger (each project chooses) | a change claims or risks speed or memory | a change touches numerics or physics |
 
 **Shared:** the run record (commit, environment, inputs, command, numbers), the private run location, and the rule that case, reference and tolerance are fixed before the run. **Not shared:** the reference, noise handling, who judges a miss, and the trigger.
 
 ## Options
 
 1. **Do nothing.** The Operator guide covers regression checks, but nothing asks a project to state its scientific objectives or to time anything.
-2. **Two short guides (recommended).** Text only, each offered by its own trigger.
+2. **Two short design guides (recommended).** Text only, each offered by its own trigger; each gives a structure and asks questions, and sets no project's answers.
 3. **Guides plus a benchmark-compare tool.** Rejected for now: only one adopter has one.
 4. **Put them in the test graph.** Rejected: finding 7, and finding 6 shows the cost.
 5. **One combined framework.** Rejected: they share only the run record, which ships.
-6. **Pass-or-fail gates on validation scores.** Rejected: a fixed threshold becomes a target to tune against (LHM's snow design guards against exactly this). The scientist judges fit.
+6. **Cairn-set pass-or-fail gates on validation scores.** Rejected: a fixed threshold becomes a target to tune against (LHM's snow design guards against exactly this). The guide explains that risk; whether a project gates anything is its own call.
+7. **Guides that prescribe answers** (fixed sizes, metrics, tolerances, triggers). Rejected by the Maintainer, 2026-12-07: what a project needs depends on too many factors.
 
 ## Recommendation
 
-**A validation guide, first.** It names three checks and asks a project to keep one short list: each scientific objective, the check that judges it, and its reference.
+Two design guides, each with the same shape: what the check is for, a structure to design with, how to design synthetic cases, and the questions the project answers for itself. Cairn sets the structure; the project sets every value. Their order on the board is the board's.
 
-- **Solved right (verification).** Conservation and bound checks inside the code, plus small known-solution cases. Reference: the equation's own answer. A miss is a defect. Small cases that run in seconds can be ordinary tests that guard a promise ("conserves mass"); long cases run as recorded Operator runs.
+**The validation guide.** Structure: list each scientific objective, the check that judges it, and its reference, across three checks.
+
+- **Solved right (verification).** The centre of the guide. It helps a project pick case types whose exact answer the code did not compute, and says what each catches and cannot: an analytic solution; a manufactured solution (choose the answer, derive the source term that produces it, check the code recovers it); a conservation, symmetry or bound identity; a limiting or degenerate case; a convergence test (refine the grid or step and check the error falls at the method's stated order); a metamorphic relation (a known change to the input, such as doubling a domain or swapping two axes, that must change the output in a known way, for code with no exact answer); and comparison with another code. For each case the project names the plausible error it would catch (a reversed sign, a unit slip, an off-by-one boundary), uses the smallest size that exercises that error, fixes the tolerance before the run with its basis (round-off or the method's order), and shows the case can fail by breaking the code on purpose once.
 - **Unchanged (regression).** Point to the shipped result check.
-- **Right science (fit).** A scorecard against observations: metrics and thresholds stated before the run, several thresholds where the choice is arbitrary, missing data counted as missing, and data used to fit the model kept apart from data used to judge it (standard practice, assumed, not seen in either adopter). The record and raw scores stay in the private run location; a tracked summary carries only approved non-private facts. A scientist, not an agent, accepts a poor fit, and the acceptance is recorded with the run.
+- **Right science (fit).** Shorter, as design questions: which metrics, stated before the run; several thresholds where one would be arbitrary; how missing data counts; how data used to fit the model is kept apart from data used to judge it; who accepts a poor fit and where that is recorded. The record and raw scores stay in the private run location.
 
-**A benchmarking guide, second,** harvested from modflow_tools. Fixed cases at two or three sizes, each repeated, with the noise measured before a threshold is set. Record machine and environment; never time overlapping runs. Raw outputs stay outside Git and every test folder; headline numbers, commit and machine go in a tracked baselines page. The Maintainer weighs a reported slowdown.
+**The benchmarking guide.** Structure: the claim the number supports (speed, memory, scaling), the case, the method, the comparison, where results live.
 
-**Offer triggers.** Validation: the scientific-operator guide, observation data or a comparison command exists. Benchmarking: a benchmark folder or marker exists, or a proposal claims a speed or memory change.
+- **Synthetic cases, the centre.** A size parameter the project controls; content fixed or generated from a recorded seed; sizes that show the scaling the claim is about; a check that each run still gives the case's known answer, so a faster run is not a wrong one; a stated boundary of what the timer includes. The guide says what such cases cannot show (behaviour on real data).
+- **Method.** Warm-up, repeats, noise measured before any threshold is set, the spread reported and not only the best run, machine and environment recorded, no overlapping runs.
+- **Results.** Raw outputs outside Git and every test folder (finding 6); a tracked summary names commit and machine.
 
-**Left to each project:** its cases, metrics, tolerances, observation data, scoring and comparison commands, and which machine is the reference.
+**Questions each guide poses and does not answer.** Validation: which objectives matter; which case types fit the equations; whether small known-solution cases become ordinary tests that guard a promise in the graph; whether a release states validation status. Benchmarking: whole-model runs or components; which machine is the reference; what triggers a run; who weighs a slowdown. Both: when the check runs.
 
-**Residual risk.** The objectives list can become paperwork.
+**Offer triggers.** Validation: the scientific-operator guide, observation data or a comparison command exists. Benchmarking: a benchmark folder or marker exists, or a change claims a speed or memory effect.
+
+**Residual risk.** The objectives list can become paperwork; a long catalogue of case types can read as a checklist to complete rather than a menu to choose from.
+
+## Research the guides draw on
+
+Cited from memory and not re-read for this note; the guide author reads each before citing it.
+
+- **Verification and validation:** Oberkampf and Roy, *Verification and Validation in Scientific Computing* (2010); Roache, *Verification and Validation in Computational Science and Engineering* (1998); Salari and Knupp, Sandia report SAND2000-1444 (2000), on manufactured solutions; Refsgaard and Henriksen, *Advances in Water Resources* 27 (2004), on vocabulary for water models.
+- **Testing code with no exact answer:** Kanewala and Bieman, *Information and Software Technology* 56 (2014), a review of testing scientific software; Chen et al., *ACM Computing Surveys* 51 (2018), on metamorphic testing.
+- **Judging fit:** Klemeš, *Hydrological Sciences Journal* 31 (1986), on split-sample tests; Bennett et al., *Environmental Modelling & Software* 40 (2013), on characterising model performance.
+- **Benchmarking:** Hoefler and Belli, SC15 (2015), twelve rules for reporting performance; Georges, Buytaert and Eeckhout, OOPSLA (2007), on statistically sound timing; Mytkowicz et al., ASPLOS (2009), on measurement bias from the setup itself; Kalibera and Jones, ISMM (2013), on repeats in reasonable time.
 
 ## Open questions
 
-1. Word choice: adopt LHM's split, where "verification" means solved right and "validation" means right science, or keep "validation" for all three checks?
-2. May small known-solution cases sit in the test graph as promises, or should every known-solution case stay outside it?
-3. Does benchmarking cover whole-model runs (LHM's step timings) or only code components (modflow_tools excludes the solver)?
-4. Who records a scientist's acceptance of a poor fit, and does a release state its validation status in its notes?
-5. Which machine is a project's benchmark reference when agents work on several?
+1. Word choice, for the Maintainer: adopt LHM's split, where "verification" means solved right and "validation" means right science, or keep "validation" for all three checks? The Maintainer's 2026-12-07 words did not address this.
+
+The earlier questions 2 to 5 (graph placement of small cases, whole-model or component benchmarks, recording a poor-fit acceptance and release status, the reference machine) are now each adopter's, posed in the guides above.
 
 ## Fold-up note
 
