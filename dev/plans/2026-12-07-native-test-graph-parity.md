@@ -1,7 +1,7 @@
 # Plan: Connect pytest and MATLAB to the existing promise graph
 
 **Source proposal**: dev/proposals/archive/2026-12-07-codex-native-test-graph-adapters.md
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-07
 **Rules that apply**: [testing](../rules/testing.md), [protected surfaces](../rules/protected-surfaces.md) and [certifying runs](../rules/certifying-runs.md)
