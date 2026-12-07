@@ -91,8 +91,11 @@ file or a missing section means no custom steps.
 At every explicitly requested goodnight, including reflection-only, run
 `python dev/tools/meter.py refresh --report --json` once when Meter is installed.
 If a project-specific Goodnight step runs that same report, use its result and
-do not refresh a second time for this report. Put the complete sanitized
-`cairn-pulse/1` record in the reflection on success. If the output is a closed
+do not refresh a second time for this report. On success, do not paste the
+`cairn-pulse/1` record into the reflection. Summarize it there as two short
+tables for the current day: replies and weighted tokens by tool, model and
+tier, and by the plan or proposal the work was tied to, with untied work as
+its own row. Add the coverage the record states. If the output is a closed
 Meter receipt such as `partial`, `unavailable` or `disabled`, report its status
 and reason exactly; never turn missing or failed usage into zero, include raw
 child diagnostics, or read an older project aggregate. If it exits without a

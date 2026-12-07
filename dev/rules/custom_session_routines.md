@@ -32,8 +32,12 @@ before the usual prune so it can wait.
 
 **Usage report, every goodnight (reflection-only included).** When Meter is
 installed, run `python dev/tools/meter.py refresh --report --json` once, or use the
-result if the session-end skill has already run it. On success, include the
-complete sanitized `cairn-pulse/1` record in the reflection. For a closed
+result if the session-end skill has already run it. On success, do not paste
+the `cairn-pulse/1` record into the reflection; it is too long to read.
+Summarize it there as two short tables for the current day: replies and
+weighted tokens by tool, model and tier, and by the plan or proposal the work
+was tied to, with untied work as its own row. Add the coverage the record
+states. For a closed
 `partial`, `unavailable` or `disabled` receipt, include only the status and
 reason as reported; missing or failed usage is never zero. Do not read an older
 `meter.json` export in `dev/measurement/`, pass an aggregate path, or commit a

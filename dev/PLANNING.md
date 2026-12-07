@@ -34,6 +34,7 @@ Focus (Maintainer, 2026-12-07): a testing tool LHM can use, the Meter's fixes an
 | 4 | ~~Make the Meter refuse cleanly when `pulse.py` is missing~~ | done | [reviewed fix](proposals/archive/2026-12-07-codex-handle-missing-meter-pulse.md) |
 | 4 | ~~Refresh Meter before archive, include proposal work, correct recoverable tables and end archive-stage attribution after the commit~~ | done | [reviewed plan](plans/archive/2026-12-07-complete-plan-costs.md) · [#112](https://github.com/MSUHydrogeology/cairn/issues/112) |
 | 4 | ~~Say in the measurement guidance, and in the copy adopters receive, that weighted tokens divided by 1,000,000 is about the list price in US dollars~~ | done | [measurement guidance](measurement/README.md) · [shipped copy](../templates/core/dev/measurement/README.md) · `24eaa7646` |
+| 4 | ~~Have the goodnight usage report go into the reflection as two short tables, not the full JSON record~~ | done | [Goodnight rule](rules/custom_session_routines.md#goodnight) · [shipped skill](../templates/skills/session-end/SKILL.md) · the Maintainer's words in this row's commit |
 
 ## v0.11
 
