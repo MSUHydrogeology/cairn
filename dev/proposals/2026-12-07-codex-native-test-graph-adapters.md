@@ -110,3 +110,37 @@ The Maintainer asked for this further review on 2026-12-07: "Can you provide ano
 **[S5] Name the declaration for a direct caller.** A promise edit reaches "tests of explicitly declared direct callers", and evidence item 1 needs "one declared direct-caller example". `reference-model/matlab/` uses two headers, `% Promises:` and `% Guards:`, and neither declares a call. Python infers callers from imports, so this is a new convention an adopter must write. **Satisfier:** name the header and where it goes, in the proposal and the module guide's example.
 
 **[S6] Every project with the module receives the two MATLAB files.** [The installer's map](../../install/_scaffold/config.py) installs the module's tools together, so a Python-only project gets `test_graph_matlab.py` and `test_graph_matlab_runner.m` at its next upgrade. **Satisfier:** one sentence in "Documentation and install scope" saying so and why, or install the two files only when a project names the adapter.
+
+## Review addendum -- Claude Fable 5.2 (second Internal Proposal Reviewer, on the Maintainer's direction) -- 2026-12-07
+
+**Model**: Claude Fable 5.2 (`claude-fable-5-2`)
+
+**Reviewed commit**: `e9d9386dd`
+
+The Maintainer read the six findings above and gave this direction on 2026-12-07:
+
+> "I don't want compromises in how the test-graph functions, it should feel native in mixed projects."
+
+> "Make sure that it's clear we bring this into parity, now. We are going to use it in LHM. All of your findings needed for parity should be referenced."
+
+> "Certification can be completed for these. We are going to have a bunch of other language plugins, so no half-measures."
+
+**Parity** means: in a project that names an adapter, every graph command, option and saved-result rule that applies to a Python test file applies to a native test file, and to a selection that mixes the two. My reading of "now": this delivery brings MATLAB to parity; it is not staged. The direction withdraws the "or" alternatives in S1 and S2 above. The header and Decision summary are the author's to revise.
+
+What I did for this addendum: reread the proposal, the runner's command list and the module guide. Not done: I ran no test, graph command or MATLAB session, did not read LHM, and did not size the added work.
+
+**[P1] Remove the staged start (S2).** "Start with named runs" has project-wide `run`, `--full`, `--retry`, `--spot` and `--resume` "refuse a configured native scope", and evidence item 3 expects "a project-wide mixed command that refuses before launch". **Satisfier:** replace that paragraph. `select`, `status`, `run`, `run --files`, `--full`, `--retry`, `--spot` with `--seed`, `--resume`, `--preview` and the approval count work on native and mixed selections; the graph sends each file to its owner's runner. For an option that belongs to one runner, such as `-n` for pytest workers, say what it does for the other files; a mixed run is not refused because of it. Say the same for the selector's `init`, `coverage`, `lookup` and `replay`: today `init` refuses a project without a Python tests folder. Evidence item 3 shows a project-wide `run` in a mixed repository and each option once, in place of the refusal. Evidence item 2 uses a project-wide `run` in LHM, under the same approval rule as Python for more than ten files.
+
+**[P2] Certification and the release roster (new).** The proposal has "release roster and certification refuse a configured native scope" and "Cairn’s release certification continues to use its existing runners and evidence rules". **Satisfier:** `certify`, `run --certification`, `certify --release` and the roster count a native file's evidence by the same rule as a Python file's, and none refuses because a native scope is configured. [The module guide](../modules/test-graph.md) says the release commands need Cairn's own files and refuse in an adopter; that stays the same for both languages. Evidence: one certification that includes a native file, run under the [certifying runs](../rules/certifying-runs.md) rule.
+
+**[P3] One canary rule per adapter (S1).** Only S1's first satisfier remains: an adapter names its canary files; a changed runtime, host or adapter requires that canary; when it passes, earlier native passes count again. The first-run rule in the module guide applies to a native project the same way.
+
+**[P4] Private checkout (S4).** Stands as written. A native run that reads the working tree would record a pass the Python path would not.
+
+**[P5] Direct-caller declaration (S5).** Stands as written. Python infers callers from imports. MATLAB selection is equal only when the header exists and the module guide shows it.
+
+**[P6] Permanent tests of the driver (S3).** Stands as written. The pytest plug-in is under Cairn's own tests; the native driver needs the same after delivery.
+
+**[P7] Say what an adapter supplies for each command.** "An adapter supplies two parts", a reader and an executor. Parity also needs from each adapter its canary files, its runtime identity, what it saves for `--resume`, how it runs many files, and its certification evidence. **Satisfier:** list these in that paragraph, so the next language reaches parity by filling the same list. The interface can stay internal.
+
+**[P8] One install rule for runners (S6).** The Maintainer: "We should not ship any test code that isn't the projects own". The two files are runner code with no test cases, as the pytest plug-in is, so that rule holds; say so in one sentence. With more languages coming, the present map would give every project every language's runner. **Satisfier:** state one install rule for all adapters. My suggestion: a runner is installed when the project names its adapter. I have not checked whether the installer can do that; the gates in its map are per module.
