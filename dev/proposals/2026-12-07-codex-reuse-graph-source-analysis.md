@@ -1,7 +1,7 @@
 # Reuse source analysis within a test graph command
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -19,13 +19,13 @@ Claude measured `select` at 18.7 seconds for a one-commit change and 20.7 second
 
 ## Proposal
 
-Hold one source-analysis cache per command. Reuse the facts derived from each file version across both sides of a comparison and across selection and key calculation. Identify committed content by its verified Git blob ID and worktree bytes by their content digest. Include any parser options required for the facts to agree. Keep path- and tree-dependent resolution bound to its own context. The current docstring-removal pass edits its syntax tree in place, so share immutable facts or give that pass an isolated tree.
+Hold one source-analysis cache per command. Reuse facts across both sides of a comparison and across selection and key calculation. Key parser reuse to its exact input and options, distinguishing normalized source from comment-stripped source even when both come from the same blob. Share immutable facts or give in-place transforms an isolated tree. Keep relative imports and tracked data-name resolution bound to their path and tree.
 
 Keep the cache in memory for the invocation. Preserve repository reads, result keys, guard scope and command output. Update the module guide only where this explains selection or status cost. This is a separate v0.10.1 item from plugin integration and store compaction.
 
 ## Shown working
 
-Compare the selected files, diagnostics and saved-result states on the same representative inputs, including distinct revisions, a worktree edit and an unchanged comparison. On the same Mac and interpreter, record parse counts and elapsed times for the measured commands with cold processes. Retain existing correctness guards and add a targeted check only if they miss a cache-identity failure. The plan can set a performance target after the first implementation measurement.
+Use the immediate pre-cache implementation and compare identical revisions, worktree inputs and saved results. Include an unchanged test blob whose data-name context differs between the compared trees. Check selection, diagnostics and per-file keys, or show the same saved graph still applies without regenerating it. Fix a worthwhile gain and comparable commands before implementation. Measure parse counts and elapsed time with fresh processes on the same Mac and interpreter. Reuse the existing correctness guards.
 
 ## Review -- Codex (Independent Internal Proposal Reviewer) -- 2026-12-07
 
@@ -47,3 +47,7 @@ Command-local reuse addresses the measured cost in `select` and `status` while k
 **Does any rule weaken or disappear?** The proposed module-guide edit explains cost. The existing selection and result rules still apply.
 
 **Briefing for the Maintainer.** This is a focused speed change to the current graph. The review evidence should establish both saved-result compatibility and a useful gain on the same workload. Source inspection supports the proposed reuse boundary. The recorded timings leave the actual speedup to be measured.
+
+## Response to proposal review -- Codex (Strategy) -- 2026-12-07
+
+Accepted R1 and R2. The proposal now fixes cache identity and the input-context check, and pins the comparison and worthwhile-gain criterion before implementation.
