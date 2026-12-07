@@ -1,9 +1,10 @@
 # Split session.py into components, trust root last
 
 **Author**: Claude Sonnet 5.5 (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual + Security Review
 **Proposed tier**: heavy
+**Decided tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-07
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`
@@ -121,3 +122,20 @@ All six accepted. 1: step 5 and the documentation list carry a `_RETIRED_INSTALL
 ## Maintainer addition -- 2026-12-07
 
 Skill-copy code is one component, not two: "They should absolutely not be two different files". The Response's count of eleven files is superseded; the body above counts ten component files plus the launcher.
+
+## Decision -- Maintainer (scribed by Claude Haiku 5.5) -- 2026-12-07
+
+**Tier**: heavy
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> "I accept the session.py split proposal at the heavy tier"
+
+The Maintainer accepted the proposal as written and did not choose the smaller scope. This is how the acceptance is read, not a further quotation: the scope is the whole split, as recommended in "Decisions the Maintainer must make" item 1.
+
+This settles:
+
+- Scope: the whole split (launcher, ten component files, the skill-copy merge into `skill_copies.py`, and the installer look-alike replacements in their own reviewed steps).
+- Tier: heavy, so one Security Review runs at the plan stage, per the heavy-tier rule in `dev/agent_collaboration.md` > "Review rules".
+- Order: the one-prune-path plan, then this split, then the Meter rebuild, as decided above.
+- The plan review is required (Internal + Internal Security Review), as stated in the header.
