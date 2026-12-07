@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Cairn rebuilds the Meter as one tool with one store, split into components, and retires Pulse and `dev/measurement/meter.json`: archive, the session-end summary and the later budget guard ask the Meter directly, which answers from the ledger. Code the Meter duplicates is replaced by machinery Cairn already ships. The note's estimate of about 5,700 lines from 8,187 assumed a rewrite of the log readers; the Maintainer has set that aside ("we don't need to rewrite the log readers at this time. We just need the code to be organized properly"), so the saving is smaller and not re-estimated. Ledger history in the current format, the consent file and the privacy promises stay; ledgers of schema 6 to 8 are no longer upgraded. The provider readers move as they are, without redesign. It is one plan and starts after v0.10.1 and after the `session.py` split, so it can reuse that split's shared helpers (Maintainer, 2026-12-07).
+Cairn rebuilds the Meter as one tool with one store, split into components, and retires Pulse and `dev/measurement/meter.json`: archive, the session-end summary and the later budget guard ask the Meter directly, which answers from the ledger. Code the Meter duplicates is replaced by machinery Cairn already ships. The note's estimate of about 5,700 lines from 8,187 assumed a rewrite of the log readers; the Maintainer has set that aside ("we don't need to rewrite the log readers at this time. We just need the code to be organized properly"), so the saving is smaller and not re-estimated. Ledger history in the current format, the consent file and the privacy promises stay; ledgers of schema 6 to 8 are no longer upgraded. The provider readers move as they are, without redesign. It is one plan and starts after v0.10.1 and after the `session.py` split, so it can reuse that split's shared helpers (Maintainer, 2026-12-07). Amended after the Decision (Maintainer, 2026-12-07; see the Amendment at the end): the price table is no longer built into the Meter's code; the Meter reads one installed file, which install places and upgrade refreshes.
 
 Proposed paths: `templates/skills/_lib/_meter/` (new package, one file per component).
 
@@ -97,3 +97,18 @@ This settles, as the proposal recommended each:
 - Decision 4, run approvals: each graph run over ten files needs the Maintainer's yes, as the proposal's Risks section states. This Decision does not approve any run.
 
 The proposal is accepted at the heavy tier. Its plan is required with an Internal Security Review, and it starts after v0.10.1.
+
+## Amendment after the Decision -- Maintainer (recorded by Claude Fable 5.2, Strategy) -- 2026-12-07
+
+The Maintainer's words, verbatim: "The table shouldn't be built into Cairn. There should just be a file installed that it uses--please put that into the meter rebuild proposal (as a post-decision amendment)" and "And make the upgrade/install thing part of that amendment as well". The second refers to the Maintainer's earlier words, "we need to regularly refresh the prices I suppose. Perhaps that should be an install/upgrade item?"
+
+What this adds to the accepted scope:
+
+1. **No table in the code.** Today `meter.py` carries the price table as text (`BUILTIN_MODELS_CONFIG`, a copy of `dev/.cairn/meter-models.json` at `152f6de0`) and uses it when the account has no `~/.cairn/meter-models.json`. The rebuild removes that copy. The Meter reads the table from one installed file and has no fallback table in its code.
+2. **Install and upgrade carry the file.** Install places the table file. Upgrade brings Cairn's current table, so an adopter's prices are as recent as the release they upgrade to. A copy the user has edited is handled as the installer already handles an edited file: it is reported, not overwritten.
+
+The plan settles, and its reviews read: where the installed file lives; what becomes of the account file `~/.cairn/meter-models.json`, given that one ledger serves several projects; what the Meter reports when the file is missing or older than the release; and the upgrade note for adopters. The "Stays" list above keeps `meter-models.json`; this amendment changes where the Meter gets it, not its format (`cairn-meter-models/1`).
+
+Not in this amendment: a step in the release procedure to check the table against the makers' published prices before each cut. Without one, the installed file is only as current as Cairn's last update (2026-12-01 today). Measured: the passages named above, read 2026-12-07. Not checked: whether the 18 prices in the table match the makers' current prices.
+
+**Scope delta**: widened by the two items above, on the Maintainer's order. Tier unchanged (heavy).
