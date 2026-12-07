@@ -30,7 +30,7 @@ Focus (Maintainer, 2026-12-07): a testing tool LHM can use, the Meter's fixes an
 
 ## v0.11
 
-Focus (Maintainer, 2026-12-07): make sure everything Cairn has built is well built and used as it should be. A few tools may be retired; that is not the aim. Step 0 is the Consumer's pass. Step 1 is the audits, which are likely to bring more work. Step 2 is the refinements to tools and rules. Step 3 is the reference model in the other languages, so it is ready for the steps after it. Steps 4, 5 and 6 are benchmarking, validation and security. Step 7 is the adopter trials; the Maintainer wants the layout-page trial done in this release. Step 8 is the release preflight, before the cut.
+Focus (Maintainer, 2026-12-07): make sure everything Cairn has built is well built and used as it should be. A few tools may be retired; that is not the aim. Step 0 is the Consumer's pass. Step 1 is the audits, which are likely to bring more work. Step 2 is the refinements to tools and rules. Step 3 is the reference model in the other languages, so it is ready for the steps after it. Steps 4, 5 and 6 are benchmarking, validation and security. Step 7 is the adopter trials; the Maintainer wants the layout-page trial done in this release. Step 8 is the release steps, before the cut: the preflight, and a check of how promises and guards are scoped.
 
 | Step | Item | Next | Record |
 |---|---|---|---|
@@ -51,6 +51,7 @@ Focus (Maintainer, 2026-12-07): make sure everything Cairn has built is well bui
 | 7 | Run the Consumer on modflow_tools, then decide whether to offer it | accepted at light tier; the run waits for the Maintainer's yes on host, file count and time | [proposal](proposals/2026-12-07-claude-revisit-the-consumer-offer.md) · [v0.10 trial](release/consumer.md#scientific-fixture-trial) |
 | 7 | Adopter layout-page trial | ready to implement | [trial](plans/2026-11-20-layout-page-trial.md) |
 | 8 | Release preflight: cheap checks first, and an install from the ZIP before publishing | accepted at light tier; ready to implement | [proposal](proposals/2026-12-07-claude-release-preflight.md) · [note](strategy/2026-12-04-codex-v011-release-preflight.md) |
+| 8 | Add a release step that checks promises and guards are scoped narrowly enough and are still useful | queued; needs a proposal | [testing rule](rules/testing.md) · [release procedure](release/RELEASE_PROCESS.md) · the Maintainer's words in this row's commit |
 
 ## v0.12
 
