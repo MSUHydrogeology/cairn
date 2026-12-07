@@ -12,6 +12,8 @@ Notable changes to Cairn, newest first. The format follows
 
 ## Unreleased
 
+- **Fixed: The installable ZIP can be built again.** Release 0.10.0 was published without its ZIP because the changelog linked to a file the ZIP leaves out. That link is removed.
+
 ## 0.10.0 — 2026-12-04
 
 Cairn is now designed to work well on projects as small as a notebook, giving
@@ -32,7 +34,7 @@ release.
 - **Added: A smaller first install.** The `scientific-starter` profile is the default for fresh installs without a preset or module list. It gives a notebook or script a short development guide and a reproducible result check, with an upgrade path to the full lifecycle. The [starting guide](install/on-ramp/README.md) helps new and existing projects choose a profile and try a worked example.
 - **Added: Scientific Operator.** This optional module helps teams turn workflow documentation into a supported command or notebook procedure and then into instructions an Operator can follow. The guide covers preserving inputs, keeping private run records, and comparing new results with an agreed reference. The install and example checks passed. A trial in a real adopter workflow is still ahead.
 - **Added: Release guidance for adopters.** The optional Adopter Release module gives software publishers a release guide and starter list of files to keep. Attended session start can offer it after a local release signal.
-- **Added: Cairn's first Consumer pass.** Cairn used the Consumer to review what it could remove. It retired 278 archived plans with no live references and reduced the number of test functions by 53 in the reviewed test consolidation. The Maintainer decided what to remove, and the retained tests had to catch the same faults. The Consumer remains a tool for Cairn's own development while we try it on scientific workflows. [Consumer release record](dev/release/consumer.md)
+- **Added: Cairn's first Consumer pass.** Cairn used the Consumer to review what it could remove. It retired 278 archived plans with no live references and reduced the number of test functions by 53 in the reviewed test consolidation. The Maintainer decided what to remove, and the retained tests had to catch the same faults. The Consumer remains a tool for Cairn's own development while we try it on scientific workflows.
 - **Changed: Turn architecture findings into decisions.** Cairn compared four ways to understand existing code and used the comparison to decide what to consolidate and what to keep. Architecture reviews now live in `dev/measurement/`. The upgrade guide shows how to move an edited review and preserve the saved version Cairn uses to merge future edits.
 - **Changed: Keep working while tests run.** Ordinary graph runs test committed inputs in a private checkout. When you edit the main checkout during a run, the graph keeps results whose test inputs still apply. Commit edits before recording graph results.
 - **Fixed: Keep plan costs usable as logs grow.** Meter resumes usage collection from saved positions and keeps Antigravity and Claude subagent usage with the right plan when the link can be verified. Plan timing comes from recorded work stages. Plan cost tables can show coordinator-measured agent turnaround even when usage is unavailable. The turnaround pilot runs on macOS and Linux. Pulse reads usage from Meter's report.
