@@ -1,4 +1,4 @@
-# Remove redundant handoff closing steps
+# Remove the generic upstream-filing question from handoff
 
 **Author**: Codex, Strategy (GPT-6.2-Astra)
 **Status**: awaiting-review
@@ -6,38 +6,42 @@
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-07
-**Rules that apply**: [protected surfaces](../rules/protected-surfaces.md), [testing](../rules/testing.md), [certifying runs](../rules/certifying-runs.md).
+**Rules that apply**: [protected surfaces](../rules/protected-surfaces.md), [testing](../rules/testing.md).
 
 ## Decision summary
 
-Remove the automatic incident-tracker check and the generic upstream-filing question from handoff preparation and pruning. Owners can use the installed tracker command when they need its result, and projects can choose whether their routine prompts for improvements.
+Remove the generic question about filing improvements upstream from handoff preparation and the guarded prune. Projects can still configure their own reminder, and agents still draft reports when they find a problem. The incident-tracker check continues to run in both modes.
 
 ## Context
 
-The December 5 handoff read four trackers, found no reported incident in their windows and listed six other files as skipped (`a70acc9ce`). The command also advertises a backlog check that Cairn retired in `e0b83b939`. Preparation performs the check before the owner records incidents. The prune repeats it after the owner has committed the handoff. I traced both calls in the [session command](../../templates/skills/_lib/session.py). The [assessment](../strategy/2026-12-07-codex-handoff-closing-steps.md) found no filing attributable to the current question in the handoff commits examined. Neither finding measures use across adopters.
+The owner sees the question during preparation. The Maintainer sees it again in the terminal after pruning and after the owner has committed the handoff. Neither question creates a draft. The [published method](../../docs/methodology/session-routines.md#goodnight-foldback-capture) already makes this search for portable improvements a project choice. The [assessment](../strategy/2026-12-07-codex-handoff-closing-steps.md) found no filing attributed to the question among the tracked handoffs examined. I have no measure of how often adopters act on it.
+
+The tracker has a separate function. It reads dated incident rows and reports recurrence of the same event class within a tracker's window. The default threshold is two reported occurrences. The December 5 run recorded four trackers evaluated and six files skipped (`a70acc9ce`). The [existing checker tests](../../tests/integration/test_evolution_infer.py) include a positive recurrence and an excluded prevented incident. A quiet run does not measure whether the check is useful across projects.
 
 ## Proposal
 
-1. In `_do_handoff_preparation` and `_do_full_handoff`, remove the calls to `_run_evolution_infer`, their previews, output headings, obsolete backlog comments and the unconditional upstream question. Delete the unused wrapper in both session copies. Keep the preparation preview of actual prune operations and the only destructive path behind owner designation, the handoff lock, the active-intent read and the pre-prune Meter refresh. Keep the existing lock heartbeats around surviving operations, fallback behavior, safe interpreter selection and output handling.
-2. Keep incident migration. A designated owner records qualifying incidents as the module directs. When the owner needs to evaluate recurrence, they can then run `python dev/tools/evolution_infer.py` once before the handoff commit. Preserve its installation, existing reports, reporting limitations and error behavior. This is an on-demand command. The proposal adds no automatic run, flag, report, ledger or tracking of lost reflections.
-3. Keep optional capture in the project's Goodnight routine. A concrete Cairn or dependency problem still triggers a draft. Preserve private reflection handling and the [publication protocol](../upstream/foldback.md#publication-protocol), including approval of each report and destination. The local outstanding-reflections rule shipped separately in `ee9fb6bc7`.
+Remove the unconditional question and its explanatory comments from `_do_handoff_preparation` and `_do_full_handoff` in [the shipped session command](../../templates/skills/_lib/session.py) and [its installed copy](../tools/session.py). Keep the copies byte-identical. Both routines continue to call the tracker with their existing previews, output and error handling. The existing owner designation, lock, heartbeats, active-intent read, Meter refresh and pruning sequence continue to apply.
+
+A project can place a reminder in its Goodnight routine and ask the owner to consider improvements before committing the handoff. An agent who finds a Cairn or dependency problem still follows the [outward-report duty](../agent_collaboration.md#outward-reports). The [publication protocol](../upstream/foldback.md#publication-protocol) requires screening and explicit approval of the actual report and destination. The session skill retains its rules for sharing a lesson from a private reflection.
 
 ## Rationale and alternatives
 
-Projects can already choose what to capture and when to consult the tracker. Removing the two launches avoids running a child twice and leaves the useful read available after migration. A single automatic launch during initial preparation would still miss newly migrated rows. Keeping both steps preserves an unsolicited reminder for an unconfigured project, at the cost of repeating it after the owner can act. An owner might miss a recurrence or a shareable improvement without these reminders.
+Removing both questions lets each project choose when a general search for improvements earns the owner's time. Keeping one question during preparation would avoid repeating it after the handoff but would still prompt projects that never chose that practice. Keeping both preserves a cue that may help an unconfigured project remember a useful improvement. A documented filing that depended on that cue would justify reconsideration.
 
 ## Documentation and doctrine surface
 
-Update [the shipped skill](../../templates/skills/session-end/SKILL.md), [its installed copy](../../.agents/skills/session-end/SKILL.md), the [shipped tracker module](../../templates/modules/default-on/incident-trackers.md) and its [local guidance](../modules/incident-trackers.md). Correct command help and both session copies where they promise the retired actions. Keep the session twins byte-identical. The [published method](../../docs/methodology/session-routines.md) already describes project-configured capture and incident migration. Its rule, the recurrence threshold, and the outward-draft duty still apply. Record the adopter-visible change at the normal changelog and board closeout.
+Correct the one preparation description in [the shipped skill](../../templates/skills/session-end/SKILL.md) and [its installed copy](../../.agents/skills/session-end/SKILL.md) that promises a capture prompt. Keep the skill's separate directions for project-configured capture, the tracker module's migration instructions, and the published method. Record the adopter-visible change at normal closeout.
 
 ## Evidence and verification plan
 
-**Public behavior.** Adapt the existing [preparation and prune tests](../../tests/test_session_failsafe.py) and [session-mode tests](../../tests/test_session_routines.py). In a disposable checkout with a detectable stand-in for the tracker, verify that preparation and a successful guarded prune never launch it or promise either retired action. Check the actual prune preview and results, the reflection-only default and the marker refusal. Keep the earlier pre-prune Meter failure and ordering checks in [the containment tests](../../tests/test_session_writes_contained.py), removing their obsolete wrapper stub. Read the existing [standalone checker coverage](../../tests/integration/test_evolution_infer.py), including positive recurrence and incomplete reads.
+Update the two [session-mode tests](../../tests/test_session_routines.py) only where they assert the retired question and remove the corresponding assertion in the [real command test](../../tests/test_session_failsafe.py). Preserve independent checks for the existing session modes, tracker output, and actual prune behavior. Through the two public commands in a disposable checkout, verify that the generic filing question is absent while the preparation preview and successful guarded prune still identify their real work. Use the existing tests and a direct output check. Run the prose gates and compare both pairs of shipped and installed files.
 
-**Security Review at plan stage.** Before removing any protected case, map it to the deleted executable route and show that every surviving route still has its original guard. At `bba3ad205` I counted 11 wrapper-specific POSIX IDs in [the native test roster](../../tests/security_manifest.py). They cover one launch error, two stream exit statuses, four line-break cases, strict decoding of malformed stdout and successful-child stderr, UTF-8 mode, and a deliberately bypassed encoder. Remove only those cases and corresponding branches from [the binding and terminal tests](../../tests/test_session_binding_gate_and_printing_hold.py) once cleared. Retain both intent-list and intent-prune variants, their native platform requirements, binding checks and the security-family registration.
+A one-chunk heavy plan gets Internal and Internal Security Review at the plan stage because the shipped Python session template changes behavior. Verify by inspecting the diff that the edit removes only the message and its promise. The tracker wrapper, protected tests, native roster, policy digest and certification requirements stay intact. I read the code, tests and recorded observations. I ran no live handoff or tests for this revision.
 
-Recompute the roster's `NATIVE_ONLY_POLICY_ID` from the exact surviving IDs. Compare the before/after set and exercise collection and the existing [release policy reader](../release/check_release_test_members.py). Preserve historical certification evidence and all independent triggers. A focused run on a native POSIX host must exercise the surviving real-child checks, including the planted raw-output case. Follow the normal graph and prose gates. I read source, tests and tracked records only for this proposal.
+## Scope delta
+
+**Scope delta**: lost — the initial draft proposed retiring both automatic tracker launches. **disposition**: accept. The Maintainer asked to understand the check's function and use before deciding its future. This revision withdraws that proposed removal, its native-test cuts and the associated manifest changes. The separate tracker assessment supplies the evidence for that decision.
 
 ## Signals the change is wrong
 
-Stop if an installed handoff can still launch the tracker, a removed native case also guards a surviving route, a surviving case can newly skip, or the roster accepts a stale ID. Reconsider the reminder if a project identifies a concrete filing or recurrence it would have missed and cannot cover through its existing routine.
+A supported command still asks the generic question, a project loses its configured capture or approval route, or the edit changes tracker execution or a pruning safeguard.
