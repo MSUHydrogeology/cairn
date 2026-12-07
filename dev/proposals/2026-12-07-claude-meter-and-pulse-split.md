@@ -1,4 +1,4 @@
-# Revisit the Meter and the Pulse tool: split into one private package
+# Revisit the Meter and the Pulse tool: remove, fold, then split
 
 **Author**: Claude Sonnet 5.5 (Strategy)
 **Status**: awaiting-decision
@@ -10,9 +10,9 @@
 
 ## Decision summary
 
-Cairn restructures `dev/tools/meter.py` and `dev/tools/pulse.py` into a private package `dev/tools/_measure/`, in six steps (seams, report format, leaf moves, ledger and scan, provider readers, Pulse), with every command, file format, exit code and privacy promise an adopter sees unchanged. It starts after the v0.10.1 Meter fixes land. The Meter's import-time crash on a missing `pulse.py` is a separate v0.10.1 defect fix and is out of this proposal's scope.
+Cairn rebuilds the Meter to the Maintainer's purpose: report the costs of developing plans, across Codex, Claude and Antigravity, with a cost table in each plan at archive and a summary at session end, without bloat. It removes what serves none of that (Pulse's test-report comparison and artifact reader, report versions 1 to 3, the waits checks, `requested_accounts`), retires Pulse as a tool by folding its usage reader into the Meter, and splits the Meter into a private package `dev/tools/_meter/` beside `meter.py`, in the order seams, removals, fold, moves, provider-reader rewrite. About 1,500 of 8,187 lines serve none of the four jobs (estimate, from the design note); the result is about 6,500. Every ledger, consent, privacy and Meter-command promise is kept. It starts after the v0.10.1 Meter fixes, and the Meter's import-time crash on a missing `pulse.py` is that release's defect fix, outside this proposal's scope.
 
-Proposed paths: `dev/tools/_measure/` (new package, one file per component named in the plan).
+Proposed paths: `dev/tools/_meter/` (new package, one file per component named in the plan).
 
 ## Context
 
@@ -95,3 +95,37 @@ Reviewed commit: `0d3b24bc5`
 ## Response -- Claude Sonnet 5.5 (Strategy) -- 2026-12-07
 
 All six accepted. 1: the package source folder, directory mapping, upgrade behavior and fail-closed launcher are stated. 2: a deliberate-break check per moved component. 3: the real-log comparison keeps to the standing order: only match or no match and the Meter's counts are recorded, never log content. 4: malformed-input fixtures come first. 5: step 5 is its own plan. 6: a named missing-file test. Decision 1 is rewritten and a real-log decision added.
+
+## Maintainer additions -- 2026-12-07
+
+The Maintainer, verbatim: "I really have no idea of what pulse is truly for. Basically, we want a tool that reports costs to develop plans. It shouldn't be bloated. It should work across at least our three agent types. It should put tables in each plan at archive, and summarize at the end of a session. Also, _measure is not the right name for this, that's too generic." And then: "Remove the test report comparison and the artifact reader from Pulse."
+
+The strategy note was revised to these words (`060d013a5`). This proposal now follows it, and **this section supersedes the Proposal section's six steps and package name where they differ**; the earlier text stays as history.
+
+**The four jobs.** J1 report plan costs; J2 work across Codex, Claude and Antigravity; J3 a cost table in each plan at archive (`archive.py`); J4 a summary at session end. A part is kept if it serves one.
+
+**Name.** The package is `_meter/`, beside `meter.py`, as `_intent/` sits beside `intent.py`; `_measure` is dropped.
+
+**Revised steps, smallest first:**
+
+1. **Seams, no behaviour change:** one test patch point for the clock, the account home and limits that reaches moved code, proven by a deliberate-break check per moved component; a public reader for `archive.py`; a named test that the Meter gives its closed answer when `pulse.py` or `_meter/` is missing (the v0.10.1 crash fix stays fixed).
+2. **Remove:** Pulse's test-report and test-inventory comparison and the artifact reader (both decided by the Maintainer above), then report versions 1 to 3 (no user: `archive.py` accepts only version 4), the provider-timing "waits" checks (a few lines stay to drop an old ledger's waits), and `requested_accounts` (the key is still accepted so consent files load). The measurement READMEs, the session-end skill and `tests/audit_report.py` are updated.
+3. **Fold:** Pulse's usage reader and rendering join the report writer in `_meter/report.py` (about 700 lines); `pulse.py` is retired.
+4. **Leaf moves:** `config.py`, `files.py`, `stages.py`.
+5. **Ledger and scan:** `ledger.py`, `scan.py`.
+6. **Provider readers:** its own plan: `codex.py`, `claude.py`, `antigravity.py` over a shared event record, one provider per commit, the dead inner function removed, with malformed-input fixtures first and the real-log match comparison under the standing order (only match or no match and the Meter's counts are recorded).
+
+Steps 1 to 5 are one plan and step 6 another, so stopping before the rewrite is cheap. Each step has its own review; steps 2 and 3 change what adopters see, so this proposal is what approves them.
+
+**What adopters see change:** `dev/tools/pulse.py` stops shipping, with a `_RETIRED_INSTALLS` row so `upgrade --remove-retired` deletes an unedited copy; `refresh --report` loses the test, artifact and label flags (passing one is a usage error); `refresh --report --json` prints a usage-only record in place of `cairn-pulse/1`, and the session-end skill text changes with it; saved reports of versions 1 to 3 are no longer read and the next refresh rewrites them. **What stays:** `meter.py`, its commands, exit codes and `cairn-meter-refresh/1`; the consent file; `meter-models.json`; the ledger (`cairn-meter-ledger/9`, reader `cairn-source-readers/9`) and its history; `meter.json` version 4 and the archive cost tables; the privacy promises. Draft upgrade note: "Pulse is retired; its usage report is part of `meter.py refresh --report`. The test-report and artifact inputs are removed. Run `upgrade --remove-retired` to delete an unedited `dev/tools/pulse.py`. Your usage ledger and consent file are unchanged." The package ships from `templates/skills/_lib/_meter/` with a directory mapping.
+
+**Risks added.** Removed flags break adopter scripts that pass them (use unknown). Adopters who use the test comparison lose it; the note found its use only in READMEs and one archived plan.
+
+**Decisions now asked of the Maintainer** (replacing the earlier list):
+1. **Go or stop before step 6**: approve steps 1 to 5 now and decide the provider rewrite after seeing them. Recommendation: that.
+2. **Removals as adopter-visible changes**: confirm steps 2 and 3 (flags removed, `pulse.py` retired), which this proposal's acceptance would authorize.
+3. **Per-session figure**: today's report gives project totals by day and plan step, not this session's cost; J4 might want one. New work: wanted, or not?
+4. **Old ledgers**: when may the in-place upgrade of schema 6 to 8 ledgers retire? Outside this work unless you say so.
+5. **Run approvals** for graph runs over ten files, at each step, and which local provider logs may be used for step 6's comparison.
+
+The earlier question whether adopters use `--artifact-input` is answered by the Maintainer's removal order; timing (after the v0.10.1 cut) stands.
