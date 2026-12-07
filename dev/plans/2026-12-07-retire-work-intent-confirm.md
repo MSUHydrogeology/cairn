@@ -87,3 +87,29 @@ let Git commit and still showed that warning. The prompt did not appear.
 The scoped graph command ran `tests/test_intents.py` on macOS using Cairn
 Python 3.13.13. All 16 tests passed in 16.95 seconds, including fresh
 overlap in warning and block modes, the override and the committer's own claim.
+
+## Code review -- Codex (GPT-6.2 Sol, medium) -- 2026-12-07
+
+I found no blocker in `7040b0120`. The removal leaves fresh claims subject to
+the existing warning and refusal rules. The old setting now refuses an overlap
+even when a terminal is available. A committer can still use the explicit override.
+
+1. **What already exists?** Both configuration locations feed the same reader.
+   It maps the exact old value to `block` and uses the existing refusal. I traced
+   the warning before the override, the claim age check and the session token check.
+2. **Is the arc complete?** I checked all five shipped and self-hosted file pairs
+   at the implementation commit. Both facades, both private export lists and
+   the live guides reflect the removal. The authorship consent rule is intact.
+   The standing tests retain their guards and exercise the real Git commit path.
+3. **Is there a simpler set of changes?** The existing configuration reader and
+   refusal path cover both settings locations. The change needs no migration
+   command or separate decision path.
+
+**Coverage.** I read the committed diff and implementation evidence at
+`91e62170f`. I checked the retirement search and a separate search for
+terminal-prompt language against the earlier code. I checked that the reported
+Git probes cover both legacy settings and the warning fallback. The reported
+macOS terminal check confirms the override both commits and identifies the
+overlapping file. The scoped graph recorded 16 passing cases on Cairn Python
+3.13.13. I ran no behavior tests. Native Windows behavior remains unmeasured in
+this review and is covered by the routine release schedule.
