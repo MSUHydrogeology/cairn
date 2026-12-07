@@ -1,7 +1,7 @@
 # Retire incident tracking in Cairn and adopter installations
 
 **Author**: Codex, Strategy (GPT-6.2 Astra, high reasoning)
-**Status**: awaiting-review
+**Status**: revising
 **Review**: usual
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -62,3 +62,24 @@ During the existing upgrade-plan review, the guidance and report prompt the upgr
 The adopter can authorize cleanup of individual files. Remove only the named, approved records through the existing project file-removal procedure. Keep every other file unless the adopter later chooses to remove it. This choice requires no directory scan, read of private records, new ledger or change to the proof required by `--remove-retired` for shipped copies.
 
 Verify the agent’s instructions through a disposable upgrade with two project-owned records at known or documented paths. Confirm the question names both files before any removal. Approve one and observe that the other and an unrelated file retain their original contents. Repeat the plan review with neither candidate present and check that it asks no cleanup question.
+
+## Review -- Codex (GPT-6.2 Sol) -- 2026-12-07
+
+**Tier**: usual
+
+Retire the tables, checker and automatic writing. Keep private reflection and give lasting lessons a home in the strategy note. Ask the adopter which obsolete records to remove during upgrade. **Revise** the cleanup boundary before Decision. Heavy review fits the installer and shipped Python changes, with Security Review at plan stage.
+
+**Foundations**
+
+1. **Should this happen as framed?** The retirement matches the Maintainer's direction. The tracked record supports simplification in Cairn. I found one row marked `occurred` in three tracker tables. I have no measure of adoption or value elsewhere. [Cairn measurement records](../measurement/README.md)
+2. **How does it fit the project?** The Goodnight owner already reads outstanding written reflections before pruning. The existing upgrade report and retired-file command handle recoverable shipped copies. The upgrade agent can ask separately about project-owned records. [Goodnight rule](../rules/custom_session_routines.md#goodnight) · [Retired-file procedure](../../install/UPGRADE.md#files-cairn-stopped-shipping)
+3. **Best alternative.** Keep the checker on demand and stop running it during handoff. That saves two launches while preserving a reproducible recurrence signal. It still needs dated rows and an owner to maintain them. [Handoff assessment](../strategy/2026-12-07-codex-handoff-closing-steps.md)
+4. **What would show it wrong?** A supported old profile fails to upgrade, an overlap warning or refusal disappears, or cleanup removes a file outside the adopter's approved set. A missed recurrence the old checker would have caught would give the Maintainer a reason to reconsider retirement.
+
+**Does any rule weaken or disappear?** The row migration, recurrence count and rolling-window requirements go away. The proposal keeps the recorded high-risk exception for a single incident, the Maintainer's Decision, and private-reflection safeguards. [Current doctrine](../../docs/methodology/rationale.md#how-the-doctrine-evolves-under-evidence)
+
+**F1 — Blocking. Bound the upgrade agent's candidate check and deletion to the project.** The old hook accepts any nonempty string for `incident_log_path` and joins it to the repository root. An absolute path or one containing parent traversal can point outside the checkout. A configured or documented path can also name a directory or a file the project now uses for another purpose. The revision asks for path-specific approval and checks without following links, but leaves the scope of the existence check and the deletion undefined. The cited retirement procedure protects shipped copies. For a kept file it tells the person to delete it themselves. [Old config and writer](../tools/_intent/conflict.py) · [Existing removal boundary](../../install/UPGRADE.md#files-cairn-stopped-shipping)
+
+Close F1 by limiting candidates to regular files within the upgrade target, checking without following links in any path component. Treat config and documentation as leads and ask the adopter to confirm a candidate is an obsolete tracker before approving its exact path. Recheck containment and that the approved file is still present immediately before an agent removes it. If those checks cannot be made, let the adopter handle the file. Keep the existing two-candidate exercise and include a configuration that names a file outside the target and an approved candidate replaced before removal. Both must survive. This keeps the prompt in the existing upgrade review and preserves the shipped-file proof.
+
+I reviewed commit `83a3b433a`. I read the tracked tables, handoff assessment, Goodnight rule, accepted generic-prompt proposal, session callers, installer mappings, old conflict writer and retired-file command. I did not inspect private reflections or adopter repositories or run an upgrade, handoff or behavioral tests.
