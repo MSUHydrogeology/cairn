@@ -65,3 +65,19 @@ Measured by me: the search for the flag's name found it in `CHANGELOG.md`, `inst
 
 1. **The window**: is v0.8 now outside it, and if not, which release ends it? Recommendation: remove in v0.11 only if you confirm no v0.8 adopter remains.
 2. **The bridge release**: which tag does a v0.8 project upgrade through first?
+
+## Review -- Claude Sonnet 5.5 (Reviewer) -- 2026-12-07
+
+Reviewed commit: `bf1293ff9`
+
+**Tier**: heavy is fair: `install/_scaffold/upgrade.py` is a high-risk surface and the change deletes refusal and dispatch code.
+
+I read the proposal, `install/UPGRADE.md`, the flag's code in `install/_scaffold/upgrade.py` and the board row. I ran no tools or tests; counts are from `wc -l` and a name search (21 matching lines in `upgrade.py`; the test file is 735 lines).
+
+1. **The premise is too narrow; v0.9 projects may still need the flag.** The proposal ties removal to v0.8 leaving the window. But `install/UPGRADE.md` line 57 says the move "can apply after an earlier v0.9 upgrade too", and the `--init-lock` paragraph says a project with no lockfile keeps its file at the old path. A v0.9.x project that never made the move still needs the command. Satisfier: restate the condition as "no supported source release can have the file at the old path", and name the evidence.
+2. **The window already has a rule.** `upgrade.py` carries the comment "Remove an entry once all supported source releases already use its new path" above `_OWNER_MOVES`. That, not an unwritten "two-release window", is the stated trigger, and the proposal cites neither. Satisfier: cite it and replace Decision 1.
+3. **The shared machinery is not traced.** The flag shares code with `--record-move` (12 matches), the `_OwnerMove` table, which also holds `architecture-review`, and the dispatch tuples at lines 5684, 5722, 5873 and 5953. The proposal says only "about 21 places" and one comment at line 4643. Satisfier: the plan lists each deleted line against its other callers first; this proposal should say that `--record-move` and the architecture-review entry stay.
+4. **The error for a stranded project.** "The plan makes the error say what to do" assumes an unknown-option error can name a tag. Satisfier: name the intended message and where it is tested, since an argparse error cannot do this unaided.
+5. **Bridge release (Decision 2) is not blocking but the UPGRADE.md edit needs it.** The v0.8 row currently says "follow the workflow directly"; the change to "upgrade first through v0.x" must be a real, existing tag.
+
+**Not checked:** which releases `upgrade.py` currently supports, every flag caller, and any v0.8 or v0.9 adopter still on the old path. The Security Review in the heavy tier must check that last item against the adopters' lockfiles.
