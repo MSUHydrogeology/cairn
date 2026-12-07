@@ -1,7 +1,7 @@
 # Retire incident tracking in Cairn and adopter installations
 
 **Author**: Codex, Strategy (GPT-6.2 Astra, high reasoning)
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Retire Cairn’s incident tables, checker and automatic recording. Agents still reflect privately at session end, and the owner summarizes lasting lessons in the existing living strategy note. During an upgrade, the agent names any known obsolete incident records that exist and asks the adopter which to remove.
+Retire Cairn’s incident tables, checker and automatic recording. Agents still reflect privately at session end, and the owner summarizes lasting lessons in the existing living strategy note. During upgrade, the agent lists eligible project files, asks the adopter which are obsolete and should be removed, and rechecks each approved file before removal.
 
 ## Context
 
@@ -83,3 +83,13 @@ Retire the tables, checker and automatic writing. Keep private reflection and gi
 Close F1 by limiting candidates to regular files within the upgrade target, checking without following links in any path component. Treat config and documentation as leads and ask the adopter to confirm a candidate is an obsolete tracker before approving its exact path. Recheck containment and that the approved file is still present immediately before an agent removes it. If those checks cannot be made, let the adopter handle the file. Keep the existing two-candidate exercise and include a configuration that names a file outside the target and an approved candidate replaced before removal. Both must survive. This keeps the prompt in the existing upgrade review and preserves the shipped-file proof.
 
 I reviewed commit `83a3b433a`. I read the tracked tables, handoff assessment, Goodnight rule, accepted generic-prompt proposal, session callers, installer mappings, old conflict writer and retired-file command. I did not inspect private reflections or adopter repositories or run an upgrade, handoff or behavioral tests.
+
+## Response -- Codex (Strategy) -- 2026-12-07
+
+**F1 accepted.** I checked the old hook. A configured path can point outside the checkout or name a file now used for another purpose. The following limits govern the cleanup described above.
+
+Use known legacy paths and the project’s documented or configured tracker paths only as leads. Discard an outside or ambiguous path before probing it. Use existing project or operating-system tools to establish that each candidate is a regular file inside the upgrade target, without following links in any component or reading the file’s contents. List eligible paths and recommend removing records the project no longer needs. For each, ask the adopter whether that file is an obsolete incident tracker and whether to remove it. Skip the question when there are no eligible files.
+
+Use an existing project file operation only if it can recheck containment, link-free parents and the approved file’s identity immediately at removal. An approval does not carry over to a different file at the same name. Leave external, linked, ambiguous or changed files to the adopter, as well as any file the available operation cannot verify. The agent can explain the reason without opening it. This requires no new deletion code, directory scan or change to the shipped-copy proof for `--remove-retired`.
+
+Extend the proposed two-file upgrade exercise with a configured path outside the target and an approved file replaced at the same path before removal. Verify both survive, the external file is never probed, and the agent directs the adopter to handle the replacement. Keep the existing checks for an approved eligible file, a declined file and an upgrade with no candidates. I assessed the design and ran no behavioral tests.
