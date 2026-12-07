@@ -61,3 +61,15 @@ I measured implementation `01c625716` against the pinned baseline `a38d9892b` on
 Each median uses three fresh command processes. Exit status, selected paths, report and diagnostics matched for every comparison. The unchanged case added about 0.15 seconds. The scope review and committed coverage comparison remain due before closeout.
 
 The existing `data-in-text` case in `tests/test_test_graph_port.py` passed with the same interpreter. I reused its fixture in a temporary probe with the named JSON data file present on only one side. The unchanged test blob lost exactly that data input when the file was absent. Promise inputs from the original syntax survived hashing in the same analysis. Selection and complete keys matched the baseline. Both installed tool copies matched their development sources. I did not run a whole graph or certification.
+
+## Code review -- Codex (Independent Internal Code Reviewer) -- 2026-12-07
+
+I reviewed implementation commit `01c625716` and confirmed both installed twins match. I read the focused selection, key comparison and timing evidence in this plan. I ran one replay probe with six committed changes on Mac Python 3.13.13. I did not repeat the timings or run the graph suite.
+
+**Foundations**
+
+1. **What already exists?** The nested scopes in selection and key calculation allow a caller to share work while still permitting an isolated comparison. [Analysis scope](../tools/test_graph.py#L112) · [Selection](../tools/test_graph.py#L2373)
+2. **Is the arc complete?** The selector caches exact parser bytes and source-only facts. Path-dependent summaries still read the current tree, and the docstring transform copies each branch it changes. The status entry shares those facts with prior-commit comparisons. [Docstring transform](../tools/test_graph.py#L278) · [Path-dependent summary](../tools/test_graph.py#L1419)
+3. **Is there a simpler set of changes?** Open the outer selector scope only for `select`. Each replay comparison already opens a local scope. [CLI dispatch](../tools/test_graph.py#L3855) · [Replay loop](../tools/test_graph.py#L3993)
+
+**[R1] Release source analysis between replay comparisons.** The CLI opens an analysis scope before dispatching `replay`, so a revision list keeps every parsed version and its derived facts until the command finishes. In the isolated probe, the number of live syntax trees for one edited source file grew from two after the first comparison to seven after the sixth. All were released at exit. Keep the outer scope off replay and show that the same probe releases each comparison’s trees while replay continues. The existing selection and status checks still cover result equivalence. [CLI dispatch](../tools/test_graph.py#L3855) · [Replay loop](../tools/test_graph.py#L3993)
