@@ -24,10 +24,12 @@ Both shipped helpers are listed in `install/_scaffold/layout_catalog.py` and `co
 ## Proposal
 
 1. **Intents: `intent.py prune` is the one path**, since the tool that owns the log should rewrite it and it has the liveness refusal. `prune_intents.py` is retired; the module page names `intent.py prune`.
-2. **Reflections: one path, chosen by the plan between** the handoff's cutoff (in `session.py`) and `prune_reflections.py` (the strict filename grammar and link refusal, the more careful of the two). Recommendation: keep `prune_reflections.py` as the one tool and have `session.py` call it, so the careful delete filter exists once. The plan must first compare the two deletion rules line by line, because the session code is the path that runs today.
-3. Retiring a shipped file needs an upgrade note: adopters who call `prune_intents.py` by hand get a stated replacement, and the upgrade removes the file only where it is unmodified.
+2. **Reflections: one path, chosen by the plan between** the handoff's cutoff (in `session.py`) and `prune_reflections.py` (the strict filename grammar and link refusal, the more careful of the two). Recommendation: keep `prune_reflections.py` as the one tool and have `session.py` run it as a subprocess, as it runs `intent.py` (its docstring says it never imports the owning tool), found through the same `_sibling_tool` lookup, so the careful delete filter exists once. Where the sibling is not installed, the handoff skips reflection pruning and says so, as it does for intents; the plan checks that this does not leave a root-blind lookup. The plan must first compare the two deletion rules line by line, because the session code is the path that runs today.
+3. Either way the module page stops naming the retired tool. Retiring a shipped file removes it only where unmodified; a modified copy stays and keeps its old rule, which the upgrade note says. Retiring a shipped file needs an upgrade note (the plan names its text): adopters who call `prune_intents.py` by hand get a stated replacement, and the upgrade removes the file only where it is unmodified.
 
 **What could go wrong.** A pruning rule that differs in window or in what it keeps would silently change how much history an adopter loses; the plan states the surviving rule and its numbers. The reflections files are git-ignored, so a wrong delete is unrecoverable; the dry run must stay.
+
+The deletion paths stay as they are: reflections keep the dry run, the strict filename grammar and the refusal on linked folders; intents keep the liveness refusal.
 
 **Cost to keep.** Less: one prune rule per area, one test set.
 
@@ -47,7 +49,7 @@ Two tools that prune the same area with different rules give different results d
 
 ## Evidence / verification plan
 
-Measured so far: sizes and behaviors read from docstrings and `--help`, not run. The plan compares each deletion rule against the same synthetic fixture and records which files each would remove; the check against an expected result is a fixture whose correct surviving set is written by hand, which would catch a window off by one or a unit slip between hours and days. Tests go through the graph runner; no whole-suite run.
+Measured so far: sizes and behaviors read from docstrings and `--help`, not run. The plan compares each deletion rule against the same synthetic fixture and records which files each would remove, with hand-written expected survivors for: an unreleased claim, a released pair at 23 hours and at 25 hours, a released pair younger than the claim time-to-live, and, for reflections, a dated file, a non-matching file and a link; the check against an expected result is a fixture whose correct surviving set is written by hand, which would catch a window off by one or a unit slip between hours and days. Tests go through the graph runner; no whole-suite run.
 
 ## Signals the change is wrong
 
@@ -58,7 +60,7 @@ Measured so far: sizes and behaviors read from docstrings and `--help`, not run.
 
 1. **Intents:** retire `prune_intents.py` outright, or keep a wrapper for one release?
 2. **Reflections:** keep `prune_reflections.py` as the one path (recommended), or keep the session code's cutoff?
-3. **Window:** which surviving rule for intents (days under the claim time-to-live, or the old 24 hours)?
+3. **Window:** the proposal recommends the handoff's rule (`intent.py prune`: window in days, refuses while a claim newer than the time-to-live is unreleased), since it already runs at every handoff. The old 24-hour rule would lose history sooner; say if you want it instead.
 
 ## Review -- Claude Sonnet 5.5 (Reviewer) -- 2026-12-07
 
@@ -73,3 +75,7 @@ Reviewed commit: `0d3b24bc5`
 5. **Header lists protected-surfaces.md for mappings only** but the deletion path of a git-ignored area is the risk; ensure the plan keeps the dry-run and link refusal as stated.
 
 **Not checked:** whether other shipped files or hooks call `prune_intents.py` (my search was incomplete), and the tests the plan would remove.
+
+## Response -- Claude Sonnet 5.5 (Strategy) -- 2026-12-07
+
+All five accepted. 1: the reflections call is a subprocess through `_sibling_tool`, like intents, with a stated skip where it is absent. 2: the fixture cases are listed. 3: the recommended window is stated. 4: the module page stops naming the tool either way, and modified copies are addressed. 5: the dry run, filename grammar and link refusal are kept. I did not search for other callers of `prune_intents.py`; a name search of dev/tools and templates/skills found none outside `session.py` and the module pages, but the plan must repeat it with `ast`.
