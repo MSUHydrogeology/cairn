@@ -1,7 +1,7 @@
 # Record proposal work and refresh plan costs before archive
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -10,6 +10,8 @@
 **Rules that apply**: [Testing](../rules/testing.md) and [working agreements](../rules/working-agreements.md)
 
 ## Decision summary
+
+Maintainer Decision, 2026-12-07: "I accept the plan costs proposal at the standard tier".
 
 Refresh Meter before archiving plans, close the archiving run's matching stage after the commit succeeds, and include explicitly declared proposal steps in the cost tables. Correct recoverable stale tables using the checkout's verified report and retain measured rows when new evidence is incomplete.
 
