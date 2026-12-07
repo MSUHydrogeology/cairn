@@ -1,7 +1,7 @@
 # Benchmarking guide: how well does the code perform?
 
 **Author**: Claude Sonnet 5.5 (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -103,3 +103,17 @@ Folded in: the guide is focused on designing appropriate synthetic benchmark cas
 The Maintainer, verbatim, asked whether the validation guide should likewise help adopters design their validation: "Yes, the validation guide should be exactly that. Both it and the benchmarking guide should be driven by the science. They should be well-researched and offer clear structures to help the adopters design their own implementations, and identify appropriate cases to develop,"
 
 Folded in, following the revised design note (`c64055381`, `1bcaa7cf9`): the guide is driven by measurement science and gives a clear structure to design with: the claim the number supports (speed, memory, scaling), the case, the method, the comparison, where results live. Synthetic cases stay the centre (a size the project controls, content fixed or seeded, a check that each run still gives the known answer, a stated boundary of what the timer includes, and what such cases cannot show). The method part follows published practice: warm-up, repeats, noise measured before any threshold, the spread reported and not only the best run, machine and environment recorded, no overlapping runs. The guide draws on the sources the note lists: Hoefler and Belli (SC15, 2015), Georges, Buytaert and Eeckhout (OOPSLA 2007), Mytkowicz et al. (ASPLOS 2009) and Kalibera and Jones (ISMM 2013). The note checked their index records and abstracts, not the full texts, so the guide's author reads each in full before relying on a passage. It remains a design guide that sets no project's answers; no decision is asked of the Maintainer.
+
+## Decision -- Maintainer (scribed by Claude Haiku 5.5) -- 2026-12-07
+
+**Tier**: standard
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> "Use the standard verification and validation split; accept 4, 5 and 8"
+
+This settles:
+
+- The proposal is accepted at its proposed tier (standard), as it now stands, with the Maintainer additions above folded in.
+- In the coordinator's numbered list, this is item 4.
+- The first clause of the quote answers the vocabulary question in the validation guide's Decision, not this one.
