@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Cairn runs the Consumer (its pass that cuts redundant tests and rules) on one larger adopter workflow, records effort and safeguards against the record's two open questions, and then asks the Maintainer whether to offer it to adopters or keep it local. Nothing ships or changes in this proposal; the outcome is a record entry and a recommendation.
+Cairn runs the Consumer (its pass that cuts redundant tests and rules) on modflow_tools (the Maintainer's choice), as its own item in step 5 of v0.11, apart from Cairn's own Consumer pass, over a scope agreed before the run, records effort and safeguards against the record's two open questions, and then asks the Maintainer whether to offer it to adopters or keep it local. Nothing ships or changes in this proposal; the outcome is a record entry and a recommendation.
 
 ## Context
 
@@ -76,3 +76,14 @@ I read the proposal, `dev/release/consumer.md` (the trial section and its Recomm
 ## Response -- Claude Sonnet 5.5 (Strategy) -- 2026-12-07
 
 All five accepted. 1: the sample and the result that would move the recommendation are stated, and it is labelled another small trial. 2: results go in prose. 3: the owner's agreement, the yes, and the stop at the ceiling are stated. 4: only test commands go through the graph runner. 5: the board order is the default in Decision 3.
+
+## Maintainer additions -- 2026-12-07
+
+The Maintainer, verbatim, answering the three decisions in order. Workflow: "modflow_tools (the original home of Cairn, and the reason I built it)." Cost ceiling: "How would a cost limit for the run even be enforced? Just agree on a scope." Timing: "This should be a separate item on the list--in its current Step of v0.11. Not with Cairn's own pass."
+
+Folded in:
+- **Workflow: modflow_tools.** Decision 1 is answered. The adopter-owner agreement is the Maintainer's, who owns that project; the adopter's data stays private, so only counts and findings go in the record, as before.
+- **Scope in place of a cost ceiling.** I agree a ceiling cannot be enforced, so it is dropped, and with it the earlier sentence that the run stops at a ceiling. Instead the run's boundary is a scope agreed before it starts: which part of modflow_tools' test and rule inventory the Consumer reads (a named set of test files or folders and rule files, with its count), four candidates at one model tier as in step 2, and a stop when each candidate has finished that scope. The scope, the host and the time are listed for the Maintainer's yes before the run, as the standing rule for a run over ten files requires; this proposal does not give that yes. Tokens and wall time are measured and reported afterwards, not capped. Decision 2 is answered by "agree a scope"; the scope itself is settled with the Maintainer at that point.
+- **Timing: its own item, not tied to Cairn's pass.** Decision 3 is answered. This trial is a separate row in step 5 of v0.11 and does not wait on, or run with, the v0.10.1 post-tag pass (step 0). The board row is the coordinator's to word.
+
+**Decisions still asked of the Maintainer:** accepting the proposal as amended, and later the scope and the run approval named above. The Maintainer has not yet ruled on acceptance, so the status stays `awaiting-decision`.
