@@ -1,7 +1,7 @@
 # Reviews name a plausible failure, and do not change the test graph
 
 **Author**: Claude Sonnet 5.5 (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: none (light has no plan)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Cairn rewords two sentences of its review guidance. A changed behaviour with no check is no longer a finding by itself: a reviewer asks for a check only when they can name a plausible failure that matters, and a review does not ask to change how the test graph selects, saves, approves or certifies results. The edit lands in `dev/agent_collaboration.md` and its shipped copy.
+Cairn rewords two sentences of its review guidance. A changed behaviour with no check is no longer a finding by itself: a reviewer asks for a check only when they can name a plausible failure that matters, and a review does not ask to change how the test graph selects, saves, approves or certifies results. A reviewer may close a named failure by a direct read instead of a new check, and may raise a graph problem only if it caused a wrong result in the change under review. The edit lands in `dev/agent_collaboration.md` and its shipped copy, on the final sentence of each paragraph separately. The two methodology pages that say a review "may name" a test are left alone (see the Response).
 
 ## Context
 
@@ -76,3 +76,14 @@ Reviewed commit: `c45476ea4`. Read the whole body and checked its line numbers a
 4. **Wording, line 348 edit.** The two files differ in the Boundary B sentence (the shipped copy says "the whole suite at certification"), so the replacement must be made on the final sentence only, in each file separately; the proposal says exact replacement but gives one shared old string for a sentence that sits inside different paragraphs. Say so in step 2.
 
 No objection to the tier (light) or to the aim. Items 1 and 2 should be settled before the Decision; 3 and 4 are wording.
+
+## Response -- Claude Sonnet 5.5 (Strategy) -- 2026-12-07
+
+1. **Methodology pages: accepted as a question, resolved by leaving them.** I read the two sentences: `docs/methodology/plans.md` line 498 says a finding "names the missing behavior; where a changed behavior has no test at all, it may name one", and `docs/methodology/dual-review.md` line 333 says "a review may name one". Both are permissive: they let a reviewer name a test and set no duty to. Neither sets the finding trigger the proposal removes, and an edit under `docs/methodology/` is a doctrine change with its own gate, which this light edit should not open. They stay unchanged. The Proposal's "Nothing under `docs/methodology/`" now has that reason.
+2. **Graph route: accepted.** The last sentence of step 1 is replaced, so a graph problem needs a named failure like any other finding: "A review does not ask to change how the test graph selects, saves, approves or certifies results to close a gap. Raise a graph problem only if it caused a wrong result in this change, and name that result." The Maintainer reads it, not a standing design channel. The second Signal now reads: a reviewer raises a graph complaint with no wrong result named.
+3. **Direct read: accepted.** Step 1's "name the simplest reliable check that would" becomes "name the simplest reliable check that would, or say that a direct read settles it".
+4. **Two files: accepted.** Step 2 is made separately in each file on the final sentence of its Boundary paragraph, because the Boundary B sentence differs (the shipped copy says "the whole suite at certification"). The old string for each file is the Boundary C sentence alone, which is identical in both.
+
+Step 1 as revised reads in full: "A missing check is not a finding by itself. Record a finding when a check the plan or a rule requires is missing or its evidence is inadequate, or when you can name a plausible failure of the change that matters to the agreed outcome and no check would catch it; name the simplest reliable check that would, or say that a direct read settles it. A review does not ask to change how the test graph selects, saves, approves or certifies results to close a gap. Raise a graph problem only if it caused a wrong result in this change, and name that result."
+
+**Scope delta**: preserved. Nothing the proposal opened with was dropped.
