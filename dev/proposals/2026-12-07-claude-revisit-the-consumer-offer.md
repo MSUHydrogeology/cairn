@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Cairn runs the Consumer (its pass that cuts redundant tests and rules) on modflow_tools (the Maintainer's choice), as its own item in step 5 of v0.11, apart from Cairn's own Consumer pass, over a scope agreed before the run, records effort and safeguards against the record's two open questions, and then asks the Maintainer whether to offer it to adopters or keep it local. Nothing ships or changes in this proposal; the outcome is a record entry and a recommendation.
+Cairn runs the Consumer (its pass that cuts redundant tests and rules) on modflow_tools (the Maintainer's choice), as its own item in step 5 of v0.11, apart from Cairn's own Consumer pass, as the entire Consumer pass over the project's whole inventory (not a sample), records effort and safeguards against the record's two open questions, and then asks the Maintainer whether to offer it to adopters or keep it local. Nothing ships or changes in this proposal; the outcome is a record entry and a recommendation.
 
 ## Context
 
@@ -87,3 +87,16 @@ Folded in:
 - **Timing: its own item, not tied to Cairn's pass.** Decision 3 is answered. This trial is a separate row in step 5 of v0.11 and does not wait on, or run with, the v0.10.1 post-tag pass (step 0). The board row is the coordinator's to word.
 
 **Decisions still asked of the Maintainer:** accepting the proposal as amended, and later the scope and the run approval named above. The Maintainer has not yet ruled on acceptance, so the status stays `awaiting-decision`.
+
+## Maintainer addition (further) -- 2026-12-07
+
+Told that the run's scope was a named set of test and rule files with four candidates at one model tier, the Maintainer said, verbatim: "It should be the entire Consumer". The coordinator reads that as: the run on modflow_tools is the whole Consumer pass, not a four-candidate sample, and has asked the Maintainer to correct that reading if it is wrong; I follow the coordinator's reading until then.
+
+Folded in, on that reading, replacing the scope and sample in the previous addition and in step 2 of the Proposal:
+- **The run is the entire Consumer pass on modflow_tools**: the module's complete procedure and its four checks over the project's whole test and rule inventory, as Cairn's own passes were run, not a sampled subset and not four candidates. The checks that do not apply outside a Python test suite are stated in the record, as before.
+- **No A/B comparison of the draft checklist.** The four-candidate design existed to compare the checklist with and without it. A whole pass does not repeat for that comparison; it runs once, with the Consumer as the module now stands, and the record says so. Whether the checklist helps stays an open question the pass does not answer.
+- **What is still measured:** tokens and wall time reported afterwards, not capped; cuts proposed, refused, held and restored by an independent reader; whether any bad cut passes the checks. The recommendation (offer, offer with changes, keep local) rests on this one pass over a larger workflow, and the record labels it as one pass.
+- **The approval.** The whole inventory is well over ten files, so the host, the file count and the time are listed for the Maintainer's yes before the run, and this proposal does not give it; with a whole pass the count and time estimate are the numbers to agree, in place of a scope.
+- **Cost to keep** is unchanged, but the run itself is larger than the sample was; the Maintainer's earlier point that a ceiling cannot be enforced stands, so no ceiling is added.
+
+**Decisions still asked of the Maintainer:** whether my reading of "the entire Consumer" is right (the coordinator has asked too); accepting the proposal as amended; and later the run approval with the whole-inventory count and time. Status stays `awaiting-decision`.
