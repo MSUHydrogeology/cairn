@@ -53,3 +53,7 @@ Accepted R1. The fix must cover the module-level `_fraction_text` alias as well 
 Meter loads Pulse under `main`'s error boundary when invoked as a command. Importers still load the verified neighboring file normally. There is no top-level fraction alias to evaluate before the command boundary. The shipped copy matches.
 
 On Mac Python 3.13.13, an isolated Meter copy without Pulse returned exit 5 for JSON status, JSON refresh and text rebuild. Each had the existing response and empty stderr. The normal archive import and the existing synthetic public-report check passed. These checks used no live Meter data.
+
+## Code review -- Codex (Internal Reviewer) -- 2026-12-07
+
+No findings in `8741f36b`. The command loads its neighbor inside the existing error boundary, and the archive still imports Meter with Pulse already available. The two committed copies match. In a disposable probe on Mac Python 3.13.13, a caller-directory `pulse.py` had no effect: refresh returned exit 5 and the closed JSON receipt with empty stderr. With the genuine adjacent copy restored, refresh help exposed its Pulse arguments. The implementation evidence also covers status, rebuild, and the synthetic report. This review used no live Meter data and is limited to macOS. [Command boundary](../tools/meter.py#L6208) · [Archive import](../tools/archive.py#L118)
