@@ -55,3 +55,26 @@ Update the test-graph module guide and its shipped copy, including the opt-in, s
 ## Signals the change is wrong
 
 The design needs revision if another adapter would have to change result storage or file limits, if a missing or shadowed input can leave a false green, or if LHM must mirror its native tests with Python wrappers. Use the first MATLAB runs to check whether the small declarations cover the real dependencies before proposing inference.
+
+## Review -- Codex (Independent Internal Proposal Reviewer) -- 2026-12-07
+
+**Tier**: usual
+
+One graph is the strongest part of this design. Teams can guard a shared promise from several languages and keep one rule for reusing a result. I traced ordinary file selection, status and saved-result merging, and read the MATLAB reference tests and LHM design note. I reviewed the reported MATLAB discovery result without running either native framework or the LHM trial.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes, with an explicit first command surface and adapter-scoped evidence.
+2. **How does it fit the project?** Reuse the graph’s input keys, named-file validation and result store. Keep collection and execution in the native framework.
+3. **Best alternative.** Keep the standalone native runs if reliable per-file attribution would require maintaining a second suite or reworking certification.
+4. **What would show it wrong?** A second framework needs a new store policy, or an unverified native result appears current.
+
+**[R1] Name the supported run modes and keep a native-only run independent of pytest.** The runner currently has paths for ordinary selection, full runs, preview, resume, canaries and certification. Define what the first native release does for each mode that can encounter native files. An unsupported mode must give a clear result before launch, so a mixed command cannot silently report success after dropping native files. A MATLAB-only named run must work without pytest or Python canaries. Preserve existing Python-only behavior and count the entire eligible mixed launch before dispatch. [Runner commands](../tools/test_graph_run.py#L4347) · [Named-file admission](../tools/test_graph_run.py#L2901)
+
+**[R2] Say how a saved native pass stays applicable.** Status currently matches each saved record to keys computed from the current tree. Define how it can also verify the adapter and runtime when no native tests are running. State what evidence is observable at status time and report unverified when it cannot be checked. Scope that evidence to the adapter’s files so a MATLAB environment change cannot hide or invalidate an otherwise current Python result. Give a failed or incomplete attempt at the same verified inputs a truthful non-green outcome. If an attempt cannot establish its input or runtime identity, preserve the older record as historical evidence and withhold green where applicability is unknown. In the existing shared-behavior probe, start from a saved pass, then exercise the changed-runtime and incomplete-run cases. [Current status rule](../tools/test_graph_run.py#L1450) · [Result merge](../tools/test_graph_run.py#L838)
+
+**[R3] Walk the adapter boundary through one different framework shape.** A future runner may build a package once and return one combined report. Describe how it associates collected cases and outcomes with the requested tracked files, and what happens when its report identifies only the package. This can be a short design example. It should use the same graph admission rules and keep framework-specific code behind the adapter. [Current file-based result key](../tools/test_graph.py#L2874)
+
+**[R4] Include the small adopter changes the LHM trial needs.** The design note says LHM’s current `run_all.m` sets paths and runs the whole folder, and the latent-heat function has no marked promise. Name a tracked setup-only entry that both run paths can use, and include the narrow model promise and test guard declarations in the authorized trial. Use the existing scientific assertions. Check the conversion binding where the test calls the model so the negative trial uses the relevant path order. [LHM design note](../strategy/2026-12-07-codex-matlab-promise-graph.md#what-i-checked) · [Reference setup-only entry](../../reference-model/matlab/setup_groundwater.m)
+
+**Briefing for the Maintainer.** The adapter gives native runs shared selection and saved results. The existing standalone runs keep their scientific evidence either way. The decision is whether to take on the adapter and the LHM setup needed for evidence from both repositories. A grouped-report example can test the boundary now while the first release implements only MATLAB.
