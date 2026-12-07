@@ -20,7 +20,7 @@ Focus (Maintainer, 2026-12-07): a testing tool LHM can use, the Meter's fixes an
 
 | Step | Item | Next | Record |
 |---|---|---|---|
-| 1 | ~~Fix the graph runner refusing to record results when git-ignored files sit under any root it walks, test folders included; reported on 0.10.0 by LHM (macOS `.DS_Store`) and by a second adopter (ignored benchmark output)~~ | done | [#113](https://github.com/MSUHydrogeology/cairn/issues/113) · `4639cb629` |
+| 1 | ~~Fix the graph runner refusing to record results when git-ignored files sit under any root it walks, test folders included; reported on 0.10.0 by LHM (macOS `.DS_Store`) and by a second adopter (ignored benchmark output)~~ | done | [#113](https://github.com/MSUHydrogeology/cairn/issues/113) · [second report](https://github.com/MSUHydrogeology/cairn/issues/113#issuecomment-7481538277) · `4639cb629` |
 | 2 | ~~Add MATLAB to the existing promise graph through the same plugin interface as pytest~~ | done; Mac reference verification and native receipt checked | [#114](https://github.com/MSUHydrogeology/cairn/issues/114) · [reviewed plan](plans/archive/2026-12-07-native-test-graph-parity.md) · [starting note](strategy/archive/2026-11-30-claude-the-promise-graph.md) |
 | 2 | ~~Build and verify the independent Python and MATLAB groundwater reference projects, including the Python graph~~ | done | [reviewed plan](plans/archive/2026-12-07-python-matlab-reference-model.md) |
 | 2 | ~~Record a MATLAB graph pass for the groundwater reference project~~ | done; two green files in the standalone repository | [run evidence](plans/archive/2026-12-07-native-test-graph-parity.md#implementation-evidence) |
@@ -31,8 +31,8 @@ Focus (Maintainer, 2026-12-07): a testing tool LHM can use, the Meter's fixes an
 | 3 | ~~Remove the generic upstream question and retire incident tracking in Cairn, new installs and adopter upgrades~~ | done | [reviewed plan](plans/archive/2026-12-07-retire-incident-tracking.md) |
 | 3 | ~~Remove interactive work-intent commit confirmation and verify the remaining commit modes~~ | done | [reviewed plan](plans/archive/2026-12-07-retire-work-intent-confirm.md) |
 | 4 | ~~Fix the changelog’s link to the Consumer release record so the release ZIP can be built~~ | done | [Changelog](../CHANGELOG.md) · `e5e707125` |
-| 4 | Make the Meter refuse cleanly when `pulse.py` is missing | queued for reproduction and fix | [Meter startup](tools/meter.py#L79) · v0.11 Meter and Pulse decision `cc51ccdbb` |
-| 4 | Record plan costs completely: refresh the Meter before archiving, rewrite stale archived cost tables, and include proposal-stage steps | queued | [#112](https://github.com/MSUHydrogeology/cairn/issues/112) |
+| 4 | Make the Meter refuse cleanly when `pulse.py` is missing | reviewed; awaiting decision | [proposal](proposals/2026-12-07-codex-handle-missing-meter-pulse.md) · v0.11 Meter and Pulse decision `cc51ccdbb` |
+| 4 | Refresh Meter before archive, include proposal work, correct recoverable tables and end archive-stage attribution after the commit | reviewed; awaiting decision | [proposal](proposals/2026-12-07-codex-complete-plan-costs.md) · [#112](https://github.com/MSUHydrogeology/cairn/issues/112) · [stage attribution comment](https://github.com/MSUHydrogeology/cairn/issues/112#issuecomment-7425624126) |
 
 ## v0.11
 
@@ -48,6 +48,7 @@ Focus (Maintainer, 2026-12-07): make sure everything Cairn has built is well bui
 | 3 | Validation. Design it as a separate idea from unit testing and from benchmarking: does the code accomplish its scientific objectives? | design note drafted; the Maintainer's read is next; not part of the test graph | [design note, draft](strategy/2026-12-07-claude-benchmarking-and-validation.md) · [#19](https://github.com/MSUHydrogeology/cairn/issues/19) |
 | 4 | Security: is the code secure? Host security tools as a second layer, never a replacement: turn them on for Cairn, tell adopters to do the same, measure overlap with Cairn's checks on real history, then audit the weight of Cairn's scanner wrappers | queued; turning them on is the Maintainer's repository settings | [Strategy note](strategy/2026-12-04-claude-host-security-tools.md) |
 | 5 | Revisit whether to offer the Consumer after trying it on a larger adopter workflow | queued | [v0.10 trial](release/consumer.md#scientific-fixture-trial) |
+| any | Add more language plugins through the existing test graph interface | choose the next languages | [#114](https://github.com/MSUHydrogeology/cairn/issues/114) · [MATLAB and Python parity](plans/archive/2026-12-07-native-test-graph-parity.md) |
 | any | Adopter layout-page trial: prepare a new draft and matched trial tasks in the approved workspace | ready to implement | [Trial](plans/2026-11-20-layout-page-trial.md) |
 | any | Remove `upgrade --documentation-plan-moved` once v0.8 leaves the two-release upgrade window | queued | none yet |
 
@@ -63,6 +64,7 @@ Focus (Maintainer, 2026-12-07): unattended operation and the monitoring Dashboar
 
 Not scheduled; each returns when its trigger fires.
 
+- Adopter release inventory and reference check. Revisit when working on adopter release packaging. The corrected issue keeps the development-only pointers in the shipped agent entry file. [#75 correction](https://github.com/MSUHydrogeology/cairn/issues/75#issuecomment-6882522310).
 - Outside adopter interview and testimonial. Resume when an outside adopter agrees to participate. [Survey strategy](strategy/2026-10-27-antigravity-adopter-survey-instrument.md#recommendation).
 - Independent adopter feedback and the outside correctness trial. Resume when an outside science team agrees to try Cairn end to end.
 - Look up known vulnerabilities in conda-forge packages (Basilisk). Deferred until Basilisk offers batch requests, smaller responses, or a complete result for a named artifact in one request. [Archived plan](plans/archive/2026-12-02-basilisk-conda-forge-audit.md).
