@@ -1,10 +1,10 @@
 # Plan: Build the Python and MATLAB groundwater reference projects
 
 **Source proposal**: dev/proposals/archive/2026-12-07-codex-python-matlab-reference-model.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-07
-**Rules that apply**: [testing](../rules/testing.md), [conventions](../rules/conventions.md), and [scientific verification](../agent_collaboration.md#verification).
+**Rules that apply**: [testing](../../rules/testing.md), [conventions](../../rules/conventions.md), and [scientific verification](../../agent_collaboration.md#verification).
 
 ## Build summary
 
@@ -26,7 +26,7 @@ Proposed paths:
 
 ## Scope check
 
-The [accepted proposal](../proposals/archive/2026-12-07-codex-python-matlab-reference-model.md) has two outcomes. This plan covers both native projects and the Python graph. The MATLAB graph remains a required second outcome queued against a pinned, verified [#114 adapter](../PLANNING.md#v0101). Native MATLAB tests are part of this plan. This plan changes no doctrine, release packager, graph engine, adopter install or root test configuration. It adds no other port and no external data.
+The [accepted proposal](../../proposals/archive/2026-12-07-codex-python-matlab-reference-model.md) has two outcomes. This plan covers both native projects and the Python graph. The MATLAB graph remains a required second outcome queued against a pinned, verified [#114 adapter](../../PLANNING.md#v0101). Native MATLAB tests are part of this plan. This plan changes no doctrine, release packager, graph engine, adopter install or root test configuration. It adds no other port and no external data.
 
 ## Shown working
 
@@ -36,9 +36,13 @@ The [accepted proposal](../proposals/archive/2026-12-07-codex-python-matlab-refe
 
 ## Plan costs
 
+checkout is not configured for Meter
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
-|---|---|---:|---:|---:|---:|---:|
+|---|---|---|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+
+Commits: 13 before the archive commit (changed the plan or name it).
 
 ## Plan review -- Codex (Independent Internal Plan Reviewer) -- 2026-12-07
 
@@ -86,8 +90,8 @@ independently derived answer, named samples and limits. Fix the fitting inputs,
 recorded noise, held-out split, error metric and limit before either port scores
 it. Record one passing control and one representative planted failure against
 the specification before either solver is written. Run the controls in each
-native port using its own assertions. [Accepted scientific cases](../proposals/archive/2026-12-07-codex-python-matlab-reference-model.md#scientific-model-and-cases)
-· [Verification rules](../agent_collaboration.md#verification)
+native port using its own assertions. [Accepted scientific cases](../../proposals/archive/2026-12-07-codex-python-matlab-reference-model.md#scientific-model-and-cases)
+· [Verification rules](../../agent_collaboration.md#verification)
 
 **[P2] Define complete native evidence and the benchmark record.** In the
 first acceptance bullet, a “nonempty completed pass” could describe a run that
@@ -98,8 +102,8 @@ suites pass. For each preset workload, require the independent water balance
 and reference head or drawdown. Record hardware, runtime, revision, repetitions,
 median and spread for warmed solves with setup and plotting outside the timed
 interval. This preserves the accepted correctness and timing criteria.
-[Accepted native delivery](../proposals/archive/2026-12-07-codex-python-matlab-reference-model.md#delivery-and-review)
-· [Accepted benchmark](../proposals/archive/2026-12-07-codex-python-matlab-reference-model.md#scientific-model-and-cases)
+[Accepted native delivery](../../proposals/archive/2026-12-07-codex-python-matlab-reference-model.md#delivery-and-review)
+· [Accepted benchmark](../../proposals/archive/2026-12-07-codex-python-matlab-reference-model.md#scientific-model-and-cases)
 
 **[P3] Use the same positive controls for graph selection and saved-result
 invalidation.** Step 2 names distinct guards. A case outside the configured graph
@@ -111,9 +115,9 @@ single-case change and show it selects the affected file. Show in `status`
 that the affected file is stale and the other remains green. Revert the
 verification edit and confirm the original result applies again. Resolve test
 imports and cases inside the runner's committed checkout so that a pass refers
-to the exported source. [Graph paths and input classes](../tools/test_graph.py)
-· [Graph runner](../tools/test_graph_run.py)
-· [Installer map](../../install/_scaffold/config.py)
+to the exported source. [Graph paths and input classes](../../tools/test_graph.py)
+· [Graph runner](../../tools/test_graph_run.py)
+· [Installer map](../../../install/_scaffold/config.py)
 
 **[P4] Name the boundary proofs and the standing prose gates.** In the final
 acceptance bullet, compare the committed reference paths against actual
@@ -123,10 +127,10 @@ cannot pass. The release builder's exact-path and prefix rules can be checked
 against the committed tree without creating a release tag. Keep the Markdown
 integrity and direct content scans, name the applicable standing prose gates,
 and leave the security marker checks at their existing trigger. State that the
-plan touches no doctrine surface. [Root graph configuration](../../pyproject.toml)
-· [Release selector](../release/build_release_zip.py)
-· [Markdown integrity check](../../tests/check_cairn.py)
-· [Prose gates](../agent_collaboration.md#verification)
+plan touches no doctrine surface. [Root graph configuration](../../../pyproject.toml)
+· [Release selector](../../release/build_release_zip.py)
+· [Markdown integrity check](../../../tests/check_cairn.py)
+· [Prose gates](../../agent_collaboration.md#verification)
 
 **Briefing for the Maintainer.** The reported startup makes the native checks
 feasible on the Mac. Completion still requires results from the native suite,
@@ -241,11 +245,11 @@ cases. It does not establish solver accuracy for arbitrary inputs.
 
 **Findings resolved in the reviewed source**
 
-- Decimal well faces were rounded differently by the two ports. The agreed tie rule in `46e220b6` and its implementations in `83f289f13` and `e082adbe` assign the whole withdrawal to the right cell. Both suites distinguish each decimal face from a nearby point to its left. [Scientific contract](../../reference-model/SPEC.md)
-- The MATLAB solver returned a finite rate table even when rounding could defeat water balance. `e082adbe` checks per-step and integrated limits in the public solve. The native refusal test changes the starting head so the storage change cannot represent the source. [MATLAB solver](../../reference-model/matlab/src/groundwater_solve.m)
-- A finite Python time step could still overflow the final timestamp. `83f289f13` rejects that case before the public run opens either table. [Python public test](../../reference-model/python/tests/test_demo.py)
-- MATLAB labeled a short series as exact before its stated time range. `e082adbe` omits that overlay below dimensionless time 0.025. A native plot test checks both sides of the cutoff. The final contrast change in `a19d3cce` passed the focused public test and PNG export reported above. [MATLAB public test](../../reference-model/matlab/tests/testPublic.m)
-- The export copied scripts that need more project setup than the standalone commands do. `a19d3cce` names the supported commands and routes roster, coupling and release certification to Cairn's project setup. [Setup instructions](../../reference-model/README.md#prepare-a-run-repository)
+- Decimal well faces were rounded differently by the two ports. The agreed tie rule in `46e220b6` and its implementations in `83f289f13` and `e082adbe` assign the whole withdrawal to the right cell. Both suites distinguish each decimal face from a nearby point to its left. [Scientific contract](../../../reference-model/SPEC.md)
+- The MATLAB solver returned a finite rate table even when rounding could defeat water balance. `e082adbe` checks per-step and integrated limits in the public solve. The native refusal test changes the starting head so the storage change cannot represent the source. [MATLAB solver](../../../reference-model/matlab/src/groundwater_solve.m)
+- A finite Python time step could still overflow the final timestamp. `83f289f13` rejects that case before the public run opens either table. [Python public test](../../../reference-model/python/tests/test_demo.py)
+- MATLAB labeled a short series as exact before its stated time range. `e082adbe` omits that overlay below dimensionless time 0.025. A native plot test checks both sides of the cutoff. The final contrast change in `a19d3cce` passed the focused public test and PNG export reported above. [MATLAB public test](../../../reference-model/matlab/tests/testPublic.m)
+- The export copied scripts that need more project setup than the standalone commands do. `a19d3cce` names the supported commands and routes roster, coupling and release certification to Cairn's project setup. [Setup instructions](../../../reference-model/README.md#prepare-a-run-repository)
 
 **Briefing for the Maintainer.** The native delivery and Python graph evidence
 support closing this plan. The MATLAB graph is the second accepted outcome and
