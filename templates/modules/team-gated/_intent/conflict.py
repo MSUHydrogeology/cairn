@@ -274,9 +274,9 @@ ENFORCE_MODES = ("warn", "block")
 
 
 def _read_enforce_mode(repo_root: Path) -> str:
-    """Read ``"enforce"`` from the intent configuration. The legacy value
-    ``confirm`` is read as ``block``. Absent, malformed or unrecognized
-    values use ``warn``, the shipped default. Parallel to :func:`_read_solo_mode`.
+    """Read ``"enforce"`` from the intent configuration. Absent, malformed or
+    unrecognized values use ``warn``, the shipped default. Parallel to
+    :func:`_read_solo_mode`.
 
     Note: ``block`` is opt-in; it only refuses a commit when a **different
     live session** holds a **fresh** (within-TTL) claim on a staged path *and*
@@ -292,8 +292,6 @@ def _read_enforce_mode(repo_root: Path) -> str:
     if not isinstance(data, dict):
         return "warn"
     mode = data.get("enforce")
-    if mode == "confirm":
-        return "block"
     return mode if mode in ENFORCE_MODES else "warn"
 
 

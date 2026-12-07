@@ -270,8 +270,8 @@ block. The check reports overlaps even when ownership cannot be proved; a
 block is withheld without a per-session token.
 
 The setting is read from `dev/.cairn/intent-config.json` (with
-`dev/intent-config.json` as a migration fallback). The old value `confirm`
-uses `block`. The `CAIRN_INTENT_ALLOW_UNCLAIMED` environment variable
+`dev/intent-config.json` as a migration fallback).
+The `CAIRN_INTENT_ALLOW_UNCLAIMED` environment variable
 and tracked `{"solo_mode": true}` setting both exempt a commit from blocking
 while leaving the other-session-overlap warning visible.
 They also suppress the self-directed unclaimed-path and unknown-identity
