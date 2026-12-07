@@ -16,13 +16,15 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 
 ## v0.10.1
 
-Focus (Maintainer, 2026-12-07): a testing tool LHM can use, and defect fixes. Any other defect found before the cut joins this table.
+Focus (Maintainer, 2026-12-07): a testing tool LHM can use, and defect fixes, the session-end handoff among them. Any other defect found before the cut joins this table.
 
 | Step | Item | Next | Record |
 |---|---|---|---|
 | 1 | Fix the graph runner refusing to record results when git-ignored files, such as macOS `.DS_Store`, sit in a code root; reported by LHM on 0.10.0 | queued | [#113](https://github.com/MSUHydrogeology/cairn/issues/113) |
 | 2 | Make the promise graph language-independent. It already reads promises from Python, Markdown and notebooks; its tests and its runner are Python and pytest only. MATLAB first, for LHM's model core | queued; a design note first, starting from the [promise-graph note](strategy/2026-11-30-claude-the-promise-graph.md) | [#114](https://github.com/MSUHydrogeology/cairn/issues/114) |
-| 3 | Fix the changelog’s link to the Consumer release record so the release ZIP can be built | queued | [Changelog](../CHANGELOG.md) |
+| 3 | Make `session-end --prepare-handoff` make sure no reflection goes unread and no takeaway is lost: it names every reflection no handoff owner has read yet, and the owner reads them and moves each takeaway to the living note before the prune | queued; needs a proposal | [living takeaways note](strategy/2026-12-05-claude-reflection-takeaways.md) · [learning-from-use note](strategy/2026-12-02-claude-learning-from-use.md) · the Maintainer's words in `fd7c6fe23` |
+| 3 | Review the closing steps of `session-end --handoff`, which look little used: the tracker check in `dev/tools/evolution_infer.py` and the prompt to file improvements upstream | queued | run output in `a70acc9ce` |
+| 4 | Fix the changelog’s link to the Consumer release record so the release ZIP can be built | queued | [Changelog](../CHANGELOG.md) |
 
 ## v0.11
 
@@ -38,8 +40,6 @@ Completed rows removed so far: 1.
 | 1 | Design benchmarking, a separate idea from unit testing and from validation: how well does the code perform? | design note drafted; the Maintainer's read is next; not part of the test graph | [design note, draft](strategy/2026-12-07-claude-benchmarking-and-validation.md) |
 | 1 | Design validation, a separate idea from unit testing and from benchmarking: does the code accomplish its scientific objectives? | design note drafted; the Maintainer's read is next; not part of the test graph | [design note, draft](strategy/2026-12-07-claude-benchmarking-and-validation.md) · [#19](https://github.com/MSUHydrogeology/cairn/issues/19) |
 | 1 | Record plan costs completely: refresh the Meter before archiving, rewrite stale archived cost tables, and include proposal-stage steps | queued; with the Meter row above | [#112](https://github.com/MSUHydrogeology/cairn/issues/112) |
-| 1 | Make `session-end --prepare-handoff` make sure no reflection goes unread and no takeaway is lost: it names every reflection no handoff owner has read yet, and the owner reads them and moves each takeaway to the living note before the prune | queued; needs a proposal | [living takeaways note](strategy/2026-12-05-claude-reflection-takeaways.md) · [learning-from-use note](strategy/2026-12-02-claude-learning-from-use.md) · the Maintainer's words in `fd7c6fe23` |
-| 1 | Review the closing steps of `session-end --handoff`, which look little used: the tracker check in `dev/tools/evolution_infer.py` and the prompt to file improvements upstream | queued; with the assessment above | run output in `a70acc9ce` |
 | 1 | Host security tools as a second layer, never a replacement: turn them on for Cairn, tell adopters to do the same, measure overlap with Cairn's checks on real history, then audit the weight of Cairn's scanner wrappers | queued; turning them on is the Maintainer's repository settings | [Strategy note](strategy/2026-12-04-claude-host-security-tools.md) |
 | 1 | Revisit whether to offer the Consumer after trying it on a larger adopter workflow | queued | [v0.10 trial](release/consumer.md#scientific-fixture-trial) |
 | any | Adopter layout-page trial: prepare a new draft and matched trial tasks in the approved workspace | ready to implement | [Trial](plans/2026-11-20-layout-page-trial.md) |
