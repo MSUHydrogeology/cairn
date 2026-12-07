@@ -1,7 +1,7 @@
 # Plan: Retire interactive work-intent commit confirmation
 
 **Source proposal**: dev/proposals/archive/2026-12-07-codex-retire-work-intent-confirm.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-07
 **Rules that apply**: [protected surfaces](../rules/protected-surfaces.md), [testing](../rules/testing.md) and [working agreements](../rules/working-agreements.md).
@@ -18,7 +18,7 @@ The self-hosted and installed conflict engines share the same config reader, sta
 
 In both engine copies, remove the prompt, its terminal opener and private test exports. Keep the existing `warn` and `block` values. Map the exact old `confirm` value to `block` in the existing reader, through both configuration paths. This preserves the old default refusal of a fresh overlap without a terminal and lets a project choose `warn` explicitly. Keep the fallback for unknown or unreadable values and the existing commit-specific override. Preserve the known-different-session and freshness conditions, staging checks, warnings and hook install behavior. Remove references to the prompt in both CLI and facade copies.
 
-Update both work-intent module guides and Cairn's coordination guide. Preserve consent for attributing another author's uncommitted changes. Close the v0.10.1 planning row and add an Unreleased entry at archive.
+Update both work-intent module guides, [Cairn's governing guide](../agent_collaboration.md#coordination) and the [published coordination method](../../docs/methodology/coordination.md). Preserve consent for attributing another author's uncommitted changes. Close the v0.10.1 planning row and add an Unreleased entry at archive.
 
 ## Scope check
 
@@ -26,8 +26,8 @@ The [decision](../proposals/archive/2026-12-07-codex-retire-work-intent-confirm.
 
 ## Shown working
 
-- Search live code, tests, rules and shipped files for the removed prompt, private helpers and supported mode list. Test the search against the previous code. Retire only checks unique to the prompt. No protected roster change is planned.
-- Keep coverage in [the existing work-intent hook tests](../../tests/test_intents.py) at the Git commit boundary. Exercise a fresh overlap from another session under warning and blocking, and verify the existing explicit override. Verify that an old confirmation setting follows blocking without a prompt and that a session can commit its own claimed file. Exercise the legacy and canonical config locations and a stale claim in a disposable repo where standing tests do not cover them.
+- Search live code, tests, rules and shipped files for the removed prompt, private helpers and supported mode list. Test the search against the previous code. Both reviewers found no prompt-only standing test to remove. Keep all existing protected roster entries.
+- Retain [the existing work-intent hook tests](../../tests/test_intents.py) for unclaimed paths, own claims, folder claims and release. Exercise a fresh overlap from another session at the Git commit boundary under warning and blocking. Verify that the existing override lets the commit succeed and still reports the overlapping path. Use a disposable repository to check both configuration locations with the old confirmation setting, the warning fallback for an unrelated unknown value, and a stale claim.
 - Check the shipped and self-hosted twins and run the focused graph file under the Cairn interpreter. Use the scoped claim, link, snippet and neutrality checks for changed prose. Record the committed coverage comparison. Release certification retains its normal schedule.
 
 ## Plan costs
@@ -59,3 +59,7 @@ I found no security blocker. Removing the terminal prompt leaves one existing re
 3. **Is there a simpler set of changes?** Reuse the existing block decision in both engine copies. Its checks already exclude stale claims, own claims and committers without a session token from refusal.
 
 **Coverage.** At `f4723e226` I traced the configuration, warning, override and refusal paths. I checked the prompt search against the terminal opener, read `tests/test_intents.py` and checked the protected roster and `install/SAFETY.md`. I found no standing prompt-only test to retire. I ran no behavior tests. The planned Git commit checks supply the implementation evidence.
+
+## Response to plan reviews -- Codex (Implementation) -- 2026-12-07
+
+Accepted both reviews. The plan names the two live coordination documents and identifies the Git commit checks that need new evidence. The override check includes the overlapping-path warning. No tests dedicated to the prompt were found.
