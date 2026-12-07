@@ -29,10 +29,12 @@ Open follow-ups are the [scientific governance item](https://github.com/MSUHydro
 
 ## v0.11
 
-Focus (Maintainer, 2026-12-07): first make sure everything Cairn has built is well built and used as it should be, then unattended operation and the monitoring Dashboard. A few tools may be retired; that is not the aim. Step 0 unblocks the release ZIP, steps 1 and 2 run in order, and `any` rows fit wherever there is room before the cut.
+Focus (Maintainer, 2026-12-07): first make sure everything Cairn has built is well built and used as it should be, then unattended operation and the monitoring Dashboard. A few tools may be retired; that is not the aim. Step 0 comes first (the Consumer's pass after the v0.10.0 tag, and the fix that unblocks the release ZIP), steps 1 and 2 run in order, and `any` rows fit wherever there is room before the cut.
 
 | Step | Item | Next | Record |
 |---|---|---|---|
+| 0 | Run the Consumer's pass after the v0.10.0 tag; the release procedure puts it first after each tag, and none is recorded for v0.10.0 | queued; an Implementation agent with an independent reviewer | [Consumer module](modules/consumer.md) · [record](release/consumer.md) · [release procedure](release/RELEASE_PROCESS.md) |
+| 0 | Have the release procedure add the Consumer's post-tag pass to the next version's board at each tag; no step does so today | queued | [release procedure](release/RELEASE_PROCESS.md) |
 | 0 | Fix the changelog’s link to the Consumer release record so the v0.11 release ZIP can be built | queued | [Changelog](../CHANGELOG.md) |
 | 1 | Assess every tool in `dev/tools/`: whether it is used, whether it works, and whether it needs further investment; size is one part of that, not the main question | queued; an assessment note first, then a proposal for each change it finds | counts in `461b10751` |
 | 1 | Revisit the Meter and the Pulse tool to make sure they are built carefully; they may need splitting into components | queued; with the assessment above | line counts and the Maintainer's words in `f97399497` |
