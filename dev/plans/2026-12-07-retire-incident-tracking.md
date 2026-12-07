@@ -132,3 +132,51 @@ I read both accepted Decisions, the committed plan, the named code and the affec
 **F2 accepted.** Step 3 reuses the retired-inventory reconciler and checks both the removal of an exact released rendering and the preservation of an edited block with its notice.
 
 **S1 accepted.** Step 3 now protects each source before the agent reads it and includes a linked-config check. The adopters’ choice applies only to eligible project-owned records. The shipped-file procedure keeps its own evidence requirements. Steps 2 and 3 incorporate the Security Review’s conditions on the protected tests. I checked both committed reviews against these revisions. Their behavioral checks are due during implementation.
+
+## Code review -- Codex (GPT-6.2 Sol, Internal) -- 2026-12-07
+
+The implementation corrected both installer findings through `80b93b86a`.
+One test needs an updated check that it actually exercised the installation.
+
+**F1. A retired inventory entry could prevent adopting an unrelated module.**
+At `f965ad17f`, module adoption refused a valid old lock roster that named the
+tracker. Ordinary apply removed the old name from the roster, but an edited
+entry kept during that upgrade could still stop adoption. `80b93b86a` accepts
+the old tracker name and uses the same inventory parser for stage and adoption.
+The parser drops a released rendering, keeps an edited entry byte for byte and
+refuses invalid markers. The public adoption checks covered adoption before
+and after ordinary apply, including edited entries and refusals for malformed
+or unknown roster names. [Adoption](../../install/_scaffold/upgrade.py#L2817) ·
+[Shared reconciliation](../../install/_scaffold/upgrade.py#L2616) ·
+[Edited-entry check](../../tests/test_upgrade_module_additions.py#L422)
+
+**F2. Include the former root coordination log as a cleanup lead.** The
+published method named a coordination log under `dev/`. `80b93b86a` adds it to the
+upgrade guide. I compared the named leads with the tagged method, module and
+hook from v0.3.0 through v0.10.0. All six known names are present. The
+disposable walkthrough found the root coordination log in a project with
+neither the tracker module nor an intent config. [Upgrade guide](../../install/UPGRADE.md#project-owned-incident-records)
+
+**F3. Exercise the installed documents without a fixed minimum count.** The
+scoped graph reported 299 passing tests and one failure. The high-rigor
+profile now installs 14 module documents. The claims test requires 16 and
+stops before checking the documents. Check for named expected documents from
+a default-on module and a high-rigor module, then run the claims check on
+every installed module document. [Claims test](../../tests/test_claim_check_module.py#L1128)
+
+**Foundations**
+
+1. **What already exists?** The shipped-file remover owns the decision to remove proven Cairn copies. I matched all 21 recorded path and digest pairs across six destinations to tagged install mappings and confirmed their Git provenance. [Retired-file classifier](../../install/_scaffold/upgrade.py#L803)
+2. **Is the arc complete?** The first commit preserves the tracker in both handoff modes. The later changes retire its writers and readers and keep private reflection, live claim enforcement and 16 lessons in prose. The current installer keeps the old tool for explicit retirement. The historical layout test moves it through apply under the selected release's ownership. [Historical layout check](../../tests/test_upgrade.py#L3622)
+3. **Is there a simpler set of changes?** Stage and adoption share the inventory parser and released rendering evidence. The guide uses a conditional prompt for project records and leaves removal with the adopter when file identity cannot be confirmed. [Upgrade guide](../../install/UPGRADE.md#project-owned-incident-records)
+
+I checked committed diffs, the accepted plan and both Decisions. I compared
+the four shipped and installed handoff pairs and confirmed that the native
+policy loses exactly the 11 checker cases. All 328 surviving rows keep their
+order. I used the implementers' scoped behavioral results and disposable
+walkthroughs. I ran no behavioral tests and read no private records. The
+existing macOS terminal opener failed in the real terminal exercise. Confirm
+and refuse were observed using an injected terminal. A broader historical
+collaborative layout run also refused on unrelated paths under both the
+earlier and reviewed revisions. Release certification remains due on its
+standing hosts.
