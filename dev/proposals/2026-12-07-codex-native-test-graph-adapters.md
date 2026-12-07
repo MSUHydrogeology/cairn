@@ -162,3 +162,26 @@ Sizing shows that full parity determines the v0.10.1 cut. I recommend holding th
 This supersedes the separate-module answer to P8. The single `test-graph` module ships Cairn’s runner plugins and the project enables the ones it uses in graph settings. The existing installer can add files to an already selected module during upgrade. This uses the same install rule as pytest and leaves test code with the project under test.
 
 The P7 boundary is one contract for both pytest and MATLAB. Framework plugins provide discovery, runtime and test evidence. The core owns selection, approvals, accepted environments, resume and certification. A later framework supplies a plugin and registry entry through that same boundary. MATLAB parity and LHM use remain the v0.10.1 delivery.
+
+## Review -- Codex (fresh Internal Proposal Reviewer, asked by the Maintainer) -- 2026-12-07
+
+**Tier**: usual
+
+**Reviewed commit**: `42fcac83`
+
+One installed graph with a shared per-file evidence contract is a sound way to add MATLAB and later frameworks. The shorter draft retains the agreed mixed commands, certification, LHM use and one install module. I compared it with `a404d70f` and P1–P8, then traced the current launch, result projection, certification reader and module upgrade. This was a proposal review. I inspected source and did not run MATLAB, LHM or certification.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. Preserve the launch and evidence checks at the shared boundary.
+2. **How does it fit the project?** Keep the existing graph and its install map, with framework discovery and execution behind registered plugins.
+3. **Best alternative.** Standalone framework runs preserve their scientific checks while leaving mixed selection and certification outside the graph.
+4. **What would show it wrong?** A new framework requires separate graph verdict rules, or a file can stay green after a run whose source or runtime is unverified.
+
+**[C1] Restore the launch and provenance boundary.** The condensed draft says the registry selects bundled plugins and the core verifies provenance. It drops who controls the launch and how the release reader verifies the driver independently of its report. State that settings select bundled names and supply validated data such as test scopes and tracked setup files. The graph controls the launch through the registered plugin. Bind the driver to the committed candidate and verify the eligible runtime independently before admitting a release receipt. This keeps the existing assurance visible at the new boundary. [Runner launch](../tools/test_graph_run.py#L2036) · [Independent reader checks](../tools/graph_release.py#L64)
+
+**[C2] Specify what an unattributable rerun does to a prior pass.** The draft covers failed or incomplete reruns at a verified input key and a missing runtime. A run can also return a report whose file or runtime origin cannot be verified. The current result projection can still find an older pass at unchanged inputs. State that the older receipt is retained as history and the affected attempt is unverified. Extend the existing mixed-graph check to start with a pass, reject one run with unverified provenance and confirm the other plugin’s pass remains applicable. [Result projection](../tools/test_graph_run.py#L1450)
+
+**[C3] Keep the permanent Mac guard at the public command.** “End-to-end groundwater driver test” leaves room for invoking the MATLAB driver alone. Specify the same intended guard as before the shortening: a temporary tracked repository built from the groundwater reference project, run through graph `run --files`, with a saved pass asserted at the graph boundary. The one guard then covers public dispatch, the private checkout and recording evidence. [Private checkout](../tools/test_graph_run.py#L3440) · [Prior review S3](#review----claude-fable-52-second-internal-proposal-reviewer-asked-by-the-maintainer----2026-12-07)
+
+**Rules and Maintainer briefing.** The shorter draft retains the common approval count and the independent certification rules. The three changes above make the earlier boundaries explicit again. The decision remains whether to take full MATLAB parity into v0.10.1. The proposal estimates 10–17 person-days. I did not independently size that estimate.
