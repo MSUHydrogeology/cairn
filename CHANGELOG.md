@@ -12,7 +12,7 @@ Notable changes to Cairn, newest first. The format follows
 
 ## Unreleased
 
-- **Test graph.** The selector and status report reuse Python source analysis within a command. On Cairn's Mac timing case, both took less than half the previous time and produced the same output. The format-12 store saved the same records in 0.61 MB instead of 8.67 MB, and the runner preserves the previous file if a replacement exceeds its read limit. On upgrade, set earlier stores aside and rebuild or translate format 11 using the [module guide](dev/modules/test-graph.md#upgrading-saved-results).
+- **Test graph.** The selector and status report reuse Python source analysis within a command. On Cairn's Mac timing case, both took less than half the previous time and produced the same output. The format-12 store saved the same records in 0.61 MB instead of 8.67 MB, and the runner preserves the previous file if a replacement exceeds its read limit. On upgrade, set earlier stores aside and rebuild or translate format 11 using the [module guide](templates/modules/default-on/test-graph.md#upgrading-saved-results).
 
 - **Interactive work-intent confirmation retired.** The pre-commit hook warns by default and supports opt-in blocking for fresh overlaps. Existing `confirm` settings fall back to `warn`.
 - **Incident tracking retired.** Session end drops the generic upstream question and automatic tracker check. Agents keep writing private reflections and carry useful lessons into the project’s strategy note. Work-intent hooks still coordinate claims and commit decisions. Upgrades recognize older tracker installations, preserve edited material and ask adopters about specific obsolete project records. [Upgrade guide](install/UPGRADE.md#project-owned-incident-records)
