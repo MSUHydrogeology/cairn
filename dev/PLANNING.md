@@ -13,7 +13,6 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 ## Waiting on you
 
 - **Waiting on Maintainer**: Turn on the security settings for Cairn's repository on GitHub (step 1 of the accepted host security proposal).
-- **Waiting on Maintainer**: Decide the [review guidance proposal](proposals/2026-12-07-claude-review-guidance-no-graph-changes.md) (light tier).
 - **Waiting on Maintainer**: Decide the [release scope check proposal](proposals/2026-12-07-claude-release-scope-check.md) (light tier), and whether its first pass reads the whole tree.
 
 ## v0.10.1
@@ -40,7 +39,7 @@ Focus (Maintainer, 2026-12-07): make sure everything Cairn has built is well bui
 | 0 | Run the Consumer's pass after the v0.10.1 tag | queued; an Implementation agent with an independent reviewer | [Consumer module](modules/consumer.md) · [record](release/consumer.md) · [release procedure](release/RELEASE_PROCESS.md) |
 | 1 | Assess every tool in `dev/tools/`: is it used, does it work, does it need more investment | both proposals accepted; their plans are next | [assessment note](strategy/2026-12-07-claude-dev-tools-assessment.md) · [one prune path](proposals/2026-12-07-claude-one-prune-path.md) · [prose rule](proposals/2026-12-07-claude-prose-rule-matches-practice.md) |
 | 1 | Audit `tests/security_manifest.py`: is each of its four lists still used as described, and is pinning 339 tests by exact name the best way to do that job; before the test reorganization | queued | [manifest](../tests/security_manifest.py) · the Maintainer's word in this row's commit |
-| 2 | Revise the review guidance: a missing check is not a finding by itself, and a review does not change how the test graph works | reviewed; awaiting the Maintainer's decision | [proposal](proposals/2026-12-07-claude-review-guidance-no-graph-changes.md) · [review guidance](agent_collaboration.md) · [shipped copy](../templates/core/dev/agent_collaboration.md) · [testing rule](rules/testing.md) · the Maintainer's words in `f0fd47687` |
+| 2 | Revise the review guidance: a missing check is not a finding by itself, and a review does not change how the test graph works | accepted at light tier; ready to implement | [proposal](proposals/2026-12-07-claude-review-guidance-no-graph-changes.md) · [review guidance](agent_collaboration.md) · [shipped copy](../templates/core/dev/agent_collaboration.md) · [testing rule](rules/testing.md) · the Maintainer's words in `f0fd47687` |
 | 2 | Name `archive.py`, `test_coupling.py` and `push_signed_release.sh` in the records that should point to them | queued; trivial lane; the release-procedure line needs the Maintainer's word | [assessment note](strategy/2026-12-07-claude-dev-tools-assessment.md) |
 | 2 | Split `session.py` into components that serve as Cairn's shared helpers; before the Meter rebuild | accepted at heavy tier; its plan is next, after the one-prune-path plan | [proposal](proposals/2026-12-07-claude-split-session-py.md) |
 | 2 | Rebuild the Meter as one tool in components and retire Pulse | accepted at heavy tier; its plan follows the `session.py` split and the v0.10.1 cut | [proposal](proposals/2026-12-07-claude-meter-and-pulse-split.md) · [design note](strategy/2026-12-07-claude-meter-and-pulse-structure.md) |
