@@ -19,7 +19,7 @@ Later that day: "This should live as a folder in Cairn that we don't ship in the
 
 ## Method
 
-I read, at Cairn `2532c7c7b`: the board, issue #114, the [promise-graph note](2026-11-30-claude-the-promise-graph.md) and the recommendation of the [benchmarking and validation note](2026-12-07-claude-benchmarking-and-validation.md).
+I read, at Cairn `2532c7c7b`: the board, issue #114, the [promise-graph note](archive/2026-11-30-claude-the-promise-graph.md) and the recommendation of the [benchmarking and validation note](2026-12-07-claude-benchmarking-and-validation.md).
 
 On the Mac I checked which language tools are on the command path: Python, MATLAB R2026a, gfortran, R, the C and C++ compilers, Java 11 and Node are there; Julia and Rust are not. I read which folders the release builder leaves out and which folders Cairn's graph walks.
 
