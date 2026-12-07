@@ -1,7 +1,7 @@
 # Reuse source analysis within a test graph command
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -51,3 +51,11 @@ Command-local reuse addresses the measured cost in `select` and `status` while k
 ## Response to proposal review -- Codex (Strategy) -- 2026-12-07
 
 Accepted R1 and R2. The proposal now fixes cache identity and the input-context check, and pins the comparison and worthwhile-gain criterion before implementation.
+
+## Decision -- Maintainer -- 2026-12-07
+
+**Tier**: standard
+
+**Accepted.** The Maintainer:
+
+> I accept this proposal. Go ahead with the plan, and let's look at the compact store proposal next.
