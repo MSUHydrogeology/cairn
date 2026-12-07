@@ -73,3 +73,18 @@ Measured so far: only the note's sizes. Each step is shown by the existing end-t
 3. **`--artifact-input`**: do adopters use it? It decides whether the artifact reader keeps shipping; the note recommends no change.
 4. **Old ledgers**: when may the in-place upgrade of schema 6 to 8 ledgers retire? An adopter-visible change; not part of this split unless you say so.
 5. **Run approvals** for graph runs over ten files, at each step.
+
+## Review -- Claude Sonnet 5.5 (Reviewer) -- 2026-12-07
+
+Reviewed commit: `0d3b24bc5`
+
+**Tier**: heavy is fair (installed tools, mappings, manifests). I read the proposal, `dev/tools/intent.py`'s launcher header, the layout catalog rows and the file sizes (`wc -l`: meter 6,309, pulse 1,878, as stated). I ran no tests; I did not read the strategy note's function-level figures.
+
+1. **Two shipped-path facts are unaddressed.** The catalog installs `meter.py` and `pulse.py` as single files from `templates/skills/_lib/`. A package needs a new install mapping for a directory, and `_intent/` is the precedent. The proposal says "a verbatim row per file" but not whether the package ships from `templates/skills/_lib/_measure/` or elsewhere, nor how an adopter's upgrade removes nothing yet adds a directory. Satisfier: name the source location and the upgrade behavior for an adopter with an edited `meter.py` (the hash conflict is mentioned; the new-directory case is not).
+2. **Step 1 is both the safety net and the largest unproven claim.** "One patch point for the clock, account home and limits" must reach every module, and the test patching style changes. Satisfier: the plan must state how a test is shown to still exercise moved code (a deliberate break in the moved function that fails it), since the proposal itself names this as the main hidden risk but gives no check beyond the byte comparison.
+3. **The byte comparison covers one synthetic log per provider.** Receipts, report and ledger bytes are a good oracle, but synthetic logs miss the real-log shapes that made `read_records` 764 lines. Satisfier: add one real (private, local) log per provider for step 5, with only a match/no-match result recorded.
+4. **Step 5 is not a move but sits under "no behavior change".** A rewrite changes failure behavior only if it differs on malformed input. Satisfier: list the malformed-input cases (bounded sizes, closed receipts) the old function handles and require each as a pre-rewrite fixture.
+5. **Decision 1 is answerable now.** "All six, step 5 reviewed on its own" and "stop at step 4" are both stated; the plan split should make steps 1 to 4 and 6 one plan and step 5 another so stopping is cheap.
+6. **#112 and the v0.10.1 fix.** The note that step 1 must not reintroduce the missing-`pulse.py` crash needs a named test, not only a sentence.
+
+**Not checked:** the 31 end-to-end tests, which files import private names (`archive.py`, `audit_report.py`), and the B314 waiver key.
