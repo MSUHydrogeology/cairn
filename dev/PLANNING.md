@@ -7,7 +7,7 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 ## Where Cairn stands
 
 - **Latest release:** Cairn [0.10.0](https://github.com/MSUHydrogeology/cairn/releases/tag/v0.10.0) came out on 2026-12-05, DOI [10.5281/zenodo.24866156](https://doi.org/10.5281/zenodo.24866156). Earlier releases are described in the [changelog](../CHANGELOG.md), and their DOIs are in [`CITATION.cff`](../CITATION.cff).
-- **Now:** v0.10.1 comes first: a testing tool LHM can use, and defect fixes. v0.11 follows. Each has its focus and its work list, in order, in its section below. Both are kept on the `0.11-dev` branch for now.
+- **Now:** v0.10.1 comes first: a testing tool LHM can use, the Meter's fixes and updates, and defect fixes. v0.11 follows. Each has its focus and its work list, in order, in its section below. Both are kept on the `0.11-dev` branch for now.
 - **Future:** v0.12 takes up unattended operation and the monitoring Dashboard. Work that waits on an outside event is under "Deferred follow-ups" below: an outside adopter's interview and trial, the conda-forge vulnerability lookup, and the evaluation of Cairn Plain Language in late January 2027.
 
 ## Waiting on you
@@ -16,7 +16,7 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 
 ## v0.10.1
 
-Focus (Maintainer, 2026-12-07): a testing tool LHM can use, and defect fixes, the session-end handoff among them. Any other defect found before the cut joins this table.
+Focus (Maintainer, 2026-12-07): a testing tool LHM can use, the Meter's fixes and updates, and defect fixes, the session-end handoff among them. Any other defect found before the cut joins this table.
 
 Completed rows removed so far: 1.
 
@@ -26,6 +26,8 @@ Completed rows removed so far: 1.
 | 2 | Make the promise graph language-independent. It already reads promises from Python, Markdown and notebooks; its tests and its runner are Python and pytest only. MATLAB first, for LHM's model core | queued; a design note first, starting from the [promise-graph note](strategy/2026-11-30-claude-the-promise-graph.md) | [#114](https://github.com/MSUHydrogeology/cairn/issues/114) |
 | 3 | Make `session-end --prepare-handoff` make sure no reflection goes unread and no takeaway is lost: it names every reflection no handoff owner has read yet, and the owner reads them and moves each takeaway to the living note before the prune | queued; needs a proposal | [living takeaways note](strategy/2026-12-05-claude-reflection-takeaways.md) · [learning-from-use note](strategy/2026-12-02-claude-learning-from-use.md) · the Maintainer's words in `fd7c6fe23` |
 | 3 | Review the closing steps of `session-end --handoff`, which look little used: the tracker check in `dev/tools/evolution_infer.py` and the prompt to file improvements upstream | queued | run output in `a70acc9ce` |
+| 4 | Revisit the Meter and the Pulse tool to make sure they are built carefully; they may need splitting into components | queued; separate from v0.11's tool assessment (Maintainer, 2026-12-07) | line counts and the Maintainer's words in `f97399497` |
+| 4 | Record plan costs completely: refresh the Meter before archiving, rewrite stale archived cost tables, and include proposal-stage steps | queued; with the Meter row above | [#112](https://github.com/MSUHydrogeology/cairn/issues/112) |
 
 ## v0.11
 
@@ -37,8 +39,6 @@ Completed rows removed so far: 1.
 |---|---|---|---|
 | 0 | Run the Consumer's pass after the v0.10.1 tag; none was run after v0.10.0, and the Maintainer moved it behind v0.10.1 on 2026-12-07 | queued; an Implementation agent with an independent reviewer | [Consumer module](modules/consumer.md) · [record](release/consumer.md) · [release procedure](release/RELEASE_PROCESS.md) |
 | 1 | Assess every tool in `dev/tools/`: whether it is used, whether it works, and whether it needs further investment; size is one part of that, not the main question | queued; an assessment note first, then a proposal for each change it finds | counts in `461b10751` |
-| 1 | Revisit the Meter and the Pulse tool to make sure they are built carefully; they may need splitting into components | queued; with the assessment above | line counts and the Maintainer's words in `f97399497` |
-| 1 | Record plan costs completely: refresh the Meter before archiving, rewrite stale archived cost tables, and include proposal-stage steps | queued; with the Meter row above | [#112](https://github.com/MSUHydrogeology/cairn/issues/112) |
 | 2 | Benchmarking. Design it as a separate idea from unit testing and from validation: how well does the code perform? | design note drafted; the Maintainer's read is next; not part of the test graph | [design note, draft](strategy/2026-12-07-claude-benchmarking-and-validation.md) |
 | 3 | Validation. Design it as a separate idea from unit testing and from benchmarking: does the code accomplish its scientific objectives? | design note drafted; the Maintainer's read is next; not part of the test graph | [design note, draft](strategy/2026-12-07-claude-benchmarking-and-validation.md) · [#19](https://github.com/MSUHydrogeology/cairn/issues/19) |
 | 4 | Security: is the code secure? Host security tools as a second layer, never a replacement: turn them on for Cairn, tell adopters to do the same, measure overlap with Cairn's checks on real history, then audit the weight of Cairn's scanner wrappers | queued; turning them on is the Maintainer's repository settings | [Strategy note](strategy/2026-12-04-claude-host-security-tools.md) |
@@ -50,7 +50,7 @@ Completed rows removed so far: 1.
 
 Focus (Maintainer, 2026-12-07): unattended operation and the monitoring Dashboard, moved from v0.11.
 
-- A cooperative budget guard and unattended loop. Accepted; its plan is next, after v0.11's Meter work. [Proposal](proposals/2026-11-05-codex-budgeted-unattended-work.md)
+- A cooperative budget guard and unattended loop. Accepted; its plan is next, after v0.10.1's Meter work. [Proposal](proposals/2026-11-05-codex-budgeted-unattended-work.md)
 - How the Maintainer delegates decisions, with the unattended work above: [#84](https://github.com/MSUHydrogeology/cairn/issues/84).
 - Cairn Dashboard: build the local release-board reader, then run its four-view visual pilot. Accepted; its plan is next. [Proposal](proposals/2026-12-03-codex-local-dashboard-first-view.md)
 
