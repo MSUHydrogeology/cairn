@@ -6,7 +6,7 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 
 ## Where Cairn stands
 
-- **Latest release:** Cairn [0.10.0](https://github.com/MSUHydrogeology/cairn/releases/tag/v0.10.0) came out on 2026-12-05, DOI [10.5281/zenodo.24866156](https://doi.org/10.5281/zenodo.24866156). Earlier releases are described in the [changelog](../CHANGELOG.md), and their DOIs are in [`CITATION.cff`](../CITATION.cff).
+- **Latest release:** Cairn [0.10.1](https://github.com/MSUHydrogeology/cairn/releases/tag/v0.10.1) came out on 2026-12-07, DOI [10.5281/zenodo.24956958](https://doi.org/10.5281/zenodo.24956958). Earlier releases are described in the [changelog](../CHANGELOG.md), and their DOIs are in [`CITATION.cff`](../CITATION.cff).
 - **Now:** v0.10.1 comes first: a testing tool LHM can use, the Meter's fixes and updates, and defect fixes. v0.11 follows. Each has its focus and its work list, in order, in its section below. Both are kept on the `0.11-dev` branch for now.
 - **Future:** v0.12 takes up unattended operation and the monitoring Dashboard. Work that waits on an outside event is under "Deferred follow-ups" below: an outside adopter's interview and trial, the conda-forge vulnerability lookup, and the evaluation of Cairn Plain Language in late January 2027.
 
