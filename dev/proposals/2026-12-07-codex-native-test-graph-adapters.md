@@ -1,7 +1,7 @@
 # Make the test graph language-independent through plugins
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -12,7 +12,7 @@
 
 ## Decision summary
 
-Ship one `test-graph` module with a common plugin interface for pytest, MATLAB and later frameworks. Deliver MATLAB at Python parity in v0.10.1, including mixed-project commands, saved results, certification and production use in LHM. Projects enable plugins in graph settings. The graph records verdicts per test file.
+Give pytest, MATLAB and later frameworks one way to plug into the existing `test-graph` module. Deliver MATLAB at Python parity in v0.10.1, including mixed-project runs, saved results, certification and use in LHM. Projects enable plugins in graph settings. Each framework uses the graph’s existing commands and rules.
 
 ## What exists
 
@@ -20,18 +20,18 @@ Cairn’s selector and runner currently assume Python and pytest. On the Mac, MA
 
 ## One graph and a common plugin contract
 
-**The core owns policy.** It validates repository-relative paths and gives each test file one owner. It resolves dependency links, selects files, applies run limits, admits environments, manages resume and the shared result store, and verifies certification. Pytest and MATLAB both use this boundary, preserving compatible Python-only settings and saved results.
+**Keep graph behavior as it is.** The implementation adds the plugin interface and routes framework-specific discovery, execution and reporting through it. Reuse selection, dependency rules, run limits, canaries, resume, the result store and certification. Extend framework-specific entry points and file recognition to admit native evidence under those same rules. Pytest and MATLAB both use this boundary, preserving compatible Python-only settings and saved results.
 
-**Each framework plugin supplies the same facts.** The registry maps project-selected names to bundled plugins. Each plugin reports tracked test files, promises and dependency links without running tests. It also supplies observable runtime identity, the project’s canary selection, batch execution and resume facts, and separate collection and outcome evidence with case identities, candidate file and driver origins. The core checks exact, nonempty collection, per-case completion and provenance before recording a pass. A complete file can still earn a pass when another fails. An incomplete or failed rerun supersedes a verified pass at the same file and input key.
+**Each plugin supplies the facts the graph already needs.** It reports tracked files, promises and links, observable runtime identity, canaries, batch and resume inputs, and separate collection and outcomes with case, file and driver identities. Project settings name a bundled plugin and supply validated data such as scopes and tracked setup files. The graph controls the launch. It applies existing admission and retention rules to complete, verified file evidence. A rerun with unverified provenance gets a diagnostic and supplies no new pass. Earlier receipts remain subject to existing applicability rules.
 
 A later framework should add its plugin, registry entry and checks. For example, a Fortran plugin could map CTest’s inventory and combined report back to tracked test files using build declarations. It would verify the build inputs before supplying file evidence. A package-wide verdict alone gives the graph no evidence for an individual file. [CTest command reference](https://cmake.org/cmake/help/latest/manual/ctest.1.html)
 
 ## What parity includes
 
 - **Commands.** `init`, `select`, `coverage`, `lookup`, `replay` and `status` work for native and mixed projects. So do project-wide and named runs, full, retry, seeded spot checks, preview, resume, new-environment and host filtering. A MATLAB-only project needs Cairn’s Python interpreter and MATLAB. In a mixed run, `-n` sets pytest workers while MATLAB batches run serially. Count eligible files across plugins, including canaries, before launch. Preserve the existing approval for over ten files, whole-graph runs and `--full`. Preview is read-only. Resume revalidates the pending selection, candidate, environments and options.
-- **Environments.** First use or a changed runtime, host identity or plugin follows the existing canary rule. When the named canaries pass, earlier passes with unchanged inputs count again within the same host scope. A missing runtime makes its files unverified. Other plugins keep their applicable results. Check the launcher and installation identity in read-only `status` and match the runtime reported at execution. The local MATLAB version file matched the native build report.
+- **Environments.** Supply the runner and runtime identity to the existing first-run and canary checks. When the named canaries pass, earlier applicable passes count again within the same host scope. Report a missing runtime for the affected runner. Other plugins keep their applicable results. The local MATLAB version file matched the native build report.
 - **Tracked inputs.** All ordinary runners use a private checkout of committed inputs. MATLAB reads file-level `% Promises:` and `% Guards:` and takes explicit direct callees from a `% Calls:` list in the caller’s opening header. The same links drive selection, coverage and saved-result keys. A promise edit reaches the guards of direct callers one level away. A body edit reaches the owner’s guards and tests that declare it as input. The MATLAB driver uses tracked setup, collects with `testsuite`, and matches native `TestResult` case identities. A missing or wrongly resolved input leaves the file unverified. [MATLAB collection](https://www.mathworks.com/help/matlab/ref/testsuite.html) · [MATLAB results](https://www.mathworks.com/help/matlab/ref/matlab.unittest.testresult-class.html)
-- **Certification.** Ordinary `certify`, roster and roster collection, `run --certification`, the release spot check and `certify --release` count native evidence under the existing host, case, skip and receipt rules. The independent release reader verifies the committed candidate and native collection, driver and runtime. Cairn-only release commands keep their project boundary. [Release reader](../tools/graph_release.py) · [Certifying runs](../rules/certifying-runs.md)
+- **Certification.** Ordinary `certify`, roster and roster collection, `run --certification`, the release spot check and `certify --release` count native evidence under the existing host, case, skip and receipt rules. Before admitting a receipt, the independent reader checks the driver against the committed candidate and verifies runtime eligibility independently of the run report. Cairn-only release commands keep their project boundary. [Release reader](../tools/graph_release.py) · [Certifying runs](../rules/certifying-runs.md)
 
 ## Installation and documentation
 
@@ -49,13 +49,13 @@ Proposed paths:
 
 1. **Groundwater.** Record native passes in the standalone repo. Edit and revert one committed case to verify affected-only selection and staleness. Check helper and direct-caller selection and show that a missing tracked input or untracked stand-in cannot earn a private-checkout pass.
 2. **LHM.** Enable MATLAB in an authorized checkout. Share a tracked `setup_lhm_tests.m` with `run_all.m` and add the latent-heat model promise and narrow test guards. Run the existing tests project-wide with approval for the combined count. Record candidate, runtime, host and private-checkout results. Verify conversion lookup and reject the competing path in a disposable trial.
-3. **Mixed graph.** Trace pytest and MATLAB through the common contract and exercise each command and option listed above in a small mixed repo. Check a combined run-limit refusal, accepted and failed canaries, unavailable MATLAB, and an incomplete rerun. Confirm an existing Python-only pass still applies.
+3. **Mixed graph.** Exercise the existing commands and options through both plugins. Check a combined run-limit refusal, accepted and failed canaries, and unavailable MATLAB. Start with passes from both plugins, then check that an incomplete or unverifiable rerun follows the existing admission rules, reports the problem and leaves the other plugin’s pass applicable. Confirm an existing Python-only pass still applies.
 4. **Certification.** On a clean, authorized Cairn candidate, enroll a tracked MATLAB test on a licensed host. Record independent collection and the candidate-bound receipt, show both ordinary and release verdicts use it, and show a missing or ineligible receipt creates a gap. Exercise roster collection and release spot-check with existing independent security checks.
-5. **Permanent guards and shipping.** Keep a runtime-free guard for empty, duplicate, missing and incomplete reports and a Mac end-to-end groundwater driver test that reports a skip if MATLAB is absent. The certification proof requires a licensed run. Check fresh install and upgrade for the bundled runners, plugin activation, and exclusion of Cairn tests and the reference model.
+5. **Permanent guards and shipping.** Keep a runtime-free guard for empty, duplicate, missing and incomplete reports. On Mac, build a temporary tracked groundwater repo, use public `run --files` and assert the graph saved a pass. Report a skip if MATLAB is absent. The certification proof requires a licensed run. Check fresh install and upgrade for bundled runners, plugin activation, and exclusion of Cairn tests and the reference model.
 
 ## Size and v0.10.1
 
-Estimate **10–17 engineering person-days**, about **6–10 more** than the earlier named-run draft. Shared dispatch and resume account for 3–5, the MATLAB plugin for 2–3, certification for 2–4, installation and permanent guards for 1–2, and integration evidence and review responses for 2–3. These are planning estimates. The 213 tracked MATLAB files with test-prefixed names in LHM at `9e8e2e977` are a source count. Measure the eligible mixed roster and run time before the first-fill approval.
+Estimate **10–17 engineering person-days**, about **6–10 more** than the earlier named-run draft. Wiring plugins into dispatch and resume accounts for 3–5, the MATLAB plugin for 2–3, certification integration for 2–4, installation and permanent guards for 1–2, and integration evidence and review responses for 2–3. These are planning estimates. LHM had 213 tracked MATLAB files with test-prefixed names at `9e8e2e977`. Measure the eligible mixed roster and run time before the first-fill approval.
 
 Hold the v0.10.1 cut for full #114 evidence and fix the missing-Pulse refusal in parallel. If the cut date is fixed, bring #112 back to the Maintainer as the first candidate to move. [v0.10.1 board](../PLANNING.md#v0101)
 
@@ -185,3 +185,11 @@ One installed graph with a shared per-file evidence contract is a sound way to a
 **[C3] Keep the permanent Mac guard at the public command.** “End-to-end groundwater driver test” leaves room for invoking the MATLAB driver alone. Specify the same intended guard as before the shortening: a temporary tracked repository built from the groundwater reference project, run through graph `run --files`, with a saved pass asserted at the graph boundary. The one guard then covers public dispatch, the private checkout and recording evidence. [Private checkout](../tools/test_graph_run.py#L3440) · [Prior review S3](#review----claude-fable-52-second-internal-proposal-reviewer-asked-by-the-maintainer----2026-12-07)
 
 **Rules and Maintainer briefing.** The shorter draft retains the common approval count and the independent certification rules. The three changes above make the earlier boundaries explicit again. The decision remains whether to take full MATLAB parity into v0.10.1. The proposal estimates 10–17 person-days. I did not independently size that estimate.
+
+## Response to the condensed proposal review -- Codex (Strategy) -- 2026-12-07
+
+The Maintainer clarified that this changes how languages plug in. The draft now limits implementation to framework integration with existing graph behavior.
+
+- **C1.** Restored the graph-controlled launch, validated settings and independent certification checks.
+- **C2.** Added an explicit diagnostic and mixed-run check for unverifiable evidence. The graph uses its existing admission and retention rules for both the attempt and earlier receipts.
+- **C3.** Named the public `run --files` command, temporary tracked repo and saved-pass check for the Mac guard.
