@@ -3,14 +3,14 @@
 **Author**: Claude Sonnet 5.5 (Strategy)
 **Status**: awaiting-decision
 **Review**: usual
-**Proposed tier**: heavy
-**Plan review**: required(Internal + Internal Security Review)
+**Proposed tier**: light
+**Plan review**: none (light tier, no plan)
 **Opened**: 2026-12-07
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
 
 ## Decision summary
 
-Cairn removes the `upgrade --documentation-plan-moved` command, its steps text and its tests in v0.11, when the supported starting versions become v0.9 and v0.10. A project still on v0.8, or one whose documentation plan is still at `docs/`, does the move through the tagged v0.10 guide first, where the command still exists; v0.11's guide and its upgrade report say so, as v0.7 is sent to the tagged v0.9.1 guide today. The tier is heavy because the installer is a high-risk surface.
+Cairn removes the `upgrade --documentation-plan-moved` command, its steps text and its tests in v0.11, when the supported starting versions become v0.9 and v0.10. A project still on v0.8, or one whose documentation plan is still at `docs/`, does the move through the tagged v0.10 guide first, where the command still exists; v0.11's guide and its upgrade report say so, as v0.7 is sent to the tagged v0.9.1 guide today. The tier is light (Maintainer, 2026-12-07; see the note at the end): no plan and no Security Review.
 
 ## Context
 
@@ -25,7 +25,7 @@ The board row says "once v0.8 leaves the two-release upgrade window". That premi
 
 ## Proposal
 
-After the Maintainer confirms that no supported source release remains that could have the file at the old path (nothing else qualifies; the Security Review checks adopters' lockfiles for it):
+After the Maintainer confirms that no supported source release remains that could have the file at the old path (nothing else qualifies; the replacement guide row and report message below cover any project that does):
 
 1. Before any deletion the plan lists each line against its other callers. `--record-move`, the `_OwnerMove` table and its `architecture-review` entry stay, and so do the shared dispatch tuples (lines about 5684, 5722, 5873, 5953) apart from the flag's own member. Then remove the flag, its parser option, its refusal and report text, the `_DOCPLAN_*` constants and the `documentation-plan` table entry. Keep the merge base logic that keys the saved base on the new path; that is not part of the flag and 0.9 upgrades still need it. The plan must trace that boundary line by line, since the comment at about line 4643 ties them.
 2. Remove the UPGRADE.md section and make the v0.8 and v0.9 rows say such a project upgrades first to the last release that has the command, naming a tag that exists. An unknown-option error cannot name a tag by itself, so the plan adds a short message for the removed flag naming that tag, and a test of that message.
@@ -59,7 +59,7 @@ Measured by me: the search for the flag's name found it in `CHANGELOG.md`, `inst
 
 - A real project turns up still at v0.8 after the removal.
 - A 0.9-to-0.10 upgrade fixture fails after the removal.
-- Security Review finds shared refusal code removed with the flag.
+- The ordinary review finds shared refusal code removed with the flag.
 
 ## Decisions the Maintainer must make
 
@@ -94,4 +94,10 @@ The Maintainer, verbatim: "Read the upgrade guide: the last two versions are sup
 
 **The v0.9 and `--init-lock` case.** A v0.9 project that deferred the move, or one made with `--init-lock`, can still have `docs/DOCUMENTATION_PLAN.md` when it upgrades to v0.11, so the reviewer's point stands on its merits. The proposal handles it as it handles v0.7 and v0.8: the v0.11 guide has a row telling any project whose documentation plan is still at `docs/` to do the move under the tagged v0.10 guide first, and the v0.11 `upgrade --plan` report detects the old path and prints that same instruction instead of the five steps, with a test of that message. This keeps the command out of v0.11 and strands no one. It is not a Maintainer decision; it follows the rule already stated in `upgrade.py` ("remove an entry once all supported source releases already use its new path"), met by sending the stragglers to the release where the path is still handled.
 
-**Decisions still asked of the Maintainer:** only to accept the proposal as amended: removal in v0.11 with the tagged-v0.10 bridge for any project whose file is at the old path. The Security Review at the plan stage still checks adopters' lockfiles for that case.
+**Decisions still asked of the Maintainer:** only to accept the proposal as amended: removal in v0.11 with the tagged-v0.10 bridge for any project whose file is at the old path. (Superseded by the next note: no Security Review remains.)
+
+## Maintainer correction -- 2026-12-07 (tier)
+
+The Maintainer, verbatim: "Removing the upgrade flag doesn't trigger a heavy review. Removing something that other security tools aren't based on is not a security risk". Only the Maintainer lowers a tier, and this lowers it. The proposal is now **light**: the Review rules make light the default, say a light proposal gets no plan "however wide the work", and say to take the lighter lane when in doubt; nothing here adds a place where outside input meets the system, and the one-review standard lane would add a plan this removal does not need. It takes no Security Review at any stage.
+
+What changes: wherever the proposal says "the plan", read "the implementing change", which carries the line-by-line list of the flag's callers in its commit body. Nothing now checks adopters' lockfiles for the `docs/` case. The safeguard for that case is the replacement guide row and the upgrade report message with its test (see the earlier note), which route such a project to the tagged v0.10 guide; no lockfile audit is claimed. The Decisions still asked are unchanged: accept the proposal as amended.
