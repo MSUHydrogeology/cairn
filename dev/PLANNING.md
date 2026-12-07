@@ -13,20 +13,6 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 
 - Nothing waiting in this section.
 
-## v0.9: shipped
-
-v0.9.0 was tagged on `fe661f18` and published on 2026-12-01: green graphs on Mac, Linux and Windows, clean Bandit and secrets scans, and a verified ZIP (closed [#94](https://github.com/MSUHydrogeology/cairn/issues/94)). Its 68 items' records are in `plans/archive/` and the [changelog](../CHANGELOG.md).
-
-## v0.9.1: shipped
-
-v0.9.1 was tagged on `6c3c3c9d` and published on 2026-12-03: the adopter upgrade fixes (#107, #108), the test guard audit, the root helper (#90, #91), the Meter's Windows workdir mapping (#109) and LHM's test-graph repairs. Green graphs on Mac, Linux and Windows; clean Bandit and secrets scans; the new upgrade check passed from v0.7.0, v0.8.0, v0.8.1 and v0.9.0. Records in `plans/archive/` and the [changelog](../CHANGELOG.md).
-
-## v0.10: shipped
-
-v0.10.0 was tagged at `22ec4c4f` and published on 2026-12-05 with GitHub source archives. The 35 completed rows are in `git show 69e2c4545:dev/PLANNING.md`, with lasting records in [archived plans](plans/archive/) and the [changelog](../CHANGELOG.md).
-
-Open follow-ups are the [scientific governance item](https://github.com/MSUHydrogeology/cairn/issues/19) and [adopter release automation](https://github.com/MSUHydrogeology/cairn/issues/75).
-
 ## v0.11
 
 Focus (Maintainer, 2026-12-07): first make sure everything Cairn has built is well built and used as it should be, then unattended operation and the monitoring Dashboard. A few tools may be retired; that is not the aim. Step 0 comes first (the Consumer's pass after the v0.10.0 tag, and the fix that unblocks the release ZIP), steps 1 and 2 run in order, and `any` rows fit wherever there is room before the cut.
