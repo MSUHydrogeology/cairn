@@ -90,10 +90,18 @@ The review `5b38628d` covers the implementation through `fa143d99`. This section
 
 ## Plan costs
 
-Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. No current matching Meter costs: no measured rows match this plan.
+The refreshed worktree export had no matching plan rows, and archive warned. Backfilled from this repository's verified primary-checkout export through archive commit `5fd5901a8`. Meter reported partial coverage. Test time and agent turnaround remain unknown.
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| open-plan | gpt-6.2-sol | high | 3 | 232151.8 | unknown | unknown |
+| internal-plan-review | gpt-6.2-sol | high | 8 | 587429.8 | unknown | unknown |
+| resolve-plan-review | gpt-6.2-sol | high | 1 | 78868 | unknown | unknown |
+| implement | gpt-6.2-sol | high | 27 | 2103925.6 | unknown | unknown |
+| integrate-test-time | gpt-6.2-sol | high | 7 | 569982.6 | unknown | unknown |
+| handoff-code-review | gpt-6.2-sol | high | 2 | 165163.8 | unknown | unknown |
+| internal-code-review | gpt-6.2-sol | high | 13 | 1084261.6 | unknown | unknown |
+| resolve-code-review | gpt-6.2-sol | high | 10 | 830745.2 | unknown | unknown |
+| dev&#47;proposals&#47;2026-12-07-codex-complete-plan-costs.md&#58; worktree-cost-backfill | gpt-6.2-sol | high | 18 | 699146.2 | unknown | unknown |
 
 Commits: 12 before the archive commit (changed the plan or name it).
