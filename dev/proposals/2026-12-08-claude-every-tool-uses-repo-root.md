@@ -1,0 +1,68 @@
+# Every tool finds its folder and root through repo_root.py
+
+**Author**: Claude Sonnet 5.5 (Developer)
+**Status**: awaiting-review
+**Review**: usual
+**Proposed tier**: standard (recommended: the change is internal to tool code and tests, takes no new outside input and changes no install row, lockfile or manifest shape; it touches the interpreter-bound and trust-adjacent tools only to replace a path computation with the one already trusted, so no Security Review is proposed; the reviewer may raise it)
+**Plan review**: required(Internal)
+**Opened**: 2026-12-08
+**Rules that apply**: `dev/rules/conventions.md` (root lookup), `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`
+
+## Decision summary
+
+Keep `dev/tools/repo_root.py` as its own small file, add a `tool_dir()` to it that returns the folder holding Cairn's tools, and change every other tool that works out its own folder or the project root by hand to call `repo_root.py` instead, including the two accepted plans that each invented a folder lookup.
+
+## Context
+
+**Maintainer direction, 2026-12-08**, verbatim:
+
+> "Okay, hold on, let's keep repo_root.py separate. Let's have everything else use it."
+
+**Today** (read at `15edeffdd`). `dev/tools/repo_root.py` returns the project root from fixed places (`dev/tools/` or `templates/skills/_lib/`), resolves its own real path first, and raises if the root has no `AGENTS.md`. About a dozen tools already load it with the same four lines (`board.py`, `claim_check.py`, both `bootstrap_*_labels.py`, and others). It has no way to return the tool folder itself.
+
+Tools that do not use it each decide by hand:
+
+- `exact_replace.py` (lines 30-43) tests three folder names, builds `_ROOT` from them, and keeps a fallback for the pre-0.8 top-level `tools/` and `scripts/` layouts.
+- `content_scan_runner.py` (lines 91-102) and `link_check.py` (lines 90-101) test `_HERE.name == "tools"` and `.parent.name == "dev"`, then fall back to `_HERE.parent` for the pre-0.8 layout.
+- The accepted `session.py` split plan (`dev/plans/2026-12-08-split-session-py.md`, Security Review finding 1) computes the tool folder in the new package from `Path(__file__).resolve().parents[1]`.
+- Test-graph plan 1a (`dev/plans/2026-12-08-test-graph-package-and-one-command.md`) has `core/roster.py` and the moved code find `repo_root.py` and the tool folder by their own rules, and its review found several `__file__` uses that break one or two folders deeper.
+
+Each is a separate guess about the same two facts: where the tools are, and where the project starts. `dev/rules/conventions.md` already says installed tools use `repo_root.py`, and the layout check flags literal `parents[N]`, so the plans' `parents[1]` needs an allow-list entry unless it changes.
+
+## Proposal
+
+1. **`repo_root.py` stays separate and gains `tool_dir()`.** It returns the folder that holds the installed tools: `<root>/dev/tools` in an adopter, `<root>/templates/skills/_lib` in the Cairn source. It uses the same two known places and the same checks as `repo_root()`, and raises the same `FileNotFoundError`. It needs no search. Because the file sits in the tool folder, the answer does not depend on how deep the caller is, which is the failure both plans guard against by hand. It stays standard library only and needs no Python newer than 3.11.
+2. **Every other tool calls it.** The load idiom the dozen tools use today stays the one way in. A tool in the tool folder loads `repo_root.py` beside itself; a package file such as `_session/` or `_graph/` gets the tool folder from its launcher or entry file, which loaded `repo_root.py` beside itself, and loads `repo_root.py` from that folder. No tool computes a root or a tool folder from `__file__`, a folder name or a count of parents.
+3. **Convert the hand-checked tools** (`exact_replace.py`, `content_scan_runner.py`, `link_check.py`, and a repository-wide search for the same shape, listed in the plan). Each keeps its separate source-tree case through `repo_root.py`'s own places.
+4. **The two plans change before they are implemented.** Session split step 2 takes the tool folder from `tool_dir()` instead of `parents[1]`, which removes that finding's own allow-list exception. Test-graph plan 1a step 2 and step 3 take the tool folder and root from it for `roster.py`, `select.py`, `run`, `_release_support` and `_bound_interpreter`. Both plans are revised by a short Response and review note, not rewritten; this proposal is sequenced before them so they implement against `tool_dir()`.
+5. **The pre-0.8 layout fallback goes.** Adopters on a top-level `tools/` or `scripts/` layout are already outside the supported upgrade path; I recommend dropping the fallback in the same change, with no shim (`restructure now`, adopters are few). If the Maintainer wants it kept, it stays in one place, inside `repo_root.py`, and not in each tool.
+6. **Allow-list shrinks.** Entries in `dev/.cairn/root-count-allow.json` that exist only for these hand computations are removed in the same commit. A new test fails if a tool outside `repo_root.py` computes a root or tool folder from `__file__` and is not on the list.
+
+What it touches: `dev/tools/repo_root.py` and its template twin, the three named tools, the two plan documents, `dev/rules/conventions.md` (one sentence naming `tool_dir()`), the allow-list, and the tests that load those tools (`tests/test_repo_root.py` or its equivalent gains `tool_dir()` cases). Cost to keep: one function and one rule instead of a dozen private guesses.
+
+## Rationale
+
+The same lookup written by hand in many places drifts: the plans' review findings (a project `tools/` folder chosen as the tool folder, a relaunch silently turned off one folder too deep) are exactly the errors a single trusted function cannot make. `repo_root.py` already checks `AGENTS.md`, resolves links first and names its own path in the error. Using it everywhere gives one place to read, test and, if needed, review for security.
+
+## Alternatives considered
+
+- **Do nothing.** Each plan keeps its own lookup and its own tests; the hand-checked tools keep their fallbacks. Costs the drift above, and two more private lookups.
+- **Merge `repo_root.py` into another helper** (for example `git_read.py` or a path module). Rejected by the Maintainer: it stays separate.
+- **Pass the tool folder as an argument everywhere.** No lookup at all, but every entry point and test must supply it, and the launcher's callers (including `board.py`) would change shape.
+- **Keep the pre-0.8 fallback in each tool.** Smallest immediate edit; keeps every duplicate.
+
+## Documentation / doctrine surface
+
+`dev/rules/conventions.md` (name `tool_dir()` beside `repo_root()`), the template twin of `repo_root.py`, `CHANGELOG.md` under `## Unreleased`, and the two plans named above. No doctrine under `docs/methodology/` and no install row, lockfile or manifest shape changes. Layer: `dev/` (deliberation and rules) and tool code only.
+
+## Evidence / verification plan
+
+Nothing was run for this proposal; the claims come from reading the files named, at `15edeffdd`. The plan checks: `tool_dir()` returns the right folder for the installed place, the Cairn source place, a symlinked tool folder, a package file two folders deeper, and an unknown place (raises); a synthetic repository with a project `tools/meter.py` that writes a marker shows no tool ever runs it; each converted tool runs its own existing tests unchanged; the layout check passes with the smaller allow-list. Not run: the full test suite, and any adopter upgrade across the dropped pre-0.8 layout. No scientific result is touched.
+
+## Signals the change is wrong
+
+A tool run from a symlinked or copied folder picks a different tool folder than before. A converted tool fails in an adopter tree that `repo_root()` already handled. The allow-list does not shrink. The plans need a second lookup after this lands.
+
+## Scope delta
+
+Not applicable; nothing the proposal opened with has been removed.
