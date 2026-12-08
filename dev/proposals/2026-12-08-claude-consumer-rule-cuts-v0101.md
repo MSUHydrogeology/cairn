@@ -81,3 +81,22 @@ The "Restore if" column. Add: any restore in the next window for rows 1, 2, 5 or
 ## Scope delta
 
 None. The pass adds no rule and drops no accepted work; the "Not proposed" list names what I left out and why.
+
+## Review -- Claude Sonnet 5.5 (Reviewer) -- 2026-12-08
+
+Reviewed commit: `ae8441a53`
+
+**Tier**: light is fair: prose cuts only, no code, and each row names a home that stays.
+
+I read the proposal, `AGENTS.md`, the Consumer module's cut and safeguard sections, and each quoted line at `HEAD`. I ran `git grep -F` for the quoted sentences at `v0.9.0` and `HEAD`. I ran no tests, `consumer.py check` or `claim_check.py`.
+
+1. **Row 14 has the wrong line numbers.** The proposal gives `development-environment.md:124` and `:154-155`. At `HEAD` the two passages are at `:243` and `:273-274`; `:122-125` and `:152-155` hold other text. The Consumer sweep records the starting `path:line`, so the wrong numbers would make check 3 fail or point at the wrong lines. Satisfier: replace them with `:243` and `:273-274`.
+2. **Row 14 removes two things that are not repeated.** Its home `:93-103` says 3.12 is "not the certifying interpreter" and names the canonical interpreter. It says nothing about recording the interpreter used for compatibility checks (`:243`, second sentence). Nor does it say that 3.12 compatibility checks run on the Linux VM (`:273`, first sentence); the other repeated half, "Its certifying runs use the `cairn` environment's Python 3.13", is covered by `certifying-runs.md:9`. Satisfier: cut only the repeated halves ("The shell's `python3` may select Python 3.12. Use the explicit canonical interpreter above for Cairn's own certification" and "Its certifying runs use the `cairn` environment's Python 3.13"), or strike row 14.
+3. **The "Separate correction" paragraph is false at `HEAD`.** `planning-board.md:21` already reads "Work on the development branch of the version in progress (`X.Y-dev`)" and no `0.9-dev` remains under `dev/rules/`. The text with `0.9-dev` was at `v0.9.0`. Satisfier: delete the paragraph.
+4. **Row 11's home is mislabelled.** `working-agreements.md:30` holds a different Maintainer quotation ("Test only what was written ... public promises only"), not the "fewest tests, once" duty. The duty is still at `agent_collaboration.md:340` and `rules/testing.md:7`, so the cut holds. Note that `testing.md:7` says a whole suite runs "only when the Maintainer calls for it", while the removed line says "only at certification". The cut drops that wording difference; it adds no gap. Satisfier: drop `W:30` from the Home cell; the Maintainer should still choose row 11 knowingly, as the proposal says.
+5. **Row 9 and the protected-surface clause.** The Consumer module sends removal of a rule "covered by the protected-surface rule" to its existing Security Review. Row 9 edits `protected-surfaces.md` itself. I read the removed sentences as tier-setting prose repeated word for word at `A:277`, not a guard on a surface, so light holds. Satisfier: one sentence in row 9 saying why no Security Review is due, so the Maintainer need not infer it.
+6. **Row 2's check at `v0.9.0` is not shown by the stated method.** The sentence wraps across lines, so `git grep -F` on it cannot match. I read `v0.9.0:dev/agent_collaboration.md:17-19` and the text is the same, so the row stands. Same for row 6 (`conventions.md:12-13` at `HEAD` and at `v0.9.0`). No change needed.
+
+Rows 1 to 8, 10, 12 and 13 check out: each quoted text exists at `v0.9.0` and `HEAD`, the line numbers match (row 1 at `A:7-8`, row 3 at `A:23`, row 4 at `A:46`, row 5 at the `A:378` sentence), and each named home holds the duty. Row 1's home (`AGENTS.md` Roles) states it, and row 13's home is `AGENTS.md:47`.
+
+**Neutral briefing for the Maintainer.** Decide row by row. Rows 1, 2, 3, 4, 5, 6, 7, 8, 10, 12 and 13 look like plain repeats. Row 9 is a repeat with the question in point 5. Row 11 trims your own standing directions. Row 14 should be revised (points 1 and 2) before you decide it. Rows 1, 2, 5 and 13 restate a bright line or a Maintainer-only action; each keeps its home in `AGENTS.md`, which the Consumer cannot touch. Nothing I read removes a duty.
