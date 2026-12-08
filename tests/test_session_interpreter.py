@@ -156,6 +156,14 @@ def _run(clone: Path, command: str, *extra, path_dir=None):
     )
 
 
+@pytest.fixture(autouse=True)
+def _fresh_warning_state(monkeypatch):
+    """The warnings are printed once per process; each in-process test starts fresh."""
+    monkeypatch.setattr(lifecycle, "_UNTRUSTED_WARNED", False, raising=False)
+    monkeypatch.setattr(lifecycle, "_MISSING_BINDING_WARNED", False, raising=False)
+    monkeypatch.setattr(lifecycle, "_STALE_WARNED", False)
+
+
 @pytest.mark.native("posix")
 def test_session_start_ignores_a_legacy_binding_in_checkout_content(tmp_path):
     clone, marker, _program = _hostile_clone(tmp_path)
@@ -686,6 +694,13 @@ def test_session_start_prints_the_resolved_interpreter_only_in_encoded_form(tmp_
     assert "(from local-env.json)" in out
     interpreter_line = next(line for line in out.splitlines() if "interpreter:" in line)
     _assert_inert(interpreter_line)
+
+
+@pytest.fixture(autouse=True)
+def _fresh_warning_state_gate(monkeypatch):
+    monkeypatch.setattr(lifecycle, "_UNTRUSTED_WARNED", False, raising=False)
+    monkeypatch.setattr(lifecycle, "_MISSING_BINDING_WARNED", False, raising=False)
+    monkeypatch.setattr(lifecycle, "_STALE_WARNED", False)
 
 
 def _repo(tmp_path: Path, name: str = "project") -> Path:

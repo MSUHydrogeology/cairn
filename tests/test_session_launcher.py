@@ -71,6 +71,13 @@ def _tools_of(root: Path) -> Path:
     return root / "dev" / "tools"
 
 
+@pytest.fixture(autouse=True)
+def _tools_sit_where_an_adopter_has_them(monkeypatch):
+    """The kernel is loaded from the template folder; say its tools sit under
+    ``dev/tools``, as in an adopter, so scratch projects can hold stand-ins."""
+    monkeypatch.setattr(lifecycle, "_tool_rel", lambda: "dev/tools")
+
+
 def _install_synthetic_meter(root: Path) -> None:
     tools = _tools_of(root)
     tools.mkdir(parents=True, exist_ok=True)

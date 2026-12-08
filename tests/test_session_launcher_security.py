@@ -80,6 +80,13 @@ lifecycle = _load()
 NASTY = "\u009b\u202e\u3164"
 
 
+@pytest.fixture(autouse=True)
+def _fresh_warning_state(monkeypatch):
+    monkeypatch.setattr(lifecycle, "_UNTRUSTED_WARNED", False, raising=False)
+    monkeypatch.setattr(lifecycle, "_MISSING_BINDING_WARNED", False, raising=False)
+    monkeypatch.setattr(lifecycle, "_STALE_WARNED", False)
+
+
 def _repo(tmp_path: Path, name: str = "project") -> Path:
     root = tmp_path.resolve() / name
     root.mkdir(parents=True)
@@ -242,6 +249,13 @@ def test_a_value_the_project_chooses_is_printed_encoded(site, tmp_path, monkeypa
     assert "\\u3164" in text
 
 
+@pytest.fixture(autouse=True)
+def _tools_sit_where_an_adopter_has_them(monkeypatch):
+    """The kernel is loaded from the template folder; say its tools sit under
+    ``dev/tools``, as in an adopter, so scratch projects can hold stand-ins."""
+    monkeypatch.setattr(lifecycle, "_tool_rel", lambda: "dev/tools")
+
+
 def _install_synthetic_meter(root: Path) -> None:
     tools = root / "dev" / "tools"
     tools.mkdir(parents=True, exist_ok=True)
@@ -251,6 +265,21 @@ def _install_synthetic_meter(root: Path) -> None:
         "\"coverage\":\"unknown\"}')\n",
         encoding="utf-8",
     )
+
+
+@pytest.fixture(autouse=True)
+def _reset_stale_warned_sentinel():
+    """The module-level ``_STALE_WARNED`` sentinel persists across
+    test *nodes* (the module loads once per session via `_load()` above), so
+    without this reset the first stale-path test to run would trip the
+    sentinel and every subsequent node would silently observe zero warnings.
+    Reset before AND after, so a test's own leftover state never leaks either
+    direction."""
+    lifecycle._STALE_WARNED = False
+    lifecycle._MISSING_BINDING_WARNED = False
+    yield
+    lifecycle._STALE_WARNED = False
+    lifecycle._MISSING_BINDING_WARNED = False
 
 
 def _binding_path(root: Path) -> Path:

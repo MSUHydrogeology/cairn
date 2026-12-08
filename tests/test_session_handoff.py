@@ -60,6 +60,13 @@ def _load() -> ModuleType:
 lifecycle = _load()
 
 
+@pytest.fixture(autouse=True)
+def _fresh_warning_state(monkeypatch):
+    monkeypatch.setattr(lifecycle, "_UNTRUSTED_WARNED", False, raising=False)
+    monkeypatch.setattr(lifecycle, "_MISSING_BINDING_WARNED", False, raising=False)
+    monkeypatch.setattr(lifecycle, "_STALE_WARNED", False)
+
+
 _CHILD_STDOUT = (
     b"alpha\nbeta\\x1b\x1b]8;;https://example.test\x07link\x1b]8;;"
     b"\rbare\r\nlast\xc2\x9b\xe2\x80\xae\xe3\x85\xa4\xe2\x80\x8b"

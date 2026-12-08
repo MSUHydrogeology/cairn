@@ -73,6 +73,28 @@ def _load() -> ModuleType:
 lifecycle = _load()
 
 
+@pytest.fixture(autouse=True)
+def _tools_sit_where_an_adopter_has_them(monkeypatch):
+    """The kernel is loaded from the template folder; say its tools sit under
+    ``dev/tools``, as in an adopter, so scratch projects can hold stand-ins."""
+    monkeypatch.setattr(lifecycle, "_tool_rel", lambda: "dev/tools")
+
+
+@pytest.fixture(autouse=True)
+def _reset_stale_warned_sentinel():
+    """The module-level ``_STALE_WARNED`` sentinel persists across
+    test *nodes* (the module loads once per session via `_load()` above), so
+    without this reset the first stale-path test to run would trip the
+    sentinel and every subsequent node would silently observe zero warnings.
+    Reset before AND after, so a test's own leftover state never leaks either
+    direction."""
+    lifecycle._STALE_WARNED = False
+    lifecycle._MISSING_BINDING_WARNED = False
+    yield
+    lifecycle._STALE_WARNED = False
+    lifecycle._MISSING_BINDING_WARNED = False
+
+
 def test_live_holder_blocks_even_past_lease(repo, monkeypatch):
     # A lock held by a LIVE pid (our own) blocks a second handoff regardless of
     # how old the lease is -- the age-only-stale path must never steal it.
