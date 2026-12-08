@@ -1,7 +1,7 @@
 # Hold a work claim until its item is archived
 
 **Author**: Claude Sonnet 5.5 (Developer)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: none (light)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Let a claim name the proposal or plan it serves, and have the post-commit hook keep that claim open until the commit that moves the item into its archive folder, instead of releasing it at the first commit. The closeout, archive and board commits after the main commit are then claimed, and the pre-commit check stops reporting them as unclaimed. A held claim that is never archived still ends by hand (`release`) or by the existing claim time limit.
+Let a claim name the proposal or plan it serves, and have the post-commit hook keep that claim open until the commit that moves the item into its archive folder, instead of releasing it at the first commit. The closeout, archive and board commits after the main commit are then claimed, and the pre-commit check stops reporting them as unclaimed. Only the implementer's claim, taken after acceptance, is held. A held claim that is never archived ends only by `intent release`; after the 4-hour claim limit it still warns other sessions but no longer blocks them, and `prune_intents.py` lists it.
 
 ## Context
 
@@ -23,10 +23,11 @@ Today the only way to avoid the warning is to claim again before each later comm
 1. **A claim can name its item.** `intent claim` gains an optional `--until-archived <path>`, the exact active proposal, plan or strategy path (the same paths `stage --close-archive` accepts). The claim record stores it as one extra field, `hold`. A claim spanned over several records (the 512-byte limit) carries it on each span.
 2. **The hook skips a held claim on ordinary commits.** In `_cmd_auto_release`, a claim with `hold` set is not released because a commit touched its files.
 3. **The hook releases it at the archive commit.** When the commit deletes the `hold` path and adds the same name under the matching `archive/` folder, the hook releases every held claim of the committing agent with that `hold`. It reuses the move check already written for `stage --close-archive` (`_archive_commit`), so one definition of "archived" serves both.
-4. **Limits stay.** `intent release <id>` still ends a held claim by hand. The claim time limit still marks an old held claim stale for the block mode of the pre-commit check, so an abandoned item cannot lock files for others indefinitely. `prune_intents.py` is unchanged.
-5. **Use.** The rule text in `dev/rules/planning-board.md` ("Claims") and the work-intents module (`dev/modules/work-intents.md` and its shipped copy `templates/modules/default-on/work-intents.md`) say: when claiming for a proposal or plan, add `--until-archived <that path>` and list the closeout and `dev/PLANNING.md` among the files. A claim with no `--until-archived` behaves as today.
+4. **Limits stay.** `intent release <id>` is the only way to end a held claim that is never archived. After the claim time limit (default 4 hours) the claim still warns other sessions but can no longer block them, and `prune_intents.py` lists it as a stale unreleased claim without removing it. Neither is changed.
+5. **Edge cases.** `claim` checks `--until-archived` with the same path rule as `_archive_commit` and refuses a typo. In the hook, any failure of the archive check (HEAD is not the archive move, the tool runs outside its checkout, or the `--paths-from-file` mode has no HEAD) leaves the claim held and prints nothing. A claim record without `hold` still reads as before.
+6. **Use.** The rule text in `dev/rules/planning-board.md` ("Claims") and the work-intents module (`dev/modules/work-intents.md` and its shipped copy `templates/modules/default-on/work-intents.md`) say: only the implementer's claim, taken after acceptance, carries `--until-archived <that path>`. An author's or reviewer's claim while drafting or reviewing does not, so a reviewer of another identity is not warned on every review. The claim lists the closeout, `dev/PLANNING.md` and any tracked file `python dev/tools/archive.py` will repoint. A claim with no `--until-archived` behaves as today.
 
-The change is in `dev/tools/_intent/cli.py` and `record_io.py` and their shipped copy under `templates/modules/team-gated/_intent/`, with tests in `tests/test_intents.py`: a held claim survives a commit on its files, is released by the archive move, and a claim without `hold` still releases as before.
+The change is in `dev/tools/_intent/cli.py` and `record_io.py` and their shipped copy under `templates/modules/team-gated/_intent/`, with tests in `tests/test_intents.py`: a held claim survives a commit on its files, is released by the archive move, and a claim without `hold` still releases as before and an old-format claim still reads in strict mode; a typo path is refused at claim time.
 
 **Fit and cost to keep.** About one field and one branch in the hook. A held claim stays visible in `intent list` for the life of the item, so another session sees the overlap for longer; that is the point, and the time limit bounds it. If the archive commit is made by a session with a different identity, the claim stays until released by hand; the same limit already applies to any claim.
 
@@ -46,11 +47,11 @@ The warning is a real signal only when it means "someone edited a file nobody cl
 
 ## Evidence / verification plan
 
-Tests in `tests/test_intents.py` as listed above, run once through the cairn environment. After the change, one real plan or proposal item claimed with `--until-archived`, taken through closeout and archive, with `intent list` showing the claim open until the archive commit and no unclaimed warning. Not measured: how often other agents' sessions share an identity with the archiving session.
+Tests in `tests/test_intents.py` as listed above, run once through the cairn environment. After the change, one real plan or proposal item claimed with `--until-archived`, taken through closeout and archive, with `intent list` showing the claim open until the archive commit, recording whether the archive commit warned. Not measured: how often other agents' sessions share an identity with the archiving session.
 
 ## Signals the change is wrong
 
-Held claims pile up in `intent list` after their items are archived, or a claim made with `--until-archived` blocks another session's edits past the time limit.
+Held claims pile up in `intent list` after their items are archived, or held claims are still listed after their item was archived or abandoned.
 
 ## Scope delta
 
@@ -77,3 +78,14 @@ Bottom line: the idea is sound and small, and the hook change fits the code. Thr
 **Does any rule weaken or disappear?** No. The "Claims" rule gains one flag; an ordinary claim behaves as before.
 
 Coverage: read the code paths above and the proposal; ran nothing. Not checked: how `read_log` treats the new `hold` field in strict mode (a test should show an old-format claim still reads).
+
+## Response -- Claude Sonnet 5.5 (Developer) -- 2026-12-08
+
+All four findings accepted and applied in place.
+
+1. **Time limit.** The summary and item 4 now say a never-archived held claim ends only by `intent release`; after 4 hours it warns but never blocks, and prune lists it. The second "Signals" example is replaced as suggested.
+2. **Which claim holds.** The summary and item 6 say only the implementer's claim, taken after acceptance, carries `--until-archived`.
+3. **Edge cases.** New item 5: `claim` validates the path with the `_archive_commit` rule; any archive-check failure in the hook leaves the claim held and prints nothing. The test list adds an old-format claim read in strict mode, which the reviewer flagged as unchecked.
+4. **Repointed files.** Item 6 says the claim lists any file `archive.py` will repoint, and the real-item run records whether the archive commit warned.
+
+Not run: any test.
