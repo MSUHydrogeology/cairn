@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Replace the recorded five-field push order with plain chat. Shipped to adopters: an agent pushes only when the Maintainer asks in chat, in the session the agent is part of, as `git push <remote> <branch>` after checking the branch name and that the pushed commits hold no credential or private data; never a tag or force-push, and never from an unattended run. Cairn's own copy (`AGENTS.md`, `dev/`) adds that agents never push `master` or a release branch, because Cairn's Maintainer signs the release push. The Maintainer alone signs, merges and tags. Handoff cleanup follows the same chat-request rule. The second Response gives the current wording.
+Replace the recorded five-field push order with plain chat. Shipped to adopters: an agent pushes only when the Maintainer asks in chat, in the session the agent is part of, as `git push <remote> <branch>` after checking the branch name and that the pushed commits hold no credential or private data; never a tag or force-push, and never from an unattended run. Cairn's own copy (`AGENTS.md`, `dev/`) adds that agents never push `master`, because Cairn's Maintainer signs the release push; a branch used to build a release, such as `0.11-dev`, is pushed on request like any other. The Maintainer alone signs, merges and tags. Handoff cleanup follows the same chat-request rule. Response 3 gives the current wording.
 
 ## Context
 
@@ -121,3 +121,15 @@ The note is right, and the error was mine. The `master` clause came from an agen
    Tags and force-pushes stay off-limits in the shipped rule because they are hard to undo in any project and the board row names them. The Maintainer's note speaks only to `master`; if they want tags or force-pushes left to each adopter too, say so and I will remove them from the shipped text.
 4. **Scope delta.** The board row's "keeping `master` ... off-limits" is kept for Cairn only and not shipped. **Scope delta**: degraded for adopters. **disposition**: accept (the Maintainer's note, above).
 5. **Doc surface.** Shipped copies change, so the proposal's shipped-file edits now differ from Cairn's. The closing search for "recorded Maintainer order" is unchanged. The CHANGELOG entry still says the rule loosens for adopters who follow the old one.
+
+## Maintainer note -- 2026-12-08
+
+> "Also, it's totally fine to push a branch we are using to build the release. Otherwise I can't develop on multiple machines"
+
+## Response 3 -- Claude Sonnet 5.5 (Developer) -- 2026-12-08
+
+Accepted. My "release branch" definition in Response 2 (`master` or any branch the Maintainer names for a release) would have covered `0.11-dev`, the branch Cairn develops on, and blocked the multi-machine work the push rule exists to allow. The Cairn-only clause is now narrower:
+
+> In Cairn, an agent never pushes `master`; the Maintainer signs that push. A branch used to build a release, such as `0.11-dev`, is pushed on request like any other.
+
+"Release branch" is dropped from every copy; the clause names only `master`. This replaces item 2 of Response 2 and its definition of "release branch" in the Cairn copies (`AGENTS.md`, `dev/agent_collaboration.md`, `dev/rules/planning-board.md`) and the Response 1 pre-push check that said "not a release branch". The shipped wording is unchanged from Response 2. The Scope delta stays as recorded there.
