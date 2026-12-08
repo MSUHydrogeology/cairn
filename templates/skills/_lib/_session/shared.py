@@ -63,7 +63,7 @@ def _safe_field(value, *, limit=_FIELD_LIMIT):
     are `Mn`/`Lo`, so `str.isprintable()` calls them printable and the old table
     listed none of them -- they reached a terminal raw.  One encoder means there
     is no second, weaker path, and the board's directional drift test
-    (`bootstrap/tests/test_session_kernel.py`, `TestDirectionalDriftGuard`)
+    (`tests/test_session_encoder.py`, `TestDirectionalDriftGuard`)
     is what keeps the range table
     ahead of the content scanner for **both** consumers at once.
 

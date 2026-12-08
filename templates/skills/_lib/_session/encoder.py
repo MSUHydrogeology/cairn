@@ -42,7 +42,7 @@ _DISPLAY_SYNTAX_CHARS = frozenset(
 #: and `_ASCII_GUARD` -- duplicated deliberately, because the board must not
 #: import the *conditional* content scanner at runtime (it is not installed in
 #: every adopter tree).  The duplication is admitted only with the **one-way**
-#: drift guard in `tests/test_session_kernel.py`
+#: drift guard in `tests/test_session_encoder.py`
 #: (`TestDirectionalDriftGuard`): the board may escape
 #: more than the scanner flags, and may never emit raw a code point the scanner
 #: recognizes.  So a newly added printable invisible reddens that test until this
