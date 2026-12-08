@@ -323,6 +323,23 @@ def test_paths_and_links_to_the_plan_are_repointed_in_tracked_files(repo, monkey
     assert (repo / "longer.txt").read_text(encoding="utf-8") == "old/%s and %s.bak stay\n" % (PLAN, PLAN)
 
 
+def test_relative_links_inside_a_moved_document_are_rebased_to_its_new_folder(repo, monkeypatch):
+    (repo / "dev/strategy").mkdir()
+    (repo / "dev/strategy/2026-01-02-note.md").write_text("Note\n", encoding="utf-8")
+    (repo / "dev/plans/2026-01-03-other.md").write_text("Other\n", encoding="utf-8")
+    (repo / PLAN).write_text(
+        "# Plan\n\n**Status**: ready-to-archive\n\n## Work\n\n"
+        "[note](../strategy/2026-01-02-note.md) [other](2026-01-03-other.md) "
+        "[self](2026-01-01-sample.md) [up](../../README.md) [web](https://example.com/a.md)\n",
+        encoding="utf-8")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "plan")
+    run_archive(repo, monkeypatch)
+    text = (repo / ARCHIVED).read_text(encoding="utf-8")
+    assert ("[note](../../strategy/2026-01-02-note.md) [other](../2026-01-03-other.md) "
+            "[self](2026-01-01-sample.md) [up](../../../README.md) [web](https://example.com/a.md)") in text
+
+
 def test_a_failed_git_mv_reports_its_message_with_control_bytes_escaped(repo, monkeypatch):
     """Git's message for a failed move reaches the terminal with control bytes escaped, not raw."""
     monkeypatch.setattr(sys, "dont_write_bytecode", True)
