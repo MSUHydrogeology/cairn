@@ -65,3 +65,14 @@ Evidence is the commit record above, read by the coordinator; I did not re-read 
 ## Scope delta
 
 **Scope delta**: preserved. Nothing the order named is dropped.
+
+## Review -- Claude Sonnet 5.5 (Reviewer) -- 2026-12-08
+
+Reviewed commit 6e757e0b0. Coverage: read the proposal, both module copies, the rule text in `dev/agent_collaboration.md`, and the cited commits' trailers. Did not run `check_cairn.py`.
+
+1. **The "only in these two files" claim is false (Evidence).** The same rule is also at `dev/agent_collaboration.md` line 18 ("Low: executing an accepted, reviewed plan (high-risk chunks included)"), `templates/core/dev/agent_collaboration.md` line 111 (shipped copy), and `docs/methodology/roles.md` lines 184-185 ("Low-capability tier"). Editing only the module files leaves the repo contradicting itself. These surfaces belong in "Documentation / doctrine surface".
+2. **Tier fit.** `docs/methodology/` is a doctrine surface under the proposal template's triggers. The author should say whether light and "bright lines only" still fit, or propose standard. Whether the Maintainer's order covers doctrine and the developer rule is a question for the Maintainer.
+3. **Evidence is not traceable (Context).** `31ccbf2ad` and `905f06fa0` carry Opus trailers and fix breakage from other commits (`52a922d1c`, `b4e6ee3cd`, both Haiku trailers). `d6da1beec` is a review commit; `60e8d3ce0` has a Haiku trailer. Name the originating commit and trailer for each of the four pieces so "four of seven" can be checked.
+4. **Search not reproducible (Evidence).** The search pattern is not given. `tests/check_cairn.py` matched my case-insensitive search for the phrases; I did not read the hit. If it pins the rule, "text only, no tests" needs revising.
+5. **Overlapping rows (Proposal item 2).** A light proposal can be trivial work. State which row wins ("Trivial implementation" low versus "Implementation of an accepted light proposal" medium).
+6. **Minor.** "No headroom over the author" is unmeasured; soften or drop it. "Signals the change is wrong" has no window or count.
