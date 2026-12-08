@@ -298,9 +298,7 @@ Implement an accepted plan and commit your work; no per-commit approval is neede
 
 Edit functional prose (tracked text under the base-revision union of
 content-scanner roots and `dev/tools/prose_roots.txt`) by exact replacement or
-patch (`dev/tools/exact_replace.py` makes the exact replacement); never regenerate or rewrap it, list deliberate rule changes in commit
-bodies, and include `dev/tools/prose_diff.py` output in trivial-lane commit
-bodies, with any removed or changed rule making the edit non-trivial.
+patch (a harness's exact-replacement tool, or `dev/tools/exact_replace.py`, makes the exact replacement); never regenerate or rewrap it, list deliberate rule changes in commit bodies, and in a trivial-lane commit body show that no rule was removed or changed: include `dev/tools/prose_diff.py` output where the edit touches `AGENTS.md` or a rule file, and otherwise one sentence naming the lines edited. Any removed or changed rule makes the edit non-trivial.
 
 For each documentation change, judge agent-directed instructions and
 procedures without a person-level decision in context. Preserve applicable
