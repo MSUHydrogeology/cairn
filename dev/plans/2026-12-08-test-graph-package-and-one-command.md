@@ -1,10 +1,11 @@
 # Plan: Test graph package and one command (plan 1a)
 
 **Source proposal**: dev/proposals/2026-12-08-claude-language-neutral-test-graph-core.md
-**Status**: ready-to-implement
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/certifying-runs.md`, `dev/rules/protected-surfaces.md`
+<!-- claim-check-allow: dev/tools/test_graph_run.py -->
 
 The proposal stays active: plans 1b, 2 and 3 follow this one, so this plan does not archive it.
 
@@ -27,10 +28,6 @@ Read at `67ae74504`.
 ## The work
 
 Order: 1, 2 together with 3, then 4 to 6, then 7.
-
-Proposed paths:
-- `dev/tools/_graph/`
-- `templates/modules/default-on/_graph/`
 
 1. **The package** `dev/tools/_graph/`, named like `_intent/` (it cannot be `test_graph`, so `import test_graph` keeps meaning the command). Move by `git mv`, so history follows:
    - `core/select.py` from `test_graph.py`; `core/store.py` from `test_graph_run.py`; `core/certify.py`, `core/coverage.py`, `core/roster.py`, `core/plugins.py` from the `test_graph_*` files of those names.
