@@ -1,10 +1,11 @@
 # Every tool finds its folder and root through repo_root.py
 
 **Author**: Claude Sonnet 5.5 (Developer)
-**Status**: awaiting-review
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: standard (recommended: the change is internal to tool code and tests, takes no new outside input and changes no install row, lockfile or manifest shape; it touches the interpreter-bound and trust-adjacent tools only to replace a path computation with the one already trusted, so no Security Review is proposed; the reviewer may raise it)
-**Plan review**: required(Internal)
+**Decided tier**: light
+**Plan review**: none (light work has no plan)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/conventions.md` (root lookup), `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`
 
@@ -81,3 +82,18 @@ Read at `d6be0ce61`. Nothing was run. Findings, most serious first.
 8. **Verification gap.** The symlink, deeper-package and unknown-place cases are named, but not the `team-gated` place from finding 1 or a copy of `repo_root.py` moved out of its folder.
 
 Record: findings are for the author to fold into the body; no verdict.
+
+## Decision -- Maintainer (scribed by Claude Opus 5.5) -- 2026-12-08
+
+**Tier**: light
+
+**ACCEPTED** at the light tier, whole scope, including the trust-adjacent tools the review names. The Maintainer's words, verbatim:
+
+> "Accept the repo_root proposal at light tier."
+
+> "Drop the fallback"
+
+> "Just do it all together, it's fine at whatever tier. We don't need extra proposal work--that's expensive."
+
+So: no Response round and no plan. The pre-0.8 `tools/` and `scripts/` fallback is dropped with no shim. The implementer folds the review's findings (cdc2220e) into the work and records a disposition for each in the closeout: `repo_root.py` learns the `templates/modules/team-gated/` place; the allow-list entries that go are named; the existing layout check is extended rather than a second test added; the `session.py` split adds `tool_dir()` and this work builds on it.
+
