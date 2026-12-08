@@ -1293,6 +1293,7 @@ _SKILLS_MAPPINGS: tuple[tuple[str, str, bool], ...] = (
     ("skills/_lib/_meter/core.py",      "dev/tools/_meter/core.py",                     True),
     ("skills/_lib/_meter/config.py",    "dev/tools/_meter/config.py",                   True),
     ("skills/_lib/_meter/linereader.py","dev/tools/_meter/linereader.py",               True),
+    ("skills/_lib/_meter/stages.py",    "dev/tools/_meter/stages.py",                   True),
     ("skills/_lib/_meter/report.py",    "dev/tools/_meter/report.py",                   True),
     ("skills/_lib/board.py",             "dev/tools/board.py",                           True),
     ("skills/_data/vendor_targets.yml",  ".agents/skills/_data/vendor_targets.yml",  True),
