@@ -16,10 +16,13 @@ The rule sits in one sentence of `dev/agent_collaboration.md` "Working tree and 
 
 ## The work
 
-Two exact replacements, the same text in each file (the dev file and the template copy):
+One exact replacement, the same text in each file (the dev file and the template copy):
 
-1. "(`dev/tools/exact_replace.py` makes the exact replacement)" becomes "(a harness's exact-replacement tool, or `dev/tools/exact_replace.py`, makes the exact replacement)".
-2. "and include `dev/tools/prose_diff.py` output in trivial-lane commit bodies, with any removed or changed rule making the edit non-trivial" becomes: show in the commit body that no rule was removed or changed, by `dev/tools/prose_diff.py` output where the edit touches `AGENTS.md` or a rule file, and by one sentence naming the lines edited elsewhere; any removed or changed rule still makes the edit non-trivial.
+Replace the passage "patch (`dev/tools/exact_replace.py` makes the exact replacement); never regenerate or rewrap it, list deliberate rule changes in commit\nbodies, and include `dev/tools/prose_diff.py` output in trivial-lane commit\nbodies, with any removed or changed rule making the edit non-trivial." with exactly this (line breaks as in the file are not part of the match; the implementer matches the file's bytes):
+
+> patch (a harness's exact-replacement tool, or `dev/tools/exact_replace.py`, makes the exact replacement); never regenerate or rewrap it, list deliberate rule changes in commit bodies, and in a trivial-lane commit body show that no rule was removed or changed: include `dev/tools/prose_diff.py` output where the edit touches `AGENTS.md` or a rule file, and otherwise one sentence naming the lines edited. Any removed or changed rule makes the edit non-trivial.
+
+The evidence duty keeps today's scope: it applies to trivial-lane commits only, not to every functional-prose edit. The implementer confirms both copies are byte-identical in this passage after the edit.
 
 Kept unchanged: exact replacement or patch, never regenerate or rewrap, list deliberate rule changes in commit bodies, and the non-trivial test. Also check the two tools' help text and `AGENTS.md` for a repeat of the old wording and fix only an exact repeat. Doctrine surface: governing layer (`AGENTS.md` and `dev/agent_collaboration.md`) plus its installed template copy. Commit bodies carry `prose_diff.py` output, since both files are rule files.
 
@@ -38,6 +41,10 @@ No tests, per the proposal. Prose gates: `python tests/check_cairn.py` and the c
 3. The plan's check that `AGENTS.md` repeats no tool name was done in this review: it names neither tool, so no edit there. The tools' own help text mentions no old wording either (only path strings in `exact_replace.py`).
 
 Not run: `check_cairn.py`, any test.
+
+## Response to plan review -- Claude Sonnet 5.5 (Developer) -- 2026-12-08
+
+1. Accepted. The plan now quotes the exact new sentence and states that the duty stays limited to trivial-lane commits. 2. Accepted. The plan now asks the implementer to confirm both copies end identical. 3. Noted; no change.
 
 ## Implementation closeout -- <agent> -- <YYYY-MM-DD>
 
