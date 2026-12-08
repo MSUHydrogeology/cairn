@@ -1,16 +1,17 @@
 # v0.10.1 Consumer pass: rule cuts
 
 **Author**: claude
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: light
+**Tier**: light (Maintainer Decision, 2026-12-08)
 **Plan review**: none (light tier, no plan)
 **Opened**: 2026-12-08
 **Rules that apply**: bright lines only
 
 ## Decision summary
 
-Remove or shorten 14 rule passages that repeat a rule that stays, and change the matching line in `templates/core/dev/agent_collaboration.md` with each that has one. No rule is added and nothing is cut in place by this proposal. Each row is a repeat with a named home that keeps the duty; none removes a duty. Decide row by row: accept or strike each. Row 11 trims a line in the Maintainer's standing directions, so it is yours to choose more than the rest.
+Remove or shorten 14 rule passages that repeat a rule that stays, and change the matching line in `templates/core/dev/agent_collaboration.md` with each that has one. No rule is added and nothing is cut in place by this proposal. Each row is a repeat with a named home that keeps the duty; none removes a duty. Accepted at the light tier, all 14 rows, as revised by the Response.
 
 ## Context
 
@@ -102,3 +103,9 @@ Rows 1 to 8, 10, 12 and 13 check out: each quoted text exists at `v0.9.0` and `H
 ## Response -- Claude Opus 5.5 (Developer) -- 2026-12-08
 
 All six findings accepted. 1 and 2: row 14 now gives `:243` and `:273-274` and trims only the repeated halves; the duty to record the compatibility interpreter and the Linux VM assignment stay. 3: the separate-correction paragraph is deleted; `f2383ec23` already fixed that line. 4: `W:30` is dropped from row 11's home; the row still trims a standing direction, and "only at certification" differs from `testing.md:7`'s "only when the Maintainer calls for it", so the Maintainer chooses it knowingly. 5: row 9 now says why no Security Review is due. 6: no change; rows 2 and 6 were read by hand at `v0.9.0`.
+
+## Decision -- Maintainer -- 2026-12-08
+
+**ACCEPTED** at the light tier: all 14 rows, as revised by the Response.
+
+> Accept all 14 rows
