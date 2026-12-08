@@ -109,6 +109,41 @@ def test_symlinked_tool_folder_resolves_to_real_place(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
+    "folder", [("dev", "tools"), ("templates", "skills", "_lib")]
+)
+def test_tool_dir_returns_the_folder_holding_the_helper(
+    tmp_path: Path, folder: tuple[str, ...]
+) -> None:
+    helper = _tree(tmp_path, folder)
+    assert _load(helper).tool_dir() == helper.parent.resolve()
+
+
+def test_tool_dir_follows_a_symlinked_tool_folder_to_the_real_place(
+    tmp_path: Path,
+) -> None:
+    real = tmp_path / "real"
+    helper = _tree(real, ("dev", "tools"))
+    link = tmp_path / "linked"
+    make_symlink(link, helper.parent)
+    assert _load(link / "repo_root.py").tool_dir() == helper.parent.resolve()
+
+
+def test_tool_dir_refuses_an_unknown_place_and_a_root_without_agents(
+    tmp_path: Path,
+) -> None:
+    unknown = tmp_path / "a" / "scripts" / "repo_root.py"
+    unknown.parent.mkdir(parents=True)
+    (tmp_path / "a" / "AGENTS.md").write_text("# agents\n", encoding="utf-8")
+    shutil.copy(SOURCE, unknown)
+    with pytest.raises(FileNotFoundError) as caught:
+        _load(unknown).tool_dir()
+    assert str(unknown.resolve()) in str(caught.value)
+    helper = _tree(tmp_path / "b", ("dev", "tools"), agents=False)
+    with pytest.raises(FileNotFoundError):
+        _load(helper).tool_dir()
+
+
+@pytest.mark.parametrize(
     "copy",
     [
         "templates/modules/team-gated/test_coupling.py",

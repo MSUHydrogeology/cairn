@@ -12,6 +12,8 @@ Promises:
 - Resolve this file's real path first, so a symlinked tool folder finds the
   real place.
 - Return the root for a known place whose root holds ``AGENTS.md``.
+- Return the folder that holds the tools (``tool_dir``) from the same place
+  and with the same checks, however deep the caller sits.
 - Raise ``FileNotFoundError`` for an unknown place or a root without
   ``AGENTS.md``.
 - Use only the standard library and needs no Python newer than 3.11.
@@ -28,8 +30,8 @@ _PLACES = (
 )
 
 
-def repo_root() -> Path:
-    """Return the Cairn project root this tool is installed in."""
+def _place() -> tuple[Path, Path]:
+    """Return (tool folder, root) for this file's known place, after checks."""
     here = _THIS_FILE.parent
     for place, steps_up in _PLACES:
         if here.parts[-len(place):] != place:
@@ -38,7 +40,7 @@ def repo_root() -> Path:
         for _ in range(steps_up):
             root = root.parent
         if (root / "AGENTS.md").is_file():
-            return root
+            return here, root
         raise FileNotFoundError(
             f"computed Cairn root {root} has no AGENTS.md "
             f"(tool file: {_THIS_FILE})"
@@ -48,3 +50,13 @@ def repo_root() -> Path:
         f"tool folder {here} is not a known Cairn place ({known}); "
         f"tool file: {_THIS_FILE}"
     )
+
+
+def repo_root() -> Path:
+    """Return the Cairn project root this tool is installed in."""
+    return _place()[1]
+
+
+def tool_dir() -> Path:
+    """Return the folder that holds the installed Cairn tools."""
+    return _place()[0]
