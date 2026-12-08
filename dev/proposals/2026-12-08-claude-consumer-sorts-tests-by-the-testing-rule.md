@@ -82,3 +82,7 @@ All five findings accepted and folded into the body above.
 **ACCEPTED** at the light tier, as revised by the Response.
 
 > Accept the Consumer proposal at light tier.
+
+## Implementation closeout -- Claude Opus 5.5 (coordinator) -- 2026-12-08
+
+`5bbfa1abd` (Claude Haiku 5.5, Implementer) edits `dev/modules/consumer.md` only: step 3 gains the sort into the five classes, with the refusal and hostile-state exemption and `test_coupling.py` as one input; step 4's decision line names the class or the duplicate relied on. As the Response settled, the sort covers tests the nearest-duplicate check cannot place. No limit, safeguard or closeout check changed. Checks: `claim_check.py` and `link_check.py` exit 0; no tests (prose). The first Consumer pass after the v0.11 tag is where "Signals the change is wrong" are read; it is not an implementation step, so the proposal archives now.
