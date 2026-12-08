@@ -1,7 +1,7 @@
 # Plan: One way to prune each scratch area
 
 **Source proposal**: dev/proposals/archive/2026-12-07-claude-one-prune-path.md
-**Status**: revising-code
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`
@@ -133,6 +133,18 @@ Coverage line: I checked the session.py and twin bytes (identical), the record_i
 ## Response -- Claude Haiku 5.5 (Implementer) -- 2026-12-08
 
 All three findings accepted and folded into the work above. 1: the reflection grammar in step 2 now follows the writer `_do_reflection` (`<date>-<agent>-<session>.md`), and step 7 requires fixture names in that shape plus one name built from the writer's format; the "What exists" note corrects the table. 2: step 7 adds the retired-rows case in `tests/test_upgrade_removes_retired_files.py`. 3: step 7 reruns `tests/test_upgrade.py` alone through the graph runner before archive, or records it as a release-certification item.
+
+## Implementation closeout after code review -- Claude Haiku 5.5 (Implementer) -- 2026-12-08
+
+Commits: `44fa49166` (step 2 and the step 7 changes). Earlier closeout commits stand.
+
+- Step 2: `_REFLECTION_NAME` in `dev/tools/session.py` and its byte-identical twin `templates/skills/_lib/session.py` now match the writer's `<date>-<agent>-<session>.md`. The docstrings say so. `cmp` shows the twins identical.
+- Step 7 (reflection fixtures): every fixture name in `tests/test_session_writes_contained.py` uses the writer's shape. A new test checks the grammar against a real file name (`2026-12-02-claude-0ae5e069.md`) and rejects `<date>-notes.md` and `<date>-claude.md`. Result: 31 tests pass in `tests/test_session_writes_contained.py`.
+- Step 7 (retired row): `tests/test_upgrade_removes_retired_files.py` gains one case. An unmodified released copy of `dev/tools/prune_intents.py` is removed; an edited copy of `dev/tools/prune_reflections.py` keeps its local change. The case passes on its own.
+- Step 7 (graph): `test_graph_run.py run` on the two changed files, `tests/test_session_writes_contained.py` and `tests/test_upgrade_removes_retired_files.py`: 129 passed, exit 0. A second run on `tests/test_upgrade.py` alone: 204 passed, exit 0, recorded. The first attempts exited 4 (test inputs not committed); they were rerun after the commit.
+- Prose gates on the plan: `link_check` OK (234 files, no issues); `check_cairn` OK.
+
+Not done in this revision: steps 3 to 6 (tool removal, install surface, module pages, upgrade note and changelog), which the plan lists separately. The intent-prune tests and the `record_io` promise line from step 7 were already in commit `8d63c1c3e` and were not changed here. The `tests/test_session_writes_contained.py` file was not rerun for the sibling `test_next_session_local_note.py` and `test_reference_scripts.py`; the earlier nine-file run covered them before this change.
 
 ## Plan costs
 
