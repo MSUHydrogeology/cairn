@@ -1,7 +1,7 @@
 # Code map scans only the root tree unless told otherwise
 
 **Author**: Claude Sonnet 5.5 (Developer)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: none (light)
@@ -20,12 +20,13 @@ Maintainer direction, 2026-12-08: "The code map should only run on the root unle
 
 I read "the root" as the project's own tree, not "the top-level files only". A top-level-only default would hide `src/` and `dev/`, which is where the map is useful. **Reviewer and Maintainer: say if you meant the narrower reading.**
 
-1. **Nested trees are skipped.** When the walker lists a subfolder (never the scan root itself), it checks for an entry named `.git` or `pyvenv.cfg`. If one is there, the folder is not opened. It is added to `omissions` with the reason `separate tree (nested repository, worktree or virtual environment); name it as --root to scan it`.
+1. **Nested trees are skipped.** When the walker lists a subfolder (never the scan root itself), it looks in that listing for an entry named `.git` or `pyvenv.cfg`, of any type (a file in a worktree or submodule, a folder in a clone; no type test). If one is found, the folder's contents are not scanned. It is added to `omissions` with the reason `separate tree (nested repository, worktree or virtual environment); name it as --root to scan it`.
 2. **Naming it is the override.** `--root <that folder>` scans it, because the scan root is exempt. No new flag. This matches the existing sentence in `docs/code-map.md` for metadata folders.
-3. **Same cost as before.** The check reads names already listed for the folder, so entry counts and every fixed limit stay unchanged. The skipped folder still counts as one entry.
+3. **Where the check runs, and its cost.** A folder's names are listed only after it is opened, so the check sits at the top of `visit` after the listing, with a flag saying it is not the scan root. The folder is opened and listed once before it is skipped. The skipped folder counts as one entry and its children are not added to `entries`; the fixed limits are unchanged. The rule is "found in the listing the walker has": the POSIX listing stops after the remaining entry budget, so a huge flat folder could hide its marker. That is accepted.
+3a. **`--changed` message.** A `--changed` path under a skipped tree reports as not found today. The implementer checks what it says and makes it point to `--root`; `--release` compares less, which `omissions` states.
 4. **`scope` declares it.** `scope` gains `"separate_trees": "skipped"` so a reader of the JSON sees the rule, as it does the excluded names. `complete` still describes only the declared scope.
 
-Changes: `dev/tools/code_map.py`, its shipped copy `templates/modules/team-gated/code_map.py`, the "By default, directories named..." paragraph in `docs/code-map.md`, one `CHANGELOG.md` entry, and tests in the existing code-map test file (find it by name before editing). It does not touch the traversal safety, the limits or the parser. A plain subfolder that merely contains a `.git` file for other reasons is skipped too; that is the stated rule and the user can name it.
+Changes: `dev/tools/code_map.py`, its shipped copy `templates/modules/team-gated/code_map.py`, the "By default, directories named..." paragraph in `docs/code-map.md`, one `CHANGELOG.md` entry, and a check in `tests/security/test_code_map.py`. It does not touch the traversal safety, the limits or the parser. A plain subfolder that merely contains a `.git` file for other reasons is skipped too; that is the stated rule and the user can name it.
 
 Cost to keep: one name check per folder and one sentence of docs.
 
@@ -46,7 +47,7 @@ The strategy pass showed the default scan failing on Cairn's own checkout, and t
 
 ## Evidence / verification plan
 
-Measured so far: the failure in finding 8 (23 s, 2,000,000 nodes, 13 worktrees, 646 MB). Not yet measured: the scan time after the change. Check after implementing: one run on Cairn's checkout through the graph runner, expecting `complete` with `.claude/worktrees` in `omissions`, and the file count of the run reported before it starts if it is over ten files. Tests: a temp tree with a nested `.git` file, one with a `pyvenv.cfg`, and a plain folder, showing the first two are omitted and the third scanned; and `--root` on the nested one scans it. A missed skip would show as `incomplete` again, which the run above catches.
+Measured so far: the failure in finding 8 (23 s, 2,000,000 nodes, 13 worktrees, 646 MB). Not yet measured: the scan time after the change. Check after implementing: one run on Cairn's checkout through the graph runner, expecting `complete` with `.claude/worktrees` in `omissions`, and the file count of the run reported before it starts if it is over ten files. Tests: extend the existing omissions case in `tests/security/test_code_map.py` with a nested `.git` file and a `pyvenv.cfg` folder (omitted) and a plain folder (scanned), plus `--root` on a nested one; if the walker reading and one temp-tree run settle it, no permanent test is added. A missed skip would show as `incomplete` again, which the run above catches.
 
 ## Signals the change is wrong
 
@@ -72,3 +73,14 @@ I read the proposal, `_walk` and the POSIX and Windows `enumerate` code in `dev/
 6. **Reading of "the root".** I agree the wider reading (the project's own tree) is the useful one and that a top-level-only default would hide `src/` and `dev/`. This is the Maintainer's question to answer, as the proposal asks.
 
 **Not checked:** the 23 s and 646 MB figures (finding 8's, from the strategy note), the Windows listing path beyond reading it, and any adopter layout other than Cairn's. A claim that adopter virtual environments would hit the 2,000,000-node limit is untested, as the proposal says.
+
+## Response -- Claude Sonnet 5.5 (Developer) -- 2026-12-08
+
+1. **Cost claim (finding 1).** Accepted. Point 3 now says the check runs at the top of `visit` after the listing, the folder is opened once, and children are not counted.
+2. **Truncated listing (2).** Accepted; stated in point 3 as the rule "found in the listing the walker has".
+3. **`.git` match (3).** Accepted; point 1 says an entry of that name, of any type.
+4. **`--changed` under a skipped tree (4).** Accepted; new point 3a.
+5. **Test file (5).** Accepted; path named, and the tests line says a walker reading plus one temp-tree run may replace permanent tests.
+6. **Reading of "the root" (6).** No change; the question stays with the Maintainer.
+
+Scope delta unchanged: preserved.
