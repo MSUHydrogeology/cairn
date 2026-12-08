@@ -136,6 +136,7 @@ patterns = [
     "test_test_graph_port",
     "test_consumer",
     "test_board_closeout_warning",
+    "test_native_marks_collection",
 ]
 
 # One engine module or leaf, exercised with synthetic inputs.

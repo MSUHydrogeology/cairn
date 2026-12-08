@@ -24,8 +24,7 @@ is refused, never read as "all hosts".
 The runner passes the same verbs through ``test_graph_run.py roster ...``.
 
 ``cert-files`` prints the test files Linux and Windows run at certification:
-every test file except the Cairn-only ones in ``RELEASE_EXCLUDED_TESTS``
-(``tests/security_manifest.py``, read as data and never imported), the
+every test file except the
 release-only files without that host and the files the ``system_independent`` list in
 ``[tool.test_graph_roster]`` names. A file on none of these lists runs on every
 host. A release-only file is one that exists only to protect Cairn's own
@@ -35,15 +34,12 @@ output uses the Linux selection. Use ``--host windows`` to include release-only
 files listed for Windows.
 ``--host mac`` selects every committed test file, including the Mac-only
 security and system-independent files. ``check`` also refuses a
-``system_independent`` pattern that places no file, matches a security-tier file
-or matches an excluded file.
+``system_independent`` pattern that places no file, matches a security-tier file.
 
 ``release-only`` prints those files, one path per line, with the counts on
 standard error; ``--host`` keeps the files that host runs. ``check`` refuses a
 ``release_only`` pattern that places no file, a file two groups both place, a
-file that ``system_independent`` also lists, a malformed group, and any file of
-``RELEASE_EXCLUDED_TESTS`` that no group places or that a group lists for
-Linux or Windows, so the two lists cannot drift.
+file that ``system_independent`` also lists, and a malformed group.
 
 It reads files and writes nothing. It reads ``pyproject.toml`` only through
 ``test_graph.read_pyproject``, so the table is read by the same code that reads
@@ -54,14 +50,11 @@ Promises:
 - Fails the check on a test file that no pattern places.
 - Fails the check on a pattern that an earlier tier shadows.
 - Refuses a duplicate tier name.
-- Fails the check on a release-excluded file that no release-only group
-  places.
 - Refuses a certification file list that names untracked paths.
 """
 from __future__ import annotations
 
 import argparse
-import ast
 import fnmatch
 import json
 import sys
@@ -188,44 +181,6 @@ def load_hosts(config: Path = CONFIG) -> list[str]:
     return patterns
 
 
-def load_release_excluded(test_dir: Path = TEST_DIR) -> frozenset[str]:
-    """Return the test paths in ``RELEASE_EXCLUDED_TESTS``, read as data.
-
-    The list lives in ``security_manifest.py`` beside the tests. It is parsed
-    and its literal read, never imported, so reading it runs no code. Each row
-    is (test path, subjects, reason); the test path is the first item."""
-    manifest = test_dir / "security_manifest.py"
-    if not manifest.is_file():
-        raise ValueError("refused: the release-excluded list (tests/security_manifest.py) is part of "
-                         "Cairn's own tooling and this project has none")
-    try:
-        tree = ast.parse(manifest.read_text(encoding="utf-8"), filename=manifest.name)
-    except (OSError, SyntaxError, ValueError) as exc:
-        raise ValueError(f"cannot read RELEASE_EXCLUDED_TESTS from {manifest.name}: "
-                         f"{exc}") from None
-    for node in tree.body:
-        if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
-            name, value = node.target.id, node.value
-        elif isinstance(node, ast.Assign) and len(node.targets) == 1 \
-                and isinstance(node.targets[0], ast.Name):
-            name, value = node.targets[0].id, node.value
-        else:
-            continue
-        if name != "RELEASE_EXCLUDED_TESTS" or value is None:
-            continue
-        try:
-            rows = ast.literal_eval(value)
-        except (ValueError, TypeError, SyntaxError):
-            rows = None
-        if not isinstance(rows, tuple) or not all(
-                isinstance(row, tuple) and len(row) == 3 and isinstance(row[0], str)
-                for row in rows):
-            raise ValueError(f"RELEASE_EXCLUDED_TESTS in {manifest.name} is not a "
-                             "tuple of (test path, subjects, reason) rows")
-        return frozenset(row[0] for row in rows)
-    raise ValueError(f"no RELEASE_EXCLUDED_TESTS found in {manifest.name}")
-
-
 def _repo_path(path: Path, test_dir: Path) -> str:
     """The repository-relative name the release manifest uses for a test file."""
     return "tests/" + path.relative_to(test_dir).as_posix()
@@ -238,8 +193,7 @@ def _files_matching(pattern: str, files: list[Path]) -> list[Path]:
     return [p for p in files if p.stem in owner]
 
 
-def host_problems(patterns: list[str], files: list[Path], owner: dict[str, str],
-                  excluded: frozenset[str], test_dir: Path) -> list[str]:
+def host_problems(patterns: list[str], files: list[Path], owner: dict[str, str]) -> list[str]:
     """Plain messages for each ``system_independent`` pattern that cannot stand."""
     problems = []
     for pattern in patterns:
@@ -254,12 +208,6 @@ def host_problems(patterns: list[str], files: list[Path], owner: dict[str, str],
                 f"system_independent pattern {pattern!r} matches "
                 f"{', '.join(secure)} in the security tier; hostile-input and "
                 "trust tests depend on the system, so remove the pattern")
-        listed = [p.name for p in hits if _repo_path(p, test_dir) in excluded]
-        if listed:
-            problems.append(
-                f"system_independent pattern {pattern!r} matches "
-                f"{', '.join(listed)}, which RELEASE_EXCLUDED_TESTS already "
-                "lists; keep the two lists apart")
     return problems
 
 
@@ -327,14 +275,12 @@ def release_only_files(groups: list[dict], files: list[Path]
 
 
 def release_only_problems(groups: list[dict], files: list[Path],
-                          independent: list[str], excluded: frozenset[str],
-                          test_dir: Path) -> list[str]:
+                          independent: list[str]) -> list[str]:
     """Plain messages for each ``release_only`` fault ``check`` refuses.
 
     Whether a file really is release machinery is a judgment this cannot make;
     it keeps the lists consistent: every pattern places a file, no file has two
-    owners or sits on ``system_independent`` too, and every file of
-    ``RELEASE_EXCLUDED_TESTS`` is placed, on the Mac only."""
+    owners or sits on ``system_independent`` too."""
     problems = []
     for group in groups:
         for pattern in group["patterns"]:
@@ -352,19 +298,6 @@ def release_only_problems(groups: list[dict], files: list[Path],
             if path.stem in owner:
                 problems.append(f"{path.name} is on both release_only and "
                                 "system_independent; keep the two lists apart")
-    by_path = {_repo_path(p, test_dir): p for p in files}
-    for repo_path in sorted(excluded):
-        found = by_path.get(repo_path)
-        if found is None:
-            continue
-        if found not in placed:
-            problems.append(f"RELEASE_EXCLUDED_TESTS lists {repo_path}, but no "
-                            "release_only pattern places it; add it, for the "
-                            "Mac only, so the two lists agree")
-        elif placed[found] != ("mac",):
-            additional = ", ".join(host for host in placed[found] if host != "mac")
-            problems.append(f"RELEASE_EXCLUDED_TESTS keeps {repo_path} to the "
-                            f"Mac, but release_only lists it for {additional}")
     return problems
 
 
@@ -404,16 +337,13 @@ def certification_files(files: list[Path], *, host: str = "linux",
         if unplaced or unused:
             raise ValueError("certification roster has invalid tier placement")
         hosts = load_hosts(config)
-        excluded = load_release_excluded(test_dir)
-        problems = host_problems(hosts, files, owner, excluded, test_dir)
+        problems = host_problems(hosts, files, owner)
         release = load_release_only(config)
-        problems += release_only_problems(
-            release, files, hosts, excluded, test_dir)
+        problems += release_only_problems(release, files, hosts)
         if problems:
             raise ValueError("invalid certification roster membership: " + "; ".join(problems))
     else:
         hosts = load_hosts(config)
-        excluded = load_release_excluded(test_dir)
         release = load_release_only(config)
     if host == "mac":
         chosen = files
@@ -422,8 +352,7 @@ def certification_files(files: list[Path], *, host: str = "linux",
             files, [{"name": "system_independent", "patterns": hosts}])
         release_hosts = release_only_files(release, files)[0]
         chosen = [p for p in files
-                  if _repo_path(p, test_dir) not in excluded
-                  and p.stem not in independent
+                  if p.stem not in independent
                   and p.suffix == ".py"
                   and (release_hosts.get(p) is None
                        or host in release_hosts[p])]
@@ -563,13 +492,8 @@ def main(argv: list[str] | None = None, *, config: Path = CONFIG,
             print(f"UNPLACED {stem}{suffix}: add a pattern for it to {config.name}", file=err)
         for name, pattern in unused:
             print(f"UNUSED   {name}: pattern {pattern!r} places no test file (matches none, or an earlier tier owns them)", file=err)
-        try:
-            excluded = load_release_excluded(test_dir)
-        except ValueError as exc:
-            print(str(exc), file=err)
-            return 2
-        problems = host_problems(hosts, files, owner, excluded, test_dir)
-        problems += release_only_problems(release, files, hosts, excluded, test_dir)
+        problems = host_problems(hosts, files, owner)
+        problems += release_only_problems(release, files, hosts)
         for problem in problems:
             print(f"HOSTS    {problem}", file=err)
         if unplaced or unused or problems:

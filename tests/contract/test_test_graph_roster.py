@@ -14,19 +14,16 @@ Guards:
 - dev/tools/test_graph_roster.py
 - dev/tools/test_graph.py
 - dev/tools/graph_release.py
-- tests/security_manifest.py
 - pyproject.toml
 
 Whole-file guard reasons:
 dev/tools/test_graph_roster.py — the test's subject: every roster rule and refusal in this whole file.
 dev/tools/test_graph.py — the test checks the roster tool and the release reader refuse a foreign test_graph.
 dev/tools/graph_release.py — the foreign-origin refusal the test asserts is raised in this whole file.
-tests/security_manifest.py — the test reads RELEASE_EXCLUDED_TESTS from it and checks every excluded file is placed.
 pyproject.toml — the test reads the real roster table and checks every test file is placed.
 """
 from __future__ import annotations
 
-import importlib.util
 import io
 import json
 import sys
@@ -75,14 +72,6 @@ def _tests(tmp_path: Path, *stems: str) -> Path:
     return folder
 
 
-def _excluded(folder: Path, *paths: str) -> None:
-    """Write the manifest's exclusion list, in its real shape, beside the tests."""
-    rows = tuple((path, ("tool.py",), "Cairn-only.") for path in paths)
-    (folder / "security_manifest.py").write_text(
-        "RELEASE_EXCLUDED_TESTS: tuple[tuple[str, tuple[str, ...], str], ...] = "
-        f"{rows!r}\n", encoding="utf-8")
-
-
 def _check(config: Path, folder: Path) -> tuple[int, str]:
     err = io.StringIO()
     code = test_graph_roster.main(["check"], config=config, test_dir=folder,
@@ -101,7 +90,6 @@ def test_every_cairn_test_file_is_in_exactly_one_tier():
 def test_a_new_test_file_no_pattern_places_fails_the_check(tmp_path):
     config = _config(tmp_path, [{"name": "unit", "about": "", "patterns": ["test_known"]}])
     folder = _tests(tmp_path, "test_known", "test_brand_new")
-    _excluded(folder)
     code, err = _check(config, folder)
     assert code == 1
     assert "UNPLACED test_brand_new.py" in err
@@ -113,7 +101,6 @@ def test_a_pattern_an_earlier_tier_shadows_fails_the_check(tmp_path):
         {"name": "unit", "about": "", "patterns": ["test_security_marker"]},
     ])
     folder = _tests(tmp_path, "test_security_marker")
-    _excluded(folder)
     code, err = _check(config, folder)
     assert code == 1
     assert "UNUSED   unit: pattern 'test_security_marker'" in err
@@ -180,7 +167,6 @@ def test_the_first_matching_tier_owns_a_file(tmp_path):
 def test_a_test_file_in_a_subfolder_or_named_the_other_way_is_checked(tmp_path):
     config = _config(tmp_path, [{"name": "unit", "about": "", "patterns": ["test_known"]}])
     folder = _tests(tmp_path, "test_known")
-    _excluded(folder)
     (folder / "deeper").mkdir()
     (folder / "deeper" / "test_hidden.py").write_text("", encoding="utf-8")
     (folder / "parser_test.py").write_text("", encoding="utf-8")
@@ -191,7 +177,6 @@ def test_a_test_file_in_a_subfolder_or_named_the_other_way_is_checked(tmp_path):
 
 def test_a_duplicate_tier_name_is_refused(tmp_path):
     folder = _tests(tmp_path, "test_a")
-    _excluded(folder)
     config = _config(tmp_path, [
         {"name": "unit", "patterns": ["test_a"]},
         {"name": "unit", "patterns": ["test_b"]},
@@ -218,7 +203,6 @@ _HOST_TIERS = [
 
 def test_a_system_independent_pattern_that_places_no_file_fails_the_check(tmp_path):
     folder = _tests(tmp_path, "test_prose")
-    _excluded(folder)
     config = _config(tmp_path, _HOST_TIERS, ["test_prose", "test_gone"])
     code, err = _check(config, folder)
     assert code == 1
@@ -228,22 +212,10 @@ def test_a_system_independent_pattern_that_places_no_file_fails_the_check(tmp_pa
 
 def test_a_system_independent_pattern_matching_a_security_file_fails_the_check(tmp_path):
     folder = _tests(tmp_path, "test_hostile_links", "test_prose")
-    _excluded(folder)
     config = _config(tmp_path, _HOST_TIERS, ["test_hostile_*", "test_prose"])
     code, err = _check(config, folder)
     assert code == 1
     assert "'test_hostile_*' matches test_hostile_links.py in the security tier" in err
-    assert "test_prose" not in err
-
-
-def test_a_system_independent_pattern_matching_an_excluded_file_fails_the_check(tmp_path):
-    folder = _tests(tmp_path, "test_signing", "test_prose")
-    _excluded(folder, "tests/test_signing.py")
-    config = _config(tmp_path, _HOST_TIERS, ["test_signing", "test_prose"])
-    code, err = _check(config, folder)
-    assert code == 1
-    assert "'test_signing' matches test_signing.py" in err
-    assert "RELEASE_EXCLUDED_TESTS" in err
     assert "test_prose" not in err
 
 
@@ -252,7 +224,6 @@ def test_cert_files_omits_excluded_and_independent_files_and_keeps_a_new_one(tmp
                     "test_brand_new")
     (folder / "deeper").mkdir()
     (folder / "deeper" / "test_nested.py").write_text("", encoding="utf-8")
-    _excluded(folder, "tests/test_signing.py")
     config = _config(tmp_path, _HOST_TIERS, ["test_prose"],
                      release_only=[_group(["test_signing"])])
     assert _check(config, folder) == (0, "")
@@ -284,7 +255,6 @@ def test_cert_files_omits_excluded_and_independent_files_and_keeps_a_new_one(tmp
 
 def test_certification_selector_rejects_untracked_files_when_required(tmp_path):
     folder = _tests(tmp_path, "test_one")
-    _excluded(folder)
     config = _config(tmp_path, _HOST_TIERS, [])
     files = test_graph_roster.find_test_files(folder)
     with pytest.raises(ValueError, match="nontracked paths"):
@@ -319,7 +289,6 @@ def _run(verb: list[str], config: Path, folder: Path,
 
 def test_a_release_only_pattern_that_places_no_file_fails_the_check(tmp_path):
     folder = _tests(tmp_path, "test_cut", "test_prose")
-    _excluded(folder)
     config = _release_config(tmp_path, [_group(["test_cut", "test_gone"])])
     code, err = _check(config, folder)
     assert code == 1
@@ -329,7 +298,6 @@ def test_a_release_only_pattern_that_places_no_file_fails_the_check(tmp_path):
 
 def test_a_file_two_release_only_groups_place_fails_the_check(tmp_path):
     folder = _tests(tmp_path, "test_cut", "test_other")
-    _excluded(folder)
     config = _release_config(tmp_path, [
         _group(["test_cut"]),
         _group(["test_cu*"], hosts=("mac", "windows")),
@@ -342,7 +310,6 @@ def test_a_file_two_release_only_groups_place_fails_the_check(tmp_path):
 
 def test_a_file_on_both_release_only_and_system_independent_fails_the_check(tmp_path):
     folder = _tests(tmp_path, "test_cut", "test_prose")
-    _excluded(folder)
     config = _release_config(tmp_path, [_group(["test_cut"])],
                              independent=["test_cut", "test_prose"])
     code, err = _check(config, folder)
@@ -351,40 +318,8 @@ def test_a_file_on_both_release_only_and_system_independent_fails_the_check(tmp_
     assert "test_prose" not in err
 
 
-def test_an_excluded_file_no_release_only_group_places_fails_the_check(tmp_path):
-    folder = _tests(tmp_path, "test_signing", "test_cut")
-    (folder / "deeper").mkdir()
-    (folder / "deeper" / "test_nested.py").write_text("", encoding="utf-8")
-    _excluded(folder, "tests/test_signing.py", "tests/deeper/test_nested.py")
-    config = _release_config(tmp_path, [_group(["test_signing", "test_cut"])])
-    code, err = _check(config, folder)
-    assert code == 1
-    assert ("RELEASE_EXCLUDED_TESTS lists tests/deeper/test_nested.py, but no "
-            "release_only pattern places it") in err
-    assert "tests/test_signing.py" not in err
-
-    code, err = _check(_release_config(tmp_path, []), folder)
-    assert code == 1
-    assert "tests/test_signing.py" in err and "tests/deeper/test_nested.py" in err
-
-
-def test_an_excluded_file_listed_for_windows_fails_the_check(tmp_path):
-    folder = _tests(tmp_path, "test_signing", "test_strict")
-    _excluded(folder, "tests/test_signing.py")
-    config = _release_config(tmp_path, [
-        _group(["test_signing"], hosts=("mac", "windows")),
-        _group(["test_strict"], hosts=("mac", "windows")),
-    ])
-    code, err = _check(config, folder)
-    assert code == 1
-    assert ("RELEASE_EXCLUDED_TESTS keeps tests/test_signing.py to the Mac, "
-            "but release_only lists it for windows") in err
-    assert "test_strict" not in err
-
-
 def test_a_consistent_release_only_list_passes_the_check(tmp_path):
     folder = _tests(tmp_path, "test_signing", "test_strict", "test_prose")
-    _excluded(folder, "tests/test_signing.py")
     config = _release_config(tmp_path, [
         _group(["test_signing"]),
         _group(["test_strict"], hosts=("mac", "windows")),
@@ -408,7 +343,6 @@ def test_a_consistent_release_only_list_passes_the_check(tmp_path):
 ])
 def test_a_malformed_release_only_group_is_refused_plainly(tmp_path, groups, message):
     folder = _tests(tmp_path, "test_cut")
-    _excluded(folder)
     code, err = _check(_release_config(tmp_path, groups), folder)
     assert code == 2
     assert "invalid tier configuration" in err and message in err
@@ -419,7 +353,6 @@ def _cert_tree(tmp_path: Path) -> tuple[Path, Path]:
                     "test_prose", "test_ordinary")
     (folder / "deeper").mkdir()
     (folder / "deeper" / "test_nested.py").write_text("", encoding="utf-8")
-    _excluded(folder, "tests/test_signing.py")
     config = _release_config(tmp_path, [
         _group(["test_signing", "test_cut"]),
         _group(["test_strict"], hosts=("mac", "windows")),
@@ -478,32 +411,10 @@ def test_release_only_prints_the_files_with_counts_and_filters_by_host(tmp_path)
 
 def test_release_only_prints_nothing_when_the_configuration_has_no_list(tmp_path):
     folder = _tests(tmp_path, "test_one")
-    _excluded(folder)
     config = _config(tmp_path, _HOST_TIERS, [])
     code, lines, err = _run(["release-only"], config, folder, tmp_path)
     assert code == 0 and lines == []
     assert "release-only: 0 of 1 test files" in err
-
-
-def _real_release_rows() -> tuple[tuple[str, tuple[str, ...], str], ...]:
-    spec = importlib.util.spec_from_file_location(
-        "_real_security_manifest_for_release_only", ROOT / "tests" / "security_manifest.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module.RELEASE_EXCLUDED_TESTS
-
-
-def test_the_real_release_only_list_places_every_excluded_file_for_the_mac_only():
-    files = test_graph_roster.find_test_files()
-    groups = test_graph_roster.load_release_only()
-    assert test_graph_roster.release_only_problems(
-        groups, files, test_graph_roster.load_hosts(),
-        test_graph_roster.load_release_excluded(), test_graph_roster.TEST_DIR) == []
-    placed, _doubled = test_graph_roster.release_only_files(groups, files)
-    by_path = {test_graph_roster._repo_path(p, test_graph_roster.TEST_DIR): hosts
-               for p, hosts in placed.items()}
-    for path, _subjects, _reason in _real_release_rows():
-        assert by_path[path] == ("mac",), path
 
 
 def test_the_real_cert_files_include_release_sweeps_on_all_hosts():
@@ -528,7 +439,6 @@ def test_the_real_cert_files_include_release_sweeps_on_all_hosts():
 
 def test_a_missing_roster_table_refuses_certification(tmp_path):
     folder = _tests(tmp_path, "test_one")
-    _excluded(folder)
     files = test_graph_roster.find_test_files(folder)
 
     def certify(config: Path) -> list[str]:

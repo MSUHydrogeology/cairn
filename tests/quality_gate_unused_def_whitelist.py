@@ -73,10 +73,6 @@ WHITELIST: frozenset[str] = frozenset({
     "pytest_runtest_makereport",
     "pytest_runtest_logreport",
     "pytest_sessionfinish",
-    # tests/security_manifest.py: conftest.py reaches this through getattr,
-    # and tests/test_security_marker.py calls release_excluded_files.
-    "validated_native_only_nodes",
-    "release_excluded_files",
     # Public-API exports in shipped modules.  Adopter code calls
     # these by name; static analysis from inside Cairn's own tree
     # sees no reference because the call site is in the adopter
