@@ -18,7 +18,7 @@
 
 ## Working rules not stated elsewhere
 
-- **Branch.** Work on `0.9-dev`; `master` holds the release. Implementation may run on its own branch in a worktree and is merged into `0.9-dev` locally once its plan is done and its code review passed. A push needs a matching recorded Maintainer order (`dev/agent_collaboration.md` > "Ordered remote actions"). Merging into `master` and tagging remain the Maintainer's.
+- **Branch.** Work on `0.9-dev`; `master` holds the release. Implementation may run on its own branch in a worktree and is merged into `0.9-dev` locally once its plan is done and its code review passed. A push needs a matching recorded Maintainer order (`dev/agent_collaboration.md` > "Ordered remote actions").
 - **Claims.** Claim a file before editing it (`python dev/tools/intent.py claim --files <paths> --action "<what>"`). Subagents in one session share one claim identity, so check `git diff` before each commit.
 
 ## The Maintainer's standing directions
@@ -28,7 +28,6 @@
 - Ship good scientific code, not perfect; simplify any procedure that gets in the way.
 - Quick iteration makes better software: long development times hide bugs too, and most bugs come from features left half-built, which then need a point release. Finish a feature end to end before polishing its checks (Maintainer, 2026-12-02).
 - A release of defects alone takes a point number; v0.9 is a tightening release, defects first.
-- Run the fewest tests that show a change is right, once; the whole suite only at certification.
 - Every run of finished code goes through the graph runner, so its results are recorded; plain pytest is for checks during an edit (Maintainer, 2026-12-02). A run over ten files still shows host, file count and time first.
 - Cairn becomes part of the project it is installed in; an upgrade carries any change of place.
 - A meter that does not work as designed is a defect in the release being cut.

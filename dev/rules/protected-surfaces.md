@@ -19,11 +19,7 @@ copy. Their required checks and security details are in `install/SAFETY.md`
 and the named tests. Changes to high-risk
 surfaces retain their proposal obligation. Prose-only changes to template prose
 do not enter the high-risk list; a change that also alters code, installer
-structure, or functional configuration remains high-risk. A change gets the
-heavy tier when it alters what a high-risk surface does or accepts, or adds a
-place where outside input meets the system; merely touching a surface does
-not. When in doubt, take the lighter lane and say why. Test tooling, such as
-the test graph and its store, is not a high-risk surface. A project rule that names its
+structure, or functional configuration remains high-risk. A project rule that names its
 own Security Review still applies.
 
 The [Consumer safeguards](../modules/consumer.md#safeguards) are a high-risk

@@ -13,5 +13,3 @@ Maintainer asks.
 **A file that is not green.** A failure, or a skip the graph does not accept, leaves the file unpassed on that host. Fix the cause and run that file again.
 
 The graph's writer lock waits up to 10 seconds, then records nothing. Two operating systems sharing one `.git` folder cannot see each other's lock, so give each host its own clean checkout.
-
-The independent security and release checks keep their own triggers. The graph does not replace them.

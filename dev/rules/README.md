@@ -10,9 +10,6 @@ Developers read `AGENTS.md`, `dev/agent_collaboration.md`, and the applicable
 rules below. No rule grants authority where required guidance or evidence is
 missing.
 
-Keep Maintainer direction in its operative record, never only in an agent's
-memory.
-
 ## Contents
 
 - [Certifying runs](certifying-runs.md): run authorization and evidence.

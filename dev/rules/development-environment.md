@@ -240,7 +240,7 @@ Native Meter validation uses disposable account-owned synthetic profiles.
   `tar.exe` is on the SSH login's path. A clean tree for a commit is
   `git archive --format=tar <commit>`, `scp`, then `tar -xf` inside a new folder.
 
-The shell's `python3` may select Python 3.12. Use the explicit canonical interpreter above for Cairn's own certification and record the interpreter used for compatibility checks.
+Record the interpreter used for compatibility checks.
 
 ## Shared Linux VM
 
@@ -270,5 +270,4 @@ Git is built from checksum-verified upstream source in `~/opt/git-2.56.1` and
 selected by the guest's `.bashrc`; Ubuntu's package updater does not update it.
 No host directory is shared. Move files through `Transfer` and `Code`, as above.
 
-Cairn's Linux Python 3.12 compatibility checks use this VM. Its certifying
-runs use the `cairn` environment's Python 3.13.
+Cairn's Linux Python 3.12 compatibility checks use this VM.
