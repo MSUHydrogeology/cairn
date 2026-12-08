@@ -43,6 +43,7 @@ append as advisory and prefer a local checkout for the ``dev/`` tree.
 Promises:
 - Write bounded claim, release and stage records and read their active state.
 - Report malformed records in strict reads and retain active claims during pruning.
+- Refuse to prune when the ledger changes during the prune or a temporary path is a link.
 """
 from __future__ import annotations
 

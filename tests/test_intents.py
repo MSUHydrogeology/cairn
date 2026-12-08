@@ -32,6 +32,7 @@ dev/tools/_intent/record_io.py — the test copies the whole engine into a throw
 dev/tools/_intent/shared.py — the test copies the whole engine into a throwaway repository and runs it; this file is part of it.
 """
 
+import datetime
 import json
 import os
 import runpy
@@ -364,3 +365,165 @@ def test_the_first_commit_under_a_claimed_folder_releases_the_claim(repo):
     assert repo.intent("claim", "--files", "dev/folder", "--action", "edit folder").returncode == 0
     repo.git("commit", "-q", "-m", "work")
     assert "no active intents" in repo.intent("list").stdout
+
+
+# --- intent.py prune: the one prune path -----------------------------------------------
+#
+# The 30-day default, the claim time-to-live refusal and the two safety refusals
+# (a changed ledger, a planted temporary link) are checked through the command
+# line, from a copy of the tool in a throwaway repository.
+#
+# Declared exception (internal hook): the changed-ledger case patches ``os.open``
+# and ``os.close`` inside the child process that runs the prune, so a write lands
+# between the snapshot and the replace. The hook fires once, on the temporary
+# file's descriptor, and is the only way to reach that race from a test.
+
+
+def _iso(days_ago=0, hours_ago=0):
+    when = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(
+        days=days_ago, hours=hours_ago)
+    return when.isoformat()
+
+
+def _claim(rid, ts, agent="old"):
+    return {"event": "claim", "id": rid, "ts": ts, "agent": agent,
+            "files": ["dev/a.md"], "action": "work"}
+
+
+def _release(rid, ts):
+    return {"event": "release", "id": rid, "ts": ts}
+
+
+def _write_log(repo, records):
+    repo.log.write_text("".join(json.dumps(r) + "\n" for r in records), encoding="utf-8")
+
+
+def _ids(repo):
+    return {json.loads(line).get("id") for line in repo.log.read_text(encoding="utf-8").splitlines()}
+
+
+def _fixture(repo):
+    _write_log(repo, [
+        _claim("stale-unreleased", _iso(days_ago=40)),
+        _claim("old-pair", _iso(days_ago=40)), _release("old-pair", _iso(days_ago=40)),
+        _claim("pair-23h", _iso(hours_ago=24)), _release("pair-23h", _iso(hours_ago=23)),
+        _claim("pair-25h", _iso(hours_ago=26)), _release("pair-25h", _iso(hours_ago=25)),
+    ])
+
+
+def test_prune_defaults_to_30_days_and_keeps_recent_pairs_and_unreleased_claims(repo):
+    _fixture(repo)
+    result = repo.intent("prune")
+    assert result.returncode == 0, result.stderr
+    assert _ids(repo) == {"stale-unreleased", "pair-23h", "pair-25h"}
+
+
+def test_prune_with_one_day_also_drops_the_25_hour_pair_and_keeps_the_23_hour_pair(repo):
+    _fixture(repo)
+    assert repo.intent("prune", "--older-than-days", "1").returncode == 0
+    assert _ids(repo) == {"stale-unreleased", "pair-23h"}
+
+
+def test_prune_refuses_inside_the_claim_time_to_live_and_leaves_the_log_byte_identical(repo):
+    _write_log(repo, [
+        _claim("old-pair", _iso(days_ago=40)), _release("old-pair", _iso(days_ago=40)),
+        _claim("live", _iso(hours_ago=1)),
+    ])
+    before = repo.log.read_bytes()
+    result = repo.intent("prune")
+    assert result.returncode == 0
+    assert "intent: prune refused" in result.stdout
+    assert repo.log.read_bytes() == before
+
+
+_CHILD_PRUNE = """
+import json, os, runpy, sys
+log, tool = sys.argv[1], sys.argv[2]
+tmp_name = os.path.basename(log) + ".prune-%d.tmp" % os.getpid()
+if sys.argv[3] == "changed":
+    real_open, real_close = os.open, os.close
+    tmp_fds, fired = set(), []
+    def hooked_open(path, *args, **kwargs):
+        fd = real_open(path, *args, **kwargs)
+        if os.path.basename(str(path)) == tmp_name:
+            tmp_fds.add(fd)
+        return fd
+    def hooked_close(fd):
+        real_close(fd)
+        if fd in tmp_fds and not fired:
+            fired.append(True)
+            with open(log, "a", encoding="utf-8") as handle:
+                handle.write(json.dumps({"event": "claim", "id": "late", "ts": "2026-01-01T00:00:00+00:00",
+                                         "agent": "late", "files": ["dev/b.md"], "action": "late"}) + "\\n")
+    os.open, os.close = hooked_open, hooked_close
+elif sys.argv[3] == "link":
+    outside = sys.argv[4]
+    os.symlink(outside, os.path.join(os.path.dirname(log), tmp_name))
+sys.argv = [tool, "prune"]
+runpy.run_path(tool, run_name="__main__")
+"""
+
+
+def test_prune_refuses_when_the_ledger_changes_during_the_prune(repo):
+    _fixture(repo)
+    before = repo.log.read_bytes()
+    result = subprocess.run(
+        [sys.executable, "-c", _CHILD_PRUNE, str(repo.log), str(repo.root / "tools/intent.py"), "changed"],
+        cwd=repo.root, env=repo.env, capture_output=True, text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    assert "changed" in result.stdout
+    assert repo.log.read_bytes().startswith(before)
+    assert b'"id": "late"' in repo.log.read_bytes()
+    assert not [p for p in repo.log.parent.iterdir() if ".prune-" in p.name]
+
+
+def test_prune_refuses_a_planted_temporary_link_and_touches_nothing_outside(repo, tmp_path):
+    _fixture(repo)
+    before = repo.log.read_bytes()
+    outside = tmp_path / "outside.txt"
+    outside.write_text("keep\n", encoding="utf-8")
+    result = subprocess.run(
+        [sys.executable, "-c", _CHILD_PRUNE, str(repo.log), str(repo.root / "tools/intent.py"),
+         "link", str(outside)],
+        cwd=repo.root, env=repo.env, capture_output=True, text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    assert "temporary path" in result.stdout and "already exists" in result.stdout
+    assert repo.log.read_bytes() == before
+    assert outside.read_text(encoding="utf-8") == "keep\n"
+
+
+@pytest.mark.parametrize("alias", [False, True], ids=["direct", "checkout-alias"])
+def test_prune_and_claim_use_the_same_log_in_a_linked_worktree(repo, tmp_path, alias):
+    repo.git("add", "tools")
+    repo.git("commit", "-qm", "seed")
+    linked = tmp_path / "linked"
+    repo.git("worktree", "add", "-q", "-b", "linked", str(linked))
+    run_in = linked
+    if alias:
+        run_in = tmp_path / "alias"
+        try:
+            os.symlink(linked, run_in, target_is_directory=True)
+        except OSError as exc:
+            pytest.skip(f"symlinks unavailable: {exc}")
+    tool = run_in / "tools" / "intent.py"
+
+    def run(*args):
+        return subprocess.run([sys.executable, str(tool), *args], cwd=run_in,
+                              env=repo.env, capture_output=True, text=True)
+
+    claim = run("claim", "--files", "dev/x.md", "--action", "worktree check")
+    assert claim.returncode == 0, claim.stderr
+    claim_id = claim.stdout.strip()
+    assert run("release", claim_id).returncode == 0
+    holders = [p for p in tmp_path.rglob("intents.jsonl") if claim_id in p.read_text(encoding="utf-8")]
+    assert len(holders) == 1, holders
+    with holders[0].open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(_claim("old-pair", "2020-01-01T00:00:00+00:00")) + "\n")
+        handle.write(json.dumps(_release("old-pair", "2020-01-01T00:00:00+00:00")) + "\n")
+    result = run("prune")
+    assert result.returncode == 0, result.stderr
+    assert "pruned 1 released pair" in result.stdout
+    assert "old-pair" not in holders[0].read_text(encoding="utf-8")
+    assert claim_id in holders[0].read_text(encoding="utf-8")

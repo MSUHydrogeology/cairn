@@ -5,7 +5,6 @@ Guards:
 - templates/modules/default-on/verify_stems.py
 - dev/tools/session.py
 - templates/skills/_lib/session.py
-- templates/modules/default-on/prune_reflections.py
 - install._scaffold.upgrade.cmd_upgrade
 - install._scaffold.upgrade._compute_upgrade
 - install._scaffold.upgrade._print_upgrade_report
@@ -36,7 +35,6 @@ dev/tools/verify_stems.py — the test runs this whole script and compares it by
 templates/modules/default-on/verify_stems.py — the test runs this whole script and compares it byte for byte with its installed twin.
 dev/tools/session.py — the test compares the kernel copies and checks that the whole file names no retired file.
 templates/skills/_lib/session.py — the test compares this whole file byte for byte with its kernel twin.
-templates/modules/default-on/prune_reflections.py — the test loads and runs this whole script on a reflections folder.
 .gitignore — the test asks git whether the note path is ignored in this repository; any rule can change that answer.
 install/verify_integrity.py — the test asserts the integrity check's exit code and its unreadable count for whole trees, which every check in the file decides.
 
@@ -212,7 +210,7 @@ def test_verify_stems_still_refuses_an_absent_planning_file(
 # --- the note's rules -------------------------------------------------------
 
 
-def test_the_note_path_is_ignored_and_both_prunes_spare_it(
+def test_the_note_path_is_ignored_and_the_reflection_prune_spares_it(
     tmp_path: Path,
 ) -> None:
     ignored = _git(ROOT, "check-ignore", "-q", NOTE)
@@ -227,14 +225,6 @@ def test_the_note_path_is_ignored_and_both_prunes_spare_it(
     kept_dated = "2099-01-01-000000-agent-role.md"
     for name in (old_dated, kept_dated, "README.md", "next-session.md"):
         (folder / name).write_text("x\n", encoding="utf-8")
-
-    standalone = _load(
-        "_nsl_prune_reflections",
-        ROOT / "templates" / "modules" / "default-on" / "prune_reflections.py",
-    )
-    listed = {p.name for p in standalone.prune_reflections(
-        folder, keep=1, dry_run=True)}
-    assert listed == {old_dated}
 
     kernel = _load("_nsl_session_kernel", ROOT / "dev" / "tools" / "session.py")
     pruned = {p.name for p in kernel._prune_reflections(

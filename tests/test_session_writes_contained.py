@@ -6,20 +6,19 @@ receipt-owned skills-copy workflow has its focused route tests elsewhere.
 
 Guards:
 - templates/skills/_lib/session.py
-- templates/modules/default-on/prune_reflections.py
+- dev/tools/session.py
 - install/_scaffold/install.py
 - install._scaffold.config._MODULE_MAPPINGS
 - install._scaffold.cli.main
-- dev/tools/prune_reflections.py
 
 Whole-file guard reasons:
 templates/skills/_lib/session.py — the test loads the whole module and drives its write and refusal paths.
-templates/modules/default-on/prune_reflections.py — the test runs the installed copy of the whole tool.
+dev/tools/session.py — the test asserts this copy is byte for byte the template copy it loads.
 install/_scaffold/install.py — the test installs the tool through the installer and runs the installed copy, so the bytes the installer writes matter.
-dev/tools/prune_reflections.py — the test asserts this installed copy is byte for byte the template copy it loads.
 """
 from __future__ import annotations
 
+import datetime
 import importlib.util
 import json
 import os
@@ -261,163 +260,88 @@ def test_the_heartbeat_leaves_a_whole_current_payload_each_time(tmp_path):
     assert second["heartbeat_at"] >= first["heartbeat_at"]
 
 
-# --- the second reflection pruner ---------------------------------------------------
-
-PRUNE_TOOL = CAIRN_ROOT / "templates" / "modules" / "default-on" / "prune_reflections.py"
-PRUNE_TOOL_INSTALLED = CAIRN_ROOT / "dev" / "tools" / "prune_reflections.py"
-
-
-def _load_prune_tool(path: Path = PRUNE_TOOL):
-    spec = importlib.util.spec_from_file_location("cairn_prune_reflections_contained", path)
-    assert spec and spec.loader
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+# --- reflection pruning: one path, in session.py -----------------------------------
+#
+# The fixture builds each name from today's date minus N days (no date patching),
+# so the boundary cases hold on any day. The window is 14 days: a file dated
+# exactly 14 days back is kept (the rule is "older than the cutoff").
 
 
-def test_the_two_copies_of_the_reflection_pruner_are_identical():
-    assert PRUNE_TOOL.read_bytes() == PRUNE_TOOL_INSTALLED.read_bytes()
+def _dated(days_back: int) -> str:
+    return (datetime.date.today() - datetime.timedelta(days=days_back)).isoformat()
 
 
-def _old_reflections(folder: Path) -> list:
-    names = ["2020-01-01-101010-claude-reviewer.md", "2020-01-02-101010-claude-reviewer.md"]
-    for name in names:
-        (folder / name).write_text("mine\n", encoding="utf-8")
-    return [folder / name for name in names]
+def _prune_fixture(root: Path, outside: Path) -> dict:
+    """Write the reflections folder; return the name of each file by its role."""
+    refl = root / "dev" / "reflections"
+    refl.mkdir(parents=True)
+    names = {
+        "kept_13_days": f"{_dated(13)}-101010-claude-reviewer.md",
+        "kept_boundary_14_days": f"{_dated(14)}-101010-claude-reviewer.md",
+        "removed_15_days": f"{_dated(15)}-101010-claude-reviewer.md",
+        "kept_no_role": f"{_dated(20)}-101010-claude.md",
+        "kept_impossible_date": "2000-02-30-101010-claude-reviewer.md",
+    }
+    for name in names.values():
+        (refl / name).write_text("mine\n", encoding="utf-8")
+    (refl / "README.md").write_text("guide\n", encoding="utf-8")
+    # A link and a folder that match the old name pattern must both survive.
+    linked_name = f"{_dated(20)}-101010-claude-reviewer.md"
+    outside.write_text("outside\n", encoding="utf-8")
+    os.symlink(outside, refl / linked_name)
+    folder_name = f"{_dated(21)}-101010-claude-reviewer.md"
+    (refl / folder_name).mkdir()
+    names["kept_link"] = linked_name
+    names["kept_folder"] = folder_name
+    return names
+
+
+def _survivors(root: Path) -> set:
+    return {path.name for path in (root / "dev" / "reflections").iterdir()}
+
+
+def test_the_reflection_prune_removes_only_grammar_matches_older_than_14_days(tmp_path):
+    root = tmp_path.resolve() / "proj"
+    outside = tmp_path.resolve() / "outside.md"
+    names = _prune_fixture(root, outside)
+    removed = lifecycle._prune_reflections(root, 14, dry_run=False)
+    assert [path.name for path in removed] == [names["removed_15_days"]]
+    assert _survivors(root) == {
+        "README.md",
+        names["kept_13_days"], names["kept_boundary_14_days"],
+        names["kept_no_role"], names["kept_impossible_date"],
+        names["kept_link"], names["kept_folder"],
+    }
+    assert outside.read_text(encoding="utf-8") == "outside\n"
+
+
+def test_the_reflection_prune_dry_run_previews_the_same_set_and_deletes_nothing(tmp_path):
+    root = tmp_path.resolve() / "proj"
+    names = _prune_fixture(root, tmp_path.resolve() / "outside.md")
+    before = _survivors(root)
+    preview = lifecycle._prune_reflections(root, 14, dry_run=True)
+    assert [path.name for path in preview] == [names["removed_15_days"]]
+    assert _survivors(root) == before
+    real = lifecycle._prune_reflections(root, 14, dry_run=False)
+    assert [path.name for path in real] == [path.name for path in preview]
 
 
 @pytest.mark.parametrize("dry_run", [False, True])
-def test_the_pruner_never_deletes_through_a_linked_reflections_folder(tmp_path, dry_run):
-    tool = _load_prune_tool()
-    notes = tmp_path.resolve() / "notes"
-    notes.mkdir()
-    kept = _old_reflections(notes)
+def test_the_reflection_prune_refuses_a_linked_reflections_folder_in_both_modes(tmp_path, dry_run):
     project = tmp_path.resolve() / "proj"
     (project / "dev").mkdir(parents=True)
-    os.symlink(notes, project / "dev" / "reflections")
-    tool._REPO_ROOT = project
-    with pytest.raises(tool.RefusedDirectory, match="link"):
-        tool.prune_reflections(project / "dev" / "reflections", keep=1, dry_run=dry_run)
-    assert all(path.read_text(encoding="utf-8") == "mine\n" for path in kept)
-
-
-def test_the_pruner_command_exits_with_a_plain_refusal_for_a_linked_folder(tmp_path):
     notes = tmp_path.resolve() / "notes"
     notes.mkdir()
-    kept = _old_reflections(notes)
-    project = tmp_path.resolve() / "proj"
-    (project / "dev" / "tools").mkdir(parents=True)
-    cfg = project / "profile.yml"
-    cfg.write_text(
-        "project_name: ReflectionTest\ntest_command: pytest\nmodules:\n"
-        "  - reflections\n", encoding="utf-8",
-    )
-    assert scaffold_main(
-        ["--config", str(cfg), "--target", str(project),
-         "--cairn-root", str(CAIRN_ROOT), "--allow-dev"]
-    ) == 0
-    shutil.rmtree(project / "dev" / "reflections")
+    old = notes / f"{_dated(30)}-101010-claude-reviewer.md"
+    old.write_text("mine\n", encoding="utf-8")
     os.symlink(notes, project / "dev" / "reflections")
-    command = [sys.executable, "dev/tools/prune_reflections.py", "--keep", "1"]
-    done = subprocess.run(
-        command, cwd=str(project),
-        capture_output=True, text=True, timeout=60, env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
-    )
-    assert done.returncode == 2 and "link" in done.stderr and "Traceback" not in done.stderr
-    assert all(path.exists() for path in kept)
-    plain = project / "plain-reflections"
-    plain.mkdir()
-    plain_kept = _old_reflections(plain)
-    dry = subprocess.run(
-        [sys.executable, str(project / "dev" / "tools" / "prune_reflections.py"),
-         "--dir", str(plain), "--keep", "1", "--dry-run"],
-        cwd=project, capture_output=True, text=True, timeout=60,
-    )
-    assert dry.returncode == 0 and "would prune" in dry.stdout
-    assert all(path.exists() for path in plain_kept)
-
-    # An explicit operator-supplied link outside the project remains the
-    # operator's chosen directory and is handled by the public command.
-    chosen = tmp_path.resolve() / "chosen-link"
-    os.symlink(notes, chosen)
-    selected = subprocess.run(
-        [sys.executable, "dev/tools/prune_reflections.py", "--dir", str(chosen),
-         "--keep", "1"], cwd=str(project), capture_output=True, text=True,
-        timeout=60, env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
-    )
-    assert selected.returncode == 0, selected.stdout + selected.stderr
-    assert not kept[0].exists() and kept[1].exists()
+    with pytest.raises(lifecycle.LifecycleError):
+        lifecycle._prune_reflections(project, 14, dry_run=dry_run)
+    assert old.read_text(encoding="utf-8") == "mine\n"
 
 
-def _plant_a_linked_parent(project: Path, tmp: Path):
-    elsewhere = tmp / "elsewhere"
-    (elsewhere / "reflections").mkdir(parents=True)
-    kept = _old_reflections(elsewhere / "reflections")
-    os.symlink(elsewhere, project / "dev")
-    return project / "dev" / "reflections", kept
-
-
-def _plant_a_link_back_into_the_project(project: Path, tmp: Path):
-    folder = project / "dev" / "reflections"
-    folder.mkdir(parents=True)
-    kept = _old_reflections(folder)
-    os.symlink(project, project / "loop")
-    return project / "loop" / "dev" / "reflections", kept
-
-
-def _plant_a_parent_reference_after_a_link(project: Path, tmp: Path):
-    outer = tmp / "outer"
-    (outer / "notes").mkdir(parents=True)
-    kept = _old_reflections(outer)  # the dated files sit above the link's target
-    (project / "dev").mkdir()
-    os.symlink(outer / "notes", project / "dev" / "reflections")
-    return project / "dev" / "reflections" / "..", kept
-
-
-_PRUNER_LINK_SHAPES = {
-    "linked-parent": _plant_a_linked_parent,
-    "link-back-into-the-project": _plant_a_link_back_into_the_project,
-    "parent-reference-after-a-link": _plant_a_parent_reference_after_a_link,
-}
-
-
-@pytest.mark.parametrize("shape", sorted(_PRUNER_LINK_SHAPES))
-def test_the_pruner_command_deletes_nothing_through_a_link(tmp_path, shape):
-    """A link above the folder, a link back into the project that hides its edge,
-    and a `..` that follows a link each make the command refuse (exit 2) with the
-    dated files all still there."""
-    tmp = tmp_path.resolve()
-    project = tmp / "proj"
-    (project / "tools").mkdir(parents=True)
-    shutil.copy(PRUNE_TOOL, project / "tools" / "prune_reflections.py")
-    folder, kept = _PRUNER_LINK_SHAPES[shape](project, tmp)
-    done = subprocess.run(
-        [sys.executable, "tools/prune_reflections.py", "--dir", str(folder), "--keep", "1"],
-        cwd=str(project), capture_output=True, text=True, timeout=60,
-        env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
-    )
-    if os.name == "nt" and shape == "parent-reference-after-a-link":
-        # Windows folds the `..` into the spelling before the folder is opened,
-        # so the path names `dev` itself and never reaches the files above the
-        # link's target: the command has nothing to refuse and prunes nothing.
-        assert done.returncode == 0 and "Traceback" not in done.stderr
-    else:
-        assert done.returncode == 2 and "Traceback" not in done.stderr
-    assert all(path.read_text(encoding="utf-8") == "mine\n" for path in kept)
-
-
-def test_a_linked_folder_the_operator_names_outside_the_project_is_not_second_guessed(tmp_path):
-    tool = _load_prune_tool()
-    project = tmp_path.resolve() / "proj"
-    project.mkdir()
-    real = tmp_path.resolve() / "real-notes"
-    real.mkdir()
-    old = _old_reflections(real)
-    chosen = tmp_path.resolve() / "chosen-link"
-    os.symlink(real, chosen)
-    tool._REPO_ROOT = project
-    assert [path.name for path in tool.prune_reflections(chosen, keep=1)] == [old[0].name]
-    assert not old[0].exists() and old[1].exists()
+def test_the_two_copies_of_session_are_identical():
+    assert (CAIRN_ROOT / "dev" / "tools" / "session.py").read_bytes() == MODULE_PATH.read_bytes()
 
 
 # Declared exception (internal hook): Hook: _METER_REFRESH_TIMEOUT_SECONDS lowered; the real ceiling is 300 s.

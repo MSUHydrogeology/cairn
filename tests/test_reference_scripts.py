@@ -36,7 +36,6 @@ Guards:
 - templates/modules/team-gated/_intent/identity.py
 - templates/modules/team-gated/_intent/record_io.py
 - templates/modules/team-gated/_intent/shared.py
-- templates/modules/team-gated/prune_intents.py
 - templates/modules/team-gated/link_check.py
 - templates/modules/team-gated/sync_doc_snippets.py
 - templates/modules/team-gated/content_scan.py
@@ -66,7 +65,6 @@ templates/modules/team-gated/_intent/hooks.py — the test installs this script 
 templates/modules/team-gated/_intent/identity.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
 templates/modules/team-gated/_intent/record_io.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
 templates/modules/team-gated/_intent/shared.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
-templates/modules/team-gated/prune_intents.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
 templates/modules/team-gated/link_check.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
 templates/modules/team-gated/sync_doc_snippets.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
 templates/modules/team-gated/content_scan.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
@@ -163,7 +161,6 @@ _MULTI_SCRIPT_MODULES: dict[str, list[tuple[str, str]]] = {
         ("team-gated/_intent/conflict.py", "dev/tools/_intent/conflict.py"),
         ("team-gated/_intent/hooks.py", "dev/tools/_intent/hooks.py"),
         ("team-gated/_intent/cli.py", "dev/tools/_intent/cli.py"),
-        ("team-gated/prune_intents.py", "dev/tools/prune_intents.py"),
     ],
     "doc-drift-prevention": [
         ("team-gated/link_check.py", "dev/tools/link_check.py"),
