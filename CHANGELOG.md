@@ -12,6 +12,12 @@ Notable changes to Cairn, newest first. The format follows
 
 ## Unreleased
 
+### Major changes
+
+<!-- claim-check-allow: dev/tools/test_graph_run.py, dev/tools/test_graph_certify.py, dev/tools/test_graph_coverage.py, dev/tools/test_graph_environment.py, dev/tools/test_graph_roster.py, dev/tools/test_graph_plugins.py -->
+
+- **Changed** — `dev/tools/test_graph_run.py` is gone: use `dev/tools/test_graph.py` for every graph command (`init`, `select`, `coverage`, `lookup`, `replay`, `status`, `run`, `certify`, `roster`). The graph's code now lives in the `dev/tools/_graph/` folder, so `test_graph_certify.py`, `test_graph_coverage.py`, `test_graph_environment.py`, `test_graph_roster.py` and `test_graph_plugins.py` are gone too. `upgrade --remove-retired` removes an unedited old copy of each.
+
 ### Minor changes
 
 <!-- claim-check-allow: dev/tools/prune_intents.py, dev/tools/prune_reflections.py, dev/tools/skill_copy_receipts.py -->

@@ -1474,6 +1474,24 @@ def test_an_untouched_skill_copy_helper_from_an_older_cairn_is_removed(
     assert verify(project) == 0
 
 
+def test_an_untouched_copy_of_the_old_graph_runner_is_removed_and_an_edited_one_stays(
+    project: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    """``dev/tools/test_graph_run.py`` (v0.9.0 to v0.10.1) is now ``test_graph.py`` and
+    the ``_graph`` package, so an unedited copy goes; an edited copy of another
+    old graph file stays."""
+    runner, roster = "dev/tools/test_graph_run.py", "dev/tools/test_graph_roster.py"
+    script = _add_script(project, runner)
+    edited = _add_script(project, roster)
+    edited.write_bytes(edited.read_bytes() + b"# mine\n")
+    _commit_all(project)
+    code, out, err = _step(capsys, project)
+    assert code == 0, (out, err)
+    assert not script.exists() and runner not in _records(project)
+    assert edited.is_file() and roster in _records(project)
+    assert re.search(rf"kept\s+{re.escape(roster)}", out), out
+
+
 def test_an_untouched_markdown_copy_goes_with_its_cache_and_a_gone_one_removes_a_leftover_cache(
     project: Path, capsys: pytest.CaptureFixture[str],
 ) -> None:

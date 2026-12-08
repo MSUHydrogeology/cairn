@@ -23,12 +23,12 @@ is silent, which is what makes it worth a paragraph.
 
 Guards:
 - tests/conftest.py
-- dev/tools/test_graph_run.py
+- dev/tools/test_graph.py
 - tests/quality_gate.py
 
 Whole-file guard reasons:
 tests/conftest.py — the fixture copies its full pytest plugin and checks the hooks together.
-dev/tools/test_graph_run.py — the release runner owns the bound-file launch used by the guard.
+dev/tools/test_graph.py — the one graph command owns the bound-file launch used by the guard.
 tests/quality_gate.py — the order-independence gate supplies its existing whole-run authorization.
 """
 from __future__ import annotations

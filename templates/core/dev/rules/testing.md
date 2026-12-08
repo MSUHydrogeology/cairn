@@ -27,7 +27,7 @@ when it may be worth adding a graph.
 
 If the project uses the test graph (`dev/modules/test-graph.md`),
 `python dev/tools/test_graph.py select` names the tests a change can affect, and
-`python dev/tools/test_graph_run.py run --files <paths>` runs them and keeps the
+`python dev/tools/test_graph.py run --files <paths>` runs them and keeps the
 result. Only a graph run records a result in that graph.
 
 More than ten test files on one host, or a whole-graph run, needs the

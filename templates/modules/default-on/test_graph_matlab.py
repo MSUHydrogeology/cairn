@@ -23,10 +23,9 @@ import tempfile
 from pathlib import Path, PurePosixPath
 
 if __package__:
-    from . import test_graph, test_graph_plugins
+    from ._graph.core import plugins as test_graph_plugins, select as test_graph
 else:
-    import test_graph
-    import test_graph_plugins
+    from _graph.core import plugins as test_graph_plugins, select as test_graph
 
 
 _DRIVER = 'test_graph_matlab_runner.m'

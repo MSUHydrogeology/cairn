@@ -44,8 +44,8 @@ the installed graph can record the native tests. The public test is the
 configured MATLAB canary for the first run.
 
 ```sh
-python -B dev/tools/test_graph_run.py run --files tests/testPublic.m tests/testSteady.m
-python -B dev/tools/test_graph_run.py status
+python -B dev/tools/test_graph.py run --files tests/testPublic.m tests/testSteady.m
+python -B dev/tools/test_graph.py status
 ```
 
 When working in the Cairn source tree, run from `reference-model/matlab`

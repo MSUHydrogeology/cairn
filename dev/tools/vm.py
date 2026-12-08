@@ -195,7 +195,7 @@ def _visible_test_count() -> int | None:
     if os.name != "nt":
         processes = [line for line in processes if re.match(r"\s*(python[\d.]*|pytest)\s", line)]
     return sum(bool(re.search(r"""(?:^|[\s\\/"'])pytest(?:\.exe)?(?=$|[\s"'])"""
-                              r"""|test_graph_run\.py["']?\s+run(?:\s|$)""", line, re.I))
+                              r"""|test_graph\.py["']?\s+run(?:\s|$)""", line, re.I))
                for line in processes)
 
 
@@ -366,7 +366,7 @@ def selected_files(preview_text: str) -> list[str]:
 
 
 def graph(host: dict, approved: int | None, retry: bool) -> int:
-    runner = ["{python}", "dev/tools/test_graph_run.py", "run"]
+    runner = ["{python}", "dev/tools/test_graph.py", "run"]
     preview = _ssh(host, remote_command(host, runner + ["--preview"]), capture=True)
     text = preview.stdout + preview.stderr
     files = selected_files(text)

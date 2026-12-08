@@ -204,7 +204,7 @@ def test_resolves_declared_package_roots_and_skips_dev_tools_and_separate_trees(
     (root / "tests" / "test_bare.py").write_text("from helper import feature\n" + body, encoding="utf-8")
     (root / "tests" / "test_named.py").write_text(
         "from lhm_frontend.helper import feature\n" + body, encoding="utf-8")
-    (root / "dev" / "tools" / "test_graph_run.py").write_text(
+    (root / "dev" / "tools" / "test_graph.py").write_text(
         "from helper import feature\n" + body, encoding="utf-8")
     for tree, marker in (("worktree", ".git"), ("env", "pyvenv.cfg")):
         (root / tree / "tests").mkdir(parents=True)

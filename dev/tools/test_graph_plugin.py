@@ -2,7 +2,7 @@
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 """Pytest hooks for the promise graph: write what happened to a results file.
 
-``test_graph_run.py`` starts pytest with ``-p <this module> --graph-results <file>``
+``test_graph.py run`` starts pytest with ``-p <this module> --graph-results <file>``
 and either ``--graph-package <name>`` or one ``--graph-code-root <name>`` per top-level code root.
 This plugin observes pytest without importing code under test. It runs in the controller
 and workers, which send their import reports through ``workeroutput``. At the end of
@@ -55,9 +55,9 @@ import pytest
 from _pytest import skipping as _pytest_skipping
 
 if __package__:
-    from . import test_graph_environment
+    from ._graph.languages.python import environment as test_graph_environment
 else:
-    import test_graph_environment
+    from _graph.languages.python import environment as test_graph_environment
 
 _ACTIVE = {}  # the one session's state; empty in an xdist worker or when no results file was asked for
 _OPTIONS = ('keyword', 'markexpr', 'deselect', 'maxfail', 'lf', 'stepwise', 'ignore', 'ignore_glob')

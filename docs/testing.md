@@ -75,11 +75,11 @@ project with a `tests/` folder.
 
 1. **Set it up once.** `python dev/tools/test_graph.py init` writes the graph's
    settings into `pyproject.toml`.
-2. **See what a change selects.** `python dev/tools/test_graph_run.py run --preview`
+2. **See what a change selects.** `python dev/tools/test_graph.py run --preview`
    lists the test files it would run, and runs nothing.
-3. **Run them.** `python dev/tools/test_graph_run.py run` runs the selection and
+3. **Run them.** `python dev/tools/test_graph.py run` runs the selection and
    records each result.
-4. **See where things stand.** `python dev/tools/test_graph_run.py status` shows
+4. **See where things stand.** `python dev/tools/test_graph.py status` shows
    which test files are green, stale or failed.
 
 A few rules keep this cheap and safe:
@@ -94,7 +94,7 @@ A few rules keep this cheap and safe:
   (`--new-environment`).
 * **Each machine keeps its own results.** One store per repository serves every
   worktree, and Mac, Linux and Windows each keep their own record.
-* **Release readiness comes from the results.** `python dev/tools/test_graph_run.py certify`
+* **Release readiness comes from the results.** `python dev/tools/test_graph.py certify`
   says, from the recorded results alone, whether every test file is green.
 * **Plain `pytest` records nothing.** Use it for scratch checks while writing a
   test; only a graph run keeps a result.

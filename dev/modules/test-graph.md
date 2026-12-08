@@ -3,8 +3,10 @@
 <!-- promises: Lists the test graph's installed tools, what they need, the first steps, its read-only coverage report, and which commands are Cairn's own. -->
 
 **Selected when:** default-on.
-**Adds to:** seven tools in `dev/tools/` (`test_graph.py` and its
-`test_graph_*.py` helpers) and the advisory report `dev/tools/test_coupling.py`.
+**Adds to:** one command, `dev/tools/test_graph.py`, with its code in the
+`dev/tools/_graph/` package, the pytest plug-in and the MATLAB launcher beside it
+(`test_graph_plugin.py`, `test_graph_matlab.py`) and the advisory report
+`dev/tools/test_coupling.py`.
 The rules for using them are in `dev/rules/testing.md`.
 
 Each test names its promise owners in a `Guards:` list in its module
@@ -49,11 +51,11 @@ settings activate the native runners a project uses.
    runs the canary folder when the Python environment changes.
 2. Commit the table and any new canary file.
 3. Name the tests for a change: `python dev/tools/test_graph.py select`.
-4. Run them: `python dev/tools/test_graph_run.py run --files <canary test> <tests>`.
+4. Run them: `python dev/tools/test_graph.py run --files <canary test> <tests>`.
    The first run, and any run after the environment changes, must include the
    canary files the runner names. More than ten files, or the whole graph, needs
    the Maintainer's approval of the count (`--maintainer-approved <count>`).
-5. `python dev/tools/test_graph_run.py status` shows what is green, stale or failed.
+5. `python dev/tools/test_graph.py status` shows what is green, stale or failed.
 
 Results live in the repository's Git folder, shared by its worktrees; nothing
 is committed.
@@ -104,5 +106,5 @@ approved count covers their combined scope, including applicable canaries.
 Release certification (`run --certification`, `certify --release`) and the
 release roster checks use Cairn's own `graph_release.py` and
 `tests/security_manifest.py`, which are not installed. These commands refuse
-with one line here. `test_graph_roster.py` reads a `[tool.test_graph_roster]`
+with one line here. `_graph/core/roster.py` reads a `[tool.test_graph_roster]`
 table only if the project writes one.

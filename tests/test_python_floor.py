@@ -38,7 +38,7 @@ require a Python version **higher** than the declared supported minimum
 
 **What triggers it.** A person or agent runs the node directly with
 ``python -m pytest tests/test_python_floor.py``. If its Mac release evidence
-is missing, run ``python -B dev/tools/test_graph_run.py run --certification
+is missing, run ``python -B dev/tools/test_graph.py run --certification
 --files tests/test_python_floor.py``. The Mac graph requires a passing
 receipt for this node. A missing ``vermin`` leaves a named gap.
 

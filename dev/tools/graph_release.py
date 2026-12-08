@@ -26,9 +26,12 @@ from functools import lru_cache
 from pathlib import Path
 
 if __package__:
-    from . import test_graph
+    from ._graph.core import select as test_graph
 else:
-    import test_graph
+    from _graph.core import select as test_graph
+
+_GRAPH_FOLDER = 'dev/tools/_graph'
+_GRAPH_CORE = f'{_GRAPH_FOLDER}/core'
 
 # Each row is (host, exact node, reason, active source predicates). The
 # plan's Security Review must approve the row before it is added here.
@@ -63,8 +66,10 @@ def _module_at(root: Path, module, relative: str) -> None:
         raise ValueError(f'the required release reader has a foreign origin: {relative}')
 
 
-def _verify_readers(root: Path, head: str) -> None:
-    """Check the release readers against the candidate before importing them."""
+def _verify_readers(root: Path, head: str) -> list[str]:
+    """Check the release readers against the candidate before importing them.
+
+    Returns the committed ``dev/tools/_graph`` source paths, for the origin check after the imports."""
     listed = test_graph._run_git(root, ['--no-replace-objects', 'ls-tree', '-rz', head])
     if listed.returncode:
         raise ValueError('the committed release readers could not be listed')
@@ -88,8 +93,8 @@ def _verify_readers(root: Path, head: str) -> None:
     if actual != set(entries):
         raise ValueError('the checkout has missing or extra paths before release imports')
     required = {'dev/release/security_check.py', 'dev/release/check_release_test_members.py',
-                'install/_scaffold/install.py', 'dev/tools/test_graph_roster.py', 'tests/security_manifest.py',
-                'dev/tools/test_graph_certify.py'}
+                'install/_scaffold/install.py', f'{_GRAPH_CORE}/roster.py', 'tests/security_manifest.py',
+                f'{_GRAPH_CORE}/certify.py', f'{_GRAPH_CORE}/select.py'}
     if not required <= entries.keys():
         raise ValueError('the committed release readers are incomplete')
     for name, (mode, kind, oid) in entries.items():
@@ -105,6 +110,33 @@ def _verify_readers(root: Path, head: str) -> None:
         digest.update(raw)
         if digest.hexdigest().encode('ascii') != oid:
             raise ValueError(f'release reader source changed: {path.relative_to(root).as_posix()}')
+    return sorted(name for name in entries if name.startswith(f'{_GRAPH_FOLDER}/') and name.endswith('.py'))
+
+
+def _graph_module_name(relative: str) -> str:
+    """The dotted name a committed ``dev/tools/_graph`` file has when imported (the tool package's own prefix first)."""
+    parts = relative.removeprefix('dev/tools/').removesuffix('.py').split('/')
+    if parts[-1] == '__init__':
+        parts.pop()
+    return '.'.join(([__package__] if __package__ else []) + parts)
+
+
+def _graph_origins(root: Path, committed: list[str]) -> None:
+    """Refuse a loaded test-graph module that is not a committed file of the candidate.
+
+    The list comes from the candidate's committed tree, not a fixed set of names, so a file added to the package
+    is covered without an edit here. A module loaded under the package name that no committed file backs is
+    refused too."""
+    known = {_graph_module_name(relative): relative for relative in committed}
+    package = _graph_module_name(f'{_GRAPH_FOLDER}/__init__.py')
+    for name, module in list(sys.modules.items()):
+        if name != package and not name.startswith(package + '.'):
+            continue
+        if name not in known:
+            raise ValueError(f'the release readers loaded a module the candidate does not commit: {name}')
+        if getattr(module, '__file__', None) is None:
+            continue
+        _module_at(root, module, known[name])
 
 
 def _pytest_sources() -> dict:
@@ -281,29 +313,28 @@ class Candidate:
 
 
 def _import_roster(root: Path):
-    """Import the candidate's roster module the way ``test_graph_certify`` is imported, and check its origin.
+    """Import the candidate's roster module the way the certify module is imported, and check its origin.
 
     The module is removed from ``sys.modules`` and the package first, so a copy imported earlier cannot stand
     in for the candidate's. The module must read the candidate's ``pyproject.toml`` through the one
     ``test_graph`` this module uses, and that object must come from the candidate."""
     old_path = sys.path[:]
     sys.path.insert(0, str(root))
-    name = f'{__package__}.test_graph_roster' if __package__ else 'test_graph_roster'
+    name = _graph_module_name(f'{_GRAPH_CORE}/roster.py')
     sys.modules.pop(name, None)
-    if __package__:
-        package = sys.modules.get(__package__)
-        if package is not None and hasattr(package, 'test_graph_roster'):
-            delattr(package, 'test_graph_roster')
+    package = sys.modules.get(name.rpartition('.')[0])
+    if package is not None and hasattr(package, 'roster'):
+        delattr(package, 'roster')
     try:
         roster = importlib.import_module(name)
     except ImportError as error:
         raise ValueError('the independent Cairn release readers are unavailable') from error
     finally:
         sys.path[:] = old_path
-    _module_at(root, roster, 'dev/tools/test_graph_roster.py')
+    _module_at(root, roster, f'{_GRAPH_CORE}/roster.py')
     if getattr(roster, 'test_graph', None) is not test_graph:
         raise ValueError('the roster module reads through a different test_graph')
-    _module_at(root, roster.test_graph, 'dev/tools/test_graph.py')
+    _module_at(root, roster.test_graph, f'{_GRAPH_CORE}/select.py')
     return roster
 
 
@@ -345,15 +376,14 @@ def open_candidate(root: Path) -> Candidate:
     if not sys.dont_write_bytecode:
         raise ValueError('start certification with python -B to keep the checkout exact')
     head, tree = _identity(root)
-    _verify_readers(root, head)
+    committed_graph = _verify_readers(root, head)
     old_path = sys.path[:]
     sys.path.insert(0, str(root))
-    core_name = f'{__package__}.test_graph_certify' if __package__ else 'test_graph_certify'
+    core_name = _graph_module_name(f'{_GRAPH_CORE}/certify.py')
     sys.modules.pop(core_name, None)
-    if __package__:
-        package = sys.modules.get(__package__)
-        if package is not None and hasattr(package, 'test_graph_certify'):
-            delattr(package, 'test_graph_certify')
+    package = sys.modules.get(core_name.rpartition('.')[0])
+    if package is not None and hasattr(package, 'certify'):
+        delattr(package, 'certify')
     try:
         from dev.release import check_release_test_members, security_check
         test_graph_certify = importlib.import_module(core_name)
@@ -364,10 +394,11 @@ def open_candidate(root: Path) -> Candidate:
     for module, relative in (
         (security_check, 'dev/release/security_check.py'),
         (check_release_test_members, 'dev/release/check_release_test_members.py'),
-        (test_graph_certify, 'dev/tools/test_graph_certify.py'),
+        (test_graph_certify, f'{_GRAPH_CORE}/certify.py'),
     ):
         _module_at(root, module, relative)
     roster = _import_roster(root)
+    _graph_origins(root, committed_graph)
     security_check._verify_committed_checkout(root, head)
     committed = security_check._committed_blobs(root, head)
     matlab = roster.native_test_paths(root, tracked_paths={

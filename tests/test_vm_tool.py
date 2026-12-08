@@ -134,8 +134,8 @@ def local_vm(tmp_path, monkeypatch):
     checkout = tmp_path / "checkout"
     tools = checkout / "dev/tools"
     tools.mkdir(parents=True)
-    for name in ("test_graph_plugin.py", "test_graph_environment.py"):
-        shutil.copyfile(Path(vm.__file__).with_name(name), tools / name)
+    shutil.copyfile(Path(vm.__file__).with_name("test_graph_plugin.py"), tools / "test_graph_plugin.py")
+    shutil.copytree(Path(vm.__file__).with_name("_graph"), tools / "_graph", ignore=shutil.ignore_patterns("__pycache__"))
     scratch = tmp_path / "scratch"
     scratch.mkdir()
     monkeypatch.chdir(checkout)

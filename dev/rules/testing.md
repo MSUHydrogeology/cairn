@@ -4,7 +4,7 @@
 
 **What testing is for.** The Maintainer, 2026-11-30: "Cairn isn't some high-availability, high-assurance system. It's software designed to help scientists code." Testing here is "a good, functional mechanism"; it is not water-tight, "nor should it ever be so", and "the goal is less work on testing (or its machinery) and more work on the actual code itself." Where a rule or a review asks for more testing than shows a change is right, take the lighter course and say so.
 
-Check a change with the test graph, from the `cairn` environment ([development environments](development-environment.md)): `python -B dev/tools/test_graph_run.py run --files <paths>`. Only a graph run records a result; plain `pytest` records nothing. Run the fewest checks that show a change is right, once. Start a run that may outlast your tool's command time limit as a background job and wait for it to finish; a run cut off by a time limit has to start again. The [verification rules](../agent_collaboration.md#verification) govern run scope and [certifying runs](certifying-runs.md) governs certification.
+Check a change with the test graph, from the `cairn` environment ([development environments](development-environment.md)): `python -B dev/tools/test_graph.py run --files <paths>`. Only a graph run records a result; plain `pytest` records nothing. Run the fewest checks that show a change is right, once. Start a run that may outlast your tool's command time limit as a background job and wait for it to finish; a run cut off by a time limit has to start again. The [verification rules](../agent_collaboration.md#verification) govern run scope and [certifying runs](certifying-runs.md) governs certification.
 
 More than ten distinct files on one host, or a whole-graph run, needs the Maintainer's approval of the file count ([approved named run guidance](../../tests/README.md#approve-a-larger-run)).
 
@@ -16,7 +16,7 @@ Use `python -B dev/tools/test_graph.py coverage --current` as a read-only invent
 
 ## Refresh graph evidence in batches
 
-Archive a plan when its own checks and reviews are complete. Group graph refreshes across related changes. Use `python -B dev/tools/test_graph.py select BASE HEAD` to find affected files and `python -B dev/tools/test_graph_run.py run --cross-platform --files` to run them on the applicable hosts. The runner uses a private checkout of the committed inputs. Commit edits before recording results. If another checkout changes during the run, the runner can keep results for tests whose inputs still apply. Leave unrelated graph gaps alone.
+Archive a plan when its own checks and reviews are complete. Group graph refreshes across related changes. Use `python -B dev/tools/test_graph.py select BASE HEAD` to find affected files and `python -B dev/tools/test_graph.py run --cross-platform --files` to run them on the applicable hosts. The runner uses a private checkout of the committed inputs. Commit edits before recording results. If another checkout changes during the run, the runner can keep results for tests whose inputs still apply. Leave unrelated graph gaps alone.
 
 ## Where promises live
 

@@ -30,8 +30,8 @@ and case data. Include the import canary in the first run.
 
 ```sh
 python -B dev/tools/test_graph.py select
-python -B dev/tools/test_graph_run.py run --files tests/canary/test_import.py tests/test_series.py tests/test_recharge.py
-python -B dev/tools/test_graph_run.py status
+python -B dev/tools/test_graph.py run --files tests/canary/test_import.py tests/test_series.py tests/test_recharge.py
+python -B dev/tools/test_graph.py status
 ```
 
 Run both warm workloads with the same interpreter for timing comparisons.

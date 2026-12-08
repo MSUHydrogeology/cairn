@@ -287,6 +287,78 @@
       "verbatim": false
     },
     {
+      "dst": "dev/tools/_graph/__init__.py",
+      "hash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "src": "modules/default-on/_graph/__init__.py",
+      "verbatim": true
+    },
+    {
+      "dst": "dev/tools/_graph/core/__init__.py",
+      "hash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "src": "modules/default-on/_graph/core/__init__.py",
+      "verbatim": true
+    },
+    {
+      "dst": "dev/tools/_graph/core/certify.py",
+      "hash": "sha256:2df7ce8c40ef30cd9410d8191e5c7d383b8bc969ee9c7349d37607318c5f9831",
+      "src": "modules/default-on/_graph/core/certify.py",
+      "verbatim": true
+    },
+    {
+      "dst": "dev/tools/_graph/core/cli.py",
+      "hash": "sha256:68fc7193c35f0233847a1978894ccd6a39466dbf4ca78fd7764c8e16a9a914a0",
+      "src": "modules/default-on/_graph/core/cli.py",
+      "verbatim": true
+    },
+    {
+      "dst": "dev/tools/_graph/core/coverage.py",
+      "hash": "sha256:66b8499d384b0fc4edb26083c1b471fee481c6686a0dcfcca955f62cd16be6a7",
+      "src": "modules/default-on/_graph/core/coverage.py",
+      "verbatim": true
+    },
+    {
+      "dst": "dev/tools/_graph/core/plugins.py",
+      "hash": "sha256:099697fac4e128a189a0bf6a15bf19819d3c7a5fb93cd1b7590e0f1bca839203",
+      "src": "modules/default-on/_graph/core/plugins.py",
+      "verbatim": true
+    },
+    {
+      "dst": "dev/tools/_graph/core/roster.py",
+      "hash": "sha256:cea9893218a4655e81b31835e8b8f501cbec44eace691f7d95ea0b4b53b0a2d0",
+      "src": "modules/default-on/_graph/core/roster.py",
+      "verbatim": true
+    },
+    {
+      "dst": "dev/tools/_graph/core/select.py",
+      "hash": "sha256:af5a565424c16fed51f718021cd1e0ef8f0c132e030eb3583d013e42e03add53",
+      "src": "modules/default-on/_graph/core/select.py",
+      "verbatim": true
+    },
+    {
+      "dst": "dev/tools/_graph/core/store.py",
+      "hash": "sha256:fc06004c2912c556646840fd6c4295e294a2a9d0e5d2cfcbf1b8dca14617cb47",
+      "src": "modules/default-on/_graph/core/store.py",
+      "verbatim": true
+    },
+    {
+      "dst": "dev/tools/_graph/languages/__init__.py",
+      "hash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "src": "modules/default-on/_graph/languages/__init__.py",
+      "verbatim": true
+    },
+    {
+      "dst": "dev/tools/_graph/languages/python/__init__.py",
+      "hash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "src": "modules/default-on/_graph/languages/python/__init__.py",
+      "verbatim": true
+    },
+    {
+      "dst": "dev/tools/_graph/languages/python/environment.py",
+      "hash": "sha256:9e166a32dd372121dad701c89225c8ad2d5dea7a7e8a6c986dde49312cd26fc8",
+      "src": "modules/default-on/_graph/languages/python/environment.py",
+      "verbatim": true
+    },
+    {
       "dst": "dev/tools/_intent/__init__.py",
       "hash": "sha256:7d847623a8c4df2aec06fedc7acda5d2e1f17b800d67e60011b2063335864a29",
       "src": "modules/team-gated/_intent/__init__.py",
@@ -491,24 +563,6 @@
       "verbatim": true
     },
     {
-      "dst": "dev/tools/test_graph_certify.py",
-      "hash": "sha256:2df7ce8c40ef30cd9410d8191e5c7d383b8bc969ee9c7349d37607318c5f9831",
-      "src": "modules/default-on/test_graph_certify.py",
-      "verbatim": true
-    },
-    {
-      "dst": "dev/tools/test_graph_coverage.py",
-      "hash": "sha256:6821ca41650d310feae4818bec050afa0f333d6dffa1d2098c3e21d3301c0dcc",
-      "src": "modules/default-on/test_graph_coverage.py",
-      "verbatim": true
-    },
-    {
-      "dst": "dev/tools/test_graph_environment.py",
-      "hash": "sha256:9e166a32dd372121dad701c89225c8ad2d5dea7a7e8a6c986dde49312cd26fc8",
-      "src": "modules/default-on/test_graph_environment.py",
-      "verbatim": true
-    },
-    {
       "dst": "dev/tools/test_graph_matlab.py",
       "hash": "sha256:0d59a914d4d93f0322db38caef635779f721b290fda1bda4ce1049a8fb260194",
       "src": "modules/default-on/test_graph_matlab.py",
@@ -524,24 +578,6 @@
       "dst": "dev/tools/test_graph_plugin.py",
       "hash": "sha256:b15a5af910f20a3e6ea953ac5d425510a92b09f8db0285bb0be4cdee8b1b0251",
       "src": "modules/default-on/test_graph_plugin.py",
-      "verbatim": true
-    },
-    {
-      "dst": "dev/tools/test_graph_plugins.py",
-      "hash": "sha256:099697fac4e128a189a0bf6a15bf19819d3c7a5fb93cd1b7590e0f1bca839203",
-      "src": "modules/default-on/test_graph_plugins.py",
-      "verbatim": true
-    },
-    {
-      "dst": "dev/tools/test_graph_roster.py",
-      "hash": "sha256:57416d176f726a5e62c0cafe81502b9557a5d6fbcf952bf1b16adc7cab335888",
-      "src": "modules/default-on/test_graph_roster.py",
-      "verbatim": true
-    },
-    {
-      "dst": "dev/tools/test_graph_run.py",
-      "hash": "sha256:2d4ff2701b70a6c2e112b8bd130a499319c82911445f6ae044742ef6ed2fa73b",
-      "src": "modules/default-on/test_graph_run.py",
       "verbatim": true
     },
     {

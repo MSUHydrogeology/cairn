@@ -105,7 +105,7 @@ is not the certifying interpreter.
 ### Parallel graph runs
 
 `pytest-xdist` is in the `cairn` environment, and only there. From the
-checkout root, run the graph with `python dev/tools/test_graph_run.py run -n 2`.
+checkout root, run the graph with `python dev/tools/test_graph.py run -n 2`.
 The runner records a result only when pytest and each worker report complete
 collection, outcomes and checkout-local origins.
 

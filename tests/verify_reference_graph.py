@@ -74,7 +74,7 @@ def _check_states(project, expected):
     source = """\
 import json
 from pathlib import Path
-from dev.tools import test_graph, test_graph_run as runner
+from dev.tools._graph.core import select as test_graph, store as runner
 
 root = Path.cwd()
 config = test_graph.load_config(root)
@@ -102,7 +102,7 @@ def verify(source, language):
         probe = config["tool"]["cairn_reference"]
         affected, unaffected = probe["affected"], probe["unaffected"]
         named = list(dict.fromkeys([probe["canary"], affected, unaffected]))
-        _graph(project, "test_graph_run", "run", "--files", *named)
+        _graph(project, "test_graph", "run", "--files", *named)
         current = {affected: "green", unaffected: "green"}
         _check_states(project, current)
 

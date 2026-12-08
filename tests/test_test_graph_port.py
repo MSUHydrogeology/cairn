@@ -2,23 +2,27 @@
 
 Guards:
 - dev/tools/test_graph.py
-- dev/tools/test_graph_run.py
+- dev/tools/_graph/core/cli.py
+- dev/tools/_graph/core/select.py
+- dev/tools/_graph/core/store.py
 - dev/tools/test_graph_plugin.py
-- dev/tools/test_graph_coverage.py
-- dev/tools/test_graph_environment.py
-- dev/tools/test_graph_certify.py
-- dev/tools/test_graph_plugins.py
+- dev/tools/_graph/core/coverage.py
+- dev/tools/_graph/languages/python/environment.py
+- dev/tools/_graph/core/certify.py
+- dev/tools/_graph/core/plugins.py
 - dev.tools.test_graph_matlab.validate_report
 - dev/tools/graph_release.py
 
 Whole-file guard reasons:
-dev/tools/test_graph.py — the fixture copies the executable selector.
-dev/tools/test_graph_run.py — the fixture copies and invokes the runner.
+dev/tools/test_graph.py — the fixture copies and invokes the one command.
+dev/tools/_graph/core/cli.py — the fixture invokes every verb through the one parser.
+dev/tools/_graph/core/select.py — the fixture copies the selector.
+dev/tools/_graph/core/store.py — the fixture copies the store and runner and calls them directly.
 dev/tools/test_graph_plugin.py — the fixture loads the plugin for launch and worker evidence.
-dev/tools/test_graph_coverage.py — the fixture copies the coverage report implementation.
-dev/tools/test_graph_environment.py — the fixture copies the environment admission code.
-dev/tools/test_graph_certify.py — the fixture copies the shared verdict code.
-dev/tools/test_graph_plugins.py — the fixture exercises the registered pytest entry.
+dev/tools/_graph/core/coverage.py — the fixture copies the coverage report implementation.
+dev/tools/_graph/languages/python/environment.py — the fixture copies the environment admission code.
+dev/tools/_graph/core/certify.py — the fixture copies the shared verdict code.
+dev/tools/_graph/core/plugins.py — the fixture exercises the registered pytest entry.
 dev/tools/graph_release.py — the Python release fixture exercises receipt replay and candidate checks together.
 """
 
@@ -45,7 +49,8 @@ from tests._windows_programs import make_symlink
 
 @pytest.mark.parametrize("defect", ["empty", "duplicate", "missing", "incomplete"])
 def test_native_report_requires_complete_case_outcomes(defect):
-    from dev.tools import test_graph_matlab, test_graph_run as runner
+    from dev.tools import test_graph_matlab
+    from dev.tools._graph.core import store as runner
 
     path = "tests/testSteady.m"
     bound = {"driver": "/fixture/driver.m", "setup": "/fixture/setup.m"}
@@ -103,9 +108,15 @@ def _commit_fixture(root, *paths):
          "commit", "-qm", "Update fixture")
 
 
+def _copy_graph_tools(root):
+    """Copy the one command, its package, the pytest plugin and the root helper into a fixture's dev/tools."""
+    for name in ("test_graph.py", "test_graph_plugin.py", "repo_root.py"):
+        shutil.copyfile(ROOT / "dev/tools" / name, root / "dev/tools" / name)
+    shutil.copytree(ROOT / "dev/tools/_graph", root / "dev/tools/_graph", ignore=shutil.ignore_patterns("__pycache__"))
+
+
 def _graph(root, *args, status=0):
-    tool = "test_graph" if args[0] in {"init", "select", "replay", "coverage", "lookup"} else "test_graph_run"
-    result = subprocess.run([sys.executable, f"dev/tools/{tool}.py", *args], cwd=root,
+    result = subprocess.run([sys.executable, "dev/tools/test_graph.py", *args], cwd=root,
                             capture_output=True, text=True, timeout=120, check=False)
     assert result.returncode == status, result.stdout + result.stderr
     return result
@@ -140,10 +151,7 @@ def graph_root(tmp_path, monkeypatch):
     monkeypatch.setenv("PYTHONPATH", os.pathsep.join(isolated))
     (tmp_path / "dev/tools").mkdir(parents=True)
     (tmp_path / "tests/unit").mkdir(parents=True)
-    for name in ("test_graph", "test_graph_run", "test_graph_plugin", "test_graph_certify",
-                 "test_graph_coverage", "test_graph_environment", "test_graph_plugins"):
-        path = f"dev/tools/{name}.py"
-        shutil.copyfile(ROOT / path, tmp_path / path)
+    _copy_graph_tools(tmp_path)
     (tmp_path / "dev/release").mkdir(parents=True)
     shutil.copyfile(ROOT / "dev/release/check_release_test_members.py",
                     tmp_path / "dev/release/check_release_test_members.py")
@@ -181,9 +189,7 @@ def graph_root(tmp_path, monkeypatch):
 def _src_project(root):
     """A small adopter-style repository: a `src/` package, flat tests, a project pyproject."""
     (root / "dev/tools").mkdir(parents=True)
-    for name in ("test_graph", "test_graph_run", "test_graph_plugin", "test_graph_certify",
-                 "test_graph_coverage", "test_graph_environment", "test_graph_plugins"):
-        shutil.copyfile(ROOT / f"dev/tools/{name}.py", root / f"dev/tools/{name}.py")
+    _copy_graph_tools(root)
     (root / "src/sample").mkdir(parents=True)
     (root / "src/sample/__init__.py").write_text("def value():\n    return 1\n", encoding="utf-8")
     (root / "tests").mkdir()
@@ -280,11 +286,11 @@ def test_init_and_the_table_refuse_unsafe_or_incomplete_setups(tmp_path, case):
 
 
 def test_an_empty_board_says_why_with_fixed_text(tmp_path):
-    from dev.tools import test_graph, test_graph_run
+    from dev.tools._graph.core import select as test_graph, store as graph_store
 
     config = test_graph.load_config(ROOT / "dev/tools")
-    name = test_graph_run._GRAPH_NAME
-    empty = test_graph_run._empty_board("0" * 64)
+    name = graph_store._GRAPH_NAME
+    empty = graph_store._empty_board("0" * 64)
     stored = empty | {"keyTable": []}
     secret = "SECRET-NAME"
     cases = {
@@ -299,11 +305,11 @@ def test_an_empty_board_says_why_with_fixed_text(tmp_path):
         (tmp_path / name).unlink(missing_ok=True)
         if text is not None:
             (tmp_path / name).write_text(text, encoding="utf-8")
-        reason = test_graph_run._board_file_reason(tmp_path, config=config)
+        reason = graph_store._board_file_reason(tmp_path, config=config)
         assert expected in reason if expected else not reason
         assert secret not in reason
-    assert test_graph_run._board_refusal(empty, config=config) == ""
-    assert test_graph_run._valid_board(empty, config=config)
+    assert graph_store._board_refusal(empty, config=config) == ""
+    assert graph_store._valid_board(empty, config=config)
 
 
 @pytest.mark.parametrize("case, refusal", [
@@ -383,7 +389,7 @@ def test_managed_vm_graph_checks_worker_base_and_records_results(graph_root, mon
             '    assert tmp_path.relative_to(base).parts[0].startswith("popen-gw")\n',
             encoding="utf-8")
         _commit_fixture(graph_root, TARGET)
-        words = [sys.executable, "dev/tools/test_graph_run.py", "run", "-n", "2", "--files", CANARY, TARGET]
+        words = [sys.executable, "dev/tools/test_graph.py", "run", "-n", "2", "--files", CANARY, TARGET]
         payload = base64.urlsafe_b64encode(json.dumps(["graph", words]).encode("ascii")).decode("ascii")
         assert vm.main(["_run_here", payload]) == 0
         assert not list(Path(scratch).iterdir())
@@ -392,7 +398,7 @@ def test_managed_vm_graph_checks_worker_base_and_records_results(graph_root, mon
 
 
 def test_managed_graph_leaves_a_replaced_pytest_child_to_the_vm_owner(graph_root, monkeypatch):
-    from dev.tools import test_graph, test_graph_run as runner
+    from dev.tools._graph.core import select as test_graph, store as runner
 
     folder = (graph_root / "vm-temp").resolve()
     folder.mkdir()
@@ -432,7 +438,7 @@ def test_serial_graph_refuses_configured_workers_before_running_cases(graph_root
 
 
 def test_parallel_graph_refuses_incomplete_or_foreign_worker_evidence():
-    from dev.tools import test_graph, test_graph_run
+    from dev.tools._graph.core import select as test_graph, store as graph_store
 
     config = test_graph.load_config(ROOT / "dev/tools")
     choice = "tests/test_test_graph_port.py"
@@ -444,13 +450,13 @@ def test_parallel_graph_refuses_incomplete_or_foreign_worker_evidence():
         "workerCollections": {"gw0": [node], "gw1": [node]},
         "workerPlugins": {"gw0": plugin, "gw1": plugin},
         "codeFiles": {}, "workerCodeFiles": [{}, {}],
-        "options": dict.fromkeys(test_graph_run._RESULT_OPTIONS) | {"markexpr": ""},
+        "options": dict.fromkeys(graph_store._RESULT_OPTIONS) | {"markexpr": ""},
         "collected": [node], "collectErrors": [], "collectSkips": [],
         "outcomes": {node: "passed"}, "seconds": {},
     }
 
     def fold(results, workers=2):
-        return test_graph_run.fold_results(ROOT, [choice], 0, results, workers, "", config=config)
+        return graph_store.fold_results(ROOT, [choice], 0, results, workers, "", config=config)
 
     folded, reason = fold(data)
     assert not reason and folded[choice]["outcome"] == "pass"
@@ -463,14 +469,14 @@ def test_parallel_graph_refuses_incomplete_or_foreign_worker_evidence():
         assert fold(data | change)[0] is None
     assert fold(data, workers=None)[0] is None
 
-    env = test_graph_run.test_graph_environment
+    env = graph_store.test_graph_environment
     observation = env.observe(config["watched_distributions"])
     measured = observation["measurement"]
     worker = {"plugin": plugin, "environment": observation}
     observed = data | {"environment": observation, "workerEnvironment": [worker, worker]}
 
     def fold_observed(results):
-        return test_graph_run.fold_results(
+        return graph_store.fold_results(
             ROOT, [choice], 0, results, 2, "", config=config, measured=measured)
 
     assert fold_observed(observed)[0][choice]["outcome"] == "pass"
@@ -483,13 +489,13 @@ def test_a_replaced_xdist_worker_keeps_the_files_that_fully_passed():
     ``workersMissing`` 1) and gw2 replaced it. Before the fix ``fold_results`` refused the whole run (so every
     result not already saved by ``live_saver`` was lost), through ``_admit_evidence`` with Cairn's config (no
     package root) and ``measured`` set. What real xdist reports for a crashed worker is not known."""
-    from dev.tools import test_graph, test_graph_run
+    from dev.tools._graph.core import select as test_graph, store as graph_store
 
     config = test_graph.load_config(ROOT / "dev/tools")
     kept, crashed = "tests/test_kept.py", "tests/test_crashed.py"
     nodes = [kept + "::test_a", kept + "::test_b", crashed + "::test_c", crashed + "::test_d"]
     plugin = str(ROOT / "dev/tools/test_graph_plugin.py")
-    env = test_graph_run.test_graph_environment
+    env = graph_store.test_graph_environment
     observation = env.observe(config["watched_distributions"])
     measured = observation["measurement"]
     worker = {"plugin": plugin, "environment": observation}
@@ -500,13 +506,13 @@ def test_a_replaced_xdist_worker_keeps_the_files_that_fully_passed():
         "workerPlugins": {"gw1": plugin, "gw2": plugin},
         "codeFiles": {}, "workerCodeFiles": [{}, {}],
         "environment": observation, "workerEnvironment": [worker, worker],
-        "options": dict.fromkeys(test_graph_run._RESULT_OPTIONS) | {"markexpr": ""},
+        "options": dict.fromkeys(graph_store._RESULT_OPTIONS) | {"markexpr": ""},
         "collected": nodes, "collectErrors": [], "collectSkips": [],
         "outcomes": {nodes[0]: "passed", nodes[1]: "passed", nodes[2]: "passed"}, "seconds": {},
     }
 
     def fold(results, workers=2, notes=None):
-        return test_graph_run.fold_results(ROOT, [kept, crashed], 1, results, workers, "", config=config,
+        return graph_store.fold_results(ROOT, [kept, crashed], 1, results, workers, "", config=config,
                                            measured=measured, unrecorded=notes)
 
     notes = []
@@ -548,7 +554,7 @@ def test_strict_release_refuses_parallel_start_before_collection(mode):
 
 
 def test_save_run_refuses_a_replaced_graph_whose_sequence_has_climbed(graph_root):
-    from dev.tools import test_graph, test_graph_run as runner
+    from dev.tools._graph.core import select as test_graph, store as runner
 
     root = graph_root
     _graph(root, "run", "--files", CANARY, TARGET)
@@ -577,7 +583,7 @@ def test_save_run_refuses_a_replaced_graph_whose_sequence_has_climbed(graph_root
 
 
 def test_a_resume_recipe_without_the_token_or_with_another_is_not_used():
-    from dev.tools import test_graph_run as runner
+    from dev.tools._graph.core import store as runner
 
     assert "generation" in runner._PENDING_KEYS
     config = {}
@@ -588,36 +594,37 @@ def test_a_resume_recipe_without_the_token_or_with_another_is_not_used():
 
 
 def test_a_green_survives_more_runs_than_the_old_snapshot_cap(graph_root):
-    from dev.tools import test_graph, test_graph_run
+    from dev.tools._graph.core import select as test_graph, store as graph_store
 
     root = graph_root
     _graph(root, "run", "--files", CANARY, TARGET)
     config = test_graph.load_config(root)
-    store = test_graph_run.find_store(root)
-    pytest_hash = test_graph_run.pytest_hash(root, config=config)
+    store = graph_store.find_store(root)
+    pytest_hash = graph_store.pytest_hash(root, config=config)
     runs = 40
     for index in range(runs):
         (root / "README.md").write_text(f"edit {index}\n", encoding="utf-8")
         (root / "dev/other.py").write_text(f"VALUE = {index}\n", encoding="utf-8")
         tree, ids = test_graph.read_worktree(root, config)
         keys = test_graph.result_keys(tree, ids, config)
-        assert test_graph_run.write_board(
-            store, pytest_hash, lambda board: test_graph_run.merge_run(
+        assert graph_store.write_board(
+            store, pytest_hash, lambda board: graph_store.merge_run(
                 board, keys, "", {NEIGHBOR: _pass_result()}, "later run"), config=config)
-    board = test_graph_run.read_board(store, pytest_hash, config=config)
+    board = graph_store.read_board(store, pytest_hash, config=config)
     tree, ids = test_graph.read_worktree(root, config)
-    report = test_graph_run.board_report(board, tree, ids, config=config)
+    report = graph_store.board_report(board, tree, ids, config=config)
     assert report["files"][TARGET]["state"] == "green"
     assert report["files"][NEIGHBOR]["state"] == "green"
     assert board["seq"] >= runs
     (root / "dev/component.py").write_text("def result():\n    return 3\n", encoding="utf-8")  # a guarded file
     tree, ids = test_graph.read_worktree(root, config)
-    report = test_graph_run.board_report(board, tree, ids, config=config)
+    report = graph_store.board_report(board, tree, ids, config=config)
     assert report["files"][TARGET]["state"] == "stale"
 
 
 def test_documented_release_verdict_keeps_only_complete_named_receipts(graph_root, monkeypatch):
-    from dev.tools import graph_release, test_graph_run
+    from dev.tools import graph_release
+    from dev.tools._graph.core import cli as graph_cli, store as graph_store
     from dev.release import security_check
 
     root = graph_root
@@ -692,7 +699,7 @@ def open_candidate(root):
     _git(root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
          "commit", "-qm", "Set up release fixture")
 
-    command = ["python", "-B", "dev/tools/test_graph_run.py", "certify", "--release"]
+    command = ["python", "-B", "dev/tools/test_graph.py", "certify", "--release"]
 
     def cli(args, expected):
         # Use the real Git proof reader with the fixture's tiny candidate.
@@ -703,7 +710,7 @@ def open_candidate(root):
         return result.stdout
 
     assert "4 gaps" in cli(command[1:], 1)
-    initial = ["-B", "dev/tools/test_graph_run.py", "run", "--certification", "--full"]
+    initial = ["-B", "dev/tools/test_graph.py", "run", "--certification", "--full"]
     monkeypatch.delenv("CAIRN_FULL_SUITE", raising=False)
     cli(initial, 4)
     with monkeypatch.context() as approved:
@@ -715,7 +722,7 @@ def open_candidate(root):
         assert sorted(attempt.returncode for attempt in attempts) == [1, 4], replies
         assert sum('ran 4 test file(s)' in stdout for stdout, _stderr in replies) == 1, replies
         cli(initial, 4)
-    fill = ["-B", "dev/tools/test_graph_run.py", "run", "--certification", "--files"]
+    fill = ["-B", "dev/tools/test_graph.py", "run", "--certification", "--files"]
     outcome = cli(command[1:], 1)
     assert "3 retained" in outcome and FAILURE in outcome and TARGET not in outcome
     assert native_reason in outcome and "fixture platform" not in outcome
@@ -777,30 +784,30 @@ def open_candidate(root):
 
     # An older successful native launch must not replace a failure published
     # with comparable test inputs while that launch was running.
-    graph_config = test_graph_run.test_graph.load_config(root / 'dev/tools')
-    pytest_hash = test_graph_run.pytest_hash(root, config=graph_config)
-    original_start = test_graph_run.start_pytest
+    graph_config = graph_store.test_graph.load_config(root / 'dev/tools')
+    pytest_hash = graph_store.pytest_hash(root, config=graph_config)
+    original_start = graph_store.start_pytest
 
     def publish_newer_failure(*args, **kwargs):
         report = original_start(*args, **kwargs)
         if kwargs.get('collect_only'):
             return report
-        tree, ids = test_graph_run.test_graph.read_worktree(root, graph_config)
-        keys = test_graph_run.test_graph.result_keys(tree, ids, graph_config)
+        tree, ids = graph_store.test_graph.read_worktree(root, graph_config)
+        keys = graph_store.test_graph.result_keys(tree, ids, graph_config)
 
         def write_failure(fresh):
-            test_graph_run.merge_run(fresh, keys, '', {TARGET: {'outcome': 'fail', 'skipped': 0, 'seconds': 0}},
+            graph_store.merge_run(fresh, keys, '', {TARGET: {'outcome': 'fail', 'skipped': 0, 'seconds': 0}},
                                      'concurrent failure')
 
-        assert test_graph_run.write_board(store.parent, pytest_hash, write_failure, config=graph_config)
+        assert graph_store.write_board(store.parent, pytest_hash, write_failure, config=graph_config)
         return report
 
     with monkeypatch.context() as concurrent:
-        concurrent.setattr(test_graph_run, '_release_support', lambda: graph_release)
+        concurrent.setattr(graph_store, '_release_support', lambda: graph_release)
         concurrent.setattr(graph_release, 'open_candidate', current_candidate)
-        concurrent.setattr(test_graph_run, 'start_pytest', publish_newer_failure)
+        concurrent.setattr(graph_store, 'start_pytest', publish_newer_failure)
         out, err = io.StringIO(), io.StringIO()
-        assert test_graph_run.main([*fill[2:], TARGET], out=out, err=err, start=root / 'dev/tools') == 1
+        assert graph_cli.main([*fill[2:], TARGET], out=out, err=err, start=root / 'dev/tools') == 1
         assert f'kept newer applicable failure: {TARGET}' in err.getvalue()
     assert f"  {TARGET} — " in cli(command[1:], 1)
     assert "ran 1 test file(s)" in cli([*fill, TARGET], 0)
@@ -983,7 +990,7 @@ def test_release_preflight_refuses_untracked_code_before_imports(graph_root):
     extra = graph_root / "dev/release/__init__.py"
     extra.parent.mkdir(exist_ok=True)
     extra.write_text('raise RuntimeError("untracked initialization ran")\n', encoding="utf-8")
-    result = subprocess.run([sys.executable, "-B", "dev/tools/test_graph_run.py", "certify", "--release"],
+    result = subprocess.run([sys.executable, "-B", "dev/tools/test_graph.py", "certify", "--release"],
                             cwd=graph_root, capture_output=True, text=True, timeout=15, check=False)
     assert result.returncode == 2
     assert 'missing or extra paths before release imports' in result.stderr
@@ -1098,7 +1105,7 @@ def test_coverage_inspection_separates_guards_from_imports_without_a_store(graph
     assert "guard-coverage\tdev/component.py:result\tbroader-file-guard" in report.stdout
     assert "guard-coverage\tdev/imported.py:api\timport-only" in report.stdout
     assert "incomplete\tdocs/maintained.md" in report.stderr
-    assert "guard-coverage\tdev/tools/test_graph.py:load_config\tbroader-folder-guard" in report.stdout
+    assert "guard-coverage\tdev/tools/_graph/core/select.py:load_config\tbroader-folder-guard" in report.stdout
     assert not (graph_root / ".git/test-graph").exists()
     assert not (graph_root / "target-ran").exists()
 
@@ -1113,7 +1120,7 @@ def test_coverage_compares_two_commits_across_a_committed_rename(graph_root):
 
 
 def test_lost_public_promise_and_changed_test_helper_select_their_readers(graph_root):
-    from dev.tools import test_graph
+    from dev.tools._graph.core import select as test_graph
 
     config = test_graph.load_config(graph_root)
     facade = "dev/fixture_api.py"
@@ -1165,7 +1172,7 @@ def test_status_refuses_to_reuse_results_when_old_plain_source_is_oversized(grap
 
 
 def test_markdown_edits_use_declared_inputs_and_keep_structural_discovery(graph_root):
-    from dev.tools import test_graph, test_graph_run
+    from dev.tools._graph.core import select as test_graph, store as graph_store
 
     root = graph_root
     document = "docs/notes/guide.md"
@@ -1192,10 +1199,10 @@ def test_markdown_edits_use_declared_inputs_and_keep_structural_discovery(graph_
     assert set(_graph(root, "select").stdout.splitlines()) == {TARGET, NEIGHBOR}
 
     config = test_graph.load_config(root / "dev/tools")
-    store = test_graph_run.find_store(root)
-    board = test_graph_run.read_board(store, test_graph_run.pytest_hash(root, config=config), config=config)
+    store = graph_store.find_store(root)
+    board = graph_store.read_board(store, graph_store.pytest_hash(root, config=config), config=config)
     live, ids = test_graph.read_worktree(root, config)
-    states = test_graph_run.board_report(board, live, ids, config=config)["files"]
+    states = graph_store.board_report(board, live, ids, config=config)["files"]
     assert states[TARGET]["state"] == states[NEIGHBOR]["state"] == "stale"  # their guarded documents changed
     assert states[CANARY]["state"] == "green"
 
@@ -1286,14 +1293,14 @@ def test_shipped_templates_select_declared_promises_and_actual_inputs(graph_root
 def test_cross_platform_named_run_filters_the_files_and_the_canary(graph_root):
     pyproject = graph_root / 'pyproject.toml'
     pyproject.write_text(pyproject.read_text(encoding='utf-8') + '\n[tool.test_graph_roster]\n', encoding='utf-8')
-    (graph_root / 'dev/tools/test_graph_roster.py').write_text(
+    (graph_root / 'dev/tools/_graph/core/roster.py').write_text(
         'def files_for_host(root, host):\n'
         f'    return {{{TARGET!r}, {NEIGHBOR!r}}}\n'
         'def release_only_paths(root):\n'
         f'    return {{{NEIGHBOR!r}, {FAILURE!r}, {PARALLEL!r}}}\n',
         encoding='utf-8')
 
-    _commit_fixture(graph_root, 'pyproject.toml', 'dev/tools/test_graph_roster.py')
+    _commit_fixture(graph_root, 'pyproject.toml', 'dev/tools/_graph/core/roster.py')
     empty = _graph(graph_root, 'run', '--cross-platform', '--files', NEIGHBOR)
     assert '1 test file(s) deselected' in empty.stdout
     assert not (graph_root / 'canary-ran').exists()
@@ -1325,7 +1332,7 @@ def test_the_runner_refuses_roster_work_without_a_roster_table(graph_root):
 
 
 def test_a_roster_edit_changes_neither_the_settings_hash_nor_the_environment_fingerprint(graph_root):
-    from dev.tools import test_graph, test_graph_run as runner
+    from dev.tools._graph.core import select as test_graph, store as runner
 
     pyproject = graph_root / 'pyproject.toml'
     base = pyproject.read_text(encoding='utf-8')
@@ -1342,7 +1349,7 @@ def test_a_roster_edit_changes_neither_the_settings_hash_nor_the_environment_fin
 
 
 def test_clerical_settings_keep_the_environment_and_result_settings_do_not(graph_root):
-    from dev.tools import test_graph
+    from dev.tools._graph.core import select as test_graph
 
     pyproject = graph_root / 'pyproject.toml'
     _graph(graph_root, 'run', '--files', CANARY)
@@ -1418,7 +1425,7 @@ def test_a_crashed_run_keeps_the_files_that_finished_green(graph_root):
 
 def test_two_workers_save_a_green_file_while_a_later_one_runs(graph_root, monkeypatch):
     pytest.importorskip("xdist")
-    from dev.tools import test_graph, test_graph_run as runner
+    from dev.tools._graph.core import select as test_graph, store as runner
 
     monkeypatch.delenv("PYTEST_DISABLE_PLUGIN_AUTOLOAD", raising=False)
     root = graph_root
@@ -1439,7 +1446,7 @@ def test_two_workers_save_a_green_file_while_a_later_one_runs(graph_root, monkey
 
 
 def test_a_resumed_run_saves_one_file_after_another(graph_root):
-    from dev.tools import test_graph_run as runner
+    from dev.tools._graph.core import store as runner
 
     root = graph_root
     first, second = "tests/test_resume_a.py", "tests/test_resume_b.py"
@@ -1569,7 +1576,7 @@ def test_extra_pytest_target_is_refused_before_its_setup_runs(graph_root):
 
 
 def test_named_resume_validates_recipe_without_changing_the_board_format(graph_root, monkeypatch):
-    from dev.tools import test_graph, test_graph_run as runner
+    from dev.tools._graph.core import select as test_graph, store as runner
 
     names = sorted([CANARY, TARGET, NEIGHBOR, FAILURE, PARALLEL])
     (graph_root / "dev/caller.py").write_text(
@@ -1635,7 +1642,7 @@ def test_a_changed_environment_stops_until_confirmed(graph_root):
     ("environment", {TARGET, NEIGHBOR}),
 ])
 def test_run_keeps_only_applicable_private_checkout_results(graph_root, tmp_path, monkeypatch, edit, due):
-    from dev.tools import test_graph, test_graph_run as runner
+    from dev.tools._graph.core import select as test_graph, store as runner
 
     source = "docs/input.txt"
     component = "dev/component.py"
@@ -1705,7 +1712,7 @@ def test_named_graph_run_refuses_uncommitted_inputs_before_pytest(graph_root):
 def test_unnamed_pass_cannot_displace_a_newer_failure(graph_root, monkeypatch):
     import io
 
-    from dev.tools import test_graph, test_graph_run as runner
+    from dev.tools._graph.core import select as test_graph, store as runner
 
     _graph(graph_root, "run", "--files", CANARY, TARGET)
     config = test_graph.load_config(graph_root / "dev/tools")
@@ -1744,7 +1751,7 @@ def test_unnamed_pass_cannot_displace_a_newer_failure(graph_root, monkeypatch):
 
 
 def test_a_guard_edit_selects_only_the_test_and_respects_other_input_changes():
-    from dev.tools import test_graph as graph
+    from dev.tools._graph.core import select as graph
 
     config = graph.load_config(ROOT / "dev/tools")
     data = "docs/source.md"
@@ -1772,7 +1779,7 @@ def test_a_guard_edit_selects_only_the_test_and_respects_other_input_changes():
 
 
 def test_a_body_edit_of_an_unguarded_promised_owner_is_named_unguarded():
-    from dev.tools import test_graph as graph
+    from dev.tools._graph.core import select as graph
 
     config = graph.load_config(ROOT / "dev/tools")
     product = "dev/component.py"
@@ -1814,7 +1821,7 @@ def test_a_folder_guard_selects_for_any_file_in_a_code_root_folder_and_coverage_
 
 
 def test_a_module_promise_edit_skips_importers_whose_guards_list_names_something_else():
-    from dev.tools import test_graph as graph
+    from dev.tools._graph.core import select as graph
 
     config = graph.load_config(ROOT / "dev/tools")
     module = "dev/hubmod.py"
@@ -1855,7 +1862,7 @@ def test_a_module_promise_edit_skips_importers_whose_guards_list_names_something
 
 
 def test_a_late_positive_is_refused_after_a_board_restart_or_a_newer_failure():
-    from dev.tools import test_graph_run as runner
+    from dev.tools._graph.core import store as runner
 
     stale = {"state": "stale"}
     failed = {"state": "failed", "record": {"seq": 3}}
@@ -1898,7 +1905,7 @@ def test_newer_graph_store_is_left_intact_at_both_boundaries(graph_root):
 
 
 def _blob_of(raw):
-    from dev.tools import test_graph
+    from dev.tools._graph.core import select as test_graph
 
     digest = test_graph._blob_digest(len(raw))
     digest.update(raw)
@@ -1915,7 +1922,7 @@ def _put_blob(blobs, raw):
 @pytest.mark.parametrize(
     "case", ["replace-refused", "change-raises-valueerror", "prepare-raises", "release-record"])
 def test_a_failed_write_preserves_saved_evidence(graph_root, monkeypatch, case):
-    from dev.tools import test_graph, test_graph_run as runner
+    from dev.tools._graph.core import select as test_graph, store as runner
 
     config = test_graph.load_config(graph_root / "dev/tools")
     store = runner.find_store(graph_root, create=True)
@@ -1971,7 +1978,7 @@ def test_a_failed_write_preserves_saved_evidence(graph_root, monkeypatch, case):
 
 
 def _lock_fixture(graph_root):
-    from dev.tools import test_graph, test_graph_run as runner
+    from dev.tools._graph.core import select as test_graph, store as runner
 
     config = test_graph.load_config(graph_root / "dev/tools")
     store = runner.find_store(graph_root, create=True)
@@ -2213,8 +2220,8 @@ _WHOLE_GUARDS_AWAITING_BLOCKS = frozenset({
     "dev/plans/_template.md",
     "dev/proposals/_template.md",
     "dev/release/gitleaks-version-support.md",
-    "dev/tools/test_graph_certify.py",
-    "dev/tools/test_graph_environment.py",
+    "dev/tools/_graph/core/certify.py",
+    "dev/tools/_graph/languages/python/environment.py",
     "templates/core/CHANGELOG.md",
     "templates/core/dev/README.md",
     "templates/core/dev/upstream/foldback.md",
@@ -2257,7 +2264,7 @@ def _whole_guards_without_blocks(root, config, tracked=None):
     ``tracked``, only tracked test files and tracked guarded files count, so a local untracked file
     cannot change the answer.
     """
-    from dev.tools import test_graph as graph
+    from dev.tools._graph.core import select as graph
 
     guarded = set()
     for path in sorted((root / config["testsPrefix"].rstrip("/")).rglob("*.py")):
@@ -2292,7 +2299,7 @@ def _whole_guards_without_blocks(root, config, tracked=None):
 
 
 def test_a_whole_file_guard_names_a_file_with_a_promise_block(tmp_path):
-    from dev.tools import test_graph as graph
+    from dev.tools._graph.core import select as graph
 
     config = graph.load_config(ROOT / "dev/tools")
     # Negative control on a scratch tree: a guarded file with a block gives no finding, one without is named.
@@ -2325,7 +2332,7 @@ def test_a_whole_file_guard_names_a_file_with_a_promise_block(tmp_path):
 
 def test_planning_folders_are_not_read_by_the_graph():
     """The ``unread_folders`` and ``unread_files`` settings keep lifecycle documents out of the graph's file list."""
-    from dev.tools import test_graph as graph
+    from dev.tools._graph.core import select as graph
 
     config = graph.load_config(ROOT / "dev/tools")
     assert graph._kind("dev/tools/test_graph.py", config) == "code"
@@ -2525,7 +2532,7 @@ def _key_stale(graph, config, edits, configChange=None):
 
 @pytest.mark.parametrize("case", list(_KEY_CASES))
 def test_select_picks_only_files_whose_key_changes(case):
-    from dev.tools import test_graph as graph
+    from dev.tools._graph.core import select as graph
 
     config = graph.load_config(ROOT / "dev/tools")
     _kind, edits, extra, mustSelect, configChange = _KEY_CASES[case]
@@ -2537,7 +2544,7 @@ def test_select_picks_only_files_whose_key_changes(case):
 
 
 def test_keys_are_independent_of_the_python_version(monkeypatch):
-    from dev.tools import test_graph as graph
+    from dev.tools._graph.core import select as graph
 
     config = graph.load_config(ROOT / "dev/tools")
     tree, ids = _key_inputs(graph, config, _key_files())
@@ -2548,7 +2555,7 @@ def test_keys_are_independent_of_the_python_version(monkeypatch):
 
 
 def test_key_comparison_names_each_difference():
-    from dev.tools import test_graph as graph
+    from dev.tools._graph.core import select as graph
 
     blob = "a" * 40
     stored = {"graph:key": "1", "test:t": "1" * 64, "file:gone": blob, "body:b": "2" * 64}
@@ -2566,7 +2573,7 @@ def test_key_comparison_names_each_difference():
 
 
 def test_read_revision_ignores_replace_refs(graph_root):
-    from dev.tools import test_graph as graph
+    from dev.tools._graph.core import select as graph
 
     config = graph.load_config(graph_root / "dev/tools")
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=graph_root, check=True,
@@ -2595,7 +2602,7 @@ def test_read_revision_ignores_replace_refs(graph_root):
 
 
 def test_every_line_of_a_support_file_is_in_exactly_one_entry():
-    from dev.tools import test_graph as graph
+    from dev.tools._graph.core import select as graph
 
     sources = {path.name: path.read_bytes() for path in sorted((ROOT / "tests").glob("*.py"))
                if not path.name.startswith("test_")}
@@ -2615,13 +2622,13 @@ def test_every_line_of_a_support_file_is_in_exactly_one_entry():
 def test_plain_run_and_status_leave_out_files_not_flagged_for_the_host(graph_root):
     pyproject = graph_root / 'pyproject.toml'
     pyproject.write_text(pyproject.read_text(encoding='utf-8') + '\n[tool.test_graph_roster]\n', encoding='utf-8')
-    (graph_root / 'dev/tools/test_graph_roster.py').write_text(
+    (graph_root / 'dev/tools/_graph/core/roster.py').write_text(
         'def files_for_host(root, host):\n'
         f'    return {{{TARGET!r}, {CANARY!r}}}\n'
         'def release_only_paths(root):\n'
         '    return set()\n',
         encoding='utf-8')
-    _commit_fixture(graph_root, 'pyproject.toml', 'dev/tools/test_graph_roster.py')
+    _commit_fixture(graph_root, 'pyproject.toml', 'dev/tools/_graph/core/roster.py')
     unstated = _graph(graph_root, 'run', '--full', status=4)
     assert 'the whole graph (2 test files) requires --maintainer-approved 2' in unstated.stderr
     wrong = _graph(graph_root, 'run', '--maintainer-approved', '3', '--full', status=4)
@@ -2640,13 +2647,13 @@ def test_a_graph_run_appends_one_line_with_the_identity_it_ran_under(tmp_path, m
 
     The helper is called directly, so no test graph runs.
     """
-    import runpy
     for name in ('CODEX_THREAD_ID', 'CLAUDE_CODE_SESSION_ID', 'CLAUDE_CODE_AGENT_ID', 'ANTIGRAVITY_CONVERSATION_ID'):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.syspath_prepend(str(ROOT / 'dev' / 'tools'))
     root = tmp_path.resolve()
     subprocess.run(['git', 'init', '-q', str(root)], check=True, capture_output=True)
-    namespace = runpy.run_path(str(ROOT / 'dev' / 'tools' / 'test_graph_run.py'), run_name='graph_run_port')
+    from dev.tools._graph.core import store
+    namespace = vars(store)
     log_run, totals = namespace['_log_run'], namespace['_RUN_TOTALS']
     log_run(root, 50.0, 51.0, 4)  # pytest never started: no line, and no store folder
     assert not (root / '.git' / 'test-graph').exists()
@@ -2671,7 +2678,7 @@ def test_a_graph_run_appends_one_line_with_the_identity_it_ran_under(tmp_path, m
 
 
 def test_whole_file_guard_without_a_promise_block_keys_on_the_file(graph_root):
-    from dev.tools import test_graph as graph
+    from dev.tools._graph.core import select as graph
 
     probe = "tests/test_whole_file.py"
     (graph_root / "notes").mkdir()
@@ -2698,7 +2705,7 @@ def test_whole_file_guard_without_a_promise_block_keys_on_the_file(graph_root):
 
 
 def test_comment_and_blank_line_edits_leave_a_python_key_unchanged(graph_root):
-    from dev.tools import test_graph as graph
+    from dev.tools._graph.core import select as graph
 
     config = graph.load_config(graph_root / "dev/tools")
     component = graph_root / "dev/component.py"
@@ -2731,7 +2738,7 @@ def test_comment_and_blank_line_edits_leave_a_python_key_unchanged(graph_root):
 
 
 def test_a_comment_free_hash_is_the_same_on_each_python_and_keeps_strings(tmp_path):
-    from dev.tools import test_graph as graph
+    from dev.tools._graph.core import select as graph
 
     source = ('#!/usr/bin/env python\n"""Doc\n\n# not a comment\n"""\nX = 1  # na\u00efve \u00e9\n\n\n# remark\n'
               'Y = f"""a\n\n# b {X}\nc"""  # real\n'
@@ -2743,7 +2750,7 @@ def test_a_comment_free_hash_is_the_same_on_each_python_and_keeps_strings(tmp_pa
     assert graph._stable_hash("m.py", b"def (:\n", "blob") == "blob"
     path = tmp_path / "sample.py"
     path.write_bytes(source)
-    script = ("import sys; sys.path.insert(0, sys.argv[1]); import test_graph as g; "
+    script = ("import sys; sys.path.insert(0, sys.argv[1]); from _graph.core import select as g; "
               "print(g._stable_hash('m.py', open(sys.argv[2], 'rb').read(), 'blob'))")
     outputs = {}
     for name in {sys.executable, shutil.which("python3") or sys.executable, shutil.which("python3.12") or sys.executable,
@@ -2768,15 +2775,15 @@ def _skip_module(*, before="", mark=f'pytest.mark.skipif(os.name == {_HOST!r}, r
 
 @pytest.mark.parametrize("newline", ["\n", "\r\n"])
 def test_a_whole_module_os_skip_leaves_the_file_out(newline):
-    from dev.tools import test_graph_run
+    from dev.tools._graph.core import store as graph_store
     raw = _skip_module().replace(b"\n", newline.encode())
-    assert test_graph_run._excluded_on_platform(raw, frozenset())
+    assert graph_store._excluded_on_platform(raw, frozenset())
     other = "posix" if _HOST == "nt" else "nt"
     off_host = _skip_module(mark=f'pytest.mark.skipif(os.name == {other!r}, reason="other host")')
-    assert not test_graph_run._excluded_on_platform(off_host, frozenset())
+    assert not graph_store._excluded_on_platform(off_host, frozenset())
     companion = _skip_module(mark=f'[pytest.mark.skipif(os.name == {_HOST!r}, reason="host"), pytest.mark.slow]')
-    assert test_graph_run._excluded_on_platform(companion, frozenset({"slow"}))
-    assert not test_graph_run._excluded_on_platform(companion, frozenset())
+    assert graph_store._excluded_on_platform(companion, frozenset({"slow"}))
+    assert not graph_store._excluded_on_platform(companion, frozenset())
 
 
 _DISPUTED = {
@@ -2809,16 +2816,16 @@ _DISPUTED = {
 
 @pytest.mark.parametrize("case", list(_DISPUTED), ids=list(_DISPUTED))
 def test_a_disputed_skip_declaration_stays_listed(case):
-    from dev.tools import test_graph_run
-    assert not test_graph_run._excluded_on_platform(_skip_module(**_DISPUTED[case]), frozenset())
+    from dev.tools._graph.core import store as graph_store
+    assert not graph_store._excluded_on_platform(_skip_module(**_DISPUTED[case]), frozenset())
 
 
 def test_skipping_disabled_by_addopts_leaves_no_companion_check(tmp_path):
-    from dev.tools import test_graph_run
+    from dev.tools._graph.core import store as graph_store
     (tmp_path / "pyproject.toml").write_text(
         '[tool.pytest.ini_options]\naddopts = "-p no:skipping"\n', encoding="utf-8")
     config = {"skip_plugin": "", "root": tmp_path, "pytest_config": "pyproject.toml", "programs": []}
-    assert test_graph_run._platform_companions(config) is None
+    assert graph_store._platform_companions(config) is None
 
 
 SKIPPED = "tests/test_skipped.py"
@@ -2853,14 +2860,14 @@ def test_a_named_left_out_file_is_deselected_not_refused(graph_root):
 
 
 def test_a_canary_part_with_every_file_left_out_falls_back(graph_root):
-    from dev.tools import test_graph, test_graph_run
+    from dev.tools._graph.core import select as test_graph, store as graph_store
     config = test_graph.load_config(graph_root / "dev/tools")
-    mark = test_graph_run._mark_expr(config)
+    mark = graph_store._mark_expr(config)
     applicable = {TARGET, NEIGHBOR}
-    bare = test_graph_run._canary_batch("general canary", mark, {SKIPPED}, applicable, set(), None, config)
+    bare = graph_store._canary_batch("general canary", mark, {SKIPPED}, applicable, set(), None, config)
     assert bare.paths == []
     left = dict(config, ordinaryLeftOut=frozenset({SKIPPED}))
-    fallback = test_graph_run._canary_batch("general canary", mark, {SKIPPED}, applicable, set(), None, left)
+    fallback = graph_store._canary_batch("general canary", mark, {SKIPPED}, applicable, set(), None, left)
     assert fallback.paths == [NEIGHBOR]
 
 
@@ -2868,14 +2875,14 @@ def test_the_roster_decides_under_cross_platform(graph_root):
     _commit_host_skipped_file(graph_root)
     pyproject = graph_root / "pyproject.toml"
     pyproject.write_text(pyproject.read_text(encoding="utf-8") + "\n[tool.test_graph_roster]\n", encoding="utf-8")
-    (graph_root / "dev/tools/test_graph_roster.py").write_text(
+    (graph_root / "dev/tools/_graph/core/roster.py").write_text(
         "def files_for_host(root, host):\n"
         f"    return {{{SKIPPED!r}, {TARGET!r}, {CANARY!r}}}\n"
         "def release_only_paths(root):\n"
         "    return set()\n", encoding="utf-8")
-    _commit_fixture(graph_root, "pyproject.toml", "dev/tools/test_graph_roster.py")
+    _commit_fixture(graph_root, "pyproject.toml", "dev/tools/_graph/core/roster.py")
     _graph(graph_root, "run", "--cross-platform", "--files", CANARY)  # the canary admits this environment
-    result = subprocess.run([sys.executable, "dev/tools/test_graph_run.py", "run", "--cross-platform",
+    result = subprocess.run([sys.executable, "dev/tools/test_graph.py", "run", "--cross-platform",
                              "--files", SKIPPED], cwd=graph_root, capture_output=True, text=True, check=False)
     assert "deselected" not in result.stdout
     assert "ran 1 test file(s)" in result.stdout
@@ -2884,7 +2891,7 @@ def test_the_roster_decides_under_cross_platform(graph_root):
 _RECORD_RELEASE_CONFIG = """
 import json, sys
 sys.path.insert(0, 'dev/tools')
-import test_graph_run as graph
+from _graph.core import cli, store as graph
 seen = []
 
 
@@ -2898,7 +2905,7 @@ def recorder(real):
 
 for name in ('run_command', '_release_verdict', '_run_release_spot_check'):
     setattr(graph, name, recorder(getattr(graph, name)))
-status = graph.main(sys.argv[1:])
+status = cli.main(sys.argv[1:], start='dev/tools')
 print(json.dumps({'seen': seen, 'status': status}))
 """
 
@@ -2937,7 +2944,7 @@ def open_candidate(root):
 
 
 def test_the_accepted_files_list_reads_either_name_and_refuses_both(graph_root):
-    from dev.tools import test_graph, test_graph_run as runner
+    from dev.tools._graph.core import select as test_graph, store as runner
 
     config = test_graph.load_config(graph_root)
     line = f"* {TARGET} left out on purpose\n"
