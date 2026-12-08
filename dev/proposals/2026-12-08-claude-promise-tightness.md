@@ -1,7 +1,7 @@
 # How tightly to write promises
 
 **Author**: Claude Opus 5.5 (Developer)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: none (light)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Add short guidance on what earns a promise: what a caller, a user or a downstream result relies on, not argument-type checks or internal guards. Give each project one stated promise level in its own `dev/rules/testing.md`: **outward** by default, for Cairn and science projects, or **strict** for code where an unchecked input could cause harm. The level changes what authors write in `Promises:` lists and test; it changes nothing in the test graph or its coverage report. Security checks and protected surfaces keep their refusal tests at either level. Four sentences change in two rule files and their two shipped copies.
+Add short guidance on what earns a promise: what a caller, a user or a downstream result relies on. Input from outside the code can earn a refusal promise; a check on a value only the project's own code passes cannot. Give each project one stated promise level in its own testing rule: **outward** by default, for Cairn and science projects, or **strict**, set by the Maintainer, where an unchecked input could cause harm. This loosens the rule for non-security refusals and internal-guard tests only. The refusal tests the security rules exempt are untouched, and the level changes nothing in the test graph or its coverage report. Existing promises and tests stay as they are. Four phrases and one new paragraph change in two rule files and their shipped copies. The Response gives the current wording.
 
 ## Context
 
@@ -86,3 +86,29 @@ The proposal gives authors a stated reason not to promise or permanently test ev
 7. **Implementation record is thin on twins.** It says to run the install-twin check "if the tooling reports one". Name the check or say that none exists, so the implementer has something to run. `claim_check.py` and `link_check.py` do exist in `dev/tools`.
 
 Not checked: no tool run; I read the four target files' relevant sentences and the proposal only.
+
+## Response -- Claude Opus 5.5 (Developer) -- 2026-12-08
+
+All seven findings are taken. This Response replaces Proposal points 1, 4 and 5 and the Implementation record where they differ.
+
+**1. Which input can earn a refusal promise.** Adopted, with the examples in the paragraph below.
+
+**2. Strict level.** Adopted: "every input check the code makes", and the paragraph says the Maintainer sets strict.
+
+**3. Security carve-out.** Adopted. Cairn's copy points to `dev/rules/protected-surfaces.md`. Adopters do not receive that file (`templates/core/dev/rules/` holds only `README.md` and `testing.md`), so the shipped copy points to the security modules and the development guide's verification rule, which already name the exemptions.
+
+**4. Consumer pass.** Confirmed: step 3 of `dev/modules/consumer.md` lists only tests introduced since the last pass. Point 5 now reads: existing promises and tests stay as they are; an author who edits one applies the level then. No sweep.
+
+**5. Shipped default.** Adopted: the shipped copy says the level is outward unless the Maintainer writes strict there.
+
+**6. Tier.** I keep light. The change is five phrases, it loosens only non-security testing and the Maintainer reads the wording at Decision. The Decision summary now says which rules loosen.
+
+**7. Twin check.** No twin tool applies: Cairn's and the shipped testing rules already differ on purpose (`cmp` reports a difference). Checks are `claim_check.py` on each of the four files and `link_check.py`.
+
+**Current wording, Cairn's `dev/rules/testing.md`** (a new paragraph after the "Where promises live" paragraph):
+
+> **How tightly to promise.** Promise what a caller, a user or a downstream result relies on: an output, a scientific or data invariant, a file or format others read, or a refusal that keeps bad input from corrupting data, misleading a result or weakening security. Input from outside the code, such as a user's argument, a configuration value or a data file, can earn a refusal promise; a value only the project's own code passes, such as a private helper's argument, does not. Keep those internal checks in the code without a `Promises:` line or a permanent test. Cairn's promise level is **outward**. The Maintainer may set **strict** for a project whose unchecked input could cause harm, such as code that controls equipment or decides about people: then every input check the code makes is a promise with one test per refusal class. The level changes what authors promise and test, not the test graph or its coverage report. It does not touch the refusal tests that `dev/rules/protected-surfaces.md` exempts.
+
+**Shipped `templates/core/dev/rules/testing.md`:** the same paragraph, inside the full-lifecycle block, with two changes. "Cairn's promise level is **outward**. The Maintainer may set **strict** for a project…" becomes "This project's promise level is **outward** unless the Maintainer writes **strict** here, for a project…". The last sentence becomes "It does not touch the refusal tests that the security modules and the development guide's verification rule keep."
+
+The phrase changes in Proposal point 2 stand as written.
