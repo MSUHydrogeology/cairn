@@ -1,7 +1,7 @@
 # Plan: Mark platform-only tests in their source; retire two manifest lists
 
 **Source proposal**: dev/proposals/archive/2026-12-08-claude-native-marks-in-test-source.md
-**Status**: awaiting-code-review
+**Status**: revising-code
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`
