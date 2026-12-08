@@ -494,7 +494,7 @@ def test_certification_loads_the_roster_module_from_the_candidate(tmp_path, monk
     monkeypatch.setattr(core_module, "select", foreign)
     with pytest.raises(ValueError, match="different test_graph"):
         graph_release._import_roster(ROOT)
-    monkeypatch.setattr(graph_release, "test_graph", foreign)
+    monkeypatch.setattr(graph_release, "select", foreign)
     with pytest.raises(ValueError, match="foreign origin: dev/tools/_graph/core/select.py"):
         graph_release._import_roster(ROOT)
 

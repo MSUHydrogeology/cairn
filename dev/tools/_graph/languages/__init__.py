@@ -17,6 +17,7 @@ from contextvars import ContextVar
 from functools import cache, wraps
 
 _SOURCE_ANALYSIS = ContextVar('graph_source_analysis', default=None)
+_READERS = []  # the readers, loaded on the first lookup
 
 
 def reader_for(path):
@@ -32,9 +33,11 @@ def reader_for(path):
     module or None
         The Python reader for a ``.py`` path, the Markdown reader for a ``.md`` or ``.ipynb`` path, else None.
     """
-    from .markdown import reader as markdown  # noqa: PLC0415 (readers import this module)
-    from .python import reader as python  # noqa: PLC0415
-    for reader in (python, markdown):
+    if not _READERS:
+        from .markdown import reader as markdown  # noqa: PLC0415 (the readers import this module)
+        from .python import reader as python  # noqa: PLC0415
+        _READERS.extend((python, markdown))
+    for reader in _READERS:
         if reader.handles(path):
             return reader
     return None

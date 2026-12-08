@@ -9,6 +9,7 @@ library, in a few seconds. They are a useful smoke check, not a complete one.
 Guards:
 - templates/skills/_lib/git_read.py
 - dev/tools/_graph/core/select.py
+- dev/tools/_graph/languages/python/reader.py
 - install/scaffold.py
 - install/verify_integrity.py
 - pyproject.toml
@@ -16,6 +17,7 @@ Guards:
 Whole-file guard reasons:
 templates/skills/_lib/git_read.py — the canary loads this helper and reads, lists and shows through it on this machine's Git.
 dev/tools/_graph/core/select.py — the canary runs the selector on a small repository and reads a Promises section with it, as a smoke check of this whole tool.
+dev/tools/_graph/languages/python/reader.py — the selector reads the canary repository's source through this reader.
 install/scaffold.py — the canary runs a whole fresh install through the launcher, as a smoke check of the environment; the engine's own behavior is guarded by the install tests.
 install/verify_integrity.py — the canary runs this whole check on a fresh install.
 pyproject.toml — the canary reads the canary_folders key of the real project file.
@@ -71,7 +73,7 @@ def test_git_reads_a_committed_file_back_through_the_git_reader(tmp_path):
 
 
 def test_the_selector_picks_the_test_that_guards_an_edited_file(tmp_path):
-    from dev.tools._graph.core import select as graph
+    from dev.tools._graph.core import select
 
     test_text = '"""Guards:\n- dev/component.py\n"""\n\ndef test_it():\n    pass\n'
     _small_repo(tmp_path, {
@@ -85,8 +87,8 @@ def test_the_selector_picks_the_test_that_guards_an_edited_file(tmp_path):
         assert read.returncode == 0
         old[name] = read.stdout
     new = {**old, "dev/component.py": b"def result():\n    return 2\n"}
-    config = graph.load_config(ROOT / "dev/tools")
-    assert graph.select_tests(old, new, config)["selected"] == ["tests/test_target.py"]
+    config = select.load_config(ROOT / "dev/tools")
+    assert select.select_tests(old, new, config)["selected"] == ["tests/test_target.py"]
 
 
 def test_a_fresh_install_passes_the_integrity_check(tmp_path):

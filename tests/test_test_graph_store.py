@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from dev.tools._graph.core import select as test_graph, store as runner
+from dev.tools._graph.core import select, store as runner
 from tests._repo_root import repository_root
 
 TARGET = "tests/test_target.py"
@@ -25,7 +25,7 @@ def store(tmp_path):
     root = repository_root(Path(__file__))
     folder = tmp_path / "test-graph"
     folder.mkdir()
-    return folder, test_graph.load_config(root / "dev/tools")
+    return folder, select.load_config(root / "dev/tools")
 
 
 def _result(key):

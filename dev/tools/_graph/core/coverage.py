@@ -9,7 +9,7 @@ Promises:
 
 from collections import defaultdict
 
-from . import select as graph
+from . import facts, select
 
 
 def _read_declarations(listing, index, documentCache):
@@ -21,25 +21,26 @@ def _read_declarations(listing, index, documentCache):
     for summary in index['modules'].values():
         path = summary['path']
         for name, phrases in summary['declarations'].items():
-            name = '' if name == graph._MODULE_PROMISE_UNIT else name.removesuffix(graph._PROMISE_SUFFIX)
+            name = '' if name == facts.MODULE_PROMISE_UNIT else name.removesuffix(facts.PROMISE_SUFFIX)
             if not all(phrases):
                 incomplete.add((path, name))
             else:
                 declarations[path, name] = tuple(phrases)
     for path, (blobId, content) in listing.items():
-        if not graph._is_declaration_document(path, config):
+        if not select._is_declaration_document(path, config):
             continue
         if content is not None:
-            content = content.removeprefix(graph._TRACKED_MARKDOWN)
+            content = select._untag_tracked(path, content)
             if content.startswith(b'\0'):
                 incomplete.add((path, ''))
                 continue
-        notebook = path.endswith('.ipynb')
+        document = select._document_reader(path)
+        notebook = document.is_notebook(path)
         key = (blobId, notebook)
         if key not in documentCache:
-            raw = graph._read_local_blob(config['root'], blobId) if content is None else content
+            raw = select._read_local_blob(config['root'], blobId) if content is None else content
             try:
-                documentCache[key] = True, graph._read_document(raw, notebook=notebook)
+                documentCache[key] = True, document.read_document(raw, notebook=notebook)
             except (ValueError, RecursionError, MemoryError):
                 documentCache[key] = False, None
         complete, declaration = documentCache[key]
@@ -53,7 +54,7 @@ def _read_declarations(listing, index, documentCache):
 def _member(index, module, tail):
     """Follow one source binding and require the exact requested class member."""
     top, _, suffix = tail.partition('.')
-    found = graph._resolve_member(index, module, top, set())
+    found = select._resolve_member(index, module, top, set())
     if found is None:
         return set(), set()
     if found[0] == 'opaque':
@@ -63,7 +64,7 @@ def _member(index, module, tail):
     _, path, name = found
     if suffix:
         name += '.' + suffix
-        if name not in index['modules'][graph._dotted_name(path, index['config'])]['kinds']:
+        if name not in index['modules'][select._dotted_name(path, index['config'])]['kinds']:
             return set(), set()
     return {(path, name)}, set()
 
@@ -169,7 +170,7 @@ def _renames(root, shas, oldListings, listing):
             current[listing[path][0]].append(path)
         return {previous[blob][0]: current[blob][0] for blob in previous.keys() & current.keys()
                 if len(previous[blob]) == len(current[blob]) == 1}
-    result = graph._run_git(root, [
+    result = select._run_git(root, [
         'diff-tree', '-r', '--no-ext-diff', '--no-textconv', '--name-status', '-z', '--find-renames', *shas, '--',
     ], local=True)
     if result.returncode:
@@ -218,19 +219,19 @@ def _candidates(index, edges, owners, *, plugin_calls=None, plugin_promises=None
     for path, name in owners:
         direct = _explicit(edges, (path, name))
         if name:
-            inferred = graph._guards(index, path, name, promises=False)
-        elif graph._is_code_path(path, index['config']):
-            module = graph._dotted_name(path, index['config'])
+            inferred = select._guards(index, path, name, promises=False)
+        elif select._is_code_path(path, index['config']):
+            module = select._dotted_name(path, index['config'])
             inferred = {test for test, summary in index['tests'].items()
                         if module in summary['absoluteImports']
-                        or ('module', module) in graph._test_import_entities(index, summary)}
+                        or ('module', module) in select._test_import_entities(index, summary)}
         else:
             inferred = set()
         callers = set()
         if name:
-            for userPath, userName in graph._users(index, path, name.split('.')[0]):
+            for userPath, userName in select._users(index, path, name.split('.')[0]):
                 callers.update(_explicit(edges, (userPath, userName)))
-                callers.update(graph._guards(index, userPath, userName, promises=False))
+                callers.update(select._guards(index, userPath, userName, promises=False))
         if plugin_promises is None or path in plugin_promises:
             for caller in (plugin_calls or {}).get(path, ()):
                 callers.update(_explicit(edges, (caller, '')))
@@ -242,18 +243,18 @@ def _candidates(index, edges, owners, *, plugin_calls=None, plugin_promises=None
 
 def _show(candidates, out):
     for path, reasons in sorted(candidates.items()):
-        print(f"{graph._safe(path)}\t{','.join(sorted(reasons))}", file=out)
+        print(f"{select._safe(path)}\t{','.join(sorted(reasons))}", file=out)
 
 
 def _suggest_setup_checks(index, candidates, owners, liveTests, renamed):
     """Offer possible requests for the handoff only. Pytest resolves the actual fixtures."""
     for path, name in owners:
-        summary = index['modules'].get(graph._dotted_name(path, index['config']))
+        summary = index['modules'].get(select._dotted_name(path, index['config']))
         if summary is None or name not in summary.get('fixtureArgs', {}):
             continue
-        names = graph._fixture_closure(index, {name})
+        names = select._fixture_closure(index, {name})
         for root in index['setupRoots'].get(path, ()):
-            for test in graph._tests_below(index, root):
+            for test in select._tests_below(index, root):
                 current = renamed.get(test, test)
                 if current in liveTests and names & index['tests'][test]['fixtureNames']:
                     candidates[current].add('fixture-request')
@@ -261,7 +262,7 @@ def _suggest_setup_checks(index, candidates, owners, liveTests, renamed):
 
 def _describe(key):
     path, name = key
-    return graph._safe(f'{path}:{name}' if name else path)
+    return select._safe(f'{path}:{name}' if name else path)
 
 
 def _deliberation(path):
@@ -277,17 +278,17 @@ def _inventory(index, listing, declarations, edges, out, tokens, tokenOwners):
     for path, raw in listing.items():
         if _deliberation(path) or path.startswith(config['testsPrefix']):
             continue
-        kind = graph._kind(path, config)
-        if graph._is_code_path(path, config):
-            summary = index['modules'].get(graph._dotted_name(path, config))
+        kind = select._kind(path, config)
+        if select._is_code_path(path, config):
+            summary = index['modules'].get(select._dotted_name(path, config))
             if summary is None:
-                print(f'unclassified-input\t{graph._safe(path)}\tunreadable Python', file=out)
+                print(f'unclassified-input\t{select._safe(path)}\tunreadable Python', file=out)
                 continue
             # Empty package markers carry no behavior to declare.
-            if path.endswith('/__init__.py') and not summary['kinds'] and not summary['topNames'] and not summary['imports']:
+            if select._code_reader(path).is_package_init(path) and not summary['kinds'] and not summary['topNames'] and not summary['imports']:
                 continue
             if (path, '') not in declarations:
-                print(f'missing-file-promise\t{graph._safe(path)}', file=out)
+                print(f'missing-file-promise\t{select._safe(path)}', file=out)
             for name, definitionKind in sorted(summary['kinds'].items()):
                 parents = name.split('.')[:-1]
                 if any(summary['kinds'].get('.'.join(parents[:i])) != 'class'
@@ -295,13 +296,13 @@ def _inventory(index, listing, declarations, edges, out, tokens, tokenOwners):
                     continue
                 # Definitions nested in functions are implementation details;
                 # members beneath class-only paths remain callable contracts.
-                if len(parents) > 1 and not graph._nests_outside_functions(summary, parents[0], name):
+                if len(parents) > 1 and not select._nests_outside_functions(summary, parents[0], name):
                     continue
                 if len(parents) == 1 and summary['kinds'].get(parents[0]) != 'class':
                     continue
                 if len(parents) == 0 and definitionKind not in ('function', 'class'):
                     continue
-                public = graph._is_public(name) or ('.' not in name and name in summary['exports'])
+                public = name in summary['public'] or ('.' not in name and name in summary['exports'])
                 key = (path, name)
                 if not public:
                     if key not in declarations:
@@ -316,27 +317,27 @@ def _inventory(index, listing, declarations, edges, out, tokens, tokenOwners):
                     else:
                         print(f'missing-symbol-promise\t{_describe(key)}', file=out)
                 print(f'guard-coverage\t{_describe(key)}\t{_guard_class(index, edges, key, tokens, tokenOwners)}', file=out)
-        elif graph._source_plugin(path, config) is not None:
+        elif select._source_plugin(path, config) is not None:
             if (path, '') not in declarations:
-                print(f'missing-file-promise\t{graph._safe(path)}', file=out)
-            print(f'guard-coverage\t{graph._safe(path)}\t{_guard_class(index, edges, (path, ""), tokens, tokenOwners)}',
+                print(f'missing-file-promise\t{select._safe(path)}', file=out)
+            print(f'guard-coverage\t{select._safe(path)}\t{_guard_class(index, edges, (path, ""), tokens, tokenOwners)}',
                   file=out)
         elif path.lower().endswith('.ipynb'):
-            print(f'unclassified-input\t{graph._safe(path)}\tnotebook behavior', file=out)
-        elif path.lower().endswith('.md') and graph._is_declaration_document(path, config):
+            print(f'unclassified-input\t{select._safe(path)}\tnotebook behavior', file=out)
+        elif path.lower().endswith('.md') and select._is_declaration_document(path, config):
             if (path, '') not in declarations:
-                print(f'missing-file-promise\t{graph._safe(path)}', file=out)
-            print(f'guard-coverage\t{graph._safe(path)}\t{_guard_class(index, edges, (path, ''), tokens, tokenOwners)}',
+                print(f'missing-file-promise\t{select._safe(path)}', file=out)
+            print(f'guard-coverage\t{select._safe(path)}\t{_guard_class(index, edges, (path, ''), tokens, tokenOwners)}',
                   file=out)
-        elif kind is not None and graph._is_data(path, config):
-            print(f'unclassified-input\t{graph._safe(path)}\t{path.rsplit(".", 1)[-1]} data', file=out)
+        elif kind is not None and select._is_data(path, config):
+            print(f'unclassified-input\t{select._safe(path)}\t{path.rsplit(".", 1)[-1]} data', file=out)
 
 
 def _guard_class(index, edges, key, tokens, tokenOwners):
     """Describe explicit coverage, including broad guards and import-only claims."""
     direct = _explicit(edges, key)
     path, name = key
-    inferred = graph._guards(index, path, name, promises=False) if name else graph._module_guards(index, path)
+    inferred = select._guards(index, path, name, promises=False) if name else select._module_guards(index, path)
     if direct:
         matching = {
             token for token, owners in tokenOwners.items()
@@ -354,16 +355,16 @@ def _guard_class(index, edges, key, tokens, tokenOwners):
 
 def _changed_owners(oldTree, newTree, config):
     """Find edited definitions without treating their edits as promise changes."""
-    code = [{path: raw for path, raw in tree.items() if graph._is_code_path(path, config)}
+    code = [{path: raw for path, raw in tree.items() if select._is_code_path(path, config)}
             for tree in (oldTree, newTree)]
-    changed = graph._changed_definitions(*code, config)['definitions']
+    changed = select._changed_definitions(*code, config)['definitions']
     owners = set()
     for path, name, _ in changed:
-        if name == graph._MODULE_PROMISE_UNIT:
+        if name == facts.MODULE_PROMISE_UNIT:
             name = ''
         elif name.startswith('@'):
             name = name[1:].partition('[')[0] if not name.startswith(('@code:', '@__doc__')) else ''
-        owners.add((path, name.removesuffix(graph._PROMISE_SUFFIX)))
+        owners.add((path, name.removesuffix(facts.PROMISE_SUFFIX)))
     return owners
 
 
@@ -372,8 +373,8 @@ def _binding_changes(previous, index, changed):
     config = index['config']
     bound, removed = set(), set()
     for path, name in changed:
-        if name and graph._is_code_path(path, config):
-            module = graph._dotted_name(path, config)
+        if name and select._is_code_path(path, config):
+            module = select._dotted_name(path, config)
             before, _ = _member(previous, module, name)
             owners, _ = _member(index, module, name)
             bound.update(owners)
@@ -392,7 +393,7 @@ def _previous_candidates(candidates, index, previous, edges, owners, renamed):
     if bindings:
         for path, summary in index['tests'].items():
             if any(entity[0] == 'def' and entity[1:] in bindings
-                   for entity in graph._test_import_entities(previous, summary)):
+                   for entity in select._test_import_entities(previous, summary)):
                 candidates[path].add('import')
 
 
@@ -408,15 +409,15 @@ def report(config, shas, oldListings, listing, oldTree, tree, out, err, *, curre
     def inspect_side(codeTree, entries, infer):
         summaries = {}
         for path, raw in codeTree.items():
-            if graph._is_code_path(path, config):
+            if select._is_code_path(path, config):
                 key = (path, entries[path][0])
                 if key not in cache:
-                    cache[key] = graph._summarize(path, raw, config, declarations=True)
+                    cache[key] = select._summarize(path, raw, config, declarations=True)
                 summaries[path] = cache[key]
-        index = graph._build_index(codeTree, config, summaries=summaries, infer=infer)
+        index = select._build_index(codeTree, config, summaries=summaries, infer=infer)
         declarations, incomplete = _read_declarations(entries, index, documents)
-        pluginDecls, pluginUnreadable = graph._plugin_declarations(codeTree, config)
-        pluginGuards = graph._plugin_test_guards(codeTree, config, pluginDecls) if config.get('plugins') else {}
+        pluginDecls, pluginUnreadable = select._plugin_declarations(codeTree, config)
+        pluginGuards = select._plugin_test_guards(codeTree, config, pluginDecls) if config.get('plugins') else {}
         calls = defaultdict(set)
         for caller, declared in pluginDecls.items():
             if declared.promises:
@@ -425,7 +426,7 @@ def report(config, shas, oldListings, listing, oldTree, tree, out, err, *, curre
                 calls[callee].add(caller)
         incomplete.update((path, '') for path in pluginUnreadable)
         names = _owner_names(index)
-        paths = {path for path in entries if graph._kind(path, config) is not None}
+        paths = {path for path in entries if select._kind(path, config) is not None}
         tokenOwners = {}
         edges, bound, tokens, issues = _index_guards(
             index, paths, names, tokenOwners=tokenOwners, plugin_guards=pluginGuards)
@@ -442,9 +443,9 @@ def report(config, shas, oldListings, listing, oldTree, tree, out, err, *, curre
     if owner is not None:
         module = index['modules'].get(owner)
         pathOwner = module['path'] if module is not None else owner
-        wholeFile = pathOwner in listing and graph._kind(pathOwner, config) is not None
+        wholeFile = pathOwner in listing and select._kind(pathOwner, config) is not None
         if wholeFile:
-            summary = module or index['modules'].get(graph._dotted_name(pathOwner, config))
+            summary = module or index['modules'].get(select._dotted_name(pathOwner, config))
             namesInModule = set(summary['kinds']) | summary['topNames'] if summary else set()
             owners = {(pathOwner, name) for name in namesInModule | {''}}
             unreadable = {path for path, _ in incomplete if path == pathOwner}
@@ -455,7 +456,7 @@ def report(config, shas, oldListings, listing, oldTree, tree, out, err, *, curre
                 unreadable.add(index['opaque'][owner])
         if unreadable or not owners or len(owners) > 1 and not wholeFile:
             kind = 'unreadable-owner' if unreadable else 'ambiguous-owner' if owners else 'unknown-owner'
-            print(f'{kind}\t{graph._safe(owner)}', file=err)
+            print(f'{kind}\t{select._safe(owner)}', file=err)
             for key in sorted(owners | {(path, '') for path in unreadable}):
                 print(f'candidate\t{_describe(key)}', file=err)
             return 2
@@ -488,7 +489,7 @@ def report(config, shas, oldListings, listing, oldTree, tree, out, err, *, curre
         setupOwners = {key for key in owners | incomplete | oldIncomplete if key[0] in setup}
         changedPaths = {path for path in oldListings.keys() | listing.keys()
                         if oldListings.get(path, (None,))[0] != listing.get(path, (None,))[0]}
-        owners.update((path, '') for path in changedPaths if not graph._is_code_path(path, config))
+        owners.update((path, '') for path in changedPaths if not select._is_code_path(path, config))
         boundNow, removedBindings = _binding_changes(oldIndex, index, owners)
         changedPromises = {key[0] for key in declarations.keys() | oldDeclarations.keys()
                            if declarations.get(key) != oldDeclarations.get(key)}

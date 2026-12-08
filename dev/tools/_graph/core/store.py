@@ -83,7 +83,8 @@ import time
 import tomllib
 from pathlib import Path
 
-from . import select as test_graph
+from . import facts, plugins as test_graph_plugins, select
+from ..languages.python import reader as python_reader
 from ..languages.python import environment as test_graph_environment
 
 # Bump when an older runner would misread a graph this code writes.
@@ -148,7 +149,7 @@ _SHOWN_CHANGED = 5
 # stored before it existed has only the first three, is still valid, and never matches the current one,
 # so the first run after the change makes one canary (accepted and expected), then stores the new kind.
 # ``config`` (format 5) is the hash of the validated ``[tool.test_graph]`` table without its clerical keys
-# (``test_graph.settings_hash``): an edit of any other key runs the canary.
+# (``select.settings_hash``): an edit of any other key runs the canary.
 _OLD_ENVIRONMENT_KEYS = ('deps', 'python', 'programs')
 _PYTEST_ENVIRONMENT_KEYS = (*_OLD_ENVIRONMENT_KEYS, 'pytestIni')
 _ENVIRONMENT_KEYS = (*_PYTEST_ENVIRONMENT_KEYS, 'config')
@@ -185,7 +186,7 @@ def _store_is_plain(pathStore):
 def find_store(root, create=False):
     """Return the store folder for the repository at ``root``, or None if it is refused.
 
-    Git runs once, through ``test_graph._run_git``. The store is refused unless
+    Git runs once, through ``select._run_git``. The store is refused unless
     the repository's top folder is ``root`` and the common directory holds
     ``HEAD`` and ``objects``.
 
@@ -208,7 +209,7 @@ def find_store(root, create=False):
     """
     root = Path(root)
     try:
-        result = test_graph._run_git(
+        result = select._run_git(
             root, ['rev-parse', '--path-format=absolute', '--git-common-dir', '--show-toplevel'])
         lines = result.stdout.decode('utf-8').splitlines()
     except (OSError, ValueError):
@@ -237,7 +238,7 @@ def _valid_path(path, roots=None, *, config):
     in ``/``) or, with the default roots, exactly match a configured root file. It must hold
     no backslash, no ``::``, no empty, ``.`` or ``..`` part, be printable (so it
     encodes to UTF-8) and be at most 400 characters. Whether it is also a test file is a separate
-    rule (``test_graph._is_test_file``, fixed to the tests root of ``config``) that every ``files`` and ``misses``
+    rule (``select._is_test_file``, fixed to the tests root of ``config``) that every ``files`` and ``misses``
     path must meet too.
     """
     return (
@@ -263,7 +264,7 @@ def _valid_commit(value):
 
 
 def _valid_key(key):
-    """Return True for a result key: entry name to text, as ``test_graph.result_keys`` makes one."""
+    """Return True for a result key: entry name to text, as ``select.result_keys`` makes one."""
     return (isinstance(key, dict) and 0 < len(key) <= _MAX_PATHS
             and all(isinstance(name, str) and len(name) <= _KEY_ENTRY_LIMIT and isinstance(value, str)
                     and len(value) <= 200 for name, value in key.items()))
@@ -330,10 +331,10 @@ def _board_refusal(board, *, config):
     if not isinstance(files, dict) or len(files) > _MAX_PATHS:
         return 'the file records are malformed or too many'
     for path in list(files):
-        if _valid_path(path, ('',), config=config) and not test_graph._is_test_file(path, config):
+        if _valid_path(path, ('',), config=config) and not select._is_test_file(path, config):
             del files[path]
     for path, entry in files.items():
-        if not (_valid_path(path, config=config) and test_graph._is_test_file(path, config)
+        if not (_valid_path(path, config=config) and select._is_test_file(path, config)
                 and isinstance(entry, dict) and set(entry) <= set(_OUTCOMES)):
             return 'a file record has a bad path or outcome'
         for records in entry.values():
@@ -356,10 +357,10 @@ def _board_refusal(board, *, config):
     misses[:] = [miss for miss in misses
                  if not (isinstance(miss, dict) and isinstance(miss.get('path'), str)
                          and _valid_path(miss['path'], ('',), config=config)
-                         and not test_graph._is_test_file(miss['path'], config))]
+                         and not select._is_test_file(miss['path'], config))]
     for miss in misses:
         if not (isinstance(miss, dict) and set(miss) == _MISS_KEYS
-                and _valid_path(miss['path'], config=config) and test_graph._is_test_file(miss['path'], config)
+                and _valid_path(miss['path'], config=config) and select._is_test_file(miss['path'], config)
                 and _is_count(miss['seq']) and miss['seq'] <= board['seq'] and _is_count(miss['more'])
                 and _valid_commit(miss['commit'])
                 and isinstance(miss['worktree'], str) and len(miss['worktree']) <= 200
@@ -672,7 +673,7 @@ def merge_run(board, keys, commit, results, worktreeName, misses=()):
         A graph from ``read_board``.
     keys : dict
         ``{test file: result key}`` computed from the tree as read before the run
-        (``test_graph.result_keys``). Each result is stored with its file's key.
+        (``select.result_keys``). Each result is stored with its file's key.
     commit : str
         The commit the run started at (40 hex characters), or '' when unknown.
     results : dict
@@ -832,7 +833,7 @@ def write_board(pathStore, pytestHash, change, err=None, *, config, prepare=None
                     print('nothing recorded: the store folder is not plain any more', file=err)
                     return False
                 if os.path.isdir(pathBoard):
-                    print(f'nothing recorded: a folder is at the graph file name {test_graph._safe(str(pathBoard))}', file=err)
+                    print(f'nothing recorded: a folder is at the graph file name {select._safe(str(pathBoard))}', file=err)
                     return False
                 _read_store_file(pathBoard, for_write=True)
                 if prepare is not None:
@@ -860,7 +861,7 @@ def write_board(pathStore, pytestHash, change, err=None, *, config, prepare=None
         print(f'nothing recorded: {error}', file=err)
         return False
     except _LockRefused as error:
-        print(f'nothing recorded: {test_graph._safe(str(error))}', file=err)
+        print(f'nothing recorded: {select._safe(str(error))}', file=err)
         return False
     except OSError as error:
         print(f'nothing recorded: {type(error).__name__}', file=err)
@@ -921,11 +922,11 @@ def _is_guarded(raw, config):
 
     Always False when the table's ``guard_marker`` is ``""``.
     """
-    if not config['guard_marker'] or len(raw) > test_graph._SIZE_LIMIT_BYTES:
+    if not config['guard_marker'] or len(raw) > facts.SIZE_LIMIT_BYTES:
         return False
     try:
-        tree = ast.parse(test_graph._normalize_newlines(raw))
-    except test_graph._OPAQUE_ERRORS:
+        tree = ast.parse(python_reader.normalize_newlines(raw))
+    except facts.OPAQUE_ERRORS:
         return False
     return any(
         isinstance(node, ast.Attribute) and node.attr == config['guard_marker']
@@ -1028,12 +1029,12 @@ def _excluded_on_platform(raw, companions):
     else before it but a docstring, ``__future__`` and plain imports; any other shape, or a name in
     ``_SKIP_MARK_BANNED``, returns False (the file stays listed). Non-bytes input returns False.
     """
-    if not isinstance(raw, bytes) or len(raw) > test_graph._SIZE_LIMIT_BYTES \
+    if not isinstance(raw, bytes) or len(raw) > facts.SIZE_LIMIT_BYTES \
             or b'pytestmark' not in raw or b'skipif' not in raw:
         return False
     try:
-        source = ast.parse(test_graph._normalize_newlines(raw))
-    except test_graph._OPAQUE_ERRORS:
+        source = ast.parse(python_reader.normalize_newlines(raw))
+    except facts.OPAQUE_ERRORS:
         return False
     assignments = [node for node in source.body if isinstance(node, ast.Assign)
                    and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)
@@ -1100,7 +1101,7 @@ def _applicable_paths(tree, *, config):
     companions = _platform_companions(config)
     return {path for path, raw in tree.items()
             if _is_listed(path, config=config)
-            and (companions is None or config.get('plugins') and test_graph.test_plugin(path, config) != 'pytest'
+            and (companions is None or config.get('plugins') and select.test_plugin(path, config) != 'pytest'
                  or not _excluded_on_platform(raw, companions))}
 
 
@@ -1124,7 +1125,7 @@ def _is_listed(path, *, config):
     outside the graph: never listed, run or shown). The one predicate for ``status``, the canary parts and the paths handed to pytest.
     """
     skipped = config['skip_folder'] and config['testsPrefix'] + config['skip_folder'] + '/'
-    return (test_graph._is_test_file(path, config) and '::' not in path and path.isprintable()
+    return (select._is_test_file(path, config) and '::' not in path and path.isprintable()
             and not (skipped and path.startswith(skipped)))
 
 
@@ -1139,7 +1140,7 @@ def board_report(board, tree, ids, *, config, cache=None):
     """Return each test file's state in the working tree, and the unguarded list.
 
     The files are the ones in ``tree`` (never keys of the store). A record is "live" when its result key
-    equals the key ``test_graph.result_keys`` makes for the test file from today's tree. A file is green
+    equals the key ``select.result_keys`` makes for the test file from today's tree. A file is green
     when its best live record, the live pass or skip with the highest ``seq``, is a pass and
     no live fail record has a higher ``seq``; a pass for other content stays valid when a pass
     or failure for different content is recorded. It is ``skipped`` when that best record is a
@@ -1156,7 +1157,7 @@ def board_report(board, tree, ids, *, config, cache=None):
     board : dict
         A graph from ``read_board``.
     tree, ids : dict
-        From ``test_graph.read_worktree``.
+        From ``select.read_worktree``.
 
     Returns
     -------
@@ -1174,13 +1175,13 @@ def board_report(board, tree, ids, *, config, cache=None):
 
     def today():
         if 'keys' not in cache:
-            cache['keys'] = test_graph.result_keys(tree, ids, config)
+            cache['keys'] = select.result_keys(tree, ids, config)
         return cache['keys']
 
     def since(commit):
         if ('since', commit) not in cache:
-            old = test_graph.read_revision(config['root'], commit, config) if commit else None
-            cache['since', commit] = None if old is None else test_graph.select_tests(old[0], tree, config)
+            old = select.read_revision(config['root'], commit, config) if commit else None
+            cache['since', commit] = None if old is None else select.select_tests(old[0], tree, config)
         return cache['since', commit]
 
     keys = today()
@@ -1191,7 +1192,7 @@ def board_report(board, tree, ids, *, config, cache=None):
         goods = [(record, kind) for kind in ('pass', 'skip') for record in entry.get(kind, [])]
         state = _certify_core().green(
             board, path,
-            lambda record, kind: current is not None and not test_graph.key_mismatch(record['key'], current))
+            lambda record, kind: current is not None and not select.key_mismatch(record['key'], current))
         best = ((state['record'], state['state'] == 'green' and 'pass' or 'skip')
                 if state['record'] is not None and state['state'] in ('green', 'skipped') else None)
         failed = state['record'] if state['state'] == 'failed' else None
@@ -1206,7 +1207,7 @@ def board_report(board, tree, ids, *, config, cache=None):
             info.update(state='stale', reason='no pass yet')
         elif best is None:
             newest = max(goods, key=lambda item: item[0]['seq'])[0]
-            differs = test_graph.key_mismatch(newest['key'], current) if current is not None else [f'test:{path}']
+            differs = select.key_mismatch(newest['key'], current) if current is not None else [f'test:{path}']
             own = f'test:{path}' in differs or f'guards:{path}' in differs
             unresolved = [name[len('guard:'):] for name in differs
                           if name.startswith('guard:') and current is not None and current.get(name) == 'unresolved']
@@ -1222,7 +1223,7 @@ def board_report(board, tree, ids, *, config, cache=None):
                 record=record,
                 flag=moved is not None and any(
                     (unguarded[0].startswith(config['packagePrefix']) if config['packagePrefix']
-                     else test_graph._kind(unguarded[0], config) == 'code')
+                     else select._kind(unguarded[0], config) == 'code')
                     for unguarded in moved['unguarded']))
         files[path] = info
     newest = since(_newest_commit(board))
@@ -1235,7 +1236,7 @@ def _print_unguarded(unguarded, out):
     if unguarded:
         print('unguarded changes (no test guards them):', file=out)
         for path, name in unguarded:
-            print(f'  {test_graph._safe(path)} {test_graph._safe(name)}'.rstrip(), file=out)
+            print(f'  {select._safe(path)} {select._safe(name)}'.rstrip(), file=out)
 
 
 def find_misses(report, tree, ids, results, worktreeName, *, config):
@@ -1262,11 +1263,11 @@ def find_misses(report, tree, ids, results, worktreeName, *, config):
             continue
         commit = info['record']['commit']
         moved = report['since'](commit) or {'changed': [], 'unguarded': []}
-        rows = {(path, qualName.removesuffix(test_graph._PROMISE_SUFFIX)): False
+        rows = {(path, qualName.removesuffix(facts.PROMISE_SUFFIX)): False
                 for path, qualName, _status in moved['changed']}
         for pair in moved['unguarded']:
             rows[tuple(pair)] = True
-        shown = [[test_graph._safe(item[0])[:400], test_graph._safe(item[1])[:200], flag]
+        shown = [[select._safe(item[0])[:400], select._safe(item[1])[:200], flag]
                  for item, flag in rows.items()]
         found.append({
             'path': path, 'commit': commit, 'worktree': worktreeName,
@@ -1277,12 +1278,12 @@ def find_misses(report, tree, ids, results, worktreeName, *, config):
 def _print_misses(misses, out):
     """Print one block per miss; every string goes through ``_safe``. A miss from ``run`` has no ``seq`` yet."""
     for miss in misses:
-        where = (f"run {miss['seq']}, " if 'seq' in miss else '') + f"worktree {test_graph._safe(miss['worktree'])}"
-        print(f"miss: {test_graph._safe(miss['path'])} was green, failed ({where})", file=out)
+        where = (f"run {miss['seq']}, " if 'seq' in miss else '') + f"worktree {select._safe(miss['worktree'])}"
+        print(f"miss: {select._safe(miss['path'])} was green, failed ({where})", file=out)
         count = len(miss['changed']) + miss['more']
         print(f"  changed since its pass ({count}); * marks a change no test guards:", file=out)
         for path, name, unguarded in miss['changed']:
-            print(f"    {'*' if unguarded else ' '} {test_graph._safe(path)} {test_graph._safe(name)}".rstrip(),
+            print(f"    {'*' if unguarded else ' '} {select._safe(path)} {select._safe(name)}".rstrip(),
                   file=out)
         if miss['more']:
             print(f"    ... and {miss['more']} more", file=out)
@@ -1302,16 +1303,16 @@ def render_board(report, out, codeLabel='package'):
     for folder in sorted(folders):
         states = [report['files'][path]['state'] for path in folders[folder]]
         print(
-            f"{test_graph._safe(folder)}/  green {states.count('green')}  "
+            f"{select._safe(folder)}/  green {states.count('green')}  "
             f"stale {states.count('stale')}  failed {states.count('failed')}  "
             f"skipped {states.count('skipped')}", file=out)
         for path in folders[folder]:
             info = report['files'][path]
-            name = test_graph._safe(path.rsplit('/', 1)[-1])
+            name = select._safe(path.rsplit('/', 1)[-1])
             if info['state'] == 'failed':
                 print(
-                    f"  {name}: failed (recorded by {test_graph._safe(info['worktree'])}, "
-                    f"{test_graph._safe(format(info['seconds'], '.1f'))} s)", file=out)
+                    f"  {name}: failed (recorded by {select._safe(info['worktree'])}, "
+                    f"{select._safe(format(info['seconds'], '.1f'))} s)", file=out)
             elif info['state'] == 'stale':
                 print(f"  {name}: stale ({info['reason']})", file=out)
             elif info['state'] == 'skipped':
@@ -1457,7 +1458,7 @@ def environment_fingerprint(root, *, config):
     every existing candidate in the root (Windows only), each absolute PATH entry and each of the table's
     ``program_folders`` under the home folder, each with its PATHEXT extensions on Windows, plus one per
     ``home_files`` entry (keyed by its file name).
-    ``config`` is ``test_graph.settings_hash`` of the validated table: an edit of a key that can change a
+    ``config`` is ``select.settings_hash`` of the validated table: an edit of a key that can change a
     test's result runs the canary; the clerical keys (what the selector reads, which files a canary runs) do not.
     ``pytestIni`` is the hash of the table's ``pytest_config`` file (``pytest_hash``: the hash of nothing when it is
     absent or unreadable): an edit to it changes the fingerprint and so runs the canary, instead of
@@ -1553,7 +1554,7 @@ def _general_files(tree, *, config):
 
 def _is_pytest_canary(paths, config):
     """Identify the pytest fallback by its owner, even when native canaries share its mark."""
-    return not config.get('plugins') or all(test_graph.test_plugin(path, config) == 'pytest' for path in paths)
+    return not config.get('plugins') or all(select.test_plugin(path, config) == 'pytest' for path in paths)
 
 
 def _python_canaries(board, fingerprint, tree, *, config):
@@ -1675,7 +1676,7 @@ def _test_paths(root, tree, wanted=None, *, config):
 
 def _tracked_tests(root, config):
     """Read regular, unconflicted test paths from the index without opening them."""
-    listed = test_graph._run_git(root, ['ls-files', '--stage', '-z', '--', config['testsPrefix']])
+    listed = select._run_git(root, ['ls-files', '--stage', '-z', '--', config['testsPrefix']])
     if listed.returncode:
         raise ValueError('the tracked test listing is unavailable')
     paths = set()
@@ -1747,8 +1748,8 @@ def _plugin_module(config):
     or a leading digit is a ``ValueError``, so no odd folder name reaches the ``-p`` argument.
     """
     parts = [*(config['toolFolder'].split('/') if config['toolFolder'] else []), _PLUGIN_NAME]
-    if not all(re.fullmatch(test_graph._NAME, part) for part in parts):
-        raise ValueError(f"the tool folder {test_graph._safe(config['toolFolder'])[:60]!r} is not a dotted module path")
+    if not all(re.fullmatch(select._NAME, part) for part in parts):
+        raise ValueError(f"the tool folder {select._safe(config['toolFolder'])[:60]!r} is not a dotted module path")
     return '.'.join(parts)
 
 
@@ -2104,7 +2105,7 @@ def _tool_package():
 
 
 def _release_support():
-    if not (test_graph.tool_folder() / 'graph_release.py').is_file():
+    if not (select.tool_folder() / 'graph_release.py').is_file():
         print('refused: release certification is part of Cairn\'s own tooling and is not installed here',
               file=sys.stderr)
         raise SystemExit(2)
@@ -2129,7 +2130,7 @@ def _roster(root):
 
     Any other value of the key that is not a table is refused. The module is imported only when the table is
     there, so a project without a roster never loads it."""
-    parsed = test_graph.read_pyproject(root)
+    parsed = select.read_pyproject(root)
     tool = parsed.get('tool') if parsed is not None else None
     if not isinstance(tool, dict) or 'test_graph_roster' not in tool:
         return None
@@ -2180,7 +2181,7 @@ def _release_only_files(root):
 
 def _native_plugin(backend):
     """Load a bundled runner only when its selected files need it."""
-    plugin = test_graph.test_graph_plugins.PLUGINS.get(backend)
+    plugin = test_graph_plugins.PLUGINS.get(backend)
     if plugin is None or not plugin.runner_module:
         raise ValueError('the selected runner plugin has no launcher')
     return importlib.import_module(f'{_tool_package()}{plugin.runner_module}')
@@ -2190,7 +2191,7 @@ def _plugin_batches(paths, config):
     """Group an already checked selection by its registered test owner."""
     batches = {}
     for path in paths:
-        backend = test_graph.test_plugin(path, config) if config.get('plugins') else 'pytest'
+        backend = select.test_plugin(path, config) if config.get('plugins') else 'pytest'
         if backend is None:
             raise ValueError('a selected file has no runner plugin')
         batches.setdefault(backend, []).append(path)
@@ -2266,7 +2267,7 @@ def _plugin_receipts(release, backend, candidate, raw, paths, expected, origin, 
 
 def _receipt_origin(path, origin, config):
     """Match the independently collected roster to its backend on a later launch."""
-    if config.get('plugins') and (backend := test_graph.test_plugin(path, config)) != 'pytest':
+    if config.get('plugins') and (backend := select.test_plugin(path, config)) != 'pytest':
         return {**origin, 'backend': backend}
     return origin
 
@@ -2275,8 +2276,8 @@ def _unverified_native_inputs(paths, keys, config):
     """Find native files whose result keys cannot match even at these inputs."""
     if not config.get('plugins'):
         return set()
-    return {path for path in paths if test_graph.test_plugin(path, config) not in (None, 'pytest')
-            and (not (key := keys.get(path)) or test_graph.key_mismatch(key, key))}
+    return {path for path in paths if select.test_plugin(path, config) not in (None, 'pytest')
+            and (not (key := keys.get(path)) or select.key_mismatch(key, key))}
 
 
 def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None, *, config, named=None,
@@ -2337,7 +2338,7 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
             print('certification was already started in this store; use --files for named gaps', file=err)
             return 4
         named, full = sorted(candidate.files), False
-    tree, ids = test_graph.read_worktree(root, config, err)  # every root, once: this is the tree recorded
+    tree, ids = select.read_worktree(root, config, err)  # every root, once: this is the tree recorded
     chosenFiles = None
     if named is not None:
         if not named or full or spot is not None:
@@ -2373,7 +2374,7 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
     if candidate is not None:
         origin = candidate.origin(fingerprint)
     accepted = _is_admitted(board, fingerprint)
-    name = test_graph._safe(Path(root).name)[:200]
+    name = select._safe(Path(root).name)[:200]
     if candidate is not None:
         candidate.verify()
         release = _release_support()
@@ -2381,9 +2382,9 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
     report = board_report(board, tree, ids, config=config, cache=selections)  # one report drives the run and its misses
     keys = report['keys']
     if candidate is not None and (unverified := _unverified_native_inputs(chosenFiles, keys, config)):
-        print(f'nothing recorded: unverified inputs for {test_graph._safe(min(unverified))}', file=err)
+        print(f'nothing recorded: unverified inputs for {select._safe(min(unverified))}', file=err)
         return 4
-    commit = test_graph._verify_revision(root, 'HEAD', local=True) or ''
+    commit = select._verify_revision(root, 'HEAD', local=True) or ''
     wanted = report['files'].keys() - release_only if full and release_only else None
     rested, files, unguarded = set(), {}, []
     if not full:
@@ -2450,7 +2451,7 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
                     raise ValueError('the release environment changed during collection')
                 recorded = write_board(store, pytestHash, register, err, config=config)
             except (OSError, RuntimeError, ValueError, MemoryError) as error:
-                print(f'nothing recorded: {test_graph._safe(str(error))}', file=err)
+                print(f'nothing recorded: {select._safe(str(error))}', file=err)
                 return 4
             if not recorded:
                 return 4
@@ -2476,7 +2477,7 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
                 if not write_board(store, pytestHash, reserve, err, config=config):
                     return 4
             except ValueError as error:
-                print(f'nothing recorded: {test_graph._safe(str(error))}', file=err)
+                print(f'nothing recorded: {select._safe(str(error))}', file=err)
                 return 4
     results, ran = {}, set()
     cutoffs = {}
@@ -2493,7 +2494,7 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
                 return 4, None, 'test tracking or path eligibility changed before launch'
         if candidate is not None:
             if unverified := _unverified_native_inputs(paths, keys, config):
-                return 4, None, f'unverified inputs for {test_graph._safe(min(unverified))}'
+                return 4, None, f'unverified inputs for {select._safe(min(unverified))}'
             candidate.verify()
             latest = read_board(pathStore, pytestHash, config=config, refuse_newer=True)
             cutoffs.update(dict.fromkeys(paths, latest['seq']))
@@ -2510,10 +2511,10 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
                 return status, None, why
             code = max(status, code)
             folded.update(results)
-            after = test_graph.read_worktree(root, config, io.StringIO())[1]
+            after = select.read_worktree(root, config, io.StringIO())[1]
             changed = sorted(path for path in {*ids, *after} if ids.get(path) != after.get(path))
             if changed:
-                shown = ', '.join(test_graph._safe(path) for path in changed[:_SHOWN_CHANGED])
+                shown = ', '.join(select._safe(path) for path in changed[:_SHOWN_CHANGED])
                 more = f' and {len(changed) - _SHOWN_CHANGED} more' if len(changed) > _SHOWN_CHANGED else ''
                 return code, None, f'the worktree changed during the run: {shown}{more}'
             if candidate is not None:
@@ -2525,14 +2526,14 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
                                                     {path: expected[path] for path in selected}, origin, config=config)
                         evidence.update(receipts)
                     except ValueError as error:
-                        print(f'release evidence refused: {test_graph._safe(str(error))}', file=err)
+                        print(f'release evidence refused: {select._safe(str(error))}', file=err)
         return code, folded, ''
 
     def spread(failedPaths):
         """The files one level of spread adds to a failure, still to run."""
         if chosenFiles is not None:
             return []
-        wanted_spread = set(test_graph.failure_spread(tree, failedPaths, config)) - ran - release_only
+        wanted_spread = set(select.failure_spread(tree, failedPaths, config)) - ran - release_only
         return _test_paths(root, tree, wanted_spread, config=config)
 
     def record(stamp):
@@ -2549,7 +2550,7 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
         stored = {path: blobId for path, blobId in ids.items() if _valid_path(path, config=config)}
         left = sorted(set(ids) - set(stored))
         if left:  # a path the store refuses reads as added next time, so the tests that name it are always selected
-            shown = ', '.join(test_graph._safe(path)[:100] for path in left[:_SHOWN_CHANGED])
+            shown = ', '.join(select._safe(path)[:100] for path in left[:_SHOWN_CHANGED])
             more = f' and {len(left) - _SHOWN_CHANGED} more' if len(left) > _SHOWN_CHANGED else ''
             print(f'not stored (the store refuses the name): {shown}{more}', file=err)
         misses = find_misses(report, tree, ids, results, name, config=config)
@@ -2571,7 +2572,7 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
                     if reason:
                         del results[path]
                         evidence.pop(path, None)
-                        print(f'{reason}: {test_graph._safe(path)}', file=err)
+                        print(f'{reason}: {select._safe(path)}', file=err)
                 misses[:] = [miss for miss in misses if miss['path'] in results]
             _print_misses(misses, out)
             merge_run(fresh, keys, commit, results, name, misses)
@@ -2699,16 +2700,16 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
     print(f"ran {len(results)} test file(s): {outcomes.count('pass')} passed, "
           f"{outcomes.count('skip')} skipped, {len(failedFiles)} failed", file=out)
     for path in failedFiles:
-        print(f'  failed: {test_graph._safe(path)}', file=out)
+        print(f'  failed: {select._safe(path)}', file=out)
     standing = sorted(path for path in rested - set(results) if files[path]['state'] == 'failed')
     if standing:
-        shown = ', '.join(test_graph._safe(path) for path in standing[:_SHOWN_STANDING])
+        shown = ', '.join(select._safe(path) for path in standing[:_SHOWN_STANDING])
         more = f' and {len(standing) - _SHOWN_STANDING} more' if len(standing) > _SHOWN_STANDING else ''
         print(f'{len(standing)} file(s) still failed at this content, not rerun (use --retry): {shown}{more}',
               file=out)
     standingSkips = sorted(path for path in rested - set(results) if files[path]['state'] == 'skipped')
     if standingSkips:
-        shown = ', '.join(test_graph._safe(path) for path in standingSkips[:_SHOWN_STANDING])
+        shown = ', '.join(select._safe(path) for path in standingSkips[:_SHOWN_STANDING])
         more = f' and {len(standingSkips) - _SHOWN_STANDING} more' if len(standingSkips) > _SHOWN_STANDING else ''
         print(f'{len(standingSkips)} skipped file(s) at this content, not rerun (use --retry): {shown}{more}',
               file=out)
@@ -2717,7 +2718,7 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
     _print_unguarded(unguarded, out)
     if candidate is not None and (missing := sorted(expected.keys() - evidence.keys())):
         for path in missing:
-            print(f'release evidence gap: {test_graph._safe(path)}', file=err)
+            print(f'release evidence gap: {select._safe(path)}', file=err)
         return 1
     return 1 if failedFiles else 0
 
@@ -3017,7 +3018,7 @@ def _recipe_matches(pending, ids, applicable, files, fingerprint):
 
 
 def _spread_batch(tree, failed, whole, applicable, general, config):
-    wanted = dict.fromkeys(test_graph.failure_spread(tree, failed, config), 'failure spread')
+    wanted = dict.fromkeys(select.failure_spread(tree, failed, config), 'failure spread')
     paths = sorted((set(wanted) - whole) & applicable)
     return RunBatch('failure spread', general, paths, wanted)
 
@@ -3028,7 +3029,7 @@ def _selection_batch(wanted, whole, applicable, general, label='refresh'):
 
 
 def _canary_batch(label, mark, paths, applicable, roster, named, config):
-    if config.get('plugins') and paths and all(test_graph.test_plugin(path, config) != 'pytest' for path in paths):
+    if config.get('plugins') and paths and all(select.test_plugin(path, config) != 'pytest' for path in paths):
         scoped = applicable if named is None else applicable.intersection(named)
         return RunBatch(label, mark, sorted(paths & roster & scoped), dict.fromkeys(paths, label))
     paths = paths & roster
@@ -3061,7 +3062,7 @@ def _environment_change_notice(board, fingerprint):
     running = f'{sys.executable} ({sys.version.split()[0]})'
     return ('stopped: this environment differs from the one the graph last accepted: '
             + '; '.join(changed or ['an older record'])
-            + f'.\n  running: {test_graph._safe(running)}'
+            + f'.\n  running: {select._safe(running)}'
             + '\n  Nothing was run. If the change is intended, run again with --new-environment; '
               'the canary files run first.')
 
@@ -3089,7 +3090,7 @@ def _prepare_run(root, full, options, resume, out, err, config, *, named=None):
             return None, status
     pluginInputs = None
     if config.get('plugins'):
-        pluginInputs = test_graph.read_worktree(root, config, err)
+        pluginInputs = select.read_worktree(root, config, err)
         config = _with_skip_mark_leftout(pluginInputs[0], config)
         eligible = _ordinary_paths(root, pluginInputs[0], config, named)
         config = _scope_plugins(config, eligible if named is None else eligible.intersection(named))
@@ -3101,13 +3102,13 @@ def _prepare_run(root, full, options, resume, out, err, config, *, named=None):
         measured = _measure_environment(config) if _uses_pytest(config) else None
         fingerprint = _ordinary_fingerprint(root, config=config, measured=measured)
     except (ValueError, OSError, RuntimeError) as error:
-        print(f'environment not accepted: {test_graph._safe(str(error))}', file=err)
+        print(f'environment not accepted: {select._safe(str(error))}', file=err)
         return None, 4
     admitted = _is_admitted(board, fingerprint)
     if not admitted and not full and board['fingerprints'] and not config.get('ordinaryNewEnvironment'):
         print(_environment_change_notice(board, fingerprint), file=err)
         return None, 3
-    tree, ids = pluginInputs if pluginInputs is not None else test_graph.read_worktree(root, config, err)
+    tree, ids = pluginInputs if pluginInputs is not None else select.read_worktree(root, config, err)
     config = _with_skip_mark_leftout(tree, config)
     eligible = _ordinary_paths(root, tree, config, named)
     applicable = eligible
@@ -3119,7 +3120,7 @@ def _prepare_run(root, full, options, resume, out, err, config, *, named=None):
         try:
             named = _named_paths(root, tree, named, config=config)
         except (ValueError, OSError) as error:
-            print(f'nothing recorded: {test_graph._safe(str(error))}', file=err)
+            print(f'nothing recorded: {select._safe(str(error))}', file=err)
             return None, 4
         applicable = applicable.intersection(named)
         deselected = set(named) - applicable
@@ -3222,7 +3223,7 @@ def _print_scope_refusal(plan, launches, limit, approved, out, *, exact=True):
         print(f'refused before launch: {reason}', file=out)
         print(f'  host: {sys.platform}', file=out)
         for path in sorted(launches):
-            print(f'  {test_graph._safe(path)}', file=out)
+            print(f'  {select._safe(path)}', file=out)
     return bool(reason)
 
 
@@ -3244,7 +3245,7 @@ def _print_preview(plan, approved, out, config, limit):
             latest = max((record for records in entry.values() for record in records),
                          key=lambda record: record['seq'], default=None)
             duration = f"; prior {latest['seconds']:.3g}s" if latest is not None else ''
-            print(f'    {test_graph._safe(path)}  {batch.wanted[path]}{duration}', file=out)
+            print(f'    {select._safe(path)}  {batch.wanted[path]}{duration}', file=out)
         refused = len(set(batch.wanted) - set(batch.paths))
         if refused:
             if plan.named is not None and batch in plan.canaries:
@@ -3266,20 +3267,20 @@ def _print_preview(plan, approved, out, config, limit):
         print(f'conditional: a failure may spread to direct users once{detail}', file=out)
     for path, info in files.items():
         if info['state'] in ('failed', 'skipped'):
-            print(f"  standing {info['state']}: {test_graph._safe(path)}", file=out)
+            print(f"  standing {info['state']}: {select._safe(path)}", file=out)
 
 
 def _print_missing_canary(batch, out):
     for path in sorted(batch.wanted.keys() - set(batch.paths)):
-        print(f'  {batch.label} requires {test_graph._safe(path)}', file=out)
+        print(f'  {batch.label} requires {select._safe(path)}', file=out)
 
 
 def _run_binding_refusal(root, ids, fingerprint, config, *, named=None, launched=()):
     """Check the same selection tree and environment before folding or publishing."""
-    tree, after = test_graph.read_worktree(root, config, io.StringIO())
+    tree, after = select.read_worktree(root, config, io.StringIO())
     changed = sorted(path for path in ids.keys() | after.keys() if ids.get(path) != after.get(path))
     if changed:
-        shown = ', '.join(test_graph._safe(path) for path in changed[:_SHOWN_CHANGED])
+        shown = ', '.join(select._safe(path) for path in changed[:_SHOWN_CHANGED])
         more = f' and {len(changed) - _SHOWN_CHANGED} more' if len(changed) > _SHOWN_CHANGED else ''
         return f'the worktree changed during the run: {shown}{more}'
     if named is not None:
@@ -3290,7 +3291,7 @@ def _run_binding_refusal(root, ids, fingerprint, config, *, named=None, launched
     if not set(launched) <= _tracked_tests(root, config):
         return 'a launched test is no longer tracked'
     try:
-        if test_graph.load_config(root / config['toolFolder'])['hash'] != config['hash']:
+        if select.load_config(root / config['toolFolder'])['hash'] != config['hash']:
             return 'the graph table changed during the run'
         current = _ordinary_fingerprint(root, config=config)
     except (ValueError, OSError, RuntimeError):
@@ -3315,13 +3316,13 @@ def _ordinary_checkout(root, head, plan, config, err):
         checkout = folder / 'checkout'
         git = ['-c', f'core.hooksPath={os.devnull}', '-c', 'core.fsmonitor=false',
                '-c', 'submodule.recurse=false']
-        added = test_graph._run_git(root, [*git, 'worktree', 'add', '--detach', '--quiet',
+        added = select._run_git(root, [*git, 'worktree', 'add', '--detach', '--quiet',
                                           str(checkout), head], local=True)
         if added.returncode:
             raise ValueError('could not create a private checkout of the starting commit')
         checkoutStat = checkout.lstat()
         try:
-            if (test_graph._verify_revision(checkout, 'HEAD', local=True) != head
+            if (select._verify_revision(checkout, 'HEAD', local=True) != head
                     or find_store(checkout) != plan.store):
                 raise ValueError('the private checkout could not be bound to the starting commit and graph')
             why = _run_binding_refusal(checkout, plan.ids, plan.fingerprint, config, named=plan.named)
@@ -3335,7 +3336,7 @@ def _ordinary_checkout(root, head, plan, config, err):
                          and os.path.samestat(checkoutStat, checkout.lstat()))
             except OSError:
                 owned = False
-            if not owned or test_graph._run_git(root, [*git, 'worktree', 'remove', '--force',
+            if not owned or select._run_git(root, [*git, 'worktree', 'remove', '--force',
                                                       str(checkout)], local=True).returncode:
                 print('could not remove this run’s private worktree registration', file=err)
 
@@ -3395,7 +3396,7 @@ def _save_run(root, plan, results, pending, launched, whole, out, err, config, *
     store = find_store(root, create=True)
     if store != plan.store:
         return False, False
-    name = test_graph._safe(Path(root).name)[:200]
+    name = select._safe(Path(root).name)[:200]
     cache = plan.selections
     keys = plan.report['keys']
     misses = [] if partial else find_misses(plan.report, plan.tree, plan.ids, results, name, config=config)
@@ -3404,9 +3405,9 @@ def _save_run(root, plan, results, pending, launched, whole, out, err, config, *
     installed = False
 
     unverified = _unverified_native_inputs(results, keys, config)
-    if any(test_graph._is_declared_source(path, config) and test_graph._refused_source(raw)
+    if any(select._is_declared_source(path, config) and select._refused_source(raw)
            for path, raw in plan.tree.items()):
-        unverified.update(test_graph.select_tests(plan.tree, plan.tree, config)['unverified'])
+        unverified.update(select.select_tests(plan.tree, plan.tree, config)['unverified'])
 
     def change(board):
         nonlocal next_recipe, update_recipe
@@ -3419,24 +3420,24 @@ def _save_run(root, plan, results, pending, launched, whole, out, err, config, *
         if why:
             print(f'nothing recorded: {why}', file=err)
             return False
-        if (test_graph._verify_revision(acquisition, 'HEAD', local=True) != commit
+        if (select._verify_revision(acquisition, 'HEAD', local=True) != commit
                 or find_store(acquisition) != plan.store):
             print('nothing recorded: the starting checkout was replaced', file=err)
             return False
-        callerTree, callerIds = test_graph.read_worktree(root, config, io.StringIO())
-        if (test_graph.load_config(root / config['toolFolder'])['hash'] != config['hash']
+        callerTree, callerIds = select.read_worktree(root, config, io.StringIO())
+        if (select.load_config(root / config['toolFolder'])['hash'] != config['hash']
                 or _ordinary_fingerprint(root, config=config) != plan.fingerprint):
             print('nothing recorded: the caller’s graph settings or environment changed', file=err)
             return False
         callerChanged = callerIds != plan.ids
         rejected = launched - _tracked_tests(root, config)
         if callerChanged:
-            comparison = test_graph.select_tests(plan.tree, callerTree, config)
+            comparison = select.select_tests(plan.tree, callerTree, config)
             rejected.update(comparison['selected'])
             rejected.update(comparison['unverified'])
             callerPaths = _ordinary_paths(root, callerTree, _with_skip_mark_leftout(callerTree, config), plan.named)
             rejected.update(launched - callerPaths)
-            callerKeys = test_graph.result_keys(callerTree, callerIds, config)
+            callerKeys = select.result_keys(callerTree, callerIds, config)
             rejected.update(path for path in launched if keys.get(path) != callerKeys.get(path))
         if any(rejected.intersection(batch.paths) for batch in plan.canaries):
             print('nothing recorded: the caller changed an environment admission input', file=err)
@@ -3453,7 +3454,7 @@ def _save_run(root, plan, results, pending, launched, whole, out, err, config, *
             if path in rejected:
                 del results[path]
                 if not partial:
-                    print(f'result withheld for changed or unreadable inputs: {test_graph._safe(path)}', file=err)
+                    print(f'result withheld for changed or unreadable inputs: {select._safe(path)}', file=err)
                 continue
             info = current[path]
             if result['outcome'] not in ('pass', 'skip'):
@@ -3462,13 +3463,13 @@ def _save_run(root, plan, results, pending, launched, whole, out, err, config, *
             if reason or partial and path in unverified:
                 del results[path]
                 if not partial:
-                    print(f'{reason}: {test_graph._safe(path)}', file=err)
+                    print(f'{reason}: {select._safe(path)}', file=err)
             elif result['outcome'] == 'pass' and path in unverified:
                 if not plan.admitted:
                     print('nothing recorded: unverified declarations affect environment admission', file=err)
                     return False
                 del results[path]
-                print(f'pass withheld for an unverified promise: {test_graph._safe(path)}', file=err)
+                print(f'pass withheld for an unverified promise: {select._safe(path)}', file=err)
         misses[:] = [miss for miss in misses if miss['path'] in results]
         target = board_report(board, callerTree, callerIds, config=config)['files'] if callerChanged else current
         protected = {path: _verdict_identity(info) for path, info in target.items() if path not in results}
@@ -3665,17 +3666,17 @@ def _print_run_results(plan, results, accepted, out, groups=None):
         outside = sorted(path for path, state in states.items() if state == 'stale')
         print(f"reused: {sum(state == 'green' for state in states.values())} green file(s) not rerun", file=out)
         if outside:
-            shown = ', '.join(test_graph._safe(path) for path in outside[:_SHOWN_STANDING])
+            shown = ', '.join(select._safe(path) for path in outside[:_SHOWN_STANDING])
             more = f' and {len(outside) - _SHOWN_STANDING} more' if len(outside) > _SHOWN_STANDING else ''
             print(f'{len(outside)} stale file(s) outside this run (release certification covers them): '
                   f'{shown}{more}', file=out)
     for path in failed:
-        print(f'  failed: {test_graph._safe(path)}', file=out)
+        print(f'  failed: {select._safe(path)}', file=out)
     for state in ('failed', 'skipped'):
         standing = sorted(path for path, info in plan.report['files'].items()
                           if info['state'] == state and path not in results)
         if standing:
-            shown = ', '.join(test_graph._safe(path) for path in standing[:_SHOWN_STANDING])
+            shown = ', '.join(select._safe(path) for path in standing[:_SHOWN_STANDING])
             more = f' and {len(standing) - _SHOWN_STANDING} more' if len(standing) > _SHOWN_STANDING else ''
             desc = 'file(s) still failed' if state == 'failed' else 'skipped file(s)'
             print(f'{len(standing)} {desc} at this content, not rerun (use --retry): {shown}{more}', file=out)
@@ -3691,12 +3692,12 @@ def _run_ordinary(root, full, workers, out, err, retry=False, spot=None, seed=No
     if named is not None and (full or spot is not None):
         print('usage: --files excludes --full and --spot', file=err)
         return 2
-    head = None if preview else test_graph._verify_revision(root, 'HEAD', local=True)
+    head = None if preview else select._verify_revision(root, 'HEAD', local=True)
     options = {'retry': retry, 'spot': spot, 'seed': seed, 'workers': workers}
     plan, refusal = _prepare_run(root, full, options, resume, out, err, config, named=named)
     if plan is None:
         return refusal
-    limit = test_graph._test_file_limit(Path(root), 'ROUTINE_RUN_FILE_THRESHOLD', default=10)
+    limit = python_reader.test_file_limit(Path(root), 'ROUTINE_RUN_FILE_THRESHOLD', default=10)
     initial = _prior_launches(plan) | {path for batch in plan.initial for path in batch.paths}
     if plan.options['spot'] is not None:
         print(f"spot check: {len(plan.spotPaths)} green file(s), seed {plan.options['seed']}", file=out)
@@ -3720,7 +3721,7 @@ def _run_ordinary(root, full, workers, out, err, retry=False, spot=None, seed=No
         with _ordinary_checkout(root, head, plan, plan.config, err) as acquisition:
             return _execute_ordinary(root, acquisition, head, plan, full, limit, approved, out, err)
     except (ValueError, OSError) as error:
-        print(f'nothing recorded: {test_graph._safe(str(error))}', file=err)
+        print(f'nothing recorded: {select._safe(str(error))}', file=err)
         return 4
 
 
@@ -3819,7 +3820,7 @@ def _execute_ordinary(caller, root, head, plan, full, limit, approved, out, err)
             except (OSError, RuntimeError, ValueError) as error:
                 status, results, why = 4, None, str(error)
             for path, reason in notRecorded:
-                print(f'not recorded: {test_graph._safe(path)}: {reason}', file=err)
+                print(f'not recorded: {select._safe(path)}: {reason}', file=err)
             code = max(code, status)
             if results is None:
                 refusals.append(why)
@@ -3828,7 +3829,7 @@ def _execute_ordinary(caller, root, head, plan, full, limit, approved, out, err)
         if refusals:
             refusedBatches.extend(refusals)
             for reason in refusals:
-                print(f'nothing recorded: {test_graph._safe(reason)}', file=err)
+                print(f'nothing recorded: {select._safe(reason)}', file=err)
         rejected = bool(refusals and not folded)
         why = '' if rejected else _run_binding_refusal(root, plan.ids, plan.fingerprint, config,
                                                         named=plan.named, launched=batch.paths)
@@ -3859,7 +3860,7 @@ def _execute_ordinary(caller, root, head, plan, full, limit, approved, out, err)
         batch = _spread_batch(plan.tree, failed, whole, scope, general, config)
         if plan.named is not None:
             for path in sorted((batch.wanted.keys() & plan.applicable) - scope):
-                print(f'suggested follow-up outside --files: {test_graph._safe(path)}', file=out)
+                print(f'suggested follow-up outside --files: {select._safe(path)}', file=out)
         return batch
 
     def incomplete(batch, pending=None):
@@ -3925,7 +3926,7 @@ def _execute_ordinary(caller, root, head, plan, full, limit, approved, out, err)
                 return 4
             results.update(foldedSpread)
         _print_misses(find_misses(plan.report, plan.tree, plan.ids, results,
-                                test_graph._safe(Path(root).name)[:200], config=config), out)
+                                select._safe(Path(root).name)[:200], config=config), out)
         _print_run_results(plan, results, False, out, groups)
         print(f'environment not accepted: {batch.label} did not pass; nothing recorded', file=err)
         return 4
@@ -3964,7 +3965,7 @@ def _execute_ordinary(caller, root, head, plan, full, limit, approved, out, err)
             print(f'kept: {len(liveSaved)} test file(s) saved green as they finished', file=err)
         return 4
     for path in sorted(path for path in liveSaved if results.get(path, {}).get('outcome') not in (None, 'pass')):
-        print(f'failed after it was saved green (teardown): {test_graph._safe(path)}; the failure is recorded',
+        print(f'failed after it was saved green (teardown): {select._safe(path)}; the failure is recorded',
               file=err)
     status = _print_run_results(plan, results, bool(plan.canaries) or full and bool(results), out, groups)
     return 4 if refusedBatches else status
@@ -4039,13 +4040,13 @@ def certify_command(root, board, pathStore, out, err, *, config):
     try:
         accepted = _read_accepted(root, config=config, err=err)
     except ValueError as error:
-        print(f'certify: {test_graph._safe(str(error))}', file=err)
+        print(f'certify: {select._safe(str(error))}', file=err)
         return 2
     if not board['seq']:
         print('the graph is empty: nothing has been recorded for this repository',
               file=err)
         return 3
-    tree, ids = test_graph.read_worktree(root, config)
+    tree, ids = select.read_worktree(root, config)
     config = _with_skip_mark_leftout(tree, config)
     markOut = sorted(config.get('ordinaryLeftOut', frozenset()))
     files = _on_host(board_report(board, tree, ids, config=config), config)['files']
@@ -4069,19 +4070,19 @@ def certify_command(root, board, pathStore, out, err, *, config):
             continue
         reason = accepted.get(path) if state in ('skipped', 'failed') else None
         detail = f' ({info["reason"]})' if state == 'stale' else ''
-        shown = f'accepted: {test_graph._safe(reason)}' if reason is not None else 'NOT accepted'
-        rows.append(f'  {test_graph._safe(path)}  {state}{detail}  {shown}')
+        shown = f'accepted: {select._safe(reason)}' if reason is not None else 'NOT accepted'
+        rows.append(f'  {select._safe(path)}  {state}{detail}  {shown}')
     print(f'certify: {len(files)} test file(s): ' + ', '.join(f'{name} {count}' for name, count in counts.items()),
           file=out)
     skipped = config['skip_folder'] and config['testsPrefix'] + config['skip_folder'] + '/'
     listed = sum(_is_listed(path, config=config) for path in tree)
-    left = sum(bool(skipped) and test_graph._is_test_file(path, config) and path.startswith(skipped) for path in tree)
+    left = sum(bool(skipped) and select._is_test_file(path, config) and path.startswith(skipped) for path in tree)
     print(f"graph table {config['hash'][:12]}: {len(config['roots'])} roots; {listed} test files listed; "
           f"{left} left out by skip_folder; {len(_general_files(tree, config=config))} canary files", file=out)
     print('environment: ' + ('accepted by the graph' if environment else
                              'NOT accepted by the graph (run `run` to accept it before certifying)'), file=out)
     for path in markOut:
-        print(f"left out by this platform's skip mark: {test_graph._safe(path)}", file=out)
+        print(f"left out by this platform's skip mark: {select._safe(path)}", file=out)
     if rows:
         print('not green:', file=out)
         print('\n'.join(rows), file=out)
@@ -4092,7 +4093,7 @@ def certify_command(root, board, pathStore, out, err, *, config):
         if path not in files or files[path]['state'] == 'green':
             reason = ('not in the tree or left out by its platform skip mark' if path not in files
                       else 'it is green')
-            print(f'warning: stale acceptance: {test_graph._safe(path)} ({reason})', file=out)
+            print(f'warning: stale acceptance: {select._safe(path)} ({reason})', file=out)
     blocking = len(projection['gaps'])
     problems = blocking + (not environment)
     verdict = 'releasable: every test file is green or accepted for this platform'
@@ -4111,7 +4112,7 @@ def _release_verdict(candidate, board, pathStore, out, err, config, *, fingerpri
 
     try:
         candidate.verify()
-        tree, ids = test_graph.read_worktree(candidate.root, config, err)
+        tree, ids = select.read_worktree(candidate.root, config, err)
         report = board_report(board, tree, ids, config=config)
         if fingerprint is None:
             config = _scope_plugins(config, candidate.files)
@@ -4131,7 +4132,7 @@ def _release_verdict(candidate, board, pathStore, out, err, config, *, fingerpri
         if not gaps:
             candidate.verify()
     except (OSError, RuntimeError, ValueError, MemoryError, ImportError) as error:
-        print(f'release certification refused: {test_graph._safe(str(error))}', file=err)
+        print(f'release certification refused: {select._safe(str(error))}', file=err)
         return 2
     print(f'release candidate: {candidate.head} host {candidate.host} Python {candidate.python}', file=out)
     print(f'release receipts: {len(retained)} retained; {len(candidate.files)} required; {len(gaps)} gaps', file=out)
@@ -4141,16 +4142,16 @@ def _release_verdict(candidate, board, pathStore, out, err, config, *, fingerpri
     for path in retained:
         previous = receipts[path]['origin']['head']
         if previous != candidate.head:
-            print(f'  reused {test_graph._safe(path)} from {previous}', file=out)
+            print(f'  reused {select._safe(path)} from {previous}', file=out)
         for node, reason in receipts[path]['skips'].items():
-            print(f'  skip {test_graph._safe(node)}: {test_graph._safe(reason)}', file=out)
+            print(f'  skip {select._safe(node)}: {select._safe(reason)}', file=out)
     if gaps:
         print('gaps:', file=out)
         for path in gaps:
             record = receipts.get(path)
             prior = record.get('origin', {}).get('head') if isinstance(record, dict) else None
             source = f' (evidence from {prior})' if isinstance(prior, str) else ''
-            print(f'  {test_graph._safe(path)} — {test_graph._safe(gapReasons[path])}{source}', file=out)
+            print(f'  {select._safe(path)} — {select._safe(gapReasons[path])}{source}', file=out)
     if not accepted:
         print('the current environment needs the graph canary; eligible receipts are retained', file=out)
     return 1 if gaps or not accepted else 0
@@ -4175,7 +4176,7 @@ def _run_release_spot_check(candidate, board, path_store, seed, out, err, *, con
         print(f'release spot check: {candidate.head} host {candidate.host} '
               f'Python {candidate.python} seed {seed}', file=out, flush=True)
         for path in paths:
-            print(f'  sampled {test_graph._safe(path)}', file=out)
+            print(f'  sampled {select._safe(path)}', file=out)
         candidate.verify()
         if candidate.origin(environment_fingerprint(candidate.root, config=config)) != origin:
             raise ValueError('the release environment changed before execution')
@@ -4198,15 +4199,15 @@ def _run_release_spot_check(candidate, board, path_store, seed, out, err, *, con
             raise ValueError('no sampled test call passed')
         candidate.verify()
     except (OSError, RuntimeError, ValueError, MemoryError, ImportError, KeyError) as error:
-        print(f'release spot check refused: {test_graph._safe(str(error))}', file=err)
+        print(f'release spot check refused: {select._safe(str(error))}', file=err)
         return 1
     for path in paths:
         row = receipts[path]
         count, skipped = len(row['nodes']), len(row['skips'])
-        print(f'  {test_graph._safe(path)}: {count} collected, '
+        print(f'  {select._safe(path)}: {count} collected, '
               f'{count - skipped} passed, {skipped} skipped', file=out)
         for node, reason in sorted(row['skips'].items()):
-            print(f'    skip {test_graph._safe(node)}: {test_graph._safe(reason)}', file=out)
+            print(f'    skip {select._safe(node)}: {select._safe(reason)}', file=out)
     print(f'release spot check: PASS ({size} files)', file=out)
     return 0
 

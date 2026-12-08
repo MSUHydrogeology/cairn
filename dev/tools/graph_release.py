@@ -26,9 +26,11 @@ from functools import lru_cache
 from pathlib import Path
 
 if __package__:
-    from ._graph.core import select as test_graph
+    from ._graph.core import select
+    from ._graph.languages.python import reader as python_reader
 else:
-    from _graph.core import select as test_graph
+    from _graph.core import select
+    from _graph.languages.python import reader as python_reader
 
 _GRAPH_FOLDER = 'dev/tools/_graph'
 _GRAPH_CORE = f'{_GRAPH_FOLDER}/core'
@@ -45,11 +47,11 @@ _REVIEWED_ROUTINE_SKIPS = frozenset({
 
 
 def _identity(root: Path) -> tuple[str, str]:
-    head = test_graph._verify_revision(root, 'HEAD')
+    head = select._verify_revision(root, 'HEAD')
     if head is None:
         raise ValueError('the checkout does not identify a committed candidate')
-    tree = test_graph._run_git(root, ['--no-replace-objects', 'rev-parse', '--verify', f'{head}^{{tree}}'])
-    if tree.returncode or not re.fullmatch(test_graph._HEX40, tree.stdout.decode('ascii').strip()):
+    tree = select._run_git(root, ['--no-replace-objects', 'rev-parse', '--verify', f'{head}^{{tree}}'])
+    if tree.returncode or not re.fullmatch(select._HEX40, tree.stdout.decode('ascii').strip()):
         raise ValueError('the candidate tree could not be verified')
     return head, tree.stdout.decode('ascii').strip()
 
@@ -70,7 +72,7 @@ def _verify_readers(root: Path, head: str) -> list[str]:
     """Check the release readers against the candidate before importing them.
 
     Returns the committed ``dev/tools/_graph`` source paths, for the origin check after the imports."""
-    listed = test_graph._run_git(root, ['--no-replace-objects', 'ls-tree', '-rz', head])
+    listed = select._run_git(root, ['--no-replace-objects', 'ls-tree', '-rz', head])
     if listed.returncode:
         raise ValueError('the committed release readers could not be listed')
     entries = {}
@@ -106,7 +108,7 @@ def _verify_readers(root: Path, head: str) -> list[str]:
                 or path.is_symlink() or not path.resolve().is_relative_to(root)):
             raise ValueError('the committed release readers include an unusable source path')
         raw = path.read_bytes()
-        digest = test_graph._blob_digest(len(raw))
+        digest = select._blob_digest(len(raw))
         digest.update(raw)
         if digest.hexdigest().encode('ascii') != oid:
             raise ValueError(f'release reader source changed: {path.relative_to(root).as_posix()}')
@@ -332,9 +334,9 @@ def _import_roster(root: Path):
     finally:
         sys.path[:] = old_path
     _module_at(root, roster, f'{_GRAPH_CORE}/roster.py')
-    if getattr(roster, 'test_graph', None) is not test_graph:
+    if getattr(roster, 'select', None) is not select:
         raise ValueError('the roster module reads through a different test_graph')
-    _module_at(root, roster.test_graph, f'{_GRAPH_CORE}/select.py')
+    _module_at(root, roster.select, f'{_GRAPH_CORE}/select.py')
     return roster
 
 
@@ -423,9 +425,9 @@ def open_candidate(root: Path) -> Candidate:
             raise ValueError(problems[0])
     owner, _, _ = roster.classify(found, roster.load_tiers(root / 'pyproject.toml'))
     protected = {path for path in tracked if owner.get(Path(path).stem) == 'security'}
-    limit = test_graph._test_file_limit(root, 'BROAD_RUN_FILE_THRESHOLD')
+    limit = python_reader.test_file_limit(root, 'BROAD_RUN_FILE_THRESHOLD')
     matlab_files = frozenset(matlab) if host == 'mac' else frozenset()
-    setup = test_graph.load_config(root / 'dev/tools')['plugins']['matlab']['setup'] if matlab_files else ''
+    setup = select.load_config(root / 'dev/tools')['plugins']['matlab']['setup'] if matlab_files else ''
     return Candidate(root, head, tree, host, platform.python_version(), files, mac_required,
                      marks, frozenset(protected), limit,
                      security_check._verify_committed_checkout, matlab_files, setup)
@@ -677,14 +679,14 @@ def native_receipts(candidate, raw, paths, expected, origin, *, config):
 @lru_cache(maxsize=8)
 def _origin_tree(root: Path, head: str) -> str | None:
     """Read the immutable tree at the acquisition commit."""
-    result = test_graph._run_git(root, ['--no-replace-objects', 'rev-parse', '--verify', f'{head}^{{tree}}'])
+    result = select._run_git(root, ['--no-replace-objects', 'rev-parse', '--verify', f'{head}^{{tree}}'])
     return result.stdout.decode('ascii').strip() if result.returncode == 0 else None
 
 
 @lru_cache(maxsize=8)
 def _origin_tests(root: Path, head: str) -> dict[str, str]:
     """Read the immutable test blob identities available at acquisition."""
-    result = test_graph._run_git(root, ['--no-replace-objects', 'ls-tree', '-rz', head, '--', 'tests'])
+    result = select._run_git(root, ['--no-replace-objects', 'ls-tree', '-rz', head, '--', 'tests'])
     if result.returncode:
         return {}
     entries = {}
@@ -709,8 +711,8 @@ def verified_acquisition_tests(candidate: Candidate, receipts: dict, paths) -> d
         origin = receipt.get('origin') if isinstance(receipt, dict) else None
         head = origin.get('head') if isinstance(origin, dict) else None
         tree = origin.get('tree') if isinstance(origin, dict) else None
-        if (isinstance(head, str) and re.fullmatch(test_graph._HEX40, head)
-                and isinstance(tree, str) and re.fullmatch(test_graph._HEX40, tree)):
+        if (isinstance(head, str) and re.fullmatch(select._HEX40, head)
+                and isinstance(tree, str) and re.fullmatch(select._HEX40, tree)):
             grouped.setdefault(head, {'tree': tree, 'paths': set()})['paths'].add(path)
     verified = {}
     if len(grouped) > min(20000, len(paths)):
@@ -734,7 +736,7 @@ def verified_acquisition_tests(candidate: Candidate, receipts: dict, paths) -> d
                 size += len(payload)
                 if size > 16 * 1024 * 1024 or len(payload) > 2 * 1024 * 1024:
                     break
-                digest = test_graph._blob_digest(len(payload))
+                digest = select._blob_digest(len(payload))
                 digest.update(payload)
                 if digest.hexdigest() == oid:
                     verified[(head, path)] = oid
@@ -766,8 +768,8 @@ def gap_reason(candidate: Candidate, path: str, record: object, state: object, k
     if backend != ('matlab' if matlab_file else None):
         return 'the receipt belongs to a different test runner'
     if (previous.get('host') != candidate.host or not isinstance(head, str)
-            or not re.fullmatch(test_graph._HEX40, head) or not isinstance(tree, str)
-            or not re.fullmatch(test_graph._HEX40, tree) or _origin_tree(candidate.root, head) != tree
+            or not re.fullmatch(select._HEX40, head) or not isinstance(tree, str)
+            or not re.fullmatch(select._HEX40, tree) or _origin_tree(candidate.root, head) != tree
             or not isinstance(version, str) or version.split('.')[:2] != candidate.python.split('.')[:2]
             or not matlab_file and (not isinstance(pytest_version, str) or not pytest_version)
             or not isinstance(environment, str) or not re.fullmatch(r'[0-9a-f]{64}', environment)):
@@ -796,7 +798,7 @@ def gap_reason(candidate: Candidate, path: str, record: object, state: object, k
     saved = record.get('key')
     if not isinstance(saved, dict) or not isinstance(key, dict):
         return 'the receipt has no result key'
-    if test_graph.key_mismatch(saved, key):
+    if select.key_mismatch(saved, key):
         return 'the test or a guarded input changed since this receipt'
     if isinstance(state, dict) and state.get('state') == 'failed':
         return 'a newer matching run failed after this receipt'

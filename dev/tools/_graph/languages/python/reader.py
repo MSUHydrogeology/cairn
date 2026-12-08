@@ -965,11 +965,6 @@ def module_name(path, config):
     return _dotted_name(path, config)
 
 
-def is_public(qualName):
-    """Return True if no part of a qualified name is private (a leading underscore, other than a dunder name)."""
-    return _is_public(qualName)
-
-
 def is_special(name):
     """Return True for a special method name such as ``__init__``."""
     return _is_dunder(name)
@@ -989,6 +984,11 @@ def plugin_candidates(folder, name):
     """Return the paths a ``pytest_plugins`` entry ``name`` could name, from a conftest in ``folder``, in order."""
     rel = name.replace('.', '/')
     return (f'{folder}/{rel}.py', f'{folder}/{rel}/__init__.py', f'{rel}.py', f'{rel}/__init__.py')
+
+
+def normalize_newlines(raw):
+    """Return the source with CRLF and bare CR line endings turned into LF."""
+    return _normalize_newlines(raw)
 
 
 def summarize(path, raw, config, needles=(), *, declarations=False, isTest=False):

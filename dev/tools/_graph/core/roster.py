@@ -42,7 +42,7 @@ standard error; ``--host`` keeps the files that host runs. ``check`` refuses a
 file that ``system_independent`` also lists, and a malformed group.
 
 It reads files and writes nothing. It reads ``pyproject.toml`` only through
-``test_graph.read_pyproject``, so the table is read by the same code that reads
+``select.read_pyproject``, so the table is read by the same code that reads
 the graph's own settings.
 
 Promises:
@@ -59,8 +59,8 @@ import fnmatch
 import json
 import sys
 from pathlib import Path
-from . import select as test_graph
-_REPO_ROOT = Path(test_graph.repo_root_api()["repo_root"]())
+from . import select
+_REPO_ROOT = Path(select.repo_root_api()["repo_root"]())
 
 ROOT = _REPO_ROOT
 
@@ -74,10 +74,10 @@ def _table(config: Path) -> dict:
     """Return the ``[tool.test_graph_roster]`` table of the folder holding ``config``.
 
     ``config`` is a file named ``pyproject.toml``; it is read by
-    ``test_graph.read_pyproject``, never by a name imported from it, so the
+    ``select.read_pyproject``, never by a name imported from it, so the
     reader is the one module object the caller checked. A missing file or table
     is refused."""
-    parsed = test_graph.read_pyproject(config.parent)
+    parsed = select.read_pyproject(config.parent)
     tool = parsed.get("tool") if parsed is not None else None
     table = tool.get("test_graph_roster") if isinstance(tool, dict) else None
     if not isinstance(table, dict):
@@ -105,14 +105,14 @@ def load_tiers(config: Path = CONFIG) -> list[dict]:
 
 def native_test_paths(root: Path, *, tracked_paths=None) -> set[str]:
     """Read native membership from configured scopes and Git, independently of collection."""
-    parsed = test_graph.read_pyproject(root) or {}
+    parsed = select.read_pyproject(root) or {}
     tool = parsed.get("tool", {})
     graph = tool.get("test_graph", {}) if isinstance(tool, dict) else {}
     if not isinstance(graph, dict) or not graph.get("plugins"):
         return set()
-    config = test_graph.load_config(root / "dev/tools")
+    config = select.load_config(root / "dev/tools")
     if tracked_paths is None:
-        result = test_graph._run_git(root, ["ls-files", "--stage", "-z", "--", "tests"])
+        result = select._run_git(root, ["ls-files", "--stage", "-z", "--", "tests"])
         if result.returncode:
             raise ValueError("the tracked native test roster could not be read")
         names = set()
@@ -123,7 +123,7 @@ def native_test_paths(root: Path, *, tracked_paths=None) -> set[str]:
                 names.add(path.decode("utf-8"))
         tracked_paths = names
     return {path for path in tracked_paths if path.startswith("tests/") and
-            test_graph.test_plugin(path, config) not in (None, "pytest")}
+            select.test_plugin(path, config) not in (None, "pytest")}
 
 
 def find_test_files(test_dir: Path = TEST_DIR) -> list[Path]:

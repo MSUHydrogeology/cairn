@@ -44,7 +44,8 @@ A reader also answers, for the same file and by the same rules:
   change a digest); with ``promises`` true, one more digest per promise block.
 - ``block_digests(raw)``: one digest per promise block.
 - ``file_digest(path, raw, blob)``: the comment-free digest of the whole file, or the
-  Git blob id ``blob`` when the file cannot be read that way.
+  Git blob id ``blob`` when the file cannot be read that way. (A document's value is
+  always its blob id, so only a code reader has this call.)
 - ``source_layout(raw)`` with ``lines_hash``, ``line_groups``, ``owner_hash``,
   ``test_hash`` and ``fixture_kinds``: the line spans that make up a file's
   owners, and their digests.
@@ -53,6 +54,10 @@ A reader also answers, for the same file and by the same rules:
 A document reader (Markdown, notebooks) returns the promise comment of a file
 (``read_document``) and the typed value that keeps a Markdown file's kind beside
 its blob id.
+
+Promises:
+- The constants below are the only values the core and every reader share.
+- A reader fills the facts above from its file alone, and a file it cannot read is opaque.
 
 Parity: the core is language-neutral, so every reader gives it the same inputs the
 Python reader does (the rule is stated in ``dev/modules/test-graph.md``).

@@ -84,11 +84,6 @@ def declared_input(path, raw):
     _read_document(raw, notebook=is_notebook(path))
 
 
-def file_digest(path, raw, blob):
-    """Return the key value of a whole document: its Git blob id."""
-    return blob
-
-
 def named_by_path(path, config):
     """Return True for a Markdown file under the tests root, which a module names by its complete path."""
     return path.startswith(config['testsPrefix']) and path.endswith('.md')
