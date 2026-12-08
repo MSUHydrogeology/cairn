@@ -54,10 +54,7 @@ from pathlib import Path
 import pytest
 from _pytest import skipping as _pytest_skipping
 
-if __package__:
-    from ._graph.languages.python import environment as test_graph_environment
-else:
-    from _graph.languages.python import environment as test_graph_environment
+from . import environment as test_graph_environment
 
 _ACTIVE = {}  # the one session's state; empty in an xdist worker or when no results file was asked for
 _OPTIONS = ('keyword', 'markexpr', 'deselect', 'maxfail', 'lf', 'stepwise', 'ignore', 'ignore_glob')

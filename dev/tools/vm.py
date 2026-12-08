@@ -340,7 +340,7 @@ def _run_here(payload: str) -> int:
         elif direct is not None:
             base = str(root / "pytest")
             env["CAIRN_VM_PYTEST_BASETEMP"] = base
-            plugin = "dev.tools.test_graph_plugin"
+            plugin = "dev.tools._graph.languages.python.plugin"
             words = [*words[:direct], "-c", f"from {plugin} import _managed_pytest_main; _managed_pytest_main()",
                      "-p", plugin, "--basetemp", base, *words[direct + 2:]]
         else:
