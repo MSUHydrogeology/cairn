@@ -112,7 +112,7 @@ def required_files(root: Path, configured: Path | None) -> set[str]:
 
 
 def _host_tag() -> str:
-    """The native-only list's tag for the host that produced the report."""
+    """The source `native` mark's tag for the host that produced the report."""
     return "nt" if os.name == "nt" else "posix"
 
 
@@ -235,7 +235,8 @@ def _file_marks(relative: str, tree: ast.Module) -> dict[str, NativeMark]:
                     raise _refuse_mark("native-shadowed", relative,
                                        item_name + " is defined twice in " + node.name)
     for name, count in top_names.items():
-        if count > 1 and f"{relative}::{name}" in marks:
+        if count > 1 and any(key == f"{relative}::{name}" or key.startswith(f"{relative}::{name}::")
+                             for key in marks):
             raise _refuse_mark("native-shadowed", relative, name + " is defined twice")
     for node in ast.walk(tree):
         if isinstance(node, ast.Attribute) and node.attr == "native" and id(node) not in accepted:
@@ -459,7 +460,7 @@ def main(argv: list[str] | None = None) -> int:
     """Promises:
     - Checks the supplied JUnit report against required test files without
       running pytest or claiming node completeness, provenance, or adequacy.
-    - Uses Cairn's exact native-only skip policy only for its own required-file
+    - Uses the skips the source `native` marks declare only for its own required-file
       set; adopter-owned sets stay strict.
     """
     parser = argparse.ArgumentParser(description=__doc__)

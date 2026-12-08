@@ -345,7 +345,7 @@ def test_empty_security_manifest_is_not_a_pass(evidence):
     assert _check(root, report, start, configured=False).returncode != 0
 
 
-# --- Cairn's own run: a skip the native-only list names for the other platform ---
+# --- Cairn's own run: a skip the source `native` mark names for the other platform ---
 #
 # The fixtures below use a small policy of their own, with a digest computed the
 # way tests/security_manifest.py computes it, so each test can break exactly one
@@ -670,6 +670,8 @@ REFUSED = (
      "    def test_b(self):\n        pass\n", "native-class-base"),
     ("import pytest\nclass TestA:\n    @pytest.mark.native('posix')\n    def test_b(self):\n        pass\n"
      "    def test_b(self):\n        pass\n", "native-shadowed"),
+    ("import pytest\nclass TestA:\n    @pytest.mark.native('posix')\n    def test_b(self):\n        pass\n"
+     "class TestA:\n    def test_b(self):\n        pass\n", "native-shadowed"),
 )
 
 

@@ -40,7 +40,7 @@ per seed" contract (the sub-gate spawns a subprocess per seed).
 Promises:
 - The shuffle hook is deterministic for a supplied seed and inert without one.
 - Explicit release mode refuses incomplete execution. The graph verifies its own evidence.
-- Exact native-only cases skip on the opposite platform.
+- Cases the source `native` mark names skip on the opposite platform.
 - Routine test runs above ten files need explicit approval for their scope before test module collection.
 """
 from __future__ import annotations

@@ -254,6 +254,15 @@ What I measured:
 
 **Not checked.** Any run on Windows or Linux; collection of the 16 files above; the `test_test_graph_port.py` and `test_native_marks_collection.py` tests (not run by me); `python tests/check_cairn.py`; whether `dev/modules/test-graph.md` line 112 needed the edit the plan lists (the file has no text on skip reordering, so I found nothing to change).
 
+## Implementation -- Claude Haiku 5.5 (Implementer) -- 2026-12-08
+
+Step declared: 6. Folded the code review (`803ffc9b4`); status stays `revising-code`.
+
+- **C1 done.** `_file_marks` now refuses a repeated top-level name that holds a mark, matching class keys `file::Class::method`. One case added to the refusal table in `tests/contract/test_release_members_contract.py`. That table passes: 19 of 19 with `-k each_other_spelling`.
+- **C2 done.** Four stale phrases replaced by exact replacement, in `dev/release/check_release_test_members.py` (two), `tests/conftest.py` (one) and `tests/contract/test_release_members_contract.py` (one). No residual match.
+- Parse-only check of the reader over 148 tracked test files: 181 marks, no refusal.
+- Not run: any collection or test over ten files, per the Maintainer's order. C3 and C4 wait for the Maintainer's runs.
+
 ## Plan costs
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
