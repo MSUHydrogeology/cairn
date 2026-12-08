@@ -59,6 +59,25 @@ The same as the accepted proposal and its Decision (heavy tier, whole split). Di
 - Upgrade removes an unedited old `dev/tools/skill_copy_receipts.py`; `cmp -r` of template and `dev/tools/` copies is clean.
 - Prose gates on the Markdown changed: `python dev/tools/claim_check.py`, `python dev/tools/link_check.py`, `python tests/check_cairn.py`.
 
+## Plan review -- Claude (Plan reviewer) -- 2026-12-08
+
+Scope matches the accepted proposal and its heavy tier. I re-measured these against the tree: `session.py` is 2,446 lines and byte-identical to `dev/tools/session.py`; `tests/security_manifest.py` has no `session` entry; 27 test files name `session.py`; `install/_scaffold/skill_copy_receipts.py` is byte-identical to the template copy; `install.py` line 54 imports `SkillCopyError, reconcile_skill_copies`; the `config.py` row (line 1180) and `layout_catalog.py` row (line 118) exist; `lockfile.py` `_git_read_helper` loads from `templates/skills/_lib/`, so the installer already needs a source tree and step 5's last sentence is not a new limit. I ran no tests. Findings (four, none blocks):
+
+1. **Step 2 breaks `__file__` lookups the plan names only partly.** `session.py` uses `__file__` four times (lines 408, 584, 1947, 2068), not one. Once the code moves into `_session/core.py`, each resolves one folder too deep: `git_read.py` (line 408, fixed only in step 3), the optional-tool finder (584) and the two `tool_dir` reads for `meter.py` (1947, 2068). The meter reads would quietly pick the wrong `tool_rel` and skip with a note instead of failing. Fix: make step 2 state every `__file__` use as a deliberate edit, each pointing at the launcher's folder, with a test per use; move line 408's edit from step 3 to step 2; and have step 1 list the `__file__` uses so none is missed.
+2. **Retired-install row: say which versions.** `skill_copy_receipts.py` shipped in v0.10.1 (`git ls-tree` shows it at `dev/tools/` and under `templates/skills/_lib/`), so the row is needed. Step 5 says "digests per released version" but gives none and the digest check covers no tag list. State the tags to compare (every tag from the one that first carried the file), as the retire-verify-stems review asked.
+3. **Step 5 deletes the installer copy before its load is proved.** The order reads "run the installer's load without it, then delete". A failure of the new cached package load leaves `install.py` with no fallback and a broken import at module load, which hits every install and upgrade. Keep the refusal test for a missing or linked `_session/` on the installer side (the launcher's tests do not cover it) and say what the installer prints then.
+4. **Install rows change in nearly every step, not three.** The doc says steps 2, 5 and 8 touch `config.py` and `layout_catalog.py`, but each new component file in steps 3 to 8 needs rows, and removing `core.py` in step 8 needs its rows removed. Either list the rows with each step or add them all in step 2 and have a component-presence check. Also confirm whether `lockfile.py` and the upgrader must see `_session/` files as one group (as for `_intent/`), since the lockfile record for each file moves.
+
+**Foundations** (one line each):
+
+1. **What already exists?** The plan reuses the `intent.py` launcher pattern, the `_GIT_READ_MODULE` cached load and the `_RETIRED_INSTALLS` form; nothing is built that these do not cover.
+2. **Is the arc complete?** Callers (`board.py`, 27 tests), the twin copy, install rows, retired row, upgrade, `protected-surfaces.md`, the architecture-review row and the guard test are all named; the `__file__` uses (finding 1) and per-step install rows (finding 4) are the gaps.
+3. **Is there a simpler set of changes?** No simpler set delivers the whole split; the temporary `core.py` is the right device to keep each commit shippable.
+
+Not run: any test, `cmp -r`, the digest comparison, or the scratch upgrade. These are the plan's own checks.
+
+Disposition: findings 1 to 4 are for the implementer to fold in; none changes scope. The Security Review follows as a separate pass.
+
 ## Plan costs
 
 <!-- The archive command fills this table from saved measurements. -->
