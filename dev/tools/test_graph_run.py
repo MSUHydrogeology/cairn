@@ -98,6 +98,10 @@ _GRAPH_NAME = f'graph-{sys.platform}.json'
 _STUB_FORMAT = 99
 _WRITER_LOCK = 'writer.lock'  # shared by graph versions that write this store
 _LOCK_TIMEOUT = 10.0  # seconds a writer waits for the store lock before it records nothing
+# The one older format a writer translates itself (format 11 keeps full keys; format 12 indexes them).
+# Remove this conversion once every supported source release already writes format 12 (the rule above
+# _OWNER_MOVES in install/_scaffold/upgrade.py).
+_CONVERTED_FROM = 11
 _BOARD_LIMIT = 16 * 1024 * 1024
 _STUB_LIMIT = 4096
 _MAX_PATHS = 20000
@@ -445,10 +449,7 @@ def _legacy_result(pathBoard):
 
 def _legacy_reason(name, version=None):
     detail = f' (format {version})' if version is not None else ''
-    recovery = f'earlier graph at {name}{detail}; set it aside and rebuild'
-    if version in (None, 11):
-        recovery += '; the test-graph guide describes translation from format 11'
-    return recovery
+    return f'earlier graph at {name}{detail}; set it aside and rebuild'
 
 
 def _read_store_file(pathBoard, *, for_write=False):
@@ -468,6 +469,8 @@ def _read_store_file(pathBoard, *, for_write=False):
     reason = ''
     if type(version) is int and version > FORMAT:
         reason = f'the graph file was written by newer tool code (format {version}); use that code'
+    elif type(version) is int and version == _CONVERTED_FROM:
+        reason = f'the graph file is format {version}; the next run converts it (backup kept)'
     elif type(version) is int and 3 <= version < FORMAT:
         reason = _legacy_reason(f'{pathBoard.parent.name}/{pathBoard.name}', version)
     if reason and for_write:
@@ -475,6 +478,77 @@ def _read_store_file(pathBoard, *, for_write=False):
     if board is None:
         reason = 'the graph file cannot be read (a link, too large, not strict UTF-8 JSON, or a repeated key)'
     return board, reason
+
+
+def _is_converted_format(board):
+    return isinstance(board, dict) and type(board.get('format')) is int and board['format'] == _CONVERTED_FROM
+
+
+def _convert_format_11(pathStore, *, config, err):
+    """Translate a format-11 graph to format 12 in place. The caller holds the writer lock.
+
+    Promises:
+    - Keep the original bytes as ``graph-<platform>.format-11.json`` beside the graph, created only
+      when that name is free, before the graph is replaced.
+    - Check the translation with the reader ``status`` uses before it replaces the file. A translation
+      that fails a check, or a backup name already taken, leaves the saved file as it was.
+    """
+    pathBoard = Path(pathStore) / _GRAPH_NAME
+    board, _ = _read_store_file(pathBoard)
+    if not _is_converted_format(board):
+        return False
+    backup = pathBoard.with_name(f'{pathBoard.stem}.format-{_CONVERTED_FROM}.json')
+    try:
+        original = pathBoard.read_bytes()
+        translated = {**board, 'format': FORMAT}
+        if not _valid_board(translated, config=config):
+            raise ValueError('the format 11 graph did not pass its own checks')
+        raw = json.dumps(_compact_board(translated), sort_keys=True, allow_nan=False,
+                         separators=(',', ':')).encode('utf-8')
+        if len(raw) > _BOARD_LIMIT:
+            raise ValueError(f'the translated graph would exceed the {_BOARD_LIMIT}-byte read limit')
+        checked = _expand_board(json.loads(raw.decode('utf-8'), object_pairs_hook=_refuse_duplicates,
+                                            parse_constant=_refuse_constant))
+        if checked != translated or not _valid_board(checked, config=config):
+            raise ValueError('the translated graph did not read back unchanged')
+    except (AttributeError, KeyError, TypeError, ValueError, RecursionError, MemoryError, OSError,
+            UnicodeError) as error:
+        raise _StoredBoardError(f'the format 11 graph was not converted ({error}); the saved file is unchanged') from error
+    try:
+        with open(backup, 'xb') as handle:
+            handle.write(original)
+    except FileExistsError as error:
+        raise _StoredBoardError(f'the backup name {backup.name} is taken; move that file aside and run again') from error
+    except OSError as error:
+        backup.unlink(missing_ok=True)
+        raise _StoredBoardError(f'the backup could not be written ({type(error).__name__}); nothing changed') from error
+    handleId, nameTemp = tempfile.mkstemp(dir=pathStore, suffix='.tmp')
+    try:
+        with os.fdopen(handleId, 'wb') as handle:
+            handle.write(raw)
+        os.replace(nameTemp, pathBoard)
+    except OSError as error:
+        Path(nameTemp).unlink(missing_ok=True)
+        raise _StoredBoardError(f'the converted graph could not replace the saved file ({type(error).__name__}); '
+                                f'the original is kept as {backup.name}') from error
+    print(f'converted the graph from format {_CONVERTED_FROM} to format {FORMAT}; the original is kept as {backup.name}',
+          file=err)
+    return True
+
+
+def _translate_stored_graph(pathStore, *, config, err):
+    """Translate a format-11 graph before a writing command reads it. Other formats are left alone.
+
+    The writer lock is taken only when the saved graph is format 11.
+    """
+    board, _ = _read_store_file(Path(pathStore) / _GRAPH_NAME)
+    if not _is_converted_format(board):
+        return
+    try:
+        with _writer_lock(pathStore):
+            _convert_format_11(pathStore, config=config, err=err)
+    except _LockRefused as error:
+        raise _StoredBoardError(str(error)) from error
 
 
 def _launch_generation(board):
@@ -735,6 +809,7 @@ def write_board(pathStore, pytestHash, change, err=None, *, config, prepare=None
         return False
     try:
         with _writer_lock(pathStore):
+            _convert_format_11(pathStore, config=config, err=err)
             try:
                 handleId, nameTemp = tempfile.mkstemp(dir=pathStore, suffix='.tmp')
                 pathTemp = Path(nameTemp)
@@ -2256,6 +2331,7 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
         return 4
     pytestHash = pytest_hash(root, config=config)
     try:
+        _translate_stored_graph(pathStore, config=config, err=err)
         board = read_board(pathStore, pytestHash, config=config, refuse_newer=True)
     except _StoredBoardError as error:
         print(f'nothing recorded: {error}', file=err)
@@ -3010,6 +3086,7 @@ def _prepare_run(root, full, options, resume, out, err, config, *, named=None):
         return None, 4
     pytestHash = pytest_hash(root, config=config)
     try:
+        _translate_stored_graph(pathStore, config=config, err=err)
         board = read_board(pathStore, pytestHash, config=config, refuse_newer=True)
     except _StoredBoardError as error:
         print(f'nothing recorded: {error}', file=err)

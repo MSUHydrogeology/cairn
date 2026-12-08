@@ -56,6 +56,29 @@ def test_keeps_complete_result_and_receipt_keys(store):
     assert reopened["certification"] == receipts
 
 
+def test_format_11_graph_converts_on_write_and_keeps_its_results(store):
+    folder, config = store
+    pytest_hash = "0" * 64
+    key = {"file:dev/module.py": "shared digest", "test:" + TARGET: "digest"}
+    files = {TARGET: {"pass": [_result(key)]}}
+    receipts = {TARGET: {"key": key}}
+    path = folder / runner._GRAPH_NAME
+    raw = json.dumps(runner._empty_board(pytest_hash) | {"format": 11, "seq": 1, "files": files,
+                                                        "certification": receipts}).encode()
+    path.write_bytes(raw)
+    err = io.StringIO()
+    assert runner.write_board(folder, pytest_hash, lambda board: None, err, config=config)
+    backup = folder / f"graph-{sys.platform}.format-11.json"
+    assert backup.read_bytes() == raw
+    assert backup.name in err.getvalue()
+    saved = json.loads(path.read_bytes())
+    assert saved["format"] == runner.FORMAT and "keyTable" in saved
+    reopened = runner.read_board(folder, pytest_hash, config=config)
+    assert reopened["seq"] == 1
+    assert reopened["files"] == files
+    assert reopened["certification"] == receipts
+
+
 def _stub_bytes(runner):
     return json.dumps({"format": 99, "movedTo": runner._GRAPH_NAME}).encode()
 
@@ -73,13 +96,13 @@ def test_earlier_results_stay_in_place_and_an_exact_pointer_allows_rebuilding(st
     target.write_bytes(b'{"format": 3}')
     err = io.StringIO()
     assert not runner.write_board(folder, pytest_hash, lambda board: None, err, config=config)
-    assert "rebuild" in err.getvalue() and "translation" not in err.getvalue()
-    for path in (target, earlier_name, earlier_path):
+    assert "rebuild" in err.getvalue()
+    target.unlink()
+    for path in (earlier_name, earlier_path):
         path.write_bytes(old)
         err = io.StringIO()
         assert not runner.write_board(folder, pytest_hash, lambda board: board.update(seq=2), err, config=config)
         assert "set it aside and rebuild" in err.getvalue()
-        assert "translation from format 11" in err.getvalue()
         assert runner.read_board(folder, pytest_hash, config=config)["seq"] == 0
         assert path.read_bytes() == old
         path.rename(set_aside.with_name(f"saved-{path.parent.name}-{path.name}"))

@@ -185,7 +185,7 @@ the candidate:
 These are the mechanical gates; a sweep is judgement on top of them, not a
 substitute for them.
 
-**A green graph certifies.** On each required host (Mac, Linux and Windows), in a clean checkout of the candidate with Python 3.13, every applicable test file is green and `python -B dev/tools/test_graph_run.py certify` exits 0. The [certifying-run procedure](../rules/certifying-runs.md) says what to do when a file is not green. Keep each host's verdict for the release notes.
+**A green graph certifies.** On each required host (Mac, Linux and Windows), in a `git worktree` of the host's main checkout at the candidate commit (or the main checkout itself when it has no uncommitted changes), with Python 3.13, every applicable test file is green and `python -B dev/tools/test_graph_run.py certify` exits 0. A separate clone keeps its results in its own store, which is lost when the clone is deleted; `status` in the main checkout must show the certified result. The [certifying-run procedure](../rules/certifying-runs.md) says what to do when a file is not green. Keep each host's verdict for the release notes.
 
 On the Mac, after the verdict succeeds, run the independent gates:
 

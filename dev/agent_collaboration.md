@@ -321,6 +321,8 @@ verification, in at most 30 lines excluding verbatim Decision quotations.
 
 Before adding a folder under `dev/`, obtain the Maintainer’s permission. Git ignore is not secrecy; keep private evidence out of commits and releases.
 
+Before deleting a clone or worktree you made, check it for recorded results (such as a `test-graph` store in its Git folder), uncommitted changes and commits not on any branch here; if it has any, leave it in place and report it to the Maintainer.
+
 ## Verification
 
 Run the fewest tests that show a change is right, once. Use the prose gates for prose. Cairn certifies its release from the test graph and fills only named evidence gaps. Follow the independent security checks at their existing triggers. A whole suite runs only when the Maintainer calls for it.

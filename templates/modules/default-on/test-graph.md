@@ -62,22 +62,16 @@ is committed.
 
 Run `git rev-parse --git-common-dir` to find the shared Git directory.
 Cairn v0.10.1 reads format 12 from `test-graph/graph-<platform>.json`.
-If the runner reports older evidence, move the reported file to a backup
-location before recording new results. Rebuild with `run --files` for the
-tests you need, including any named canaries. Keep any old snapshot blobs
-with your backup if you need them. A short format-99 pointer file can stay
-in place.
+The next `run` or `certify` converts a format-11 graph at that name. It keeps
+the original as `graph-<platform>.format-11.json` beside it, writes format 12,
+and prints one line naming the backup. `status` reports the format and changes
+nothing.
 
-To translate format 11 yourself, back up the file and work on a copy.
-Set `format` to 12 and add a top-level `keyTable` array. For every
-`files[path][outcome]` result record and every `certification[path]`
-receipt with a `key` object, put each distinct `[input name, digest]`
-pair in the table once. Replace each `key` object with the array of its
-zero-based table indices. Keep missing or null receipt keys and all other
-fields as they are. Each result key still names every original input exactly
-once. The file limit is 16 MiB. The table and the total number of references
-each have a limit of one million entries. Place the translated file at the
-current name and use `status` to check it before recording new results.
+If the runner reports an older graph anywhere else, or a format older than 11,
+move the reported file to a backup location before recording new results.
+Rebuild with `run --files` for the tests you need, including any named
+canaries. Keep any old snapshot blobs with your backup if you need them. A
+short format-99 pointer file can stay in place.
 
 ## MATLAB tests
 
