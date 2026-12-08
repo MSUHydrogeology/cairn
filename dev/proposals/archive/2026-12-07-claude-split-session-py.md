@@ -17,7 +17,7 @@ Proposed paths: `templates/skills/_lib/_session/` (new package, one file per com
 
 ## Context
 
-The Maintainer asked (2026-12-07, in the [one-prune-path Decision](archive/2026-12-07-claude-one-prune-path.md)) that `session.py` go on the list of candidates to split, and then, "Go ahead with the proposal on session.py". On the first draft they said "I like this logical breakdown." and "We're working on this consolidation gradually. But session.py is shipped to everyone, so we can use its tools as shared helpers, right?"
+The Maintainer asked (2026-12-07, in the [one-prune-path Decision](2026-12-07-claude-one-prune-path.md)) that `session.py` go on the list of candidates to split, and then, "Go ahead with the proposal on session.py". On the first draft they said "I like this logical breakdown." and "We're working on this consolidation gradually. But session.py is shipped to everyone, so we can use its tools as shared helpers, right?"
 
 Measured with `grep` on `def` lines, nothing run: `session.py` has about 90 top-level definitions in ten groups, listed with their line ranges in the table under Proposal.
 
@@ -75,7 +75,7 @@ The Maintainer found `meter.py` near unmaintainable and wants its code "organize
 
 ## Documentation / doctrine surface
 
-`dev/modules/` pages naming `session.py`; `dev/rules/protected-surfaces.md`; `dev/measurement/architecture_review.md` (two rows); `tests/security_manifest.py` (about 113 session entries pinned by test id, High classification note; ids kept, or the manifest changes in the same commit with the reason recorded); `dev/tools/code_map.py`; the layout catalog (row near line 120), install mappings, the retired-installs row, lockfile, CHANGELOG, upgrade note. Removing the extra copy repoints seven guard files by `grep`: `tests/test_engine_copy_fallback_contained.py`, `test_python_floor.py`, `test_scaffold_substrate.py`, `test_security_leaf.py`, `test_skills_fanout.py`, and `test_skills_install.py` (lines 29, 40) and `test_skills_upgrade.py` (lines 27, 37), which call the path a protected refusal path, so that repointing is reviewed; further guard lists found by `ast` are added. Routing per [`dev/DOCUMENTATION_PLAN.md`](../DOCUMENTATION_PLAN.md).
+`dev/modules/` pages naming `session.py`; `dev/rules/protected-surfaces.md`; `dev/measurement/architecture_review.md` (two rows); `tests/security_manifest.py` (about 113 session entries pinned by test id, High classification note; ids kept, or the manifest changes in the same commit with the reason recorded); `dev/tools/code_map.py`; the layout catalog (row near line 120), install mappings, the retired-installs row, lockfile, CHANGELOG, upgrade note. Removing the extra copy repoints seven guard files by `grep`: `tests/test_engine_copy_fallback_contained.py`, `test_python_floor.py`, `test_scaffold_substrate.py`, `test_security_leaf.py`, `test_skills_fanout.py`, and `test_skills_install.py` (lines 29, 40) and `test_skills_upgrade.py` (lines 27, 37), which call the path a protected refusal path, so that repointing is reviewed; further guard lists found by `ast` are added. Routing per [`dev/DOCUMENTATION_PLAN.md`](../../DOCUMENTATION_PLAN.md).
 
 ## Evidence / verification plan
 

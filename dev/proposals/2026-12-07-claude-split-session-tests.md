@@ -19,7 +19,7 @@ Proposed paths: `tests/session_support.py`, `tests/test_session_launcher.py`.
 
 ## Context
 
-The Maintainer, 2026-12-07: "This would be a good time to take a look at the tests and make sure they are well organized as well"; "Those that call session.py. Reorganizing the tests could be a second proposal if you think it's warranted."; "I think a second proposal is a good idea. We'll do a similar thing for meter too."; "Write a proposal for the test split." Their constraint: the split needs its tests to stay still as evidence, so this follows it. The [split proposal](2026-12-07-claude-split-session-py.md) is accepted and gives the ten components (`encoder`, `shared`, `contained`, `interpreter`, `git_state`, `skill_copies`, `start`, `lock`, `handoff`, `end`).
+The Maintainer, 2026-12-07: "This would be a good time to take a look at the tests and make sure they are well organized as well"; "Those that call session.py. Reorganizing the tests could be a second proposal if you think it's warranted."; "I think a second proposal is a good idea. We'll do a similar thing for meter too."; "Write a proposal for the test split." Their constraint: the split needs its tests to stay still as evidence, so this follows it. The [split proposal](archive/2026-12-07-claude-split-session-py.md) is accepted and gives the ten components (`encoder`, `shared`, `contained`, `interpreter`, `git_state`, `skill_copies`, `start`, `lock`, `handoff`, `end`).
 
 Measured today, with `ast` and a text search, nothing run:
 
