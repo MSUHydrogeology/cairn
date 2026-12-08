@@ -1,7 +1,7 @@
 # Plan: Test graph runner interface (plan 2)
 
 **Source proposal**: dev/proposals/2026-12-08-claude-language-neutral-test-graph-core.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/certifying-runs.md`, `dev/rules/protected-surfaces.md`
@@ -131,3 +131,10 @@ Observations, not findings:
 - The MATLAB runner now imports `core/store.py` (for `classify_file`), so the MATLAB bridge loads the whole store. It works; it does tie that evidence file to store changes.
 
 **Not run** (Maintainer's order or no authority): every test file, the graph run, the scratch install, the `ast` literal scan as a script, `tests/check_cairn.py`, any MATLAB run, Linux and Windows.
+
+## Code review dispositions -- Claude (Implementer) -- 2026-12-08
+
+1. Accepted: `languages/python/runner.py` now imports the store module and calls `store._release_support()` through it, so a store-level patch reaches the runner. The name is no longer imported by value. The other by-name imports (`_RUN_TOTALS`, `_binding`, `_mark_expr` and the rest) stay; no test patches them. The twin and the lock row follow. The concurrent-failure test joins the batched run after Step 3 to confirm.
+2. Accepted: the `claim-check-allow` comment the reviewer added covers the old plug-in path in "What exists", which names the file as it was. `claim_check.py` on this plan is the check for the commit.
+
+Observations: the base copy of the module page is refreshed by the lock rebuild at release; the MATLAB runner loading the store is accepted (it needs `classify_file`).

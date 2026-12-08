@@ -24,10 +24,10 @@ import sys
 import tempfile
 from pathlib import Path
 
-from ...core import select
+from ...core import select, store
 from ...core.store import (
     _MAX_SEED, _RUN_TOTALS, _binding, _is_count, _mark_expr, _pytest_settings, _read_json, _refuse_constant,
-    _refuse_duplicates, _release_support, _setting_args, classify_file)
+    _refuse_duplicates, _setting_args, classify_file)
 from . import environment as test_graph_environment
 
 native = False  # the files carry no backend tag
@@ -244,7 +244,7 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, certificat
         args.append(f'--quality-gate-shuffle-seed={shuffle_seed}')
     args += ['--', *paths]
     if certificate:
-        env = _release_support().execution_environment(root)
+        env = store._release_support().execution_environment(root)
         if initial and not collect_only and os.environ.get('CAIRN_FULL_SUITE') == '1':
             env['CAIRN_FULL_SUITE'] = '1'
     else:
