@@ -1179,6 +1179,7 @@ _SKILLS_MAPPINGS: tuple[tuple[str, str, bool], ...] = (
     ("skills/_lib/session.py",           "dev/tools/session.py",                         True),
     ("skills/_lib/_session/__init__.py", "dev/tools/_session/__init__.py",               True),
     ("skills/_lib/_session/core.py",     "dev/tools/_session/core.py",                   True),
+    ("skills/_lib/_session/end.py", "dev/tools/_session/end.py", True),
     ("skills/_lib/_session/handoff.py", "dev/tools/_session/handoff.py", True),
     ("skills/_lib/_session/lock.py", "dev/tools/_session/lock.py", True),
     ("skills/_lib/_session/start.py", "dev/tools/_session/start.py", True),
