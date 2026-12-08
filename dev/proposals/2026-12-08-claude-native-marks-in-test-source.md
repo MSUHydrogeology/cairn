@@ -1,9 +1,10 @@
 # Mark platform-only tests in their source; retire two manifest lists
 
 **Author**: Claude Opus 5.5 (Developer)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual (the heavy tier's Security Review is at plan review)
 **Proposed tier**: heavy
+**Tier**: heavy (Maintainer Decision, 2026-12-08)
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`
@@ -165,3 +166,9 @@ All seven findings are accepted. The design changes below replace the matching p
   - Each later move or rename edits the list.
 
 Both keep the rule that a test never skips on its own host.
+
+## Decision -- Maintainer -- 2026-12-08
+
+**ACCEPTED** at the heavy tier, as revised by the Response. Decision 1: marks in the test's own source. Decisions 2 and 3 stand as settled by the rules in the Response. The heavy tier's one Security Review is at plan review.
+
+> Marks in the test code, accept at heavy tier
