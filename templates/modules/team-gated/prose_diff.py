@@ -20,6 +20,7 @@ import importlib.util
 import json
 import os
 import re
+import runpy
 import sys
 import threading
 import time
@@ -28,16 +29,13 @@ import unicodedata
 from pathlib import Path
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
-_SOURCE = (os.path.basename(_HERE) == "team-gated"
-           and os.path.basename(os.path.dirname(_HERE)) == "modules"
-           and os.path.basename(os.path.dirname(os.path.dirname(_HERE))) == "templates")
-_RELOCATED = (os.path.basename(_HERE) == "tools"
-              and os.path.basename(os.path.dirname(_HERE)) == "dev")
-_OLD = os.path.basename(_HERE) == "scripts"
-_ROOT = (os.path.abspath(os.path.join(_HERE, "../../..")) if _SOURCE else
-         os.path.dirname(os.path.dirname(_HERE)) if _RELOCATED else os.path.dirname(_HERE))
-_GIT_REL = ("templates/skills/_lib/git_read.py" if _SOURCE else
-            "dev/tools/git_read.py" if _RELOCATED else "tools/git_read.py")
+_ROOT_HELPER = os.path.join(_HERE, "repo_root.py")
+if not os.path.isfile(_ROOT_HELPER):  # a team-gated source copy: the shared helper in templates/skills/_lib
+    _ROOT_HELPER = os.path.join(
+        next(p for p in Path(_HERE).parents if p.name == "templates"), "skills", "_lib", "repo_root.py")
+_ROOT_API = runpy.run_path(_ROOT_HELPER)
+_ROOT = str(_ROOT_API["repo_root"]())
+_GIT_PATH = os.path.join(str(_ROOT_API["tool_dir"]()), "git_read.py")
 _FILE_CAP = 8 * 1024 * 1024
 _TOTAL_CAP = 128 * 1024 * 1024
 _TREE_CAP = 64 * 1024 * 1024
@@ -89,9 +87,7 @@ class Incomplete(Exception):
 
 
 def _load_git():
-    if not (_SOURCE or _RELOCATED or _OLD):
-        raise Incomplete("unrecognized tool location")
-    path = os.path.join(_ROOT, _GIT_REL)
+    path = _GIT_PATH
     spec = importlib.util.spec_from_file_location("_cairn_prose_git_read", path)
     if spec is None or spec.loader is None:
         raise Incomplete("Git helper is unavailable")

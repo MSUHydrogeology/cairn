@@ -779,12 +779,30 @@ def _callee(call: ast.Call) -> str:
     return ""
 
 
+_TOOL_FOLDER_NAMES = frozenset({"tools", "scripts", "team-gated", "_lib"})
+
+
+def _is_folder_name_test(node: ast.Compare) -> bool:
+    """True for ``x.name == "tools"`` or ``basename(x) == "tools"`` shapes."""
+    if not all(isinstance(op, (ast.Eq, ast.NotEq)) for op in node.ops):
+        return False
+    sides = [node.left, *node.comparators]
+    named = any((isinstance(side, ast.Attribute) and side.attr == "name")
+                or (isinstance(side, ast.Call) and _callee(side) == "basename")
+                for side in sides)
+    folder = any(isinstance(side, ast.Constant) and side.value in _TOOL_FOLDER_NAMES
+                 for side in sides)
+    return named and folder
+
+
 def root_count_shapes(source: str) -> list[tuple[int, str]]:
     """Return (line, shape) for each parent-counting shape in *source*, by AST.
 
     Promises:
     - Count ``x.parents[N]`` with a literal index, ``x.parent.parent``, and a
       nested ``dirname(dirname(...))`` call.
+    - Count a folder-name test such as ``here.name == "tools"`` or
+      ``basename(here) == "scripts"`` against a Cairn tool folder name.
     - Ignore a single ``.parent`` and an iteration over ``.parents``.
     """
     hits: list[tuple[int, str]] = []
@@ -799,6 +817,8 @@ def root_count_shapes(source: str) -> list[tuple[int, str]]:
         elif (isinstance(node, ast.Call) and _callee(node) == "dirname" and node.args
                 and isinstance(node.args[0], ast.Call) and _callee(node.args[0]) == "dirname"):
             hits.append((node.lineno, "dirname(dirname("))
+        elif isinstance(node, ast.Compare) and _is_folder_name_test(node):
+            hits.append((node.lineno, "folder-name test"))
     return hits
 
 

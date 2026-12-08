@@ -97,8 +97,8 @@ _REPO_ROOT = Path(runpy.run_path(str(_ROOT_HELPER))["repo_root"]())
 _HERE = Path(__file__).resolve().parent
 _LOCKFILE = _REPO_ROOT / "dev" / ".cairn" / "cairn-lock.yml"
 _RUNNER = _HERE / "content_scan_runner.py"
-_TOOL_PREFIX = "scripts/" if _HERE.name == "scripts" else "dev/tools/"
-_GIT_READ_REL = "dev/tools/git_read.py" if _TOOL_PREFIX == "dev/tools/" else "tools/git_read.py"
+_TOOL_PREFIX = "dev/tools/"
+_GIT_READ_REL = "dev/tools/git_read.py"
 
 # Aggregate exit tiers -- a DISTINCT space (never collides with a component's
 # 0/1/2/3 or 127). Precedence: degraded > findings > incomplete > clean.

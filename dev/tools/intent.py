@@ -21,10 +21,9 @@ because the harness's ``_load_tool`` returns the original (pre-swap) module
 object, which a swap would leave empty. No ``import _intent`` statement appears
 here, so the stdlib-only AST gate sees only stdlib imports.
 
-Root resolution (bound contract 3): the engine's ``shared`` leaf computes
-``_REPO_ROOT`` / ``INTENTS_LOG_PATH`` from its own location (``parents[2]`` of
-``_intent/shared.py`` resolves to the repo root, identical to the pre-split
-single-file tool's ``parents[1]`` from ``tools/intent.py``); the launcher path
+Root resolution (bound contract 3): the engine's ``shared`` leaf gets
+``_REPO_ROOT`` / ``INTENTS_LOG_PATH`` from ``repo_root.py`` (``repo_root()``), and
+the launcher path
 the git hooks must invoke is computed file-relative by the engine
 (``_intent/hooks.py`` ``_intent_tool_path``). The engine package is loaded
 **fail-closed**: it must be a real directory inside this file's own directory,

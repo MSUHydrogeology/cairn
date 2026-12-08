@@ -97,3 +97,23 @@ Record: findings are for the author to fold into the body; no verdict.
 
 So: no Response round and no plan. The pre-0.8 `tools/` and `scripts/` fallback is dropped with no shim. The implementer folds the review's findings (cdc2220e) into the work and records a disposition for each in the closeout: `repo_root.py` learns the `templates/modules/team-gated/` place; the allow-list entries that go are named; the existing layout check is extended rather than a second test added; the `session.py` split adds `tool_dir()` and this work builds on it.
 
+
+## Closeout -- Claude Sonnet 5.5 (Implementer) -- 2026-12-08
+
+Per Maintainer order, no test was run; the tests below are queued for the batch run. Checked by hand only: every changed tool compiles, the six converted team-gated copies start from the source tree (`--help`), the layout check function returns no errors against this tree, and each team-gated copy is byte-identical to its `dev/tools/` twin.
+
+**What changed.** `repo_root.py` (both copies) learns the `templates/modules/team-gated/` place. `exact_replace.py`, `prose_diff.py`, `link_check.py`, `content_scan_runner.py`, `run_portable_security_sweeps.py`, `sync_doc_snippets.py` and `_intent/shared.py` get the root and `git_read.py` path from `repo_root()` and `tool_dir()`, using the load idiom `board.py` already uses. `_intent/hooks.py` takes the launcher path from `_TOOL_DIR`. `templates/modules/team-gated/run_security_audit.py` drops its `scripts/` prefix. The pre-0.8 fallback is gone, with no shim. `tests/check_cairn.py` gains a fourth shape (folder-name test) in the existing layout check, not a new test. `dev/rules/conventions.md` and `CHANGELOG.md` name `tool_dir()`.
+
+**Dispositions of the review findings (cdc2220e).**
+1. Third place: added to `repo_root.py`. A team-gated copy has no `repo_root.py` beside it, so it loads the shared one from `templates/skills/_lib/`, which gives root and `tool_dir()` there (where `git_read.py` lives).
+2. Trust-adjacent tools: converted, as the Decision says. `exact_replace.py` now runs `repo_root.py` before it loads its pinned helpers; `repo_root.py` is standard library only and checks `AGENTS.md`. Allow-list entries removed (both `dev/tools/` and `templates/modules/team-gated/` copies): `_intent/hooks.py`, `_intent/shared.py`, `exact_replace.py`, `prose_diff.py`, `run_portable_security_sweeps.py`, `content_scan_runner.py`, `link_check.py`, `sync_doc_snippets.py`. Kept: the default-on security tool, `api_access_security.py`, `web_hosting_security.py`, release tools, installer files, and test tools, each for its own reason.
+3. Tier: light, whole scope, by the Decision.
+4. Session split already added `tool_dir()`; the test-graph plan 1a edit is not part of this work.
+5. Fallback: dropped, by the Decision.
+6. One check: extended, no second test. `tests/test_repo_root.py` and its fixture now expect four shapes.
+7. (a) A team-gated copy uses the `_lib` copy; a `dev/tools` copy its own neighbor. (b) The byte-identical twin check is `test_checkout_copies_are_byte_identical`. (c) Tools that already use the idiom: `board.py`, `claim_check.py`, both `bootstrap_*_labels.py`, `test_coupling.py`, `test_graph_roster.py`, `run_security_audit.py`; seven more added here.
+8. Not verified until the batch run: a `repo_root.py` copied out of its folder, and the team-gated place in `test_repo_root.py` (no new case written).
+
+**Remaining.** `_intent/hooks.py` still tests an old `tools/intent.py` path when it detects hooks installed before 0.8. The `_intent` package gets its tool folder as the package folder's parent; that is one counted step, not a name test.
+
+**Tests for the batch run.** `tests/test_repo_root.py`, `tests/security/test_prose_tools.py` (fixture moved from `scripts/` to `dev/tools/` and given `repo_root.py`), `tests/test_check_cairn_content.py`, `tests/integration/test_link_check_exclusions.py`, `tests/integration/test_deleted_tracked_markdown.py`, `tests/test_doc_drift_tools.py`, `tests/test_content_scan.py`, `tests/test_security_stack.py`, `tests/test_security_verification.py`, `tests/test_security_check.py`, `tests/test_security_audit_threshold.py`, `tests/test_reference_scripts.py`, `tests/test_practice_modules.py`, `tests/security/test_git_read_routes.py`, the work-intents tests, and `tests/test_lockfile_provenance.py` and `tests/test_upgrade.py` (the lock hashes of the changed tools). Expected breakage to look at first: fixtures that copy one of these tools alone, or into a layout without `repo_root.py` or `AGENTS.md`.

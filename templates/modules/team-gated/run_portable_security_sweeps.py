@@ -64,6 +64,7 @@ import json
 import os
 import platform
 import re
+import runpy
 import secrets
 import shutil
 import subprocess
@@ -77,21 +78,17 @@ from typing import Any, Iterator, NamedTuple
 
 
 _HERE = Path(__file__).resolve().parent
-if (_HERE.name == "team-gated" and _HERE.parent.name == "modules"
-        and _HERE.parent.parent.name == "templates"):
-    _REPO_ROOT = _HERE.parents[2]
-    _GIT_READ_REL = ("templates", "skills", "_lib", "git_read.py")
-elif _HERE.name == "tools" and _HERE.parent.name == "dev":
-    _REPO_ROOT = _HERE.parent.parent
-    _GIT_READ_REL = ("dev", "tools", "git_read.py")
-else:
-    _REPO_ROOT = _HERE.parent
-    _GIT_READ_REL = ("tools", "git_read.py")
+_ROOT_HELPER = _HERE / "repo_root.py"
+if not _ROOT_HELPER.is_file():  # a team-gated source copy: the shared helper in templates/skills/_lib
+    _ROOT_HELPER = next(p for p in _HERE.parents if p.name == "templates") / "skills" / "_lib" / "repo_root.py"
+_ROOT_API = runpy.run_path(str(_ROOT_HELPER))
+_REPO_ROOT = Path(_ROOT_API["repo_root"]())
+_GIT_PATH = Path(_ROOT_API["tool_dir"]()) / "git_read.py"
 
 
 def _load_verified_git_read():
     """Load this delivery's sibling Git reader by its file path."""
-    path = os.path.abspath(os.path.join(_REPO_ROOT, *_GIT_READ_REL))
+    path = os.path.abspath(_GIT_PATH)
     spec = importlib.util.spec_from_file_location("_cairn_verified_portable_git_read", path)
     if spec is None or spec.loader is None:
         raise RuntimeError("git-read-binding-failed")

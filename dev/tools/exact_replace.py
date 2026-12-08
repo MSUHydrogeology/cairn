@@ -22,24 +22,22 @@ import json
 import os
 import queue
 import re
+import runpy
 import stat
 import sys
 import threading
 import time
+from pathlib import Path
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
-_SOURCE = (os.path.basename(_HERE) == "team-gated"
-           and os.path.basename(os.path.dirname(_HERE)) == "modules"
-           and os.path.basename(os.path.dirname(os.path.dirname(_HERE))) == "templates")
-_RELOCATED = (os.path.basename(_HERE) == "tools"
-              and os.path.basename(os.path.dirname(_HERE)) == "dev")
-_OLD = os.path.basename(_HERE) == "scripts"
-_ROOT = (os.path.abspath(os.path.join(_HERE, "../../..")) if _SOURCE else
-         os.path.dirname(os.path.dirname(_HERE)) if _RELOCATED else os.path.dirname(_HERE))
-_GIT_REL = ("templates/skills/_lib/git_read.py" if _SOURCE else
-            "dev/tools/git_read.py" if _RELOCATED else "tools/git_read.py")
-_REPORT_REL = ("templates/modules/team-gated/prose_diff.py" if _SOURCE else
-               "dev/tools/prose_diff.py" if _RELOCATED else "scripts/prose_diff.py")
+_ROOT_HELPER = os.path.join(_HERE, "repo_root.py")
+if not os.path.isfile(_ROOT_HELPER):  # a team-gated source copy: the shared helper in templates/skills/_lib
+    _ROOT_HELPER = os.path.join(
+        next(p for p in Path(_HERE).parents if p.name == "templates"), "skills", "_lib", "repo_root.py")
+_ROOT_API = runpy.run_path(_ROOT_HELPER)
+_ROOT = str(_ROOT_API["repo_root"]())
+_GIT_PATH = os.path.join(str(_ROOT_API["tool_dir"]()), "git_read.py")
+_REPORT_PATH = os.path.join(_HERE, "prose_diff.py")
 _HELPER_CAP = 256 * 1024
 _FILE_CAP = 8 * 1024 * 1024
 _JSON_CAP = 16 * 1024 * 1024
@@ -213,18 +211,14 @@ def _load_module(path, name):
 
 
 def _git_binding():
-    if not (_SOURCE or _RELOCATED or _OLD):
-        raise Refused("unrecognized tool location")
-    helper = _load_module(os.path.join(_ROOT, _GIT_REL), "_cairn_verified_git_read")
+    helper = _load_module(_GIT_PATH, "_cairn_verified_git_read")
     global _identity
     _identity = helper._executable_component_key
     return helper
 
 
 def _report_binding():
-    if not (_SOURCE or _RELOCATED or _OLD):
-        raise Refused("unrecognized tool location")
-    return _load_module(os.path.join(_ROOT, _REPORT_REL), "_cairn_verified_prose_diff")
+    return _load_module(_REPORT_PATH, "_cairn_verified_prose_diff")
 
 
 def _parse_batch(raw):

@@ -2,8 +2,9 @@
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 """Return the Cairn project root for an installed Cairn tool.
 
-A Cairn tool lives in one of two known places: ``dev/tools/`` in an adopter,
-or ``templates/skills/_lib/`` in the Cairn source. Each place has one fixed
+A Cairn tool lives in one of three known places: ``dev/tools/`` in an adopter,
+``templates/skills/_lib/`` in the Cairn source, or
+``templates/modules/team-gated/`` for a module copy run from the source. Each place has one fixed
 number of steps up to the root. Nothing is searched. The computed root must
 hold ``AGENTS.md``; otherwise ``repo_root`` raises ``FileNotFoundError``
 naming the computed root and this file's own path.
@@ -27,6 +28,7 @@ _THIS_FILE = Path(__file__).resolve()
 _PLACES = (
     (("dev", "tools"), 2),
     (("templates", "skills", "_lib"), 3),
+    (("templates", "modules", "team-gated"), 3),
 )
 
 

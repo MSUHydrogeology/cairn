@@ -155,7 +155,7 @@ def test_template_folder_copy_finds_the_checkout_root(copy: str) -> None:
     assert namespace["_REPO_ROOT"] == REPO
 
 
-def test_known_positive_shows_all_three_parent_counting_shapes(tmp_path: Path) -> None:
+def test_known_positive_shows_all_four_parent_counting_shapes(tmp_path: Path) -> None:
     sys.path.insert(0, str(REPO / "tests"))
     try:
         import check_cairn
@@ -163,11 +163,11 @@ def test_known_positive_shows_all_three_parent_counting_shapes(tmp_path: Path) -
         sys.path.pop(0)
     fixture = REPO / "tests" / "fixtures" / "root_count_shapes.py"
     shapes = {shape for _line, shape in check_cairn.root_count_shapes(fixture.read_text(encoding="utf-8"))}
-    assert shapes == {"parents[N]", ".parent.parent", "dirname(dirname("}
+    assert shapes == {"parents[N]", ".parent.parent", "dirname(dirname(", "folder-name test"}
     tool = tmp_path / "dev" / "tools" / "counted.py"
     tool.parent.mkdir(parents=True)
     shutil.copy(fixture, tool)
-    assert len(check_cairn.root_count_errors(tmp_path)) == 3
+    assert len(check_cairn.root_count_errors(tmp_path)) == 4
 
 
 def test_layout_command_checks_new_scopes_and_honors_an_exact_exception(tmp_path: Path) -> None:

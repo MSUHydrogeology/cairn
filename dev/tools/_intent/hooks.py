@@ -38,7 +38,7 @@ from .conflict import (
     _precommit_hook_block,
     _strip_precommit_block,
 )
-from .shared import _REPO_ROOT
+from .shared import _REPO_ROOT, _TOOL_DIR
 
 
 def _intent_tool_path() -> Path:
@@ -47,9 +47,9 @@ def _intent_tool_path() -> Path:
     The post-commit / pre-commit hooks must invoke the *facade*, not this engine
     submodule, so an installed hook keeps calling ``python dev/tools/intent.py``.
     Resolved file-relative: this module installs at ``<repo>/dev/tools/_intent/hooks.py``,
-    so the facade is two parents up (``parent.parent / "intent.py"``).
+    so the facade sits in the launcher folder ``_TOOL_DIR``.
     """
-    return Path(__file__).resolve().parent.parent / "intent.py"
+    return _TOOL_DIR / "intent.py"
 
 
 #: Optional override of the hook's Python interpreter at install time.

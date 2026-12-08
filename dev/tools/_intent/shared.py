@@ -15,15 +15,20 @@ Promises:
 from __future__ import annotations
 
 import os
+import runpy
 import stat
 import sys
 from pathlib import Path, PurePosixPath
 from typing import List, Optional
 
-#: The engine stays beside its launcher in either tools/_intent or
-#: dev/tools/_intent. Resolve the project from that fixed installed location.
+#: The engine sits in a package folder beside its launcher and repo_root.py.
+#: A team-gated source copy has no repo_root.py there and uses the shared one.
 _ENGINE_DIR = Path(__file__).resolve().parent
-_REPO_ROOT = _ENGINE_DIR.parents[2] if _ENGINE_DIR.parent.name == "tools" and _ENGINE_DIR.parent.parent.name == "dev" else _ENGINE_DIR.parents[1]
+_TOOL_DIR = _ENGINE_DIR.parent
+_ROOT_HELPER = _TOOL_DIR / "repo_root.py"
+if not _ROOT_HELPER.is_file():
+    _ROOT_HELPER = next(p for p in _ENGINE_DIR.parents if p.name == "templates") / "skills" / "_lib" / "repo_root.py"
+_REPO_ROOT = Path(runpy.run_path(str(_ROOT_HELPER))["repo_root"]())
 # The trusted caller supplies its raw filename before package execution. It is
 # validation data only: it cannot choose the code anchor or a different log root.
 _CLAIMS_ORIGIN = getattr(

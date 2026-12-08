@@ -30,6 +30,7 @@ from tests._repo_root import repository_root
 ROOT = repository_root(Path(__file__))
 TEMPLATE = ROOT / "templates" / "modules" / "team-gated"
 GIT_HELPER = ROOT / "dev" / "tools" / "git_read.py"
+ROOT_HELPER = ROOT / "dev" / "tools" / "repo_root.py"
 GIT_SHA = hashlib.sha256(GIT_HELPER.read_bytes()).hexdigest()
 
 
@@ -44,8 +45,8 @@ def _repo(tmp_path: Path) -> tuple[Path, str]:
     _git(repo, "init", "--initial-branch=main")
     _git(repo, "config", "user.email", "cairn-test@example.invalid")
     _git(repo, "config", "user.name", "Cairn test")
-    scripts, tools = repo / "scripts", repo / "tools"
-    scripts.mkdir(); tools.mkdir()
+    scripts = repo / "dev" / "tools"
+    scripts.mkdir(parents=True)
     for name in ("prose_diff.py", "exact_replace.py", "prose_roots.txt"):
         shutil.copyfile(TEMPLATE / name, scripts / name)
     source_tools = repo / "templates" / "modules" / "team-gated"
@@ -55,7 +56,9 @@ def _repo(tmp_path: Path) -> tuple[Path, str]:
     source_helper = repo / "templates" / "skills" / "_lib"
     source_helper.mkdir(parents=True)
     shutil.copyfile(GIT_HELPER, source_helper / "git_read.py")
-    shutil.copyfile(GIT_HELPER, tools / "git_read.py")
+    shutil.copyfile(GIT_HELPER, scripts / "git_read.py")
+    shutil.copyfile(ROOT_HELPER, source_helper / "repo_root.py")
+    shutil.copyfile(ROOT_HELPER, scripts / "repo_root.py")
     (scripts / "content_scan_roots.txt").write_text(
         "# content-scan-roots v1\n!AGENTS.md\n", encoding="utf-8")
     (repo / "AGENTS.md").write_text(
@@ -63,8 +66,8 @@ def _repo(tmp_path: Path) -> tuple[Path, str]:
     (repo / "dev" / ".cairn").mkdir(parents=True)
     (repo / "dev" / ".cairn" / "cairn-lock.yml").write_text(
         "# generated fixture\n" + json.dumps({"files": [
-            {"dst": "tools/git_read.py", "verbatim": True, "hash": "sha256:" + GIT_SHA},
-            {"dst": "scripts/prose_diff.py", "verbatim": True,
+            {"dst": "dev/tools/git_read.py", "verbatim": True, "hash": "sha256:" + GIT_SHA},
+            {"dst": "dev/tools/prose_diff.py", "verbatim": True,
              "hash": "sha256:" + hashlib.sha256((scripts / "prose_diff.py").read_bytes()).hexdigest()},
         ]}), encoding="utf-8")
     _git(repo, "add", ".")
@@ -73,7 +76,7 @@ def _repo(tmp_path: Path) -> tuple[Path, str]:
 
 
 def _run(repo: Path, script: str, *args: str, timeout: float = 20,
-         folder: str = "scripts") -> subprocess.CompletedProcess:
+         folder: str = "dev/tools") -> subprocess.CompletedProcess:
     return subprocess.run([sys.executable, str(repo / folder / script), *args],
                           cwd=repo, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                           text=True, timeout=timeout)
@@ -82,7 +85,7 @@ def _run(repo: Path, script: str, *args: str, timeout: float = 20,
 def _entrypoint(repo: Path, script: str, layout: str) -> Path:
     if layout == "source":
         return repo / "templates" / "modules" / "team-gated" / script
-    return repo / "scripts" / script
+    return repo / "dev" / "tools" / script
 
 
 def _run_layout(repo: Path, script: str, layout: str, *args: str) -> subprocess.CompletedProcess:
@@ -92,7 +95,7 @@ def _run_layout(repo: Path, script: str, layout: str, *args: str) -> subprocess.
 
 
 def _run_stdin(repo: Path, *args: str, input_text: str) -> subprocess.CompletedProcess:
-    return subprocess.run([sys.executable, str(repo / "scripts" / "exact_replace.py"), *args],
+    return subprocess.run([sys.executable, str(repo / "dev" / "tools" / "exact_replace.py"), *args],
                           cwd=repo, input=input_text, stdout=subprocess.PIPE,
                           stderr=subprocess.PIPE, text=True, timeout=20)
 
@@ -109,7 +112,7 @@ def _load_entrypoint(path: Path) -> types.ModuleType:
 def _replace_report_lock_hash(repo: Path, digest: str) -> None:
     lock_path = repo / "dev" / ".cairn" / "cairn-lock.yml"
     lock = json.loads(lock_path.read_text(encoding="utf-8").split("\n", 1)[1])
-    matches = [row for row in lock["files"] if row.get("dst") == "scripts/prose_diff.py"]
+    matches = [row for row in lock["files"] if row.get("dst") == "dev/tools/prose_diff.py"]
     assert len(matches) == 1
     matches[0]["hash"] = "sha256:" + digest.removeprefix("sha256:")
     lock_path.write_text("# fixture\n" + json.dumps(lock), encoding="utf-8")
@@ -197,35 +200,35 @@ def test_replacer_report_marks_a_list_item_swap_by_unit_position(
 
 def test_report_uses_base_roots_and_places_list_notice_first(tmp_path: Path) -> None:
     repo, base = _repo(tmp_path)
-    manifest = repo / "scripts" / "prose_roots.txt"
+    manifest = repo / "dev" / "tools" / "prose_roots.txt"
     manifest.write_text("# prose-roots v1\nnew.md\n", encoding="utf-8")
     (repo / "new.md").write_text("Newly listed prose must not enter this base report.\n", encoding="utf-8")
     (repo / "AGENTS.md").write_text("Keep every tool output available.\n", encoding="utf-8")
-    _git(repo, "add", "scripts/prose_roots.txt", "new.md", "AGENTS.md")
+    _git(repo, "add", "dev/tools/prose_roots.txt", "new.md", "AGENTS.md")
     _git(repo, "commit", "-m", "change roots and rule")
 
     result = _run(repo, "prose_diff.py", base, "HEAD")
     assert result.returncode == 0, result.stderr
-    assert result.stdout.splitlines()[0].startswith("NOTICE first: scripts/prose_roots.txt")
+    assert result.stdout.splitlines()[0].startswith("NOTICE first: dev/tools/prose_roots.txt")
     assert "CHANGED AGENTS.md" in result.stdout
     assert "new.md" not in result.stdout
 
 
 def test_report_places_tool_policy_notice_first(tmp_path: Path) -> None:
     repo, base = _repo(tmp_path)
-    tool = repo / "scripts" / "prose_diff.py"
+    tool = repo / "dev" / "tools" / "prose_diff.py"
     tool.write_text(tool.read_text(encoding="utf-8") + "\n# harmless tool policy change\n", encoding="utf-8")
-    _git(repo, "add", "scripts/prose_diff.py"); _git(repo, "commit", "-m", "change report tool")
+    _git(repo, "add", "dev/tools/prose_diff.py"); _git(repo, "commit", "-m", "change report tool")
     result = _run(repo, "prose_diff.py", base, "HEAD")
     assert result.returncode == 0, result.stderr
-    assert result.stdout.splitlines()[0].startswith("NOTICE first: scripts/prose_diff.py")
+    assert result.stdout.splitlines()[0].startswith("NOTICE first: dev/tools/prose_diff.py")
 
 
 def test_report_refuses_a_negated_prose_root_in_base_manifest(tmp_path: Path) -> None:
     repo, _base = _repo(tmp_path)
-    manifest = repo / "scripts" / "prose_roots.txt"
+    manifest = repo / "dev" / "tools" / "prose_roots.txt"
     manifest.write_text("# prose-roots v1\n!AGENTS.md\n", encoding="utf-8")
-    _git(repo, "add", "scripts/prose_roots.txt"); _git(repo, "commit", "-m", "invalid prose roots")
+    _git(repo, "add", "dev/tools/prose_roots.txt"); _git(repo, "commit", "-m", "invalid prose roots")
     result = _run(repo, "prose_diff.py", "HEAD", "HEAD")
     assert result.returncode == 2
     assert "negated prose root is invalid" in result.stderr
@@ -236,9 +239,9 @@ def test_report_refuses_a_negated_prose_root_in_base_manifest(tmp_path: Path) ->
 ])
 def test_report_refuses_malformed_prose_root_manifests(tmp_path: Path, manifest: str) -> None:
     repo, _base = _repo(tmp_path)
-    path = repo / "scripts" / "prose_roots.txt"
+    path = repo / "dev" / "tools" / "prose_roots.txt"
     path.write_text(manifest, encoding="utf-8")
-    _git(repo, "add", "scripts/prose_roots.txt"); _git(repo, "commit", "-m", "malformed roots")
+    _git(repo, "add", "dev/tools/prose_roots.txt"); _git(repo, "commit", "-m", "malformed roots")
     result = _run(repo, "prose_diff.py", "HEAD", "HEAD")
     assert result.returncode == 2
     assert "INCOMPLETE" in result.stderr
@@ -246,11 +249,11 @@ def test_report_refuses_malformed_prose_root_manifests(tmp_path: Path, manifest:
 
 def test_report_refuses_a_missing_base_prose_roots_list(tmp_path: Path) -> None:
     repo, _base = _repo(tmp_path)
-    (repo / "scripts" / "prose_roots.txt").unlink()
-    _git(repo, "add", "-u", "scripts/prose_roots.txt"); _git(repo, "commit", "-m", "remove roots list")
+    (repo / "dev" / "tools" / "prose_roots.txt").unlink()
+    _git(repo, "add", "-u", "dev/tools/prose_roots.txt"); _git(repo, "commit", "-m", "remove roots list")
     result = _run(repo, "prose_diff.py", "HEAD", "HEAD")
     assert result.returncode == 2
-    assert "missing or linked base manifest: scripts/prose_roots.txt" in result.stderr
+    assert "missing or linked base manifest: dev/tools/prose_roots.txt" in result.stderr
 
 
 def test_report_uses_explicit_default_branch_and_refuses_missing_metadata(tmp_path: Path) -> None:
@@ -291,13 +294,13 @@ def test_report_refuses_an_ambiguous_merge_base(tmp_path: Path) -> None:
 
 def test_report_escapes_hidden_characters_in_repository_paths(tmp_path: Path) -> None:
     repo, base = _repo(tmp_path)
-    roots = repo / "scripts" / "prose_roots.txt"
+    roots = repo / "dev" / "tools" / "prose_roots.txt"
     roots.write_text("# prose-roots v1\nrules\n", encoding="utf-8")
     rules = repo / "rules"
     rules.mkdir()
     path = rules / f"rule{chr(0x202E)}.md"
     path.write_text("Keep the original wording.\n", encoding="utf-8")
-    _git(repo, "add", "scripts/prose_roots.txt", "rules"); _git(repo, "commit", "-m", "add hidden-name prose")
+    _git(repo, "add", "dev/tools/prose_roots.txt", "rules"); _git(repo, "commit", "-m", "add hidden-name prose")
     base = _git(repo, "rev-parse", "HEAD")
     path.write_text("Keep the changed wording.\n", encoding="utf-8")
     _git(repo, "add", "rules"); _git(repo, "commit", "-m", "change hidden-name prose")
@@ -309,9 +312,9 @@ def test_report_escapes_hidden_characters_in_repository_paths(tmp_path: Path) ->
 
 def test_report_refuses_an_oversized_base_manifest(tmp_path: Path) -> None:
     repo, _base = _repo(tmp_path)
-    manifest = repo / "scripts" / "prose_roots.txt"
+    manifest = repo / "dev" / "tools" / "prose_roots.txt"
     manifest.write_text("# prose-roots v1\n" + "x" * (64 * 1024), encoding="utf-8")
-    _git(repo, "add", "scripts/prose_roots.txt"); _git(repo, "commit", "-m", "oversized roots")
+    _git(repo, "add", "dev/tools/prose_roots.txt"); _git(repo, "commit", "-m", "oversized roots")
     result = _run(repo, "prose_diff.py", "HEAD", "HEAD")
     assert result.returncode == 2
     assert "INCOMPLETE" in result.stderr
@@ -319,12 +322,12 @@ def test_report_refuses_an_oversized_base_manifest(tmp_path: Path) -> None:
 
 def test_report_refuses_an_oversized_changed_file(tmp_path: Path) -> None:
     repo, _base = _repo(tmp_path)
-    roots = repo / "scripts" / "prose_roots.txt"
+    roots = repo / "dev" / "tools" / "prose_roots.txt"
     roots.write_text("# prose-roots v1\nrules/large.md\n", encoding="utf-8")
     target = repo / "rules" / "large.md"
     target.parent.mkdir()
     target.write_text("small\n", encoding="utf-8")
-    _git(repo, "add", "scripts/prose_roots.txt", "rules"); _git(repo, "commit", "-m", "small tracked file")
+    _git(repo, "add", "dev/tools/prose_roots.txt", "rules"); _git(repo, "commit", "-m", "small tracked file")
     base = _git(repo, "rev-parse", "HEAD")
     target.write_text("x" * (8 * 1024 * 1024 + 1), encoding="utf-8")
     _git(repo, "add", "rules/large.md"); _git(repo, "commit", "-m", "oversized prose")
@@ -335,18 +338,18 @@ def test_report_refuses_an_oversized_changed_file(tmp_path: Path) -> None:
 
 def test_report_enforces_aggregate_read_cap(tmp_path: Path) -> None:
     repo, _base = _repo(tmp_path)
-    roots = repo / "scripts" / "prose_roots.txt"
+    roots = repo / "dev" / "tools" / "prose_roots.txt"
     roots.write_text("# prose-roots v1\nrules\n", encoding="utf-8")
     rules = repo / "rules"
     rules.mkdir()
     (rules / "a.md").write_text("old rule a\n", encoding="utf-8")
     (rules / "b.md").write_text("old rule b\n", encoding="utf-8")
-    _git(repo, "add", "scripts/prose_roots.txt", "rules"); _git(repo, "commit", "-m", "aggregate fixtures")
+    _git(repo, "add", "dev/tools/prose_roots.txt", "rules"); _git(repo, "commit", "-m", "aggregate fixtures")
     base = _git(repo, "rev-parse", "HEAD")
     (rules / "a.md").write_text("new rule a\n", encoding="utf-8")
     (rules / "b.md").write_text("new rule b\n", encoding="utf-8")
     _git(repo, "add", "rules"); _git(repo, "commit", "-m", "change aggregate fixtures")
-    script = repo / "scripts" / "prose_diff.py"
+    script = repo / "dev" / "tools" / "prose_diff.py"
     source = script.read_text(encoding="utf-8")
     assert source.count("_TOTAL_CAP = 128 * 1024 * 1024") == 1
     script.write_text(source.replace("_TOTAL_CAP = 128 * 1024 * 1024", "_TOTAL_CAP = 24"), encoding="utf-8")
@@ -357,18 +360,18 @@ def test_report_enforces_aggregate_read_cap(tmp_path: Path) -> None:
 
 def test_report_marks_raw_evidence_missing_when_output_cap_is_reached(tmp_path: Path) -> None:
     repo, _base = _repo(tmp_path)
-    roots = repo / "scripts" / "prose_roots.txt"
+    roots = repo / "dev" / "tools" / "prose_roots.txt"
     roots.write_text("# prose-roots v1\nrules.yml\n", encoding="utf-8")
     target = repo / "rules.yml"
     target.write_text("x" * 4000, encoding="utf-8")
-    _git(repo, "add", "scripts/prose_roots.txt", "rules.yml"); _git(repo, "commit", "-m", "raw output fixture")
+    _git(repo, "add", "dev/tools/prose_roots.txt", "rules.yml"); _git(repo, "commit", "-m", "raw output fixture")
     base = _git(repo, "rev-parse", "HEAD")
     target.write_text("y" * 4000, encoding="utf-8")
-    script = repo / "scripts" / "prose_diff.py"
+    script = repo / "dev" / "tools" / "prose_diff.py"
     source = script.read_text(encoding="utf-8")
     assert source.count("_OUT_CAP = 8 * 1024 * 1024") == 1
     script.write_text(source.replace("_OUT_CAP = 8 * 1024 * 1024", "_OUT_CAP = 1024"), encoding="utf-8")
-    _git(repo, "add", "rules.yml", "scripts/prose_diff.py"); _git(repo, "commit", "-m", "exceed rendered cap")
+    _git(repo, "add", "rules.yml", "dev/tools/prose_diff.py"); _git(repo, "commit", "-m", "exceed rendered cap")
     result = _run(repo, "prose_diff.py", base, "HEAD")
     assert result.returncode == 2
     assert "RAW EVIDENCE INCOMPLETE" in result.stdout
@@ -376,14 +379,14 @@ def test_report_marks_raw_evidence_missing_when_output_cap_is_reached(tmp_path: 
 
 def test_report_shows_bounded_raw_evidence_for_yaml_svg_and_python_gaps(tmp_path: Path) -> None:
     repo, _base = _repo(tmp_path)
-    roots = repo / "scripts" / "prose_roots.txt"
+    roots = repo / "dev" / "tools" / "prose_roots.txt"
     roots.write_text("# prose-roots v1\nrules.yml\nasset.svg\nchecks.py\n", encoding="utf-8")
     # newline="\n": the report quotes raw bytes, so text-mode CRLF on Windows would show.
     (repo / "rules.yml").write_text("checks:\n  allowed: true\n", encoding="utf-8", newline="\n")
     (repo / "asset.svg").write_text("<svg><title>Old rule</title></svg>\n", encoding="utf-8", newline="\n")
     (repo / "checks.py").write_text(
         '# Never remove this guard.\nSHORT = "Never push."\n', encoding="utf-8", newline="\n")
-    _git(repo, "add", "scripts/prose_roots.txt", "rules.yml", "asset.svg", "checks.py")
+    _git(repo, "add", "dev/tools/prose_roots.txt", "rules.yml", "asset.svg", "checks.py")
     _git(repo, "commit", "-m", "add raw evidence fixtures")
     base = _git(repo, "rev-parse", "HEAD")
     (repo / "rules.yml").write_text(
@@ -410,11 +413,11 @@ def test_report_shows_bounded_raw_evidence_for_yaml_svg_and_python_gaps(tmp_path
 
 def test_report_marks_raw_span_cap_and_invalid_utf8_incomplete(tmp_path: Path) -> None:
     repo, _base = _repo(tmp_path)
-    roots = repo / "scripts" / "prose_roots.txt"
+    roots = repo / "dev" / "tools" / "prose_roots.txt"
     roots.write_text("# prose-roots v1\nlarge.yml\ninvalid.svg\n", encoding="utf-8")
     (repo / "large.yml").write_text("x" * 65537, encoding="utf-8")
     (repo / "invalid.svg").write_bytes(b"<svg>valid</svg>\n")
-    _git(repo, "add", "scripts/prose_roots.txt", "large.yml", "invalid.svg")
+    _git(repo, "add", "dev/tools/prose_roots.txt", "large.yml", "invalid.svg")
     _git(repo, "commit", "-m", "add incomplete raw fixtures")
     base = _git(repo, "rev-parse", "HEAD")
     (repo / "large.yml").write_text("y" * 65537, encoding="utf-8")
@@ -440,13 +443,13 @@ def test_report_marks_raw_span_cap_and_invalid_utf8_incomplete(tmp_path: Path) -
 def test_report_exit_status_tracks_generated_coverage_lines(
         tmp_path: Path, name: str, before: bytes, after: bytes, expected: str) -> None:
     repo, _initial = _repo(tmp_path)
-    roots = repo / "scripts" / "prose_roots.txt"
+    roots = repo / "dev" / "tools" / "prose_roots.txt"
     root_spec = "rules/" if expected == "unicode-separator" else name
     roots.write_text(f"# prose-roots v1\n{root_spec}\n", encoding="utf-8")
     target = repo / name
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes(before)
-    _git(repo, "add", "scripts/prose_roots.txt", name)
+    _git(repo, "add", "dev/tools/prose_roots.txt", name)
     _git(repo, "commit", "-m", "add status fixture")
     base = _git(repo, "rev-parse", "HEAD")
     if expected == "linked":
@@ -479,12 +482,12 @@ def test_report_output_deadline_refuses_an_unread_full_pipe(tmp_path: Path) -> N
     _git(repo, "commit", "-m", "add pipe fixture")
     base = _git(repo, "rev-parse", "HEAD")
     target.write_text(after, encoding="utf-8")
-    script = repo / "scripts" / "prose_diff.py"
+    script = repo / "dev" / "tools" / "prose_diff.py"
     source = script.read_text(encoding="utf-8")
     assert source.count("_RUN_CAP = 120.0") == 1
     script.write_text(source.replace("_RUN_CAP = 120.0", "_RUN_CAP = 5.0"), encoding="utf-8")
     _replace_report_lock_hash(repo, hashlib.sha256(script.read_bytes()).hexdigest())
-    _git(repo, "add", "AGENTS.md", "scripts/prose_diff.py", "dev/.cairn/cairn-lock.yml")
+    _git(repo, "add", "AGENTS.md", "dev/tools/prose_diff.py", "dev/.cairn/cairn-lock.yml")
     _git(repo, "commit", "-m", "shorten output deadline")
 
     started = time.monotonic()
@@ -514,11 +517,11 @@ def test_report_output_deadline_refuses_an_unread_full_pipe(tmp_path: Path) -> N
 
 def test_exact_replacer_uses_raw_report_for_unsupported_target(tmp_path: Path) -> None:
     repo, _base = _repo(tmp_path)
-    roots = repo / "scripts" / "prose_roots.txt"
+    roots = repo / "dev" / "tools" / "prose_roots.txt"
     roots.write_text("# prose-roots v1\nrules.yml\n", encoding="utf-8")
     target = repo / "rules.yml"
     target.write_text("guard: forbidden\n", encoding="utf-8")
-    _git(repo, "add", "scripts/prose_roots.txt", "rules.yml")
+    _git(repo, "add", "dev/tools/prose_roots.txt", "rules.yml")
     _git(repo, "commit", "-m", "install unsupported target fixture")
     old, new = tmp_path / "old", tmp_path / "new"
     old.write_text("forbidden", encoding="utf-8")
@@ -572,7 +575,7 @@ def test_replacer_reads_rewritten_windows_fragment_after_creation(tmp_path: Path
 
 def test_report_counts_short_python_strings_and_compares_long_constants_once(tmp_path: Path) -> None:
     repo, base = _repo(tmp_path)
-    roots = repo / "scripts" / "prose_roots.txt"
+    roots = repo / "dev" / "tools" / "prose_roots.txt"
     roots.write_text("# prose-roots v1\nrules.py\n", encoding="utf-8")
     source = repo / "rules.py"
     source.write_text(
@@ -581,7 +584,7 @@ def test_report_counts_short_python_strings_and_compares_long_constants_once(tmp
         'JOINED = ("This constant has six words "\n'
         '          "when the literals join.")\n'
         'FSTRING = f"Never push now {value}"\n', encoding="utf-8")
-    _git(repo, "add", "scripts/prose_roots.txt", "rules.py")
+    _git(repo, "add", "dev/tools/prose_roots.txt", "rules.py")
     _git(repo, "commit", "-m", "add Python prose fixture")
     old = _git(repo, "rev-parse", "HEAD")
     source.write_text(
@@ -601,7 +604,7 @@ def test_report_counts_short_python_strings_and_compares_long_constants_once(tmp
 
 def test_report_cli_refuses_a_substituted_git_helper(tmp_path: Path) -> None:
     repo, base = _repo(tmp_path)
-    helper = repo / "tools" / "git_read.py"
+    helper = repo / "dev" / "tools" / "git_read.py"
     helper.write_text("raise RuntimeError('must not execute')\n", encoding="utf-8")
     result = _run(repo, "prose_diff.py", base, "HEAD")
     assert result.returncode == 2
@@ -909,7 +912,7 @@ def test_replacer_enforces_cumulative_matching_work_limit(tmp_path: Path) -> Non
 def test_replacer_refuses_a_target_changed_before_atomic_replace(tmp_path: Path) -> None:
     repo, _base = _repo(tmp_path)
     target = repo / "AGENTS.md"
-    script = repo / "scripts" / "exact_replace.py"
+    script = repo / "dev" / "tools" / "exact_replace.py"
     source = script.read_text(encoding="utf-8")
     call = "    _atomic_replace(full, old_target, result, target_rows, mode)"
     mutation = (
@@ -967,7 +970,7 @@ def test_replacer_rejects_link_and_retained_open_stdin_times_out(tmp_path: Path)
 
     # A separate copy shortens only the internal deadline so this real CLI
     # subprocess exercises an input pipe deliberately kept open by its parent.
-    script = repo / "scripts" / "exact_replace.py"
+    script = repo / "dev" / "tools" / "exact_replace.py"
     script.write_text(script.read_text(encoding="utf-8").replace(
         "_DEADLINE_SECONDS = 120.0", "_DEADLINE_SECONDS = 0.4"), encoding="utf-8")
     proc = subprocess.Popen([sys.executable, str(script), "AGENTS.md", "--old-file", "-",
@@ -1000,7 +1003,7 @@ def test_replacer_report_step_is_not_redirected_by_lock_src_or_cwd(
         lock_path = repo / "dev" / ".cairn" / "cairn-lock.yml"
         lock = json.loads(lock_path.read_text(encoding="utf-8").split("\n", 1)[1])
         for row in lock["files"]:
-            if row.get("dst") == "scripts/prose_diff.py":
+            if row.get("dst") == "dev/tools/prose_diff.py":
                 row["src"] = "decoy/prose_diff.py"
         lock_path.write_text("# fixture\n" + json.dumps(lock), encoding="utf-8")
     old, new = tmp_path / "old.txt", tmp_path / "new.txt"
