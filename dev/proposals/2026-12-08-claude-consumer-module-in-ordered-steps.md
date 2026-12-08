@@ -78,3 +78,15 @@ The next pass still stops after one part, cuts nothing without a list, or loses 
 ## Scope delta
 
 None.
+
+## Review -- Claude Sonnet 5.5 (Reviewer) -- 2026-12-08
+
+No blocking findings. Five points to fix before the Decision. The word-count command is sound: at `fa087784d` it prints 72511, matching the record. No tests were run (prose only).
+
+1. **The step 4 limits paragraph drops existing sentences.** The proposal says every existing sentence is kept, but the new paragraph removes line 13's "Stop before touching..." sentence and line 17's "off limits even after Security Review" sentence. "Stop" (stop and ask) becomes "may not touch", and the Security Review carve-out for safeguard items is stated less clearly. Name the sentences the paragraph replaces, or keep "stop", so the `prose_diff.py` check has a defined expected result. Take care here: this is the one place the change brushes the Safeguards.
+2. **Scope is agreed twice.** Step 1 moves line 9 as written (reviewer agrees "the scope" at the start). Step 3 says the reviewer agrees scope from the list, which does not exist until step 3. Edit line 9 as it moves: test scope is agreed at step 3; collection settings and hosts stay at step 1.
+3. **The history rule is split awkwardly.** Line 11 (boundary tag, "use Git history to establish when the item was introduced") goes to step 1 but governs steps 3 and 4. Step 3's "between the previous pass's boundary and this one" is ambiguous; state the lower bound as "the boundary the previous pass recorded" and say how a first pass with no previous boundary bounds its list.
+4. **The incoming-anchor plan is incomplete.** `link_check.py` supports an explicit `{#id}` heading suffix (line 135); the proposal says `<a id>`, so confirm that form is accepted or use `{#...}`. Numbering the headings changes their slugs, so `#start-and-make-cuts` (two proposals) and `#retire-archived-plans` (one archived proposal) need explicit ids. `#start-and-make-cuts` now spans steps 1 and 4; say which it lands on. Confirm `link_check.py` passes on the archived proposal.
+5. **Step 5 ordering.** Line 13 requires the Decision before the cuts, so say who records the Decision on the pass branch, and where the board row and proposal links point while the branch is unmerged (the v0.10.1 broken link). Step 7's "The Maintainer merges the pass branch" repeats Safeguards 2.
+
+Smaller: say in one line that the proposal adds text to a module the pass itself may not edit (a developer change, so allowed). Name the evidence-deletion trigger (the next pass's Consumer record row). The progress row also needs a test-function count command (v0.10.1 used `ast`); add it or say it is left as is. Tier `light` is right; no Security Review is due if finding 1 is fixed as above.
