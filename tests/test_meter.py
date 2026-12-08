@@ -10,6 +10,7 @@ Guards:
 - dev/tools/meter.py
 - dev/tools/_meter/core.py
 - dev/tools/_meter/report.py
+- dev/tools/_meter/scan.py
 - dev/tools/_meter/ledger.py
 - dev/tools/_meter/pricing.py
 - dev/tools/_meter/stages.py
@@ -21,6 +22,7 @@ Whole-file guard reasons:
 dev/tools/meter.py — every test drives its `refresh` command and reads the files it writes.
 dev/tools/_meter/core.py — the launcher runs this code; every test drives it through `refresh` and reads the files it writes.
 dev/tools/_meter/report.py — the `--report` tests read the report the meter prints and call its grouping.
+dev/tools/_meter/scan.py — every test drives `refresh`, which this file runs and answers.
 dev/tools/_meter/ledger.py — every test refreshes, reads and checks the ledger this file holds.
 dev/tools/_meter/pricing.py — the price-file tests and every weighting test run through this file.
 dev/tools/_meter/stages.py — every test ties replies to plan steps through this file.

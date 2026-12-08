@@ -120,6 +120,7 @@ LAYOUT_INSTALLS = (
     ('skills', 'templates/skills/_lib/_meter/stages.py', 'tools/_meter/stages.py', True, 'templates/skills/_lib/_meter/stages.py', 'dev/tools/_meter/stages.py'),
     ('skills', 'templates/skills/_lib/_meter/pricing.py', 'tools/_meter/pricing.py', True, 'templates/skills/_lib/_meter/pricing.py', 'dev/tools/_meter/pricing.py'),
     ('skills', 'templates/skills/_lib/_meter/ledger.py', 'tools/_meter/ledger.py', True, 'templates/skills/_lib/_meter/ledger.py', 'dev/tools/_meter/ledger.py'),
+    ('skills', 'templates/skills/_lib/_meter/scan.py', 'tools/_meter/scan.py', True, 'templates/skills/_lib/_meter/scan.py', 'dev/tools/_meter/scan.py'),
     ('skills', 'templates/skills/_lib/_meter/report.py', 'tools/_meter/report.py', True, 'templates/skills/_lib/_meter/report.py', 'dev/tools/_meter/report.py'),
     ('skills', 'templates/skills/_lib/session.py', 'tools/session.py', True, 'templates/skills/_lib/session.py', 'dev/tools/session.py'),
     ('skills', 'templates/skills/_lib/_session/__init__.py', 'tools/_session/__init__.py', True, 'templates/skills/_lib/_session/__init__.py', 'dev/tools/_session/__init__.py'),

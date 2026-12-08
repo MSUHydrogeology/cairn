@@ -19,7 +19,8 @@ from . import linereader as _linereader
 from . import stages as _stages
 from . import pricing as _pricing
 from . import ledger as _ledger
+from . import scan as _scan
 from . import report as _report
 
-for _module in (_core, _config, _linereader, _stages, _pricing, _ledger, _report,):
+for _module in (_core, _config, _linereader, _stages, _pricing, _ledger, _scan, _report,):
     globals().update({k: v for k, v in vars(_module).items() if not k.startswith("__")})
