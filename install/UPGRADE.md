@@ -487,6 +487,9 @@ immediately at removal. Leave a replaced or unverifiable file for the adopter
 to handle. Approval applies only to that exact file. Keep project-owned
 records out of `--remove-retired`, which handles shipped copies.
 
+<!-- claim-check-allow: dev/tools/prune_intents.py, dev/tools/prune_reflections.py -->
+`dev/tools/prune_intents.py` and `dev/tools/prune_reflections.py` are no longer shipped. For intents run `python dev/tools/intent.py prune --dry-run`, then without `--dry-run`; it keeps released pairs for 30 days (the old tool kept 24 hours) and never removes an unreleased claim; when it refuses because of a recent unreleased claim it prints that and exits 0, so a script should read the output, not the exit code. Reflections are pruned by `session-end --handoff` (14 days, no minimum number kept; add `--dry-run` to preview). `--remove-retired` removes an unmodified copy; a copy you edited stays and keeps its old rule.
+
 ## The two on-disk artifacts the install leaves
 
 Installing (or upgrading) writes two **tracked** artifacts into your
@@ -653,9 +656,8 @@ Use the existing conflict steps below before applying.
   (`session-start`, `session-end`) never writes through a link or outside the
   project. If `dev/`, `dev/reflections` or `dev/.cairn` is a link, `session-end`
   stops with exit 1 and a one-line note that names the link and says to replace
-  it with a real folder; the full handoff refuses before it prunes anything, and
-  `dev/tools/prune_reflections.py` refuses the same way (exit 2). Session-start
-  refreshes receipt-owned regular copies only at the known `.claude/skills`
+  it with a real folder; the full handoff refuses before it prunes anything.
+  Session-start refreshes receipt-owned regular copies only at the known `.claude/skills`
   path. A link or other unowned redirect there, at `.claude/skills`, is preserved and reported. The
   installed vendor table accepts only its known copy target; other copy rows
   are reported without writes. Installer and upgrade seed the required ignore

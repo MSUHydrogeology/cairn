@@ -15,8 +15,8 @@ new session pick up where another agent left off — the durable
 record carries decisions; the reflections carry the *experience*
 of getting there.
 
-To preview or prune older reflection dates separately from the session routine,
-use `python dev/tools/prune_reflections.py --help`; `--dry-run` previews deletions.
+`python dev/tools/session.py session-end --handoff` prunes dated reflections older
+than 14 days; no minimum number is kept. Add `--dry-run` to preview the deletions.
 
 ## Template content
 

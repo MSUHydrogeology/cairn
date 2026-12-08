@@ -3,8 +3,8 @@
 <!-- promises: Installs the work-intent tool for every team and says how to claim, stage and install its optional hooks. -->
 
 **Selected when:** default-on.
-**Adds to:** `dev/tools/intent.py` and its `dev/tools/_intent/` engine,
-`dev/tools/prune_intents.py`, and a `.gitignore` entry for the log
+**Adds to:** `dev/tools/intent.py` and its `dev/tools/_intent/` engine, and a
+`.gitignore` entry for the log
 `dev/intents.jsonl` (local coordination state, never committed). The rules
 for using them are in `dev/agent_collaboration.md` > "Coordination".
 
@@ -33,8 +33,10 @@ local and screen any shared summary for private or unrelated text.
   meter's consent file `~/.cairn/meter.json` is enabled; otherwise the step is
   recorded for the parent session, and the tool says so.
 - `python dev/tools/intent.py whoami` prints the identity claims are recorded under.
-- `python dev/tools/prune_intents.py` drops released claims older than its
-  grace window; it never removes an active claim.
+- `python dev/tools/intent.py prune [--older-than-days N] [--dry-run]` drops
+  released claim/release pairs older than N days (default 30) and never removes
+  an unreleased claim. While an unreleased claim is newer than the claim
+  time-to-live (4 hours by default) it prints a refusal and exits 0.
 
 ## Optional hooks
 
