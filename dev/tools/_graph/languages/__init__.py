@@ -1,0 +1,67 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Anthony Kendall and the Cairn contributors
+"""The language readers of the test graph, and the one lookup that names a path's reader.
+
+Each reader is a module (``python/reader.py``, ``markdown/reader.py``) that turns a file into the facts
+``core/facts.py`` describes. It sets ``ROLE`` to ``'code'`` for source files or ``'document'`` for prose files that
+carry declarations. The core asks ``reader_for(path)`` and never tests a file suffix itself. This module also holds
+the memo a command shares among its readers.
+
+Promises:
+- ``reader_for`` returns the reader that handles a path, or None for a path no reader reads.
+- ``reuse_source_analysis`` makes the readers' memoized facts live for one command and drops them after it.
+"""
+
+from contextlib import contextmanager
+from contextvars import ContextVar
+from functools import cache, wraps
+
+_SOURCE_ANALYSIS = ContextVar('graph_source_analysis', default=None)
+
+
+def reader_for(path):
+    """Return the reader module that handles ``path``, or None.
+
+    Parameters
+    ----------
+    path : str
+        A repository path, with ``/`` separators.
+
+    Returns
+    -------
+    module or None
+        The Python reader for a ``.py`` path, the Markdown reader for a ``.md`` or ``.ipynb`` path, else None.
+    """
+    from .markdown import reader as markdown  # noqa: PLC0415 (readers import this module)
+    from .python import reader as python  # noqa: PLC0415
+    for reader in (python, markdown):
+        if reader.handles(path):
+            return reader
+    return None
+
+
+@contextmanager
+def reuse_source_analysis():
+    """Share source facts across the nested analyses of a single command."""
+    if _SOURCE_ANALYSIS.get() is not None:
+        yield
+        return
+    token = _SOURCE_ANALYSIS.set({})
+    try:
+        yield
+    finally:
+        _SOURCE_ANALYSIS.reset(token)
+
+
+def source_fact(function):
+    """Memoize a read-only source fact only inside an active analysis."""
+    @wraps(function)
+    def read(*args, **kwargs):
+        analysis = _SOURCE_ANALYSIS.get()
+        if analysis is None:
+            return function(*args, **kwargs)
+        cached = analysis.get(function)
+        if cached is None:
+            cached = analysis[function] = cache(function)
+        return cached(*args, **kwargs)
+    return read
