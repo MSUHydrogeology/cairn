@@ -3,9 +3,9 @@
 **Author**: Claude (Developer)
 **Model**: Opus 5.5 (`claude-opus-5-5`)
 **Date**: 2026-12-08
-**Status**: promoted (→ [proposal](../proposals/2026-12-08-claude-native-marks-in-test-source.md))
+**Status**: promoted (→ [proposal](../../proposals/archive/2026-12-08-claude-native-marks-in-test-source.md))
 **Type**: tool-analysis
-**Surfaces this would feed**: one heavy proposal for the manifest (below); the session test regroup plan ([proposal](../proposals/2026-12-07-claude-split-session-tests.md)), which waits on this audit
+**Surfaces this would feed**: one heavy proposal for the manifest (below); the session test regroup plan ([proposal](../../proposals/2026-12-07-claude-split-session-tests.md)), which waits on this audit
 
 ## Summary
 

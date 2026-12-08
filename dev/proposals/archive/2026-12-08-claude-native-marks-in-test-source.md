@@ -15,9 +15,9 @@ Cairn stops listing platform-only tests by exact ID in `tests/security_manifest.
 
 ## Context
 
-The [audit note](../strategy/2026-12-08-claude-security-manifest-audit.md) holds the measurements, taken at `42d906b44`, with what was not run. In short:
+The [audit note](../../strategy/archive/2026-12-08-claude-security-manifest-audit.md) holds the measurements, taken at `42d906b44`, with what was not run. In short:
 
-- **`NATIVE_ONLY_NODE_IDS`** pins 328 test IDs (29 Windows, 299 POSIX; the board and the [regroup proposal](2026-12-07-claude-split-session-tests.md) said 339, before `c7117043b` removed 11) for 181 functions in 26 files. Its jobs: (1) skip each listed test on the other host; at certification (2) let it skip only with the fixed reason and never on its own host, (3) require every listed ID to be collected, and (4) let a Mac-required file skip only a listed test. Each move or rename edits the ID, a hash of all rows and two counts; the hash and counts have had no outside reader since `91fe996e1`. The regroup would rewrite 100 IDs.
+- **`NATIVE_ONLY_NODE_IDS`** pins 328 test IDs (29 Windows, 299 POSIX; the board and the [regroup proposal](../2026-12-07-claude-split-session-tests.md) said 339, before `c7117043b` removed 11) for 181 functions in 26 files. Its jobs: (1) skip each listed test on the other host; at certification (2) let it skip only with the fixed reason and never on its own host, (3) require every listed ID to be collected, and (4) let a Mac-required file skip only a listed test. Each move or rename edits the ID, a hash of all rows and two counts; the hash and counts have had no outside reader since `91fe996e1`. The regroup would rewrite 100 IDs.
 - **`RELEASE_EXCLUDED_TESTS`** (4 files) repeats the Mac-only `release_only` groups in `pyproject.toml`; the shipped roster reads it, so an adopter's `cert-files` refuses.
 - **`RELEASE_REQUIRED_FILES`** (10 files) lost its reader in `91fe996e1`; it only blocks exclusion.
 - **`SECURITY_FAMILY`** (13 files) is the Mac's required set, but its marker deselects nothing (`skip_marker = ""` since `bdb3e0dda`); three tests in `tests/test_security_marker.py` collect the whole suite to check that unused split.
@@ -63,7 +63,7 @@ The list's real job is "this test needs that operating system", and that fact be
 
 ## Documentation / doctrine surface
 
-Descriptive and rule-layer updates, routed per [`dev/DOCUMENTATION_PLAN.md`](../DOCUMENTATION_PLAN.md):
+Descriptive and rule-layer updates, routed per [`dev/DOCUMENTATION_PLAN.md`](../../DOCUMENTATION_PLAN.md):
 
 - `dev/rules/protected-surfaces.md`: "native-only IDs in `tests/security_manifest.py`" becomes "`native` marks in test source".
 - `dev/modules/consumer.md` (lines 45 and 49), `dev/release/RELEASE_PROCESS.md` (lines 202–204), `tests/README.md` (line 54) and the `pyproject.toml` comment at line 218.
