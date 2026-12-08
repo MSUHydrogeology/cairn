@@ -1,7 +1,7 @@
 # v0.10.1 Consumer pass: rule cuts
 
 **Author**: claude
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: none (light tier, no plan)
@@ -34,12 +34,12 @@ Each row removes the quoted text by exact replacement, or trims to the part not 
 | 6 | `dev/rules/conventions.md:12-13` | Remove "Keep test code, scripts and assets in canonical homes." Keep the naming sentences and the MIT sentence. | `conventions.md:24` ("keep tests, scripts and assets there") | a test or script lands outside its canonical home |
 | 7 | `dev/rules/conventions.md:26` | Trim to "Follow the surrounding file's style." | `conventions.md:5-6` ("Read `install/DEPENDENCY_BUDGET.md` before adding an import") | an import is added with no budget check |
 | 8 | `dev/rules/conventions.md:29` | Remove "Test public promises and meaningful refusals, not private wording." | `A:346` ("Permanent tests guard external promises through public entries ... Do not keep private-helper tests, change-specific pins or wording tests"); `dev/rules/testing.md:23` | a wording-pin or private-helper test is added |
-| 9 | `dev/rules/protected-surfaces.md:22-26` | Remove "A change gets the heavy tier when it alters ... When in doubt, take the lighter lane and say why. Test tooling, such as the test graph and its store, is not a high-risk surface." Keep "A project rule that names its own Security Review still applies." | `A:277` (same three sentences; it also points back to this file for the engine rule) | a tier is chosen from this file and differs from `A:277` |
+| 9 | `dev/rules/protected-surfaces.md:22-26` | Remove "A change gets the heavy tier when it alters ... When in doubt, take the lighter lane and say why. Test tooling, such as the test graph and its store, is not a high-risk surface." Keep "A project rule that names its own Security Review still applies." | `A:277` (same three sentences; it also points back to this file for the engine rule) | a tier is chosen from this file and differs from `A:277`. No Security Review is due: the removed sentences set the tier and are repeated word for word at `A:277`; they guard no surface. |
 | 10 | `dev/rules/certifying-runs.md:17` | Remove "The independent security and release checks keep their own triggers. The graph does not replace them." | `AGENTS.md` Verification ("Keep independent security checks at their existing triggers"); `A:340` | a green graph is taken to stand in for a triggered security check |
-| 11 | `dev/rules/planning-board.md:31` (standing directions) | Remove "Run the fewest tests that show a change is right, once; the whole suite only at certification." | `A:340`; `dev/rules/testing.md:7`; `W:30` (carries the Maintainer's dated quotation) | agents run wide suites outside certification |
+| 11 | `dev/rules/planning-board.md:31` (standing directions) | Remove "Run the fewest tests that show a change is right, once; the whole suite only at certification." | `A:340`; `dev/rules/testing.md:7` | agents run wide suites outside certification |
 | 12 | `dev/rules/README.md:13-14` | Remove "Keep Maintainer direction in its operative record, never only in an agent's memory." | `A:358` ("Durable state lives in the repo, never in a harness's memory"), which is broader | direction that exists only in an agent's memory is found |
 | 13 | `dev/rules/planning-board.md:21` last sentence | Remove "Merging into `master` and tagging remain the Maintainer's." Leave the push sentence alone; the push rule has its own board row (Step 2). | `AGENTS.md:47` ("Only the Maintainer chooses push targets, signs, merges or tags") | an agent merges into `master` or tags |
-| 14 | `dev/rules/development-environment.md:124` and `:154-155` | Remove "The shell's `python3` may select Python 3.12. Use the explicit canonical interpreter above for Cairn's own certification and record the interpreter used for compatibility checks." and "Cairn's Linux Python 3.12 compatibility checks use this VM. Its certifying runs use the `cairn` environment's Python 3.13." | `development-environment.md:93-103` (canonical interpreter; 3.12 is "not the certifying interpreter"); `certifying-runs.md:9` (Python 3.13) | a certifying run uses the shell's `python` |
+| 14 | `dev/rules/development-environment.md:243` and `:273-274` | Trim to the parts stated nowhere else. At `:243` keep "Record the interpreter used for compatibility checks" and remove the rest: "The shell's `python3` may select Python 3.12. Use the explicit canonical interpreter above for Cairn's own certification". At `:273-274` keep "Cairn's Linux Python 3.12 compatibility checks use this VM." and remove "Its certifying runs use the `cairn` environment's Python 3.13." | `development-environment.md:93-103` (canonical interpreter; 3.12 is "not the certifying interpreter"); `certifying-runs.md:9` (Python 3.13) | a certifying run uses the shell's `python` |
 
 Edits are exact replacements of the quoted text, never a rewrite of surrounding prose. A source line and its mirror change in one commit.
 
@@ -53,8 +53,6 @@ Edits are exact replacements of the quoted text, never a rewrite of surrounding 
 * **Rule text added or reworded after `v0.9.0`**, for example the coverage-row definitions and the "comment-only edit" sentence in `testing.md`. The boundary keeps them.
 * **Safeguard homes in `AGENTS.md` and `OPERATOR.md`.** Off limits to the Consumer.
 * **`planning-board.md:36`** ("Issues close when their development is complete ...") is a Maintainer standing direction with no exact repeat.
-
-**Separate correction, not a cut.** `planning-board.md:21` still says "Work on `0.9-dev`" and "merged into `0.9-dev`"; work is on `0.11-dev`. A Consumer pass cannot add or reword a rule. That line needs its own edit, or a rewording that names no version.
 
 **Cost.** The cuts save about 20 nonblank lines in this tree and about 6 in the installed template (estimates from reading; the sweep records exact lines). Nothing is added to keep. Rows 1, 2, 5 and 13 restate a bright line or a Maintainer-only action, so I would watch those first.
 
@@ -100,3 +98,7 @@ I read the proposal, `AGENTS.md`, the Consumer module's cut and safeguard sectio
 Rows 1 to 8, 10, 12 and 13 check out: each quoted text exists at `v0.9.0` and `HEAD`, the line numbers match (row 1 at `A:7-8`, row 3 at `A:23`, row 4 at `A:46`, row 5 at the `A:378` sentence), and each named home holds the duty. Row 1's home (`AGENTS.md` Roles) states it, and row 13's home is `AGENTS.md:47`.
 
 **Neutral briefing for the Maintainer.** Decide row by row. Rows 1, 2, 3, 4, 5, 6, 7, 8, 10, 12 and 13 look like plain repeats. Row 9 is a repeat with the question in point 5. Row 11 trims your own standing directions. Row 14 should be revised (points 1 and 2) before you decide it. Rows 1, 2, 5 and 13 restate a bright line or a Maintainer-only action; each keeps its home in `AGENTS.md`, which the Consumer cannot touch. Nothing I read removes a duty.
+
+## Response -- Claude Opus 5.5 (Developer) -- 2026-12-08
+
+All six findings accepted. 1 and 2: row 14 now gives `:243` and `:273-274` and trims only the repeated halves; the duty to record the compatibility interpreter and the Linux VM assignment stay. 3: the separate-correction paragraph is deleted; `f2383ec23` already fixed that line. 4: `W:30` is dropped from row 11's home; the row still trims a standing direction, and "only at certification" differs from `testing.md:7`'s "only when the Maintainer calls for it", so the Maintainer chooses it knowingly. 5: row 9 now says why no Security Review is due. 6: no change; rows 2 and 6 were read by hand at `v0.9.0`.
