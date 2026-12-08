@@ -1,0 +1,55 @@
+# Plan: Install the label tool only for the configured forge
+
+**Source proposal**: dev/proposals/archive/2026-12-08-claude-install-label-tool-for-configured-forge.md
+**Status**: awaiting-plan-review
+**Plan review**: required(Internal)
+**Opened**: 2026-12-08
+**Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`
+
+## Build summary
+
+An adopter whose profile says `forge: github` or `forge: gitlab` receives only that forge's label tool, and the install and upgrade guides tell the agent to set `forge:` first.
+
+## What exists
+
+Read 2026-12-08 at `97fdb1e10`; nothing run. Cited by name because the session.py split is editing `install/_scaffold/config.py` and `layout_catalog.py`.
+
+- **The rows.** `_MODULE_MAPPINGS["issue-capture"]` in `install/_scaffold/config.py` holds the two `InstallSpec` rows (`verbatim=True`). `InstallSpec` is a three-field `NamedTuple` (`src`, `dst`, `verbatim`).
+- **Every reader of those rows** (grep of `_MODULE_MAPPINGS`, to be re-checked in step 1): `install_modules` and `install_manifest` in `install/_scaffold/install.py`; `_lock_file_list` (the lockfile's file set, built from `install_manifest`); `_assert_mapping_ownership`, the adopted-module "new files" loop (comment "already-adopted modules"), the `--init-lock` classification and the module-adoption loop (`spec_dsts`) in `install/_scaffold/upgrade.py`; the static reader in `install/_scaffold/layout_migration.py`, which parses `InstallSpec(...)` calls with `ast` and ignores keywords it does not know; `reference_script_token_defaults` in `config.py` (first verbatim row per module; `issue-capture` has no token, so it is unaffected).
+- **The forge is read once, late.** `install/_scaffold/cli.py` reads `cfg.get("forge")`, lowercases it, and warns on an unknown value (`_FORGE_REFERENCE_DIRS`), after the module files are already installed. The upgrade planner does not read it today.
+- **The published catalog must stay whole.** `trusted_upstream` builds its source map from `install_manifest(None)` and its docstring forbids narrowing it by anything the target says. So the filter applies only when a module list is given.
+- **The catalog twin rows.** `layout_catalog.py` carries one row per file (six fields, no forge column). They name both tools as the full catalog and are the "twin" rows the proposal keeps.
+- **Cairn's own tree.** `dev/.cairn/profile.yml` says `forge: github`, and Cairn keeps both `dev/tools/bootstrap_*_labels.py` as source-of-truth twins.
+
+## The work
+
+Start after the split plan's steps that edit `config.py` and `layout_catalog.py` are committed. Claim each file, read `git log` for it first, and use exact replacement.
+
+1. **Measure, no code.** Print the list of every `_MODULE_MAPPINGS` reader (with `ast`, tested against a known positive such as `install_modules`), and record `scaffold.py --dry-run --manifest` output for the four cases (github, gitlab, no forge, unknown forge) as the "before". Read how `--init-lock` and module adoption treat a row whose file is absent. Confirm `verify_integrity.py` and the fidelity check read the lockfile and not the catalog. **Stop rule:** if the lockfile record, the published manifest shape or the `layout_catalog.py` row shape must gain a field to make this work, stop and return to the Maintainer as heavy (proposal, Decision).
+2. **The field and one filter.** Add `forge: str | None = None` as the fourth `InstallSpec` field, set `forge="gitlab"` and `forge="github"` on the two rows, and add one function in `config.py`, `spec_applies(spec, forge)`: true when `spec.forge is None` or `spec.forge == forge`. Compare only with the literals `github` and `gitlab`; never build a path from the value. Add `forge` handling to the `layout_migration.py` reader only if step 1 shows it must tell the rows apart (it already tolerates the keyword).
+3. **Install.** Move the forge read in `cli.py` before the module install into one helper that returns `github`, `gitlab` or `None` and keeps the existing unknown-forge warning. `install_modules`, `install_manifest` and `_lock_file_list` take that forge and skip a row for which `spec_applies` is false, only when a module list is given (`modules=None` stays the whole catalog). `write_install_lockfile` and `format_manifest` pass it, so lockfile, `--manifest` and files written agree. When `issue-capture` installs with no usable forge, print one warning naming the missing `forge:` setting and the two tools not installed; the run stays non-fatal.
+4. **Upgrade.** `upgrade.py` reads `forge` from the profile with the same helper, absent profile or key meaning `None`. In the adopted-module new-files loop and the module-adoption loop, skip a row that fails `spec_applies`. A row already in the lockfile keeps updating as today, so a tree that holds both keeps both and nothing is deleted. Setting `forge:` later installs the matching tool if it is not in the lock. `_assert_mapping_ownership` and `--init-lock` follow what step 1 finds: they must neither report a skipped tool as missing nor re-add it.
+5. **Guides.** `install/BOOTSTRAP.md`, step II-2 (Scaffold): before the scaffold command, ask the Maintainer which forge hosts the project, or read it from `git remote` and confirm it, and write `forge:` into the profile; if unknown, stop and ask. `install/UPGRADE.md`, under "The workflow": for an existing tree, check `forge:` in `dev/.cairn/profile.yml` and set it before upgrading; explain that a tree with both tools keeps both. Edit by exact replacement.
+6. **Module pages.** `dev/modules/issue-capture.md` and `templates/modules/team-gated/issue-capture.md` ("For the matching forge, ..."): say only the configured forge's tool installs, and with no forge the adopter copies the tool for their forge by hand from the Cairn release (as for the issue templates). `docs/templates.md` names neither tool (grep), so it does not change. `CHANGELOG.md`: one entry at the finishing commit.
+7. **Tests.** Update `tests/test_issue_capture_bootstrap.py` (`TestInstallPaths`: one installs github only, one gitlab only) and `tests/test_reference_scripts.py` (the install-both pair becomes a per-forge pair). New tests: no forge and unknown forge install neither and warn, exit 0; the lockfile lists only what installed; `install_manifest(None)` still lists both and `trusted_upstream` is unchanged; an upgrade of a tree installed under each case does not re-add the other tool or report it missing; `forge:` set later and then upgraded installs the matching tool; a tree locked with both keeps both; a forge value such as `github/../x` is treated as unknown. Run only these files, with `/Users/kendal30/conda_envs/cairn/bin/python`.
+8. **Evidence and Cairn's own tree.** Run the dry-run manifest again for the four cases and compare file lists with step 1; run `install/verify_integrity.py` and the fidelity check (`install/fidelity-check.md`) on a github, a gitlab and a no-forge install; run the twin check with both Cairn copies kept. Record results in commit bodies. Not run: any live GitHub or GitLab label call.
+
+**Doctrine surface:** the install contract and scaffold (`protected-surfaces.md`); no doctrine under `docs/methodology/`.
+
+## Scope check
+
+Same as the proposal (standard tier, no Security Review). The proposal's note that `layout_catalog.py` rows "become forge-conditional" is read as: the catalog keeps both rows, because it is the full published catalog. If step 1 shows otherwise the stop rule applies.
+
+## Shown working
+
+`tests/test_issue_capture_bootstrap.py` and `tests/test_reference_scripts.py` (updated) and the new tests in step 7, named in the commit that adds each. Prose checks: `python tests/check_cairn.py` for the guide and module-page edits.
+
+<!-- cairn:slot documentation-tier-home -->
+**Doc tier home rule** — the guides and module pages are the descriptive layer; no governing or deliberation change.
+<!-- cairn:end documentation-tier-home -->
+
+## Plan costs
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
