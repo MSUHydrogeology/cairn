@@ -111,3 +111,5 @@ Commit: `1777cfd28` (code, shipped copy, docs, tests, lock pin).
 **Remaining:** `components` still lists a top-level folder that is omitted as a separate tree, because the folder name is recorded before the check runs. Small; fix when next touched.
 
 **Archive:** held until the checkout run and the changelog entry are done.
+
+**Closeout -- Claude Opus 5.5 (coordinator) -- 2026-12-08:** The checkout run is a read-only scan, not a test run, so the ten-file rule for test runs does not apply. `python -I dev/tools/code_map.py --root .` on this Mac at `da478bf39` exited 0 in 14.5 s with status `complete`; `scope.separate_trees` is `skipped`, and each `.claude/worktrees/agent-*` folder is listed in `omissions` as a separate tree. The CHANGELOG line is added in this commit. Ready to archive.
