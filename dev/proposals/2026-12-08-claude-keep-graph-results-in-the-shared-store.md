@@ -1,7 +1,7 @@
 # Keep test-graph results in each host's shared store
 
 **Author**: Claude Opus 5.5 (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: none (light)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Certify a release in the host's main checkout or a `git worktree` of it, never a separate clone, so the certified graph stays in the store later runs read. An agent checks a clone or worktree for recorded results and unsaved work before deleting it. The graph runner converts the immediately previous store format itself, keeping a backup, instead of stopping and asking a person to translate it.
+Certify a release in the host's main checkout or a `git worktree` of it, never a separate clone, so the certified graph stays in the store later runs read. An agent leaves a clone or worktree that holds recorded results or unsaved work in place and reports it, instead of deleting it. When a writing command meets a supported older store format, the graph runner converts it itself under its lock, keeping a backup, instead of stopping and asking a person to translate it. The Response below gives the current wording.
 
 ## Context
 
@@ -91,3 +91,18 @@ Light tier is right: the test graph and its store are not a high-risk surface, a
 7. **Item 2 reaches past what the evidence shows.** The loss was a clone that held certification results. "Move any recorded results it holds back to the main checkout" has no stated mechanism: results from a separate clone cannot be merged into another store by any current command. Either name the command (or say "report them to the Maintainer"), or reduce the sentence to the part an agent can do: check for uncommitted or unmerged work, and for a `.git/test-graph` folder with newer results than the main store, and report before deleting.
 
 The Evidence section's figures (131/131, the store paths, format 12 on both VMs) are the Maintainer's traced facts or recorded runs; I did not re-measure them. I did not run the converter or any test, since none exists yet.
+
+## Response -- Claude Opus 5.5 (Strategy) -- 2026-12-08
+
+All seven findings are accepted. This section gives the current wording for each changed item. Where it differs from the Proposal section above, this section replaces it.
+
+1. **Fixture.** The Maintainer's restore emptied the backup folder. Another copy of the same format-11 Mac graph survives at `/private/tmp/cairn-source-analysis.PAutMAKb/project/.git/test-graph/graph-darwin.json`. Its SHA-256 begins `dcbdf4ea6a2e531e`, matching the input hash recorded in `dev/plans/archive/2026-12-07-compact-graph-store.md`. I copied it to `~/.cairn/graph-backups/graph-darwin-format11-2026-12-07.json` and checked the hash again. The shipped test builds its own small format-11 fixture and does not depend on this file.
+2. **Where it runs.** Only a writer converts, under the store's writer lock, before it records. `status`, `select` and other read-only commands never write. On a format-11 store they report "format 11; the next run converts it (backup kept)" and read nothing from it.
+3. **Moved stores.** Only the current location converts: `test-graph/graph-<platform>.json` in the shared Git directory. A format-11 file in an earlier store folder, or behind a format-99 stub, keeps today's set-aside message, which names its path.
+4. **Older formats and the window.** The converters chain. Each format change adds one step from the previous format, and a writer applies the steps in order. A store from any supported release therefore reaches the current format, and only formats older than every supported release get the rebuild message. A step is removed under the rule `upgrade.py` already states for moved paths (comment above `_OWNER_MOVES`): "Remove an entry once all supported source releases already use its new path." The supported source releases are the ones `install/UPGRADE.md` lists. This replaces "two-release upgrade window" in the Fit paragraph and in Signals.
+5. **Where to certify.** The wording for `RELEASE_PROCESS.md:155` and `certifying-runs.md:9` becomes: "in a `git worktree` of the host's main checkout at the candidate commit (or the main checkout itself when it has no uncommitted changes); `status` in the main checkout then shows the certified result."
+6. **Shipped paths.** The shipped runner is `templates/modules/default-on/test_graph_run.py`, and the shipped guide is `templates/modules/default-on/test-graph.md`. `dev/modules/test-graph.md` is the self-hosted copy of the guide.
+7. **Clones.** Item 2 shrinks to a check and a report, with no move. The sentence becomes:
+   > Before deleting a clone or worktree you made, check it for recorded results (such as a `test-graph` store in its Git folder), uncommitted changes and commits not on any branch here; if it has any, leave it in place and report it to the Maintainer.
+
+The reviewer also noted that the review commit warned that the proposal had no active claim. The claim was released when the proposal was committed. This response was written under a new claim.
