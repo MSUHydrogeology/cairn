@@ -136,7 +136,7 @@ def test_a_missing_repo_root_helper_is_refused(tmp_path):
 def test_a_patch_on_a_launcher_name_reaches_the_code_that_moved(monkeypatch):
     module = _load(LAUNCHER)
     monkeypatch.setattr(module, "_today", lambda: "1999-12-31")
-    assert module._package.core._today() == "1999-12-31"
+    assert module._package.shared._today() == "1999-12-31"
     assert module._do_reflection.__globals__["_today"]() == "1999-12-31"
 
 

@@ -15,5 +15,7 @@ Promises:
 from __future__ import annotations
 
 from . import core as _core
+from . import shared as _shared
 
-globals().update({k: v for k, v in vars(_core).items() if not k.startswith("__")})
+for _module in (_core, _shared):
+    globals().update({k: v for k, v in vars(_module).items() if not k.startswith("__")})
