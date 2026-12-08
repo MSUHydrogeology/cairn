@@ -189,7 +189,7 @@ def test_reports_recursion_failures_and_tool_has_no_import_execution_mechanism(
     assert "__import__" not in source
 
 
-def test_resolves_declared_package_roots_and_skips_dev_tools(tmp_path: Path) -> None:
+def test_resolves_declared_package_roots_and_skips_dev_tools_and_separate_trees(tmp_path: Path) -> None:
     root = tmp_path / "project"
     (root / "tests").mkdir(parents=True)
     (root / "frontend" / "helper").mkdir(parents=True)
@@ -206,5 +206,10 @@ def test_resolves_declared_package_roots_and_skips_dev_tools(tmp_path: Path) -> 
         "from lhm_frontend.helper import feature\n" + body, encoding="utf-8")
     (root / "dev" / "tools" / "test_graph_run.py").write_text(
         "from helper import feature\n" + body, encoding="utf-8")
+    for tree, marker in (("worktree", ".git"), ("env", "pyvenv.cfg")):
+        (root / tree / "tests").mkdir(parents=True)
+        (root / tree / marker).write_text("", encoding="utf-8")
+        (root / tree / "tests" / "test_copy.py").write_text(
+            "from helper import feature\n" + body, encoding="utf-8")
     rows = {row["path"]: row["private_reach"] for row in _rows(_run(root))}
     assert rows == {"tests/test_bare.py": 1, "tests/test_named.py": 1}

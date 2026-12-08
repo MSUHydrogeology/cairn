@@ -14,6 +14,8 @@ Promises:
 - Resolve project imports against the test file's own folders and the package
   and code roots that `[tool.test_graph]` declares in `pyproject.toml`.
 - Scan test files only: a `test_*.py` tool under `dev/tools/` is not a test.
+- Skip a subfolder whose listing holds a `.git` entry or a `pyvenv.cfg`: a nested
+  repository, worktree or virtual environment is a separate tree. The root is exempt.
 - Exclude fixture and test-helper imports from the private-reach count.
   Report read, parse and unsafe-path failures with escaped names.
 - Advisory mode reports findings and exits zero. Strict mode exits one
@@ -152,6 +154,8 @@ def _test_files(root: Path) -> tuple[list[Path], list[str]]:
             if path.is_symlink():
                 failures.append(f"link:{path.relative_to(root).as_posix()}")
                 continue
+            if os.path.lexists(path / ".git") or os.path.lexists(path / "pyvenv.cfg"):
+                continue  # a separate tree: nested repository, worktree or virtual environment
             kept.append(name)
         dirs[:] = kept
         for name in sorted(files):
