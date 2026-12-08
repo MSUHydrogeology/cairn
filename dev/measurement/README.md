@@ -188,8 +188,8 @@ them.
   prints `tier=` and `weighted=` (or `weighted=unknown`) per usage row plus
   `gauge: usage by tier ...`, `by plan_step`, and `by plan` summaries.
   Older `v3`–`v5` ledgers are refused with `ledger_old_schema`, while
-  `cairn-meter-ledger/6` and `cairn-meter-ledger/7` migrate in place to
-  `cairn-meter-ledger/8`.
+  `cairn-meter-ledger/6`, `/7` and `/8` are renamed aside in `~/.cairn/meter/`
+  (owner-only, never read) and a new ledger is built from the logs on disk.
 
   An `antigravity` conversation counts toward the listed project that the most
   of its own saved files name, when that project's file count is at least ten
