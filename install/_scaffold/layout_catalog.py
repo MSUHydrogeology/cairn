@@ -114,8 +114,6 @@ LAYOUT_INSTALLS = (
     ('skills', 'templates/skills/_lib/repo_root.py', 'tools/repo_root.py', True, 'templates/skills/_lib/repo_root.py', 'dev/tools/repo_root.py'),
     ('module:work-intents', 'templates/modules/team-gated/intent.py', 'tools/intent.py', True, 'templates/modules/team-gated/intent.py', 'dev/tools/intent.py'),
     ('skills', 'templates/skills/_lib/meter.py', 'tools/meter.py', True, 'templates/skills/_lib/meter.py', 'dev/tools/meter.py'),
-    ('module:work-intents', 'templates/modules/team-gated/prune_intents.py', 'tools/prune_intents.py', True, 'templates/modules/team-gated/prune_intents.py', 'dev/tools/prune_intents.py'),
-    ('module:reflections', 'templates/modules/default-on/prune_reflections.py', 'tools/prune_reflections.py', True, 'templates/modules/default-on/prune_reflections.py', 'dev/tools/prune_reflections.py'),
     ('skills', 'templates/skills/_lib/pulse.py', 'tools/pulse.py', True, 'templates/skills/_lib/pulse.py', 'dev/tools/pulse.py'),
     ('skills', 'templates/skills/_lib/session.py', 'tools/session.py', True, 'templates/skills/_lib/session.py', 'dev/tools/session.py'),
     ('skills', 'templates/skills/_lib/skill_copy_receipts.py', 'tools/skill_copy_receipts.py', True, 'templates/skills/_lib/skill_copy_receipts.py', 'dev/tools/skill_copy_receipts.py'),

@@ -196,7 +196,6 @@ patterns = [
     "test_meter",
     "test_archive",
     "test_repo_root",
-    "test_prune_tools",
     "test_replacement_tools",
     "test_rules_folder_offer",
     "test_reference_scripts",

@@ -449,18 +449,6 @@
       "verbatim": true
     },
     {
-      "dst": "dev/tools/prune_intents.py",
-      "hash": "sha256:882c1ba0d9198f1b805d0f79677388f851e354d2e28d646cd749f729712b16b5",
-      "src": "modules/team-gated/prune_intents.py",
-      "verbatim": true
-    },
-    {
-      "dst": "dev/tools/prune_reflections.py",
-      "hash": "sha256:19379fe62c7214f22e643c17c97bc6951bc9f6cab22127d9c4beee400e54496a",
-      "src": "modules/default-on/prune_reflections.py",
-      "verbatim": true
-    },
-    {
       "dst": "dev/tools/pulse.py",
       "hash": "sha256:42766b08c030cf6a6894eaf5d0b596f31a67377dc765a5aa863d24cfcbdac4b8",
       "src": "skills/_lib/pulse.py",

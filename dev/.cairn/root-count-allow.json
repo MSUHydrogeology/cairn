@@ -77,14 +77,6 @@
       "reason": "runs standalone; tests copy it alone"
     },
     {
-      "path": "dev/tools/prune_reflections.py",
-      "reason": "runs standalone; tests copy it alone"
-    },
-    {
-      "path": "templates/modules/default-on/prune_reflections.py",
-      "reason": "runs standalone; tests copy it alone"
-    },
-    {
       "path": "dev/release/build_release_zip.py",
       "reason": "standalone entry point locates its sibling release and validation modules before they can be imported"
     },
