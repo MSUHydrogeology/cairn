@@ -377,6 +377,48 @@ def test_a_plan_is_named_the_same_whether_bare_or_archived_and_untied_work_says_
     assert "no plan step was declared" in text
 
 
+def test_this_session_counts_its_subagents_and_keeps_unnamed_replies_on_the_reason_line():
+    namespace = runpy.run_path(str(METER), run_name="meter_session_test")
+    session_block, build, render = (namespace["_session_block"], namespace["build_report"],
+                                    namespace["render_report"])
+    kinds = {"fresh_input": 1, "cache_read": 0, "cache_write": 0, "output": 1}
+
+    def entry(minute, run_key, run_kind, run_scope=None, tool="claude"):
+        event = {"run_key": run_key, "run_kind": run_kind, "run_scope": run_scope,
+                 "model": "m", "model_provenance": "selected_context",
+                 "effective_model": None, "kinds": dict(kinds)}
+        instant = datetime(2026, 11, 5, 12, minute, tzinfo=timezone.utc)
+        return (event, tool, instant)
+    mine, other = "a" * 64, "b" * 64
+    events = [
+        entry(0, other, "session"),              # an earlier session: not this one
+        entry(10, mine, "session"),              # the latest session starts
+        entry(12, "c" * 64, "subagent", run_scope=mine),   # its sub-agent
+        entry(14, None, "unknown", tool="antigravity"),    # no session named, in the window
+        entry(20, mine, "session"),              # the latest session ends
+        entry(30, None, "unknown", tool="antigravity"),    # no session named, after the window
+    ]
+    block = session_block(events, None)
+    assert block["named"] is True
+    assert sum(row["events"] for row in block["rows"]) == 3
+    assert [(row["tool"], row["events"]) for row in block["unnamed_rows"]] == [("antigravity", 1)]
+    assert not session_block([entry(5, None, "unknown")], None)["named"]
+
+    aggregate = {"project_alias": "p", "coverage": {"global": "unknown", "reasons": []},
+                 "aggregates": [{"week": "2026-W45", "day": "2026-11-05", "tool": "claude",
+                                 "model": "m", "tier": "unknown", "plan": None, "step": None,
+                                 "tie_status": "untied", "events": 5, "unknown_events": 0,
+                                 "kinds": {}, "reference_tokens": {"total": None}}],
+                 "session": block}
+    report = build(aggregate)
+    assert [(g["tool"], g["replies"]) for g in report["session_by_tool"]] == [("claude", 3)]
+    assert report["session_unnamed"]["replies"] == 1
+    text = render(report)
+    assert "This session, by tool, model and tier" in text
+    assert "not counted above, 1 replies: the provider names no session" in text
+    assert "|" not in text
+
+
 def test_a_requested_account_is_no_longer_honoured_and_the_report_says_so_once(
         tmp_path, monkeypatch, capsys):
     setup = Setup(tmp_path)

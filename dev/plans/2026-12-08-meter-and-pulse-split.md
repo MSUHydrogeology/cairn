@@ -133,7 +133,7 @@ Listed differences: untied work is split into two reasons; the "test waits" line
 
 Remaining: closeout check (b), breaking one function per component and seeing a test fail. Home: the batch run after the board's Step 3.
 
-Remaining: every test file this plan edited (`tests/test_meter.py`, `tests/test_meter_split.py`, `tests/test_archive.py`, `tests/test_session_launcher_security.py`, `tests/test_scientific_starter.py`, `tests/test_upgrade_layout_migration.py`, `tests/test_upgrade_removes_retired_files.py`, `tests/test_module_board_offers.py`, `tests/test_install_time_onboarding.py`) and `tests/check_cairn.py`; none was run. Home: the batch run after the board's Step 3.
+Remaining: every test file this plan edited (`tests/test_meter.py` (including the new this-session test), `tests/test_meter_split.py`, `tests/test_archive.py`, `tests/test_session_launcher_security.py`, `tests/test_scientific_starter.py`, `tests/test_upgrade_layout_migration.py`, `tests/test_upgrade_removes_retired_files.py`, `tests/test_module_board_offers.py`, `tests/test_install_time_onboarding.py`) and `tests/check_cairn.py`; none was run. Home: the batch run after the board's Step 3.
 
 Remaining: the graph run. Home: the batch run after the board's Step 3.
 
