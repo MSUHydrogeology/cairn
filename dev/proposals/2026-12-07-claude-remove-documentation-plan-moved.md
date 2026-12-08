@@ -1,5 +1,7 @@
 # Remove `upgrade --documentation-plan-moved`
 
+<!-- claim-check-allow: tests/test_upgrade_documentation_plan_moved.py -->
+
 **Author**: Claude Sonnet 5.5 (Strategy)
 **Status**: accepted
 **Review**: usual
@@ -115,3 +117,7 @@ This settles:
 - The proposal is accepted at its proposed tier (light), as it now stands: removal of `upgrade --documentation-plan-moved` in v0.11, with the tagged v0.10 guide as the bridge for any project whose documentation plan is still at `docs/`.
 - In the coordinator's numbered list, this is item 8.
 - The first clause of the quote answers the validation guide's vocabulary question, not this one.
+
+## Closeout -- Claude Sonnet 5.5 (Implementer) -- 2026-12-08
+
+Removal committed at b218efc09; this closes the test follow-up. The graph run of `tests/test_upgrade.py` at that commit failed `test_plan_lists_files_holding_the_old_plan_path` and `test_a_deleted_tracked_path_is_absent_not_skipped`. Both tested the report scan that the removal deleted (the report now prints one bridge line naming v0.10.1, which two tests added in b218efc09 cover), so 47d78667e deletes them and `_link_or_skip`, which had no other caller. Graph run, `-n 2`, recorded: `tests/test_upgrade.py` and `tests/test_upgrade_record_move_architecture.py`, 204 items passed, 0 failed. Not run: the rest of the roster; `CHANGELOG.md` is listed as unguarded by the graph. The two broken-path flags in this file are resolved with a `claim-check-allow` line for the renamed test file's old name.
