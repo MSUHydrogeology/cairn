@@ -89,4 +89,4 @@ A Python selection or key differs after plan 1; a second language needs a core c
 
 ## Scope delta
 
-Supersedes `dev/proposals/2026-12-08-claude-matlab-graph-parity-with-python.md`. Absorbs plan (a) of the eight-language proposal; its plans (b) to (d) each add a reader and a runner to this core, at parity.
+Supersedes `dev/proposals/archive/2026-12-08-claude-matlab-graph-parity-with-python.md`. Absorbs plan (a) of the eight-language proposal; its plans (b) to (d) each add a reader and a runner to this core, at parity.
