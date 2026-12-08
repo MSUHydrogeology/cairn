@@ -2208,8 +2208,6 @@ _WHOLE_GUARDS_AWAITING_BLOCKS = frozenset({
     "dev/plans/_template.md",
     "dev/proposals/_template.md",
     "dev/release/gitleaks-version-support.md",
-    "dev/tools/git_read.py",
-    "dev/tools/prose_diff.py",
     "dev/tools/test_graph_certify.py",
     "dev/tools/test_graph_environment.py",
     "templates/core/CHANGELOG.md",
@@ -2218,8 +2216,6 @@ _WHOLE_GUARDS_AWAITING_BLOCKS = frozenset({
     "templates/modules/default-on/documentation_plan_template.md",
     "templates/modules/team-gated/dual-review.md",
     "templates/modules/team-gated/model-selection.md",
-    "templates/modules/team-gated/prose_diff.py",
-    "templates/skills/_lib/git_read.py",
     "tests/check_cairn.py",
     "tests/test_verify_counts.py",
 })
