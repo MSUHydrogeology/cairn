@@ -1,12 +1,12 @@
 # Install the label tool only for the configured forge
 
 **Author**: Claude Sonnet 5.5 (Developer)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual
-**Proposed tier**: standard
+**Proposed tier**: standard (recommended: the change only removes files, takes no new outside input and keeps the lockfile and manifest shapes, so no Security Review is needed; if the plan finds it must change either schema, it becomes heavy)
 **Plan review**: required(Internal)
 **Opened**: 2026-12-08
-**Rules that apply**: `dev/rules/protected-surfaces.md` (the install contract and the scaffold are high-risk surfaces; the plan decides whether a Security Review is triggered), `dev/rules/testing.md`
+**Rules that apply**: `dev/rules/protected-surfaces.md` (the install contract and the scaffold are protected surfaces; see the tier note in the Proposal), `dev/rules/testing.md`
 
 ## Decision summary
 
@@ -26,12 +26,12 @@ Both tools are also named in `install/_scaffold/layout_catalog.py` (lines 82-83)
 
 ## Proposal
 
-1. **Choose by forge at install.** The module install drops the label tool whose forge does not match. With `forge: github` only the GitHub tool installs; with `forge: gitlab` only the GitLab tool; with no forge or an unknown one (the scaffold already warns and treats it as unset), neither installs and the module page says to copy the tool for your forge by hand, as it already says for the issue templates. Alternative for the no-forge case: install both, as today. I recommend neither, because "only the configured forge" is the direction and an unset forge has no configured one.
+1. **Choose by forge at install.** The module install drops the label tool whose forge does not match. With `forge: github` only the GitHub tool installs; with `forge: gitlab` only the GitLab tool; with no forge or an unknown one (the scaffold already warns and treats it as unset), neither installs, the scaffold warns and stays non-fatal (it can run with no agent), and the module page says to copy the tool for your forge by hand, as it already says for the issue templates. Alternative for the no-forge case: install both, as today. I recommend neither, because "only the configured forge" is the direction and an unset forge has no configured one.
 2. **Where the rule lives.** Preferred: keep the two `InstallSpec` rows, add one optional field that names the forge a row belongs to, and have the module install skip a row whose forge differs. This keeps the files in the lockfile, the manifest and the layout catalog like every other module file. Rejected form: move the scripts under the `reference/<forge>/` trees, because that path is outside the lockfile and the upgrade tracking.
-3. **Upgrade.** The upgrade planner does not read `forge:` today (no mention in `upgrade.py` or `lockfile.py`). An upgrade must not re-add the tool a fresh install skipped, and must not report it as missing. The plan has to settle how the planner learns the forge (read the profile, or record it in the lockfile) before any code is written. This is the main risk, and the reason this is not a light change.
-4. **The agent's instructions set the forge.** The agent that installs or upgrades Cairn must set the project's configuration properly, the forge included, so the right tool installs. `install/BOOTSTRAP.md` (the installing agent's guide; it mentions `forge` only in YAML-quoting notes, lines 915 and 945) gains a step: ask the Maintainer which forge hosts the project, or read it from the git remote and confirm, and write `forge:` into the profile before the scaffold runs. `install/UPGRADE.md` gains the same check for an existing tree: if `forge:` is absent, set it before upgrading, so the skipped tool is the intended one. The step also covers the case where the forge is unset: the agent stops and asks instead of letting the install proceed with neither tool. The scaffold prints a warning when `issue-capture` installs without a forge, naming the missing setting and the tool that was not installed.
-5. **Existing adopters.** A tree that already has both keeps both; nothing is deleted. Setting `forge:` on an upgrade installs the matching tool if it is missing. A retired-file path for the unused one is a separate choice and is not part of this proposal.
-6. **This repository.** Cairn's own `dev/tools/` copies stay; Cairn uses GitHub and its own copies are source-of-truth twins, not an install. The plan checks that the twin and fidelity checks still pass when the template pair is conditional.
+3. **Upgrade: one rule, no schema change.** The upgrade planner reads `forge:` from the profile, as the install does; the lockfile does not record it, so the lockfile and manifest keep their shape (a row for the other forge is skipped, not a new field). The one rule: the planner installs the tool for the profile's current forge if it is absent, and never installs one for another forge. That stops a re-add of the skipped tool and still installs the matching one when `forge:` is set later. If the profile is absent or has no forge on an upgrade, the planner treats the forge as unset: it adds no tool and reports none missing. The profile value is only compared with the two known literals (`github`, `gitlab`) and never used to build a path.
+4. **The agent's instructions set the forge.** The agent that installs or upgrades Cairn must set the project's configuration properly, the forge included, so the right tool installs. `install/BOOTSTRAP.md` (the installing agent's guide; it mentions `forge` only in YAML-quoting notes, lines 915 and 945) gains a step: ask the Maintainer which forge hosts the project, or read it from the git remote and confirm, and write `forge:` into the profile before the scaffold runs. `install/UPGRADE.md` gains the same check for an existing tree: if `forge:` is absent, set it before upgrading, so the skipped tool is the intended one. If the forge is unset, the agent stops and asks; only the agent guides stop. The scaffold itself stays non-fatal: when `issue-capture` installs without a forge it prints a warning naming the missing setting and the tool that was not installed.
+5. **Existing adopters.** A tree that already has both keeps both; nothing is deleted. Setting `forge:` and upgrading installs the matching tool if it is missing (item 3's rule). A retired-file path for the unused one is a separate choice and is not part of this proposal.
+6. **This repository.** Cairn's own `dev/tools/` copies stay; Cairn uses GitHub and its own copies are source-of-truth twins, not an install. The plan runs the twin check with both Cairn copies kept (the two `layout_catalog.py` twin rows) and the fidelity check, and records the results.
 
 What it touches: `install/_scaffold/config.py` (the rows and the one field), `install/_scaffold/install.py` (the skip), the upgrade planner (item 3), `install/BOOTSTRAP.md` and `install/UPGRADE.md` (item 4), `install/_scaffold/layout_catalog.py` and the published manifest (rows become forge-conditional), the two tests above, and `dev/modules/issue-capture.md`. Cost to keep: one field and one branch.
 
@@ -48,15 +48,15 @@ An adopter should receive tools they can run. A file for the other forge is clut
 
 ## Documentation / doctrine surface
 
-`install/BOOTSTRAP.md` and `install/UPGRADE.md` (the forge step; both are install-contract documents, so the reviewer should say whether that is a Security Review trigger), `dev/modules/issue-capture.md` (the "matching forge" line and the no-forge case), `docs/templates.md` if it lists both tools, the issue-capture module page template under `templates/modules/team-gated/issue-capture.md`, and the changelog. No doctrine under `docs/methodology/` changes. The install manifest and fidelity manifest change shape, which the protected-surfaces rule routes to Security Review; the reviewer should say whether this is a trigger.
+`install/BOOTSTRAP.md` and `install/UPGRADE.md` (the forge step), `dev/modules/issue-capture.md` (the "matching forge" line and the no-forge case), `docs/templates.md` if it lists both tools, the issue-capture module page template under `templates/modules/team-gated/issue-capture.md`, and the changelog. No doctrine under `docs/methodology/` changes. The install and fidelity manifests keep their shape (rows are skipped, not added), so no Security Review is proposed; a plan that finds a schema change returns to the Maintainer as heavy.
 
 ## Evidence / verification plan
 
-Nothing measured yet; the claims above are from reading the files named. Plan checks: a scaffold run with `--dry-run --manifest` for `forge: github`, `forge: gitlab`, no forge and an unknown forge, comparing the file lists; an upgrade of a tree installed under each case that shows no re-add and no missing-file report; the two existing tests updated. No scientific result is touched. Not run: any live label call against GitHub or GitLab.
+Nothing measured yet; the claims above are from reading the files named. Plan checks: a scaffold run with `--dry-run --manifest` for `forge: github`, `forge: gitlab`, no forge and an unknown forge, comparing the file lists; an upgrade of a tree installed under each case that shows no re-add and no missing-file report; the two existing tests updated. The plan also runs `install/verify_integrity.py` and the fidelity check (`install/fidelity-check.md`) on the github, gitlab and no-forge outputs, and the twin check above. No scientific result is touched. Not run: any live label call against GitHub or GitLab.
 
 ## Signals the change is wrong
 
-An agent follows the guide and still leaves `forge:` unset. An upgrade re-adds the skipped tool or flags it as missing. An adopter who sets a forge later finds no label tool and no instruction to get one. A manifest consumer breaks on a forge-conditional row.
+An agent follows the guide and still leaves `forge:` unset. An upgrade re-adds the skipped tool or flags it as missing. An adopter who sets a forge later finds no label tool and no instruction to get one. `install/verify_integrity.py` or the fidelity check fails on a github, gitlab or no-forge output.
 
 ## Scope delta
 
@@ -64,13 +64,8 @@ Not applicable; nothing the proposal opened with has been removed.
 
 ## Review -- Claude Sonnet 5.5 (Reviewer) -- 2026-12-08
 
-I read the proposal, the review rules, `dev/rules/protected-surfaces.md`, and the cited lines in `install/_scaffold/cli.py`, `config.py` and `layout_catalog.py`; I confirmed `forge` is absent from `upgrade.py` and `lockfile.py`. I ran no scaffold, tests or tools.
+Findings are in a056eb5bf; all six are folded into the body above.
 
-1. **Item 3 can break the "no schema change" claim.** One of its two options, recording the forge in the lockfile, changes the lockfile schema, which `protected-surfaces.md` lists as a surface needing Security Review. Satisfier: choose reading the profile (no schema change) in this proposal and say so; if the profile can be absent on an upgrade, say what the planner does then (treat as unset, no re-add, no missing report).
-2. **The Security Review question is left open, so the tier is unsettled.** Install manifests and the install contract are protected, but the change removes files and adds no outside input, if the profile value is only compared with the two known literals and never used to build a path. Satisfier: state that, and state that the lockfile and manifest schemas keep their shape (conditional rows are skipped, not new fields). Then standard without a Security Review is supportable; if either schema changes, it is heavy.
-3. **Item 5 and item 3 pull against each other.** An upgrade must not re-add a skipped tool, yet setting `forge:` later must install the matching one. Satisfier: state the one rule (the planner installs the tool for the profile's current forge if absent, and never one for another forge), which covers both.
-4. **Item 1 and item 4 describe the no-forge case differently.** Item 1 installs neither and points to a hand copy; item 4 has the agent stop and ask. Satisfier: say the scaffold itself stays non-fatal with a warning (it can run with no agent), and only the agent guides stop.
-5. **"A manifest consumer breaks" has no named consumer.** Satisfier: name the consumers (`install/verify_integrity.py`, the fidelity check) and add to the verification plan a run of each on the github, gitlab and no-forge outputs.
-6. **Verification plan omits the existing twin rows.** `layout_catalog.py` lists both tools as twins of Cairn's own copies. Satisfier: add that the twin check still passes with both Cairn copies kept (item 6 asserts it; the plan should measure it).
+## Record
 
-Not checked: the `docs/templates.md` and template-page mentions, the current tests' contents, and how the profile is read during an upgrade.
+Response folded into the body; awaiting the Maintainer's Decision.
