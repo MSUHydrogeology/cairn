@@ -60,6 +60,35 @@ settings activate the native runners a project uses.
 Results live in the repository's Git folder, shared by its worktrees; nothing
 is committed.
 
+## How the package is laid out
+
+The command's code is the `dev/tools/_graph/` package. `core/` holds every selection
+rule and the store: `select.py` (guards, reach, result keys), `store.py` (the saved
+results and the runner), `coverage.py`, `certify.py`, `roster.py`, `plugins.py`,
+`cli.py` (the one parser) and `facts.py`, which names what a reader returns.
+`languages/<name>/reader.py` is one language's reader, and `languages/__init__.py`
+has `reader_for(path)`, the one lookup that names the reader of a path. Today the
+readers are Python's, which also holds `environment.py`, and Markdown's, which reads
+the `promises:` comment of a document or notebook.
+
+A reader turns one file into facts: its code without comments and blank lines, one
+unit per definition (qualified name, kind, public or private, a digest, the names it
+uses and its promise digest), a file-level unit for the code outside every
+definition, the links it makes (imports and re-exports, declared calls, test support,
+data it names) and the guards a test declares. A file the reader cannot read is
+refused, and the core applies its module-wide fallback to it. `core/facts.py` has the
+exact fields. The core selects from these facts alone: it parses no language and tests
+no file suffix.
+
+**The parity rule.** The test selector is language-neutral. Every language plugin
+gives it the same inputs the Python reader does: a file's code without comments and
+blank lines, with its declarations kept; one unit per definition, marked public or
+private; and the names each unit uses. Parity is in these inputs, so selection
+follows the same rules in every language. A language's own test-framework conventions
+do not change what a plugin provides. A new language adds a reader and a runner; the
+core changes only for a concept no language has yet, through its own proposal, and the
+change then applies to every language.
+
 ## Upgrading saved results
 
 Run `git rev-parse --git-common-dir` to find the shared Git directory.

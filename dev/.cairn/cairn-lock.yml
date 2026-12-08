@@ -306,14 +306,20 @@
     },
     {
       "dst": "dev/tools/_graph/core/cli.py",
-      "hash": "sha256:68fc7193c35f0233847a1978894ccd6a39466dbf4ca78fd7764c8e16a9a914a0",
+      "hash": "sha256:2172ffd377c2c7396f3fb103791ed97e18a24b76ad3b5c0ce8d2dbc48b87b53b",
       "src": "modules/default-on/_graph/core/cli.py",
       "verbatim": true
     },
     {
       "dst": "dev/tools/_graph/core/coverage.py",
-      "hash": "sha256:66b8499d384b0fc4edb26083c1b471fee481c6686a0dcfcca955f62cd16be6a7",
+      "hash": "sha256:56af83a9eacb7fecea9b32640b51a7f5875d3fb5695c259d19e653bb0df937f5",
       "src": "modules/default-on/_graph/core/coverage.py",
+      "verbatim": true
+    },
+    {
+      "dst": "dev/tools/_graph/core/facts.py",
+      "hash": "sha256:3b3abc4e345167566a935b3f587905f334ab8fa0ea6ef49dde56a3865a973324",
+      "src": "modules/default-on/_graph/core/facts.py",
       "verbatim": true
     },
     {
@@ -324,26 +330,38 @@
     },
     {
       "dst": "dev/tools/_graph/core/roster.py",
-      "hash": "sha256:cea9893218a4655e81b31835e8b8f501cbec44eace691f7d95ea0b4b53b0a2d0",
+      "hash": "sha256:c65b8c12f78046efee5a6feb508968e10054e8ad8ec8dd0a8fe535f565dc69f8",
       "src": "modules/default-on/_graph/core/roster.py",
       "verbatim": true
     },
     {
       "dst": "dev/tools/_graph/core/select.py",
-      "hash": "sha256:af5a565424c16fed51f718021cd1e0ef8f0c132e030eb3583d013e42e03add53",
+      "hash": "sha256:ddcbeff2796507c1732d262f46db1713fdc3ff5b16cf58f200e3616cf020288c",
       "src": "modules/default-on/_graph/core/select.py",
       "verbatim": true
     },
     {
       "dst": "dev/tools/_graph/core/store.py",
-      "hash": "sha256:fc06004c2912c556646840fd6c4295e294a2a9d0e5d2cfcbf1b8dca14617cb47",
+      "hash": "sha256:f91b1f503186e9a9152f9c027e491306a7f94b9022180ef9f1ca516029e656f3",
       "src": "modules/default-on/_graph/core/store.py",
       "verbatim": true
     },
     {
       "dst": "dev/tools/_graph/languages/__init__.py",
-      "hash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "hash": "sha256:d617a9ac31e66bdfb45ae1c823ef2bbc3c7e794922b1ee019ed1b2f4e3652cd4",
       "src": "modules/default-on/_graph/languages/__init__.py",
+      "verbatim": true
+    },
+    {
+      "dst": "dev/tools/_graph/languages/markdown/__init__.py",
+      "hash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "src": "modules/default-on/_graph/languages/markdown/__init__.py",
+      "verbatim": true
+    },
+    {
+      "dst": "dev/tools/_graph/languages/markdown/reader.py",
+      "hash": "sha256:6579693f1ec52c015273cc2984418e05072e9c6b42c00c5b9ba6f2d1d844eb69",
+      "src": "modules/default-on/_graph/languages/markdown/reader.py",
       "verbatim": true
     },
     {
@@ -356,6 +374,12 @@
       "dst": "dev/tools/_graph/languages/python/environment.py",
       "hash": "sha256:9e166a32dd372121dad701c89225c8ad2d5dea7a7e8a6c986dde49312cd26fc8",
       "src": "modules/default-on/_graph/languages/python/environment.py",
+      "verbatim": true
+    },
+    {
+      "dst": "dev/tools/_graph/languages/python/reader.py",
+      "hash": "sha256:e35be602873adc14535554554dc67ed46672534d1c43d43e7ddedfefe3871591",
+      "src": "modules/default-on/_graph/languages/python/reader.py",
       "verbatim": true
     },
     {
@@ -570,7 +594,7 @@
     },
     {
       "dst": "dev/tools/test_graph_matlab.py",
-      "hash": "sha256:0d59a914d4d93f0322db38caef635779f721b290fda1bda4ce1049a8fb260194",
+      "hash": "sha256:6c3aeb5b72ee176c49dd97ab5795b3d3d45f49f68234f1821449b9c764dc05f8",
       "src": "modules/default-on/test_graph_matlab.py",
       "verbatim": true
     },

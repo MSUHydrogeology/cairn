@@ -23,9 +23,9 @@ import tempfile
 from pathlib import Path, PurePosixPath
 
 if __package__:
-    from ._graph.core import plugins as test_graph_plugins, select as test_graph
+    from ._graph.core import plugins as test_graph_plugins, select
 else:
-    from _graph.core import plugins as test_graph_plugins, select as test_graph
+    from _graph.core import plugins as test_graph_plugins, select
 
 
 _DRIVER = 'test_graph_matlab_runner.m'
@@ -163,7 +163,7 @@ def _committed_file(root, tracked, name):
         raise ValueError('MATLAB input is not a tracked plain file')
     path = _plain_file(root, name)
     data = _read(path, _INPUT_LIMIT)
-    digest = test_graph._blob_digest(len(data))
+    digest = select._blob_digest(len(data))
     digest.update(data)
     if digest.hexdigest() != entry[0]:
         raise ValueError('MATLAB input differs from the acquisition commit')
@@ -217,10 +217,10 @@ def _file_request(root, tracked, name):
 def _request(root, paths, config, collect_only, runtime):
     if not paths or len(paths) > _FILE_LIMIT or len(set(paths)) != len(paths):
         raise ValueError('MATLAB requires a bounded batch of distinct files')
-    commit = test_graph._verify_revision(root, 'HEAD', local=True)
+    commit = select._verify_revision(root, 'HEAD', local=True)
     if commit is None:
         raise ValueError('MATLAB requires a committed checkout')
-    tracked = test_graph._list_revision(root, commit, exact=True, local=True)
+    tracked = select._list_revision(root, commit, exact=True, local=True)
     scope = config['plugins']['matlab']['tests'].rstrip('/') + '/'
     setup = config['plugins']['matlab']['setup']
     driver = _tool_file(config, _DRIVER)
@@ -376,7 +376,7 @@ def run(root, paths, *, config, collect_only=False):
     with tempfile.TemporaryDirectory(prefix='cairn-matlab-') as directory:
         raw = _run_native(Path(directory).resolve(), request, runtime)
         evidence = validate_report(raw, request, identity, runtime)
-    if (test_graph._verify_revision(root, 'HEAD', local=True) != request['commit']
+    if (select._verify_revision(root, 'HEAD', local=True) != request['commit']
             or runtime_identity(root, config=config) != runtime):
         raise ValueError('MATLAB acquisition or runtime changed during execution')
     for name in sorted(verified):

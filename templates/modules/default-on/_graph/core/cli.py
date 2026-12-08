@@ -25,7 +25,8 @@ import time
 from contextlib import nullcontext
 from pathlib import Path
 
-from . import select as test_graph
+from . import plugins as test_graph_plugins, select
+from .. import languages
 from . import store
 
 _SELECTOR_VERBS = ('init', 'select', 'coverage', 'lookup', 'replay')
@@ -36,16 +37,16 @@ def _build_parser():
     parser = argparse.ArgumentParser(prog='test_graph', description=__doc__.split('\n\n')[0])
     sub = parser.add_subparsers(dest='verb', required=True)
     init = sub.add_parser('init', help="append a default [tool.test_graph] table to the repository's pyproject.toml")
-    init.add_argument('--plugin', choices=[name for name, spec in test_graph.test_graph_plugins.PLUGINS.items()
+    init.add_argument('--plugin', choices=[name for name, spec in test_graph_plugins.PLUGINS.items()
                                           if spec.declarations is not None])
     init.add_argument('--setup', help='tracked setup file for the native plugin')
     init.add_argument('--canary', action='append', help='native canary test file; repeat to name more')
     init.add_argument('--tests-root', help='tests root when initializing a native plugin')
     init.add_argument('--source-root', action='append', help='source or case root; repeat to name more')
-    select = sub.add_parser('select', help='name the test files that guard a change')
-    select.add_argument('base', nargs='?', default='HEAD')
-    select.add_argument('head', nargs='?', default=test_graph._WORKTREE)
-    select.add_argument('--long', action='store_true', help='also list the paths behind each trusted-list line')
+    selectParser = sub.add_parser('select', help='name the test files that guard a change')
+    selectParser.add_argument('base', nargs='?', default='HEAD')
+    selectParser.add_argument('head', nargs='?', default=select._WORKTREE)
+    selectParser.add_argument('--long', action='store_true', help='also list the paths behind each trusted-list line')
     coverage = sub.add_parser('coverage', help='name tests and check explicit promise coverage')
     coverage.add_argument('base', nargs='?')
     coverage.add_argument('head', nargs='?')
@@ -90,17 +91,17 @@ def _selector_command(args, out, err, start):
     """Run a selector verb (``init``, ``select``, ``coverage``, ``lookup``, ``replay``)."""
     if args.verb == 'init':
         try:
-            startPath = test_graph.tool_folder() if start is None else start
+            startPath = select.tool_folder() if start is None else start
             if args.plugin:
                 if not args.setup or not args.canary:
                     raise ValueError('--plugin needs --setup and at least one --canary')
-                root, roots, pythonpath, canary, created = test_graph.init_table(
+                root, roots, pythonpath, canary, created = select.init_table(
                     startPath, plugin=args.plugin, setup=args.setup, native_canaries=args.canary,
                     tests_root=args.tests_root, source_roots=args.source_root)
             else:
                 if any((args.setup, args.canary, args.tests_root, args.source_root)):
                     raise ValueError('native init settings need --plugin')
-                root, roots, pythonpath, canary, created = test_graph.init_table(startPath)
+                root, roots, pythonpath, canary, created = select.init_table(startPath)
         except (OSError, ValueError) as error:
             print(f'refused: {error}', file=err)
             return 2
@@ -112,52 +113,52 @@ def _selector_command(args, out, err, start):
               file=out)
         return 0
     try:
-        config = test_graph.load_config(test_graph.tool_folder() if start is None else start)
+        config = select.load_config(select.tool_folder() if start is None else start)
     except ValueError as error:
         print(f'refused: {error}', file=err)
         return 2
     root = config['root']
     if args.verb == 'replay':
-        return test_graph._replay(root, args.commits, args.junit, out, err, config)
+        return select._replay(root, args.commits, args.junit, out, err, config)
     if args.verb == 'coverage' and args.current and args.base is not None:
         print('refused: --current does not take a revision range', file=err)
         return 2
     declarations = args.verb in ('coverage', 'lookup')
     current = args.verb == 'lookup' or args.verb == 'coverage' and args.current
-    sides = [test_graph._WORKTREE] if current else [
+    sides = [select._WORKTREE] if current else [
         'HEAD' if args.base is None else args.base,
-        test_graph._WORKTREE if args.head is None else args.head,
+        select._WORKTREE if args.head is None else args.head,
     ]
-    if any(side != test_graph._WORKTREE and (not side or side.startswith('-')) for side in sides):
+    if any(side != select._WORKTREE and (not side or side.startswith('-')) for side in sides):
         print('refused: a revision may not start with "-"', file=err)
         return 2
     shas = []
     for side in sides:
-        sha = None if side == test_graph._WORKTREE else test_graph._verify_revision(root, side)
-        if side != test_graph._WORKTREE and sha is None:
-            print(f'refused: {test_graph._safe(side)!r} is not a commit here', file=err)
+        sha = None if side == select._WORKTREE else select._verify_revision(root, side)
+        if side != select._WORKTREE and sha is None:
+            print(f'refused: {select._safe(side)!r} is not a commit here', file=err)
             return 2
         shas.append(sha)
-    scope = test_graph._reuse_source_analysis() if args.verb == 'select' and shas[0] != shas[1] else nullcontext()
+    scope = languages.reuse_source_analysis() if args.verb == 'select' and shas[0] != shas[1] else nullcontext()
     with scope:
         try:
             listings = [
-                (test_graph._list_worktree(root, config, err, declarations=True) if declarations else test_graph._list_worktree(root, config, err))
-                if sha is None else test_graph._list_revision(root, sha)
+                (select._list_worktree(root, config, err, declarations=True) if declarations else select._list_worktree(root, config, err))
+                if sha is None else select._list_revision(root, sha)
                 for sha in shas
             ]
             oldListings = {} if current else listings[0]
-            oldTree, newTree = test_graph._build_trees(root, oldListings, listings[-1], None in shas, config)
+            oldTree, newTree = select._build_trees(root, oldListings, listings[-1], None in shas, config)
         except (OSError, RuntimeError, ValueError, MemoryError) as error:
             print(f'git failed: {error}', file=err)
             return 2
         try:
             if declarations:
-                return test_graph._coverage_module().report(
+                return select._coverage_module().report(
                     config, shas, oldListings, listings[-1], oldTree, newTree, out, err,
                     current=current, owner=args.owner if args.verb == 'lookup' else None,
                 )
-            return test_graph._print_selection(test_graph.select_tests(oldTree, newTree, config, None in shas), out, err, config,
+            return select._print_selection(select.select_tests(oldTree, newTree, config, None in shas), out, err, config,
                                     long=args.long)
         except Exception as error:  # a crash must never look like "nothing to run"
             print(f'internal error: {type(error).__name__}', file=err)
@@ -173,21 +174,21 @@ def _store_command(args, out, err, start):
         print('usage: --release-spot-check may only be combined with --seed', file=err)
         return 2
     candidate = None
-    pathStart = test_graph.tool_folder() if start is None else Path(start).resolve()
+    pathStart = select.tool_folder() if start is None else Path(start).resolve()
     try:
         if release_spot or getattr(args, 'release', False) or getattr(args, 'certification', False):
             directory = pathStart.parent if pathStart.is_file() else pathStart
-            top = test_graph._run_git(directory, ['rev-parse', '--show-toplevel'])
+            top = select._run_git(directory, ['rev-parse', '--show-toplevel'])
             if top.returncode or not top.stdout:
                 raise ValueError('the certification checkout does not identify a Git root')
             candidate = store._release_support().open_candidate(Path(os.fsdecode(top.stdout.rstrip(b'\r\n'))))
-        config = test_graph.load_config(pathStart)
+        config = select.load_config(pathStart)
         if candidate is not None and config['root'].resolve() != candidate.root:
             raise ValueError('the graph settings belong to a different checkout')
         if args.verb == 'run':
             store._plugin_module(config)  # a tool folder that is no module path is refused before the store is touched
     except (ValueError, OSError, RuntimeError) as error:
-        print(f'refused: {test_graph._safe(str(error))}', file=err)
+        print(f'refused: {select._safe(str(error))}', file=err)
         return 2
     root = config['root']
     if args.verb == 'roster':
@@ -200,7 +201,7 @@ def _store_command(args, out, err, start):
         except SystemExit as stop:
             return stop.code if isinstance(stop.code, int) else 2
         except (OSError, RuntimeError, ValueError, MemoryError) as error:
-            print(f'refused: {test_graph._safe(str(error))}', file=err)
+            print(f'refused: {select._safe(str(error))}', file=err)
             return 2
     if args.verb == 'run' and not release_spot:
         if args.certification and (args.preview or args.resume or args.maintainer_approved is not None):
@@ -253,7 +254,7 @@ def _store_command(args, out, err, start):
                                             approved=args.maintainer_approved, resume=args.resume)
             return exit_status
         except (OSError, RuntimeError, ValueError, MemoryError) as error:
-            reason = test_graph._safe(str(error)) if isinstance(error, ValueError) else type(error).__name__
+            reason = select._safe(str(error)) if isinstance(error, ValueError) else type(error).__name__
             print(f'run failed: {reason}', file=err)
             return 2
         finally:
@@ -282,8 +283,8 @@ def _store_command(args, out, err, start):
             print('the graph is empty: nothing has been recorded for this repository and its pytest settings'
                   f'{reason}', file=out)
             return 0
-        with test_graph._reuse_source_analysis():
-            tree, ids = test_graph.read_worktree(root, config)
+        with languages.reuse_source_analysis():
+            tree, ids = select.read_worktree(root, config)
             config = store._with_skip_mark_leftout(tree, config)
             store.render_board(store._on_host(store.board_report(board, tree, ids, config=config), config), out,
                          codeLabel='package' if config['packagePrefix'] else 'code-root')
@@ -304,7 +305,7 @@ def _store_command(args, out, err, start):
 def main(argv=None, out=None, err=None, start=None):
     """Run the command line; return the exit status.
 
-    Every command first reads the ``[tool.test_graph]`` table (``test_graph.load_config``, from ``start``, default
+    Every command first reads the ``[tool.test_graph]`` table (``select.load_config``, from ``start``, default
     the folder that holds the tools); a missing or bad table is status 2, before the store is looked at. The
     repository it reads is the one that holds the table.
 

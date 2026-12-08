@@ -1,0 +1,85 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Anthony Kendall and the Cairn contributors
+"""The facts a language reader hands to the test graph's core.
+
+A reader (``languages/<name>/reader.py``) turns one source or document file into
+the facts below. The core selects tests, and builds result keys, from these facts
+alone: it never parses a language, and it never tests a file suffix itself
+(``languages.reader_for`` names the reader of a path). Today's one code reader
+is Python's; a field is named here as that reader fills it, and none is added
+for a language that does not need it yet.
+
+For a code file, ``reader.summarize`` returns one dictionary, or None when the
+file is refused (over the size limit, unparseable, or unreadable). A refused
+file is called opaque: it has no definitions, and the core applies its
+module-wide fallback to it instead of guessing. The dictionary holds:
+
+- ``path``: the file's path.
+- Definitions. ``kinds`` maps each definition's qualified name to ``'class'`` or
+  ``'function'``; ``topDefs`` holds the names with no dot; ``public`` holds the
+  qualified names, among the definitions and the bound import names, that the
+  language treats as public (the rest are private); ``refs`` maps each
+  definition to the names its own text uses (absent for a test file).
+- The file-level unit, the code outside every definition: ``topNames`` holds the
+  names it binds, and its units are keyed ``@NAME``, ``@NAME[label]``,
+  ``@__doc__`` or ``@code:<digest>`` in the definition digests.
+- Declarations (only when asked): ``declarations`` maps ``@__promises__`` and
+  each ``<qualified name>#promises`` to the promise text it declares.
+- Links. Bindings: ``imports`` (statement-level) and ``allImports``, each bound
+  name with its module and member (None when the bound name is a module);
+  ``exports`` (the names the file lists as its public surface); ``chains``
+  (``Name.attr.attr`` reads). Declared calls: ``commands``. Test support:
+  ``fixtureArgs`` and ``plugins`` (fixture and plug-in registrations in a
+  support file under the tests root). Data references: ``dataNames`` (the data
+  file needles named in the file's strings).
+- Guards (a test file only): ``promises`` and ``fileGuards`` (what its guard
+  list names), ``guardIssues`` (lines of that list that could not be read),
+  ``names``, ``rawModules``, ``fixtureNames``, ``imported`` and ``lists`` (what
+  the test uses), and ``absoluteImports`` (only when declarations are asked).
+
+A reader also answers, for the same file and by the same rules:
+
+- ``definition_digests(raw, promises=...)``: whether the file is opaque, and one
+  digest per definition and per file-level unit (comments and docstrings do not
+  change a digest); with ``promises`` true, one more digest per promise block.
+- ``block_digests(raw)``: one digest per promise block.
+- ``file_digest(path, raw, blob)``: the comment-free digest of the whole file, or the
+  Git blob id ``blob`` when the file cannot be read that way. (A document's value is
+  always its blob id, so only a code reader has this call.)
+- ``source_layout(raw)`` with ``lines_hash``, ``line_groups``, ``owner_hash``,
+  ``test_hash`` and ``fixture_kinds``: the line spans that make up a file's
+  owners, and their digests.
+- ``declared_input(path, raw)``: raises when a declared file cannot be read.
+
+A document reader (Markdown, notebooks) returns the promise comment of a file
+(``read_document``) and the typed value that keeps a Markdown file's kind beside
+its blob id.
+
+Promises:
+- The constants below are the only values the core and every reader share.
+- A reader fills the facts above from its file alone, and a file it cannot read is opaque.
+
+Parity: the core is language-neutral, so every reader gives it the same inputs the
+Python reader does (the rule is stated in ``dev/modules/test-graph.md``).
+"""
+
+import hashlib
+
+# The unit key of a file's own promise block, and the suffix of a definition's.
+MODULE_PROMISE_UNIT = '@__promises__'
+PROMISE_SUFFIX = '#promises'
+
+# A file over this many bytes is opaque.
+SIZE_LIMIT_BYTES = 2 * 1024 * 1024
+
+# What reading a file may raise when it cannot be read as its language: the file is then opaque.
+OPAQUE_ERRORS = (
+    SyntaxError,
+    ValueError,
+    UnicodeDecodeError,
+    RecursionError,
+    MemoryError,
+)
+
+# The blob id given to a file that could not be read.
+UNREADABLE_ID = hashlib.sha1(b'unreadable', usedforsecurity=False).hexdigest()
