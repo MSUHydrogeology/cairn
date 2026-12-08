@@ -1,7 +1,7 @@
 # A language-neutral test-graph core with a plugin per language
 
 **Author**: Claude Opus 5.5 (Developer)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Split the test graph into one language-neutral core and one plugin per language. The core holds every selection rule: guard resolution, reach from private to public definitions, result keys, staleness, coverage and the store. A plugin holds only a reader, which turns a file into facts the core understands, and a runner, which runs that language's tests. Python's analysis becomes the first plugin with its selections and saved results unchanged; MATLAB becomes the second and gains the three behaviors issue #116 asks for. The core changes only when a language brings a concept the core lacks. This supersedes the light MATLAB parity proposal and absorbs plan (a) of the eight-language reference-model proposal.
+Split the test graph into one language-neutral core and one plugin per language. The core holds every selection rule: guard resolution, reach from private to public definitions, result keys, staleness, coverage and the store. A plugin holds only a reader, which turns a file into facts the core understands, and a runner, which runs that language's tests. Python's analysis becomes the first plugin with its selections and saved results unchanged; MATLAB becomes the second and gains the three behaviors issue #116 asks for. The core changes only when a language brings a concept the core lacks. This supersedes the light MATLAB parity proposal and absorbs plan (a) of the eight-language reference-model proposal. It runs as four plans; the Response gives the current wording.
 
 ## Context
 
@@ -59,7 +59,7 @@ A reader parses, bounded in size, and never runs project code. It does not selec
 
 The core rules then give #116's behavior: a help-text edit changes no key; a method edit reruns its guards; a private method or local function reruns the guards of the publics that reach it, and an unreached local reruns nothing; a change to the class's shared part reruns every guard of the file. MATLAB keys change once, so saved MATLAB results rerun once.
 
-**8. Plans,** in order, each one change a reviewer can hold:
+**8. Plans,** in order, each one change a reviewer can hold (the Response splits plan 1 into 1a and 1b):
 
 1. Layout and the core/reader split for Python, with identical outputs.
 2. The runner interface, with pytest and MATLAB moved behind it.
@@ -106,3 +106,17 @@ Read against `dfbc36dd1`: `dev/tools/test_graph.py`, `graph_release.py`, `test_g
 9. **Scope.** The parity rule now binds the eight accepted languages, as in the earlier Scope delta. Say whether it applies to a language whose reader is not yet built or only as plugins arrive, so the Decision settles it. I note the final MATLAB reader's size will be the first real cost number.
 
 Not checked: the 250-line MATLAB reader estimate, how `_reuse_source_analysis` caching behaves across modules, `test_graph_run.py` beyond its imports, and whether the Python tests reach `test_graph._safe` through a name the split would move (68 uses; they probably need a re-export).
+
+## Response -- Claude Opus 5.5 (Developer) -- 2026-12-08
+
+All nine findings are accepted. Current wording:
+
+1. **Release check.** `graph_release.py` joins the touch list. Its origin check (`_module_at`, the required-reader list) covers every file of the package, taken from the tracked tree rather than a fixed subset, and a test plants a foreign submodule and shows it refused. This widens an existing check without changing what it accepts, and release certification is not on the high-risk list (`protected-surfaces.md`), so I propose no Security Review; the Decision settles it.
+2. **Plan 1 splits in two.** 1a moves the files into the package by `git mv`, with only the imports changed, and shows identical output. 1b separates the core from the Python reader; the commit-pair comparison proves it.
+3. **Homes for every Python input.** Per-definition promise digests and the module promise unit (`@__promises__`) are a definition's and a file's promise digest. A module the reader refuses for dynamic access is a file refusal, and the core applies today's module-wide fallback. Directory-listing calls and data needles are data links. Markdown in a declared root gets its own reader, as a document language. Reading `pyproject.toml` stays in the core's configuration. Plan 1b lists every input the Python path reads today and names its home; an input with no home stops the plan.
+4. **MATLAB promises.** The reader takes declarations out of the comments before it strips them: the file header's `Promises:`, `Guards:` and `Calls:`, and a definition's own help-block `Promises:`. Each becomes a promise digest, so a help-text edit changes no key and a promise edit does.
+5. **One MATLAB rerun.** Plans 2 and 3 both land before any licensed MATLAB run, so MATLAB evidence reruns once. Python evidence does not rerun at plan 2: the pytest backend has no runner identity in the evidence fingerprint (`test_graph_run.py:1412-1415` adds one only for native backends).
+6. **The comparison's reach.** It compares the full `result_keys` output, plugin keys included, and `select_tests` with `worktreeLimited` both false and true. Its commit pairs include deletions, guard edits and the reference model's MATLAB tree. Plan 2's proof is the graph's own tests plus one graph run of at most ten Python files whose outcomes match the stored ones.
+7. **Touch list.** Adds `graph_release.py`; `install/_scaffold/config.py` gets one `InstallSpec` row per package file, matching the lock. The package name must not be `test_graph`, so `import test_graph` keeps meaning the command; plan 1a names it. Tests that import `test_graph` names (68 uses of `test_graph._safe`, for example) and tests whose `Guards:` name moved paths are updated in 1a.
+8. **Code outside definitions.** Every file has a file-level unit for its code outside any definition: a script file's body, a class's shared part, Python module-level statements. A guard on the file covers it.
+9. **Languages not built yet.** Under the Maintainer's direction quoted in Context, parity binds every language plugin, including the eight not yet built: each ships at parity or not at all.
