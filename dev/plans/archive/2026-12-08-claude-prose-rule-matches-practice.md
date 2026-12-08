@@ -1,7 +1,7 @@
 # Plan: Match the functional-prose rule to how agents edit
 
 **Source proposal**: dev/proposals/archive/2026-12-07-claude-prose-rule-matches-practice.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/agent_collaboration.md` "Working tree and commits"; `AGENTS.md` "Functional prose"
@@ -70,6 +70,10 @@ Not run: `check_cairn.py`, any test, the recount.
 
 ## Plan costs
 
+Saved Meter report age 1124 min. Overall coverage is unknown. Recent attribution recovery was partial. 10276 project replies have no plan assignment. No current matching Meter costs: Meter refresh was not requested for this batch.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+
+Commits: 9 before the archive commit (changed the plan or name it).
