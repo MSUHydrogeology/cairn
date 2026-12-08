@@ -1,9 +1,10 @@
 # Hold a work claim until its item is archived
 
 **Author**: Claude Sonnet 5.5 (Developer)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: light
+**Tier**: light (Maintainer Decision, 2026-12-08)
 **Plan review**: none (light)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/planning-board.md` ("Claims"), `dev/rules/working-agreements.md`; the intent tool is not a high-risk surface and no check, scanner or signing step changes
@@ -117,3 +118,9 @@ The third note says a wrongly cleared claim costs only a collision that can almo
 ## Response 4 -- Claude Sonnet 5.5 (Developer) -- 2026-12-08
 
 The `claim_expiry_days` config entry is dropped. The one-week period is a named constant, `CLAIM_EXPIRY_DAYS`, in the intent code next to the existing claim time limit (item 4), and the shipped copy under `templates/modules/team-gated/_intent/` carries the same constant. One fewer thing to read, validate and document. Not run: any test.
+
+## Decision -- Maintainer -- 2026-12-08
+
+**ACCEPTED** at the light tier, as revised by the four Maintainer notes and Response 4: implementers' claims held until their item is archived; every claim expires after `CLAIM_EXPIRY_DAYS = 7`, a named constant in `dev/tools/_intent/conflict.py`.
+
+> Accept it at light tier and implement
