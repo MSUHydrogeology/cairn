@@ -14,7 +14,7 @@ Stop shipping `verify_stems.py`, the checker for proposals and plans cited by ba
 
 ## Context
 
-**Maintainer, 2026-12-08:** "Question 2: retire `verify_stems.py`". The question is in [the dev/tools deeper pass](../strategy/2026-12-08-claude-dev-tools-deeper-pass.md), Open questions.
+**Maintainer, 2026-12-08:** "Question 2: retire `verify_stems.py`". The question is in [the dev/tools deeper pass](../strategy/archive/2026-12-08-claude-dev-tools-deeper-pass.md), Open questions.
 
 **What the tool is for.** A coordination file such as the board can cite a record by stem (`2026-05-15-author-slug`, in backticks) instead of by link. A stem survives the move from `dev/proposals/` to `dev/proposals/archive/`, so the citation needs no edit. The cost is that `link_check.py` cannot see a stem, so `verify_stems.py` fills the gap. It scans the board (and `NEXT_SESSION.md`, if present) and flags a stem that matches no record or more than one proposal or plan.
 

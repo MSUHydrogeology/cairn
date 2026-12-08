@@ -147,9 +147,9 @@ Consumer, and the Meter and Pulse design note.
 
 ## Dispositions -- 2026-12-08
 
-- **A. One prune path:** done by the [one-prune-path plan](../plans/archive/2026-12-08-one-prune-path.md).
-- **B. Functional-prose rule:** done by the [prose-rule proposal](../proposals/archive/2026-12-07-claude-prose-rule-matches-practice.md) and its plan, `8aa69202d`.
+- **A. One prune path:** done by the [one-prune-path plan](../../plans/archive/2026-12-08-one-prune-path.md).
+- **B. Functional-prose rule:** done by the [prose-rule proposal](../../proposals/archive/2026-12-07-claude-prose-rule-matches-practice.md) and its plan, `8aa69202d`.
 - **C. Name the tools in Cairn's records:** done at `f95dbbaeb`.
-- **Graph runner and the Meter and Pulse review:** carried by the accepted [language-neutral test-graph core proposal](../proposals/2026-12-08-claude-language-neutral-test-graph-core.md), a Step 3 row; the Meter rebuild keeps its own proposal.
+- **Graph runner and the Meter and Pulse review:** carried by the accepted [language-neutral test-graph core proposal](../../proposals/2026-12-08-claude-language-neutral-test-graph-core.md), a Step 3 row; the Meter rebuild keeps its own proposal.
 - **`sync_doc_snippets.py` for `docs/tool-usage.md`:** no. The Maintainer, 2026-12-08: "Question 1: no".
 - The deeper pass, [2026-12-08](2026-12-08-claude-dev-tools-deeper-pass.md), carries the rest.

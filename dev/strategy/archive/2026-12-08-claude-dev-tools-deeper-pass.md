@@ -99,7 +99,7 @@ The 378 are old rot; `archive.py` now repoints links in what it moves.
    have the tools in `dev/tools/`.
 4. **Two whole-guarded files have no promise block.** Tests guard
    `git_read.py` and `prose_diff.py` as whole files. The
-   [testing rule](../rules/testing.md) says such a file "also carries its own
+   [testing rule](../../rules/testing.md) says such a file "also carries its own
    promise block"; neither has one. `prose_diff.py --help` also has no
    description, and no page says how to run it, though the functional-prose
    rule asks for its output.
@@ -148,7 +148,7 @@ The 378 are old rot; `archive.py` now repoints links in what it moves.
 11. **`board.py --maintainer` misses two waits.** The modflow_tools Consumer
     run and the native-marks host runs wait for the Maintainer's yes in their
     Next cells, not under "Waiting on you" as
-    [the board rule](../rules/planning-board.md) requires.
+    [the board rule](../../rules/planning-board.md) requires.
 12. **More stale usage paths, the same class as finding 3.** The docstrings
     in `link_check.py` (3 lines) and `board.py` (5 lines) give `scripts/` and
     `tools/` paths.
@@ -184,9 +184,9 @@ and I found no fault in it.
 
 - **Findings 1 to 4:** fixed at `52a922d1c`.
 - **Finding 5:** the manifest is fixed at `52a922d1c` and `80e34a4d1`; applying it with `bootstrap_github_labels.py` waits on the Maintainer (board).
-- **Finding 6 and the open question:** `verify_stems.py` retires by the [retire-verify_stems proposal](../proposals/2026-12-08-claude-retire-verify-stems.md), a Step 2 row (Maintainer, 2026-12-08: "retire `verify_stems.py`").
+- **Finding 6 and the open question:** `verify_stems.py` retires by the [retire-verify_stems proposal](../../proposals/2026-12-08-claude-retire-verify-stems.md), a Step 2 row (Maintainer, 2026-12-08: "retire `verify_stems.py`").
 - **Finding 7:** no action (Maintainer, 2026-12-08: "Question 1: no").
-- **Finding 8:** done by the [code-map root-only proposal](../proposals/archive/2026-12-08-claude-code-map-root-only-scope.md).
+- **Finding 8:** done by the [code-map root-only proposal](../../proposals/archive/2026-12-08-claude-code-map-root-only-scope.md).
 - **Finding 9:** fixed at `d0f86a72e`.
 - **Finding 10:** fixed at `ba570be78`, not deferred to v0.12; `--next` now orders by the current release table.
 - **Finding 11:** fixed; both waits went under Waiting on Maintainer, and the native-marks wait closed with its plan.
