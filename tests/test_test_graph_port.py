@@ -9,12 +9,14 @@ Guards:
 - dev/tools/_graph/languages/python/reader.py
 - dev/tools/_graph/languages/markdown/reader.py
 - dev/tools/_graph/core/store.py
-- dev/tools/test_graph_plugin.py
+- dev/tools/_graph/languages/python/plugin.py
+- dev/tools/_graph/languages/python/runner.py
+- dev/tools/_graph/core/runner.py
 - dev/tools/_graph/core/coverage.py
 - dev/tools/_graph/languages/python/environment.py
 - dev/tools/_graph/core/certify.py
 - dev/tools/_graph/core/plugins.py
-- dev.tools.test_graph_matlab.validate_report
+- dev.tools._graph.languages.matlab.runner.validate_report
 - dev/tools/graph_release.py
 
 Whole-file guard reasons:
@@ -26,7 +28,9 @@ dev/tools/_graph/languages/__init__.py — the fixture copies the lookup that na
 dev/tools/_graph/languages/python/reader.py — the fixture copies the Python reader the selector reads source through.
 dev/tools/_graph/languages/markdown/reader.py — the fixture copies the Markdown reader the selector reads documents through.
 dev/tools/_graph/core/store.py — the fixture copies the store and runner and calls them directly.
-dev/tools/test_graph_plugin.py — the fixture loads the plugin for launch and worker evidence.
+dev/tools/_graph/languages/python/plugin.py — the fixture loads the plugin for launch and worker evidence.
+dev/tools/_graph/languages/python/runner.py — the fixture starts pytest through the runner and folds its results.
+dev/tools/_graph/core/runner.py — the runner interface the fixture's two runners follow.
 dev/tools/_graph/core/coverage.py — the fixture copies the coverage report implementation.
 dev/tools/_graph/languages/python/environment.py — the fixture copies the environment admission code.
 dev/tools/_graph/core/certify.py — the fixture copies the shared verdict code.
@@ -57,7 +61,7 @@ from tests._windows_programs import make_symlink
 
 @pytest.mark.parametrize("defect", ["empty", "duplicate", "missing", "incomplete"])
 def test_native_report_requires_complete_case_outcomes(defect):
-    from dev.tools import test_graph_matlab
+    from dev.tools._graph.languages.matlab import runner as test_graph_matlab
     from dev.tools._graph.core import store as runner
 
     path = "tests/testSteady.m"
@@ -118,7 +122,7 @@ def _commit_fixture(root, *paths):
 
 def _copy_graph_tools(root):
     """Copy the one command, its package, the pytest plugin and the root helper into a fixture's dev/tools."""
-    for name in ("test_graph.py", "test_graph_plugin.py", "repo_root.py"):
+    for name in ("test_graph.py", "repo_root.py"):
         shutil.copyfile(ROOT / "dev/tools" / name, root / "dev/tools" / name)
     shutil.copytree(ROOT / "dev/tools/_graph", root / "dev/tools/_graph", ignore=shutil.ignore_patterns("__pycache__"))
 
@@ -407,6 +411,7 @@ def test_managed_vm_graph_checks_worker_base_and_records_results(graph_root, mon
 
 def test_managed_graph_leaves_a_replaced_pytest_child_to_the_vm_owner(graph_root, monkeypatch):
     from dev.tools._graph.core import select, store as runner
+    from dev.tools._graph.languages.python import runner as python_runner
 
     folder = (graph_root / "vm-temp").resolve()
     folder.mkdir()
@@ -423,8 +428,8 @@ def test_managed_graph_leaves_a_replaced_pytest_child_to_the_vm_owner(graph_root
         replacements.append(marker)
         return subprocess.CompletedProcess(args, 4)
 
-    monkeypatch.setattr(runner, "launch_pytest", launch)
-    assert runner.start_pytest(graph_root, [TARGET], config=config) == (4, None)
+    monkeypatch.setattr(python_runner, "launch_pytest", launch)
+    assert python_runner.start_pytest(graph_root, [TARGET], config=config) == (4, None)
     assert len(replacements) == 1 and replacements[0].is_file()
 
 
@@ -447,30 +452,31 @@ def test_serial_graph_refuses_configured_workers_before_running_cases(graph_root
 
 def test_parallel_graph_refuses_incomplete_or_foreign_worker_evidence():
     from dev.tools._graph.core import select, store as graph_store
+    from dev.tools._graph.languages.python import runner as python_runner
 
     config = select.load_config(ROOT / "dev/tools")
     choice = "tests/test_test_graph_port.py"
     node = choice + "::test_parallel_graph_refuses_incomplete_or_foreign_worker_evidence"
-    plugin = str(ROOT / "dev/tools/test_graph_plugin.py")
+    plugin = str(ROOT / "dev/tools/_graph/languages/python/plugin.py")
     data = {
         "plugin": plugin, "packageFile": None, "distribution": "load",
         "workerFiles": [None, None], "workersMissing": 0,
         "workerCollections": {"gw0": [node], "gw1": [node]},
         "workerPlugins": {"gw0": plugin, "gw1": plugin},
         "codeFiles": {}, "workerCodeFiles": [{}, {}],
-        "options": dict.fromkeys(graph_store._RESULT_OPTIONS) | {"markexpr": ""},
+        "options": dict.fromkeys(python_runner._RESULT_OPTIONS) | {"markexpr": ""},
         "collected": [node], "collectErrors": [], "collectSkips": [],
         "outcomes": {node: "passed"}, "seconds": {},
     }
 
     def fold(results, workers=2):
-        return graph_store.fold_results(ROOT, [choice], 0, results, workers, "", config=config)
+        return python_runner.fold_results(ROOT, [choice], 0, results, workers, "", config=config)
 
     folded, reason = fold(data)
     assert not reason and folded[choice]["outcome"] == "pass"
     for change in (
         {"workerPlugins": {"gw0": plugin}},
-        {"workerPlugins": {"gw0": plugin, "gw1": str(ROOT / "test_graph_plugin.py")}},
+        {"workerPlugins": {"gw0": plugin, "gw1": str(ROOT / "plugin.py")}},
         {"workerCollections": {"gw0": [node], "gw1": [node + "[extra]"]}},
         {"distribution": "each"},
     ):
@@ -484,7 +490,7 @@ def test_parallel_graph_refuses_incomplete_or_foreign_worker_evidence():
     observed = data | {"environment": observation, "workerEnvironment": [worker, worker]}
 
     def fold_observed(results):
-        return graph_store.fold_results(
+        return python_runner.fold_results(
             ROOT, [choice], 0, results, 2, "", config=config, measured=measured)
 
     assert fold_observed(observed)[0][choice]["outcome"] == "pass"
@@ -498,11 +504,12 @@ def test_a_replaced_xdist_worker_keeps_the_files_that_fully_passed():
     result not already saved by ``live_saver`` was lost), through ``_admit_evidence`` with Cairn's config (no
     package root) and ``measured`` set. What real xdist reports for a crashed worker is not known."""
     from dev.tools._graph.core import select, store as graph_store
+    from dev.tools._graph.languages.python import runner as python_runner
 
     config = select.load_config(ROOT / "dev/tools")
     kept, crashed = "tests/test_kept.py", "tests/test_crashed.py"
     nodes = [kept + "::test_a", kept + "::test_b", crashed + "::test_c", crashed + "::test_d"]
-    plugin = str(ROOT / "dev/tools/test_graph_plugin.py")
+    plugin = str(ROOT / "dev/tools/_graph/languages/python/plugin.py")
     env = graph_store.test_graph_environment
     observation = env.observe(config["watched_distributions"])
     measured = observation["measurement"]
@@ -514,13 +521,13 @@ def test_a_replaced_xdist_worker_keeps_the_files_that_fully_passed():
         "workerPlugins": {"gw1": plugin, "gw2": plugin},
         "codeFiles": {}, "workerCodeFiles": [{}, {}],
         "environment": observation, "workerEnvironment": [worker, worker],
-        "options": dict.fromkeys(graph_store._RESULT_OPTIONS) | {"markexpr": ""},
+        "options": dict.fromkeys(python_runner._RESULT_OPTIONS) | {"markexpr": ""},
         "collected": nodes, "collectErrors": [], "collectSkips": [],
         "outcomes": {nodes[0]: "passed", nodes[1]: "passed", nodes[2]: "passed"}, "seconds": {},
     }
 
     def fold(results, workers=2, notes=None):
-        return graph_store.fold_results(ROOT, [kept, crashed], 1, results, workers, "", config=config,
+        return python_runner.fold_results(ROOT, [kept, crashed], 1, results, workers, "", config=config,
                                            measured=measured, unrecorded=notes)
 
     notes = []
@@ -633,6 +640,7 @@ def test_a_green_survives_more_runs_than_the_old_snapshot_cap(graph_root):
 def test_documented_release_verdict_keeps_only_complete_named_receipts(graph_root, monkeypatch):
     from dev.tools import graph_release
     from dev.tools._graph.core import cli as graph_cli, store as graph_store
+    from dev.tools._graph.languages.python import runner as python_runner
     from dev.release import security_check
 
     root = graph_root
@@ -794,7 +802,7 @@ def open_candidate(root):
     # with comparable test inputs while that launch was running.
     graph_config = graph_store.select.load_config(root / 'dev/tools')
     pytest_hash = graph_store.pytest_hash(root, config=graph_config)
-    original_start = graph_store.start_pytest
+    original_start = python_runner.start_pytest
 
     def publish_newer_failure(*args, **kwargs):
         report = original_start(*args, **kwargs)
@@ -813,7 +821,7 @@ def open_candidate(root):
     with monkeypatch.context() as concurrent:
         concurrent.setattr(graph_store, '_release_support', lambda: graph_release)
         concurrent.setattr(graph_release, 'open_candidate', current_candidate)
-        concurrent.setattr(graph_store, 'start_pytest', publish_newer_failure)
+        concurrent.setattr(python_runner, 'start_pytest', publish_newer_failure)
         out, err = io.StringIO(), io.StringIO()
         assert graph_cli.main([*fill[2:], TARGET], out=out, err=err, start=root / 'dev/tools') == 1
         assert f'kept newer applicable failure: {TARGET}' in err.getvalue()
@@ -1651,6 +1659,7 @@ def test_a_changed_environment_stops_until_confirmed(graph_root):
 ])
 def test_run_keeps_only_applicable_private_checkout_results(graph_root, tmp_path, monkeypatch, edit, due):
     from dev.tools._graph.core import select, store as runner
+    from dev.tools._graph.languages.python import runner as python_runner
 
     source = "docs/input.txt"
     component = "dev/component.py"
@@ -1671,7 +1680,7 @@ def test_run_keeps_only_applicable_private_checkout_results(graph_root, tmp_path
     caller = tmp_path.with_name(tmp_path.name + "-editing")
     _git(graph_root, "worktree", "add", "--detach", str(caller), "HEAD")
     config = select.load_config(caller / "dev/tools")
-    start_pytest = runner.start_pytest
+    start_pytest = python_runner.start_pytest
     acquired = []
 
     def run_with_edit(checkout, paths, *args, **kwargs):
@@ -1694,7 +1703,7 @@ def test_run_keeps_only_applicable_private_checkout_results(graph_root, tmp_path
             if edit == "revert":
                 (caller / source).write_text("before", encoding="utf-8")
 
-    monkeypatch.setattr(runner, "start_pytest", run_with_edit)
+    monkeypatch.setattr(python_runner, "start_pytest", run_with_edit)
     err = io.StringIO()
     try:
         status = runner._run_ordinary(caller, False, None, io.StringIO(), err,
@@ -1721,10 +1730,11 @@ def test_unnamed_pass_cannot_displace_a_newer_failure(graph_root, monkeypatch):
     import io
 
     from dev.tools._graph.core import select, store as runner
+    from dev.tools._graph.languages.python import runner as python_runner
 
     _graph(graph_root, "run", "--files", CANARY, TARGET)
     config = select.load_config(graph_root / "dev/tools")
-    original = runner.start_pytest
+    original = python_runner.start_pytest
     store = runner.find_store(graph_root)
     initial_tree, initial_ids = select.read_worktree(graph_root, config)
     initial_keys = select.result_keys(initial_tree, initial_ids, config)
@@ -1749,7 +1759,7 @@ def test_unnamed_pass_cannot_displace_a_newer_failure(graph_root, monkeypatch):
         assert runner.write_board(store, runner.pytest_hash(root, config=config), add_failure, config=config)
         return report
 
-    monkeypatch.setattr(runner, "start_pytest", start_with_concurrent_failure)
+    monkeypatch.setattr(python_runner, "start_pytest", start_with_concurrent_failure)
     err = io.StringIO()
     status = runner._run_ordinary(graph_root, False, None, io.StringIO(), err,
                                   spot=1, seed=1, config=config)

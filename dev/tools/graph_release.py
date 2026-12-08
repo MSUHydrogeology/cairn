@@ -473,7 +473,7 @@ def _validate_runtime(root: Path, observed: object, files: dict, conftests: list
     packages = _pytest_sources()
     _, pytest_files = packages['pytest']
     installed = {path: relative for _, sources in packages.values() for relative, path in sources.items()}
-    local_paths = {Path(path).resolve() for path in conftests} | {root / 'dev/tools/test_graph_plugin.py'}
+    local_paths = {Path(path).resolve() for path in conftests} | {root / 'dev/tools/_graph/languages/python/plugin.py'}
     local = {path: path.relative_to(root).as_posix() for path in local_paths}
     if origin(observed['pytest']) != pytest_files.get('pytest/__init__.py'):
         raise ValueError('pytest was loaded from an unexpected installation')
@@ -563,8 +563,8 @@ def receipts(candidate: Candidate, raw: dict, paths: set[str],
     return accepted
 
 
-_MATLAB_BRIDGE = 'dev/tools/test_graph_matlab.py'
-_MATLAB_DRIVER = 'dev/tools/test_graph_matlab_runner.m'
+_MATLAB_BRIDGE = f'{_GRAPH_FOLDER}/languages/matlab/runner.py'
+_MATLAB_DRIVER = f'{_GRAPH_FOLDER}/languages/matlab/test_graph_matlab_runner.m'
 _MATLAB_HASHES = ('launcher_sha256', 'version_sha256', 'bridge_sha256', 'driver_sha256')
 
 
@@ -613,10 +613,10 @@ def _matlab_collection(candidate, raw, paths, config):
             or raw['backend'] != 'matlab' or not isinstance(raw['files'], dict)
             or set(raw['files']) != paths):
         raise ValueError('the MATLAB report does not match the requested roster files')
-    module_name = f'{__package__}.test_graph_matlab' if __package__ else 'test_graph_matlab'
+    module_name = f'{__package__}._graph.languages.matlab.runner' if __package__ else '_graph.languages.matlab.runner'
     matlab = importlib.import_module(module_name)
     _module_at(candidate.root, matlab, _MATLAB_BRIDGE)
-    runtime = matlab.runtime_identity(candidate.root, config=config)
+    runtime = matlab.identity(candidate.root, config=config)
     if not isinstance(raw['runtime'], dict) or raw['runtime'] != runtime:
         raise ValueError('the MATLAB report has a foreign runtime identity')
     capped_runtime = {key: value for key, value in runtime.items() if key not in ('launcher', 'matlabroot')}

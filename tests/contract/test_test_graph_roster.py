@@ -513,6 +513,12 @@ def test_certification_refuses_a_foreign_module_anywhere_in_the_graph_package(tm
         graph_release._graph_origins(ROOT, committed)
     monkeypatch.undo()
 
+    runner_name = f"{graph_release.__package__}._graph.languages.python.runner"
+    monkeypatch.setitem(sys.modules, runner_name, _stand_in(runner_name, tmp_path))
+    with pytest.raises(ValueError, match="foreign origin: dev/tools/_graph/languages/python/runner.py"):
+        graph_release._graph_origins(ROOT, committed)
+    monkeypatch.undo()
+
     planted = _stand_in(f"{prefix}.planted", tmp_path)
     monkeypatch.setitem(sys.modules, f"{prefix}.planted", planted)
     with pytest.raises(ValueError, match="does not commit"):

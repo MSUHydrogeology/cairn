@@ -2,6 +2,9 @@
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 """Launch MATLAB's native tests in the graph's committed checkout.
 
+This is the MATLAB side of the interface ``core/runner.py`` describes. The driver
+``test_graph_matlab_runner.m`` sits beside this module.
+
 Promises:
 - Measure the installation selected by the host without starting MATLAB or
   accepting a launcher from project settings.
@@ -22,13 +25,14 @@ import sys
 import tempfile
 from pathlib import Path, PurePosixPath
 
-if __package__:
-    from ._graph.core import plugins as test_graph_plugins, select
-else:
-    from _graph.core import plugins as test_graph_plugins, select
+from ...core import plugins as test_graph_plugins, select
+from ...core.store import classify_file
 
+native = True  # the files carry their backend name and the measured runtime in the evidence
+live_progress = False  # the driver reports once, at the end of the run
 
-_DRIVER = 'test_graph_matlab_runner.m'
+_BRIDGE_PATH = '_graph/languages/matlab/runner.py'  # this file, below the tool folder
+_DRIVER_PATH = '_graph/languages/matlab/test_graph_matlab_runner.m'  # the fixed driver beside it
 _PROTOCOL = 1
 _INPUT_LIMIT = 2 * 1024 * 1024
 _REPORT_LIMIT = 64 * 1024 * 1024
@@ -121,7 +125,7 @@ def _tool_file(config, name):
     return '/'.join(part for part in (config['toolFolder'], name) if part)
 
 
-def runtime_identity(root, *, config):
+def identity(root, *, config):
     """Read installed MATLAB and bridge identity for environment admission."""
     root = Path(root).resolve()
     launcher = _launcher(root)
@@ -151,9 +155,9 @@ def runtime_identity(root, *, config):
         'launcher_sha256': hashlib.sha256(_read(launcher, _INPUT_LIMIT)).hexdigest(),
         'version_sha256': hashlib.sha256(version_bytes).hexdigest(),
         'bridge_sha256': hashlib.sha256(_read(
-            _plain_file(root, _tool_file(config, 'test_graph_matlab.py')), _INPUT_LIMIT)).hexdigest(),
+            _plain_file(root, _tool_file(config, _BRIDGE_PATH)), _INPUT_LIMIT)).hexdigest(),
         'driver_sha256': hashlib.sha256(_read(
-            _plain_file(root, _tool_file(config, _DRIVER)), _INPUT_LIMIT)).hexdigest(),
+            _plain_file(root, _tool_file(config, _DRIVER_PATH)), _INPUT_LIMIT)).hexdigest(),
     }
 
 
@@ -223,10 +227,10 @@ def _request(root, paths, config, collect_only, runtime):
     tracked = select._list_revision(root, commit, exact=True, local=True)
     scope = config['plugins']['matlab']['tests'].rstrip('/') + '/'
     setup = config['plugins']['matlab']['setup']
-    driver = _tool_file(config, _DRIVER)
+    driver = _tool_file(config, _DRIVER_PATH)
     driver_path, driver_bytes = _committed_file(root, tracked, driver)
     setup_path, setup_bytes = _committed_file(root, tracked, setup)
-    bridge = _tool_file(config, 'test_graph_matlab.py')
+    bridge = _tool_file(config, _BRIDGE_PATH)
     _, bridge_bytes = _committed_file(root, tracked, bridge)
     if (hashlib.sha256(driver_bytes).hexdigest() != runtime['driver_sha256']
             or hashlib.sha256(bridge_bytes).hexdigest() != runtime['bridge_sha256']):
@@ -367,18 +371,45 @@ def _run_native(folder, request, runtime):
     return _read(_plain_file(folder, report_path.name), _REPORT_LIMIT)
 
 
-def run(root, paths, *, config, collect_only=False):
-    """Collect or execute exact tracked MATLAB files and return verified evidence."""
+def run(root, paths, *, config, collect_only=False, **options):
+    """Collect or execute exact tracked MATLAB files; return ``(status, verified evidence)``.
+
+    The status is 1 when any case failed and 0 otherwise. Options the driver has no use for are ignored.
+    """
     root = Path(root).resolve()
     paths = tuple(paths)
-    runtime = runtime_identity(root, config=config)
-    request, identity, tracked, verified = _request(root, paths, config, collect_only, runtime)
+    runtime = identity(root, config=config)
+    request, bound, tracked, verified = _request(root, paths, config, collect_only, runtime)
     with tempfile.TemporaryDirectory(prefix='cairn-matlab-') as directory:
         raw = _run_native(Path(directory).resolve(), request, runtime)
-        evidence = validate_report(raw, request, identity, runtime)
+        evidence = validate_report(raw, request, bound, runtime)
     if (select._verify_revision(root, 'HEAD', local=True) != request['commit']
-            or runtime_identity(root, config=config) != runtime):
+            or identity(root, config=config) != runtime):
         raise ValueError('MATLAB acquisition or runtime changed during execution')
     for name in sorted(verified):
         _committed_file(root, tracked, name)
-    return evidence
+    failed = any(not result['passed']
+                 for file in evidence['files'].values() for result in file['outcomes'].values())
+    return int(failed), evidence
+
+
+def fold(root, paths, status, raw, *, config, **options):
+    """Return the per-file rows of a verified MATLAB report: one case's pass is one test's pass."""
+    rows = {}
+    for path, file in raw['files'].items():
+        outcomes = {name: 'passed' if outcome['passed'] else 'failed'
+                    for name, outcome in file['outcomes'].items()}
+        row = classify_file(file['collected'], outcomes)
+        row['seconds'] = sum(outcome['duration'] for outcome in file['outcomes'].values())
+        rows[path] = row
+    return rows, ''
+
+
+def collect(release, candidate, raw, paths, *, config):
+    """Return the release acquisition's exact case ids (``graph_release.collect_native``)."""
+    return release.collect_native(candidate, raw, set(paths), config=config)
+
+
+def receipts(release, candidate, raw, paths, expected, origin, *, config):
+    """Admit the release receipts of a MATLAB run (``graph_release.native_receipts``)."""
+    return release.native_receipts(candidate, raw, set(paths), expected, origin, config=config)
