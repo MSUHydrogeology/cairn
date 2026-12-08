@@ -125,6 +125,39 @@ The same as the proposal as revised by its Response, with the Decision of 2026-1
 
 The next release certification on all three hosts is the end-to-end check. No scientific result is touched.
 
+## Plan review -- Claude Sonnet 5.5 (Internal Reviewer) -- 2026-12-08
+
+Read at `d0d2b9b34` with the proposal and its Response. I ran no tests and no collection on any host. I re-measured the rows (328: 29 `nt`, 299 `posix`; 181 functions; 26 files) and read the code the plan names. The plan follows the Response. The findings below are gaps in the steps as written.
+
+1. **The receipt check cannot be written with `native_host`.** Step 2 says `accepts_skip()` "and the receipt check ask `native_host`". The receipt check (`dev/tools/graph_release.py` lines 760–762) refuses when a required native ID is *absent* from the receipt's nodes. `native_host(marks, node_id)` only classifies a node that is present, so it cannot see an absence. The same absence test is what `collect_nodes()` needs (lines 463–468). Closes it: say in step 2 that one helper, "marked functions and named variants with no node in this set", serves both `collect_nodes()` and the receipt check, and add that helper to the reader cases in step 6.
+
+2. **The conftest disagreement check is undefined for variant marks.** Step 3 fails collection when `iter_markers("native")` "disagrees with the reader". Pytest puts a function-level mark on every variant of that function, while `native_host` returns `None` for variants the mark does not name. Read as "mark present means `native_host` is not `None`", every unnamed variant of a variant-marked function (at least 10 functions, per the audit) fails collection. Closes it: say the check compares the mark pytest applied (host and `variants` argument) with the reader's entry for that item's function key, not with the per-node verdict. Add a case with a variant mark and a non-named variant.
+
+3. **Where the bracket ID is split.** `accepts_skip` splits the node on `::` first and strips `[` after (graph_release.py line 251). Step 1 says `native_host` "splits off the bracket ID" but not in which order. A parameter ID containing `::` would then split inside the brackets. None of the 328 current IDs contains `::` (measured), so this is a future-ID risk only. Closes it: step 1 says the split is at the first `[` of the whole node ID, before any `::` split, and one matcher case uses an ID containing `::`.
+
+4. **Five `Candidate(...)` construction sites are not listed.** Step 6 names `test_test_graph_port.py` "lines 626–720 and 868". `Candidate` is also built positionally, with the two frozensets, at lines 632, 733, 891 (with `replace(other_native=...)` and `replace(local_native=...)` at 903 and 906), 939 and 2916. Replacing the two fields breaks all of them. Closes it: list these sites in step 6, and name the `accepts_skip` case at lines 886–910 as one of the rewritten cases.
+
+5. **Which files the reader parses is unstated.** Step 1's `native_marks(root, paths)` is called from `compare()` through `main()`, which has only `--root` and a report, and from `open_candidate()`, which has the tracked test paths. Closes it: say `compare()` reads marks for the required files only (the only files where it accepts a skip, `check_release_test_members.py` line 291 onward), and `open_candidate()` reads the tracked test files.
+
+6. **The commit order leaves red tests.** After steps 2 and 3 the old `other_platform_skips()` is gone and the `security` marker is removed. The policy-reader cases in `test_release_members_contract.py` (lines 380–730), the marker cases in `test_security_marker.py`, and the `test_test_graph_port.py` fixture fail until step 6, which comes later. Closes it: move each test edit into the commit that breaks it, or say the window is intended and that nothing is run inside it.
+
+7. **`native` is registered one commit late.** The marks land with steps 1 and 4. `pytest_configure` registers `native` in step 3. Between them pytest warns about an unknown mark on 26 files (`pyproject.toml` has no strict-markers setting, so nothing fails). Closes it: register `native` in the step 1 and 4 commit.
+
+8. **Nit.** The `pyproject.toml` comment naming `RELEASE_EXCLUDED_TESTS` is on line 217, not 218.
+
+**For the Security Review** (not findings; the Maintainer accepted the trade in Decision 1):
+- Before, a new skip in a Mac-required file needed an edit to a hash-pinned list. After, it needs one decorator in the test file (`accepts_skip` lines 241–244 trusts the mark and its reason; `compare()` does the same for required files). The plan does not name what replaces the hash as the guard besides the file's own review.
+- Nothing ties a mark's host to a roster that runs the file there. An `nt` mark in a file the Windows roster does not run is accepted as a skip on the Mac and never runs on Windows. The old list had the same gap, but a new mark was harder to add. Whether to close it is the Security Review's call and the Maintainer's.
+- Checked and unchanged: dropping `RELEASE_EXCLUDED_TESTS` leaves the shipped roster the same. All four listed files (`test_check_release_publication`, `test_quality_gate_cli`, `test_quality_gate_order_independence`, `test_quality_gate_redundancy`) sit in Mac-only `release_only` groups in `pyproject.toml` (lines 219–238).
+
+**Foundations**
+
+1. **What already exists?** `_declared_skip` and `_platform_condition` in `graph_release.py` already read source skips by `ast`; the plan reuses that style. No second reader of marks exists to reuse (searched `ast` readers of decorators in `dev/` and `tests/`; nothing reads `pytest.mark.*` by name except those two).
+2. **Is the arc complete?** Not quite: findings 1, 2, 4 and 5 name callers or construction sites the steps omit. The other listed files, both byte-identical pairs (`test_graph_plugin.py`, `test_graph_roster.py`, `test-graph.md`) and the line numbers cited in steps 2 and 7 match the tree.
+3. **Is there a simpler set of changes?** The plan is the lighter mechanism the Response chose; I found none that delivers the same outcomes with fewer edits.
+
+**Not checked.** Any Windows or Linux collection; whether the 26 files express all rows without editing a test body (the plan's step 4 stop signal covers that); the `variants` count of at least 10; `claim_check` on the plan passes (run).
+
 ## Plan costs
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
