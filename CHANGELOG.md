@@ -14,6 +14,7 @@ Notable changes to Cairn, newest first. The format follows
 
 ### Minor changes
 
+- **Changed** — The push rule no longer needs a written order from the Maintainer. An agent pushes when the Maintainer asks in chat, naming the branch; tags, force-pushes and unattended runs stay off-limits. This loosens the rule for adopters who follow the old one.
 - **Fixed** — The graph runner records results for a package imported under a name other than its folder's (setuptools `package-dir`), even when an editable install points at another checkout. ([#115](https://github.com/MSUHydrogeology/cairn/issues/115))
 
 ## 0.10.1 — 2026-12-07

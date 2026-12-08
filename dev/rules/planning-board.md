@@ -18,7 +18,7 @@
 
 ## Working rules not stated elsewhere
 
-- **Branch.** Work on the development branch of the version in progress (`X.Y-dev`); `master` holds the release. Implementation may run on its own branch in a worktree and is merged into that branch locally once its plan is done and its code review passed. A push needs a matching recorded Maintainer order (`dev/agent_collaboration.md` > "Ordered remote actions").
+- **Branch.** Work on the development branch of the version in progress (`X.Y-dev`); `master` holds the release. Implementation may run on its own branch in a worktree and is merged into that branch locally once its plan is done and its code review passed. A push follows the rule in `dev/agent_collaboration.md` > "Ordered remote actions".
 - **Claims.** Claim a file before editing it (`python dev/tools/intent.py claim --files <paths> --action "<what>"`). Subagents in one session share one claim identity, so check `git diff` before each commit.
 
 ## The Maintainer's standing directions

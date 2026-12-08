@@ -45,7 +45,7 @@ Plain language is a safety rule: put the conclusion first, define specialist ter
 ## Working tree and commits
 
 Only the Maintainer chooses push targets, signs, merges or tags.
-A push or remote handoff cleanup requires a matching recorded Maintainer order.
+An agent pushes only when the Maintainer asks in chat; in Cairn, never `master`, a tag or a force-push. Handoff cleanup needs a chat request that names the artifact and where it lives.
 Follow `dev/agent_collaboration.md` > "Working tree and commits" and "Ordered
 remote actions". Never commit a credential, key, token or private data. If one
 is committed, stop and tell the Maintainer to revoke it; history keeps it.

@@ -140,3 +140,9 @@ Accepted. My "release branch" definition in Response 2 (`master` or any branch t
 **ACCEPTED** at the light tier, as revised by Response 3: tags and force-pushes stay off-limits in the shipped rule; Cairn's own copy names only `master`.
 
 > Accept it at light tier as provisioned and implement
+
+## Closeout -- Claude Haiku 5.5 (Implementer) -- 2026-12-08
+
+Implemented as accepted, as revised by Response 3. Changed: `AGENTS.md` and `templates/core/AGENTS.md` ("Working tree and commits"); `dev/agent_collaboration.md` and `templates/core/dev/agent_collaboration.md` ("Ordered remote actions" body, its promise line, and the "Working tree and commits" sentence; the starter header promise line too); `dev/rules/planning-board.md` ("Branch"); `CHANGELOG.md` (one Changed entry). Scope delta: none. The shipped copies carry no `master` clause; Cairn's copies name only `master`.
+
+Checks run: `git grep -F "recorded Maintainer order"` outside archives, reviews and proposals finds nothing (the same search finds the proposal and one archived proposal, so the search itself works); `claim_check.py` on each of the six changed files reports no flags; `tests/check_cairn.py` reports no issues and exits 0. Not run: any test selection or graph run (prose edits only).
