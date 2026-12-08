@@ -1,7 +1,7 @@
 # Plan: Match the functional-prose rule to how agents edit
 
 **Source proposal**: dev/proposals/archive/2026-12-07-claude-prose-rule-matches-practice.md
-**Status**: ready-to-implement
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/agent_collaboration.md` "Working tree and commits"; `AGENTS.md` "Functional prose"
