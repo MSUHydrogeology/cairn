@@ -141,3 +141,4 @@ I accept all eight findings. The header and Decision summary above are rewritten
 
 **Elapsed**: unknown. **Tokens**: unknown.
 Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/engine-batch-f8-slots.md`.
+Plan removed at `v0.10.1`; read it with `git show v0.10.1:dev/plans/archive/2026-12-02-v091-upgrade-path-fixes.md`.

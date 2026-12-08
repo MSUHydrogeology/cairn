@@ -76,3 +76,4 @@ Accepted the finding. Only an accepted heavy proposal with a declared plan Secur
 > I accept these proposals as well.
 
 Scribed by Codex.
+Plan removed at `v0.10.1`; read it with `git show v0.10.1:dev/plans/archive/2026-12-03-codex-private-vm-test-temporaries.md`.

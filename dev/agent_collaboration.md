@@ -4,8 +4,7 @@
 
 Developers read `AGENTS.md`, any project `RULES.md`, this guide, and the
 applicable files listed by `dev/rules/README.md`.
-If required guidance or evidence is missing, do not fetch it elsewhere or
-change anything; stop and ask the Maintainer. Capture defects during operation;
+Capture defects during operation;
 after switching to Implementation, follow the defect-fix rule under
 "Working tree and commits".
 
@@ -14,13 +13,9 @@ At developer session start or after context loss, read any project `RULES.md`, o
 ## Team roles
 
 Roles are frames, not people: Human Maintainer, Strategy, Implementation,
-Reviewer, Security Review and User Agent. Name your role before substantive
-work; ask if it is not clear. The Human Maintainer alone sets direction and
-makes Decisions. Model capability floors are in `dev/.cairn/model-selection-mapping.yml`.
+Reviewer, Security Review and User Agent. Model capability floors are in `dev/.cairn/model-selection-mapping.yml`.
 
 **Model tier.** The task sets the capability floor; the lane sets the process, not the tier. High: strategy, premise-checking, novel design, security or trust-boundary judgment, Security Review. Medium: ordinary authoring and ordinary proposal, plan and code reviews. Low: executing an accepted, reviewed plan (high-risk chunks included), trivial implementation, Decision scribing the Maintainer authorized. Frontier covers the hardest strategy, architectural and security decisions when the work warrants it. Low execution never lowers review or security obligations or waives a fence. Never move work to a lower tier across a data-governance boundary. **Name the model at every spawn.** A reviewer who finds work below its floor flags it, unless a quoted Maintainer Decision allows it.
-
-Any capable agent fills any role except the first.
 
 * **Human Maintainer** — holds product direction, priorities, and final
   Decision authority. The one role that is not interchangeable.
@@ -43,7 +38,7 @@ Any capable agent fills any role except the first.
 
 ## The team
 
-Cairn's Maintainer directs work; agents advise and do not decide. The current roster is in `docs/methodology/coordination.md`. Refresh it when the team changes.
+The current roster is in `docs/methodology/coordination.md`. Refresh it when the team changes.
 
 ## Collaboration stance
 
@@ -375,8 +370,7 @@ session end. Wait for explicit direction before running it. Keep reflections
 untracked. Only the designated full-handoff owner records the handoff and
 writes the uncommitted next-session note. Refuse that note if its path,
 `dev/reflections` or `dev` is a link. Goodnight never authorizes a push.
-Reflection-only participants owe no test. Slow tests remain due at release
-and when an accepted plan, safety/security requirement or Maintainer requires them.
+Reflection-only participants owe no test.
 
 Reflections are **per-agent and ephemeral** — they are pruned. A sub-agent
 hands its plan lessons to the coordinating session. Before pruning, the handoff

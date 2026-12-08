@@ -145,3 +145,4 @@ None.
 **ACCEPTED.**
 
 > Okay this sounds good. Please proceed!
+Plan removed at `v0.10.1`; read it with `git show v0.10.1:dev/plans/archive/2026-11-25-consumer-rule-trial-pilot.md`.

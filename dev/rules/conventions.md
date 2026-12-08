@@ -9,8 +9,7 @@ Everything Cairn ships to adopters is standard-library-only. Read
 
 Files use uppercase names for landmarks and lowercase-kebab for content.
 Plans use `<YYYY-MM-DD>-<slug>.md`; proposal and strategy files use
-`<YYYY-MM-DD>-<author>-<slug>.md`. Keep test code, scripts and assets in
-canonical homes. All of Cairn is MIT (file `LICENSE`).
+`<YYYY-MM-DD>-<author>-<slug>.md`. All of Cairn is MIT (file `LICENSE`).
 
 Keep `AGENTS.md` and `OPERATOR.md` at or under 2,000 words.
 
@@ -23,9 +22,8 @@ exception.
 
 - Use the existing canonical home and nearby public interface; keep tests, scripts and assets there.
 - Use a known project root when the caller already has it. Installed Cairn tools use `dev/tools/repo_root.py`; Cairn tests use `tests/_repo_root.py`. The layout check flags literal `parents[N]`, chained `.parent.parent`, and nested `dirname` calls in tools, templates, tests, the installer, and live release tools. Keep an independent path proof or standalone fallback only with a reason at its exact path in `dev/.cairn/root-count-allow.json`.
-- Follow the surrounding file's style; check the dependency budget before adding an import.
+- Follow the surrounding file's style.
 - Preserve input data and make units and assumptions explicit when relevant.
 - Record public behavior in its owner's `Promises:` list and update it when behavior changes. Follow [Testing promises](testing.md) for exact test guards.
-- Test public promises and meaningful refusals, not private wording.
 - Preserve notices and apply the correct license to new work.
 - Shipped files, code and tests never cite a strategy, proposal or plan; name the rule, doc or code that holds the outcome.
