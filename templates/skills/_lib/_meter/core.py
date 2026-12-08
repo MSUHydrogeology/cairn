@@ -50,6 +50,8 @@ from datetime import datetime, timezone, timedelta
 from pathlib import Path, PurePosixPath
 from urllib.parse import urlsplit, urlunsplit
 
+from . import report as _report
+
 
 READER_VERSION = "cairn-source-readers/9"
 CODEX_CONTRACT = "49f0c6022596c361fe676a5c4738fb2be34e3a93"  # vendor-ok: pins reviewed input contract
@@ -65,16 +67,15 @@ MAX_REREAD_LINES = 1_000_000
 MAX_NORMALIZED_EVENTS = 100_000
 
 
-def _shared_pulse():
-    """The shared pulse the launcher loaded from its own folder and handed to this package."""
-    module = getattr(sys.modules.get(__package__), "__cairn_pulse__", None)
-    if module is None:
-        raise RuntimeError("pulse-module-unavailable")
-    return module
+# The form of a price table's version label.
+RATIO_VERSION_FORM = re.compile(r"cairn-api-token-index/[0-9]{4}-[0-9]{2}-[0-9]{2}")
 
 
-_PULSE = _shared_pulse()
-from . import report as _report  # noqa: E402  (the report is a sibling component)
+def _fraction_text(value):
+    if value is None:
+        return None
+    decimal = Decimal(value.numerator) / Decimal(value.denominator)
+    return format(decimal, "f")
 LEDGER_SCHEMA = "cairn-meter-ledger/9"
 _OLD_LEDGER_SCHEMAS = frozenset({"cairn-meter-ledger/3", "cairn-meter-ledger/4",
                                  "cairn-meter-ledger/5"})
@@ -542,7 +543,7 @@ def validate_models_config_bytes(raw):
             raise ValueError
         ratio_version = value["ratio_version"]
         if (not isinstance(ratio_version, str)
-                or not _PULSE.RATIO_VERSION_FORM.fullmatch(ratio_version)):
+                or not RATIO_VERSION_FORM.fullmatch(ratio_version)):
             raise ValueError
         if "tiers" in value:
             raw_tiers = value["tiers"]
@@ -2350,7 +2351,7 @@ def _validate_aggregate_row(aggregate):
         if any(value is not None for value in aggregate["reference_tokens"].values()):
             raise ValueError
     elif (not isinstance(ref_index, str)
-            or not _PULSE.RATIO_VERSION_FORM.fullmatch(ref_index)):
+            or not RATIO_VERSION_FORM.fullmatch(ref_index)):
         raise ValueError
     for value in aggregate["reference_tokens"].values():
         if value is not None and (not isinstance(value, str)
@@ -2429,7 +2430,7 @@ def _load_ledger(raw, now=None):
             raise ValueError
         if ratio_version is not None and (
                 not isinstance(ratio_version, str)
-                or not _PULSE.RATIO_VERSION_FORM.fullmatch(ratio_version)
+                or not RATIO_VERSION_FORM.fullmatch(ratio_version)
                 or not isinstance(ratio_index, dict)):
             raise ValueError
         list_keys = ("events", "stages", "cursors", "project_remotes",
@@ -2729,7 +2730,7 @@ def _recompute_aggregates(events, config, models=None, stages=()):
         for name in (*_EVENT_KIND_NAMES, "total"):
             values = [row[name] for row in weighted]
             reference[name] = (None if any(value is None for value in values)
-                               else _PULSE._fraction_text(sum(
+                               else _fraction_text(sum(
                                    (Fraction(Decimal(value)) for value in values),
                                    Fraction(0))))
         if tie_status == "tied" and group["instants"]:
@@ -2775,7 +2776,7 @@ def _add_rows(left, right, current_ratio_version=None):
         reference = {}
         for name in (*_EVENT_KIND_NAMES, "total"):
             pair = (left["reference_tokens"][name], right["reference_tokens"][name])
-            reference[name] = None if None in pair else _PULSE._fraction_text(
+            reference[name] = None if None in pair else _fraction_text(
                 Fraction(Decimal(pair[0])) + Fraction(Decimal(pair[1])))
     if left["tie_status"] == "tied":
         instants = [_parse_utc_instant(ts)
@@ -2903,7 +2904,7 @@ def _sum_usage_rows(rows):
     }
     reference = {
         name: (None if any(r["reference_tokens"][name] is None for r in rows)
-               else _PULSE._fraction_text(sum(
+               else _fraction_text(sum(
                    (Fraction(Decimal(r["reference_tokens"][name])) for r in rows),
                    Fraction(0))))
         for name in (*_EVENT_KIND_NAMES, "total")
@@ -2992,7 +2993,7 @@ def _project_export(ledger, config, project_alias, models_config=None):
         for name in (*_EVENT_KIND_NAMES, "total"):
             values = [row[name] for row in weighted]
             reference[name] = (None if any(value is None for value in values)
-                               else _PULSE._fraction_text(sum(
+                               else _fraction_text(sum(
                                    (Fraction(Decimal(value)) for value in values),
                                    Fraction(0))))
         resolved_model = (effective if effective is not None
@@ -4599,7 +4600,7 @@ def _weighted_reference_tokens(event, models_config=None):
                     + Fraction(*long) * ttl["one_hour"])
     total = (None if any(value is None for value in components.values())
              else sum(components.values(), Fraction(0)))
-    return {name: _PULSE._fraction_text(value) for name, value in
+    return {name: _fraction_text(value) for name, value in
             {**components, "total": total}.items()}
 
 
@@ -5815,7 +5816,8 @@ def main():
     Promises:
     - Returns a closed status or refresh receipt on failures without exposing
       paths or tracebacks.
-    - Missing adjacent Pulse makes the command unavailable before collection.
+    - A missing or linked `_meter/` folder makes the launcher answer unavailable
+      before collection.
     - Never presents normalized global coverage as known.
     """
     try:

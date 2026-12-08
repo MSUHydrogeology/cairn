@@ -41,11 +41,11 @@ from tests._windows_programs import make_symlink
 
 LOCK = "dev/.cairn/cairn-lock.yml"
 RECEIPT = "dev/.cairn-upgrade/layout/receipt.json"
-OLD = ("tools/board.py", "tools/pulse.py")
-NEW = ("dev/tools/board.py", "dev/tools/pulse.py")
-ORIGINAL = (b"# original board\n", b"# original pulse\n")
-LATEST = (b"# latest board\n", b"# latest pulse\n")
-FORK = b"# user's pulse\n"
+OLD = ("tools/board.py", "tools/git_read.py")
+NEW = ("dev/tools/board.py", "dev/tools/git_read.py")
+ORIGINAL = (b"# original board\n", b"# original git_read\n")
+LATEST = (b"# latest board\n", b"# latest git_read\n")
+FORK = b"# user's git_read\n"
 
 
 def _put(root: Path, name: str, raw: bytes) -> Path:
@@ -162,7 +162,7 @@ def test_layout_migration_resumes_on_either_side_of_lock(layout, capsys, monkeyp
     retire = migration._remove_unchanged_file
 
     def stop_second(path, *args, **kwargs):
-        if path.name == "pulse.py":
+        if path.name == "git_read.py":
             stop()
         return retire(path, *args, **kwargs)
 

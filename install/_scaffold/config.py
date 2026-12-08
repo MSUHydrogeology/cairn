@@ -1247,6 +1247,23 @@ _RETIRED_INSTALLS: tuple[
           '8556337ae1dc7b85dbab94681c596cf92be2a8d7',
           '1be7809c47abf660d05c7976f507de66a31ac1c1'),
      )),
+    ('skills/_lib/pulse.py',
+     'dev/tools/pulse.py',
+     True,
+     (
+         ('c4a9e3146a859a8d4af17ba29328479246b1bf7789fecf6198215226aa37fe79',
+          'd59a4268ba287d02cabf404def9a5faa694dda61',
+          'a70295ef8f3a7ae91d2055ca54d5d691f45e2f9f'),
+         ('7698d36ee40243cc56fd23c6c6badd05ff347b2b0a3deb04fe261b3208b7137b',
+          '93c0967675bcc4a6c5e801a44d48be3052b0cd69',
+          '21faac1667a90f6ce70c75149109f75336923e2b'),
+         ('9fabe4eaf009a9f181017e3fc3cfddbf09e426d68c96bfbfab0c77bdf904418a',
+          'fe661f18d16aa062d7b161d9e79ad5da3ae2bee8',
+          'ba2eaee3f64bc653e396f609c414b9682c4ab306'),
+         ('42766b08c030cf6a6894eaf5d0b596f31a67377dc765a5aa863d24cfcbdac4b8',
+          '22ec4c4fcbba1e6cebbc483a325de7ff961fe8f1',
+          'fc230194a855060729d7e5f9091132a5f8028b2c'),
+     )),
 )
 
 #: Lifecycle-routine skills install **unconditionally, like core/** -- the
@@ -1275,7 +1292,6 @@ _SKILLS_MAPPINGS: tuple[tuple[str, str, bool], ...] = (
     ("skills/_lib/_meter/__init__.py",  "dev/tools/_meter/__init__.py",                 True),
     ("skills/_lib/_meter/core.py",      "dev/tools/_meter/core.py",                     True),
     ("skills/_lib/_meter/report.py",    "dev/tools/_meter/report.py",                   True),
-    ("skills/_lib/pulse.py",             "dev/tools/pulse.py",                           True),
     ("skills/_lib/board.py",             "dev/tools/board.py",                           True),
     ("skills/_data/vendor_targets.yml",  ".agents/skills/_data/vendor_targets.yml",  True),
     ("skills/session-start/SKILL.md",   ".agents/skills/session-start/SKILL.md",    False),
@@ -2138,7 +2154,7 @@ def installed_skills(preset: object = None) -> tuple[tuple[str, str, bool], ...]
     if offers_meter(preset):
         return _SKILLS_MAPPINGS
     return tuple(row for row in _SKILLS_MAPPINGS
-                 if row[1] not in {"dev/tools/meter.py", "dev/tools/pulse.py"}
+                 if row[1] != "dev/tools/meter.py"
                  and not row[1].startswith("dev/tools/_meter/"))
 
 

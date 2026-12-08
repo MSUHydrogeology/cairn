@@ -1433,6 +1433,26 @@ def _old_project(project: Path) -> tuple[Path, Path]:
     return script, markdown
 
 
+def test_an_unedited_pulse_from_any_release_that_shipped_it_is_removed_and_an_edited_one_stays(
+    project: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    pulse = "dev/tools/pulse.py"
+    versions = _shipped_versions(pulse)
+    assert len(versions) == 4, "every release that shipped pulse.py has a digest"
+    script = _add_script(project, pulse, versions[0])
+    _commit_all(project)
+    assert verify(project) == 0
+    code, out, err = _step(capsys, project)
+    assert code == 0, (out, err)
+    assert not script.exists() and pulse not in _records(project)
+    assert verify(project) == 0
+    # A copy the project edited is never deleted.
+    script = _add_script(project, pulse, versions[-1] + b"# mine\n", base=versions[-1])
+    _commit_all(project)
+    code, out, err = _step(capsys, project)
+    assert script.is_file() and script.read_bytes().endswith(b"# mine\n"), (out, err)
+
+
 def test_an_untouched_script_is_removed_its_record_cleared_and_integrity_passes(
     project: Path, capsys: pytest.CaptureFixture[str],
 ) -> None:

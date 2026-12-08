@@ -55,7 +55,7 @@ them.
   figure which must be re-measured every time it is wanted *will* be
   re-measured every time it is wanted, and lost again in between.
 
-* **Opt-in Meter pulse** — Meter does not collect until the person has reviewed
+* **Opt-in Meter** — Meter does not collect until the person has reviewed
   the proposed provider-log roots and project paths and explicitly enabled
   consent in `~/.cairn/meter.json`. Its private ledger is
   `~/.cairn/meter/ledger.json`; each configured project whose `dev/measurement/`
@@ -87,7 +87,7 @@ them.
   it weights only this project's replies. The Meter reads it like the stage
   log: no links, no hardlinks, a bounded read. With no file the report gives
   counts and `unknown` weighted tokens (`models_config_missing`); a refused
-  file is reported as `models_config_refused`. Neither marks the pulse
+  file is reported as `models_config_refused`. Neither marks the report
   incomplete. Reader settings for Antigravity live in the optional `tools` key
   of the consent file `~/.cairn/meter.json`, never in a project file.
   Weighted tokens divided by 1,000,000 is about the list price in US dollars.
@@ -131,9 +131,8 @@ them.
   one. For an `antigravity` source, the Meter reads only the configured single
   `log_filename` per conversation (default `transcript.jsonl`), extracts
   optional top-level `model` and any configured `cache_read_field`, and weights
-  matching models accordingly. The pulse prints `tier=` and `weighted=` (or
-  `weighted=unknown`) per usage row plus `gauge: usage by tier ...`, `by
-  plan_step`, `by plan`, and `wait` summaries. Ledgers at `cairn-meter-ledger/6`,
+  matching models accordingly. The report prints each tool, model and tier
+  with its replies and weighted tokens (`unknown` without a price). Ledgers at `cairn-meter-ledger/6`,
   `/7` and `/8` are renamed aside in `~/.cairn/meter/` (owner-only, never read)
   and a new ledger is built from the logs on disk; earlier `v3`–`v5` ledgers
   raise `ledger_old_schema`.

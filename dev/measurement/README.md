@@ -115,8 +115,8 @@ them.
   recovery when retained evidence cannot be verified or assigned.
   Agent and test durations use measurements linked to intent stages. Meter
   refresh removes old provider command timing from its ledger when it saves
-  usage. Pulse reads Meter's sanitized usage and displays provider timing as
-  unknown, including for older saved Meter reports.
+  usage. The report shows provider timing as unknown, including for older
+  saved Meter reports.
   Usage events older than 14 days (or beyond
   50,000) are folded into daily totals keeping `(plan, step, tie_status)`
   attribution instead of per-artifact splits. A run
@@ -127,8 +127,8 @@ them.
   8 MiB is also skipped.
   While the receipt is not `ok` or `disabled`, `python tools/session.py
   session-end --handoff` skips both prunes and exits 5. The summary lists
-  `incomplete` among its coverage reasons and the pulse report prints
-  `INCOMPLETE` beside the usage. An older ledger is refused with
+  `incomplete` among its coverage reasons and the report's coverage line names
+  the incomplete reasons. An older ledger is refused with
   `ledger_old_schema`; move `~/.cairn/meter/ledger.json` aside to start a new one.
   A Claude record counts toward a project when its own working folder is the
   project's or lies inside it and its log is under an approved root. The Meter
@@ -163,7 +163,7 @@ them.
   project with no file gets counts and `unknown` weighted tokens, reported as
   `models_config_missing`; a refused file (a link, a `tools` block, bad shape
   or too large) is reported as `models_config_refused`. Neither marks the
-  pulse incomplete. Reader settings for Antigravity live in the optional
+  report incomplete. Reader settings for Antigravity live in the optional
   `tools` key of the consent file `~/.cairn/meter.json`, never in a project
   file. Weighted tokens divided by 1,000,000 is about the list price in US dollars.
 
@@ -208,9 +208,9 @@ them.
   `antigravity` source, the Meter reads only the configured single
   `log_filename` per conversation (`transcript.jsonl`, skipping duplicates),
   extracts top-level `model` and the configured `cache_read_field`
-  (`cache_read_tokens`), and weights matching models accordingly. The pulse
-  prints `tier=` and `weighted=` (or `weighted=unknown`) per usage row plus
-  `gauge: usage by tier ...`, `by plan_step`, and `by plan` summaries.
+  (`cache_read_tokens`), and weights matching models accordingly. The report
+  prints each tool, model and tier with its replies and weighted tokens
+  (`unknown` without a price).
   Older `v3`–`v5` ledgers are refused with `ledger_old_schema`, while
   `cairn-meter-ledger/6`, `/7` and `/8` are renamed aside in `~/.cairn/meter/`
   (owner-only, never read) and a new ledger is built from the logs on disk.

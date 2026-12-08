@@ -27,8 +27,7 @@ Promises:
 - Installs byte for byte as shipped, creating no consent file and no usage
   ledger.
 - Answers `unavailable` (closed receipt, exit 5, never `partial`) when its
-  `_meter/` folder or the shared `pulse.py` is missing, linked or outside the
-  tool folder.
+  `_meter/` folder is missing, linked or outside the tool folder.
 
 The components live in `_meter/`, loaded by path from this file's own folder.
 """
@@ -77,20 +76,6 @@ def _read_tool_folder(tool_dir: Path):
     return folder, folder.relative_to(root).as_posix()
 
 
-def _load_pulse(tool_dir: Path):
-    """Load the shared pulse from this file's own folder."""
-    path = _regular_sibling(tool_dir, "pulse.py")
-    spec = importlib.util.spec_from_file_location("_cairn_shared_pulse", path)
-    if spec is None or spec.loader is None:
-        raise RuntimeError("pulse-module-unavailable")
-    module = importlib.util.module_from_spec(spec)
-    try:
-        spec.loader.exec_module(module)
-    except (OSError, ImportError, ValueError, TypeError):
-        raise RuntimeError("pulse-module-unavailable") from None
-    return module
-
-
 def _load_package():
     """Load ``_meter/`` once, from this file's own folder, and return it."""
     tool_dir = _LAUNCHER_PATH.parent
@@ -109,7 +94,6 @@ def _load_package():
     if cached is not None and getattr(cached, "__cairn_loaded__", False):
         return cached
     folder, rel = _read_tool_folder(tool_dir)
-    pulse = _load_pulse(tool_dir)
     spec = importlib.util.spec_from_file_location(
         _PACKAGE_NAME, package_init,
         submodule_search_locations=[str(package_dir)])
@@ -118,7 +102,6 @@ def _load_package():
     package = importlib.util.module_from_spec(spec)
     package.__cairn_tool_dir__ = folder
     package.__cairn_tool_rel__ = rel
-    package.__cairn_pulse__ = pulse
     sys.modules[_PACKAGE_NAME] = package
     try:
         spec.loader.exec_module(package)

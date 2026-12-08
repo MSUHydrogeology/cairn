@@ -9,13 +9,13 @@ as unknown and nothing fails.
 Guards:
 - dev/tools/meter.py
 - dev/tools/_meter/core.py
-- dev/tools/pulse.py
+- dev/tools/_meter/report.py
 - dev/.cairn/meter-models.json
 
 Whole-file guard reasons:
 dev/tools/meter.py — every test drives its `refresh` command and reads the files it writes.
 dev/tools/_meter/core.py — the launcher runs this code; every test drives it through `refresh` and reads the files it writes.
-dev/tools/pulse.py — the `--report` test reads the public report the meter prints.
+dev/tools/_meter/report.py — the `--report` tests read the report the meter prints and call its grouping.
 dev/.cairn/meter-models.json — a refresh needs the installed model settings.
 """
 
@@ -35,7 +35,6 @@ from tests._repo_root import repository_root
 
 ROOT = repository_root(Path(__file__))
 METER = ROOT / "dev/tools/meter.py"
-PULSE = ROOT / "dev/tools/pulse.py"
 MODELS = ROOT / "dev/.cairn/meter-models.json"
 
 START = datetime(2026, 11, 4, 0, 0, tzinfo=timezone.utc)   # the first refresh
@@ -737,17 +736,6 @@ def test_refresh_drops_provider_timing_and_preserves_usage(tmp_path, monkeypatch
         "run_key": None, "run_kind": "unknown", "run_scope": None, "delegation": None,
     }]
     Setup.write_private(ledger_path, json.dumps(ledger).encode())
-    observed = {"executions": 1, "execution_ms": 1000, "wall_wait_ms": 1000}
-    prior_report = tmp_path / "older-meter.json"
-    prior_report.write_text(json.dumps({**export, "wait": {
-        "coverage": "unknown", "observed": observed,
-        "by_day": [{"day": "2026-11-05", **observed}], "by_plan_step": [],
-    }}), encoding="utf-8")
-
-    pulse_main = runpy.run_path(str(PULSE), run_name="pulse_cli_test")["main"]
-    # The Meter keeps no test-wait timing, so an export that still carries some is refused.
-    assert pulse_main(["--meter-aggregate", str(prior_report), "--json"]) == 2
-    assert "incomplete" in capsys.readouterr().err
 
     code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--report", "--json")
     assert code == 0, out

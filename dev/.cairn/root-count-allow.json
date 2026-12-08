@@ -58,7 +58,7 @@
     },
     {
       "path": "tests/audit_report.py",
-      "reason": "standalone launcher finds its sibling pulse tool and default archive from the installed tool location"
+      "reason": "standalone launcher finds its default archive from the installed tool location"
     },
     {
       "path": "tests/run_windows_interpreter_binding.py",

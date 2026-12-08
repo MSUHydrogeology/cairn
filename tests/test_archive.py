@@ -46,7 +46,7 @@ def repo(tmp_path):
     tools = root / "dev/tools"
     tools.mkdir(parents=True)
     (root / "AGENTS.md").write_text("# agents\n", encoding="utf-8")
-    for name in ("archive.py", "git_read.py", "meter.py", "pulse.py", "repo_root.py"):
+    for name in ("archive.py", "git_read.py", "meter.py", "repo_root.py"):
         shutil.copy2(ROOT / "dev/tools" / name, tools / name)
     shutil.copytree(ROOT / "dev/tools/_meter", tools / "_meter",
                     ignore=shutil.ignore_patterns("__pycache__"))

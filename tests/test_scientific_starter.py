@@ -38,7 +38,7 @@ from install._scaffold.install import install_manifest  # noqa: E402
 
 GUIDE = "dev/agent_collaboration.md"
 LOCK = "dev/.cairn/cairn-lock.yml"
-USAGE_TOOLS = {"dev/tools/meter.py", "dev/tools/pulse.py",
+USAGE_TOOLS = {"dev/tools/meter.py",
                "dev/tools/_meter/__init__.py", "dev/tools/_meter/core.py",
                "dev/tools/_meter/report.py"}
 NOTEBOOK = json.dumps({

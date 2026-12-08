@@ -533,12 +533,6 @@
       "verbatim": true
     },
     {
-      "dst": "dev/tools/pulse.py",
-      "hash": "sha256:e64a64788d62d44b393368c817d1a9bdf25b374290cafc2b0f974a7555b7ebb5",
-      "src": "skills/_lib/pulse.py",
-      "verbatim": true
-    },
-    {
       "dst": "dev/tools/repo_root.py",
       "hash": "sha256:a85b53e02e6280a0ceed5a5d6bd2f5328df2ad62a9a0ae0bc9a664ea3accce2d",
       "src": "skills/_lib/repo_root.py",

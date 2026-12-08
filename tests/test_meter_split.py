@@ -3,7 +3,7 @@
 """The Meter launcher loads its ``_meter/`` package from the right place.
 
 ``meter.py`` is a short launcher over the private ``_meter/`` folder. These tests
-check how it loads that folder and the shared ``pulse.py`` (once, from its own
+check how it loads that folder (once, from its own
 folder only, refusing a link, an outside folder or a missing one, and answering
 with the closed `unavailable` receipt), how a patch on a launcher name reaches
 the code that moved, and that every file of the package has install rows.
@@ -12,6 +12,7 @@ Guards:
 - templates/skills/_lib/meter.py
 - templates/skills/_lib/_meter/__init__.py
 - templates/skills/_lib/_meter/core.py
+- templates/skills/_lib/_meter/report.py
 - install/_scaffold/config.py
 - install/_scaffold/layout_catalog.py
 
@@ -19,6 +20,7 @@ Whole-file guard reasons:
 templates/skills/_lib/meter.py — the tests load this launcher, run it and compare its refusals.
 templates/skills/_lib/_meter/__init__.py — the package the launcher loads; the tests load it through the launcher.
 templates/skills/_lib/_meter/core.py — the code the launcher reaches; the refusal tests run it through the package.
+templates/skills/_lib/_meter/report.py — the component the package imports; the refusal tests load it with the package.
 install/_scaffold/config.py — the install rows of the package files are read from it.
 install/_scaffold/layout_catalog.py — the layout rows of the package files are read from it.
 """
@@ -57,7 +59,7 @@ def _install(project: Path) -> Path:
     tools = project / "dev" / "tools"
     tools.mkdir(parents=True, exist_ok=True)
     (project / "AGENTS.md").write_text("# agents\n", encoding="utf-8")
-    for name in ("meter.py", "pulse.py", "repo_root.py"):
+    for name in ("meter.py", "repo_root.py"):
         shutil.copy2(LIB / name, tools / name)
     shutil.copytree(LIB / "_meter", tools / "_meter",
                     ignore=shutil.ignore_patterns("__pycache__"))
@@ -84,7 +86,6 @@ def _closed_receipt(done: subprocess.CompletedProcess) -> None:
 def test_two_loads_of_one_launcher_share_one_package():
     first, second = _load(LAUNCHER, "split_first"), _load(LAUNCHER, "split_second")
     assert first._package is second._package
-    assert first._PULSE is second._PULSE
 
 
 def test_a_launcher_at_another_path_gets_its_own_package(tmp_path):
@@ -93,7 +94,7 @@ def test_a_launcher_at_another_path_gets_its_own_package(tmp_path):
     assert here._package is not other._package
 
 
-# --- the package and pulse are trusted only from the launcher's own folder --
+# --- the package is trusted only from the launcher's own folder ------------
 
 
 def test_a_missing_package_gives_the_closed_unavailable_receipt(tmp_path):
@@ -102,22 +103,13 @@ def test_a_missing_package_gives_the_closed_unavailable_receipt(tmp_path):
     _closed_receipt(_run(tools, "refresh", "--json"))
 
 
-def test_a_missing_pulse_gives_the_closed_unavailable_receipt(tmp_path):
+def test_a_stale_pulse_beside_the_launcher_is_never_loaded(tmp_path):
     tools = _install(tmp_path)
-    (tools / "pulse.py").unlink()
-    _closed_receipt(_run(tools, "refresh", "--json"))
-
-
-def test_a_linked_pulse_is_refused_and_its_code_never_runs(tmp_path):
-    tools = _install(tmp_path / "project")
     marker = tmp_path / "marker"
-    outside = tmp_path / "outside" / "pulse.py"
-    outside.parent.mkdir(parents=True)
-    outside.write_text(f"open({str(marker)!r}, 'w').write('ran')\n", encoding="utf-8")
-    (tools / "pulse.py").unlink()
-    make_symlink(tools / "pulse.py", outside)
-    _closed_receipt(_run(tools, "refresh", "--json"))
+    (tools / "pulse.py").write_text(f"open({str(marker)!r}, 'w').write('ran')\n", encoding="utf-8")
+    done = _run(tools, "refresh", "--json")
     assert not marker.exists()
+    assert "Traceback" not in done.stderr
 
 
 def test_a_linked_package_is_refused_and_its_code_never_runs(tmp_path):
