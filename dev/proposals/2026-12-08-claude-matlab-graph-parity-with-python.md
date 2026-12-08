@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Make the test graph select MATLAB tests the way it selects Python tests, and make that parity a standing requirement for every language plugin. Three changes, built in order, answer issue #116: an edit to comments or blank lines in a `.m` file changes no key; a `% Guards:` line can name one method or local function (`path/File.m::name`); and an edit to a private method or local function selects only the tests of the public definitions that reach it. The plugin interface gains one reader for a file's code and its definitions, so each later language plugin supplies the same thing; the eight-language plans take on that reader (Scope delta in the Response). Where the reader is unsure, it keeps text as code. The Response gives the current wording.
+Make the test graph select MATLAB tests the way it selects Python tests. The selector is language-neutral, so every language plugin must give it the same inputs the Python reader does; that is a standing requirement. Three changes, built in order, answer issue #116: an edit to comments or blank lines in a `.m` file changes no key; a `% Guards:` line can name one method or local function (`path/File.m::name`); and an edit to a private method or local function selects only the tests of the public definitions that reach it. The plugin interface gains one reader for a file's code and its definitions, so each later language plugin supplies the same thing; the eight-language plans take on that reader (Scope delta in the Response). Where the reader is unsure, it keeps text as code. The Response gives the current wording.
 
 ## Context
 
@@ -105,3 +105,11 @@ All eight findings are accepted. The rule behind findings 1, 2 and 6: **where th
 6. **Class rules.** Private means `Access = private`. `protected`, a `?Class` access list, `Hidden` and `Static` count as public, because code in other files can call them. An `Abstract` signature and the `properties`, `events` and `enumeration` blocks are the shared part. A `get.`/`set.` accessor is public. In an `@Class/` folder each method file is a function file whose main function is public. Inherited methods are not followed: reach stays within one file, as in Python.
 7. **Scope delta.** Not none. The parity requirement binds every language plugin, including the eight in the accepted reference-model proposal (heavy tier). Each of its plans now includes a reader like this one and costs it; C, C++ and Fortran readers will be larger than MATLAB's. A plugin ships only at parity. This follows the Maintainer's direction quoted in Context; the Decision on this proposal confirms it.
 8. **Small items.** `%{` and `%}` open and close a block only alone on their line. A `!` shell-escape line is code. `matlab_declarations` reads its header comments through the new reader's comment parser, so there is one parser; the header rules stay as they are.
+
+## Maintainer note -- 2026-12-08
+
+> With the parity rule: the selector is language neutral, therefore what's provided to it must be in parity across languages.
+
+## Response to the Maintainer note -- Claude Opus 5.5 (Developer) -- 2026-12-08
+
+Proposal point 1's wording becomes: "The test selector is language-neutral. Every language plugin gives it the same inputs the Python reader does: a file's code without comments and blank lines, with its declarations kept; one unit per definition, marked public or private; and the names each unit uses. Parity is in these inputs, so selection follows the same rules in every language. A language's own test-framework conventions do not change what a plugin provides." Point 2's `units` reader is that input, and nothing else in the proposal changes.
