@@ -117,6 +117,7 @@ LAYOUT_INSTALLS = (
     ('skills', 'templates/skills/_lib/session.py', 'tools/session.py', True, 'templates/skills/_lib/session.py', 'dev/tools/session.py'),
     ('skills', 'templates/skills/_lib/_session/__init__.py', 'tools/_session/__init__.py', True, 'templates/skills/_lib/_session/__init__.py', 'dev/tools/_session/__init__.py'),
     ('skills', 'templates/skills/_lib/_session/core.py', 'tools/_session/core.py', True, 'templates/skills/_lib/_session/core.py', 'dev/tools/_session/core.py'),
+    ('skills', 'templates/skills/_lib/_session/git_state.py', 'tools/_session/git_state.py', True, 'templates/skills/_lib/_session/git_state.py', 'dev/tools/_session/git_state.py'),
     ('skills', 'templates/skills/_lib/_session/shared.py', 'tools/_session/shared.py', True, 'templates/skills/_lib/_session/shared.py', 'dev/tools/_session/shared.py'),
     ('skills', 'templates/skills/_lib/skill_copy_receipts.py', 'tools/skill_copy_receipts.py', True, 'templates/skills/_lib/skill_copy_receipts.py', 'dev/tools/skill_copy_receipts.py'),
 )

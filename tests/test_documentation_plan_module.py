@@ -102,7 +102,7 @@ def _agents_section_references(text: str) -> list[str]:
 
 def _shipped_agents_citation_errors(headings: set[str]) -> list[str]:
     sources = {src for src, _dst, _verbatim in install_manifest()}
-    families = {"skills/_lib/_session/core.py", "core/dev/rules/README.md"}
+    families = {"skills/_lib/_session/git_state.py", "core/dev/rules/README.md"}
     assert families <= sources, "citation family missing from install mappings"
     errors = []
     for src in sorted(sources):
