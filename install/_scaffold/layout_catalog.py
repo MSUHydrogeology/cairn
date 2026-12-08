@@ -115,6 +115,7 @@ LAYOUT_INSTALLS = (
     ('skills', 'templates/skills/_lib/meter.py', 'tools/meter.py', True, 'templates/skills/_lib/meter.py', 'dev/tools/meter.py'),
     ('skills', 'templates/skills/_lib/_meter/__init__.py', 'tools/_meter/__init__.py', True, 'templates/skills/_lib/_meter/__init__.py', 'dev/tools/_meter/__init__.py'),
     ('skills', 'templates/skills/_lib/_meter/core.py', 'tools/_meter/core.py', True, 'templates/skills/_lib/_meter/core.py', 'dev/tools/_meter/core.py'),
+    ('skills', 'templates/skills/_lib/_meter/config.py', 'tools/_meter/config.py', True, 'templates/skills/_lib/_meter/config.py', 'dev/tools/_meter/config.py'),
     ('skills', 'templates/skills/_lib/_meter/report.py', 'tools/_meter/report.py', True, 'templates/skills/_lib/_meter/report.py', 'dev/tools/_meter/report.py'),
     ('skills', 'templates/skills/_lib/session.py', 'tools/session.py', True, 'templates/skills/_lib/session.py', 'dev/tools/session.py'),
     ('skills', 'templates/skills/_lib/_session/__init__.py', 'tools/_session/__init__.py', True, 'templates/skills/_lib/_session/__init__.py', 'dev/tools/_session/__init__.py'),

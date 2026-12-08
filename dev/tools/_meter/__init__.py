@@ -14,7 +14,8 @@ Promises:
 from __future__ import annotations
 
 from . import core as _core
+from . import config as _config
 from . import report as _report
 
-for _module in (_core, _report):
+for _module in (_core, _config, _report,):
     globals().update({k: v for k, v in vars(_module).items() if not k.startswith("__")})
