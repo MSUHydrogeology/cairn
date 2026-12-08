@@ -61,3 +61,16 @@ An agent follows the guide and still leaves `forge:` unset. An upgrade re-adds t
 ## Scope delta
 
 Not applicable; nothing the proposal opened with has been removed.
+
+## Review -- Claude Sonnet 5.5 (Reviewer) -- 2026-12-08
+
+I read the proposal, the review rules, `dev/rules/protected-surfaces.md`, and the cited lines in `install/_scaffold/cli.py`, `config.py` and `layout_catalog.py`; I confirmed `forge` is absent from `upgrade.py` and `lockfile.py`. I ran no scaffold, tests or tools.
+
+1. **Item 3 can break the "no schema change" claim.** One of its two options, recording the forge in the lockfile, changes the lockfile schema, which `protected-surfaces.md` lists as a surface needing Security Review. Satisfier: choose reading the profile (no schema change) in this proposal and say so; if the profile can be absent on an upgrade, say what the planner does then (treat as unset, no re-add, no missing report).
+2. **The Security Review question is left open, so the tier is unsettled.** Install manifests and the install contract are protected, but the change removes files and adds no outside input, if the profile value is only compared with the two known literals and never used to build a path. Satisfier: state that, and state that the lockfile and manifest schemas keep their shape (conditional rows are skipped, not new fields). Then standard without a Security Review is supportable; if either schema changes, it is heavy.
+3. **Item 5 and item 3 pull against each other.** An upgrade must not re-add a skipped tool, yet setting `forge:` later must install the matching one. Satisfier: state the one rule (the planner installs the tool for the profile's current forge if absent, and never one for another forge), which covers both.
+4. **Item 1 and item 4 describe the no-forge case differently.** Item 1 installs neither and points to a hand copy; item 4 has the agent stop and ask. Satisfier: say the scaffold itself stays non-fatal with a warning (it can run with no agent), and only the agent guides stop.
+5. **"A manifest consumer breaks" has no named consumer.** Satisfier: name the consumers (`install/verify_integrity.py`, the fidelity check) and add to the verification plan a run of each on the github, gitlab and no-forge outputs.
+6. **Verification plan omits the existing twin rows.** `layout_catalog.py` lists both tools as twins of Cairn's own copies. Satisfier: add that the twin check still passes with both Cairn copies kept (item 6 asserts it; the plan should measure it).
+
+Not checked: the `docs/templates.md` and template-page mentions, the current tests' contents, and how the profile is read during an upgrade.
