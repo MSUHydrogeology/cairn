@@ -8,7 +8,9 @@ CLI status remains config-only; explicit refresh/rebuild commands use fixed OS
 consent and closed receipts. Normalized global coverage remains unknown.
 
 Promises:
-- Refuses a usage ledger of an old schema, and keeps it as it was.
+- Sets a usage ledger of schema 6 to 8 aside under a new name, owner-only,
+  never reads it again, and builds a new one from the logs on disk.
+- Refuses a usage ledger of an older schema, and keeps it as it was.
 - Refuses a hand-edited usage ledger as invalid.
 - Refuses a configuration with unknown policy, wrong types or bad bindings.
 - Counts usage that appears in two copies of a transcript once, and marks
@@ -28,7 +30,6 @@ Promises:
 from __future__ import annotations
 
 import hashlib
-import importlib.util
 import json
 from itertools import chain
 import os
@@ -76,8 +77,6 @@ _PULSE = _shared_pulse()
 LEDGER_SCHEMA = "cairn-meter-ledger/9"
 _OLD_LEDGER_SCHEMAS = frozenset({"cairn-meter-ledger/3", "cairn-meter-ledger/4",
                                  "cairn-meter-ledger/5"})
-READER_VERSION_LEGACY_6 = "cairn-source-readers/6"
-READER_VERSION_LEGACY_7 = "cairn-source-readers/7"
 MODELS_CONFIG_SCHEMA = "cairn-meter-models/1"
 DEFAULT_MODELS_TIERS = ("high", "medium", "low")
 MAX_MODELS_ENTRIES = 128
@@ -1458,6 +1457,40 @@ def _atomic_replace_ledger(area, candidate):
     return "written"
 
 
+_SET_ASIDE_LEDGER_SCHEMAS = ("cairn-meter-ledger/6", "cairn-meter-ledger/7",
+                             "cairn-meter-ledger/8")
+
+
+def _set_aside_old_ledger(area, ledger_path, raw, now):
+    """Rename a ledger of schema 6 to 8 aside, owner-only, and return None; else return `raw`.
+
+    The set-aside file is never read again. The caller holds the ledger lock, so
+    the rename cannot race another refresh.
+    """
+    if raw is None:
+        return None
+    try:
+        ledger = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object,
+                            parse_constant=_reject_constant)
+    except (ValueError, UnicodeError, RecursionError):
+        return raw
+    if not isinstance(ledger, dict) or ledger.get("schema") not in _SET_ASIDE_LEDGER_SCHEMAS:
+        return raw
+    number = ledger["schema"].rsplit("/", 1)[1]
+    stamp = now.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    for attempt in range(100):
+        suffix = "" if attempt == 0 else f"-{attempt}"
+        target = Path(area) / f"ledger-schema-{number}-{stamp}{suffix}.json"
+        if not target.exists() and not os.path.islink(target):
+            try:
+                os.chmod(ledger_path, 0o600)
+                os.rename(ledger_path, target)
+            except OSError:
+                raise Unavailable("ledger_write_failed") from None
+            return None
+    raise Unavailable("ledger_write_failed")
+
+
 def _write_summary(project, ledger, config, models_config=None):
     """Write one project's summary into its existing `dev/measurement`, never through a link."""
     candidate_remote = {item["alias"]: item["remote"]
@@ -1895,17 +1928,6 @@ def _iter_approved_lines(root, relative, budget=MAX_BATCH_BYTES, *,
                                reread=reread, context=context)
 
 
-def _valid_relative(value):
-    if not isinstance(value, str) or not value or "\\" in value:
-        return None
-    parts = PurePosixPath(value).parts
-    if (not parts or value.startswith("/")
-            or any(part in {"", ".", ".."} for part in parts)
-            or any(ord(char) < 32 or ord(char) == 127 for char in value)):
-        return None
-    return parts
-
-
 def _utc_stamp(value):
     parsed = datetime.fromisoformat(_timestamp(value).replace("Z", "+00:00"))
     return parsed.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
@@ -1913,18 +1935,6 @@ def _utc_stamp(value):
 
 _CLAIM_AGENT = re.compile(  # vendor-ok: matches existing source-session intent tags
     r"^(codex|claude|antigravity)-([0-9a-f]{8})$")
-
-
-def _safe_claim_target(value):
-    if not isinstance(value, str) or len(value) > 2048 or not value:
-        return None
-    if any(ord(char) < 32 or ord(char) == 127 for char in value):
-        return None
-    parts = _valid_relative(value)
-    if parts is None or ":" in value:
-        return None
-    normalized = "/".join(parts)
-    return normalized if normalized == value else None
 
 
 def _has_control_chars(value):
@@ -2128,19 +2138,14 @@ def _merge_delegation(prior, incoming, reasons):
         prior["delegation"] = found.copy()
 
 
-_LEGACY_V6_V7_EVENT_FIELDS = {
+_SCOPED_EVIDENCE_FIELDS = {"run_scope", "delegation"}
+_LEDGER_EVENT_FIELDS = {
     "event_key", "source_aliases", "thread_key", "session_digest", "session_key",
     "turn_key", "root_turn_key", "observed_at", "time_coverage", "kinds",
     "cache_write_ttl", "project_alias", "project_association", "ownership",
     "model", "model_provenance", "effective_model", "account", "lineage_key",
-    "reasons",
-}
-_SCOPED_EVIDENCE_FIELDS = {"run_scope", "delegation"}
-_LEDGER_EVENT_FIELDS = _LEGACY_V6_V7_EVENT_FIELDS | {"run_key", "run_kind"} | _SCOPED_EVIDENCE_FIELDS
-_CLAIM_FIELDS = {
-    "claim_key", "project_alias", "tool", "session_digest", "claimed_at",
-    "released_at", "targets", "confidence",
-}
+    "reasons", "run_key", "run_kind",
+} | _SCOPED_EVIDENCE_FIELDS
 _STAGE_FIELDS = {
     "stage_key", "project_alias", "run_key", "declared_at", "plan", "step",
 }
@@ -2150,7 +2155,6 @@ _CURSOR_FIELDS = {
 }
 _START_FIELDS = {"source_alias", "started_at"}
 _START_STAMP = "%Y-%m-%dT%H:%M:%SZ"
-_MAPPING_FIELDS = {"event_key", "claim_key", "artifact", "confidence"}
 _LINEAGE_SEQUENCE_FIELDS = {
     "event_key", "owner_key", "session_key", "turn_key", "root_key",
     "counter_family_key", "ordinal", "parent_ordinal", "kinds",
@@ -2166,20 +2170,16 @@ _LINEAGE_PROOF_FIELDS = {
     "child_event_keys",
 }
 _LINEAGE_FIELDS = {"lineage_key", "state", "proofs", "reasons"}
-_LEGACY_V6_V7_AGGREGATE_FIELDS = {
+_AGGREGATE_FIELDS = {
     "project_alias", "day", "tool", "model", "model_provenance",
     "effective_model", "events", "unknown_events", "kinds",
     "reference_index", "reference_tokens",
-}
-_AGGREGATE_FIELDS = _LEGACY_V6_V7_AGGREGATE_FIELDS | {
     "tie_status", "plan", "step", "first_at", "last_at",
 }
-_LEGACY_V6_V7_LEDGER_FIELDS = {
-    "schema", "reader_version", "ratio_version", "ratio_index", "events", "claims", "cursors",
-    "mappings", "project_remotes", "aggregates", "lineages", "waits", "coverage",
+_LEDGER_FIELDS = {
+    "schema", "reader_version", "ratio_version", "ratio_index", "events", "cursors",
+    "project_remotes", "aggregates", "lineages", "waits", "coverage",
     "starts", "fold_horizon", "daily", "agent_runs",
-}
-_LEDGER_FIELDS = (_LEGACY_V6_V7_LEDGER_FIELDS - {"claims", "mappings"}) | {
     "stages", "stage_skipped_lines",
 }
 
@@ -2265,9 +2265,8 @@ def _validate_stage(stage):
         raise ValueError
 
 
-def _validate_event(event, *, legacy=False, check_conflict=True):
-    expected_fields = _LEGACY_V6_V7_EVENT_FIELDS if legacy else _LEDGER_EVENT_FIELDS
-    if not isinstance(event, dict) or set(event) != expected_fields:
+def _validate_event(event, *, check_conflict=True):
+    if not isinstance(event, dict) or set(event) != _LEDGER_EVENT_FIELDS:
         raise ValueError
     if (not isinstance(event["event_key"], str)
             or not re.fullmatch(r"[0-9a-f]{64}", event["event_key"])):
@@ -2342,29 +2341,7 @@ def _validate_event(event, *, legacy=False, check_conflict=True):
                    or not re.fullmatch(r"[a-z][a-z0-9_]*", reason)
                    for reason in event["reasons"])):
         raise ValueError
-    if not legacy:
-        _validate_run_fields(event, check_conflict=check_conflict)
-
-
-def _validate_claim(claim):
-    if not isinstance(claim, dict) or set(claim) != _CLAIM_FIELDS:
-        raise ValueError
-    if (not isinstance(claim["claim_key"], str)
-            or not re.fullmatch(r"[0-9a-f]{64}", claim["claim_key"])):
-        raise ValueError
-    _safe_alias(claim["project_alias"])
-    if (claim["tool"] not in TOOLS or not isinstance(claim["session_digest"], str)
-            or not re.fullmatch(r"[0-9a-f]{8}", claim["session_digest"])):
-        raise ValueError
-    _utc_stamp(claim["claimed_at"])
-    if claim["released_at"] is not None:
-        _utc_stamp(claim["released_at"])
-    if not isinstance(claim["targets"], list):
-        raise ValueError
-    if any(_safe_claim_target(target) != target for target in claim["targets"]):
-        raise ValueError
-    if claim["confidence"] not in {"reliable", "ambiguous", "unattributed"}:
-        raise ValueError
+    _validate_run_fields(event, check_conflict=check_conflict)
 
 
 def _validate_lineage_sequence(sequence):
@@ -2536,9 +2513,8 @@ def _validate_lineage(lineage):
         raise ValueError
 
 
-def _validate_aggregate_row(aggregate, *, legacy=False):
-    expected_fields = _LEGACY_V6_V7_AGGREGATE_FIELDS if legacy else _AGGREGATE_FIELDS
-    if not isinstance(aggregate, dict) or set(aggregate) != expected_fields:
+def _validate_aggregate_row(aggregate):
+    if not isinstance(aggregate, dict) or set(aggregate) != _AGGREGATE_FIELDS:
         raise ValueError
     if aggregate["project_alias"] is not None:
         _safe_alias(aggregate["project_alias"])
@@ -2580,27 +2556,26 @@ def _validate_aggregate_row(aggregate, *, legacy=False):
         if value is not None and (not isinstance(value, str)
                 or not re.fullmatch(r"(?:0|[1-9][0-9]*)(?:\.[0-9]+)?", value)):
             raise ValueError
-    if not legacy:
-        tie_status = aggregate["tie_status"]
-        if tie_status not in {"tied", "untied", "before_run_tracking"}:
+    tie_status = aggregate["tie_status"]
+    if tie_status not in {"tied", "untied", "before_run_tracking"}:
+        raise ValueError
+    plan = aggregate["plan"]
+    step = aggregate["step"]
+    first_at = aggregate["first_at"]
+    last_at = aggregate["last_at"]
+    if tie_status == "tied":
+        if aggregate["project_alias"] is None:
             raise ValueError
-        plan = aggregate["plan"]
-        step = aggregate["step"]
-        first_at = aggregate["first_at"]
-        last_at = aggregate["last_at"]
-        if tie_status == "tied":
-            if aggregate["project_alias"] is None:
-                raise ValueError
-            if _safe_stage_name(plan) != plan or _safe_stage_name(step) != step:
-                raise ValueError
-            if (not isinstance(first_at, str) or not isinstance(last_at, str)
-                    or _utc_stamp(first_at) != first_at
-                    or _utc_stamp(last_at) != last_at
-                    or _parse_utc_instant(first_at) > _parse_utc_instant(last_at)):
-                raise ValueError
-        elif (plan is not None or step is not None
-              or first_at is not None or last_at is not None):
+        if _safe_stage_name(plan) != plan or _safe_stage_name(step) != step:
             raise ValueError
+        if (not isinstance(first_at, str) or not isinstance(last_at, str)
+                or _utc_stamp(first_at) != first_at
+                or _utc_stamp(last_at) != last_at
+                or _parse_utc_instant(first_at) > _parse_utc_instant(last_at)):
+            raise ValueError
+    elif (plan is not None or step is not None
+          or first_at is not None or last_at is not None):
+        raise ValueError
 
 
 def _validate_agent_runs(value):
@@ -2646,15 +2621,7 @@ def _load_ledger(raw, now=None):
         if not isinstance(ledger, dict):
             raise ValueError
         pair = (ledger.get("schema"), ledger.get("reader_version"))
-        is_legacy = pair in {
-            ("cairn-meter-ledger/6", READER_VERSION_LEGACY_6),
-            ("cairn-meter-ledger/7", READER_VERSION_LEGACY_7),
-        }
-        expected_fields = _LEGACY_V6_V7_LEDGER_FIELDS if is_legacy else _LEDGER_FIELDS
-        if set(ledger) != expected_fields:
-            raise ValueError
-        is_v8 = pair == ("cairn-meter-ledger/8", "cairn-source-readers/8")
-        if not is_legacy and not is_v8 and pair != (LEDGER_SCHEMA, READER_VERSION):
+        if set(ledger) != _LEDGER_FIELDS or pair != (LEDGER_SCHEMA, READER_VERSION):
             raise ValueError
         ratio_version = ledger["ratio_version"]
         ratio_index = ledger["ratio_index"]
@@ -2665,26 +2632,16 @@ def _load_ledger(raw, now=None):
                 or not _PULSE.RATIO_VERSION_FORM.fullmatch(ratio_version)
                 or not isinstance(ratio_index, dict)):
             raise ValueError
-        list_keys = ("events", "claims", "cursors", "mappings", "project_remotes",
-                     "aggregates", "lineages", "waits", "starts", "daily") if is_legacy else (
-                         "events", "stages", "cursors", "project_remotes",
-                         "aggregates", "lineages", "waits", "starts", "daily")
+        list_keys = ("events", "stages", "cursors", "project_remotes",
+                     "aggregates", "lineages", "waits", "starts", "daily")
         if any(not isinstance(ledger[key], list) for key in list_keys):
             raise ValueError
-        if is_v8:
-            for row in ledger["events"]:
-                if not isinstance(row, dict) or set(row) != _LEDGER_EVENT_FIELDS - _SCOPED_EVIDENCE_FIELDS:
-                    raise ValueError
-                row["run_scope"] = None
-                row["delegation"] = None
-            ledger["schema"], ledger["reader_version"] = LEDGER_SCHEMA, READER_VERSION
-        if not is_legacy:
-            skipped_map = ledger["stage_skipped_lines"]
-            if not isinstance(skipped_map, dict):
-                raise ValueError
-            for alias, count in skipped_map.items():
-                _safe_alias(alias)
-                _counter(count)
+        skipped_map = ledger["stage_skipped_lines"]
+        if not isinstance(skipped_map, dict):
+            raise ValueError
+        for alias, count in skipped_map.items():
+            _safe_alias(alias)
+            _counter(count)
         _validate_agent_runs(ledger["agent_runs"])
         now = _now_utc() if now is None else now
         if ledger["fold_horizon"] is not None and (
@@ -2710,7 +2667,7 @@ def _load_ledger(raw, now=None):
         event_keys = set()
         events_by_key = {}
         for event in ledger["events"]:
-            _validate_event(event, legacy=is_legacy)
+            _validate_event(event)
             if event["event_key"] in event_keys:
                 raise ValueError
             event_keys.add(event["event_key"])
@@ -2722,42 +2679,15 @@ def _load_ledger(raw, now=None):
                     .astimezone(timezone.utc).date().isoformat()
                     < ledger["fold_horizon"]):
                 raise ValueError
-        if is_legacy:
-            claim_keys = set()
-            for claim in ledger["claims"]:
-                _validate_claim(claim)
-                if claim["claim_key"] in claim_keys:
-                    raise ValueError
-                claim_keys.add(claim["claim_key"])
-            for mapping in ledger["mappings"]:
-                if not isinstance(mapping, dict) or set(mapping) != _MAPPING_FIELDS:
-                    raise ValueError
-                if (not isinstance(mapping["event_key"], str)
-                        or not isinstance(mapping["claim_key"], str)
-                        or not re.fullmatch(r"[0-9a-f]{64}", mapping["event_key"])
-                        or not re.fullmatch(r"[0-9a-f]{64}", mapping["claim_key"])
-                        or _safe_claim_target(mapping["artifact"]) != mapping["artifact"]
-                        or mapping["confidence"] != "reliable"):
-                    raise ValueError
-                if mapping["event_key"] not in event_keys or mapping["claim_key"] not in claim_keys:
-                    raise ValueError
-            mapping_events = [mapping["event_key"] for mapping in ledger["mappings"]]
-            if len(mapping_events) != len(set(mapping_events)):
+        if len(ledger["stages"]) > MAX_RETAINED_STAGES:
+            raise ValueError
+        stage_keys = set()
+        for stage in ledger["stages"]:
+            _validate_stage(stage)
+            if stage["stage_key"] in stage_keys:
                 raise ValueError
-        else:
-            if len(ledger["stages"]) > MAX_RETAINED_STAGES:
-                raise ValueError
-            stage_keys = set()
-            for stage in ledger["stages"]:
-                _validate_stage(stage)
-                if stage["stage_key"] in stage_keys:
-                    raise ValueError
-                stage_keys.add(stage["stage_key"])
+            stage_keys.add(stage["stage_key"])
         for cursor in ledger["cursors"]:
-            if (is_v8 or is_legacy) and isinstance(cursor, dict):
-                if set(cursor) != _CURSOR_FIELDS - {"event_anchor"}:
-                    raise ValueError
-                cursor["event_anchor"] = None
             if not isinstance(cursor, dict) or set(cursor) != _CURSOR_FIELDS:
                 raise ValueError
             _safe_alias(cursor["source_alias"])
@@ -2808,30 +2738,9 @@ def _load_ledger(raw, now=None):
                     if event is not None and event["lineage_key"] != lineage["lineage_key"]:
                         raise ValueError
         for aggregate in ledger["aggregates"]:
-            _validate_aggregate_row(aggregate, legacy=is_legacy)
+            _validate_aggregate_row(aggregate)
         for aggregate in ledger["daily"]:
-            _validate_aggregate_row(aggregate, legacy=is_legacy)
-        if is_legacy:
-            ledger["events"] = [
-                {**ev, "run_key": None, "run_kind": None, "run_scope": None, "delegation": None}
-                for ev in ledger["events"]
-            ]
-            ledger["aggregates"] = [
-                {**row, "tie_status": "before_run_tracking", "plan": None,
-                 "step": None, "first_at": None, "last_at": None}
-                for row in ledger["aggregates"]
-            ]
-            ledger["daily"] = [
-                {**row, "tie_status": "before_run_tracking", "plan": None,
-                 "step": None, "first_at": None, "last_at": None}
-                for row in ledger["daily"]
-            ]
-            ledger.pop("claims", None)
-            ledger.pop("mappings", None)
-            ledger["stages"] = []
-            ledger["stage_skipped_lines"] = {}
-            ledger["schema"] = LEDGER_SCHEMA
-            ledger["reader_version"] = READER_VERSION
+            _validate_aggregate_row(aggregate)
         daily_keys = set()
         for aggregate in ledger["daily"]:
             key = _aggregate_key(aggregate)
@@ -4362,6 +4271,7 @@ def _refresh_ledger(home, *, report_current_directory=None, recover_recent=False
         old_raw = (_read_limited(ledger_path, MAX_LEDGER_BYTES, "ledger_invalid")
                    if ledger_path.exists() else None)
         now = _now_utc()
+        old_raw = _set_aside_old_ledger(area, ledger_path, old_raw, now)
         prior = _load_ledger(old_raw, now)
         (incoming_stages, project_remotes, capture_status,
          stage_skipped_by_alias) = _capture_all_stages(config)

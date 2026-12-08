@@ -9,7 +9,9 @@ CLI status remains config-only; explicit refresh/rebuild commands use fixed OS
 consent and closed receipts. Normalized global coverage remains unknown.
 
 Promises:
-- Refuses a usage ledger of an old schema, and keeps it as it was.
+- Sets a usage ledger of schema 6 to 8 aside under a new name, owner-only,
+  never reads it again, and builds a new one from the logs on disk.
+- Refuses a usage ledger of an older schema, and keeps it as it was.
 - Refuses a hand-edited usage ledger as invalid.
 - Refuses a configuration with unknown policy, wrong types or bad bindings.
 - Counts usage that appears in two copies of a transcript once, and marks

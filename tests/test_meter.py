@@ -612,6 +612,37 @@ def test_refresh_drops_provider_timing_and_preserves_usage(tmp_path, monkeypatch
     assert json.loads(out)["project_usage"]["by_plan_step"] == export["by_plan_step"]
 
 
+@pytest.mark.parametrize("number", ["6", "7", "8"])
+def test_a_ledger_of_schema_6_to_8_is_set_aside_unread_and_a_new_one_is_built(
+        tmp_path, monkeypatch, capsys, number):
+    setup = Setup(tmp_path)
+    setup.stage(run_key("claude", "session", CLAUDE_SESSION), "C2")
+    refresh_after_work(setup, monkeypatch, capsys, "claude")
+    area = setup.home / ".cairn/meter"
+    old = json.dumps({"schema": f"cairn-meter-ledger/{number}",
+                      "reader_version": f"cairn-source-readers/{number}",
+                      "marker": "NOT-READ"}).encode()
+    Setup.write_private(area / "ledger.json", old)
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
+    assert code == 0 and json.loads(out)["status"] == "ok", out
+    aside = [path for path in area.iterdir() if path.name.startswith(f"ledger-schema-{number}-")]
+    assert len(aside) == 1 and aside[0].read_bytes() == old
+    assert (aside[0].stat().st_mode & 0o777) == 0o600
+    assert json.loads((area / "ledger.json").read_text(encoding="utf-8"))["schema"] == (
+        "cairn-meter-ledger/9")
+
+
+def test_a_ledger_of_schema_5_is_still_refused_and_kept(tmp_path, monkeypatch, capsys):
+    setup = Setup(tmp_path)
+    refresh_after_work(setup, monkeypatch, capsys, "claude")
+    area = setup.home / ".cairn/meter"
+    old = json.dumps({"schema": "cairn-meter-ledger/5"}).encode()
+    Setup.write_private(area / "ledger.json", old)
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
+    assert code == 5 and json.loads(out)["reason"] == "ledger_old_schema"
+    assert (area / "ledger.json").read_bytes() == old
+
+
 def test_refresh_refuses_an_invalid_saved_cursor_before_reading_sources(
         tmp_path, monkeypatch, capsys):
     setup = Setup(tmp_path)
