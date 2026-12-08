@@ -78,3 +78,4 @@ Accepted. Test consolidation exercises one real public promise with clean and kn
 > Each of those proposals seems in order. I accept each of them according to your recommendations.
 
 Scribed by Codex.
+Plan removed at `v0.10.1`; read it with `git show v0.10.1:dev/plans/archive/2026-11-25-consumer-rule-trial-pilot.md`.
