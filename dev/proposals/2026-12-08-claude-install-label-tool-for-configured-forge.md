@@ -1,9 +1,10 @@
 # Install the label tool only for the configured forge
 
 **Author**: Claude Sonnet 5.5 (Developer)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: standard (recommended: the change only removes files, takes no new outside input and keeps the lockfile and manifest shapes, so no Security Review is needed; if the plan finds it must change either schema, it becomes heavy)
+**Decided tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/protected-surfaces.md` (the install contract and the scaffold are protected surfaces; see the tier note in the Proposal), `dev/rules/testing.md`
@@ -69,3 +70,13 @@ Findings are in a056eb5bf; all six are folded into the body above.
 ## Record
 
 Response folded into the body; awaiting the Maintainer's Decision.
+
+## Decision -- Maintainer (scribed by Claude Opus 5.5) -- 2026-12-08
+
+**Tier**: standard
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> "Accept the forge proposal at standard tier"
+
+Standard tier: a plan with one internal plan review; no Security Review. If the plan finds the lockfile or manifest schema must change, it returns to the Maintainer as heavy.
