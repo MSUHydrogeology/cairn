@@ -39,8 +39,12 @@ Promises:
   the progress lines and never fails the run.
 - A managed VM launch checks the requested temporary base before setup and
   checks that each local worker uses its own child of that base.
+- When the runner names a package whose import name differs from its folder,
+  that one name resolves to the folder in the checkout under test, ahead of any
+  installed copy; nothing is imported by the plug-in itself.
 """
 import hashlib
+import importlib.util
 import json
 import inspect
 import os
@@ -58,6 +62,33 @@ else:
 _ACTIVE = {}  # the one session's state; empty in an xdist worker or when no results file was asked for
 _OPTIONS = ('keyword', 'markexpr', 'deselect', 'maxfail', 'lf', 'stepwise', 'ignore', 'ignore_glob')
 _LAUNCH_REQUEST = 'CAIRN_GRAPH_LAUNCH_REQUEST'
+_PACKAGE_ALIAS = 'CAIRN_GRAPH_PACKAGE_ALIAS'  # JSON [import name, package folder], set by the runner
+
+
+class _PackageAlias:
+    """Find one package under its import name in a folder of another name (setuptools ``package-dir``)."""
+
+    def __init__(self, name, folder):
+        self.name, self.folder = name, folder
+
+    def find_spec(self, fullname, path=None, target=None):
+        """Return the package's spec for its import name only; its modules then load from its folder."""
+        if fullname != self.name:
+            return None
+        return importlib.util.spec_from_file_location(
+            fullname, os.path.join(self.folder, '__init__.py'), submodule_search_locations=[self.folder])
+
+
+def _install_package_alias():
+    """Put the runner's package alias first on ``sys.meta_path``, before conftest files can import it."""
+    raw = os.environ.get(_PACKAGE_ALIAS)
+    if not raw or any(isinstance(finder, _PackageAlias) for finder in sys.meta_path):
+        return
+    name, folder = json.loads(raw)
+    sys.meta_path.insert(0, _PackageAlias(name, folder))
+
+
+_install_package_alias()
 _VM_BASETEMP = 'CAIRN_VM_PYTEST_BASETEMP'
 _PROGRESS_NAME = 'progress.jsonl'
 

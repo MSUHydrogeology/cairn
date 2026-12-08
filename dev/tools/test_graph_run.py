@@ -120,6 +120,7 @@ _RESULT_KEYS = {
 _CODE_RESULT_KEYS = {'codeFiles', 'workerCodeFiles'}
 _ENVIRONMENT_RESULT_KEYS = {'environment', 'workerEnvironment'}
 _LAUNCH_REQUEST = 'CAIRN_GRAPH_LAUNCH_REQUEST'
+_PACKAGE_ALIAS = 'CAIRN_GRAPH_PACKAGE_ALIAS'  # read by the plugin: [import name, package folder]
 _APPROVED_TEST_FILES = 'CAIRN_APPROVED_TEST_FILES'
 _PENDING_NAME = f'pending-{sys.platform}.json'
 _PENDING_KEYS = {'id', 'tree', 'environment', 'phase', 'options', 'launched', 'whole', 'triggers', 'spot', 'wanted', 'seq',
@@ -1720,7 +1721,9 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, certificat
     overrides any ``-m`` in the pytest settings), ``-n N`` if asked, then
     ``--`` and the paths. No shell; ``cwd`` is the root. The child environment is this one
     minus ``PYTEST_ADDOPTS`` and ``PYTEST_PLUGINS``, with ``PYTHONPATH`` the root followed by
-    any inherited value. Callers must build ``paths`` with ``_test_paths``.
+    any inherited value. A package root whose import name differs from its folder is named to the
+    plug-in, which resolves that name to the folder under ``root``. Callers must build ``paths``
+    with ``_test_paths``.
     Ordinary approval is derived from the checked batch and bound to the
     child's file arguments. With ``progress`` (ordinary runs only), the plug-in also writes
     per-file progress to a folder beside the results file and ``progress(folder)`` is called
@@ -1818,6 +1821,10 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, certificat
             env['CAIRN_VM_PYTEST_BASETEMP'] = str(pathTemp / 'pytest')
     plugin = root / config['toolFolder'] / (_PLUGIN_NAME + '.py')
     env[_LAUNCH_REQUEST] = json.dumps((_binding(paths), workers, str(plugin.resolve())))
+    env.pop(_PACKAGE_ALIAS, None)
+    folderPackage = config['packagePrefix'][:-1]
+    if folderPackage and config['packageName'] != folderPackage:
+        env[_PACKAGE_ALIAS] = json.dumps([config['packageName'], str(root.joinpath(folderPackage).resolve())])
     try:
         done = launch_pytest(args, cwd=str(root), env=env, check=False, stdin=subprocess.DEVNULL, watch=watch)
         return done.returncode, _load_results(pathResults)

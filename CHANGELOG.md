@@ -12,6 +12,10 @@ Notable changes to Cairn, newest first. The format follows
 
 ## Unreleased
 
+### Minor changes
+
+- **Fixed** — The graph runner records results for a package imported under a name other than its folder's (setuptools `package-dir`), even when an editable install points at another checkout. ([#115](https://github.com/MSUHydrogeology/cairn/issues/115))
+
 ## 0.10.1 — 2026-12-07
 
 This release brings MATLAB into Cairn's test graph alongside Python, so

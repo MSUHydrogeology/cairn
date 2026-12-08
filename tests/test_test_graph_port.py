@@ -215,6 +215,39 @@ def test_init_writes_a_table_with_which_a_src_layout_selects_and_runs_green(tmp_
     assert folders == {"tests/": "1", "tests/canary/": "1"}  # green counts: the sample and the canary
 
 
+def test_a_package_imported_under_another_name_records_from_its_own_folder(tmp_path, monkeypatch):
+    """#115: `package-dir = {"lhm_frontend" = "frontend"}` with another copy importable from outside the root."""
+    monkeypatch.setenv("PYTEST_DISABLE_PLUGIN_AUTOLOAD", "1")
+    monkeypatch.setenv("PYTHONDONTWRITEBYTECODE", "1")
+    outside = tmp_path / "outside"
+    (outside / "lhm_frontend").mkdir(parents=True)
+    (outside / "lhm_frontend/__init__.py").write_text("def value():\n    return 99\n", encoding="utf-8")
+    monkeypatch.setenv("PYTHONPATH", str(outside))
+    root = tmp_path / "project"
+    (root / "frontend").mkdir(parents=True)
+    _src_project(root)
+    shutil.rmtree(root / "src")
+    (root / "frontend/__init__.py").write_text("def value():\n    return 1\n", encoding="utf-8")
+    (root / "tests/test_sample.py").write_text(
+        '"""Sample.\n\nGuards:\n- frontend/__init__.py\n"""\nfrom lhm_frontend import value\n\n'
+        'def test_value():\n    assert value() == 1\n', encoding="utf-8")
+    _graph(root, "init")
+    text = (root / "pyproject.toml").read_text(encoding="utf-8")
+    assert '{path = "frontend", kind = "code"}' in text
+    (root / "pyproject.toml").write_text(text.replace(
+        '{path = "frontend", kind = "code"}', '{path = "frontend", kind = "package", name = "lhm_frontend"}'),
+        encoding="utf-8")
+    canary = root / "tests/canary/test_canary.py"
+    canary.write_text(canary.read_text(encoding="utf-8").replace("['frontend']", "['lhm_frontend']"),
+                      encoding="utf-8")
+    _git(root, "add", ".")
+    _git(root, "-c", "user.name=G", "-c", "user.email=g@example.test", "commit", "-qm", "seed")
+    _graph(root, "run", "--files", "tests/canary/test_canary.py", "tests/test_sample.py")
+    status = _graph(root, "status").stdout
+    folders = {line.split()[0]: line.split()[2] for line in status.splitlines() if line.startswith("tests/")}
+    assert folders == {"tests/": "1", "tests/canary/": "1"}
+
+
 @pytest.mark.parametrize("case", ["existing-table", "linked-pyproject", "no-tests", "bad-pythonpath"])
 def test_init_and_the_table_refuse_unsafe_or_incomplete_setups(tmp_path, case):
     root = tmp_path
