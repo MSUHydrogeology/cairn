@@ -114,6 +114,24 @@ Maintainer order of 2026-12-08, not in the plan above: wherever the plan compute
 - **Step 10.** Output of `session-start`, `session-end` and `--dry-run` on the synthetic repository was identical to the pre-split output after every step. With one function in each of the ten components made to raise, a test failed for each (the six session test files for nine of them; the skill-copy tests for `reconcile_skill_copies`). The hostile-state, installer refusal, upgrade-removal, code-map and documentation-plan test files pass (218 passed, 5 skipped), apart from the failure below. `claim_check.py`, `link_check.py` and `check_cairn.py` pass on the edited Markdown. Not run: the remaining test files of the 27 and the full suite; that needs the host, count and time shown to the Maintainer first.
 - **Already failing at the base commit.** `tests/test_session_routines.py::test_handoff_prunes_the_intent_surface` fails at `d6be0ce61` before any change here (the ledger comes back empty); it is not part of this plan.
 
+## Code review -- Claude Sonnet 5.5 (Code reviewer) -- 2026-12-08
+
+The split holds: I found no behavior change and no weakened refusal in the moved code, and two small gaps against the plan (findings 1 and 2). I read the diff `68e031bc6^..dfefba7d7`, the launcher, `_session/shared.py`, the installer's `_session_package`, the install rows, the guard-test edits and `tests/test_session_split.py`. I judged the recorded evidence and reran no test.
+
+What I measured myself (no tests):
+- `diff -r` of `templates/skills/_lib/_session` and `dev/tools/_session` is clean; `cmp` of `session.py` and `repo_root.py` copies is clean.
+- With `ast`, I compared every top-level function, class and constant of the pre-split `session.py` (at `68e031bc6^`) with the new files. Only `_load_skill_copy_receipts` is gone, and only five bodies differ: `_load_git_read_helper`, `_sibling_tool`, `_meter_refresh_before_prune`, `_prune_intents` (the tool-folder reads) and `_heal_skills_fanout` (calls the component instead of the loaded helper). Each is a deliberate edit the plan or the Deviation names. All trust-part bodies (`interpreter.py`, `contained.py`, `encoder.py`) are byte-identical.
+- The installer load refuses a missing or linked folder, a linked file, an unregistered `sys.modules` entry, and removes partial entries on failure; tests for each exist in `test_session_split.py`.
+
+Findings (two, neither blocks):
+
+1. **Upgrader check for the package is neither added nor excused.** Step 2 asks for a CRLF refusal as for `git_read.py` "or a stated reason none is needed". `upgrade.py` and `lockfile.py` are untouched (except that `lockfile._facade_engine_dir` already treats `_session/` as the launcher's group, and a test shows it). No reason is stated. The likely reason is that no digest is embedded in the package files, so Windows line endings load fine; the record should say so. Record it in the closeout or add the line to the Deviation.
+2. **Step 10 is only partly shown.** The remaining test files of the 27, and the full suite, are not run; the Deviation says so and the Maintainer's approval of the count is pending. `test_handoff_prunes_the_intent_surface` is recorded as failing at the base commit; I did not verify that. Before archive, the Maintainer should either approve the larger run or accept it unrun.
+
+Notes, no action: the launcher finds its own module through `gc.get_referrers` when the name lookup misses. It works for `board.py`'s unregistered load but is unusual; a one-line comment already says why. Step 9 dropped all three pairs with reasons in `architecture_review.md` row 2, which the plan allows. Security Review was not repeated, as the plan states.
+
+Not run: any test, `coverage`, the digest comparison, the scratch upgrade.
+
 ## Plan costs
 
 <!-- The archive command fills this table from saved measurements. -->
