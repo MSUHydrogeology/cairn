@@ -1206,6 +1206,69 @@ def _sum_usage_rows(rows):
     }
 
 
+def _session_rows(entries, models_config):
+    """Sum retained replies by tool and model for the session block."""
+    groups = {}
+    for event, tool, _instant in entries:
+        key = (tool, event["model"], event["model_provenance"], event["effective_model"])
+        groups.setdefault(key, []).append(event)
+    rows = []
+    for (tool, model, provenance, effective), events in sorted(
+            groups.items(), key=lambda item: tuple("" if v is None else str(v) for v in item[0])):
+        kinds, reference = {}, {}
+        for name in _EVENT_KIND_NAMES:
+            values = [event["kinds"][name] for event in events]
+            kinds[name] = None if any(value is None for value in values) else sum(values)
+        weighted = [_weighted_reference_tokens(event, models_config) for event in events]
+        for name in (*_EVENT_KIND_NAMES, "total"):
+            values = [row[name] for row in weighted]
+            reference[name] = (None if any(value is None for value in values)
+                               else _fraction_text(sum(
+                                   (Fraction(Decimal(value)) for value in values),
+                                   Fraction(0))))
+        resolved_model = (effective if effective is not None
+                          else (model if provenance == "selected_context" else None))
+        rows.append({
+            "tool": tool, "model": model, "model_provenance": provenance,
+            "effective_model": effective,
+            "tier": _resolve_model_tier(resolved_model, models_config),
+            "events": len(events),
+            "unknown_events": sum(1 for event in events
+                                  if _has_unknown_kind(event, models_config)),
+            "kinds": kinds, "reference_tokens": reference,
+        })
+    return rows
+
+
+def _session_block(project_events, models_config):
+    """The project's latest session and the replies that cannot name one.
+
+    Promises:
+    - "This session" is the run of the latest retained reply that carries a
+      session run key, together with the sub-agent replies scoped to it.
+    - A reply with no run key, made between that session's first and last reply,
+      is counted apart under `unnamed_rows`; it is never added to the session
+      and never dropped.
+    - With no retained reply that names a session, `named` is False and both
+      lists are empty.
+    """
+    named = [(event, tool, instant) for event, tool, instant in project_events
+             if instant is not None and event["run_kind"] == "session"
+             and event["run_key"] is not None]
+    if not named:
+        return {"named": False, "rows": [], "unnamed_rows": []}
+    key = max(named, key=lambda item: item[2])[0]["run_key"]
+    mine = [item for item in project_events
+            if item[0]["run_key"] == key or item[0].get("run_scope") == key]
+    instants = [item[2] for item in mine if item[2] is not None]
+    start, end = min(instants), max(instants)
+    unnamed = [item for item in project_events
+               if item[0]["run_key"] is None and item[0].get("run_scope") is None
+               and item[2] is not None and start <= item[2] <= end]
+    return {"named": True, "rows": _session_rows(mine, models_config),
+            "unnamed_rows": _session_rows(unnamed, models_config)}
+
+
 def _project_export(ledger, config, project_alias, models_config=None):
     """Build one sanitized project-only aggregate without filesystem access."""
     if isinstance(config, bytes):
@@ -1240,6 +1303,7 @@ def _project_export(ledger, config, project_alias, models_config=None):
     tool_by_alias = {source["alias"]: source["tool"] for source in config["sources"]}
     stage_index = _build_stage_index(verified_ledger["stages"])
     groups = {}
+    project_events = []
     for event in verified_ledger["events"]:
         if (event["project_alias"] != project_alias
                 or event["project_association"] != "current_local_verified"
@@ -1264,6 +1328,7 @@ def _project_export(ledger, config, project_alias, models_config=None):
                event["model_provenance"], event["effective_model"])
         group = groups.setdefault(key, {"events": [], "unknown": 0, "instants": []})
         group["events"].append(event)
+        project_events.append((event, tool, instant_dt))
         if tie_status == "tied" and instant_dt is not None:
             group["instants"].append(instant_dt)
         if _has_unknown_kind(event, models_config):
@@ -1424,6 +1489,7 @@ def _project_export(ledger, config, project_alias, models_config=None):
         "before_run_tracking": before_run_tracking,
         "stage_skipped_lines": stage_skipped_lines,
         "wait": {"coverage": "unknown", "observed": None, "by_day": [], "by_plan_step": []},
+        "session": _session_block(project_events, models_config),
         "coverage": {"global": "unknown", "reasons": sorted(reasons)},
     }
     if len(json.dumps(result, sort_keys=True, separators=(",", ":"),

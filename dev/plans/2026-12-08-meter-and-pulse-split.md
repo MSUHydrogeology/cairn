@@ -1,7 +1,7 @@
 # Plan: Rebuild the Meter as one tool in components and retire Pulse
 
 **Source proposal**: dev/proposals/archive/2026-12-07-claude-meter-and-pulse-split.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-08
 <!-- claim-check-allow: dev/tools/pulse.py -->
@@ -129,9 +129,13 @@ Steps 1 to 5 and 8 landed as separate commits; core.py is deleted. Steps 6 and 7
 
 Checked by hand, with no test file run: the fixture receipts and export are byte-equal to the step 1 "before"; the ledger differs only in `ratio_version` and `ratio_index` (None). A linked or missing `_meter/` gives the closed `unavailable` receipt; a linked price file gives `models_config_refused`. A scratch upgrade removed an unedited `dev/tools/pulse.py` and its lock record.
 
-Listed differences: no per-session table; untied work is split into two reasons; the "test waits" line is gone; the Antigravity cache-read default is None because Cairn's file lost its `tools` block (a `tools` key in `~/.cairn/meter.json` restores it; that file was not edited); `models_config_refused` counts as incomplete coverage; the old `meter.json` export is left on disk for the Maintainer's word.
+Listed differences: untied work is split into two reasons; the "test waits" line is gone; the Antigravity cache-read default is None because Cairn's file lost its `tools` block (a `tools` key in `~/.cairn/meter.json` restores it; that file was not edited); `models_config_refused` counts as incomplete coverage; the old `meter.json` export is left on disk for the Maintainer's word.
 
-Not run: closeout (b) (break one function per component, see a test fail), all test files, `tests/check_cairn.py`, and the graph. Held for the Maintainer's batch.
+Remaining: closeout check (b), breaking one function per component and seeing a test fail. Home: the batch run after the board's Step 3.
+
+Remaining: every test file this plan edited (`tests/test_meter.py`, `tests/test_meter_split.py`, `tests/test_archive.py`, `tests/test_session_launcher_security.py`, `tests/test_scientific_starter.py`, `tests/test_upgrade_layout_migration.py`, `tests/test_upgrade_removes_retired_files.py`, `tests/test_module_board_offers.py`, `tests/test_install_time_onboarding.py`) and `tests/check_cairn.py`; none was run. Home: the batch run after the board's Step 3.
+
+Remaining: the graph run. Home: the batch run after the board's Step 3.
 
 ## Code review -- Claude Sonnet 5.5 (Code reviewer) -- 2026-12-08
 
@@ -165,6 +169,12 @@ Minor, documentation only (fix by exact replacement; no re-review owed):
 1. **What already exists?** The session split's launcher and the stage log's no-link walk are reused as the plan said; the `record_io.read_log` and shared-helper swaps were dropped with stated reasons.
 2. **Is the arc complete?** All but the per-session table (C1).
 3. **Is there a simpler set of changes?** No; the components are single-purpose and the moves are verbatim.
+
+## Response -- Claude Sonnet 5.5 (Implementer) -- 2026-12-08
+
+C1 accepted and built, not dropped. The report now has a "This session" table by tool, model and tier. "This session" is the run of the latest retained reply that carries a session run key, with sub-agent replies scoped to it (`_session_block` in `_meter/ledger.py`, `session_by_tool` in `_meter/report.py`; the project aggregate gains a `session` key and keeps its schema name). Replies with no run key made between that session's first and last reply (a provider that cannot name its session) are counted on a line under the table with the stated reason, never added to the session and never dropped. With no retained reply that names a session the report says so. The closeout's "no per-session table" difference is removed. Checked on the step 1 fixture: receipts are byte-equal to before, the export differs only by the new `session` key, and the table prints.
+
+C2 accepted: each held-back check now has a `Remaining:` line with its Home. Both README slips fixed by exact replacement: a refused price file does mark the report incomplete, and the `waits` and `wait.by_plan_step` mentions are gone. Steps 6 and 7 stay as dropped, as the review found no scope loss.
 
 ## Plan costs
 

@@ -65,7 +65,7 @@ them.
   only the current configured project from that successful refresh. Partial or failed runs return a closed
   status and reason; an older report is never used as fallback. Full
   handoff retains its separate locked pre-prune refresh.
-  Add `--recover-recent` to recheck attribution of retained replies and waits.
+  Add `--recover-recent` to recheck attribution of retained replies.
   That report can include verified totals alongside a partial-recovery label.
 
   Instead of matching file claims by time window, a reply counts toward a plan
@@ -78,7 +78,7 @@ them.
   replaces `artifact` with `plan`, `step`, and `tie_status` (`"tied"`,
   `"untied"`, or `"before_run_tracking"`), adds `by_plan_step` (capped at 200
   entries plus an `other` overflow rollup), `by_plan`, `untied`,
-  `before_run_tracking`, `stage_skipped_lines`, and `wait.by_plan_step`, while
+  `before_run_tracking`, `stage_skipped_lines`, and `session` (the latest session), while
   keeping capability `tier`, `by_tier` rollups, and weighted totals: its tokens priced at
   each model maker's list prices in US dollars per million tokens from the
   project's own price file (`dev/.cairn/meter-models.json`,
@@ -86,8 +86,8 @@ them.
   it weights only this project's replies. The Meter reads it like the stage
   log: no links, no hardlinks, a bounded read. With no file the report gives
   counts and `unknown` weighted tokens (`models_config_missing`); a refused
-  file is reported as `models_config_refused`. Neither marks the report
-  incomplete. Reader settings for Antigravity live in the optional `tools` key
+  file is reported as `models_config_refused`. A missing file does not mark the report
+  incomplete; a refused file does. Reader settings for Antigravity live in the optional `tools` key
   of the consent file `~/.cairn/meter.json`, never in a project file.
   Weighted tokens divided by 1,000,000 is about the list price in US dollars.
 

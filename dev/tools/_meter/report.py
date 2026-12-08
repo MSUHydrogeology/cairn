@@ -10,6 +10,8 @@ Promises:
 - Prints counts, tool and model names, tiers and plan names only: no path,
   session identity or conversation text.
 - Shows usage with no price as unknown, never as zero.
+- Shows the latest session apart from the day; replies in its time span that
+  the provider cannot place in a session are counted under a stated reason.
 - Counts replies tied to no plan under "outside plans" and says why they are
   untied.
 - Prints no ``|`` column, so every line can go through ``encode_display`` unchanged.
@@ -35,6 +37,8 @@ _REPORT_BENIGN_REASONS = frozenset({
     "resume_failed_not_line_boundary", "resume_failed_digest_mismatch",
 })
 
+_UNNAMED_SESSION_REASON = ("the provider names no session for these replies, made during "
+                           "this session's time span")
 _UNTIED_REASONS = {
     "untied": "no plan step was declared when the reply was made",
     "before_run_tracking": "the reply came before runs were tracked",
@@ -125,6 +129,10 @@ def build_report(aggregate, notes=()):
         if group["replies"]:
             untied.append(_finish(group))
     reasons = aggregate["coverage"]["reasons"]
+    session = aggregate.get("session") or {"named": False, "rows": [], "unnamed_rows": []}
+    unnamed = _blank(reason=_UNNAMED_SESSION_REASON)
+    for row in session["unnamed_rows"]:
+        _add(unnamed, row)
     return {
         "schema": REPORT_SCHEMA,
         "project_alias": aggregate["project_alias"],
@@ -134,6 +142,11 @@ def build_report(aggregate, notes=()):
             "tier": row["tier"] or "unknown"}),
         "day_by_plan": _grouped(day_rows, plan_of, lambda row: {"plan": plan_of(row)}),
         "all_by_plan": _grouped(rows, plan_of, lambda row: {"plan": plan_of(row)}),
+        "session_named": bool(session["named"]),
+        "session_by_tool": _grouped(session["rows"], by_tool, lambda row: {
+            "tool": row["tool"] or "unknown", "model": row["model"] or "unknown",
+            "tier": row["tier"] or "unknown"}),
+        "session_unnamed": _finish(unnamed) if unnamed["replies"] else None,
         "untied": untied,
         "coverage": {"global": "unknown",
                      "incomplete": sorted(r for r in reasons if r not in _REPORT_BENIGN_REASONS)},
@@ -175,6 +188,15 @@ def render_report(report):
                             ("tool", "model", "tier"), report["day_by_tool"])]
         out += ["", *_table(f"Latest day, {day}, by plan", ("plan",), report["day_by_plan"])]
         out += ["", *_table("All retained days, by plan", ("plan",), report["all_by_plan"])]
+    if day is not None:
+        if report["session_named"]:
+            out += ["", *_table("This session, by tool, model and tier",
+                                ("tool", "model", "tier"), report["session_by_tool"])]
+        else:
+            out += ["", "This session: none of the retained replies names a session"]
+        unnamed = report["session_unnamed"]
+        if unnamed:
+            out.append(f"  not counted above, {unnamed['replies']:,} replies: {unnamed['reason']}")
     if report["untied"]:
         out += ["", "Replies tied to no plan, by reason"]
         out += [f"  {g['replies']:,} replies: {g['reason']}" for g in report["untied"]]

@@ -152,7 +152,7 @@ them.
   replaces `artifact` with `plan`, `step`, and `tie_status` (`"tied"`,
   `"untied"`, or `"before_run_tracking"`), adds `by_plan_step` (capped at 200
   entries plus an `other` overflow rollup), `by_plan`, `untied`,
-  `before_run_tracking`, `stage_skipped_lines`, and `wait.by_plan_step`, and
+  `before_run_tracking`, `stage_skipped_lines`, and `session` (the latest session), and
   keeps capability `tier`, `by_tier` rollups, and weighted totals: its tokens priced at
   the model maker's public list prices, in US dollars per million tokens, from
   the project's own price file (`dev/.cairn/meter-models.json`, schema
@@ -161,8 +161,8 @@ them.
   reads it like the stage log: no links, no hardlinks, a bounded read. A
   project with no file gets counts and `unknown` weighted tokens, reported as
   `models_config_missing`; a refused file (a link, a `tools` block, bad shape
-  or too large) is reported as `models_config_refused`. Neither marks the
-  report incomplete. Reader settings for Antigravity live in the optional
+  or too large) is reported as `models_config_refused`. A missing file does not
+  mark the report incomplete; a refused file does. Reader settings for Antigravity live in the optional
   `tools` key of the consent file `~/.cairn/meter.json`, never in a project
   file. Weighted tokens divided by 1,000,000 is about the list price in US dollars.
 
