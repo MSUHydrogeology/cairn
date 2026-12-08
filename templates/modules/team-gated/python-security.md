@@ -175,8 +175,7 @@ that cannot be used makes the Bandit pass degraded, and the audit exits `20`.
 
 The audit scans only `python_package`. Cairn's own tools under `dev/tools` are
 hash-checked, not re-scanned. A whole-tree scan of your own project will show
-Cairn's deliberate `exec` of verified bytes, and one XML parse in `pulse.py`
-(Bandit B314), which Cairn allows in its own release gate.
+Cairn's deliberate `exec` of verified bytes.
 
 Unlike the gate scripts, this file is not hash-checked by the lock. The printed
 threshold is how a change to it is seen. A clean or findings Bandit status with no

@@ -4,7 +4,6 @@
 Guards:
 - dev/tools/board.py
 - tests/audit_report.py
-- dev/tools/pulse.py
 - tests/gen_legacy_code_review_passes.py
 - dev/tools/git_read.py
 - tests/test_verify_counts.py
@@ -12,7 +11,6 @@ Guards:
 Whole-file guard reasons:
 dev/tools/board.py — the test loads this whole tool and asserts its roadmap, linked-artifact and ambiguity behavior.
 tests/audit_report.py — the test loads this whole tool.
-dev/tools/pulse.py — the test loads this whole tool.
 tests/gen_legacy_code_review_passes.py — the test runs this whole generator and mutates its bound helper to assert refusals (protected: refusal path stays whole).
 dev/tools/git_read.py — the generator loads and verifies this helper, which refuses a target-local git route (protected: refusal path stays whole).
 tests/test_verify_counts.py — the test imports this file's route-triplet and binding-mutation helpers.
@@ -45,7 +43,7 @@ CAIRN_ROOT = repository_root(Path(__file__))
 
 
 def _load(name: str):
-    path = CAIRN_ROOT / ("dev/tools" if name in ("board", "pulse") else "tests") / f"{name}.py"
+    path = CAIRN_ROOT / ("dev/tools" if name == "board" else "tests") / f"{name}.py"
     spec = importlib.util.spec_from_file_location(f"_cairn_{name}", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -53,7 +51,6 @@ def _load(name: str):
 
 
 board = _load("board")
-pulse = _load("pulse")
 audit = _load("audit_report")
 
 
@@ -512,49 +509,6 @@ class TestTheAuditReportKeepsSidefileAttributionHonest:
         output = capsys.readouterr().out
         assert "ambiguous.review.md -> parent unresolved or ambiguous" in output
         assert "1 unresolved" in output
-
-
-def test_public_pulse_attaches_multiple_explicit_sidefiles_and_leaves_ambiguous_orphans(
-    tmp_path, capsys,
-):
-    import json
-
-    root = tmp_path
-    texts = {
-        "dev/plans/p.md": (
-            "# P\n## Scope\nOpening.\n## cOdE rEvIeW -- Reviewer -- 2026-11-06\n"
-            "**Model**: Codex 5.3\n## Response -- Author -- 2026-11-06\nReply.\n"),
-        "dev/plans/p.code-review.md": (
-            "**Parent plan**: dev/plans/p.md\n"
-            "## Security review -- Reviewer -- 2026-11-06\n**Model**: Sol\n"),
-        "reviews/2026-11-06-code-review-return.md": (
-            "**Parent plan**: dev/plans/p.md\n"
-            "## Targeted code review return -- Reviewer\n"),
-        "a/q.md": "## Scope\n",
-        "b/q.md": "## Scope\n",
-        "elsewhere/q.review.md": "## Code review\n",
-    }
-    for label, text in texts.items():
-        _write_artifact(root, label, text)
-    args = ["--pulse-input", "--root", str(root), "--week", "2026-W45",
-            "--project-alias", "cairn", "--model-tier", "Codex 5.3=high",
-            "--model-tier", "Sol=medium"]
-    for label in texts:
-        args.extend(("--artifact", label))
-    assert audit.main(args) == 0
-    bundle = root / "pulse-input.json"
-    bundle.write_text(capsys.readouterr().out, encoding="utf-8")
-    assert pulse.main(["--artifact-input", str(bundle), "--json"]) == 0
-    result = json.loads(capsys.readouterr().out)
-    metrics = result["artifacts"]
-    parent = next(row for row in metrics["parents"] if row["artifact"] == "dev/plans/p.md")
-    assert parent["sidefiles"] == [
-        "dev/plans/p.code-review.md", "reviews/2026-11-06-code-review-return.md"]
-    assert parent["review_passes"] == 3
-    assert parent["other_appendices"]["words"] > 0
-    assert metrics["orphan_labels"] == ["elsewhere/q.review.md"]
-    assert metrics["model_records"]["by_tier"]["high"] == 1
-    assert metrics["model_records"]["by_tier"]["medium"] == 1
 
 
 class TestLegacyReviewGeneratorPhysicalBinding:

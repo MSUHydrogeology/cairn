@@ -558,10 +558,10 @@ def test_a_live_allowlist_entry_passes(monkeypatch, capsys) -> None:
     # the public run_bandit path must still match the slash-keyed allowance.
     class _WindowsRelative:
         def __str__(self) -> str:
-            return r"templates\skills\_lib\pulse.py"
+            return r"templates\skills\_lib\board.py"
 
         def as_posix(self) -> str:
-            return "templates/skills/_lib/pulse.py"
+            return "templates/skills/_lib/board.py"
 
     class _WindowsPath:
         def resolve(self):
@@ -571,14 +571,14 @@ def test_a_live_allowlist_entry_passes(monkeypatch, capsys) -> None:
             assert root == security_check.CAIRN_ROOT
             return _WindowsRelative()
 
-    pulse_key = ("templates/skills/_lib/pulse.py", "B314")
+    board_key = ("templates/skills/_lib/board.py", "B999")
     monkeypatch.setattr(security_check, "ALLOWLIST",
-                        {pulse_key: "guarded Pulse XML parsing"})
+                        {board_key: "fixture rationale"})
     monkeypatch.setattr(
         security_check, "Path", lambda _filename: _WindowsPath())
     monkeypatch.setattr(security_check, "scan_targets", lambda: ["fixture.py"])
-    windows_finding = _finding(*pulse_key, "MEDIUM")
-    windows_finding["filename"] = r"C:\cairn\templates\skills\_lib\pulse.py"
+    windows_finding = _finding(*board_key, "MEDIUM")
+    windows_finding["filename"] = r"C:\cairn\templates\skills\_lib\board.py"
     _bandit_report(monkeypatch, [windows_finding])
     assert security_check.run_bandit() == 0
     assert "1 live allowlist entr" in capsys.readouterr().out

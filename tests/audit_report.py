@@ -40,11 +40,8 @@ from __future__ import annotations
 import argparse
 import datetime
 import hashlib
-import importlib.util
-import json
 import re
 import statistics
-import sys
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -65,27 +62,6 @@ _PARENT_RE = re.compile(
     re.M | re.I,
 )
 
-def _load_shared_pulse():
-    """Load the shared pulse from the fixed repository tool directory."""
-    path = Path(__file__).resolve().parent.parent / "dev" / "tools" / "pulse.py"
-    spec = importlib.util.spec_from_file_location("_cairn_shared_pulse", path)
-    if spec is None or spec.loader is None:
-        raise RuntimeError("pulse-module-unavailable")
-    module = importlib.util.module_from_spec(spec)
-    try:
-        spec.loader.exec_module(module)
-    except (OSError, ImportError, ValueError, TypeError):
-        raise RuntimeError("pulse-module-unavailable") from None
-    return module
-
-
-_PULSE = _load_shared_pulse()
-_PULSE_SCHEMA = _PULSE._PULSE_SCHEMA
-_PULSE_MAX_BYTES = _PULSE._PULSE_MAX_BYTES
-_PULSE_MAX_FILE_BYTES = _PULSE._PULSE_MAX_FILE_BYTES
-_PULSE_MAX_FILES = _PULSE._PULSE_MAX_FILES
-_PULSE_MAX_MODELS = _PULSE._PULSE_MAX_MODELS
-_PULSE_LABEL_RE = _PULSE._PULSE_LABEL_RE
 
 
 def _review_sidefiles(archive: Path) -> List[Path]:
@@ -128,97 +104,6 @@ def _sidefile_parent(path: Path, archive: Path, plans: List[Path]) -> Optional[P
     expected = path.name[:-len(suffix)] + ".md"
     matches = [plan for plan in plans if plan.name == expected]
     return matches[0] if len(matches) == 1 else None
-
-
-_pulse_safe_label = _PULSE._pulse_safe_label
-_pulse_week = _PULSE._pulse_week
-_pulse_text_is_safe = _PULSE._pulse_text_is_safe
-_pulse_validate_bundle = _PULSE.validate_artifact_bundle
-_pulse_artifact_metrics = _PULSE.artifact_metrics
-
-
-def _pulse_input(args) -> bytes:
-    if (args.root is None or not args.week or not args.project_alias or not args.artifact
-            or args.sample or args.salt != "cairn-audit"):
-        raise ValueError("arguments")
-    if (not _PULSE_LABEL_RE.fullmatch(args.project_alias)
-            or not _pulse_week(args.week)
-            or (args.commit_label is not None
-                and not _PULSE_LABEL_RE.fullmatch(args.commit_label))):
-        raise ValueError("arguments")
-    groups = [args.artifact, args.always_loaded, args.deliberation]
-    labels = []
-    for group in groups:
-        if any(not _pulse_safe_label(label) or not label.endswith(".md") for label in group):
-            raise ValueError("labels")
-        labels.extend(group)
-    if (not labels or len(labels) > _PULSE_MAX_FILES
-            or len(labels) != len(set(labels))):
-        raise ValueError("labels")
-    tiers = {}
-    for declaration in args.model_tier:
-        if not isinstance(declaration, str) or declaration.count("=") != 1:
-            raise ValueError("tiers")
-        family, tier = declaration.split("=", 1)
-        if (not family.strip() or len(family) > 128
-                or any(ord(char) < 32 or 0x7f <= ord(char) <= 0x9f for char in family)
-                or family.casefold() in {item.casefold() for item in tiers}
-                or tier not in {"high", "medium", "low"}):
-            raise ValueError("tiers")
-        tiers[family] = tier
-    if len(tiers) > _PULSE_MAX_MODELS:
-        raise ValueError("tiers")
-
-    root = Path(args.root)
-    files = []
-    total = 0
-    identities = set()
-    for label in labels:
-        path = root.joinpath(*label.split("/"))
-        try:
-            before = _PULSE._check_report_path(path)
-            if before.st_nlink != 1:
-                raise ValueError("linked")
-            raw = _PULSE.read_pulse_report(path, _PULSE_MAX_FILE_BYTES)
-            after = _PULSE._check_report_path(path)
-            identity = (before.st_dev, before.st_ino)
-            if (identity in identities or before.st_nlink != after.st_nlink
-                    or (before.st_dev, before.st_ino, before.st_size,
-                        before.st_mtime_ns, before.st_ctime_ns)
-                    != (after.st_dev, after.st_ino, after.st_size,
-                        after.st_mtime_ns, after.st_ctime_ns)):
-                raise ValueError("changed")
-            identities.add(identity)
-            total += len(raw)
-            if total > _PULSE_MAX_BYTES:
-                raise ValueError("limit")
-            text = raw.decode("utf-8")
-            if not _pulse_text_is_safe(text):
-                raise ValueError("text")
-            files.append({"artifact": label, "text": text})
-        except (OSError, UnicodeError, ValueError, RecursionError):
-            raise ValueError("input") from None
-    bundle = {
-        "schema": _PULSE_SCHEMA,
-        "project_alias": args.project_alias,
-        "week": args.week,
-        "commit_label": args.commit_label,
-        "files": files,
-        "always_loaded": args.always_loaded,
-        "deliberation": args.deliberation,
-        "model_tiers": tiers,
-    }
-    _pulse_validate_bundle(json.dumps(
-        bundle, ensure_ascii=False, sort_keys=True, separators=(",", ":"),
-        allow_nan=False).encode("utf-8"))
-    _PULSE.artifact_metrics(files, args.always_loaded, args.deliberation, tiers,
-                            project_alias=args.project_alias, week=args.week,
-                            commit_label=args.commit_label)
-    output = (json.dumps(bundle, ensure_ascii=False, sort_keys=True,
-                         separators=(",", ":"), allow_nan=False) + "\n").encode("utf-8")
-    if len(output) > _PULSE_MAX_BYTES:
-        raise ValueError("limit")
-    return output
 
 
 def _h2_sections(text: str) -> List[Tuple[str, List[str]]]:
@@ -305,7 +190,6 @@ def main(argv: Optional[List[str]] = None) -> int:
     """Promises:
 
     - Report closed-change audit facts or a reproducible sample without blocking work.
-    - Emit a Pulse artifact snapshot only from the supplied, validated public inputs.
     """
     parser = argparse.ArgumentParser(
         prog="audit-report",
@@ -315,40 +199,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--salt", default="cairn-audit",
                         help="Sample salt; change it to draw a different sample.")
     parser.add_argument("--root", default=None)
-    parser.add_argument("--pulse-input", action="store_true",
-                        help="Emit a bounded public artifact snapshot for dev/tools/pulse.py.")
-    parser.add_argument("--week", help="Caller-declared cohort week (YYYY-Www).")
-    parser.add_argument("--project-alias", help="Explicit project label for this snapshot.")
-    parser.add_argument("--artifact", action="append", default=[], metavar="PATH",
-                        help="Add one explicit proposal/plan or review file.")
-    parser.add_argument("--always-loaded", action="append", default=[], metavar="PATH",
-                        help="Add one explicit always-loaded manifest file.")
-    parser.add_argument("--deliberation", action="append", default=[], metavar="PATH",
-                        help="Add one explicit deliberation file.")
-    parser.add_argument("--model-tier", action="append", default=[], metavar="FAMILY=TIER",
-                        help="Declare one exact model family as high, medium, or low.")
-    parser.add_argument("--commit-label", help="Optional provenance label.")
     args = parser.parse_args(argv)
-    if args.pulse_input:
-        try:
-            output = _pulse_input(args)
-        except (OSError, UnicodeError, ValueError, TypeError, OverflowError,
-                RecursionError):
-            print("audit: pulse input incomplete: explicit public snapshot is unreadable or invalid",
-                  file=sys.stderr)
-            return 2
-        stream = getattr(sys.stdout, "buffer", None)
-        if stream is None:
-            sys.stdout.write(output.decode("utf-8"))
-        else:
-            sys.stdout.flush()
-            stream.write(output)
-            stream.flush()
-        return 0
-    if (args.week is not None or args.project_alias is not None or args.artifact
-            or args.always_loaded or args.deliberation or args.model_tier
-            or args.commit_label is not None):
-        parser.error("pulse-input options require --pulse-input")
     tool_dir = Path(__file__).resolve().parent
     root = Path(args.root).resolve() if args.root else (tool_dir.parent.parent if tool_dir.name == "tools" and tool_dir.parent.name == "dev" else tool_dir.parent)
 

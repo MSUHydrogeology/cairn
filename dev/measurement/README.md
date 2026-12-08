@@ -54,32 +54,6 @@ them.
   figure which must be re-measured every time it is wanted *will* be
   re-measured every time it is wanted, and lost again in between.
 
-* **Public test reports** — `dev/tools/pulse.py` reads explicitly named
-  JUnit XML reports and optional aggregate before/after inventories from
-  `python -B dev/tools/test_graph.py roster list --json`. It prints case-record, outcome, duration,
-  and tier file/line deltas. Case records are not unique tests or collected
-  nodes, and equal run labels do not establish equivalence. Missing reports,
-  inventories, labels, timings, and tool usage remain unknown. The pulse does
-  not persist a store or join a private collector.
-
-* **Explicit public artifact pulse** — `tests/audit_report.py --pulse-input`
-  can emit a bounded snapshot from caller-named Markdown files, and
-  `dev/tools/pulse.py --artifact-input PATH` can render that snapshot beside
-  the ordinary test pulse. The snapshot reports caller-declared cohort week and
-  file labels, parent/sidefile word and byte counts, review records, declared
-  model-tier observations, and chars/4 manifest estimates. Cohort selection,
-  history completeness, actual repeated-context loading, and metered model mix
-  remain unknown. No Git lookup, discovery, Markdown-link opening, or stored
-  bundle is used. One reproducible example is:
-
-  ```sh
-  python tests/audit_report.py --pulse-input --root . --week 2026-W45 --project-alias cairn --artifact dev/plans/2026-11-04-metered-cost.md --always-loaded AGENTS.md --deliberation dev/agent_collaboration.md --model-tier Sol=high > /tmp/cairn-pulse-artifacts.json
-  python dev/tools/pulse.py --artifact-input /tmp/cairn-pulse-artifacts.json
-  ```
-
-  Replace the example labels with the explicit cohort and manifests being
-  measured. The example is not a completeness claim.
-
 * **Opt-in Meter collection** — `tools/meter.py` reads consent from
   `~/.cairn/meter.json` in the account's home folder (not the `HOME` variable,
   on Mac and Linux); installation creates no configuration or ledger. It reads
@@ -239,16 +213,9 @@ them.
   The default `refresh --json` receipt is unchanged, and full handoff keeps its
   separate locked pre-prune refresh.
 
-  Public pulse inputs remain explicit: add named `--junit-report PATH`,
-  `--before-junit-report PATH`, `--tier-inventory PATH`,
-  `--before-tier-inventory PATH`, or `--artifact-input PATH` arguments to
-  `refresh --report`. These bounded files are not discovered automatically.
-  Do not pass `--meter-aggregate` to this route; Meter supplies the fresh
-  aggregate in memory. The standalone pulse CLI remains available
-  for rendering explicit public inputs without private collection. Optional
-  `--commit-label`, `--python-label`, `--selection-label`, and `--seed-label`
-  (and their `--before-` counterparts) are caller-supplied identifiers, not
-  proof that two cohorts are equivalent.
+  `refresh --report` takes no file input: Meter supplies the fresh aggregate
+  in memory, and a test-report, inventory, artifact or label option is a usage
+  error. The standalone pulse CLI renders one explicit Meter aggregate file.
 
 ## What does NOT belong here — the membership rule
 

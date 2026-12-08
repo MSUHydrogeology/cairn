@@ -71,16 +71,10 @@ _REQUIRED_ERROR_FIELDS = ("filename", "reason")
 #: absent from the report -- Bandit 1.9.4 under Python 3.13.13 reports only
 #: LOW findings there -- and was deleted rather than left as a latch. Its
 #: rationale (the opt-in, SSRF-guarded external-link probe) is preserved in
-#: that module and in ``SECURITY.md``'s documented residual risks. The current
-#: entry below classifies guarded Pulse XML parsing; it remains subject to
-#: the same report-liveness check.
-ALLOWLIST: dict[tuple[str, str], str] = {
-    ("templates/skills/_lib/pulse.py", "B314"):
-        "`_parse_pulse_report` parses only bounded UTF-8 text after rejecting "
-        "NUL, non-UTF-8 declarations, DOCTYPE and ENTITY; the input checks "
-        "precede its sole ElementTree call. Reassess this path/rule allowance "
-        "if that changes.",
-}
+#: that module and in ``SECURITY.md``'s documented residual risks. The list is
+#: empty since Pulse's one XML parse left with its test comparison; an entry
+#: added later is subject to the same report-liveness check.
+ALLOWLIST: dict[tuple[str, str], str] = {}
 
 
 def _is_full_sha(value: object) -> bool:

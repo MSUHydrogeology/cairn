@@ -6243,15 +6243,6 @@ def plan_costs(root, refresh):
         return None, reason, reason
 
 
-def _pulse_has_explicit_inputs(args):
-    return any((args.junit_report, args.before_junit_report,
-                args.tier_inventory, args.before_tier_inventory,
-                args.artifact_input, args.commit_label, args.python_label,
-                args.selection_label, args.seed_label, args.before_commit_label,
-                args.before_python_label, args.before_selection_label,
-                args.before_seed_label))
-
-
 def main():
     """Run one command; any failure prints only a closed answer, never a traceback or path.
 
@@ -6300,26 +6291,20 @@ def _main():
                                help="refresh and print the complete public pulse")
             child.add_argument("--recover-recent", action="store_true",
                                help="recheck attribution of retained evidence")
-            _PULSE.register_arguments(child, include_json=False)
     args = parser.parse_args()
     if args.command is not None:
         emit_json = args.json or getattr(args, "command_json", False)
         if args.command == "refresh":
-            pulse_inputs = _pulse_has_explicit_inputs(args)
-            if args.report and args.meter_aggregate is not None:
-                parser.error("--report does not accept --meter-aggregate")
-            if not args.report and pulse_inputs:
-                parser.error("pulse inputs require --report")
             if args.report:
                 args.json = emit_json
                 result = _run_explicit_refresh(report=True, recover_recent=args.recover_recent)
                 receipt = _closed_refresh_receipt(result)
                 should_render = (receipt["status"] == "ok"
                                  or (receipt["reason"] == "retained_recovery_partial"
-                                     and result.get("current_project_aggregate") is not None)
-                                 or (receipt["status"] == "disabled" and pulse_inputs))
+                                     and result.get("current_project_aggregate") is not None))
                 if should_render:
                     aggregate = result.get("current_project_aggregate")
+                    args.meter_aggregate = None
                     return _PULSE.run_pulse(
                         args, parser, meter_aggregate_bytes=aggregate)
                 code = 0 if receipt["status"] == "disabled" else 5
