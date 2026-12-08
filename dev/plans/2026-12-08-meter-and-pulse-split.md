@@ -1,7 +1,7 @@
 # Plan: Rebuild the Meter as one tool in components and retire Pulse
 
 **Source proposal**: dev/proposals/archive/2026-12-07-claude-meter-and-pulse-split.md
-**Status**: ready-to-implement
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-08
 <!-- claim-check-allow: dev/tools/pulse.py -->
