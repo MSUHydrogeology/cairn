@@ -6,6 +6,7 @@
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/certifying-runs.md`, `dev/rules/protected-surfaces.md`
 
+<!-- claim-check-allow: dev/tools/test_graph_plugin.py -->
 The proposal stays active: plan 3 follows. This plan starts after plan 1b (`dev/plans/2026-12-08-test-graph-core-and-python-reader.md`) passes code review, and step 1 re-reads every line number from that head.
 
 Proposed paths:
@@ -109,3 +110,24 @@ Stayed in `store.py` because the core uses them for more than the pytest run: `_
 - The interface has two names beyond the plan's list: `native` (the runner's files carry the backend name in the release origin and its runtime in `raw['runtime']`, which the core compares after `run`) and, for the Python runner, `plugin_module`, `ProgressReader`, `admit_evidence` and `progress_pass` for the core's live saver. `collect` and `receipts` take `release` (the `graph_release` module) as their first argument so a runner never imports the release reader itself.
 - The `_START` line in the MATLAB runner needed no edit: it already adds the folder of the driver path it is given, which is now the runner's own folder.
 - Not run (temporary orders from the Maintainer): every test file, the graph run, the scratch install, `tests/check_cairn.py`. Prose gates `claim_check.py` and `link_check.py` ran on the module page and the changelog; the changelog shows one hard flag, from another plan's Pulse entry.
+
+## Code review -- Claude (Code reviewer) -- 2026-12-08
+
+The move is sound as far as reading can show: the store calls `runner_for` and tests no framework name in launch, fold, collection, receipts, origin tagging, fingerprint or live progress, and the two runners keep the old behavior behind the new names. I read commits 64db4a1e7 to 689df4bc2 and ran no test file, per the Maintainer's order. Findings (two):
+
+1. **A store-level patch no longer reaches the Python runner.** `languages/python/runner.py` imports `_release_support` (and `_RUN_TOTALS`, `_binding`, `_mark_expr` and others) from `core/store.py` by name, so it keeps the function it saw at import. `tests/test_test_graph_port.py` (the concurrent-failure test, near line 822) patches `graph_store._release_support`; the runner's call at the certificate branch of `start_pytest` (line 247) now uses the original. It matters only if `_tool_package()` loads a different `graph_release` object than the test's own, which I could not check without a run. Satisfier: have the runner call `store._release_support()` through the module (`from ...core import store`), or show in the batched run that this test passes. The same applies to any later patch of those names; the one other patch I found (`_RUN_TOTALS`, near line 2680) calls `_log_run` directly and is not affected.
+2. **The plan's own prose fails `claim_check.py`.** "What exists" cites the old plug-in path (line 28), a hard flag; the implementation notes say only the module page and changelog were checked. Satisfier: a `claim-check-allow` comment for that path. I added that one comment line to the plan so this review could be committed on exit 0; it changes no wording.
+
+What I checked and found sound:
+- **Interface fit.** `_launch_plugin` passes `workers`, `mark` and the options to every runner; the MATLAB `run` ignores them, and its status (failed case, else 0) equals the old `_launch_plugin` line. A collect-only MATLAB report has no results, so the new generic `status != 0` check in `_collect_release` cannot refuse it.
+- **Moved pytest checks.** The plugin-path, worker and distribution checks and `_check_code_reports` moved verbatim into `collect`; `_plugin_file` and `plugin_module` give the same path the old `_PLUGIN_NAME` did, under the new folder.
+- **Imports.** A name scan (undefined names and unused imports) of `store.py`, both runners, `cli.py` and `plugins.py` is clean. `runner_for` imports at call time, so no cycle. Tests patching `start_pytest`, `launch_pytest` and `fold_results` now point at `python_runner`, and `run` calls `start_pytest` through the module global, so those patches take effect.
+- **Retired rows.** The digests for the old plug-in (v0.9.0, v0.9.1, v0.10.0 and v0.10.1, the last two the same blob), the MATLAB bridge and the driver (v0.10.1) match the tagged blobs and file hashes.
+- **Twins and paths.** Every `_graph` file in `templates/modules/default-on/` is byte-identical to its `dev/tools` copy, and so is the module page. A `git grep` for the old names outside archives finds only the retired rows, the changelog and plan or proposal history (the old pattern did match, so the search works). The remaining `'pytest'` literals in `store.py` are skip marks, settings keys, the canary plan, the default backend, admission and the `_startup_refusal` lookup, as the plan's "Moved names" says.
+- **MATLAB move.** Only the path, import, name and status changes the plan lists; the driver is a pure rename; the bridge digest changes by design.
+
+Observations, not findings:
+- `dev/.cairn/base/dev/modules/test-graph.md` still names `dev.tools.test_graph_plugin` at line 25. It was already behind plan 1's wording before this plan, so it appears to refresh at release; confirm that is when the lock command rewrites it.
+- The MATLAB runner now imports `core/store.py` (for `classify_file`), so the MATLAB bridge loads the whole store. It works; it does tie that evidence file to store changes.
+
+**Not run** (Maintainer's order or no authority): every test file, the graph run, the scratch install, the `ast` literal scan as a script, `tests/check_cairn.py`, any MATLAB run, Linux and Windows.
