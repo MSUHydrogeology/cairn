@@ -1,7 +1,7 @@
 # Plan: Mark platform-only tests in their source; retire two manifest lists
 
 **Source proposal**: dev/proposals/archive/2026-12-08-claude-native-marks-in-test-source.md
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`
@@ -264,6 +264,22 @@ Step declared: 6. Folded the code review (`803ffc9b4`); status stays `revising-c
 - Not run: any collection or test over ten files, per the Maintainer's order. C3 and C4 wait for the Maintainer's runs.
 
 **Follow-up: three collection tests refused under the runner (Claude Sonnet 5.5, Implementer).** Under the graph runner the child `pytest tests` in `tests/test_native_marks_collection.py` inherited `CAIRN_APPROVED_TEST_FILES` and was refused as a broad run. `_run` now builds the child's environment without that variable and `CAIRN_GRAPH_LAUNCH_REQUEST` (commit `b82444bf`). Graph run on this host, one file: `test_graph_run.py run --files tests/test_native_marks_collection.py`, 3 passed, 0 skipped, 0 failed. No other file was run.
+
+## Closeout -- Claude Opus 5.5 (coordinator) -- 2026-12-08
+
+<!-- claim-check-allow: tests/contract/test_native_marks_equality_temp.py -->
+
+The Maintainer approved the runs on 2026-12-08: "Go ahead with the runs of tests you need".
+
+- **Equality (step 4):** `tests/contract/test_native_marks_equality_temp.py` at `0309d9018`, in a clean worktree on the Mac: 1 passed. Collecting the 26 files gives exactly the 328 manifest rows with the same hosts. It ran after commit C had removed it, from commit A's tree.
+- **Mac:** 29 marked and changed files through the graph at `905f06fa0` (`--maintainer-approved 29`): 1,529 passed, 32 skipped, 6 failed in 29 minutes.
+- **Windows** (`dev/tools/vm.py run windows`): the 28 files on the Windows roster, at `905f06fa0`: 1,146 passed, 301 skipped (the 299 `posix` rows among them), 6 failed in 39 minutes.
+- **The six failures** were the same on both hosts, and neither group was a mark error:
+  - three in `tests/test_native_marks_collection.py`: the child `pytest tests` inherited the runner's approval. Fixed at `b82444bf2`; graph green on the Mac.
+  - three in `tests/test_session_failsafe.py`: sample reflection names predated the prune grammar of `44fa49166`. Fixed at `625ddb63a`.
+  - Rerun of both files on Windows: 35 passed, 2 skipped.
+- **Graph test fix:** `test_release_preflight_refuses_untracked_code_before_imports` failed in plain pytest after commit B; fixed at `905f06fa0`.
+- **Left to release certification:** Linux; C4 (S2's refusal seen through `open_candidate()` on a planted input).
 
 ## Plan costs
 
