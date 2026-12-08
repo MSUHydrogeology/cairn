@@ -1,7 +1,7 @@
 # Plan: Install the label tool only for the configured forge
 
 **Source proposal**: dev/proposals/archive/2026-12-08-claude-install-label-tool-for-configured-forge.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`
@@ -53,3 +53,21 @@ Same as the proposal (standard tier, no Security Review). The proposal's note th
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Claude (Plan reviewer) -- 2026-12-08
+
+Scope matches the accepted proposal and the standard tier. I re-read these in the tree at `ddbf9c11d`: the two verbatim rows in `_MODULE_MAPPINGS["issue-capture"]` (`config.py` line 1420), the forge read in `cli.py` (line 584, after the module install), the two catalog twin rows (`layout_catalog.py` lines 82-83), and the `layout_migration.py` reader, which ignores unknown keywords. I ran no tests. Findings (three, none blocks):
+
+1. **`--init-lock` has a default the plan leaves open.** `upgrade.py` line 2317 calls `_lock_file_list(list(_MODULE_MAPPINGS), [])`: a module list is given, no forge. Under step 3's rule (filter whenever a list is given) that call would drop both tools, so `--init-lock` on an existing tree that holds a tool would fail to record it. Fix: step 3 sets the `forge` argument's default so that "no forge passed" means "do not filter", and only the install and manifest paths pass the profile's forge (`None` meaning none configured). Step 7 adds a test: `--init-lock` on a tree holding one or both tools records exactly the files on disk.
+2. **The reader list in step 1 is short two places.** Also read: `duplicate_destinations` (`upgrade.py` line 790, over the whole catalog, which is correct and should stay unfiltered) and the module loop at `install.py` line 1816 (`_lock_file_list`). Step 1 should name them as "unfiltered on purpose" or "filtered", so the list is closed rather than a grep.
+3. **A new public name needs its re-exports.** `spec_applies` and the `InstallSpec` field show up in `install/_scaffold/__init__.py`'s re-export list and in the name list at `tests/test_config_module.py` line 35. Step 2 should say to update both, or the config-module test fails for a reason unrelated to the change.
+
+**Foundations** (one line each):
+
+1. **What already exists?** The forge read, `_FORGE_REFERENCE_DIRS` and the keyword-tolerant `layout_migration.py` reader are reused; no new mechanism is built.
+2. **Is the arc complete?** Install, manifest, lockfile, upgrade, guides, module pages, tests and Cairn's own twins are named; findings 1 and 2 are the gaps.
+3. **Is there a simpler set of changes?** No; one field and one predicate is the smallest set that keeps the catalog whole.
+
+Not run: any test, dry-run manifest or fidelity check; these are the plan's own steps.
+
+Disposition: findings 1 to 3 are for the implementer to fold in; none changes scope or the stop rule.
