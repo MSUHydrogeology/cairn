@@ -4,9 +4,8 @@
 
 **Selected when:** default-on.
 **Adds to:** one command, `dev/tools/test_graph.py`, with its code in the
-`dev/tools/_graph/` package, the pytest plug-in and the MATLAB launcher beside it
-(`test_graph_plugin.py`, `test_graph_matlab.py`) and the advisory report
-`dev/tools/test_coupling.py`.
+`dev/tools/_graph/` package (each language's runner, and Python's pytest plug-in,
+sit under `languages/<name>/`) and the advisory report `dev/tools/test_coupling.py`.
 The rules for using them are in `dev/rules/testing.md`.
 
 Each test names its promise owners in a `Guards:` list in its module
@@ -30,7 +29,7 @@ These findings do not change test selection or certification.
 - Python tests in a top-level `tests/` folder, and the project's code in
   `src/<package>/` or a top-level `<package>/` folder.
 - No top-level Python package named `dev` of the project's own: the runner
-  loads its pytest plug-in as `dev.tools.test_graph_plugin`, and such a
+  loads its pytest plug-in as `dev.tools._graph.languages.python.plugin`, and such a
   package would hide it.
 
 A project can remove the module with `modules_remove: [test-graph]` in its profile.
@@ -65,11 +64,25 @@ is committed.
 The command's code is the `dev/tools/_graph/` package. `core/` holds every selection
 rule and the store: `select.py` (guards, reach, result keys), `store.py` (the saved
 results and the runner), `coverage.py`, `certify.py`, `roster.py`, `plugins.py`,
-`cli.py` (the one parser) and `facts.py`, which names what a reader returns.
+`cli.py` (the one parser), `facts.py`, which names what a reader returns, and
+`runner.py`, which describes what a runner gives the core.
 `languages/<name>/reader.py` is one language's reader, and `languages/__init__.py`
 has `reader_for(path)`, the one lookup that names the reader of a path. Today the
 readers are Python's, which also holds `environment.py`, and Markdown's, which reads
 the `promises:` comment of a document or notebook.
+
+`languages/<name>/runner.py` is one language's test runner, and `languages/__init__.py`
+has `runner_for(backend)`, the one lookup that names it. Python's is
+`languages/python/runner.py`, which starts pytest and loads the plug-in beside it
+(`plugin.py`); MATLAB's is `languages/matlab/runner.py`, with its driver
+`test_graph_matlab_runner.m` in the same folder. A runner gives the core five things:
+`identity` (the runtime's evidence identity, or `None`; Python gives `None`), `run`
+(start the named files and return a status and the evidence), `fold` (the per-file
+results to record), `collect` and `receipts` (the release acquisition for that
+language), and `live_progress` (whether files are reported as they finish). The core
+starts, folds and checks a run through these names and tests no framework name. The
+release readers `collect` and `receipts` call stay in `graph_release.py`, which reads
+the candidate tree. `core/runner.py` has the exact signatures.
 
 A reader turns one file into facts: its code without comments and blank lines, one
 unit per definition (qualified name, kind, public or private, a digest, the names it
@@ -78,8 +91,8 @@ definition, the links it makes (imports and re-exports, declared calls, test sup
 data it names) and the guards a test declares. A file the reader cannot read is
 refused, and the core applies its module-wide fallback to it. `core/facts.py` has the
 exact fields. The selection rules in `select.py` and `result_keys` read these facts alone: they parse no
-language and test no file suffix. The runner, the coverage report and the configuration
-reader keep some Python and Markdown knowledge until plan 2.
+language and test no file suffix. The coverage report and the configuration
+reader keep some Python and Markdown knowledge.
 
 **The parity rule.** The test selector is language-neutral. Every language plugin
 gives it the same inputs the Python reader does: a file's code without comments and

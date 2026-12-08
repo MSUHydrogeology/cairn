@@ -14,9 +14,11 @@ Notable changes to Cairn, newest first. The format follows
 
 ### Major changes
 
-<!-- claim-check-allow: dev/tools/test_graph_run.py, dev/tools/test_graph_certify.py, dev/tools/test_graph_coverage.py, dev/tools/test_graph_environment.py, dev/tools/test_graph_roster.py, dev/tools/test_graph_plugins.py -->
+<!-- claim-check-allow: dev/tools/test_graph_run.py, dev/tools/test_graph_certify.py, dev/tools/test_graph_coverage.py, dev/tools/test_graph_environment.py, dev/tools/test_graph_roster.py, dev/tools/test_graph_plugins.py, dev/tools/test_graph_plugin.py, dev/tools/test_graph_matlab.py, dev/tools/test_graph_matlab_runner.m -->
 
 - **Changed** — `dev/tools/test_graph_run.py` is gone: use `dev/tools/test_graph.py` for every graph command (`init`, `select`, `coverage`, `lookup`, `replay`, `status`, `run`, `certify`, `roster`). The graph's code now lives in the `dev/tools/_graph/` folder, so `test_graph_certify.py`, `test_graph_coverage.py`, `test_graph_environment.py`, `test_graph_roster.py` and `test_graph_plugins.py` are gone too. `upgrade --remove-retired` removes an unedited old copy of each.
+
+- **Changed** — Each language's test runner now lives in `dev/tools/_graph/languages/<name>/` behind one interface: the pytest plug-in `test_graph_plugin.py` is `languages/python/plugin.py`, and `test_graph_matlab.py` with its driver `test_graph_matlab_runner.m` are in `languages/matlab/`. Commands and results are unchanged, except that saved MATLAB results run once more because the runner's file changed. `upgrade --remove-retired` removes the three old files if you did not edit them.
 
 - **Changed** — The Meter is one tool, `dev/tools/meter.py`, over a private `dev/tools/_meter/` folder, and Pulse is retired: `dev/tools/pulse.py` is gone and `dev/measurement/meter.json` is no longer written. `archive.py` and `session-end --handoff` ask the Meter directly; `python dev/tools/meter.py refresh --report` prints the usage table. A ledger of schema 6 to 8 is set aside, not deleted, and a new one is built from the logs on disk; `requested_accounts` is no longer honoured. Cairn ships no prices: fill `dev/.cairn/meter-models.json` (the board task shows the format); a project without a valid file gets counts and `unknown` weights. Reader settings move to an optional `tools` key in `~/.cairn/meter.json`. Run `upgrade --remove-retired` to delete an unedited `dev/tools/pulse.py`.
 
