@@ -133,6 +133,39 @@ Listed differences: no per-session table; untied work is split into two reasons;
 
 Not run: closeout (b) (break one function per component, see a test fail), all test files, `tests/check_cairn.py`, and the graph. Held for the Maintainer's batch.
 
+## Code review -- Claude Sonnet 5.5 (Code reviewer) -- 2026-12-08
+
+Read at `7e0a603b1` against the plan, the accepted proposal and the Security Review. I ran no test file. Two findings; one needs the Maintainer.
+
+**[C1] The "this session" figure of the report was dropped without a Scope delta.** The accepted proposal's Decision 2 says "Per-session figure: wanted, as part of `report.py`" (`dev/proposals/archive/2026-12-07-claude-meter-and-pulse-split.md` lines 76 and 99), and its Amendment point 3 (line 113) specifies a table "for the day and for this session". Plan step 5 repeats "for the day and this session". `templates/skills/_lib/_meter/report.py` builds only `day_by_tool`, `day_by_plan` and `all_by_plan`; the closeout lists "no per-session table" under "Listed differences". `dev/agent_collaboration.md` > "The scope-reduction trap" asks for a `**Scope delta**` and the Maintainer's explicit allowance for a lost outcome; neither is in the closeout, and a reviewer cannot grant it. The Security Review also flagged this as unchecked (whether the session can be named for every provider). Closes it: the Maintainer either allows the drop (then the closeout names it as a Scope delta and the session-end and Goodnight text, which say "the day's tables", stay as written) or sends step 5 back for the session table.
+
+**[C2] The closeout leaves three items without a home.** The template (`dev/plans/_template.md`) asks for each leftover as `Remaining: <what>`, ending `Home: <...>`. The closeout names three items not done: closeout check (b) (break one function per component and see a test fail), the test files and `tests/check_cairn.py`, and the graph, each "held for the Maintainer's batch", and it names no home. Separately, step 6 and step 7 were dropped; step 6 allows a drop "with the reason" and the closeout gives it, and step 7 is marked droppable, so neither is a scope loss. Closes it: add `Remaining:` lines with the board's Step 3 batch as the home.
+
+Minor, documentation only (fix by exact replacement; no re-review owed):
+- `templates/core/dev/measurement/README.md` says a missing and a refused price file "neither marks the report incomplete". In `_meter/report.py` `_REPORT_BENIGN_REASONS` lists `models_config_missing` but not `models_config_refused`, so a refused file prints under "incomplete:", which is the closeout's stated intent. The README sentence is wrong for the refused case.
+- The same README (lines 68 and 81) and `dev/measurement/README.md` (line 155) still mention "waits" and `wait.by_plan_step`; the waits checks were removed in step 3, and `ledger.py` line 1426 writes only an empty `wait` stub.
+
+**What I tried to falsify, and what held.**
+- *Moves are byte-identical.* With `ast`, I compared every top-level function, class and constant of the pre-split `meter.py` (`06a9866e5^`) with the package. 22 differ. All trace to a listed step-3, 4 or 5 edit: `validate_config_bytes` and `_validate_reader_settings` (the `tools` key), `validate_models_config_bytes` (no `tools`), the per-project `models` argument through `_recompute_aggregates`, `_add_rows`, `_merge_rows`, `_fold_events`, `_project_export` and `_new_ledger`, `_PULSE._fraction_text` becoming `_fraction_text`, the removed legacy and `waits` fields, and `read_records` losing only the `account_filter_requested` branches. No other body changed. `templates/` and `dev/tools/` copies are identical (`diff -r`, `diff`).
+- *Price file refusals (planted bad input, `/Users/kendal30/conda_envs/cairn/bin/python -I` on a scratch folder, `_read_project_models` from `dev/tools/meter.py`).* A valid copy of Cairn's file gives `ok`; no file gives `absent`; a `tools` block, a linked file, a hard-linked file, a linked `dev/.cairn` folder, a 300 KB file and a FIFO each give `refused`. A refused file is never reported as absent. Weights are looked up per project by its consent path (`load_project_models`, `_models_for`), so another checkout's refresh cannot change a project's weights.
+- *Old ledger.* `_set_aside_old_ledger` runs under the ledger lock, renames (never rewrites) a schema 6 to 8 ledger to `ledger-schema-N-<stamp>.json`, sets `0o600` first, and never reads it again. A direct read settles it.
+- *Retired install.* The four digests in the `pulse.py` `_RETIRED_INSTALLS` row match `v0.8.0`, `v0.8.1`, `v0.9.0` (and `v0.9.1`) and `v0.10.0` (and `v0.10.1`) by `git show <tag>:... | shasum -a 256` and by blob id; no other tag shipped it.
+- *Handoff.* `_meter_report_after_refresh` reads only stdout, caps at 16 KB, 60 lines and 200 characters, prints through `encode_display`, and its `None` result only warns; the pre-prune refresh child and receipt check are unchanged.
+- *Launcher.* A missing or linked `_meter/` reaches `_closed_unavailable` (exit 5, never `partial`) when run as a script; the facade and `_forward_patches` follow `session.py`.
+- *Upgrade.* The home-folder read is gone; the "Turn on" task is offered once through the ledger entry and marker, and the price task is offered on the same terms.
+
+**Uncertain or not checked.**
+- Not run, held for the Maintainer's batch: every test file, `tests/check_cairn.py`, the graph and closeout check (b). I cannot say the 311-line `tests/test_meter.py` change is green.
+- A project that already has a price file still gets the "Fill in the usage meter's price file" board task once on upgrade, because the upgrade does not look at the project. Plan step 4 says only "when the Meter is offered and none is open", so this is as planned; the wording reads oddly for Cairn-like projects.
+- Antigravity events already held with `account_filter_unproven` stay unknown in a retained ledger until rebuilt; this affects only a consent file that set `requested_accounts`. `READER_VERSION` was not bumped, which step 8 allows only if no reader behavior changed; step 3 changed what `read_records` does for that one setting, and the report note says so.
+- `_set_aside_old_ledger` calls `os.chmod` on the ledger path before the rename, which follows a link. The folder is owner-only in the account home, so I rate this negligible.
+- Windows behavior of the price-file walk.
+
+**Foundations**
+1. **What already exists?** The session split's launcher and the stage log's no-link walk are reused as the plan said; the `record_io.read_log` and shared-helper swaps were dropped with stated reasons.
+2. **Is the arc complete?** All but the per-session table (C1).
+3. **Is there a simpler set of changes?** No; the components are single-purpose and the moves are verbatim.
+
 ## Plan costs
 
 <!-- The archive command fills this table from saved measurements. -->
