@@ -1,7 +1,7 @@
 # Plan: Test graph runner interface (plan 2)
 
 **Source proposal**: dev/proposals/2026-12-08-claude-language-neutral-test-graph-core.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/certifying-runs.md`, `dev/rules/protected-surfaces.md`
@@ -33,17 +33,17 @@ Read at `0f174e6da`; plan 1b's changes to `core/` are not yet in.
 
 Order: 1, then 2 to 4 (each its own commit), then 5.
 
-1. **Inventory first.** List which of the pytest names above only serve the pytest run (for example `_pytest_settings` and `pytest_hash` also feed the fingerprint, so they may stay in the core's environment code). Anything the core uses for a non-pytest purpose stays. Record the list in this plan under "Moved names"; an unlisted name stays.
+1. **Inventory first.** List which of the pytest names above only serve the pytest run (for example `_pytest_settings` and `pytest_hash` also feed the fingerprint, so they may stay in the core's environment code). Anything the core uses for a non-pytest purpose stays. Record under "Moved names" each moved name and the core helper it needs (`_mark_expr`, `classify_file`, `_binding`, `select`, `_RUN_TOTALS`, `_tool_package` and the like) with where that helper lives. Import direction: a runner imports from `core/`; `core/` reaches a runner only through `runner_for`, called at run time, never at import, so there is no cycle. An unlisted name stays.
 2. **The interface.** `core/runner.py` states, in a docstring and no logic, what a runner gives the core:
-   - `identity(root, *, config)`: the evidence identity of the runtime.
-   - `run(root, paths, *, config, collect_only, **options)`: run named test files in the private checkout and return `(status, raw)`.
+   - `identity(root, *, config)`: the evidence identity of the runtime, or `None` (pytest, which is why Python evidence carries no runner identity). MATLAB's `runtime_identity` is renamed to it.
+   - `run(root, paths, *, config, collect_only, **options)`: run named test files in the private checkout and return `(status, raw)`. The MATLAB runner now builds the status itself (the `failed` line from `_launch_plugin`); the core keeps the `_RUN_TOTALS` mark and the identity comparison, after the call.
    - `fold(root, paths, status, raw, *, config, **options)`: per-file rows `{outcome, skipped, seconds}`, or `(None, why)` to record nothing.
    - `collect(candidate, raw, paths, *, config)` and `receipts(...)`: the release acquisition for that language.
    - `live_progress`: whether the run reports files as they finish.
-   `languages/__init__.py` gains one lookup, `runner_for(backend)`. `core/plugins.py` loses `runner_module`; `core/store.py` calls the lookup and no longer tests `backend == 'pytest'`. Every other selection and key rule stays as plan 1b leaves it.
+   `languages/__init__.py` gains one lookup, `runner_for(backend)`. `core/plugins.py` loses `runner_module`; `core/store.py` and `core/cli.py` (which calls `store._plugin_module`) call the lookup and no longer test `backend == 'pytest'`. Every other selection and key rule stays as plan 1b leaves it.
 3. **Python runner.** `languages/python/runner.py` takes the "Moved names" by exact move, with `languages/python/plugin.py` from `test_graph_plugin.py` by `git mv`. `_plugin_module`, the `-p` argument, `_admit_evidence`'s plugin-path check, `_collect_release`'s check and `vm.py` name the new module path. The tool folder is still read from configuration; no `parents[N]` literal. `test_graph_plugin.py` is deleted with no alias.
-4. **MATLAB runner.** `test_graph_matlab.py` moves to `languages/matlab/runner.py` and the driver to `languages/matlab/test_graph_matlab_runner.m` (same file and function name, since MATLAB requires them to match; the driver text does not change). Only the module path, the driver and bridge lookups (`_tool_file`) and the `_START` addpath line change. `graph_release.py` points `_MATLAB_BRIDGE`, `_MATLAB_DRIVER` and the plugin path at the new files; its origin check still covers every `_graph` file from the committed tree, and the plan 1a foreign-submodule test gets one case for a planted `runner.py`.
-5. **Install, docs, changelog.** `install/_scaffold/config.py` (a high-risk surface; cite by name, other writers have uncommitted changes there): one row per new file, twins under `templates/modules/default-on/_graph/`, `_RETIRED_INSTALLS` rows for `test_graph_plugin.py`, `test_graph_matlab.py` and `test_graph_matlab_runner.m` with digests per released tag as in plan 1a, lock and manifests by their maintained command. Tests whose `Guards:` or text name the old paths are updated. `dev/modules/test-graph.md` and its twin: the runner interface and where each runner lives; MATLAB's reader and method guards wait for plan 3. One `### Major changes` line in `CHANGELOG.md`. Prose by exact replacement.
+4. **MATLAB runner.** `test_graph_matlab.py` moves to `languages/matlab/runner.py` and the driver to `languages/matlab/test_graph_matlab_runner.m` (same file and function name, since MATLAB requires them to match; the driver text does not change). Changed lines: the module path, the imports (`from ...core import plugins, select`, both forms), the `run` and `identity` names and status, the driver and bridge lookups (`_tool_file`, including the `'test_graph_matlab.py'` string that feeds the bridge digest) and the `_START` addpath line. The bridge digest changes, which is part of the one MATLAB rerun. `graph_release.py` points `_MATLAB_BRIDGE`, `_MATLAB_DRIVER` and the plugin path at the new files; its origin check still covers every `_graph` file from the committed tree, and the plan 1a foreign-submodule test gets one case for a planted `runner.py`.
+5. **Install, docs, changelog.** `install/_scaffold/config.py` (a high-risk surface; cite by name, other writers have uncommitted changes there): one row per new file, twins under `templates/modules/default-on/_graph/`, `_RETIRED_INSTALLS` rows for `test_graph_plugin.py`, `test_graph_matlab.py` and `test_graph_matlab_runner.m` with digests per released tag as in plan 1a, lock and manifests by their maintained command. Tests whose `Guards:` or text name the old paths are updated, with `tests/quality_gate_unused_def_whitelist.py`. `dev/.cairn/base/dev/modules/test-graph.md` follows the maintained lock command, not a hand edit. `dev/modules/test-graph.md` and its twin: the runner interface and where each runner lives; MATLAB's reader and method guards wait for plan 3. One `### Major changes` line in `CHANGELOG.md`. Prose by exact replacement.
 
 Doctrine surface: the module page and the changelog; no `AGENTS.md` or rule change.
 
@@ -57,7 +57,7 @@ The same as plan 2 in the proposal and its Responses: one runner interface, with
 
 - `git diff -M` of moved files shows only paths, imports and the lines named above; any other change is explained in the commit body.
 - The graph's own tests, plain `pytest` in the cairn env, run by file and not by the selector: `test_test_graph_port.py`, `test_test_graph_store.py`, `test_test_graph_ignored_worktree.py`, `contract/test_test_graph_roster.py` (with the planted `runner.py`), `test_reference_model_graph.py` (its MATLAB checks that need no licence: request, report and identity), `test_vm_tool.py`, `test_scaffold.py`, `test_upgrade_removes_retired_files.py`. If more than ten files are needed, the list goes to the Maintainer with host and time first.
-- One graph run of at most ten Python test files on the Mac (`python -B dev/tools/test_graph.py run --files ...`): outcomes equal the stored ones and `status` shows no Python file newly stale. The file list goes to the Maintainer first if it is over ten.
+- One graph run of at most ten Python test files on the Mac (`python -B dev/tools/test_graph.py run --files ...`): the environment fingerprint is unchanged, so nothing is stale for that reason (the fingerprint holds no plugin file). The ten are test files whose guards name no file this plan edits, picked by `select` from the plan's diff; their outcomes equal the stored ones. Files this plan does edit or import (for example the port test) will get new keys and rerun; that is expected. The list goes to the Maintainer first if it is over ten.
 - A scratch check that `core/store.py` names no `'pytest'` backend literal outside configuration keys (an `ast` scan, proved on a known positive).
 - A scratch install shows the new rows install and the retired rows remove an unedited old copy and keep an edited one.
 - `git grep` for `test_graph_plugin` and `test_graph_matlab` outside archives finds only retired rows, the changelog line and history; the negative search is proved on a known positive.
@@ -83,3 +83,11 @@ Not a finding: keeping the release readers in `graph_release.py` is right, since
 3. **Is there a simpler set of changes?** No; one interface with two runners behind it is the smallest that removes the `'pytest'` literals.
 
 Not run: any test, the `ast` scan, the scratch install, the graph run.
+
+## Plan review dispositions -- Claude (Plan author) -- 2026-12-08
+
+1. Accepted: the proof is now the unchanged environment fingerprint plus ten files chosen as unguarded by edited code; edited files rerun by design.
+2. Accepted: the MATLAB `run` builds the status and `runtime_identity` becomes `identity`; the core keeps the totals mark and comparison; pytest identity is `None`. Step 4 lists the changes.
+3. Accepted: step 1 records each moved name's core helper; runners import from core, core calls `runner_for` at run time; `cli.py` is a caller.
+4. Accepted: step 4 lists the imports and the bridge-digest string.
+5. Accepted: whitelist added; the base copy follows the lock command. Length is over the target by the dispositions; the plan body was not padded.
