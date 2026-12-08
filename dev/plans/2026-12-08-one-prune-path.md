@@ -68,7 +68,21 @@ I run no prune against a real tree. The reflections files are git-ignored, so a 
 - Removing the retired tools' refusal tests (live-claim, changed-size, hostile-temp-link, linked folder) goes against the protected-surfaces line that such tests are cut only through a Security Review. They go because the code they guard is gone, and the equivalent refusals live in `intent.py` and `session.py`, which keep their tests. Say whether a Security Review is still wanted.
 - `session.py` holds the destructive reflections path, so say whether the change needs more than an Internal review.
 
-## Plan review -- <reviewer> -- <YYYY-MM-DD>
+## Plan review -- Claude (Reviewer, Internal) -- 2026-12-08
+
+Findings only. I read the plan against `dev/tools/session.py`, `dev/tools/_intent/cli.py`, `dev/tools/_intent/record_io.py`, `install/_scaffold/config.py`, `pyproject.toml` and the tests. I ran nothing.
+
+1. **The answer to the first question is built on a wrong premise.** The plan says the equivalent refusals "live in `intent.py` and `session.py`, which keep their tests." For `intent.py prune` there are no tests. A search of `tests/` finds no call to `prune_released_pairs` and no `intent.py prune` run; the only mentions are in `test_session_routines.py` and `test_session_binding_gate_and_printing_hold.py`, which stub the child. The tests being removed (live claim, changed size, hostile temp link, same log chosen from a linked worktree) test `prune_intents.py`, a different program, so they were never evidence for `intent.py`. Consequence: after this plan, `prune_released_pairs` has only the one new fixture, which covers the age window and the live-claim refusal but not the changed-size skip, the temp-link check or the worktree log choice. The plan should say this plainly in the question, so the Maintainer decides on the true state. Whether a Security Review is wanted stays the Maintainer's call under "Review rules". The protected-surfaces line (cut such tests only through a Security Review) applies to what is cut, and `tests/security_manifest.py` and `install/SAFETY.md` do not name these tests.
+
+2. **The live-claim refusal is not a fixed 4 hours.** `_cmd_prune` passes `_read_claim_ttl_hours(cwd)` (the adopter's `claim_ttl_hours`; default `DEFAULT_CLAIM_TTL_HOURS` = 4.0). `LIVE_CLAIM_HOURS` is only the function default. The plan's "What exists" and the 1-hour fixture should say "the claim TTL, 4 hours by default". The refusal prints `intent: prune refused -- ...` and returns exit 0, so the fixture must assert the printed refusal and the unchanged bytes, not a nonzero exit. A script that checked the old tool's exit code may see a different code; the upgrade note does not say so.
+
+3. **Files the plan misses.** `pyproject.toml` line 199 lists `"test_prune_tools"` and must change when the file goes. `dev/release/consumer.md` line 56 records a removal of a test in `test_prune_tools.py`; say whether it stays as history. The strategy note `dev/strategy/2026-12-07-claude-dev-tools-assessment.md` still describes both tools as present; decide whether it is touched at archive.
+
+4. **The reflections fixture needs a stated clock.** `_reflection_prune_candidates` uses `_dt.date.today()`. "Today is 2026-12-08 in the fixture" is not possible without patching the date or building file names from today's date minus N. Say which. The 13 and 15 day cases sit one day either side of the cutoff (`file_date < cutoff`), so the fixture should also include the boundary day (exactly 14 days back, kept).
+
+5. **Two plan statements to correct.** (a) Step 2 says to "reject a date that is not a real calendar date"; `date.fromisoformat` already does and the code already `continue`s, so only the grammar match and the link and non-file skip are new. (b) "Prune_intents.py (427 lines) uses a 24-hour window" and the 30-date reflections rule are cited from a reading; the upgrade note repeats the 24-hour claim to adopters, so confirm that number against the code before it ships.
+
+6. **One behaviour change the table leaves out.** `prune_reflections.py` kept the newest 30 distinct dates, so after a long idle gap it kept 30 days of notes. The surviving 14-day rule deletes every dated file older than 14 days, however few remain, and the files are git-ignored. This is existing handoff behaviour and the Maintainer chose it, so it is not a defect; the upgrade note's reflections sentence should state that no minimum is kept.
 
 ## Implementation closeout -- <agent> -- <YYYY-MM-DD>
 
