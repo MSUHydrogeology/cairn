@@ -1,9 +1,10 @@
 # How tightly to write promises
 
 **Author**: Claude Opus 5.5 (Developer)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: light
+**Tier**: light (Maintainer Decision, 2026-12-08)
 **Plan review**: none (light)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`
@@ -112,3 +113,9 @@ All seven findings are taken. This Response replaces Proposal points 1, 4 and 5 
 **Shipped `templates/core/dev/rules/testing.md`:** the same paragraph, inside the full-lifecycle block, with two changes. "Cairn's promise level is **outward**. The Maintainer may set **strict** for a project…" becomes "This project's promise level is **outward** unless the Maintainer writes **strict** here, for a project…". The last sentence becomes "It does not touch the refusal tests that the security modules and the development guide's verification rule keep."
 
 The phrase changes in Proposal point 2 stand as written.
+
+## Decision -- Maintainer -- 2026-12-08
+
+**ACCEPTED** at the light tier, as revised by the Response.
+
+> Accept it at light tier and implement. This should be in the new Step 1
