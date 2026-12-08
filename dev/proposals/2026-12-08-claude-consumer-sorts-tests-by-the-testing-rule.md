@@ -16,7 +16,7 @@ Proposed paths: none new. Edited: `dev/modules/consumer.md` (step 3, and one cla
 
 ## Context
 
-Maintainer order, 2026-12-08: at step 3, the Consumer sorts each listed test against `dev/rules/testing.md` > "Where promises live", with `dev/tools/test_coupling.py` as one input.
+The Maintainer asked, 2026-12-08, whether a scan or the Consumer "look[s] for tests that go beyond the Promises:, test regressions, pin outputs, or test internal functioning", and on hearing that neither does, said: "Yes, write the Consumer proposal". The coordinator's brief set the shape: at step 3, the Consumer sorts each listed test against `dev/rules/testing.md` > "Where promises live", with `dev/tools/test_coupling.py` as one input.
 
 Step 3 today lists every test function introduced since the last boundary and records, per test, its file, its nearest same-behavior test and whether the step 4 limits cover it. It says nothing about why a test might deserve a cut, so the only cut criterion is duplication (the nearest same-behavior test). A test that duplicates nothing but pins a hash, a count or a past bug's path is never flagged, though the rule says tests should not do that. It names four things not to write: a hash or exact-bytes test, a past bug's path, a private function's output, and wording, count or order that nothing promises. `test_coupling.py` already reports, per test file, private reach and missing promise declarations; it is advisory and file-level, and it says nothing about hashes, counts, orders or bug paths. I did not run it for this proposal and have no counts to quote.
 
