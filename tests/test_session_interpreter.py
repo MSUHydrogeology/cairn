@@ -1,35 +1,26 @@
-"""The session kernel resolves its interpreter from per-worktree Git administration.
+"""How the session tool finds, validates and trusts the interpreter its project binds.
 
-The tests distinguish the new authority from the legacy checkout file, which
-is never read or migrated. They retain real session-start/session-end launches,
-schema and encoding checks, and executable-selection controls. Path-link and
-Git-layout cases live in
-``bootstrap/tests/security/test_git_interpreter_binding_portable.py``.
-
-These tests drive the real command (`dev/tools/session.py`, as a subprocess) from a
-fresh `git clone` of a repository built to be hostile, and use a stand-in
-interpreter that only records that it ran.
+The binding lives in per-worktree Git administration, while the executable it
+names can still be tracked project content. These tests drive the real command
+from clones built to be hostile, with a stand-in interpreter that only records
+that it ran.
 
 Guards:
+- templates/skills/_lib/_session/interpreter.py
 - templates/skills/_lib/session.py
 - templates/skills/_lib/git_read.py
 
 Whole-file guard reasons:
+templates/skills/_lib/_session/interpreter.py — the tests drive this component through the real command and read its refusals and output.
 templates/skills/_lib/session.py — the test copies this file to `dev/tools/session.py`, runs it as a command and loads the whole module, so every launch, refusal and encoding path is read.
 templates/skills/_lib/git_read.py — the test copies this file beside the command and runs it; it scrubs the caller's Git environment and answers the tracked-binding question, so a change there changes which binding is trusted.
 
 Checks:
-- A legacy binding file in checkout content is ignored by session start and
-  session end.
-- A binding Git cannot be asked about is not trusted, and without git the
-  command refuses before running anything.
-- Git's answer about the binding is read as a fixed question; an unparseable
-  answer is refused.
-- A binding reached through a link is not trusted.
-
-Run from the cairn repo root:
-    python -m pytest bootstrap/tests/test_session_binding_untracked.py
+- Session start trusts the interpreter only when Git's own record of the project admits it.
+- A legacy binding file in checkout content is ignored.
+- A malformed, non-UTF-8, linked or vanished binding refuses or degrades audibly, naming paths only in encoded form.
 """
+
 from __future__ import annotations
 
 import importlib.util
@@ -48,8 +39,12 @@ from tests._repo_root import repository_root
 from tests._session_tree import install_session
 from tests._windows_programs import make_symlink
 
+
 CAIRN_ROOT = repository_root(Path(__file__))
+
+
 MODULE_PATH = CAIRN_ROOT / "templates" / "skills" / "_lib" / "session.py"
+
 
 pytestmark = [
     pytest.mark.skipif(not MODULE_PATH.exists(), reason="session.py template not available"),
@@ -67,10 +62,8 @@ def _load() -> ModuleType:
 
 lifecycle = _load()
 
+
 BINDING = "dev/.cairn/local-env.json"
-
-
-# --- builders -----------------------------------------------------------------
 
 
 def _git(cwd: Path, *args: str, env=None) -> str:
@@ -161,17 +154,6 @@ def _run(clone: Path, command: str, *extra, path_dir=None):
         [sys.executable, "dev/tools/session.py", command, *extra],
         cwd=str(clone), capture_output=True, text=True, env=env, timeout=120,
     )
-
-
-@pytest.fixture(autouse=True)
-def _fresh_warning_state(monkeypatch):
-    """The warnings are printed once per process; each in-process test starts fresh."""
-    monkeypatch.setattr(lifecycle, "_UNTRUSTED_WARNED", False, raising=False)
-    monkeypatch.setattr(lifecycle, "_MISSING_BINDING_WARNED", False, raising=False)
-    monkeypatch.setattr(lifecycle, "_STALE_WARNED", False)
-
-
-# --- the real command, from a hostile clone ------------------------------------
 
 
 @pytest.mark.native("posix")
@@ -365,9 +347,6 @@ def test_legacy_binding_spelling_never_controls_interpreter_selection(tmp_path):
     assert "(from fallback)" in done.stdout
 
 
-# --- the resolver on its own ---------------------------------------------------
-
-
 def _clone_with_untracked_binding(tmp_path: Path, monkeypatch=None):
     program, marker = _stand_in(tmp_path)
     src = _source_repo(tmp_path)
@@ -474,13 +453,6 @@ def test_a_vanished_interpreter_keeps_the_stale_message(tmp_path, capsys):
     _write_binding(clone, json.dumps({"interpreter": "/nonexistent/python3"}))
     assert lifecycle._resolve_interpreter(clone) == (sys.executable, "fallback-stale")
     assert "no longer exists" in capsys.readouterr().err
-
-
-# --- the resolver, variant by variant ------------------------------------------------
-#
-# Each test builds a small repository with real git commands and asks the resolver
-# itself -- it never runs anything the binding names.  The answer must be the
-# untrusted fallback: the current interpreter, and no path from the binding.
 
 
 def _plain_repo(tmp_path: Path, name: str) -> Path:
@@ -618,10 +590,6 @@ def test_git_index_answer_is_parsed_or_refused(tmp_path, monkeypatch, body):
             lifecycle._resolve_interpreter(root)
 
 
-# --- binding text reaches the screen only encoded -----------------------------------
-
-#: A C1 control (8-bit CSI) and a right-to-left override.  The earlier check
-#: rejects only C0 controls and DEL, so both get past it.
 _NASTY = "\u009b‮"
 
 
@@ -718,3 +686,272 @@ def test_session_start_prints_the_resolved_interpreter_only_in_encoded_form(tmp_
     assert "(from local-env.json)" in out
     interpreter_line = next(line for line in out.splitlines() if "interpreter:" in line)
     _assert_inert(interpreter_line)
+
+
+def _repo(tmp_path: Path, name: str = "project") -> Path:
+    root = tmp_path.resolve() / name
+    root.mkdir(parents=True)
+    _git(root, "init", "-q", "-b", "main")
+    for key, value in (("user.email", "t@example.com"), ("user.name", "T"),
+                       ("commit.gpgsign", "false")):
+        _git(root, "config", key, value)
+    return root
+
+
+def _executable(path: Path) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    path.chmod(path.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+    return path
+
+
+def _bind(root: Path, interpreter: str) -> Path:
+    if not (root / ".git").exists():
+        _git(root, "init", "-q", "-b", "main")
+        _git(root, "config", "user.email", "t@example.com")
+        _git(root, "config", "user.name", "T")
+    cfg = lifecycle._git_binding_path(root)
+    assert cfg is not None
+    cfg.parent.mkdir(parents=True, exist_ok=True)
+    cfg.write_text(json.dumps({"interpreter": interpreter}), encoding="utf-8")
+    return cfg
+
+
+def _project_whose_other_branch_tracks_the_interpreter(tmp_path: Path, name: str):
+    """A project on `main` where `env/bin/python3` is an ignored file; branch
+    `other` tracks that path, so `git checkout other` overwrites the file in
+    place.  Returns the project and the program as it stands on `main`."""
+    root = _repo(tmp_path, name)
+    (root / ".gitignore").write_text("env/\ndev/.cairn/\n", encoding="utf-8")
+    (root / "f.txt").write_text("x", encoding="utf-8")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", "base")
+    _git(root, "checkout", "-q", "-b", "other")
+    _executable(root / "env" / "bin" / "python3")
+    _git(root, "add", "-f", "--", "env/bin/python3")
+    _git(root, "commit", "-q", "-m", "tracks the interpreter")
+    _git(root, "checkout", "-q", "main")
+    return root, _executable(root / "env" / "bin" / "python3")
+
+
+def _stub_listing(monkeypatch, *entries: str) -> None:
+    """Make the helper's `ls-files` answer contain these entries."""
+    body = b"".join(f"{mode} {'0' * 40} 0\t{path}".encode("utf-8") + b"\0"
+                    for mode, path in (e.split(" ", 1) for e in entries))
+    real = lifecycle._load_git_read_helper()
+
+    class Stub:
+        def __getattr__(self, name):
+            return getattr(real, name)
+
+        def run_git(self, target, args, **kwargs):
+            if args[0] == "ls-files":
+                return SimpleNamespace(state="completed", returncode=0, stdout=body)
+            return real.run_git(target, args, **kwargs)
+
+    monkeypatch.setattr(lifecycle, "_load_git_read_helper", lambda: Stub())
+
+
+def _disk_ignores_letter_case(tmp_path: Path) -> bool:
+    probe = tmp_path / "CaseProbe"
+    probe.mkdir(exist_ok=True)
+    return (tmp_path / "caseprobe").exists()
+
+
+@pytest.mark.native("posix")
+def test_a_checkout_that_replaces_an_in_project_interpreter_makes_it_untrusted(tmp_path, capsys):
+    """An ignored `env/bin/python3` is expendable to git: checking out a branch
+    that tracks that path overwrites it without a word.  Before the checkout the
+    untracked program is used (the control); after it, git vouches for the
+    path and the kernel falls back."""
+    root, program = _project_whose_other_branch_tracks_the_interpreter(tmp_path, "project")
+    _bind(root, str(program))
+
+    assert lifecycle._resolve_interpreter(root) == (str(program), "local-env.json")
+
+    _git(root, "checkout", "-q", "other")
+    assert lifecycle._resolve_interpreter(root) == (sys.executable, "fallback-untrusted")
+    assert "interpreter" in capsys.readouterr().err
+
+
+@pytest.mark.native("posix")
+def test_an_interpreter_inside_a_submodule_of_the_project_is_untrusted(tmp_path, monkeypatch):
+    root = _repo(tmp_path)
+    program = _executable(root / "vendor" / "py" / "bin" / "python3")
+    cfg = _bind(root, str(program))
+    _stub_listing(monkeypatch, "160000 vendor/py")
+    reason = lifecycle._binding_untrusted(root, cfg, program)
+    assert reason == lifecycle._INTERPRETER_TRACKED
+
+
+@pytest.mark.native("posix")
+def test_an_interpreter_that_git_does_not_list_is_still_trusted(tmp_path, monkeypatch):
+    root = _repo(tmp_path)
+    program = _executable(root / "env" / "bin" / "python3")
+    cfg = _bind(root, str(program))
+    _stub_listing(monkeypatch, "100644 env/bin/python3x", "160000 en")
+    assert lifecycle._binding_untrusted(root, cfg, program) is None
+
+
+@pytest.mark.native("posix")
+def test_an_interpreter_outside_the_project_is_not_looked_up(tmp_path, monkeypatch):
+    root = _repo(tmp_path)
+    program = _executable(tmp_path.resolve() / "elsewhere" / "python3")
+    cfg = _bind(root, str(program))
+    _stub_listing(monkeypatch, "100755 python3", "100755 elsewhere/python3")
+    assert lifecycle._binding_untrusted(root, cfg, program) is None
+
+
+@pytest.mark.parametrize("sibling, tail", [
+    ("Proj2", "2"),
+    ("PROJ2", "2"),
+    ("Proj-other", "-other"),
+    ("Proj.d", ".d"),
+], ids=["digit", "upper-digit", "hyphen", "dot"])
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "digit",
+        "dot",
+        "hyphen",
+        "upper-digit",
+    ),
+)
+def test_a_folder_beside_the_project_whose_name_starts_like_it_is_not_inside_the_project(
+        tmp_path, monkeypatch, sibling, tail):
+    """The project is `Proj`; `Proj2` next to it is another folder, though its path
+    begins with the project's.  If the project's path were cut off at its name
+    alone, `Proj2/env/bin/python3` would read as `2/env/bin/python3` inside the
+    project, and a listing that tracks that name would make the gate refuse a
+    program git has no say over.  The project's own program, in the same listing,
+    is the control: it shows the listing can match."""
+    root = _repo(tmp_path, "Proj")
+    cfg = _bind(root, "/usr/bin/true")
+    inside = _executable(root / "env" / "bin" / "python3")
+    beside = _executable(tmp_path.resolve() / sibling / "env" / "bin" / "python3")
+    _stub_listing(monkeypatch, "100755 env/bin/python3", f"100755 {tail}/env/bin/python3")
+
+    assert lifecycle._binding_untrusted(root, cfg, inside) == lifecycle._INTERPRETER_TRACKED
+    assert lifecycle._binding_untrusted(root, cfg, beside) is None
+
+
+@pytest.mark.parametrize("respell", [str.lower, str.upper], ids=["lower", "upper"])
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "lower",
+        "upper",
+    ),
+)
+def test_a_checkout_is_noticed_when_the_binding_spells_the_project_folder_in_another_case(
+        tmp_path, respell):
+    """On a disk that opens `CaseProj` and `caseproj` as one folder, the binding
+    can name the program with the folder spelled either way, while git reports
+    the spelling on disk.  The in-project test must not depend on the spelling."""
+    if not _disk_ignores_letter_case(tmp_path):
+        pytest.skip("this disk tells letter cases apart")
+    root, program = _project_whose_other_branch_tracks_the_interpreter(tmp_path, "CaseProj")
+    spelled = tmp_path.resolve() / respell("CaseProj") / "env" / "bin" / "python3"
+    assert spelled != program and spelled.is_file()
+    _bind(root, str(spelled))
+
+    assert lifecycle._resolve_interpreter(root) == (str(spelled), "local-env.json")
+
+    _git(root, "checkout", "-q", "other")
+    assert lifecycle._resolve_interpreter(root) == (sys.executable, "fallback-untrusted")
+
+
+@pytest.mark.parametrize("entry", ["Env/bin/python3", "ENV/BIN/PYTHON3"])
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "ENV/BIN/PYTHON3",
+        "Env/bin/python3",
+    ),
+)
+def test_an_interpreter_is_found_whatever_case_the_index_spells_its_folder(tmp_path, monkeypatch, entry):
+    """Both sides of the comparison are folded.  The folder is `Env` on disk, so a
+    side left unfolded would not meet the folded index entry, even when the two
+    are spelled alike."""
+    root = _repo(tmp_path)
+    program = _executable(root / "Env" / "bin" / "python3")
+    cfg = _bind(root, str(program))
+    _stub_listing(monkeypatch, f"100755 {entry}")
+    assert lifecycle._binding_untrusted(root, cfg, program) == lifecycle._INTERPRETER_TRACKED
+
+
+@pytest.mark.native("posix")
+def test_an_in_project_interpreter_is_found_when_the_project_is_reached_through_a_link(
+        tmp_path, monkeypatch):
+    """The binding spells the program by its real path; the kernel is started in
+    the project through a link.  The project's own path is resolved before the
+    program is looked for under it."""
+    real = _repo(tmp_path)
+    program = _executable(real / "env" / "bin" / "python3")
+    link = tmp_path.resolve() / "link"
+    make_symlink(link, real, target_is_directory=True)
+    _bind(real, str(program))
+    _stub_listing(monkeypatch, "100755 env/bin/python3")
+
+    assert lifecycle._resolve_interpreter(link) == (sys.executable, "fallback-untrusted")
+
+
+@pytest.mark.native("posix")
+def test_the_same_project_through_a_link_still_trusts_a_program_git_does_not_list(
+        tmp_path, monkeypatch):
+    real = _repo(tmp_path)
+    program = _executable(real / "env" / "bin" / "python3")
+    link = tmp_path.resolve() / "link"
+    make_symlink(link, real, target_is_directory=True)
+    _bind(real, str(program))
+    _stub_listing(monkeypatch, "100755 env/bin/python3x")
+
+    assert lifecycle._resolve_interpreter(link) == (str(program), "local-env.json")
+
+
+@pytest.mark.native("posix")
+def test_a_binding_that_is_not_utf8_is_a_refusal_not_a_traceback(tmp_path):
+    root = _repo(tmp_path)
+    cfg = _bind(root, "/usr/bin/true")
+    cfg.write_bytes(b'{"interpreter": "/usr/bin/\xff"}')
+    with pytest.raises(lifecycle.LifecycleError, match="not readable JSON"):
+        lifecycle._resolve_interpreter(root)
+
+
+@pytest.mark.native("posix")
+def test_an_interpreter_holding_a_lone_surrogate_is_a_refusal_not_a_traceback(tmp_path):
+    root = _repo(tmp_path)
+    _bind(root, "/x\ud800y")
+    with pytest.raises(lifecycle.LifecycleError, match="could not be inspected"):
+        lifecycle._resolve_interpreter(root)
+
+
+@pytest.mark.parametrize("helper", ["prune", "surface"])
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "prune",
+        "surface",
+    ),
+)
+def test_child_decoding_respects_utf8_mode(helper, tmp_path):
+    root = tmp_path.resolve()
+    if helper == "prune":
+        (root / ".git").mkdir()
+    tool = root / "tools" / "intent.py"
+    tool.parent.mkdir()
+    tool.write_text("import sys\nsys.stdout.buffer.write(bytes.fromhex('c3a9'))\n", encoding="utf-8")
+    script = (
+        "import sys; from pathlib import Path; "
+        f"sys.path.insert(0, {str(Path(lifecycle.__file__).parent)!r}); "
+        "import session as s; "
+        f"root=Path({str(root)!r}); tool=Path({str(tool)!r}); "
+        "s._sibling_tool=lambda name: tool; "
+        f"helper={helper!r}; "
+        "s._prune_intents(root, sys.executable, 30, dry_run=True) if helper == 'prune' "
+        "else s._surface_intents(root, sys.executable)"
+    )
+    env = dict(os.environ, LC_ALL="C", PYTHONUTF8="1")
+    result = subprocess.run([sys.executable, "-c", script], capture_output=True, env=env)
+    assert result.returncode == 0, result.stderr
+    assert "é" in result.stdout.decode("utf-8")

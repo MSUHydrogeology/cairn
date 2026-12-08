@@ -102,6 +102,7 @@ patterns = [
     "test_session_writes_contained",
     "test_session_binding_*",
     "test_git_interpreter_binding_portable",
+    "test_session_interpreter",
     "test_git_read",
     "test_git_read_routes",
     "test_prose_tools",
