@@ -1,7 +1,7 @@
 # Plan: One way to prune each scratch area
 
 **Source proposal**: dev/proposals/archive/2026-12-07-claude-one-prune-path.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`
@@ -43,11 +43,13 @@ Order: 1, 2, 3, then 4 to 7 together.
    - Remove `tests/integration/test_prune_tools.py` and the parts of `tests/test_reference_scripts.py`, `tests/test_next_session_local_note.py` and `tests/test_session_writes_contained.py` that load the two tools.
    - Add to `tests/test_session_writes_contained.py` (reflections) a hand-written fixture run through `_prune_reflections` with a 14-day window. The fixture builds each name from `date.today()` minus N days (no date patching), so it holds on any day. The files are: a matching name 13 days back (kept), exactly 14 days back (kept; the rule is `file_date < cutoff`), 15 days back (removed), `README.md` (kept), a dated name without an agent and role (kept), a link with a matching old name (kept), a directory with a matching old name (kept), and a name with an impossible date (kept). The dry run returns the same removal set and removes nothing. A linked reflections folder is refused in both modes.
    - Add to `tests/test_intents.py` an `intent.py prune` fixture with default 30 days: an unreleased claim 40 days old and a released pair at 23 hours, 25 hours and 40 days. Expected survivors with `--older-than-days 30`: the unreleased claim, both recent pairs; the 40-day pair is dropped. With `--older-than-days 1` the 25-hour pair also goes and the 23-hour pair stays. With an unreleased claim 1 hour old (inside the 4-hour default time-to-live) the command prints the refusal, exits 0, and the log is byte-identical; the test asserts the printed refusal and the bytes, not an exit code. This is the check that would catch a unit slip between hours and days.
+   - **Before removing the old tests**, add to `tests/test_intents.py` three tests on the `intent.py prune` path, with the old tests as the model. (a) Changed size: the log grows between the read and the replace; expect a printed refusal containing "changed", the original bytes plus the appended record, and no temp file left. (b) Temporary link: a link planted at `<log>.prune-<pid>.tmp` (the name uses the process ID, so it is predictable) pointing at an outside file; expect the refusal "temporary path ... already exists", the log byte-identical and the outside file unchanged. (c) Worktree log choice: in a real linked worktree (direct and checkout-alias, as the old test does), `intent.py prune` prunes the same shared log that `intent.py claim` writes. Where a test must hook an internal function to reach a race, it names the hook as a declared exception, as the old tests did.
+   - Add a `Promises:` line to `dev/tools/_intent/record_io.py` (exact replacement): "Refuse to prune when the ledger changes during the prune or a temporary path is a link." The worktree promise is already covered by `shared.py` ("Resolve repository and Git administration paths").
    - Keep the existing `_prune_intents` wiring tests in `tests/test_session_binding_gate_and_printing_hold.py` and `tests/test_session_routines.py`.
    - Check that `tests/test_scaffold.py` and `tests/test_upgrade.py` still pass for the new retired rows (one case: an unmodified copy is removed, a modified one is kept).
 8. **Prose gates** on the edited Markdown: `python tests/check_cairn.py` and `python dev/tools/link_check.py`.
 
-Doctrine surface touched: the two module pages and their twins, `install/UPGRADE.md` and `CHANGELOG.md`; no rule file. High-risk surfaces touched: the install mappings, `_RETIRED_INSTALLS`, and the byte-identical `session.py` twin.
+Files touched also include `dev/tools/_intent/record_io.py` (one promise line) and `pyproject.toml`. Doctrine surface touched: the two module pages and their twins, `install/UPGRADE.md` and `CHANGELOG.md`; no rule file. High-risk surfaces touched: the install mappings, `_RETIRED_INSTALLS`, and the byte-identical `session.py` twin.
 
 Not in this plan: putting `session.py` on the list of split candidates (the Maintainer asked the coordinator to record it on the board).
 
@@ -58,17 +60,16 @@ The same as the proposal and its Decision (accepted 2026-12-07, standard tier). 
 ## Shown working
 
 - The reflections fixture above, in `tests/test_session_writes_contained.py`.
-- The `intent.py prune` fixture above, in `tests/test_intents.py`.
+- The `intent.py prune` fixture above and the three refusal tests (changed size, temporary link, worktree log choice), in `tests/test_intents.py`.
 - `tests/test_scaffold.py` and `tests/test_upgrade.py` cases for the retired rows (named when written).
 - Prose gates on the Markdown changed.
 - A byte comparison of `dev/tools/session.py` with `templates/skills/_lib/session.py`.
 
 I run no prune against a real tree. The reflections files are git-ignored, so a wrong delete is unrecoverable; the fixture runs in a temporary folder only.
 
-## Questions for the plan review
+## Test decision
 
-- Removing the retired tools' refusal tests (live-claim, changed-size, hostile-temp-link, linked folder) goes against the protected-surfaces line that such tests are cut only through a Security Review. They go because the code they guard is gone, and the true state after this plan is narrower than that. `intent.py prune` (`prune_released_pairs`) has no tests today: the only mentions of it in `tests/` stub the child. The removed tests (live claim, changed size, hostile temp link, log chosen from a linked worktree) tested `prune_intents.py`, a different program, so they never covered `intent.py`. After this plan `prune_released_pairs` has the one new fixture (age window and live-claim refusal), and the changed-size skip, the temp-link check and the worktree log choice stay untested there. The reflections folder refusal keeps a test in `session.py`. The Maintainer decides, under the review rules, whether a Security Review is wanted or whether to add `intent.py prune` tests for those three; this plan does not add them. `tests/security_manifest.py` and `install/SAFETY.md` do not name the removed tests.
-- `session.py` holds the destructive reflections path, so say whether the change needs more than an Internal review.
+Settled by the coordinator under the rules, not as a Maintainer Decision. No Security Review is needed: `tests/integration/test_prune_tools.py` is not in `tests/security_manifest.py`, no release or install-safety document names it, and `dev/rules/protected-surfaces.md` gives other refusal tests ordinary review. `intent.py prune` (`prune_released_pairs`) has no tests today, and the removed tests covered `prune_intents.py`, a different program. `dev/rules/testing.md` makes a refusal that keeps bad input from corrupting data a promise at Cairn's outward level, so before the old tests go, `intent.py prune` gets one test for each of the changed-size skip, the temporary-link refusal and the worktree log choice (step 7). `session.py` keeps its reflections folder-refusal test; an Internal review suffices for it.
 
 ## Plan review -- Claude (Reviewer, Internal) -- 2026-12-08
 
@@ -89,6 +90,10 @@ Findings only. I read the plan against `dev/tools/session.py`, `dev/tools/_inten
 ## Response -- Claude Sonnet 5.5 (Developer) -- 2026-12-08
 
 All six accepted and folded into the plan above. 1: the question now states that `intent.py prune` has no tests and which three checks stay untested; I did not add tests, as that is the Maintainer's call. 2: the time-to-live, the printed refusal and exit 0 are stated, in the fixture and the upgrade note. 3: `pyproject.toml` added, `consumer.md` stays as history, the strategy note is left to its archive step. 4: the fixture builds names from today minus N, with the 14-day boundary kept. 5: the date-check wording is fixed; the 24-hour figure is confirmed from `DEFAULT_GRACE_HOURS = 24`. 6: the no-minimum change is in the plan and the upgrade note.
+
+## Response -- Claude Sonnet 5.5 (Developer) -- 2026-12-08 (coordinator's test decision)
+
+The open question is replaced by "Test decision" above: no Security Review; three new `intent.py prune` tests (changed size, temporary link, worktree log choice) and one promise line, written before the old tests are removed.
 
 ## Implementation closeout -- <agent> -- <YYYY-MM-DD>
 
