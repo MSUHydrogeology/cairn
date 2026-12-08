@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Let a claim name the proposal or plan it serves, and have the post-commit hook keep that claim open until the commit that moves the item into its archive folder, instead of releasing it at the first commit. The closeout, archive and board commits after the main commit are then claimed, and the pre-commit check stops reporting them as unclaimed. Only the implementer's claim, taken after acceptance, is held. A held claim that is never archived ends only by `intent release`; after the 4-hour claim limit it still warns other sessions but no longer blocks them, and `prune_intents.py` lists it.
+Let a claim name the proposal or plan it serves, and have the post-commit hook keep that claim open until the commit that moves the item into its archive folder, instead of releasing it at the first commit. The closeout, archive and board commits after the main commit are then claimed, and the pre-commit check stops reporting them as unclaimed. Only the implementer's claim, taken after acceptance, is held. Every claim, held or not, also expires 7 days after it was made: it stops counting as active, so an abandoned claim cannot warn other sessions for good.
 
 ## Context
 
@@ -23,11 +23,11 @@ Today the only way to avoid the warning is to claim again before each later comm
 1. **A claim can name its item.** `intent claim` gains an optional `--until-archived <path>`, the exact active proposal, plan or strategy path (the same paths `stage --close-archive` accepts). The claim record stores it as one extra field, `hold`. A claim spanned over several records (the 512-byte limit) carries it on each span.
 2. **The hook skips a held claim on ordinary commits.** In `_cmd_auto_release`, a claim with `hold` set is not released because a commit touched its files.
 3. **The hook releases it at the archive commit.** When the commit deletes the `hold` path and adds the same name under the matching `archive/` folder, the hook releases every held claim of the committing agent with that `hold`. It reuses the move check already written for `stage --close-archive` (`_archive_commit`), so one definition of "archived" serves both.
-4. **Limits stay.** `intent release <id>` is the only way to end a held claim that is never archived. After the claim time limit (default 4 hours) the claim still warns other sessions but can no longer block them, and `prune_intents.py` lists it as a stale unreleased claim without removing it. Neither is changed.
+4. **Every claim expires after 7 days** (Maintainer note below). A claim older than 7 days is treated as ended by `active_intents` and every reader built on it (`list`, the overlap warning, the unclaimed check), with no record written. The default is 7 days, and `claim_expiry_days` in `dev/.cairn/intent-config.json` may change it. `prune_intents.py` treats an expired claim as released for its grace window. `intent release <id>` still ends a claim at once. The 4-hour block limit is unchanged.
 5. **Edge cases.** `claim` checks `--until-archived` with the same path rule as `_archive_commit` and refuses a typo. In the hook, any failure of the archive check (HEAD is not the archive move, the tool runs outside its checkout, or the `--paths-from-file` mode has no HEAD) leaves the claim held and prints nothing. A claim record without `hold` still reads as before.
 6. **Use.** The rule text in `dev/rules/planning-board.md` ("Claims") and the work-intents module (`dev/modules/work-intents.md` and its shipped copy `templates/modules/default-on/work-intents.md`) say: only the implementer's claim, taken after acceptance, carries `--until-archived <that path>`. An author's or reviewer's claim while drafting or reviewing does not, so a reviewer of another identity is not warned on every review. The claim lists the closeout, `dev/PLANNING.md` and any tracked file `python dev/tools/archive.py` will repoint. A claim with no `--until-archived` behaves as today.
 
-The change is in `dev/tools/_intent/cli.py` and `record_io.py` and their shipped copy under `templates/modules/team-gated/_intent/`, with tests in `tests/test_intents.py`: a held claim survives a commit on its files, is released by the archive move, and a claim without `hold` still releases as before and an old-format claim still reads in strict mode; a typo path is refused at claim time.
+The change is in `dev/tools/_intent/cli.py` and `record_io.py` and their shipped copy under `templates/modules/team-gated/_intent/`, with tests in `tests/test_intents.py`: a held claim survives a commit on its files, is released by the archive move, and a claim without `hold` still releases as before and an old-format claim still reads in strict mode; a typo path is refused at claim time; a claim 8 days old is not active and one 6 days old is.
 
 **Fit and cost to keep.** About one field and one branch in the hook. A held claim stays visible in `intent list` for the life of the item, so another session sees the overlap for longer; that is the point, and the time limit bounds it. If the archive commit is made by a session with a different identity, the claim stays until released by hand; the same limit already applies to any claim.
 
@@ -51,7 +51,7 @@ Tests in `tests/test_intents.py` as listed above, run once through the cairn env
 
 ## Signals the change is wrong
 
-Held claims pile up in `intent list` after their items are archived, or held claims are still listed after their item was archived or abandoned.
+Held claims pile up in `intent list` after their items are archived, or a claim older than 7 days still appears in `intent list`, or held claims are still listed after their item was archived.
 
 ## Scope delta
 
@@ -89,3 +89,11 @@ All four findings accepted and applied in place.
 4. **Repointed files.** Item 6 says the claim lists any file `archive.py` will repoint, and the real-item run records whether the archive commit warned.
 
 Not run: any test.
+
+## Maintainer note -- 2026-12-08
+
+> "I think all claims should be released after a period of time, say 1 week."
+
+## Response 2 -- Claude Sonnet 5.5 (Developer) -- 2026-12-08
+
+Applied to the proposal in place. Expiry now covers every claim, not only held ones: a claim older than 7 days stops counting as active (item 4), with a `claim_expiry_days` setting for projects that want another figure. This replaces the earlier text that a never-archived held claim would warn "indefinitely" after the 4-hour limit; the summary and the "Signals" and test lines are updated to match. Expiry is computed on reading, so no record is written and nothing about existing logs changes. Cost: the check in `active_intents` runs for every reader, so a long job that really needs a claim past a week must claim again; I judge that acceptable and the Maintainer's number is the default. Not run: any test.
