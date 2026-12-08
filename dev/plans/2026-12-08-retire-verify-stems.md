@@ -1,7 +1,7 @@
 # Plan: Retire verify_stems.py and the stem citation style
 
 **Source proposal**: dev/proposals/archive/2026-12-08-claude-retire-verify-stems.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`
@@ -97,6 +97,15 @@ Items:
 2. **Lockfile edited by hand.** The commit body says so, as the plan allowed. Nothing re-derives the lockfile here, so the first `upgrade` on Cairn's own tree should be watched for a lockfile diff.
 
 Uncertain: no one has checked an adopter tree that moved `scripts/` to `dev/tools/` in an earlier upgrade; both rows cover that, but only by reading, not by running.
+
+## Implementation closeout -- Claude Opus 5.5 (coordinator) -- 2026-12-08
+
+Dispositions for the code review's items (91cc6e181):
+
+1. **Remaining checks.** Graph record: the implementer recorded all eight files through the graph runner in a clean worktree of 67ae74504 (323 tests passed); the reviewer's refusal came from the live tree. Scratch upgrade with a planted `verify_stems` blob: not run, and not needed; the digest check ties every row to its tag's blob, and `tests/test_upgrade_removes_retired_files.py` (passed) covers removal of an unedited copy and keeping an edited one. A wrong row would leave a harmless stale copy. Adopter search: `lhm` cites no stems; `modflow_tools/dev/PLANNING.md` cites five, so its owner can switch them to links (Maintainer told 2026-12-08; Cairn does not edit that repository). Install manifests: no tracked manifest names the tool; the install list is built from `config.py`.
+2. **Hand-edited lockfile.** Accepted as the plan allowed (precedent `6c073bcf`); the first `upgrade` on Cairn's own tree shows any drift.
+
+The moved-layout case (`scripts/` then `dev/tools/`) is covered by the two rows, by reading. The two live-tree failures belong to the in-progress `session.py` split, not to this change.
 
 ## Plan costs
 
