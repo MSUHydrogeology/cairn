@@ -46,9 +46,24 @@ affect selection or certification.
 ## Where promises live
 
 The file that ships a behaviour owns its promise. Name a callable's inputs,
-outcome or refusal in a `Promises:` list in its docstring; a module-level list
+outcome and promised refusals in a `Promises:` list in its docstring; a module-level list
 can own a shared contract. For a Markdown page, use a `promises:` HTML comment.
 Test a promise through its public entry point, in-process where practical.
+
+**How tightly to promise.** Promise what a caller, a user or a downstream
+result relies on: an output, a scientific or data invariant, a file or format
+others read, or a refusal that keeps bad input from corrupting data, misleading
+a result or weakening security. Input from outside the code, such as a user's
+argument, a configuration value or a data file, can earn a refusal promise; a
+value only the project's own code passes, such as a private helper's argument,
+does not. Keep those internal checks in the code without a `Promises:` line or a
+permanent test. This project's promise level is **outward** unless the
+Maintainer writes **strict** here, for a project whose unchecked input could
+cause harm, such as code that controls equipment or decides about people: then
+every input check the code makes is a promise with one test per refusal class.
+The level changes what authors promise and test, not the test graph or its
+coverage report. It does not touch the refusal tests that the security modules
+and the development guide's verification rule keep.
 
 ## Link the test to what it guards
 
@@ -64,7 +79,7 @@ file also carries its own promise block saying what the guarding tests check.
 
 - Keep a test only for a listed promise checked through a public entry: primary
   workflows, scientific or data invariants, and one parameterized check per
-  refusal class. Delete private-helper tests, change-specific pins, wording
+  promised refusal class. Delete private-helper tests, change-specific pins, wording
   pins and input variations that take the same code branch.
 - Prefer properties to snapshots: assert invariants such as conservation or a
   round trip. Test each input regime and its transitions once.
@@ -77,7 +92,7 @@ file also carries its own promise block saying what the guarding tests check.
   a past bug's path, a private function's output, wording beyond the key fact,
   or a count or order nothing promises. A fixed bug usually exposes a missing
   promise: state it and test that.
-- A guard is proven by bad input that it refuses loudly, not only by the happy path.
+- A promised refusal is proven by bad input that it refuses loudly, not only by the happy path.
 - A test written while debugging is scratch work; delete it before the plan archives.
 - Never weaken an assertion, tolerance, input or mock just to make a check pass.
   If an expected value changes, state the promise that changed and why.
