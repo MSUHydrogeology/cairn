@@ -180,9 +180,10 @@ floors:
   proposal, plan and code reviews. Code review also requires a fresh
   reviewer who did not implement the work. A premise-check inside a
   proposal is a separate high-tier task; its result is handed to the
-  medium-tier author.
-* **Low-capability tier** — executing an accepted, reviewed plan,
-  including non-trivial and high-risk chunks; trivial implementation;
+  medium-tier author. Executing an accepted, reviewed plan, including
+  non-trivial and high-risk chunks, and implementing an accepted light
+  proposal are also medium.
+* **Low-capability tier** — trivial implementation;
   and scribing a Decision when the Maintainer has explicitly authorized
   the scribing. High capability is permitted but not required for these
   tasks. The task's review and security obligations remain in force.

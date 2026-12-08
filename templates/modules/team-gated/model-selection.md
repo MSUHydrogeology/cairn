@@ -48,7 +48,8 @@ Merged into the adopter's role/configuration documentation:
 > | Ordinary proposal review | medium | Raise to high when the review performs a premise-check, novel design or security judgment. |
 > | Plan review | medium | Raise to high only for a high-tier judgment within its scope. |
 > | Code review | medium | Fresh reviewer who did not implement the work; raise to high for a high-tier judgment within its scope. |
-> | Accepted-plan execution | low | Includes non-trivial and high-risk chunks; review, security and Maintainer fences still apply. |
+> | Accepted-plan execution | medium | Includes non-trivial and high-risk chunks; review, security and Maintainer fences still apply. |
+> | Implementation of an accepted light proposal | medium | No plan exists; the proposal is the brief. Work that qualifies as trivial implementation stays at low: when the two rows both fit, the trivial row wins. |
 > | Trivial implementation | low | The process lane remains trivial; a task that makes a high-tier judgment keeps that floor. |
 > | Authorized Decision scribing | low | Only when the Maintainer explicitly authorizes it; quote the authorization verbatim and keep the Decision commit exclusive. |
 > | User Agent (routine workflow) | low | Concrete-mode workflow exercise, capture only. |
@@ -82,8 +83,8 @@ not transfer the orchestrator's authority or its review obligations.
 
 > **Tier the fan-out by task, not by inheritance.** A sub-agent gets its
 > capability floor from *its own task* and does not silently inherit the
-> orchestrator's tier. Executing an accepted, reviewed plan is low, including
-> high-risk chunks; ordinary authoring and reviews are medium; strategy,
+> orchestrator's tier. Executing an accepted, reviewed plan is medium, including
+> high-risk chunks, as are ordinary authoring and reviews; strategy,
 > premise-checking, novel design and security judgment or Security Review are
 > high. A task may contain more than one kind of work: assign the floor for
 > the judgment it performs.
@@ -94,7 +95,7 @@ not transfer the orchestrator's authority or its review obligations.
 > | Single-source extraction / parsing | low |
 > | Mechanical transform / formatting | low |
 > | Authorized Decision scribing | low |
-> | Accepted, reviewed plan execution | low, including high-risk chunks |
+> | Accepted, reviewed plan execution | medium, including high-risk chunks |
 > | Ordinary authoring or review | medium |
 > | Strategy, premise-checking or novel design | high |
 > | Security judgment or Security Review | high — never downshift |
