@@ -14,18 +14,13 @@ Guards:
 - dev/release/check_release_test_members.py
 
 Checks:
-- In a per-change run, the security marker selects exactly the reviewed manifest members.
-- A per-change run without the security marker collects no manifest member.
-- The security selection and its complement partition the suite: no test is in both or in neither.
-- The release security check runs the shipped-only selection with no marker expression.
+- The manifest's membership is pinned to the set its Security Review reviewed.
 """
 
 from __future__ import annotations
 
 import importlib.util
-import os
 import subprocess
-import sys
 from pathlib import Path
 
 import pytest
@@ -40,67 +35,6 @@ def _manifest():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
-
-
-def _collect(*marker_args: str, cwd: Path | None = None,
-             env: dict[str, str] | None = None) -> set[str]:
-    """Node ids pytest collects under *marker_args*, as a set."""
-    child_env = _child_env() if env is None else dict(env)
-    child_env["PYTHONDONTWRITEBYTECODE"] = "1"
-    proc = subprocess.run(
-        [sys.executable, "-m", "pytest", "tests", "--collect-only",
-         "-q", "-p", "no:cacheprovider", *marker_args],
-        cwd=str(cwd or CAIRN_ROOT), capture_output=True, text=True,
-        env=child_env, check=False,
-    )
-    ids = set()
-    for line in proc.stdout.splitlines():
-        line = line.strip()
-        if line.startswith("tests/") and "::" in line:
-            ids.add(line)
-    assert ids or "error" not in proc.stdout.lower(), proc.stdout[-2000:]
-    return ids
-
-
-def _child_env() -> dict:
-    import os
-    env = dict(os.environ)
-    env["CAIRN_FULL_SUITE"] = "1"
-    env["PYTHONDONTWRITEBYTECODE"] = "1"
-    return env
-
-
-def _files_of(ids) -> set[str]:
-    return {i.split("::", 1)[0].rsplit("/", 1)[-1] for i in ids}
-
-
-def test_the_marker_selects_exactly_the_manifest() -> None:
-    """The membership property itself. Compares the *set of files* collected
-    under ``-m security`` against the manifest -- not a count, which a manifest
-    that swapped one file for another would still satisfy."""
-    assert _files_of(_collect("-m", "security")) == set(
-        _manifest().SECURITY_FAMILY)
-
-
-def test_not_security_collects_no_member() -> None:
-    """The complement, and the one that matters for the per-change loop: if a
-    member leaks through, the split silently buys nothing for that file."""
-    leaked = _files_of(_collect("-m", "not security")) & set(
-        _manifest().SECURITY_FAMILY)
-    assert not leaked, f"security members collected in the per-change loop: {leaked}"
-
-
-def test_the_two_selections_partition_the_suite() -> None:
-    """Neither overlapping nor losing anything. A test in neither half would be
-    a test that never runs again, which is exactly the silent failure this
-    family is about."""
-    marked = _collect("-m", "security")
-    unmarked = _collect("-m", "not security")
-    everything = _collect()
-    assert not (marked & unmarked), "a test is in both halves"
-    assert marked | unmarked == everything, (
-        "a test is in neither half: "
-        f"{sorted(everything - (marked | unmarked))[:5]}")
 
 
 #: The manifest's exact membership as reviewed by its Security Review

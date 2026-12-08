@@ -144,6 +144,9 @@ def graph_root(tmp_path, monkeypatch):
                  "test_graph_coverage", "test_graph_environment", "test_graph_plugins"):
         path = f"dev/tools/{name}.py"
         shutil.copyfile(ROOT / path, tmp_path / path)
+    (tmp_path / "dev/release").mkdir(parents=True)
+    shutil.copyfile(ROOT / "dev/release/check_release_test_members.py",
+                    tmp_path / "dev/release/check_release_test_members.py")
     config = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     config = config.partition("\n[tool.test_graph_roster]")[0] + "\n"
     for directory in ("install", "release", "bootstrap", "examples", "docs", "templates"):
@@ -632,13 +635,11 @@ def open_candidate(root):
     return Candidate(root, head, tree, {host!r}, platform.python_version(),
                      frozenset(('tests/test_target.py', 'tests/test_failure.py',
                                 'tests/test_neighbor.py', 'tests/test_indirect.py')),
-                     frozenset(), frozenset(({other_node!r},)), frozenset(), frozenset(), 3,
-                     lambda root, head: None)
+                     frozenset(), _native_reader(root).native_marks(root, [{NEIGHBOR!r}]),
+                     frozenset(), 3, lambda root, head: None)
 ''', encoding="utf-8")
     (root / "tests/conftest.py").write_text(
         'import pytest\n'
-        'def _native_only_nodes():\n'
-        f'    return dict(nt=(), posix=()) | {{{opposite!r}: ({other_node!r},)}}\n'
         'def pytest_collection_modifyitems(items):\n'
         '    for item in items:\n'
         f'        if item.nodeid == {other_node!r}:\n'
@@ -678,7 +679,7 @@ def open_candidate(root):
         'def test_refuses_negative_input():\n'
         '    with pytest.raises(ValueError, match="negative values are refused"):\n'
         '        result(-1)\n'
-        '@pytest.mark.skipif(True, reason="fixture platform")\n'
+        f'@pytest.mark.native({opposite!r})\n'
         'def test_other_platform():\n    raise AssertionError\n',
         encoding="utf-8")
     indirect = "tests/test_indirect.py"
@@ -732,8 +733,8 @@ def open_candidate(root):
         head, tree = graph_release._identity(path)
         return graph_release.Candidate(path, head, tree, host, platform.python_version(),
                                        frozenset((TARGET, FAILURE, NEIGHBOR, indirect)),
-                                       frozenset(), frozenset((other_node,)), frozenset(),
-                                       frozenset(), 3, lambda root, head: None)
+                                       frozenset(), graph_release._native_reader(path).native_marks(
+                                           path, [NEIGHBOR]), frozenset(), 3, lambda root, head: None)
 
     # A failure newer than the file's pass, at the same key, blocks the receipt.
     board = json.loads(original)
@@ -888,8 +889,12 @@ def test_release_skip_requires_same_case_active_condition_and_phase(tmp_path, mo
         'def test_inactive():\n    raise AssertionError\n'
         'def test_dynamic():\n    if missing_tool():\n        pytest.skip("native fixture")\n',
         encoding="utf-8")
+    (tmp_path / 'dev/release').mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(ROOT / 'dev/release/check_release_test_members.py',
+                    tmp_path / 'dev/release/check_release_test_members.py')
+    reader = graph_release._native_reader(tmp_path)
     candidate = graph_release.Candidate(tmp_path, '', '', 'fixture', '', frozenset({TARGET}),
-                                        frozenset(), frozenset(), frozenset(), frozenset(), 4, None)
+                                        frozenset(), {}, frozenset(), 4, None)
     node, reason = TARGET + '::test_active', 'native fixture'
     marker = {'kind': 'mark'}
     assert candidate.accepts_skip(node, reason, 'setup', marker)
@@ -900,10 +905,10 @@ def test_release_skip_requires_same_case_active_condition_and_phase(tmp_path, mo
     assert not candidate.accepts_skip(TARGET + '::test_dynamic', reason, 'call',
                                       {'kind': 'call', 'path': TARGET, 'line': 11})
 
-    other = replace(candidate, other_native=frozenset({node}))
+    other = replace(candidate, marks={node: reader.NativeMark('nt', None)})
     assert other.accepts_skip(node, 'requires native nt test host', 'setup', marker)
     assert not other.accepts_skip(node, reason, 'setup', marker)
-    here = replace(candidate, local_native=frozenset({node}))
+    here = replace(candidate, marks={node: reader.NativeMark('posix', None)})
     assert not here.accepts_skip(node, 'requires native nt test host', 'setup', marker)
 
     protected = replace(candidate, protected=frozenset({TARGET}))
@@ -937,7 +942,7 @@ def open_candidate(root):
     head, tree = _identity(root)
     host = dict(darwin='mac', linux='linux', win32='windows')[sys.platform]
     return Candidate(root, head, tree, host, platform.python_version(), frozenset({roster!r}),
-                     frozenset(), frozenset(), frozenset(), frozenset(), 40, lambda root, head: None)
+                     frozenset(), {{}}, frozenset(), 40, lambda root, head: None)
 """, encoding="utf-8")
     _git(root, "add", "dev", "tests")
     _git(root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
@@ -2910,7 +2915,7 @@ def open_candidate(root):
     head, tree = _identity(root)
     host = dict(darwin='mac', linux='linux', win32='windows')[sys.platform]
     return Candidate(root, head, tree, host, platform.python_version(), frozenset({{{SKIPPED!r}, {TARGET!r}}}),
-                     frozenset(), frozenset(), frozenset(), frozenset(), 40, lambda root, head: None)
+                     frozenset(), {{}}, frozenset(), 40, lambda root, head: None)
 """, encoding="utf-8")
     _git(root, "add", "dev", "tests")
     _git(root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
@@ -2952,3 +2957,21 @@ def test_the_accepted_files_list_reads_either_name_and_refuses_both(graph_root):
     new.write_text("* nowhere/test_x.py reason\n", encoding="utf-8")
     with pytest.raises(ValueError, match="line 1"):  # the same checks on the new name
         runner._read_accepted(graph_root, config=config, err=io.StringIO())
+
+
+def test_a_native_mark_needs_a_roster_that_runs_its_file():
+    from dev.tools import graph_release
+
+    reader = graph_release._native_reader(ROOT)
+    marks = {NEIGHBOR + '::test_other_platform': reader.NativeMark('nt', None)}
+    # Windows runs the file: no problem. Only Mac and Linux run it: refused.
+    assert graph_release.native_roster_problems(marks, {
+        'mac': {NEIGHBOR}, 'linux': {NEIGHBOR}, 'windows': {NEIGHBOR}}) == []
+    problems = graph_release.native_roster_problems(marks, {
+        'mac': {NEIGHBOR}, 'linux': {NEIGHBOR}, 'windows': set()})
+    assert len(problems) == 1 and 'does not run its file' in problems[0]
+    posix = {NEIGHBOR + '::test_other_platform': reader.NativeMark('posix', None)}
+    assert graph_release.native_roster_problems(posix, {
+        'mac': set(), 'linux': set(), 'windows': {NEIGHBOR}})
+    assert graph_release.native_roster_problems(posix, {
+        'mac': set(), 'linux': {NEIGHBOR}, 'windows': set()}) == []

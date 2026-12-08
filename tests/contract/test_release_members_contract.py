@@ -15,8 +15,6 @@ The independent manifest bytes and expected names come from the real tree.
 from __future__ import annotations
 
 import ast
-from collections import defaultdict
-import hashlib
 import importlib.util
 import json
 import os
@@ -365,7 +363,6 @@ NATIVE = {
     "posix": [f"{ALPHA}::test_posix_one", f"{ALPHA}::test_posix_two",
               f"{BETA}::TestNative::test_posix[a-b]"],
 }
-POLICY_ROWS = tuple((host, node) for host in ("nt", "posix") for node in NATIVE[host])
 HOSTS = ["nt", "posix"]
 
 
@@ -373,35 +370,36 @@ def _other(host: str) -> str:
     return "posix" if host == "nt" else "nt"
 
 
-def _digest(rows) -> str:
-    try:
-        canonical = "".join(f"{host}\t{node}\n" for host, node in rows)
-        return "sha256:" + hashlib.sha256(canonical.encode("utf-8")).hexdigest()
-    except (TypeError, ValueError):
-        return _digest(POLICY_ROWS)
+NATIVE_SOURCE = {
+    ALPHA: (
+        "import pytest\n\n"
+        "def test_pass():\n    assert True\n\n"
+        "@pytest.mark.native(\"nt\")\ndef test_win_one():\n    assert True\n\n"
+        "@pytest.mark.native(\"nt\")\ndef test_win_two():\n    assert True\n\n"
+        "@pytest.mark.native(\"posix\")\ndef test_posix_one():\n    assert True\n\n"
+        "@pytest.mark.native(\"posix\")\ndef test_posix_two():\n    assert True\n"
+    ),
+    BETA: (
+        "import pytest\n\n"
+        "def test_pass():\n    assert True\n\n"
+        "class TestNative:\n"
+        "    @pytest.mark.native(\"nt\", variants=(\"a-b\",))\n"
+        "    def test_win(self):\n        assert True\n\n"
+        "    @pytest.mark.native(\"posix\", variants=(\"a-b\",))\n"
+        "    def test_posix(self):\n        assert True\n"
+    ),
+}
 
 
-def _manifest_text(rows=POLICY_ROWS, *, rows_source: str | None = None,
-                   digest_source: str | None = None, extra: str = "") -> str:
-    """A small manifest. ``rows_source``/``digest_source`` replace the literal text."""
-    lines = ["SECURITY_FAMILY: dict = {'test_alpha.py': 1, 'test_beta.py': 2}"]
-    if rows_source != "absent":
-        lines.append("NATIVE_ONLY_NODE_IDS: tuple = "
-                     + (rows_source if rows_source is not None else repr(tuple(rows))))
-    if digest_source != "absent":
-        lines.append("NATIVE_ONLY_POLICY_ID = "
-                     + (digest_source if digest_source is not None else repr(_digest(rows))))
-    return "\n".join(lines) + "\n" + extra
-
-
-def _native_project(tmp_path: Path, manifest: str | None = None) -> Path:
+def _native_project(tmp_path: Path) -> Path:
     (tmp_path / "tests").mkdir(parents=True)
     (tmp_path / "dev/release").mkdir(parents=True)
     shutil.copyfile(SCRIPT, tmp_path / "dev/release" / SCRIPT.name)
-    for path in REQUIRED:
-        (tmp_path / path).write_text("def test_pass():\n    assert True\n", encoding="utf-8")
     (tmp_path / "tests/security_manifest.py").write_text(
-        _manifest_text() if manifest is None else manifest, encoding="utf-8")
+        "SECURITY_FAMILY: dict = {'test_alpha.py': 1, 'test_beta.py': 2}\n", encoding="utf-8")
+    for path in REQUIRED:
+        (tmp_path / path).write_text(
+            NATIVE_SOURCE.get(path, "def test_pass():\n    assert True\n"), encoding="utf-8")
     return tmp_path
 
 
@@ -506,31 +504,6 @@ def test_exact_other_platform_skips_beside_a_pass_are_accepted(tmp_path, judge, 
     assert verdict.status == 0, verdict.stderr
 
 
-@pytest.mark.parametrize("host", [None, "nt", "posix"])
-def test_real_manifest_accepts_its_own_other_platform_skips(project, judge, host):
-    """The real tree's policy and digest are accepted, on the real host and both simulated."""
-    tree = ast.parse(MANIFEST.read_text(encoding="utf-8"))
-    family = next(ast.literal_eval(node.value) for node in tree.body
-                  if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name)
-                  and node.target.id == "SECURITY_FAMILY")
-    rows = next(ast.literal_eval(node.value) for node in tree.body
-                if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name)
-                and node.target.id == "NATIVE_ONLY_NODE_IDS")
-    required = {"tests/" + name for name in family} | {MARKER}
-    actual = host or ("nt" if os.name == "nt" else "posix")
-    by_file: dict[str, list[str]] = defaultdict(list)
-    for tag, node in rows:
-        if tag == _other(actual) and node.split("::")[0] in required:
-            by_file[node.split("::")[0]].append(node)
-    pairs = [nodes for nodes in by_file.values() if len(nodes) >= 2]
-    assert pairs, "the real policy names no two other-platform tests in one required file"
-    cases = [*(_ok(f"{path}::test_pass") for path in sorted(required)),
-             *(_skip(node) for node in pairs[0][:2])]
-    report, start = _report(project, cases)
-    verdict = judge(project, report, start, host=host)
-    assert verdict.status == 0, verdict.stderr
-
-
 @pytest.mark.parametrize("host", HOSTS)
 def test_listed_skips_never_stand_in_for_a_passing_case(tmp_path, judge, host):
     root = _native_project(tmp_path)
@@ -613,110 +586,6 @@ def test_a_mislabelled_identity_is_not_the_listed_node(tmp_path, judge, host, la
     _refused(judge(root, report, start, host=host), "skip-unlisted")
 
 
-def _with_rows(*extra, first=None):
-    rows = POLICY_ROWS if first is None else (first, *POLICY_ROWS[1:])
-    return tuple(rows) + extra
-
-
-BAD_ROWS = {
-    "row-not-a-pair": _with_rows(("nt", f"{ALPHA}::test_x", "extra")),
-    "row-not-a-tuple": _with_rows(["nt", f"{ALPHA}::test_x"]),
-    "unknown-host": _with_rows(first=("linux", NATIVE["nt"][0])),
-    "host-not-a-string": _with_rows(first=(7, NATIVE["nt"][0])),
-    "node-not-a-string": _with_rows(("nt", 7)),
-    "empty-node": _with_rows(("nt", "")),
-    "non-ascii-node": _with_rows(("nt", f"{ALPHA}::test_é")),
-    "newline-node": _with_rows(("nt", f"{ALPHA}::test_x\ntest_y")),
-    "duplicate-node": _with_rows(POLICY_ROWS[0]),
-    "node-on-both-hosts": _with_rows(("posix", NATIVE["nt"][0])),
-    "node-without-a-case": _with_rows(("nt", ALPHA)),
-    "node-without-a-python-file": _with_rows(("nt", "tests/test_alpha::test_x")),
-    "node-outside-the-project": _with_rows(("nt", "../escape.py::test_x")),
-    "node-with-a-backslash": _with_rows(("nt", "tests\\test_alpha.py::test_x")),
-    "node-with-an-absolute-file": _with_rows(("nt", "/tests/test_alpha.py::test_x")),
-    "node-with-a-noncanonical-file": _with_rows(("nt", "tests//test_alpha.py::test_x")),
-    "node-with-an-empty-case": _with_rows(("nt", f"{ALPHA}::")),
-}
-BAD_MANIFESTS = {
-    **{name: _manifest_text(rows) for name, rows in BAD_ROWS.items()},
-    "not-a-tuple": _manifest_text(rows_source=repr(list(POLICY_ROWS))),
-    "not-a-literal": _manifest_text(rows_source="tuple(())"),
-    "policy-absent": _manifest_text(rows_source="absent", digest_source="absent"),
-    "nodes-absent": _manifest_text(rows_source="absent"),
-    "digest-absent": _manifest_text(digest_source="absent"),
-    "digest-not-a-string": _manifest_text(digest_source="7"),
-    "not-at-module-level": (
-        "SECURITY_FAMILY: dict = {'test_alpha.py': 1, 'test_beta.py': 2}\n"
-        f"if True:\n    NATIVE_ONLY_NODE_IDS: tuple = {POLICY_ROWS!r}\n"
-        f"NATIVE_ONLY_POLICY_ID = {_digest(POLICY_ROWS)!r}\n"),
-}
-BAD_DIGESTS = {
-    "stale": _manifest_text(digest_source=repr(_digest(POLICY_ROWS[:-1]))),
-    "edited-node": _manifest_text(
-        _with_rows(first=("nt", f"{ALPHA}::test_edited")),
-        digest_source=repr(_digest(POLICY_ROWS))),
-    "added-waiver": _manifest_text(
-        _with_rows(("nt", f"{ALPHA}::test_added")), digest_source=repr(_digest(POLICY_ROWS))),
-    "all-zero": _manifest_text(digest_source=repr("sha256:" + "0" * 64)),
-    "bare-hex": _manifest_text(digest_source=repr(_digest(POLICY_ROWS).split(":", 1)[1])),
-}
-COMPETING = {
-    "second-annotated-list": "NATIVE_ONLY_NODE_IDS: tuple = ()\n",
-    "plain-rebinding": "NATIVE_ONLY_NODE_IDS = ()\n",
-    "augmented": "NATIVE_ONLY_NODE_IDS += (('nt', 'tests/test_alpha.py::test_added'),)\n",
-    "second-digest": f"NATIVE_ONLY_POLICY_ID = {_digest(())!r}\n",
-    "conditional": "if True:\n    NATIVE_ONLY_NODE_IDS = ()\n",
-    "walrus": "(NATIVE_ONLY_NODE_IDS := ())\n",
-    "deleted": "del NATIVE_ONLY_NODE_IDS\n",
-    "loop-target": "for NATIVE_ONLY_NODE_IDS in ():\n    pass\n",
-    "imported": "from elsewhere import NATIVE_ONLY_NODE_IDS\n",
-    "aliased-import": "import elsewhere as NATIVE_ONLY_NODE_IDS\n",
-    "star-import": "from elsewhere import *\n",
-    "function": "def NATIVE_ONLY_NODE_IDS():\n    pass\n",
-    "class": "class NATIVE_ONLY_POLICY_ID:\n    pass\n",
-    "global-statement": "def _f():\n    global NATIVE_ONLY_NODE_IDS\n",
-    "exception-name": "try:\n    pass\nexcept Exception as NATIVE_ONLY_POLICY_ID:\n    pass\n",
-    "match-capture": "match 1:\n    case NATIVE_ONLY_NODE_IDS:\n        pass\n",
-}
-
-
-def _accepting_report(root: Path, host: str = "posix") -> tuple[Path, int]:
-    return _report(root, [*_passes(), *(_skip(node) for node in NATIVE[_other(host)])])
-
-
-def test_the_fixture_policy_is_accepted_before_it_is_broken(tmp_path, judge):
-    root = _native_project(tmp_path)
-    report, start = _accepting_report(root)
-    assert judge(root, report, start, host="posix").status == 0
-
-
-@pytest.mark.parametrize("fault", sorted(BAD_MANIFESTS))
-def test_a_malformed_policy_refuses(tmp_path, judge, fault):
-    root = _native_project(tmp_path, BAD_MANIFESTS[fault])
-    report, start = _accepting_report(root)
-    _refused(judge(root, report, start, host="posix"), "policy-malformed")
-
-
-def test_a_malformed_policy_refuses_even_when_the_report_has_no_skip(tmp_path, judge):
-    root = _native_project(tmp_path, BAD_MANIFESTS["unknown-host"])
-    report, start = _report(root, _passes())
-    _refused(judge(root, report, start, host="posix"), "policy-malformed")
-
-
-@pytest.mark.parametrize("fault", sorted(BAD_DIGESTS))
-def test_a_policy_whose_digest_does_not_match_refuses(tmp_path, judge, fault):
-    root = _native_project(tmp_path, BAD_DIGESTS[fault])
-    report, start = _accepting_report(root)
-    _refused(judge(root, report, start, host="posix"), "policy-digest-mismatch")
-
-
-@pytest.mark.parametrize("fault", sorted(COMPETING))
-def test_competing_bindings_of_the_policy_refuse(tmp_path, judge, fault):
-    root = _native_project(tmp_path, _manifest_text(extra=COMPETING[fault]))
-    report, start = _accepting_report(root)
-    _refused(judge(root, report, start, host="posix"), "policy-bindings-competing")
-
-
 @pytest.mark.parametrize("host", HOSTS)
 def test_an_adopter_owned_list_still_refuses_any_skip(tmp_path, judge, host):
     root = _native_project(tmp_path)
@@ -725,14 +594,6 @@ def test_an_adopter_owned_list_still_refuses_any_skip(tmp_path, judge, host):
     _refused(judge(root, report, start, host=host, configured=True), "required-case-skipped")
 
 
-@pytest.mark.parametrize("manifest", [None, "NATIVE_ONLY_NODE_IDS = (", BAD_MANIFESTS["unknown-host"]])
-def test_an_adopter_owned_list_never_reads_the_manifest(tmp_path, judge, manifest):
-    root = _native_project(tmp_path, manifest or None)
-    if manifest is None:
-        (root / "tests/security_manifest.py").unlink()
-    (root / "required.json").write_text(json.dumps([ALPHA]))
-    report, start = _report(root, [_ok(f"{ALPHA}::test_pass")])
-    assert judge(root, report, start, host="posix", configured=True).status == 0
 
 
 # --- Source native marks: the reader, the matcher and the absence check. ---

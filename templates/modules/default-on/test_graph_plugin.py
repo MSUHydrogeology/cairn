@@ -253,22 +253,6 @@ def pytest_collection_modifyitems(session, config, items):
     if certificate is not None and not certificate['initial']:
         certificate['initial'] = [item.nodeid for item in items]
     yield
-    if certificate is None:
-        return
-    # The loaded checkout conftest owns this policy. A marker's reason alone
-    # cannot establish membership. The runner checks the roster independently.
-    conftest = config.pluginmanager.get_plugin(str(config.rootpath / 'tests' / 'conftest.py'))
-    read_roster = getattr(conftest, '_native_only_nodes', None)
-    if read_roster is None:
-        return
-    opposite = 'posix' if os.name == 'nt' else 'nt'
-    nodes = read_roster()[opposite]
-    reason = f'requires native {opposite} test host'
-    for item in items:
-        if item.nodeid in nodes and any(
-                mark.kwargs.get('reason') == reason for mark in item.iter_markers('skip')):
-            # Pytest checks skipif before skip, which may hide the native policy reason.
-            item.add_marker(pytest.mark.skipif(True, reason=reason), append=False)
 
 
 def pytest_deselected(items):

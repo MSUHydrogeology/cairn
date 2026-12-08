@@ -14,6 +14,7 @@ import ast
 import hashlib
 import importlib
 import importlib.metadata
+import importlib.util
 import json
 import math
 import os
@@ -212,8 +213,7 @@ class Candidate:
     python: str
     files: frozenset[str]
     mac_required: frozenset[str]
-    other_native: frozenset[str]
-    local_native: frozenset[str]
+    marks: dict
     protected: frozenset[str]
     batch_limit: int
     verify_bytes: object
@@ -236,12 +236,15 @@ class Candidate:
     def accepts_skip(self, node: str, reason: str, phase: str, observed: object) -> bool:
         """Recognize the independent native policy and exact source-authored skips."""
         path, _, test = node.partition('::')
-        if path not in self.files or node in self.local_native or not isinstance(observed, dict):
+        if path not in self.files or not isinstance(observed, dict):
             return False
         marker = phase == 'setup' and observed == {'kind': 'mark'}
-        if node in self.other_native:
-            other = 'posix' if self.host == 'windows' else 'nt'
-            return marker and reason == f'requires native {other} test host'
+        marked = _native_reader(self.root).native_host(self.marks, node) if self.marks else None
+        if marked is not None:
+            this = 'nt' if self.host == 'windows' else 'posix'
+            if marked == this:
+                return False
+            return marker and reason == f'requires native {marked} test host'
         if path in self.mac_required:
             return False
         approved = {row[3] for row in _REVIEWED_ROUTINE_SKIPS if row[:3] == (self.host, node, reason)}
@@ -304,6 +307,35 @@ def _import_roster(root: Path):
     return roster
 
 
+def native_roster_problems(marks, runs: dict) -> list[str]:
+    """Native marks whose host has no roster that runs the marked file.
+
+    ``runs`` maps ``mac``, ``linux`` and ``windows`` to the files each roster runs.
+    An ``nt`` mark needs Windows; a ``posix`` mark needs the Mac or Linux roster.
+    Without this, a mark for a host that never runs the file would retire the test.
+    """
+    problems = []
+    for key, mark in sorted(marks.items()):
+        path = key.partition('::')[0]
+        on_host = (path in runs['windows'] if mark.host == 'nt'
+                   else path in runs['mac'] or path in runs['linux'])
+        if not on_host:
+            problems.append(f'the {mark.host} native mark on {key} names a host whose roster does not run its file')
+    return problems
+
+
+@lru_cache(maxsize=None)
+def _native_reader(root: Path):
+    """The candidate's own native-mark reader, loaded by path from its verified bytes."""
+    spec = importlib.util.spec_from_file_location(
+        '_cairn_candidate_native_marks', root / 'dev/release/check_release_test_members.py')
+    if spec is None or spec.loader is None:
+        raise ValueError('the candidate has no native-mark reader')
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def open_candidate(root: Path) -> Candidate:
     """Verify the project and derive the release roster from independent rules."""
     root = root.resolve(strict=True)
@@ -350,14 +382,21 @@ def open_candidate(root: Path) -> Candidate:
     mac_required = frozenset(membership.required_files(root, None)) if host == 'mac' else frozenset()
     if mac_required - files:
         raise ValueError('the independent Mac membership is missing from its roster')
-    native = membership.other_platform_skips(root, os.name)
+    marks = membership.native_marks(root, sorted(path for path in tracked if path.endswith('.py')))
+    if marks:
+        runs = {name: set(roster.certification_files(
+            found, host=name, config=root / 'pyproject.toml', test_dir=root / 'tests', root=root,
+            tracked_paths=tracked, require_tracked=True)) for name in ('mac', 'linux', 'windows')}
+        problems = native_roster_problems(marks, runs)
+        if problems:
+            raise ValueError(problems[0])
     owner, _, _ = roster.classify(found, roster.load_tiers(root / 'pyproject.toml'))
     protected = {path for path in tracked if owner.get(Path(path).stem) == 'security'}
     limit = test_graph._test_file_limit(root, 'BROAD_RUN_FILE_THRESHOLD')
     matlab_files = frozenset(matlab) if host == 'mac' else frozenset()
     setup = test_graph.load_config(root / 'dev/tools')['plugins']['matlab']['setup'] if matlab_files else ''
     return Candidate(root, head, tree, host, platform.python_version(), files, mac_required,
-                     native.other_platform, native.this_platform, frozenset(protected), limit,
+                     marks, frozenset(protected), limit,
                      security_check._verify_committed_checkout, matlab_files, setup)
 
 
@@ -460,12 +499,10 @@ def collect_nodes(candidate: Candidate, raw: dict, files: set[str]):
     facts = raw.get('certificate')
     if not isinstance(facts, dict):
         raise ValueError('pytest did not return certification collection facts')
-    required = candidate.other_native | candidate.local_native
     nodes, origins = _validate_collection(candidate.root, files, facts)
-    for path, members in nodes.items():
-        prefix = path + '::'
-        if any(node.startswith(prefix) and node not in members for node in required):
-            raise ValueError(f'{path} omits a required native identity')
+    collected = [node for members in nodes.values() for node in members]
+    if candidate.marks and _native_reader(candidate.root).unmatched(candidate.marks, collected, nodes):
+        raise ValueError('a native mark names a case or variant that pytest did not collect')
     return nodes, origins
 
 
@@ -757,8 +794,7 @@ def gap_reason(candidate: Candidate, path: str, record: object, state: object, k
                                and '..' not in source.split('/') for source in runtime[group])
                        for group in ('collectors', 'plugins'))):
         return 'the receipt has no verified runtime origins'
-    if any(node.startswith(path + '::') and node not in nodes
-           for node in candidate.other_native | candidate.local_native):
+    if candidate.marks and _native_reader(candidate.root).unmatched(candidate.marks, nodes, [path]):
         return 'the receipt omits a required native case'
     try:
         result = _validate_phases({'phases': record.get('phases')}, {path: nodes}, candidate.accepts_skip)[path]

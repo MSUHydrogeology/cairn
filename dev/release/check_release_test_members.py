@@ -6,14 +6,13 @@ This checks file presence and reported outcomes, not node completeness, command
 provenance or semantic adequacy. It never runs tests or grants release authority.
 
 In Cairn's own run (no ``--required-files``) one skip is allowed in a required
-file: a genuine ``pytest.skip`` whose exact test the project manifest's
-native-only list (``NATIVE_ONLY_NODE_IDS``, bound to ``NATIVE_ONLY_POLICY_ID``)
-names for the other platform than the one that produced the report. The list is
-read as literals, never imported, and every static binding of its two names
-must be unique. A listed skip is never the passing case a required file needs.
-Use the native release graph verdicts to check which platform-only tests ran
-and passed on their own hosts.
-An adopter-owned list stays strict and never reads the manifest.
+file: a genuine ``pytest.skip`` of a test whose own source ``native`` mark
+names the other platform than the one that produced the report. The marks are
+read by ``ast`` from the required test files, never imported. A skip with no
+such mark, or on this platform, is refused. A marked skip is never the passing
+case a required file needs. Use the native release graph verdicts to check
+which platform-only tests ran and passed on their own hosts.
+An adopter-owned list stays strict and reads no marks.
 
 Promises:
 - Refuses a test file identity written as a network path.
@@ -53,14 +52,6 @@ class CheckError(Exception):
     def __init__(self, message: str, code: str = "refused") -> None:
         super().__init__(message)
         self.code = code
-
-
-class NativeSkips(NamedTuple):
-    """Native-only test IDs: those whose skip is expected on this host, and those
-    that belong on this host and so must never skip here."""
-
-    other_platform: frozenset[str]
-    this_platform: frozenset[str]
 
 
 def _file(root: Path, raw: str) -> str:
@@ -123,86 +114,6 @@ def required_files(root: Path, configured: Path | None) -> set[str]:
 def _host_tag() -> str:
     """The native-only list's tag for the host that produced the report."""
     return "nt" if os.name == "nt" else "posix"
-
-
-def _binds(node: ast.AST, name: str) -> bool:
-    """Whether *node* can bind *name* anywhere in the module (conservative)."""
-    if isinstance(node, ast.Name):
-        return node.id == name and isinstance(node.ctx, (ast.Store, ast.Del))
-    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef,
-                         ast.ExceptHandler, ast.MatchAs, ast.MatchStar)):
-        return getattr(node, "name", None) == name
-    if isinstance(node, ast.MatchMapping):
-        return node.rest == name
-    if isinstance(node, (ast.Global, ast.Nonlocal)):
-        return name in node.names
-    if isinstance(node, (ast.Import, ast.ImportFrom)):
-        return any(alias.name == "*" or (alias.asname or alias.name.split(".")[0]) == name
-                   for alias in node.names)
-    return False
-
-
-def _policy_literal(tree: ast.Module, name: str) -> object:
-    statements = [node for node in tree.body
-                  if (isinstance(node, ast.AnnAssign) and node.value is not None
-                      and isinstance(node.target, ast.Name) and node.target.id == name)
-                  or (isinstance(node, ast.Assign) and len(node.targets) == 1
-                      and isinstance(node.targets[0], ast.Name) and node.targets[0].id == name)]
-    if len(statements) != 1:
-        raise CheckError("native-only policy is absent or not one plain module-level "
-                         "assignment: " + name, "policy-malformed")
-    try:
-        return ast.literal_eval(statements[0].value)
-    except (ValueError, TypeError, SyntaxError, MemoryError, RecursionError) as exc:
-        raise CheckError("native-only policy is not a literal: " + name,
-                         "policy-malformed") from exc
-
-
-def other_platform_skips(root: Path, host: str) -> NativeSkips:
-    """Read the project's native-only list as literals and return its test IDs.
-
-    The manifest is parsed, never imported. The list must be bound exactly once,
-    well formed, without duplicates, and match its recorded SHA-256 identity
-    (computed as ``tests/security_manifest.py`` computes it).
-    """
-    names = ("NATIVE_ONLY_NODE_IDS", "NATIVE_ONLY_POLICY_ID")
-    try:
-        tree = ast.parse((root / "tests/security_manifest.py").read_text(encoding="utf-8"))
-    except (OSError, SyntaxError, ValueError) as exc:
-        raise CheckError("could not read the native-only policy", "policy-malformed") from exc
-    for name in names:
-        if sum(_binds(node, name) for node in ast.walk(tree)) > 1:
-            raise CheckError("native-only policy is bound more than once: " + name,
-                             "policy-bindings-competing")
-    rows, declared = (_policy_literal(tree, name) for name in names)
-    if type(rows) is not tuple or type(declared) is not str:
-        raise CheckError("native-only policy has the wrong type", "policy-malformed")
-    grouped: dict[str, set[str]] = {"nt": set(), "posix": set()}
-    seen: set[str] = set()
-    canonical: list[str] = []
-    for entry in rows:
-        if type(entry) is not tuple or len(entry) != 2:
-            raise CheckError("malformed native-only policy entry", "policy-malformed")
-        tag, nodeid = entry
-        if type(tag) is not str or tag not in grouped:
-            raise CheckError("unknown native-only host", "policy-malformed")
-        if (type(nodeid) is not str or not nodeid or not nodeid.isascii()
-                or "\n" in nodeid or "\r" in nodeid or nodeid in seen):
-            raise CheckError("duplicate or malformed native-only node ID", "policy-malformed")
-        path, _, case = nodeid.partition("::")
-        if (not case or not path.endswith(".py") or "\\" in path
-                or PurePosixPath(path).is_absolute() or ".." in PurePosixPath(path).parts
-                or PurePosixPath(path).as_posix() != path):
-            raise CheckError("native-only node ID has no canonical file and case",
-                             "policy-malformed")
-        seen.add(nodeid)
-        grouped[tag].add(nodeid)
-        canonical.append(f"{tag}\t{nodeid}\n")
-    identity = "sha256:" + hashlib.sha256("".join(canonical).encode("ascii")).hexdigest()
-    if identity != declared:
-        raise CheckError("native-only policy identity mismatch", "policy-digest-mismatch")
-    other = "posix" if host == "nt" else "nt"
-    return NativeSkips(frozenset(grouped[other]), frozenset(grouped[host]))
 
 
 #: The mark a platform-only test carries in its own source:
@@ -452,17 +363,18 @@ def _report_file(raw: object, windows: bool | None = None) -> object:
 
 
 def compare(root: Path, report: Path, started_ns: int, required: set[str],
-            native: NativeSkips | None = None) -> tuple[int, int]:
+            marks: Mapping[str, NativeMark] | None = None) -> tuple[int, int]:
     """Return (reported cases, listed other-platform skips accepted).
 
-    ``native`` is given only for Cairn's own run; without it any skipped or failed
-    case in a required file is refused.
+    ``marks`` is given only for Cairn's own run: the ``native`` marks of the
+    required files. Without it any skipped or failed case in a required file is
+    refused.
 
     Promises:
     - Counts only a fresh, valid report with unambiguous test identities and
       passing outcomes for every required file.
-    - Accepts a skip only when it is a genuine ``pytest.skip`` named for this
-      host's opposite platform by Cairn's literal native-only manifest.
+    - Accepts a skip only when it is a genuine ``pytest.skip`` of a test whose
+      source ``native`` mark names this host's opposite platform.
     """
     suite = _report(report, started_ns)
     modules: dict[str, set[str]] = defaultdict(set)
@@ -496,8 +408,8 @@ def compare(root: Path, report: Path, started_ns: int, required: set[str],
                 "failure", "error", "skipped", "properties", "system-out", "system-err"
         } for child in case):
             raise CheckError("test case has ambiguous outcomes")
-        node = _native_node(filename, classname, name) if native is not None else ""
-        if native is not None:
+        node = _native_node(filename, classname, name) if marks is not None else ""
+        if marks is not None:
             if node in nodes:
                 raise CheckError("two report cases translate to one native test: " + node,
                                  "identity-ambiguous")
@@ -506,7 +418,7 @@ def compare(root: Path, report: Path, started_ns: int, required: set[str],
         if outcomes:
             counts[{"failure": "failures", "error": "errors", "skipped": "skipped"}[outcomes[0]]] += 1
             if filename in required:
-                listed += _refuse_unless_listed(outcomes[0], case, filename, native, node)
+                listed += _refuse_unless_listed(outcomes[0], case, filename, marks, node)
         else:
             successes.add(filename)
     for key, actual in counts.items():
@@ -521,17 +433,20 @@ def compare(root: Path, report: Path, started_ns: int, required: set[str],
 
 
 def _refuse_unless_listed(outcome: str, case: ET.Element, filename: str,
-                          native: NativeSkips | None, node: str) -> int:
-    """Refuse a non-passing case in a required file, except a listed skip (returns 1)."""
+                          marks: Mapping[str, NativeMark] | None, node: str) -> int:
+    """Refuse a non-passing case in a required file, except a skip that the test's
+    own ``native`` mark places on the other host (returns 1)."""
     if outcome != "skipped":
         raise CheckError("a required file has a failed case: " + filename, "required-case-failed")
-    if native is None:
+    if marks is None:
         raise CheckError("a required file has a skipped case: " + filename, "required-case-skipped")
-    if node in native.this_platform:
+    host = _host_tag()
+    marked = native_host(marks, node)
+    if marked == host:
         raise CheckError("a test that belongs on this platform was skipped: " + node,
                          "skip-same-platform")
-    if node not in native.other_platform:
-        raise CheckError("a required file has a skip the native list does not name: " + node,
+    if marked is None:
+        raise CheckError("a required file has a skip no native mark names: " + node,
                          "skip-unlisted")
     skipped = case.find("skipped")
     if skipped is None or skipped.get("type") != "pytest.skip":
@@ -559,9 +474,9 @@ def main(argv: list[str] | None = None) -> int:
     try:
         root = args.root.resolve(strict=True) if args.root is not None else Path(__file__).resolve().parents[2]
         required = required_files(root, args.required_files)
-        native = (other_platform_skips(root, _host_tag())
-                  if args.required_files is None else None)
-        count, listed = compare(root, args.report, args.started_ns, required, native)
+        marks = (native_marks(root, sorted(required))
+                 if args.required_files is None else None)
+        count, listed = compare(root, args.report, args.started_ns, required, marks)
     except (CheckError, OSError, RuntimeError) as exc:
         print(f"release membership: FAIL: {exc} [{getattr(exc, 'code', 'refused')}]",
               file=sys.stderr)

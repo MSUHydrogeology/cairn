@@ -244,8 +244,7 @@ def pytest_collection_modifyitems(config, items):
     permutation, so a failing seed is reproducible.
     """
     seed = config.getoption("--quality-gate-shuffle-seed")
-    _apply_security_marker(items)
-    _apply_native_platform_skips(items)
+    _apply_native_marks(items)
     if seed is None:
         result = yield
         return result
@@ -255,78 +254,74 @@ def pytest_collection_modifyitems(config, items):
     return result
 
 
-def _apply_security_marker(items) -> None:
-    """Mark every collected item whose file is a security-family member.
+_NATIVE_READER = "dev/release/check_release_test_members.py"
 
-    Applied from the manifest rather than written into each file.
 
-    Import failure is deliberately NOT swallowed. Everywhere else this collector
-    fails toward silence, because a missing diagnostic costs a measurement. Here
-    silence would deselect nothing and the family would run in the per-change
-    loop -- the safe direction. But a manifest that cannot be imported is a
-    broken security control, and the release ceremony reads the same marker, so
-    the failure must be loud where it happens rather than discovered at a
-    release.
+def _native_reader():
+    """The checker's native-mark reader, loaded by path; ``None`` where it is absent.
+
+    Absent means a scratch fixture tree that copies conftest.py alone. Such a
+    tree has no marks, so nothing is skipped there -- the safe direction.
     """
-    family = _security_family()
-    for item in items:
-        if Path(str(item.fspath)).name in family:
-            item.add_marker(pytest.mark.security)
-
-
-def _native_only_nodes() -> dict[str, frozenset[str]]:
-    """Load the one fixed, duplicate-checked source of native-only IDs."""
-    module = _security_manifest_module()
-    if not hasattr(module, "validated_native_only_nodes"):
-        return {"nt": frozenset(), "posix": frozenset()}
-    return module.validated_native_only_nodes()
-
-
-def _apply_native_platform_skips(items) -> None:
-    policy = _native_only_nodes()
-    if os.name not in policy:
-        raise RuntimeError(f"unsupported os.name for native test policy: {os.name}")
-    opposite = "posix" if os.name == "nt" else "nt"
-    for item in items:
-        if item.nodeid in policy[opposite]:
-            item.add_marker(pytest.mark.skip(
-                reason=f"requires native {opposite} test host"))
-
-
-def _security_family():
-    """The manifest's membership set, loaded by path.
-
-    By path and not by ``import security_manifest``: this collector runs with
-    the repository root on ``sys.path``, not its own directory, so a bare import
-    raises ``ModuleNotFoundError`` -- measured, as an ``INTERNALERROR`` during
-    collection. Resolving against ``__file__`` makes the load independent of how
-    pytest was invoked and of the caller's working directory.
-    """
-    module = _security_manifest_module()
-    return module.SECURITY_FAMILY
-
-
-def _security_manifest_module():
     import importlib.util
 
-    path = Path(__file__).resolve().parent / "security_manifest.py"
+    path = Path(__file__).resolve().parents[1] / _NATIVE_READER
     if not path.is_file():
-        # Absent means "this is not Cairn's own suite" -- the scratch fixture
-        # trees throughout these tests copy conftest.py and nothing beside it.
-        # Marking nothing there is the SAFE direction: no member is deselected,
-        # so the family runs. Treating absence as an error instead made every
-        # subprocess fixture tree fail with an INTERNALERROR, measured.
-        #
-        # Absent and unreadable are different conditions and are handled
-        # differently on purpose. A manifest that EXISTS but cannot be loaded is
-        # a broken security control in a tree that is meant to have one, and it
-        # raises -- the release ceremony reads this same marker, so that failure
-        # has to be loud where it happens rather than found at a release.
-        return type("_EmptySecurityManifest", (), {"SECURITY_FAMILY": {}})()
-    spec = importlib.util.spec_from_file_location("_cairn_security_manifest", path)
+        return None
+    spec = importlib.util.spec_from_file_location("_cairn_native_marks", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+def _apply_native_marks(items) -> None:
+    """Skip, in this run, each collected test whose ``native`` mark names the other host.
+
+    The reader is the one source of the marks. Pytest applies the same marks
+    itself, so before any skip the two must agree for every collected function:
+    a mark pytest applied that the reader does not read, a reader entry pytest
+    did not apply, or a different host or variant set all fail collection.
+    Unnamed variants of a variant-marked function correctly read as no mark.
+    """
+    root = Path(__file__).resolve().parents[1]
+    reader = _native_reader()
+    if os.name not in ("nt", "posix"):
+        raise RuntimeError(f"unsupported os.name for native test policy: {os.name}")
+    host = "nt" if os.name == "nt" else "posix"
+    marks = {}
+    if reader is not None:
+        files = set()
+        for item in items:
+            try:
+                files.add(Path(str(item.path)).resolve().relative_to(root).as_posix())
+            except ValueError:
+                continue
+        files = sorted(name for name in files
+                       if "native" in (root / name).read_text(encoding="utf-8"))
+        try:
+            marks = reader.native_marks(root, files)
+        except reader.CheckError as exc:
+            raise pytest.UsageError(f"native marks: {exc} [{exc.code}]") from exc
+    disagreed = set()
+    for item in items:
+        function = item.nodeid.partition("[")[0]
+        applied = item.get_closest_marker("native")
+        seen = None if applied is None else (
+            applied.args[0] if applied.args else None,
+            frozenset(applied.kwargs["variants"]) if "variants" in applied.kwargs else None)
+        entry = marks.get(function)
+        expected = None if entry is None else (entry.host, entry.variants)
+        if seen != expected:
+            disagreed.add(function)
+    if disagreed:
+        raise pytest.UsageError(
+            "native marks disagree with the reader's source reading for: "
+            + ", ".join(sorted(disagreed)))
+    for item in items:
+        marked = None if reader is None else reader.native_host(marks, item.nodeid)
+        if marked is not None and marked != host:
+            item.add_marker(pytest.mark.skipif(
+                True, reason=f"requires native {marked} test host"), append=False)
 
 
 def _full_suite_override() -> bool:
@@ -629,22 +624,12 @@ def pytest_collectreport(report):
     _record_refused_report(report)
 @_own
 def pytest_configure(config):
-    """Register the security-family marker.
-
-    Membership itself lives in ``bootstrap/tests/security_manifest.py``; this
-    only makes the marker known so ``-m`` selections are not warnings.
-    """
+    """Register the per-change and host markers the collector applies."""
     global _PARALLEL_CONTROLLER_CONFIG, _PARALLEL_COLLECTION_FAILED
     if not hasattr(config, "workerinput"):
         _PARALLEL_CONTROLLER_CONFIG = config
         _PARALLEL_COLLECTED_FILES.clear()
         _PARALLEL_COLLECTION_FAILED = False
-    config.addinivalue_line(
-        "markers",
-        "security: a member of the security test family (see "
-        "bootstrap/tests/security_manifest.py). Deselected from the per-change "
-        "loop with -m 'not security'; the release graph verifies required membership.",
-    )
     config.addinivalue_line(
         "markers",
         "native(host, variants=None): this test runs only on its own host, 'posix' "

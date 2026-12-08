@@ -456,20 +456,22 @@ def test_release_mode_passes_a_fully_clean_session(tmp_path) -> None:
     assert proc.returncode == 0, proc.stdout + proc.stderr
 
 
-def test_fixed_policy_skips_only_exact_opposite_platform_ids(tmp_path) -> None:
+def test_native_marks_skip_exactly_the_marked_cases_on_the_other_host(tmp_path) -> None:
     root = tmp_path / "candidate"
     tests = root / "tests"
     tests.mkdir(parents=True)
+    (root / "dev/release").mkdir(parents=True)
     shutil.copy(CAIRN_ROOT / "tests" / "conftest.py",
                 tests / "conftest.py")
-    shutil.copy(CAIRN_ROOT / "tests" / "security_manifest.py",
-                tests / "security_manifest.py")
+    shutil.copy(CAIRN_ROOT / "dev/release/check_release_test_members.py",
+                root / "dev/release/check_release_test_members.py")
     cases = ["shipped-admin", "shipped-binding-directory", "shipped-binding-leaf",
              "shipped-dot-git", "source-admin", "source-binding-directory",
              "source-binding-leaf", "source-dot-git"]
     body = (
         "import pytest\n"
         "@pytest.mark.parametrize('case', " + repr(cases) + ")\n"
+        "@pytest.mark.native('nt', variants=" + repr(tuple(cases)) + ")\n"
         "def test_windows_reparse_points_refuse_binding_access(case):\n"
         "    assert case\n\n"
         "def test_windows_reparse_points_refuse_binding_access_unlisted():\n"
