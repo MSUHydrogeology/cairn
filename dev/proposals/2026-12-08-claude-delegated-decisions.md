@@ -10,9 +10,9 @@
 
 ## Decision summary
 
-Add a short "Delegated Decision" rule to `dev/agent_collaboration.md`: the Maintainer may let a named higher-tier agent decide questions, either for one proposal or as a standing delegation for a type of question (for example science questions whose answer or precedent is clear, and questions the project's rules decide). Each use is quoted and listed in a small `dev/delegated-decisions.md` that the Maintainer reads on return and can reopen. The Maintainer sets and changes the threshold. The pattern starts at acceptance in this small form and is refined by use.
+Add a short "Delegated Decision" rule to `dev/agent_collaboration.md`: the Maintainer may let a named higher-tier agent decide questions, either for one proposal or as a standing delegation for a type of question (for example science questions whose answer or precedent is clear, and questions the project's rules decide). Each use is quoted and listed in a small `dev/scratch/delegated-decisions.md` that the Maintainer reads on return and can reopen. The Maintainer sets and changes the threshold. The pattern starts at acceptance in this small form and is refined by use.
 
-Proposed paths: `dev/delegated-decisions.md`.
+Proposed paths: `dev/scratch/delegated-decisions.md` (untracked; no tracked file is added).
 
 ## Context
 
@@ -32,9 +32,11 @@ Today the only delegation is scribing a Decision the Maintainer already made (`d
 2. **The delegate** is a named agent on a higher tier than the author, read from the tier column of `dev/.cairn/model-selection-mapping.yml`. It is never the author or a reviewer of that proposal. If no higher tier exists, the Maintainer decides.
 3. **Each question is listed with its reason.** A delegate may not do anything on the Maintainer's list: accepting, rejecting or superseding a proposal (unless the words name it; a delegated acceptance is also a list line), opening a new scope, overruling a reviewer or drafting author, removing accepted scope, a rule sentence's meaning, a trust boundary, a push, tag or merge, or a ceremony.
 4. **Two kinds of delegation.** (a) *Per proposal*: only the questions the words name; it lapses with that proposal. (b) *Standing, by type*: the Maintainer names a type of question (first examples: science questions whose answer or precedent is clear; questions the project's rules decide), and the delegate may decide questions of that type until the Maintainer changes it. The Maintainer sets and varies the threshold by editing the standing list in the list file. A question that does not clearly fit a standing type goes to the Maintainer.
-5. **One small file, `dev/delegated-decisions.md`,** holds (i) the current standing types, each with the Maintainer's quoted words and date, and (ii) one line per decision made under any delegation: proposal, question, outcome, date, delegate, reviewed-by-Maintainer (blank until read). The board carries at most one pointer line under "Waiting on you" while any line is unreviewed; the board is not changed otherwise (`dev/rules/planning-board.md` sends history to the record).
+5. **One small file, `dev/scratch/delegated-decisions.md`,** holds (i) the current standing types, each with the Maintainer's quoted words and date, and (ii) one line per decision made under any delegation: proposal, question, outcome, date, delegate, reviewed-by-Maintainer (blank until read). The board carries at most one pointer line under "Waiting on you" while any line is unreviewed; the board is not changed otherwise (`dev/rules/planning-board.md` sends history to the record).
 6. **Reopening.** The Maintainer may reopen any line. Their reopen wins, work built on the outcome is checked against it, and the delegate does not defend its earlier answer.
 7. **Refinements are notes without force.** A gap met in use is added by the agent as a dated note at the end of the list file, naming the delegation that showed it. A note changes nothing until the Maintainer's word, or a short proposal if a rule sentence changes, folds it into the rule. Notes still unfolded after 30 days or 5 delegations, whichever comes first, go to the Maintainer on the board pointer line.
+
+**Where it lives.** Maintainer direction, 2026-12-08, verbatim: "Don't put items like this in dev/, put it in dev/scratch or something". So the list, the standing types and the refinement notes are in `dev/scratch/` (git-ignored; `dev/scratch/README.md`). They are uncommitted and local to this machine: not in history, not in a fresh clone or another machine, and not seen by another vendor's agent. A decision made under delegation is still recorded durably in its own artifact's Decision section (quoted words, questions, reasons), which is what the list line points at. A standing type's quoted words are also copied into the Decision of the first proposal decided under it. Losing the scratch file loses the Maintainer's quick index and the standing types' current wording, not the decisions. The folder exists, so no new-folder permission is needed.
 
 Does not change: tiers, review limits, the no-push rule for unattended runs. Cost to keep: one paragraph, one file.
 
@@ -47,11 +49,11 @@ The pattern was needed twice and improvised twice. Writing it once, in a form th
 - **Do nothing.** Each adopter improvises; no list to review.
 - **Per-proposal delegation only (the issue's form).** Simpler, but the Maintainer asked for standing types and a variable threshold.
 - **Broad standing delegation ("decide while I'm away").** Rejected: an open grant that agents stretch. Standing delegation here is by named type, with a fit test (point 4).
-- **List on the board.** Rejected: the board rule excludes history and is near its cap.
+- **List on the board, or a tracked `dev/` file.** Rejected: the board rule excludes history and is near its cap, and the Maintainer asked for `dev/scratch/`.
 
 ## Documentation / doctrine surface
 
-`dev/agent_collaboration.md` (the rule), the new `dev/delegated-decisions.md`, one line in the board's "Waiting on you" when needed, and the Decision part of `dev/proposals/_template.md` and `templates/core/dev/proposals/_template.md` (a "Delegated" variant line). I found no existing check that ties the two template files; the implementer names one or states there is none, and does not claim identity the files do not have (the dev copy carries Cairn-only slots). Layer: governing prose in `dev/`; no `docs/methodology/` change, so no doctrine trigger. #84 is closed when this is implemented.
+`dev/agent_collaboration.md` (the rule), the new untracked `dev/scratch/delegated-decisions.md`, one line in the board's "Waiting on you" when needed, and the Decision part of `dev/proposals/_template.md` and `templates/core/dev/proposals/_template.md` (a "Delegated" variant line). I found no existing check that ties the two template files; the implementer names one or states there is none, and does not claim identity the files do not have (the dev copy carries Cairn-only slots). Layer: governing prose in `dev/`; no `docs/methodology/` change, so no doctrine trigger. #84 is closed when this is implemented.
 
 ## Evidence / verification plan
 
