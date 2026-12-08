@@ -1,9 +1,10 @@
 # Code map scans only the root tree unless told otherwise
 
 **Author**: Claude Sonnet 5.5 (Developer)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: light
+**Tier**: light (Maintainer Decision, 2026-12-08)
 **Plan review**: none (light)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/working-agreements.md`; the walker's no-follow traversal and every limit stay as they are
@@ -84,3 +85,9 @@ I read the proposal, `_walk` and the POSIX and Windows `enumerate` code in `dev/
 6. **Reading of "the root" (6).** No change; the question stays with the Maintainer.
 
 Scope delta unchanged: preserved.
+
+## Decision -- Maintainer -- 2026-12-08
+
+**ACCEPTED** at the light tier, as revised by the Response. The question put with it read "only run on the root" as the project's own folder tree, skipping nested repositories, worktrees and virtual environments; the acceptance answers it.
+
+> Accept the code-map proposal at the light tier
