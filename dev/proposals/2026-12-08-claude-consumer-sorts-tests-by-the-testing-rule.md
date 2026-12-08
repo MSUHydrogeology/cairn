@@ -1,7 +1,7 @@
 # The Consumer sorts each candidate test by the testing rule
 
 **Author**: Claude Sonnet 5.5 (Proposal author)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: none (light)
@@ -76,3 +76,9 @@ All five findings accepted and folded into the body above.
 3. **"Line 23".** Accepted. Every reference now cites `dev/rules/testing.md` > "Where promises live". The Maintainer's order quoted "line 23"; I kept its meaning and dropped the number.
 4. **Exemption.** Accepted. The step 3 text carries the refusal and hostile-state exemption with its two pointers.
 5. **Step 4.** Accepted. Step 4's decision line gains a clause naming the class or duplicate. This widens the edit from step 3 to a few words of step 4's recording sentence; it touches no limit, so the tier stays light.
+
+## Decision -- Maintainer -- 2026-12-08
+
+**ACCEPTED** at the light tier, as revised by the Response.
+
+> Accept the Consumer proposal at light tier.
