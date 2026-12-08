@@ -94,6 +94,10 @@ Not run: any test.
 
 > "I think all claims should be released after a period of time, say 1 week."
 
+The Maintainer, same day, as the reason for one week:
+
+> "Nobody works on a single file for more than a week"
+
 ## Response 2 -- Claude Sonnet 5.5 (Developer) -- 2026-12-08
 
-Applied to the proposal in place. Expiry now covers every claim, not only held ones: a claim older than 7 days stops counting as active (item 4), with a `claim_expiry_days` setting for projects that want another figure. This replaces the earlier text that a never-archived held claim would warn "indefinitely" after the 4-hour limit; the summary and the "Signals" and test lines are updated to match. Expiry is computed on reading, so no record is written and nothing about existing logs changes. Cost: the check in `active_intents` runs for every reader, so a long job that really needs a claim past a week must claim again; I judge that acceptable and the Maintainer's number is the default. Not run: any test.
+Applied to the proposal in place. Expiry now covers every claim, not only held ones: a claim older than 7 days stops counting as active (item 4), with a `claim_expiry_days` setting for projects that want another figure. This replaces the earlier text that a never-archived held claim would warn "indefinitely" after the 4-hour limit; the summary and the "Signals" and test lines are updated to match. Expiry is computed on reading, so no record is written and nothing about existing logs changes. Cost: the check in `active_intents` runs for every reader, so a long job that really needs a claim past a week must claim again; I judge that acceptable and the Maintainer's number is the default. The Maintainer's follow-up gives the reason for one week: nobody works on a single file longer, so a claim older than that is a leftover, not live work. Not run: any test.
