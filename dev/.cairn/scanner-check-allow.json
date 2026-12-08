@@ -4,11 +4,6 @@
       "source": "dev/modules/documentation-plan.md",
       "target": "dev/DOCUMENTATION_PLAN.md",
       "reason": "The documentation-plan examples are meant to be copied from the repository root; this target is intentionally absent when the source lives under dev/modules."
-    },
-    {
-      "source": "templates/modules/default-on/documentation-plan.md",
-      "target": "dev/DOCUMENTATION_PLAN.md",
-      "reason": "The documentation-plan examples are meant to be copied from the repository root; this target is intentionally absent when the source lives under templates/modules/default-on."
     }
   ],
   "internal_refs": [
@@ -79,32 +74,12 @@
     },
     {
       "source": "templates/onboarding/collaborative-team.md",
-      "target": "docs/methodology/coordination.md",
-      "reason": "docs/methodology/ citation convention -- a doctrine reference is a citation to Cairn's published methodology, not an installed local file (see templates/core/AGENTS.md, \"Where docs/methodology/ references resolve\")"
-    },
-    {
-      "source": "templates/onboarding/collaborative-team.md",
-      "target": "docs/methodology/lifecycle.md",
-      "reason": "docs/methodology/ citation convention -- a doctrine reference is a citation to Cairn's published methodology, not an installed local file (see templates/core/AGENTS.md, \"Where docs/methodology/ references resolve\")"
-    },
-    {
-      "source": "templates/onboarding/collaborative-team.md",
       "target": "docs/methodology/session-routines.md",
       "reason": "docs/methodology/ citation convention -- a doctrine reference is a citation to Cairn's published methodology, not an installed local file (see templates/core/AGENTS.md, \"Where docs/methodology/ references resolve\")"
     },
     {
       "source": "templates/onboarding/high-rigor-legacy.md",
       "target": "docs/methodology/session-routines.md",
-      "reason": "docs/methodology/ citation convention -- a doctrine reference is a citation to Cairn's published methodology, not an installed local file (see templates/core/AGENTS.md, \"Where docs/methodology/ references resolve\")"
-    },
-    {
-      "source": "templates/onboarding/solo-greenfield.md",
-      "target": "docs/methodology/coordination.md",
-      "reason": "docs/methodology/ citation convention -- a doctrine reference is a citation to Cairn's published methodology, not an installed local file (see templates/core/AGENTS.md, \"Where docs/methodology/ references resolve\")"
-    },
-    {
-      "source": "templates/onboarding/solo-greenfield.md",
-      "target": "docs/methodology/lifecycle.md",
       "reason": "docs/methodology/ citation convention -- a doctrine reference is a citation to Cairn's published methodology, not an installed local file (see templates/core/AGENTS.md, \"Where docs/methodology/ references resolve\")"
     },
     {
