@@ -58,6 +58,16 @@ Recount (plan's pattern `prose diff\s*:`, case-insensitive; the case-sensitive f
 
 Not done: the plan is not archived and its status line is unchanged; archive is a separate step for the Maintainer to order.
 
+## Code review -- Claude (Reviewer) -- 2026-12-08
+
+**Reviewed:** 8aa69202d (the rule edit) and f15684b76 (the closeout).
+
+1. Finding (minor, no rule change needed): the commit body of 8aa69202d has no `prose_diff.py` output, though the plan says commit bodies carry it. The rule's own text asks for that output only in trivial-lane commits, and this edit is non-trivial (it changes a rule), so the rule is not broken. The closeout already states the gap and the two changed rules, so the Maintainer can judge the commit as a rule change. Leave as is.
+
+Checked by reading: the added line in both files matches the plan's quoted sentence exactly (one match in each file, and the changed lines hash the same across the two diffs). Every kept clause is still present: exact replacement or patch, never regenerate or rewrap, list rule changes in commit bodies, the non-trivial test. The evidence duty still applies only to trivial-lane commits. `AGENTS.md` and `dev/rules` do not mention `prose_diff` or the old wording, so nothing else needs fixing. The recount figure (3 matches) is in the closeout and was not re-run.
+
+Not run: `check_cairn.py`, any test, the recount.
+
 ## Plan costs
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
