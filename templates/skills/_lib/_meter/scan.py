@@ -92,7 +92,7 @@ from .ledger import (
     _start_stamp,
     _take_lock,
 )
-from .core import (
+from .readers import (
     _attach_delegations,
     _merge_event_batches,
     read_records,

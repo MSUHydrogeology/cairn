@@ -220,7 +220,7 @@ def _forward_patches() -> None:
 
 
 def main():
-    """Run one command; see `_meter/core.py` for the closed answers."""
+    """Run one command; see `_meter/scan.py` for the closed answers."""
     _forward_patches()
     return _package.main()
 

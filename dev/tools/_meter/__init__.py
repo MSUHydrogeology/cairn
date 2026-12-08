@@ -13,14 +13,14 @@ Promises:
 """
 from __future__ import annotations
 
-from . import core as _core
 from . import config as _config
 from . import linereader as _linereader
 from . import stages as _stages
 from . import pricing as _pricing
 from . import ledger as _ledger
 from . import scan as _scan
+from . import readers as _readers
 from . import report as _report
 
-for _module in (_core, _config, _linereader, _stages, _pricing, _ledger, _scan, _report,):
+for _module in (_config, _linereader, _stages, _pricing, _ledger, _scan, _readers, _report,):
     globals().update({k: v for k, v in vars(_module).items() if not k.startswith("__")})

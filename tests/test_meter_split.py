@@ -11,8 +11,8 @@ the code that moved, and that every file of the package has install rows.
 Guards:
 - templates/skills/_lib/meter.py
 - templates/skills/_lib/_meter/__init__.py
-- templates/skills/_lib/_meter/core.py
 - templates/skills/_lib/_meter/report.py
+- templates/skills/_lib/_meter/readers.py
 - templates/skills/_lib/_meter/scan.py
 - templates/skills/_lib/_meter/ledger.py
 - templates/skills/_lib/_meter/pricing.py
@@ -25,8 +25,8 @@ Guards:
 Whole-file guard reasons:
 templates/skills/_lib/meter.py — the tests load this launcher, run it and compare its refusals.
 templates/skills/_lib/_meter/__init__.py — the package the launcher loads; the tests load it through the launcher.
-templates/skills/_lib/_meter/core.py — the code the launcher reaches; the refusal tests run it through the package.
 templates/skills/_lib/_meter/report.py — the component the package imports; the refusal tests load it with the package.
+templates/skills/_lib/_meter/readers.py — the component the package imports; the refusal tests load it with the package.
 templates/skills/_lib/_meter/scan.py — the component the package imports; the refusal tests load it with the package.
 templates/skills/_lib/_meter/ledger.py — the component the package imports; the refusal tests load it with the package.
 templates/skills/_lib/_meter/pricing.py — the component the package imports; the refusal tests load it with the package.
@@ -215,7 +215,7 @@ def test_the_package_files_leave_with_the_usage_tools_on_the_notebook_path():
     kept = {dst for _src, dst, _verbatim in config.installed_skills("scientific-starter")}
     assert not {dst for dst in kept if dst.startswith("dev/tools/_meter/")}
     assert {dst for _src, dst, _v in config.installed_skills(None)} >= {
-        "dev/tools/_meter/__init__.py", "dev/tools/_meter/core.py",
+        "dev/tools/_meter/__init__.py", "dev/tools/_meter/config.py",
         "dev/tools/_meter/report.py"}
 
 

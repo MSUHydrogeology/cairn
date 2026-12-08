@@ -1,32 +1,12 @@
-#!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Meter reader, ledger and explicit refresh/rebuild entry points (the `_meter` package body).
+# Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 
-Internal bounded readers accept only explicitly supplied paths and bytes, and
-refresh tests use synthetic roots/files and a synthetic account home. The bare
-CLI status remains config-only; explicit refresh/rebuild commands use fixed OS
-consent and closed receipts. Normalized global coverage remains unknown.
+"""Readers that turn one provider log into usage records.
 
 Promises:
-- Sets a usage ledger of schema 6 to 8 aside under a new name, owner-only,
-  never reads it again, and builds a new one from the logs on disk.
-- Refuses a usage ledger of an older schema, and keeps it as it was.
-- Refuses a hand-edited usage ledger as invalid.
-- Refuses a configuration with unknown policy, wrong types or bad bindings.
-- Counts usage that appears in two copies of a transcript once, and marks
-  conflicting copies unknown.
-- Resumes ordinary transcripts from a checked bookmark using bounded context
-  and counts only appended usage.
-- Keeps verified subagent links across refreshes while replies are retained,
-  and leaves conflicting links untied.
-- Leaves replies after a run's archive stage ends untied until it declares
-  another stage, including replies that could otherwise inherit a parent stage.
-- Refreshes usage from a valid ledger with older provider timing, drops that
-  timing, and preserves usage and its attribution.
-- Installs byte for byte as shipped, creating no consent file and no usage
-  ledger.
+- Count usage that appears in two copies of a transcript once, and mark conflicting copies unknown.
+- Read a log only up to its limits, and mark what it cannot read unknown.
 """
-
 from __future__ import annotations
 
 import hashlib
