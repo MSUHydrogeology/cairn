@@ -1,0 +1,80 @@
+# Consumer module in ordered steps
+
+**Author**: Claude Opus 5.5 (Developer)
+**Status**: awaiting-review
+**Review**: usual
+**Proposed tier**: light
+**Plan review**: none (light)
+**Opened**: 2026-12-08
+**Rules that apply**: `dev/rules/protected-surfaces.md` (the Consumer safeguards are a high-risk surface; this proposal does not change them), `dev/rules/testing.md`
+
+## Decision summary
+
+Rewrite `dev/modules/consumer.md` as seven numbered steps, each ending with the output it must leave, and add five things the v0.10.1 pass showed were missing: a pass is all of its parts, a test candidate list the reviewer agrees before cuts, one list of what the pass may not touch, the rule-cuts proposal on the pass branch, and where evidence lives and when it is deleted. The word count gets a named command. The Safeguards section, the four checks, the checker and the rule trial are unchanged.
+
+## Context
+
+The v0.10.1 pass (merged in `c9c96e171`, record in `dev/release/consumer.md`) finished, but only after five problems:
+
+1. **The pass was split.** My briefs to the first agents added "make no rule cut" and an off-limits order the module does not hold. The first agent did plan retirement only and reported the pass done. Nothing in the module says a pass is plan retirement, test cuts and a rule-cuts proposal together, so the agent had no text to check my brief against.
+2. **The first test-cut agent cut nothing.** It ran a shallow duplicate scan, treated test families the module does not protect as off limits, and treated the missing candidate list as a blocker. A second agent built the list (262 functions introduced `v0.8.0..v0.9.0`, 12 renames kept, 242 compared, 9 pairs, 1 duplicate) and found the one cut. The module never asks for that list, and line 9's "agree with the independent reviewer on the scope" names no artifact to agree on.
+3. **What the pass may not touch is in three places** (module lines 13, 17 and 53) plus the Safeguards list, and none says that everything else is in scope.
+4. **The rule-cuts proposal sat on `0.11-dev` while the cuts sat on the pass branch.** The sweep's link to the proposal broke on the branch (review finding, fixed in `c661fd722`), and `dev/rules/planning-board.md:21` conflicted at merge.
+5. **Evidence had no home after the worktree went.** The module says to keep evidence "under ignored `dev/measurement/`" but not in which checkout. I copied the v0.10.1 files to the main checkout before removing the worktree; that was my call, not a rule. The v0.9.1 and v0.10 evidence is not in the main checkout. Nothing says when evidence may be deleted.
+
+Also, the progress row's word count has no command. I could not reproduce the 71,909 recorded for v0.10; the same scope by `wc -w` gives 72,511 at `fa087784d`.
+
+## Proposal
+
+Reorder the module into the steps below by moving its existing paragraphs, by exact text, under numbered headings. Add only the sentences marked **New**. Each step ends with an **Output** line.
+
+1. **Start.** Existing lines 5, 9 and 11 (trigger, start commit, boundary). **New:** "A pass is steps 2 to 6 together. Do not report a pass done after any one of them. A brief that limits a step does not change this; if a brief and this module disagree, stop and ask the Maintainer." **New:** "Work on a pass branch in a `git worktree` of the main checkout." Output: start commit and boundary tag in the record.
+2. **Retire archived plans.** The existing section, unchanged. Output: the plan-retirement line.
+3. **List test candidates.** **New:** "List every test function introduced between the previous pass's boundary and this one, following renames. For each, record its file, its nearest same-behavior test if any, and whether the step 4 limits cover it. Keep the list under ignored `dev/measurement/` and record its counts. The independent reviewer agrees the scope from this list before any cut. A missing list is work to do, not a reason to stop." Output: the list and its counts in the record.
+4. **Make test cuts.** Existing lines 13 (first three sentences), 15 and 17, and check 4's agreed fault set. **New**, one paragraph replacing the scattered limits: "The pass may not touch a failing test, a file an open plan is changing, this module, the checker, `tests/security_manifest.py`, the security tier entry in `pyproject.toml`, or anything under Safeguards. A test covered by the protected-surface rule may be cut only after its Security Review. Everything else on the list is in scope." **New:** "A step that cuts nothing records the list it checked and the reason for each kept candidate in one line per family." Output: sweep lines, or the no-cut line.
+5. **Propose rule cuts.** Existing line 13 (last two sentences). **New:** "Write the rule-cuts proposal on the pass branch so its links, Decision and cuts merge together. After the Decision, make the cuts there by exact replacement." Output: the proposal, its Decision and the rule sweep lines.
+6. **Close out.** The existing "Closeout checks" and "Run the checker" sections, unchanged. **New:** the word-count command, for the progress row's before and after:
+
+   ```sh
+   git ls-tree -r --name-only C -- AGENTS.md RULES.md dev/agent_collaboration.md dev/rules templates \
+     | grep -E '^(AGENTS\.md|RULES\.md|dev/agent_collaboration\.md|dev/rules/[^/]+\.md|templates/.+\.md)$' \
+     | while read -r f; do git show "C:$f"; done | wc -w
+   ```
+
+   Output: the progress row, with the existing "Progress" text moved here.
+7. **Hand back.** **New:** "Before removing the pass worktree, copy its `dev/measurement/` evidence files to the main checkout's `dev/measurement/`, named `consumer-<version>-*`. Keep them until the next pass closes, then delete them; the committed record is the lasting copy. The Maintainer merges the pass branch." Output: evidence in the main checkout; the worktree removed only when it holds nothing else.
+
+The Safeguards and Optional rule trial sections stay as they are, after step 7.
+
+**What it touches.** `dev/modules/consumer.md` only. No tool, test or template changes: `tests/test_consumer.py` uses a stand-in module, and the checker reads no module text. The release procedure's "After the tag" already points to the module and needs no edit.
+
+**Cost.** About 15 new lines; the moved text keeps its length. The step headings give later passes and reviewers one place to check each output.
+
+**What could go wrong.** A moved paragraph could lose a cross-reference. Four anchors have incoming links: `#start-and-make-cuts` (two proposals), `#retire-archived-plans` (an archived proposal), `#run-the-checker-for-checks-2-and-3` (the Consumer record) and `#safeguards` (`protected-surfaces.md`). Each keeps working, through an unchanged heading or an explicit `<a id>`. The reviewer checks every incoming link with `link_check.py`.
+
+## Rationale
+
+Each addition answers a failure from this pass with the smallest sentence that would have prevented it. Ordered steps with outputs let an agent see what is left, and let the reviewer check a list instead of reconstructing one.
+
+## Alternatives considered
+
+- **Fix only my briefs.** That covers problem 1 but not problems 2 to 5, which no brief causes.
+- **Move the word count into `consumer.py`.** It would remove the shell command, but would add code and a test to keep. The command is short.
+- **Leave evidence in the pass worktree and report it**, as the accepted graph-store proposal says for recorded results. That keeps the worktree around indefinitely; copying the few files is lighter and keeps them in one known place.
+- **Do nothing.** The next pass would likely repeat problems 1 and 2.
+
+## Documentation / doctrine surface
+
+`dev/modules/consumer.md` is deliberation-layer guidance under `dev/`. No `AGENTS.md`, `docs/` or template change. The Safeguards section is untouched, so no Security Review is due.
+
+## Evidence / verification plan
+
+The numbers above come from the v0.10.1 record and `git` at the commits named. Verification: `claim_check.py` and `link_check.py` on the edited module; a reviewer diff showing every existing sentence kept, by `dev/tools/prose_diff.py` between the current and the new module. No tests, as this is prose.
+
+## Signals the change is wrong
+
+The next pass still stops after one part, cuts nothing without a list, or loses its evidence.
+
+## Scope delta
+
+None.
