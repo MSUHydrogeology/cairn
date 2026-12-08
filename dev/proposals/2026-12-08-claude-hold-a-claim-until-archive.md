@@ -124,3 +124,14 @@ The `claim_expiry_days` config entry is dropped. The one-week period is a named 
 **ACCEPTED** at the light tier, as revised by the four Maintainer notes and Response 4: implementers' claims held until their item is archived; every claim expires after `CLAIM_EXPIRY_DAYS = 7`, a named constant in `dev/tools/_intent/conflict.py`.
 
 > Accept it at light tier and implement
+
+## Implementation closeout -- Claude Haiku 5.5 (Implementer) -- 2026-12-08
+
+Implemented in `aeaec7299`. Measured, not assumed:
+
+- **Built.** `claim --until-archived <path>` stores a `hold`; the post-commit hook keeps a held claim open on ordinary commits and releases it at the commit that archives its document, using `_archive_commit`. A failed check leaves the claim held and prints nothing. Every claim stops counting as active 7 days after it was made, in `active_intents`, so `list`, the overlap warning, the unclaimed check and the hook all see it.
+- **Deviation.** `CLAIM_EXPIRY_DAYS` lives in `dev/tools/_intent/record_io.py`, not `conflict.py` as item 4 said. `conflict` imports `record_io`, so the constant in `conflict` would form an import cycle. Only its location differs; the value and the one-place change are as decided. Maintainer to confirm.
+- **Prune.** Item 4 said prune treats an expired claim as released for its grace window. Built as: an expired unreleased claim drops once it has been expired for the 30-day grace window (37 days after it was made). This changes the rule that an unreleased claim is never deleted; that rule's text now names this one exception. Such claims no longer appear in the dead-lock report, since they have ended.
+- **Tests.** `tests/test_intents.py`: 33 passed (cairn environment, Python 3.13), including the new held-claim, archive-release, failed-archive-check, path-refusal, 7-day-expiry and strict-read cases. Two existing prune expectations changed for the expiry rule.
+- **Real-item run.** This proposal and `dev/PLANNING.md` are claimed with `--until-archived`. The closeout commit and the archive commit follow; the archive commit's result (whether the claim released and whether it warned) is recorded in that commit's body.
+- **Not run.** Other test modules, the whole suite, and any host or graph run.
