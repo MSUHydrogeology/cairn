@@ -4,6 +4,7 @@
 **Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-08
+<!-- claim-check-allow: dev/tools/pulse.py -->
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`
 
 ## Build summary
@@ -121,6 +122,16 @@ Revised once; 1,000 words was not reached (the steps carry the security terms), 
 Plan review: 1 accepted (step 1 lists `_PULSE.` uses; step 5 moves `RATIO_VERSION_FORM` and `_fraction_text` before `pulse.py` is deleted, with the launcher check). 2 accepted (step 1 fixture carries a price file). 3 accepted (step 3 takes the `audit_report.py` loader; step 5 lists lock, root-count, `config.py`, `layout_catalog.py`, `USAGE_TOOLS` and the skill copy). 4 accepted, settled by S1: each project is weighted by its own file; a refresh never touches another project's weights; the path check compares the resolved path.
 
 Security Review: S1 accepted, settled by the plan author as the Amendment leaves it: (a) per project, (b) `tools` refused and reader settings move to the consent file, (c) read like the stage log. The Antigravity default change is a listed difference. S2 accepted (step 5). S3 accepted (handoff keeps the receipt child; table is a second child, line by line, no `|`; missing `_meter/` gives `unavailable`). S4 accepted (step 6 list). S5 accepted by taking the simpler drop. S6 accepted (step 3, upgrade note). S7 accepted (step 3, upgrade note). Minor: keep Cairn's `.gitignore` line; the old export is deleted only on the Maintainer's word.
+
+## Closeout -- Claude Sonnet 5.5 (Implementer) -- 2026-12-08
+
+Steps 1 to 5 and 8 landed as separate commits; core.py is deleted. Steps 6 and 7 were dropped: each swap would have changed the Meter's no-follow, size-cap or lock behaviour, and step 7 was marked droppable. Schema 3 to 5 stays refused.
+
+Checked by hand, with no test file run: the fixture receipts and export are byte-equal to the step 1 "before"; the ledger differs only in `ratio_version` and `ratio_index` (None). A linked or missing `_meter/` gives the closed `unavailable` receipt; a linked price file gives `models_config_refused`. A scratch upgrade removed an unedited `dev/tools/pulse.py` and its lock record.
+
+Listed differences: no per-session table; untied work is split into two reasons; the "test waits" line is gone; the Antigravity cache-read default is None because Cairn's file lost its `tools` block (a `tools` key in `~/.cairn/meter.json` restores it; that file was not edited); `models_config_refused` counts as incomplete coverage; the old `meter.json` export is left on disk for the Maintainer's word.
+
+Not run: closeout (b) (break one function per component, see a test fail), all test files, `tests/check_cairn.py`, and the graph. Held for the Maintainer's batch.
 
 ## Plan costs
 
