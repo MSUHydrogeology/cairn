@@ -6,6 +6,8 @@
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`
 
+<!-- claim-check-allow: dev/tools/verify_stems.py, templates/modules/default-on/verify_stems.py, tests/integration/test_verify_stems.py -->
+
 ## Build summary
 
 Cairn stops shipping `verify_stems.py`, and `upgrade --remove-retired` can delete an unedited copy from an older adopter.

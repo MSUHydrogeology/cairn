@@ -551,12 +551,6 @@
       "verbatim": true
     },
     {
-      "dst": "dev/tools/verify_stems.py",
-      "hash": "sha256:52422f7267f0e328c521991aa84197f869c90f13c3ea6e83bfb8e5494258ba16",
-      "src": "modules/default-on/verify_stems.py",
-      "verbatim": true
-    },
-    {
       "dst": "dev/upstream/README.md",
       "hash": "sha256:e9ac5439f9e93d23e154eb20219c1f905fa2035920dc50c001c30935327284e4",
       "src": "core/dev/upstream/README.md",

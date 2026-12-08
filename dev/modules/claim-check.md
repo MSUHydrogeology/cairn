@@ -19,9 +19,6 @@ memory. The checker does the mechanically-checkable subset: it scans
 a Markdown proposal / plan / doc and hard-flags broken repository
 paths and out-of-bounds line citations.
 
-For coordination files, `python dev/tools/verify_stems.py` checks that cited
-proposal and plan stems resolve to work items; use `--help` for scan options.
-
 ## Checking registered counts
 
 The registry starts empty. Edit `dev/.cairn/measurements.json` as project data

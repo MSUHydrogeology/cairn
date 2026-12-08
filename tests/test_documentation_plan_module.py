@@ -14,7 +14,6 @@ Guards:
 - templates/core/AGENTS.md
 - templates/core/dev/rules/README.md
 - templates/skills/_lib/session.py
-- templates/modules/default-on/verify_stems.py
 
 Whole-file guard reasons:
 templates/modules/default-on/documentation-plan.md — the citation scan reads every line of this file, a source in the install manifest, for `AGENTS.md > ...` references; the test checks that the file installs, nothing else of it.
@@ -22,7 +21,6 @@ templates/modules/default-on/documentation_plan_template.md — the installed co
 templates/core/AGENTS.md — the installed copy supplies the headings every citation must resolve to (`Review`, `Roles`, `Lifecycle and records`), and the file is scanned for citations itself.
 templates/core/dev/rules/README.md — a citation family: the scan requires at least one extracted citation here and that each resolves.
 templates/skills/_lib/session.py — a citation family: the scan requires at least one extracted citation here and that each resolves.
-templates/modules/default-on/verify_stems.py — a citation family: the scan requires at least one extracted citation here and that each resolves.
 
 Not guarded, unavoidably: the scan reads every other source in the install manifest too, so a bad citation added to a file not listed here would not select this test.
 
@@ -104,8 +102,7 @@ def _agents_section_references(text: str) -> list[str]:
 
 def _shipped_agents_citation_errors(headings: set[str]) -> list[str]:
     sources = {src for src, _dst, _verbatim in install_manifest()}
-    families = {"skills/_lib/session.py", "modules/default-on/verify_stems.py",
-                "core/dev/rules/README.md"}
+    families = {"skills/_lib/session.py", "core/dev/rules/README.md"}
     assert families <= sources, "citation family missing from install mappings"
     errors = []
     for src in sorted(sources):

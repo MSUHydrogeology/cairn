@@ -1,8 +1,6 @@
 """The next-session handoff is a local note, not a shipped file.
 
 Guards:
-- dev/tools/verify_stems.py
-- templates/modules/default-on/verify_stems.py
 - dev/tools/session.py
 - templates/skills/_lib/session.py
 - install._scaffold.upgrade.cmd_upgrade
@@ -31,8 +29,6 @@ Guards:
 - install/verify_integrity.py
 
 Whole-file guard reasons:
-dev/tools/verify_stems.py — the test runs this whole script and compares it byte for byte with its shipped twin.
-templates/modules/default-on/verify_stems.py — the test runs this whole script and compares it byte for byte with its installed twin.
 dev/tools/session.py — the test compares the kernel copies and checks that the whole file names no retired file.
 templates/skills/_lib/session.py — the test compares this whole file byte for byte with its kernel twin.
 .gitignore — the test asks git whether the note path is ignored in this repository; any rule can change that answer.
@@ -49,10 +45,8 @@ from __future__ import annotations
 
 import hashlib
 import importlib.util
-import os
 import re
 import subprocess
-import sys
 from pathlib import Path
 from types import ModuleType
 
@@ -62,18 +56,9 @@ from install import scaffold as s  # noqa: E402
 from install.verify_integrity import verify  # noqa: E402
 
 from tests._repo_root import repository_root
-from tests._windows_programs import make_symlink
 
 ROOT = repository_root(Path(__file__))
 HANDOFF = "dev/NEXT_SESSION.md"
-PLANNING = "dev/PLANNING.md"
-
-# Both copies of the script: Cairn's own and the one adopters receive.
-VERIFY_STEMS_TWINS = (
-    ROOT / "dev" / "tools" / "verify_stems.py",
-    ROOT / "templates" / "modules" / "default-on" / "verify_stems.py",
-)
-
 
 NOTE = "dev/reflections/next-session.md"
 
@@ -92,119 +77,6 @@ def _load(name: str, path: Path) -> ModuleType:
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
-
-
-def _run_verify_stems(
-    script: Path, repo: Path, *args: str,
-) -> subprocess.CompletedProcess[str]:
-    done = subprocess.run(
-        [sys.executable, "-I", str(script), "--root", str(repo), *args],
-        capture_output=True, text=True, check=False,
-    )
-    # The script names a file in the host's own spelling (`dev\PLANNING.md` on
-    # Windows); the checks below spell it with `/`.
-    done.stdout = done.stdout.replace(os.sep, "/")
-    done.stderr = done.stderr.replace(os.sep, "/")
-    return done
-
-
-def _planning_only_repo(root: Path) -> Path:
-    """A repository with a board file and no handoff file."""
-    (root / "dev" / "proposals").mkdir(parents=True)
-    (root / "dev" / "plans").mkdir(parents=True)
-    (root / PLANNING).write_text("# Board\n", encoding="utf-8")
-    return root
-
-
-@pytest.mark.parametrize("script", VERIFY_STEMS_TWINS, ids=lambda p: p.parent.name)
-def test_verify_stems_skips_an_absent_default_file_and_says_so(
-    script: Path, tmp_path: Path,
-) -> None:
-    repo = _planning_only_repo(tmp_path)
-    result = _run_verify_stems(script, repo)
-    assert result.returncode == 0, result.stderr
-    assert f"verify_stems: skipped {HANDOFF} (absent)" in result.stdout
-    ok_line = next(
-        line for line in result.stdout.splitlines()
-        if line.startswith("verify_stems: OK")
-    )
-    assert PLANNING in ok_line
-    assert HANDOFF not in ok_line
-
-
-@pytest.mark.parametrize("script", VERIFY_STEMS_TWINS, ids=lambda p: p.parent.name)
-def test_verify_stems_flags_a_stem_in_a_present_handoff_file(
-    script: Path, tmp_path: Path,
-) -> None:
-    repo = _planning_only_repo(tmp_path)
-    (repo / HANDOFF).write_text(
-        "See `2026-01-01-nobody-nothing`.\n", encoding="utf-8",
-    )
-    result = _run_verify_stems(script, repo)
-    assert result.returncode == 1
-    assert "2026-01-01-nobody-nothing" in result.stderr
-    assert "skipped" not in result.stdout
-    installed_root = tmp_path / "installed"
-    installed_root.mkdir()
-    cfg = installed_root / "profile.yml"
-    cfg.write_text(
-        "project_name: StemTest\ntest_command: pytest\nmodules:\n"
-        "  - claim-check\n", encoding="utf-8",
-    )
-    assert s.main(
-        ["--config", str(cfg), "--target", str(installed_root),
-         "--cairn-root", str(ROOT), "--allow-dev"]
-    ) == 0
-    installed = _run_verify_stems(
-        installed_root / "dev" / "tools" / "verify_stems.py", repo,
-    )
-    assert installed.returncode == 1
-    assert "2026-01-01-nobody-nothing" in installed.stderr
-
-
-@pytest.mark.parametrize("script", VERIFY_STEMS_TWINS, ids=lambda p: p.parent.name)
-@pytest.mark.parametrize(
-    "scan",
-    ([HANDOFF], [PLANNING, HANDOFF]),
-    ids=("handoff-alone", "both-default-files-named"),
-)
-def test_verify_stems_refuses_an_explicit_scan_of_a_missing_file(
-    script: Path, scan: list[str], tmp_path: Path,
-) -> None:
-    repo = _planning_only_repo(tmp_path)
-    result = _run_verify_stems(script, repo, "--scan", *scan)
-    assert result.returncode == 1
-    assert f"{HANDOFF}: file not found" in result.stderr
-    assert "skipped" not in result.stdout
-
-
-@pytest.mark.parametrize("script", VERIFY_STEMS_TWINS, ids=lambda p: p.parent.name)
-@pytest.mark.parametrize("kind", ("folder", "dangling-link"))
-def test_verify_stems_refuses_a_folder_or_dangling_link_at_the_default_path(
-    script: Path, kind: str, tmp_path: Path,
-) -> None:
-    repo = _planning_only_repo(tmp_path)
-    if kind == "folder":
-        (repo / HANDOFF).mkdir()
-    else:
-        make_symlink(repo / HANDOFF, tmp_path / "nowhere.md")
-    result = _run_verify_stems(script, repo)
-    assert result.returncode == 1
-    assert f"{HANDOFF}: file not found" in result.stderr
-    assert "skipped" not in result.stdout
-
-
-@pytest.mark.parametrize("script", VERIFY_STEMS_TWINS, ids=lambda p: p.parent.name)
-def test_verify_stems_still_refuses_an_absent_planning_file(
-    script: Path, tmp_path: Path,
-) -> None:
-    repo = _planning_only_repo(tmp_path)
-    # Control: with the board file present, the absent handoff file is skipped.
-    assert _run_verify_stems(script, repo).returncode == 0
-    (repo / PLANNING).unlink()
-    result = _run_verify_stems(script, repo)
-    assert result.returncode == 1
-    assert f"{PLANNING}: file not found" in result.stderr
 
 
 # --- the note's rules -------------------------------------------------------
@@ -336,12 +208,10 @@ def test_upgrade_plan_reports_the_retired_handoff_once_and_apply_leaves_it(
 
 
 # Files that name the retired path on purpose: the upgrade guide tells an
-# existing project what to do with its copy, the two stem checkers still scan
-# a copy that exists, and the engine keeps its record as living state.
+# existing project what to do with its copy, and the engine keeps its record
+# as living state.
 RETIRED_PATH_EXEMPT = frozenset({
     "bootstrap/UPGRADE.md",
-    "scripts/verify_stems.py",
-    "templates/modules/default-on/verify_stems.py",
     "bootstrap/_scaffold/lockfile.py",
     "bootstrap/_scaffold/config.py",
 })

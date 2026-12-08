@@ -27,7 +27,6 @@ Guards:
 - install._scaffold.upgrade._apply_upgrade
 - dev/release/security_check.py
 - templates/modules/default-on/claim_check.py
-- templates/modules/default-on/verify_stems.py
 - templates/modules/team-gated/intent.py
 - templates/modules/team-gated/_intent/__init__.py
 - templates/modules/team-gated/_intent/cli.py
@@ -56,7 +55,6 @@ Guards:
 
 Whole-file guard reasons:
 templates/modules/default-on/claim_check.py — the test installs this script byte for byte, checks its lock record and scan-set entry, and runs it and checks it imports only the standard library.
-templates/modules/default-on/verify_stems.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
 templates/modules/team-gated/intent.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
 templates/modules/team-gated/_intent/__init__.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
 templates/modules/team-gated/_intent/cli.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
@@ -150,7 +148,6 @@ _SCRIPT_MODULES = {
 _MULTI_SCRIPT_MODULES: dict[str, list[tuple[str, str]]] = {
     "claim-check": [
         ("default-on/claim_check.py", "dev/tools/claim_check.py"),
-        ("default-on/verify_stems.py", "dev/tools/verify_stems.py"),
     ],
     "work-intents": [
         ("team-gated/intent.py", "dev/tools/intent.py"),

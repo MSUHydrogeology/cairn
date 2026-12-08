@@ -621,6 +621,37 @@ _RETIRED_INSTALLS: tuple[
           'ecce3465e5e655c9a920210f832886234eeae92e',
           '9fb809b0056a27447835a531360784fce0e39486'),
      )),
+    ('modules/default-on/verify_stems.py',
+     'dev/tools/verify_stems.py',
+     True,
+     (
+         ('bf66a3e7c4534669a4f68ce218538ecf414eeb7773c199c0017bb8f6622df9d9',
+          'd59a4268ba287d02cabf404def9a5faa694dda61',
+          '0ef8d35e50b9097ee2a408470176ab4236aa61b9'),
+         ('ecdf52a9e3baf310594cc908a06bc3bce92db26cd2f1020c85ae0bcf484567fd',
+          'fe661f18d16aa062d7b161d9e79ad5da3ae2bee8',
+          '5e34980480c123e2275c37e177a5ef9839046cf4'),
+         ('52422f7267f0e328c521991aa84197f869c90f13c3ea6e83bfb8e5494258ba16',
+          '6c3c3c9d430a5083cc3afc2c5ec13aa0f4f22914',
+          'caf75f51095439ac99b034bb3f5b14e1a572434e'),
+     )),
+    ('modules/default-on/verify_stems.py',
+     'scripts/verify_stems.py',
+     True,
+     (
+         ('515c4102216a6c8eeef039862a23bb6b1328e5edda178423e8af9aaf51850e3b',
+          '12ec2ad28f22a7d3d9c19ce67e78d86cc625757a',
+          '6224b2168e9dc730b94678521bbe606d4c060e12'),
+         ('035d4438b9c1c760a8c027d6541721575cc11f3385509b18b7a5f71d018ffadd',
+          '012d5d9e1963a90889817685affd9774846f232c',
+          '8aef41c601a3d19cba2bfa0f584f8204c91252d9'),
+         ('f53ea66bfba3f8ef95db2ad9edd0c5386b62f15f09e78762b1202f05ab9604eb',
+          '3bb27388fccaf51ae490e80ca4b4ab94aa5e2206',
+          'bff573d05d54c663df0097377489cd0ab6a80f8f'),
+         ('e397f7649753d2d5410f212593a416bd64f9a31136852e4a0684cc73df009972',
+          '977b5250abed59badd06b4940dccd39324644705',
+          '9dff9c56cac6ffff8665d32e12fa39a316d29718'),
+     )),
     ('modules/default-on/incident-trackers.md',
      'dev/modules/incident-trackers.md',
      False,
@@ -1287,15 +1318,6 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
                     "dev/tools/measurements.py", verbatim=True),
         InstallSpec("default-on/measurements.json",
                     "dev/.cairn/measurements.json"),
-        # Fold 1 (foldback-drain-tooling): stem-resolution checker.
-        # Complements claim_check.py (repo-path/line-bounds) and link_check.py
-        # (markdown links) -- verifies that every backticked date-prefixed stem
-        # in PLANNING.md (and any other file a project scans) resolves to one
-        # proposal or plan.
-        # Default-on with the claim-check module family because both are
-        # lifecycle-hygiene checkers.
-        InstallSpec("default-on/verify_stems.py",
-                    "dev/tools/verify_stems.py", verbatim=True),
     ],
     # The placement-decision procedure for documentation and doctrine.
     # Default-on: every adopter benefits from a four-layer routing

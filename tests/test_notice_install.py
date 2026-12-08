@@ -86,7 +86,6 @@ _REQUIRED_TWINS = (
     "dev/tools/_intent/hooks.py",
     "dev/tools/session.py",
     "dev/tools/git_read.py",
-    "dev/tools/verify_stems.py",
 )
 
 
