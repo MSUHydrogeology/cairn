@@ -7,7 +7,7 @@ Reads each open artifact's ``Status`` line, checks it against the published
 status words for its kind (``AGENTS.md > Lifecycle and records``) and builds the
 advisory ``session-start`` prints. ``board.py`` loads ``_STATUS_VOCABULARY``
 and ``_STATUS_WORD_RE`` from here through ``session.py``. Moved whole from
-``core.py``; nothing here changes what a command does.
+``session.py``; nothing here changes what a command does.
 
 Promises:
 - Report an artifact's status line, or say it has none.

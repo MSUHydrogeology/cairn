@@ -6,7 +6,7 @@
 ``--prepare-handoff`` gathers evidence and previews the prunes; ``--handoff``,
 behind the designation marker and the handoff lock, refreshes Meter and then
 prunes old reflections and released work-intent pairs. Moved whole from
-``core.py`` (the prune code as the one-prune-path plan left it); nothing here
+``session.py`` (the prune code as the one-prune-path plan left it); nothing here
 changes what a command does.
 
 Promises:
@@ -486,7 +486,7 @@ def _do_full_handoff(root: Path, args: argparse.Namespace) -> int:
 # Names from components that import this one are bound last, so a cycle of
 # calls between components resolves once every definition exists.
 from .contained import _assert_not_linked  # noqa: E402
-from .core import (  # noqa: E402
+from .encoder import (  # noqa: E402
     _decode_child_output,
     _encode_child_output,
     encode_display,

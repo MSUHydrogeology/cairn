@@ -12,14 +12,14 @@ has install rows.
 Guards:
 - templates/skills/_lib/session.py
 - templates/skills/_lib/_session/__init__.py
-- templates/skills/_lib/_session/core.py
+- templates/skills/_lib/_session/encoder.py
 - install/_scaffold/config.py
 - install/_scaffold/layout_catalog.py
 
 Whole-file guard reasons:
 templates/skills/_lib/session.py — the tests load this launcher, run it and compare its refusals.
 templates/skills/_lib/_session/__init__.py — the package the launcher loads; the tests load it through the launcher.
-templates/skills/_lib/_session/core.py — the code the launcher reaches; a patch test and the tool-folder tests run it.
+templates/skills/_lib/_session/encoder.py — the code the launcher reaches; the refusal tests run it through the package.
 install/_scaffold/config.py — the install rows of the package files are read from it.
 install/_scaffold/layout_catalog.py — the layout rows of the package files are read from it.
 """

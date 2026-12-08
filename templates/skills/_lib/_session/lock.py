@@ -5,7 +5,7 @@
 
 ``HandoffLock`` writes a lock file under ``dev/.cairn/`` with the holder's
 process id and a lease, renews it while the handoff runs and releases it at the
-end. Moved whole from ``core.py``; nothing here changes what a command does.
+end. Moved whole from ``session.py``; nothing here changes what a command does.
 
 Promises:
 - Refuse a second handoff while a live holder keeps the lock, even past the
@@ -210,5 +210,5 @@ class HandoffLock:
 # Names from components that import this one are bound last, so a cycle of
 # calls between components resolves once every definition exists.
 from .contained import _assert_not_linked  # noqa: E402
-from .core import encode_display, encode_display_path  # noqa: E402
+from .encoder import encode_display, encode_display_path  # noqa: E402
 from .shared import LifecycleError, _state_dir, _warn  # noqa: E402

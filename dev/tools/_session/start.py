@@ -5,7 +5,7 @@
 
 Prints the refreshed skill copies, the commits since the last handoff, the
 working-tree state, the open threads and the active work-intents, then names
-the interpreter the project resolved. Moved whole from ``core.py``; nothing
+the interpreter the project resolved. Moved whole from ``session.py``; nothing
 here changes what the command does.
 
 Promises:
@@ -109,7 +109,7 @@ def cmd_session_start(args: argparse.Namespace) -> int:
 
 # Names from components that import this one are bound last, so a cycle of
 # calls between components resolves once every definition exists.
-from .core import encode_display, encode_display_path  # noqa: E402
+from .encoder import encode_display, encode_display_path  # noqa: E402
 from .git_state import _in_flight, _in_flight_status_advisory  # noqa: E402
 from .handoff import _surface_intents  # noqa: E402
 from .interpreter import _resolve_interpreter  # noqa: E402

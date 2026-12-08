@@ -34,8 +34,7 @@ validation order, fallback disposition, warning visibility, or subprocess use
 take a Security Review.
 
 It also owns `encode_display`, the single terminal encoder for externally
-sourced values.  There is no second escape table in this tree; a fallback would
-be a weaker path that engages exactly when something is already wrong.
+sourced values, in `_session/encoder.py`.
 
 `session-end` honors `--dry-run`: it prints the planned writes and exits
 writing nothing. `session-start` has no `--dry-run` -- it performs a guarded

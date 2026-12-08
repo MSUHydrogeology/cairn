@@ -1,17 +1,18 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 
-"""Session kernel code, moved whole from ``session.py`` and being split out.
+"""The terminal encoder for externally sourced text.
 
-This file is the temporary home of everything the launcher ``session.py`` does
-not keep. Each later step of the split plan moves one component out of it into
-its own file, and the file is deleted when it is empty. Nothing here is new
-code, apart from the two tool-folder readers, which take the answer from
-``repo_root.tool_dir()`` through the package loader.
+It also owns `encode_display`, the single terminal encoder for externally
+sourced values.  There is no second escape table in this tree; a fallback would
+be a weaker path that engages exactly when something is already wrong.
+
+``board.py`` loads ``encode_display`` from here through ``session.py``. Moved
+whole from ``session.py``; nothing here changes what a command does.
 
 Promises:
-- Keep every session command behaving as it did before the split.
-- Find the tool folder only from what the package loader supplies.
+- Print project-supplied text with display-unsafe characters escaped.
+- Escape by code-point range, not by a fixed table.
 """
 
 from __future__ import annotations
@@ -30,8 +31,6 @@ _BOARD_FIELD_DELIMITER = "|"
 
 _BOARD_ROW_DELIMITER = "\n"
 
-
-# --- the terminal encoder ----------------------------------------------------
 
 _DISPLAY_SYNTAX_CHARS = frozenset(
     (_BOARD_FIELD_DELIMITER, _BOARD_ROW_DELIMITER, "\\", "\r", "\t"))

@@ -5,7 +5,7 @@
 
 By default writes a reflection scaffold and lists the open threads; the
 handoff steps run only on request. ``--dry-run`` prints the planned writes and
-writes nothing. Moved whole from ``core.py``; nothing here changes what a
+writes nothing. Moved whole from ``session.py``; nothing here changes what a
 command does.
 
 Promises:

@@ -17,7 +17,7 @@ Where the platform has no `O_NOFOLLOW` (Windows), `_read_regular_bytes` compares
 the file it opened with the one it checked, by device and inode, instead of
 relying on the flag; that platform has not been run.
 
-Moved whole from ``core.py``, with ``_assert_fanout_contained``, which sat in
+Moved whole from ``session.py``, with ``_assert_fanout_contained``, which sat in
 the skill-copy range; nothing here changes what a command does.
 
 Promises:
@@ -324,5 +324,5 @@ def _assert_fanout_contained(dst: Path, target: Path) -> None:
 
 # Names from components that import this one are bound last, so a cycle of
 # calls between components resolves once every definition exists.
-from .core import encode_display, encode_display_path  # noqa: E402
+from .encoder import encode_display, encode_display_path  # noqa: E402
 from .shared import LifecycleError  # noqa: E402

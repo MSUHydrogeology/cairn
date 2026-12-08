@@ -10,7 +10,7 @@ supplies its guarded regular-file read, contained-path check, and fresh-sibling
 replacement writer. This file owns the receipt format, exclusive creates, and
 the stable cross-process advisory lock shared by installer, upgrader, and
 session-start. The vendor-target table reader sits here too. Moved whole from
-``core.py`` and from the former ``skill_copy_receipts.py``.
+``session.py`` and from the former ``skill_copy_receipts.py``.
 
 Promises:
 - Creates missing canonical copies exclusively and refreshes only unchanged
@@ -861,7 +861,7 @@ from .contained import (  # noqa: E402
     _read_regular_bytes,
     _write_replacing,
 )
-from .core import encode_display  # noqa: E402
+from .encoder import encode_display  # noqa: E402
 from .shared import (  # noqa: E402
     LifecycleError,
     _CAIRN_STATE_DIR,

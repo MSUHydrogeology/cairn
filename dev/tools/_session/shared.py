@@ -7,7 +7,7 @@ Holds the ``lifecycle:`` printers, the one-time stale-binding warning,
 ``LifecycleError``, the tool-folder readers (the answer ``repo_root.tool_dir()``
 gave the loader), the git wrappers, the project-root lookup, the session
 identity helpers and the optional sibling-tool finder. Moved whole from
-``core.py``; nothing here changes what a command does.
+``session.py``; nothing here changes what a command does.
 
 Promises:
 - Print every ``lifecycle:`` line through one prefix.
@@ -350,5 +350,5 @@ def _state_dir(root: Path) -> Path:
 
 # Names from components that import this one are bound last, so a cycle of
 # calls between components resolves once every definition exists.
-from .core import encode_display  # noqa: E402
+from .encoder import encode_display  # noqa: E402
 from .interpreter import _resolve_interpreter  # noqa: E402

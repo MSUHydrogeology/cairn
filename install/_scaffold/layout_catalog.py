@@ -116,7 +116,7 @@ LAYOUT_INSTALLS = (
     ('skills', 'templates/skills/_lib/pulse.py', 'tools/pulse.py', True, 'templates/skills/_lib/pulse.py', 'dev/tools/pulse.py'),
     ('skills', 'templates/skills/_lib/session.py', 'tools/session.py', True, 'templates/skills/_lib/session.py', 'dev/tools/session.py'),
     ('skills', 'templates/skills/_lib/_session/__init__.py', 'tools/_session/__init__.py', True, 'templates/skills/_lib/_session/__init__.py', 'dev/tools/_session/__init__.py'),
-    ('skills', 'templates/skills/_lib/_session/core.py', 'tools/_session/core.py', True, 'templates/skills/_lib/_session/core.py', 'dev/tools/_session/core.py'),
+    ('skills', 'templates/skills/_lib/_session/encoder.py', 'tools/_session/encoder.py', True, 'templates/skills/_lib/_session/encoder.py', 'dev/tools/_session/encoder.py'),
     ('skills', 'templates/skills/_lib/_session/contained.py', 'tools/_session/contained.py', True, 'templates/skills/_lib/_session/contained.py', 'dev/tools/_session/contained.py'),
     ('skills', 'templates/skills/_lib/_session/interpreter.py', 'tools/_session/interpreter.py', True, 'templates/skills/_lib/_session/interpreter.py', 'dev/tools/_session/interpreter.py'),
     ('skills', 'templates/skills/_lib/_session/skill_copies.py', 'tools/_session/skill_copies.py', True, 'templates/skills/_lib/_session/skill_copies.py', 'dev/tools/_session/skill_copies.py'),
