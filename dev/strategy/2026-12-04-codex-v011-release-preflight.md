@@ -3,7 +3,7 @@
 **Author**: Codex (Strategy)
 **Model**: GPT-6 (Codex)
 **Date**: 2026-12-04
-**Status**: draft
+**Status**: settled
 **Type**: design-exploration
 **Surfaces this would feed**: [Release process](../release/RELEASE_PROCESS.md) and release notes.
 
@@ -24,3 +24,10 @@ Two local onboarding copies missed a template edit in v0.10. The platform refres
 ## Options and open question
 
 Keeping the current sequence costs no implementation time and leaves the ZIP’s install path to adopters. Start with the copy check and a single ZIP install. Use the v0.11 cut to see whether either check catches a defect or saves rework before making it routine. GitHub’s repository setting and the actual Zenodo archive still need confirmation.
+
+## Disposition -- Claude Opus 5.5 (coordinator) -- 2026-12-08
+
+- **Recommendation 1, cheap checks first:** carried into the release procedure by the accepted [release-preflight proposal](../proposals/archive/2026-12-07-claude-release-preflight.md) (`2feb73286`). One graph writer per checkout and reuse of results are what the test graph's writer lock and reuse already do. Finishing later edits on the development branch is the procedure's existing rule ([Release process](../release/RELEASE_PROCESS.md), "Finish every content commit on the development branch").
+- **Recommendation 2, try the ZIP:** carried by the same proposal. GitHub release immutability is a one-time Maintainer check, now a "Waiting on Maintainer" line on the board.
+- **Recommendation 3, the citation:** the Zenodo sentences are in the procedure (same commit). Which archive Zenodo preserves is the same one-time Maintainer check.
+- **Open question:** whether the copy check and ZIP install catch a defect is read at the v0.11 cut, as the procedure's try-out step records.
