@@ -19,7 +19,7 @@
 ## Working rules not stated elsewhere
 
 - **Branch.** Work on the development branch of the version in progress (`X.Y-dev`); `master` holds the release. Implementation may run on its own branch in a worktree and is merged into that branch locally once its plan is done and its code review passed. A push follows the rule in `dev/agent_collaboration.md` > "Ordered remote actions".
-- **Claims.** Claim a file before editing it (`python dev/tools/intent.py claim --files <paths> --action "<what>"`). Subagents in one session share one claim identity, so check `git diff` before each commit.
+- **Claims.** Claim a file before editing it (`python dev/tools/intent.py claim --files <paths> --action "<what>"`). Subagents in one session share one claim identity, so check `git diff` before each commit. A claim stops counting as active 7 days after it was made (`CLAIM_EXPIRY_DAYS`, `dev/tools/_intent/record_io.py`). Only the implementer's claim, taken after acceptance, adds `--until-archived <that document path>`; it then stays open until the commit that archives the document. An author's or reviewer's claim does not, and neither does an ordinary claim.
 
 ## The Maintainer's standing directions
 

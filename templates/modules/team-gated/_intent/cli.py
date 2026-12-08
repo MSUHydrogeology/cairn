@@ -39,6 +39,7 @@ from .record_io import (
     _claim_state,
     _release_group,
     active_intents,
+    claim_has_expired,
     conflict_check,
     prune_released_pairs,
     read_log,
@@ -81,11 +82,14 @@ def _cmd_claim(args) -> int:
     )
     agent = args.agent or resolve_agent_identity() or "unknown-agent"
     try:
+        hold = (_archive_source(args.until_archived)
+                if args.until_archived is not None else None)
         record = write_claim(
             agent=agent,
             files=split_file_tokens(args.files),
             action=args.action,
             stem=args.stem,
+            hold=hold,
             log_path=log_path,
         )
     except (OSError, ValueError) as exc:
@@ -164,8 +168,8 @@ def _committed_archive_header(root, git, object_id):
     return titles[0].strip(), statuses[0].strip(), living
 
 
-def _archive_commit(root: Path, source: str) -> tuple[str, int]:
-    """Prove that HEAD moved the committed lifecycle document into its archive."""
+def _archive_source(source: str) -> str:
+    """Validate an exact active lifecycle document path; no git access."""
     safe = validate_stage_name(source, field="plan")
     path = PurePosixPath(safe)
     if (len(path.parts) != 3 or path.parts[0] != "dev"
@@ -174,6 +178,13 @@ def _archive_commit(root: Path, source: str) -> tuple[str, int]:
             or path.name.endswith("--appendix.md") or any(c in safe for c in "*?[]")
             or not safe.isprintable()):
         raise ValueError("archive close requires an exact active lifecycle document")
+    return safe
+
+
+def _archive_commit(root: Path, source: str) -> tuple[str, int]:
+    """Prove that HEAD moved the committed lifecycle document into its archive."""
+    safe = _archive_source(source)
+    path = PurePosixPath(safe)
     if _git_toplevel() != root:
         raise ValueError("run archive close from the tool's checkout")
     head = _head_commit_via_git(root)
@@ -468,6 +479,27 @@ def _cmd_whoami(args) -> int:
     return 0
 
 
+def _archived_holds(root, agent, actives, committed_list) -> set:
+    """The held documents this commit archives, proven by :func:`_archive_commit`.
+
+    Only a held path the commit deletes is checked. Any failure of the check
+    leaves that claim held and prints nothing, so a commit is never blamed for
+    an unrelated move.
+    """
+    archived: set = set()
+    for row in actives:
+        hold = row.get("hold")
+        if (row.get("agent") != agent or not isinstance(hold, str)
+                or hold in archived or hold not in committed_list):
+            continue
+        try:
+            _archive_commit(root, hold)
+        except Exception:  # noqa: BLE001 -- a failed check keeps the claim held
+            continue
+        archived.add(hold)
+    return archived
+
+
 def _cmd_auto_release(args) -> int:
     """``intent _auto_release`` -- internal; called by the post-commit hook.
 
@@ -489,7 +521,8 @@ def _cmd_auto_release(args) -> int:
         # this command's contract forbids.  An absent log reads as []
         # (``read_log``), so a fresh adopter is silent here too.
         claims, released = _claim_state(read_log(log_path=log_path))
-        actives = [row for cid, row in claims.items() if cid not in released]
+        actives = [row for cid, row in claims.items()
+                   if cid not in released and not claim_has_expired(row)]
 
         agent = resolve_agent_identity()
         if agent is None:
@@ -530,6 +563,7 @@ def _cmd_auto_release(args) -> int:
                 )
 
         commit = args.commit
+        archived_holds: set = set()
         if args.paths_from_file is None:
             top = _git_toplevel()
             if top is None:
@@ -559,6 +593,8 @@ def _cmd_auto_release(args) -> int:
             return 0
 
         committed_list = [normalize_path(p) for p in committed_paths]
+        if args.paths_from_file is None:
+            archived_holds = _archived_holds(top, agent, actives, committed_list)
         released_count = 0
         seen = set()
         for active in actives:
@@ -571,8 +607,15 @@ def _cmd_auto_release(args) -> int:
                 str(f) for row in group
                 if isinstance(row.get("files"), list) for f in row["files"]
             ]
-            if any(claim_covers(e, c) for e in original_paths
-                   for c in committed_list):
+            if "hold" in active:
+                # A held claim ends only at the commit that archives its item;
+                # an ordinary commit on its files does not release it.
+                hold = active.get("hold")
+                ends_now = isinstance(hold, str) and hold in archived_holds
+            else:
+                ends_now = any(claim_covers(e, c) for e in original_paths
+                               for c in committed_list)
+            if ends_now:
                 for member in group:
                     member_id = str(member["id"])
                     if member_id in released:
@@ -693,6 +736,17 @@ def _build_parser():
         help=(
             "Optional short topic key. Use when long --files lists + verbose "
             "--action would blow the 512-byte record cap."
+        ),
+    )
+    p_claim.add_argument(
+        "--until-archived", default=None, metavar="PATH",
+        help=(
+            "Hold this claim until the commit that archives PATH (the exact "
+            "active proposal, plan or strategy document, e.g. "
+            "dev/proposals/2026-12-08-x.md). Only the implementer's claim, "
+            "taken after acceptance, carries it. Released at that archive "
+            "commit, or after the 7-day claim expiry; an ordinary commit does "
+            "not release it."
         ),
     )
     p_claim.add_argument(

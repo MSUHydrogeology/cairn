@@ -122,6 +122,9 @@ class ClaimRecord:
     files: List[str]
     action: str
     stem: Optional[str] = None
+    #: Exact lifecycle document (proposal, plan or strategy) whose archive
+    #: commit releases this claim; ``None`` for an ordinary claim.
+    hold: Optional[str] = None
     event: str = "claim"
 
     def to_dict(self) -> Dict[str, object]:
@@ -135,6 +138,8 @@ class ClaimRecord:
         }
         if self.stem is not None:
             d["stem"] = self.stem
+        if self.hold is not None:
+            d["hold"] = self.hold
         return d
 
 
@@ -269,6 +274,7 @@ def write_claim(
     files: Sequence[str],
     action: str,
     stem: Optional[str] = None,
+    hold: Optional[str] = None,
     ts: Optional[datetime.datetime] = None,
     log_path: Optional[Path] = None,
     repo_root: Optional[Path] = None,
@@ -285,6 +291,7 @@ def write_claim(
         files=normalized_files,
         action=action,
         stem=stem,
+        hold=hold,
     )
     try:
         _record_bytes(record.to_dict())
@@ -415,6 +422,9 @@ def _strict_record(value: object, line_no: int) -> Dict[str, object]:
         if "stem" in value and value["stem"] is not None and not isinstance(
                 value["stem"], str):
             raise ValueError(f"claims line {line_no} has an invalid stem")
+        if "hold" in value and value["hold"] is not None and not isinstance(
+                value["hold"], str):
+            raise ValueError(f"claims line {line_no} has an invalid hold")
     elif "commit" in value and value["commit"] is not None and not isinstance(
             value["commit"], str):
         raise ValueError(f"claims line {line_no} has an invalid commit")
@@ -494,10 +504,49 @@ def read_log(log_path: Optional[Path] = None, *, strict: bool = False
     return records
 
 
+#: A claim stops counting as active this many days after it was made, whether or
+#: not it was released. Nobody works on one file for more than a week, so an older
+#: claim is a leftover, not live work; a wrongly cleared claim costs one collision
+#: that is almost always easy to mitigate. Change the period here only: every
+#: reader (list, the overlap warning, the unclaimed check, the commit hook and
+#: prune) goes through this module. This sits here, not in ``conflict``, because
+#: ``conflict`` imports this module.
+CLAIM_EXPIRY_DAYS = 7
+
+
+def _parse_record_ts(text: object) -> Optional[datetime.datetime]:
+    """Parse a record timestamp as an aware datetime; ``None`` when unreadable."""
+    if not isinstance(text, str) or not text:
+        return None
+    try:
+        when = datetime.datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except (ValueError, TypeError):
+        return None
+    return when.replace(tzinfo=datetime.timezone.utc) if when.tzinfo is None \
+        else when
+
+
+def claim_has_expired(claim: Dict[str, object],
+                      now: Optional[datetime.datetime] = None) -> bool:
+    """True when *claim* was made more than :data:`CLAIM_EXPIRY_DAYS` ago.
+
+    An unreadable timestamp is not treated as expired: keeping a claim is the
+    safe mistake here, the same choice the prune path makes.
+    """
+    when = _parse_record_ts(claim.get("ts"))
+    if when is None:
+        return False
+    reference = now if now is not None else datetime.datetime.now(
+        datetime.timezone.utc)
+    return reference - when > datetime.timedelta(days=CLAIM_EXPIRY_DAYS)
+
+
 def active_intents(log_path: Optional[Path] = None) -> List[Dict[str, object]]:
-    """Return the claim records that lack a matching release (by id)."""
+    """Return the claim records that lack a matching release and have not expired."""
     claims, released = _claim_state(read_log(log_path=log_path))
-    return [claim for cid, claim in claims.items() if cid not in released]
+    now = datetime.datetime.now(datetime.timezone.utc)
+    return [claim for cid, claim in claims.items()
+            if cid not in released and not claim_has_expired(claim, now)]
 
 
 def _claim_state(records: Sequence[Dict[str, object]]):
@@ -589,11 +638,14 @@ def prune_released_pairs(
        eligible only when **both** records are present, and both leave together.
        The observable consequence: this function can never *increase* the active
        set, and can never change it at all.
-    2. **An unreleased claim is never deleted.**  A month-old claim with no
-       release means a session died holding a lock.  That is a bug signal and it
-       is what blocks other agents; deleting it would make the surface tidier and
-       the coordination worse.  Such claims are **reported** in
-       ``stale_unreleased`` for the caller to surface, and left in place.
+    2. **An unreleased claim is never deleted, unless it has expired.**  A
+       month-old claim with no release means a session died holding a lock.  That
+       is a bug signal and it is what blocks other agents; deleting it would make
+       the surface tidier and the coordination worse.  Such claims are
+       **reported** in ``stale_unreleased`` for the caller to surface, and left in
+       place.  The one exception is a claim past :data:`CLAIM_EXPIRY_DAYS`: it has
+       already ended (see :func:`active_intents`), so the grace window treats it as
+       released and drops its claim line.
     3. **A line that cannot be parsed is never dropped.**  :func:`read_log`
        skips malformed lines with a warning; rebuilding the file from its output
        would silently delete them.  This function walks **raw lines** and
@@ -723,9 +775,23 @@ def prune_released_pairs(
     prunable = {rid for rid, ts in releases.items()
                 if rid in claims and _older(ts)}
 
-    # Invariant 2: report, never delete.
+    # An unreleased claim past CLAIM_EXPIRY_DAYS has ended: active_intents no
+    # longer counts it. Prune treats it as released at the moment it expired, so
+    # its claim line drops once that moment is past the grace window. Only the
+    # claim line goes; an expired claim is not active, so removing it cannot
+    # change the active set.
+    ended = {}
     for rid, claim in claims.items():
-        if rid in releases:
+        if rid in releases or not claim_has_expired(claim, reference):
+            continue
+        when = _parse_ts(claim.get("ts"))
+        if when is not None:
+            ended[rid] = when + datetime.timedelta(days=CLAIM_EXPIRY_DAYS)
+    prunable |= {rid for rid, when in ended.items() if when < cutoff}
+
+    # Invariant 2: report, never delete, except an expired claim (above).
+    for rid, claim in claims.items():
+        if rid in releases or rid in ended:
             continue
         if _older(claim.get("ts")):
             report["stale_unreleased"].append({

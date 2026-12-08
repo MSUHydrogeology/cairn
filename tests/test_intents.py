@@ -367,6 +367,82 @@ def test_the_first_commit_under_a_claimed_folder_releases_the_claim(repo):
     assert "no active intents" in repo.intent("list").stdout
 
 
+HELD = "dev/proposals/2026-12-08-held.md"
+HELD_ARCHIVED = "dev/proposals/archive/2026-12-08-held.md"
+
+
+def _proposal(status="accepted"):
+    return f"# Held claim\n\n**Status**: {status}\n\nBody.\n"
+
+
+def test_a_held_claim_survives_an_ordinary_commit_on_its_files(repo):
+    assert repo.intent("install-hook").returncode == 0
+    repo.write(HELD, _proposal())
+    claim = repo.intent("claim", "--files", HELD, "--action", "implement",
+                        "--until-archived", HELD)
+    assert claim.returncode == 0, claim.stderr
+    repo.git("commit", "-q", "-m", "implement")
+    assert HELD in repo.intent("list").stdout
+
+
+def test_the_archive_move_releases_a_held_claim(repo):
+    assert repo.intent("install-hook").returncode == 0
+    repo.write(HELD, _proposal())
+    repo.git("commit", "-q", "-m", "proposal")
+    claim = repo.intent("claim", "--files", HELD, "dev/PLANNING.md", "--action", "implement",
+                        "--until-archived", HELD)
+    assert claim.returncode == 0, claim.stderr
+    repo.write("dev/PLANNING.md", "board\n")
+    repo.git("commit", "-q", "-m", "board")
+    assert HELD in repo.intent("list").stdout
+    (repo.root / HELD_ARCHIVED).parent.mkdir(parents=True)
+    repo.git("mv", HELD, HELD_ARCHIVED)
+    repo.git("commit", "-q", "-m", "archive")
+    assert "no active intents" in repo.intent("list").stdout
+
+
+def test_deleting_a_held_document_without_archiving_it_keeps_the_claim_silently(repo):
+    assert repo.intent("install-hook").returncode == 0
+    repo.write(HELD, _proposal())
+    repo.git("commit", "-q", "-m", "proposal")
+    assert repo.intent("claim", "--files", HELD, "--action", "implement",
+                       "--until-archived", HELD).returncode == 0
+    repo.git("rm", "-q", HELD)
+    commit = repo.git("commit", "-q", "-m", "delete")
+    assert "intent:" not in commit.stderr
+    assert HELD in repo.intent("list").stdout
+
+
+def test_until_archived_refuses_a_path_that_is_not_an_active_document(repo):
+    for bad in ("dev/a.md", HELD_ARCHIVED, "dev/proposals/2026-12-08-x--appendix.md"):
+        result = repo.intent("claim", "--files", "dev/a.md", "--action", "x",
+                             "--until-archived", bad)
+        assert result.returncode == 2, bad
+        assert "exact active lifecycle document" in result.stderr, bad
+    assert not repo.log.exists() or repo.log.read_text(encoding="utf-8") == ""
+
+
+def test_a_claim_stops_counting_as_active_after_seven_days(repo):
+    _write_log(repo, [_claim("expired-claim", _iso(days_ago=8), agent="old"),
+                      _claim("recent-claim", _iso(days_ago=6), agent="old")])
+    assert "expired-claim" not in repo.intent("list").stdout
+    assert "recent-claim" in repo.intent("list").stdout
+    overlap = repo.intent("claim", "--files", "dev/a.md", "--action", "new", "--agent", "bob")
+    assert "1 active claim overlaps" in overlap.stderr
+    assert "expired-claim" not in overlap.stderr
+
+
+def test_an_old_format_claim_and_a_held_claim_both_read_in_strict_mode(repo):
+    _write_log(repo, [_claim("old-format", _iso()), {**_claim("held", _iso()), "hold": HELD}])
+    code = ("import sys; sys.path.insert(0, sys.argv[1]); from pathlib import Path; "
+            "from _intent.record_io import read_log; "
+            "print(sorted((r['id'], r.get('hold')) for r in read_log(Path(sys.argv[2]), strict=True)))")
+    result = subprocess.run([sys.executable, "-c", code, str(repo.root / "tools"), str(repo.log)],
+                            capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    assert "('old-format', None)" in result.stdout and f"('held', '{HELD}')" in result.stdout
+
+
 # --- intent.py prune: the one prune path -----------------------------------------------
 #
 # The 30-day default, the claim time-to-live refusal and the two safety refusals
@@ -411,17 +487,19 @@ def _fixture(repo):
     ])
 
 
-def test_prune_defaults_to_30_days_and_keeps_recent_pairs_and_unreleased_claims(repo):
+def test_prune_defaults_to_30_days_keeps_recent_pairs_and_drops_the_expired_unreleased_claim(repo):
+    # The 40-day unreleased claim has expired (7-day claim expiry), so it counts as
+    # released and drops after the 30-day grace window.
     _fixture(repo)
     result = repo.intent("prune")
     assert result.returncode == 0, result.stderr
-    assert _ids(repo) == {"stale-unreleased", "pair-23h", "pair-25h"}
+    assert _ids(repo) == {"pair-23h", "pair-25h"}
 
 
 def test_prune_with_one_day_also_drops_the_25_hour_pair_and_keeps_the_23_hour_pair(repo):
     _fixture(repo)
     assert repo.intent("prune", "--older-than-days", "1").returncode == 0
-    assert _ids(repo) == {"stale-unreleased", "pair-23h"}
+    assert _ids(repo) == {"pair-23h"}
 
 
 def test_prune_refuses_inside_the_claim_time_to_live_and_leaves_the_log_byte_identical(repo):

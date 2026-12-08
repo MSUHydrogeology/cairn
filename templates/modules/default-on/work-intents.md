@@ -24,7 +24,11 @@ local and screen any shared summary for private or unrelated text.
   folder name, with or without a trailing `/`, covers the files under it. It ends at
   the first commit that touches a file under the folder, so an upgrade
   committed in several steps claims again. Claim exact files unless the work
-  really touches many.
+  really touches many. A claim stops counting as active 7 days after it was
+  made (`CLAIM_EXPIRY_DAYS` in `dev/tools/_intent/record_io.py`). Passing
+  `--until-archived <path>` holds the claim until the commit that archives that
+  proposal, plan or strategy document; an ordinary commit on its files does not
+  end it. Only the implementer's claim on an accepted document uses it.
 - `python dev/tools/intent.py list [--conflicts-with <paths>]` shows active claims.
 - `python dev/tools/intent.py release <id>` closes a claim by hand.
 - `python dev/tools/intent.py stage --plan <plan> --step <step>` declares the
@@ -34,16 +38,20 @@ local and screen any shared summary for private or unrelated text.
   recorded for the parent session, and the tool says so.
 - `python dev/tools/intent.py whoami` prints the identity claims are recorded under.
 - `python dev/tools/intent.py prune [--older-than-days N] [--dry-run]` drops
-  released claim/release pairs older than N days (default 30) and never removes
-  an unreleased claim. While an unreleased claim is newer than the claim
-  time-to-live (4 hours by default) it prints a refusal and exits 0.
+  released claim/release pairs older than N days (default 30). It drops an
+  unreleased claim only once that claim has expired (7 days) and the same N days
+  have passed; it never removes a live unreleased claim. While an unreleased
+  claim is newer than the claim time-to-live (4 hours by default) it prints a
+  refusal and exits 0.
 
 ## Optional hooks
 
 Both hooks are opt-in; the installer never adds them.
 
 - `python dev/tools/intent.py install-hook` adds a post-commit hook that
-  releases the committing session's claims on the paths the commit touched.
+  releases the committing session's claims on the paths the commit touched,
+  except a held claim (`--until-archived`), which it releases only at the commit
+  that archives its document.
 - `python dev/tools/intent.py install-precommit` adds a pre-commit check that
   warns about staged paths with no claim or a claim held by another session.
   Set `"enforce": "block"` in `dev/.cairn/intent-config.json` to refuse a commit
