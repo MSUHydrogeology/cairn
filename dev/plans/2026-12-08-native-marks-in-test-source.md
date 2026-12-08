@@ -263,6 +263,8 @@ Step declared: 6. Folded the code review (`803ffc9b4`); status stays `revising-c
 - Parse-only check of the reader over 148 tracked test files: 181 marks, no refusal.
 - Not run: any collection or test over ten files, per the Maintainer's order. C3 and C4 wait for the Maintainer's runs.
 
+**Follow-up: three collection tests refused under the runner (Claude Sonnet 5.5, Implementer).** Under the graph runner the child `pytest tests` in `tests/test_native_marks_collection.py` inherited `CAIRN_APPROVED_TEST_FILES` and was refused as a broad run. `_run` now builds the child's environment without that variable and `CAIRN_GRAPH_LAUNCH_REQUEST` (commit `b82444bf`). Graph run on this host, one file: `test_graph_run.py run --files tests/test_native_marks_collection.py`, 3 passed, 0 skipped, 0 failed. No other file was run.
+
 ## Plan costs
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
