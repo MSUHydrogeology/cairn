@@ -227,6 +227,33 @@ On the Internal review's question of what replaces the hash: per the Security Re
 
 Status: `ready-to-implement`. The runs listed under "Shown working" still need the Maintainer's yes on host, file count and time before each one.
 
+## Code review -- Claude Sonnet 5.5 (Code Reviewer) -- 2026-12-08
+
+Read at `b980fc71c`, commits `0309d9018`, `b4e6ee3cd`, `7c7da8284`, `8e45cf998`. Under the Maintainer's order I ran no collection or test over ten files. I ran parse-only reads, one `--collect-only` over 10 files, and a probe of the reader on 12 planted inputs. The code delivers the plan's outcomes. Two small findings and two check gaps remain.
+
+What I measured:
+- Through `native_marks()` and `native_host()`, all 328 old rows classify to their own host, and no marked function lacks a row or differs in host or variants (181 functions, 181 keys; parse only).
+- `--collect-only` over the 10 files holding 279 of the 328 rows: the collected IDs that `native_host()` marks are exactly the old rows for those files (279 = 279, none extra, none missing), and `unmatched()` is empty. The other 16 files (49 rows) were checked by parsing only.
+- `native_roster_problems()` over the three rosters from `certification_files`: no problem. The four formerly excluded files sit on the Mac roster only, so the roster shipped to Linux and Windows is unchanged.
+- Planted inputs to the reader: a bare mark, an alias, a conditional def, an async def, a nested class, a list for `variants`, `*args`, a subclassed class, a twice-defined method, and a function shadowed by a class are each refused with a code.
+- Both plugin copies, both roster copies and both `test-graph.md` copies compare byte-identical (`cmp`).
+
+**[C1] A repeated top-level class name is not refused by the reader.** The plan (step 1) and the Response to S3 say the reader refuses "a repeated top-level function or class name". `_file_marks` tests `f"{relative}::{name}" in marks` for each repeated name (`check_release_test_members.py`, the last loop before the final `ast.walk`). A class's marks are keyed `file::Class::method`, so that test never matches a class. Probe: `class A` with a marked `test_x`, then a second `class A` with an unmarked `test_x`, returns a mark without error. Effect now: `tests/conftest.py` catches it, because pytest collects the second class with no mark while the reader has an entry, so collection fails. A second class lacking the method leaves a dead mark that `unmatched()` refuses at certification. No test is hidden. Closes it: either test repeated names with `any(key.startswith(f"{relative}::{name}::") for key in marks)` in the same loop, with a case in `test_release_members_contract.py` beside the existing `native-shadowed` rows (lines 666 to 672), or change the plan's and Response's wording to say a repeated class is left to the conftest check.
+
+**[C2] Stale wording that the commits left.** `check_release_test_members.py` line 115 (`_host_tag` docstring: "The native-only list's tag") and the `main()` promise near line 462 ("Uses Cairn's exact native-only skip policy") still describe the removed list. `tests/conftest.py` line 43 ("Exact native-only cases skip on the opposite platform") and the comment at `tests/contract/test_release_members_contract.py` line 348 ("a skip the native-only list names") do the same. Closes it: exact replacement of those four phrases with "the source `native` mark".
+
+**[C3] The step 4 equality test never ran, and its removal in commit C records that.** The plan's first "Shown working" item is a collection of the 26 files on the Mac that asserts the 328 rows. It waits for the Maintainer's yes, and commit C removed the test unrun. My 10-file collection and the parse-only comparison above cover 328 of 328 rows by parsing and 279 by collection. What remains unmeasured: collection of the other 16 files (49 rows), any run on Windows or Linux, and whether parameter IDs that depend on `os.name` differ there. Closes it: the Maintainer's yes for the Mac and Windows runs the plan lists (host, file count and time are named there); no code change.
+
+**[C4] The Security Review's planted-input check is covered by tests, not recorded as one run.** AGENTS.md asks that a new refusal be shown once refusing a planted bad input, with command and result. S2 (`native_roster_problems`) has a unit case (`tests/test_test_graph_port.py` lines 2968 to 2976) that feeds it a hand-built roster map. Nothing ran `open_candidate()` on a tree with an `nt` mark in a file Windows does not run. I ran `native_roster_problems` through the real rosters, which is clean, but not the refusal. Closes it: a direct read settles that the unit case reaches the same function that `open_candidate()` calls; the planted run through `open_candidate()` needs a clean committed tree and a certification start, so leave it to the first release certification.
+
+**Compared with the old version (what could now pass that failed before).**
+- A new platform-only skip in a Mac-required file needed an edit to the hash-pinned list; it now needs one decorator. This is the trade Decision 1 accepted, and S1's sentence in `protected-surfaces.md` line 36 names the review. Nothing enforces that sentence in code.
+- A function-level mark with no `variants` covers parameter cases added later. Functions whose old rows named bracket IDs use `variants=`, so a later added case runs on both hosts and fails visibly rather than skipping. That is the safe direction.
+- `accepts_skip` and `compare` return early on a marked test before the protected-file and `mac_required` checks, as the old list path did. No difference.
+- The skip is now placed by `tests/conftest.py` in every run, not by the plugin in certification only; the `{'kind': 'mark'}` provenance still comes from `pytest_runtest_setup` in the skipping plugin, so `accepts_skip` sees the same observation.
+
+**Not checked.** Any run on Windows or Linux; collection of the 16 files above; the `test_test_graph_port.py` and `test_native_marks_collection.py` tests (not run by me); `python tests/check_cairn.py`; whether `dev/modules/test-graph.md` line 112 needed the edit the plan lists (the file has no text on skip reordering, so I found nothing to change).
+
 ## Plan costs
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
