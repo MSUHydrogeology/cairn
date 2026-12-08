@@ -67,9 +67,18 @@ The same as the proposal and its Decision (accepted 2026-12-08, standard tier). 
 - Install and fidelity manifests regenerate with no `verify_stems` entry; a fresh scaffold install lacks the file.
 - Prose gates on the Markdown changed.
 
-## Plan review -- <reviewer> -- <date>
+## Plan review -- Claude (Plan reviewer) -- 2026-12-08
 
-Not yet written.
+Scope matches the accepted proposal. Re-measured today: all seven blob ids and sha256 digests in the table equal `git rev-parse` and `git cat-file | shasum` at each tag (v0.5.0 = v0.6.0, v0.6.1 = v0.7.0, v0.9.1 = v0.10.0 = v0.10.1); both working files hash to `69aa349d...`; the `scripts/` destination appears in the installer at v0.3.0 to v0.7.0 and `dev/tools/` at v0.8.0 onward; the line numbers cited in config.py, layout_catalog.py, the lockfile, `claim-check.md` and the tests match the tree. A `git grep` found no `verify_stems` reference the plan omits. Findings (four):
+
+1. **CHANGELOG line can trip claim_check.** Once the files are deleted, a path such as `dev/tools/verify_stems.py` in the new entry is a broken repo path. The `## Unreleased` block already carries a `claim-check-allow` comment for retired tools; add the new path to it (or write the bare name `verify_stems.py` as the plan text does).
+2. **Stale comment in `tests/test_next_session_local_note.py`.** The comment above `RETIRED_PATH_EXEMPT` (lines 338-340) says "the two stem checkers still scan a copy that exists". After the change it should say one is gone; edit it with the two paths in step 5.
+3. **Test list is thin for the install surface.** Besides the five files, `tests/test_upgrade.py`, `tests/test_scaffold_substrate.py` and `tests/test_upgrade_layout_migration.py` read `layout_catalog` or `_RETIRED_INSTALLS`. I did not run them and did not read them for a `verify_stems` row. Add them to the single graph run (eight files, under the ten-file line) or say why not.
+4. **Check script coverage.** The digest script should compare every tag from v0.3.0 to v0.10.1 (eleven), not only the seven first tags in the table, so a tag that repeats a blob is confirmed too.
+
+No blocking finding. I did not run any test, the digest script or the scratch upgrade; those are the plan's own checks.
+
+Disposition: findings 1 to 4 are for the implementer to fold in; none changes scope.
 
 ## Plan costs
 
