@@ -53,7 +53,7 @@ The cause is an open-ended trigger plus an easy remedy. Asking for a named failu
 
 ## Documentation / doctrine surface
 
-`dev/agent_collaboration.md` and `templates/core/dev/agent_collaboration.md`; nothing under `docs/methodology/`. These are functional prose: edit by exact replacement. Routing per [`dev/DOCUMENTATION_PLAN.md`](../DOCUMENTATION_PLAN.md).
+`dev/agent_collaboration.md` and `templates/core/dev/agent_collaboration.md`; nothing under `docs/methodology/`. These are functional prose: edit by exact replacement. Routing per [`dev/DOCUMENTATION_PLAN.md`](../../DOCUMENTATION_PLAN.md).
 
 ## Evidence / verification plan
 
