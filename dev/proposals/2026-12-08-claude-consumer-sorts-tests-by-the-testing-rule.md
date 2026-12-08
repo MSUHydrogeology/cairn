@@ -55,3 +55,13 @@ A pass records the sort and makes no cut from it; or the sort takes longer than 
 ## Scope delta
 
 **Scope delta**: preserved. The Maintainer's order, the sort at step 3 against line 23 with `test_coupling.py` as one input, is the whole proposal.
+
+## Review -- Claude Sonnet 5.5 (Reviewer) -- 2026-12-08
+
+Reviewed commit: `1443060cf`. Security Review: not needed. The edit is to step 3 only; the Safeguards section and step 4's limits are unchanged, and no tracked file or test pins step 3's wording. Light tier fits.
+
+1. **Cost claim is an assumption.** "The Consumer reads each test either way" is stated as fact and not measured. Tracked `tests/` holds about 2,381 `def test_` lines, and a first pass lists every test introduced before its boundary. A nearest-duplicate search can work from names and files; the sort needs each body read. Say the sort adds a body read per test, or limit it to tests step 3 cannot already place.
+2. **The classes drop line 23's qualifiers.** Line 23 says: a hash or exact-bytes test (a hash is fine where code verifies that digest), a past bug's path, a private function's output, and wording, count or order that nothing promises. The sort merges hash, wording, count and order into one class, omits "exact bytes", turns "output" into "internals", and loses "that nothing promises". As drafted, any test asserting a count or hash sorts as pinning, the false positive the Alternatives section warns about. The step 3 text should carry the qualifier.
+3. **"Line 23" is a brittle reference.** Line 23 is the paragraph under `## Where promises live` (line 21), and an edit to `dev/rules/testing.md` moves it. Cite the heading anchor, as the draft sentence already does, in the Decision summary and Context too.
+4. **The exemption is in the proposal, not the step 3 text.** Item 3 keeps refusal and hostile-state tests, but the draft sentence does not say so, and "tests a private function's internals" would catch a hostile-state test that injects state through an internal hook. Put a short clause or pointer (`test_coupling.py` header, `protected-surfaces.md`) in the step 3 text.
+5. **Step 4's decision line does not name the class.** Item 5 puts per-class counts in the record, and the verification plan expects each cut to cite a class or a duplicate, but step 4's wording is unchanged. Either add that to step 4 or say it is left out on purpose.
