@@ -217,29 +217,34 @@ def test_real_cli_maps_nested_classes_and_compares_private_local_functions(
 def test_real_cli_declares_metadata_omissions_and_allows_explicit_root(
     tmp_path: Path,
 ) -> None:
-    for name in (".git", "__pycache__", ".pytest_cache", ".agents", ".claude", ".cairn", ".hidden"):
+    for name in (".git", "__pycache__", ".pytest_cache", ".agents", ".claude", ".cairn",
+                 ".hidden", "venv"):
         directory = tmp_path / name
         directory.mkdir()
         (directory / "source.py").write_text("def visible(): pass\n")
+    # A folder holding a .git entry (any type) or pyvenv.cfg is its own tree.
     (tmp_path / ".hidden" / ".git").write_text("ordinary file\n")
-    (tmp_path / ".hidden" / "__pycache__").mkdir()
-    (tmp_path / ".hidden" / "__pycache__" / "cached.py").write_text("def ignored(): pass\n")
+    (tmp_path / "venv" / "pyvenv.cfg").write_text("home = /usr/bin\n")
     completed, result = _run(tmp_path)
     assert completed.returncode == 0
     assert result["status"] == "complete"
+    assert result["scope"]["separate_trees"] == "skipped"
     assert set(result["scope"]["excluded_directory_names"]) == {
         ".git", "__pycache__", ".pytest_cache"}
     assert {item["path"] for item in result["omissions"]} == {
-        ".git", "__pycache__", ".pytest_cache", ".hidden/__pycache__"}
+        ".git", "__pycache__", ".pytest_cache", ".hidden", "venv"}
     assert all(item["reason"] for item in result["omissions"])
     assert {row["path"] for row in result["files"]} == {
-        ".agents/source.py", ".claude/source.py", ".cairn/source.py", ".hidden/source.py",
-        ".hidden/.git"}
-    assert result["budgets"]["entries_seen"] == 13
+        ".agents/source.py", ".claude/source.py", ".cairn/source.py"}
+    assert result["budgets"]["entries_seen"] == 11
     completed, explicit = _run(tmp_path / ".git")
     assert completed.returncode == 0
     assert [row["path"] for row in explicit["files"]] == ["source.py"]
     assert explicit["omissions"] == []
+    completed, nested = _run(tmp_path / ".hidden")
+    assert completed.returncode == 0
+    assert {row["path"] for row in nested["files"]} == {"source.py", ".git"}
+    assert nested["omissions"] == []
 
 
 def test_real_cli_refuses_links(tmp_path: Path) -> None:

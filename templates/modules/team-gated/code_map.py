@@ -97,7 +97,8 @@ def _empty_result(root: str, mode: str) -> dict[str, Any]:
         },
         "components": [],
         "files": [],
-        "scope": {"excluded_directory_names": [".git", "__pycache__", ".pytest_cache"]},
+        "scope": {"excluded_directory_names": [".git", "__pycache__", ".pytest_cache"],
+                  "separate_trees": "skipped"},
         "omissions": [],
         "neighbors": [],
         "sampling": None,
@@ -778,6 +779,15 @@ def _walk(root_fd: int, root_name: str, args: dict[str, Any],
                 "directory-read", prefix, str(exc),
                 "Grant read access or scan a stable, readable directory."))
             return
+        if prefix and any((item if isinstance(item, str) else item["name"])
+                          in (".git", "pyvenv.cfg") for item in names):
+            # A folder that is its own tree is skipped; the scan root is exempt.
+            result["omissions"].append({
+                "path": prefix,
+                "reason": "separate tree (nested repository, worktree or virtual "
+                          "environment); name it as --root to scan it",
+            })
+            return
         for item in names:
             name = item if isinstance(item, str) else item["name"]
             if entries >= MAX_ENTRIES:
@@ -959,7 +969,9 @@ def _walk(root_fd: int, root_name: str, args: dict[str, Any],
     result["diagnostics"].extend(
         _diagnostic("changed-path-missing", path,
                     "requested changed path was not found as a contained regular file",
-                    "Pass a root-relative regular file path present in the scanned tree.")
+                    "Pass a root-relative regular file path present in the scanned tree; "
+                    "a file under an omitted separate tree (see omissions) is scanned only "
+                    "when that tree is named as --root.")
         for path in sorted(wanted - found_wanted)
     )
     if args["release"] or wanted:

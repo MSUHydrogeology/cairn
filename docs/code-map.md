@@ -27,10 +27,13 @@ not equivalence, correctness, or permission to remove code.
 By default, directories named `.git`, `__pycache__`, or `.pytest_cache` are
 excluded at any depth. The result declares these names in `scope` and lists each
 omitted directory and reason in `omissions`; their contents are not inspected.
-Each encountered directory still counts as an entry. Other hidden directories
-are not excluded. To inspect one of these directories, name it as `--root`;
-the same exclusions still apply to matching subdirectories beneath that root.
-`complete` describes only the declared scope, not omitted contents.
+Each encountered directory still counts as an entry. A subfolder that is its own
+tree, meaning it holds a `.git` entry (a nested repository or worktree) or a
+`pyvenv.cfg` (a virtual environment), is also omitted with the reason
+"separate tree"; `scope` declares this as `separate_trees`. Other hidden
+directories are not excluded. To inspect one of these directories, name it as
+`--root`; the same exclusions still apply to matching subdirectories beneath
+that root. `complete` describes only the declared scope, not omitted contents.
 
 Neighbor ranking normalizes identifiers by splitting underscores and
 lower-to-upper camel-case boundaries, lowercasing tokens, and dropping numeric
