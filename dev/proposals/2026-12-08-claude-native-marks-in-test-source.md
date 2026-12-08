@@ -1,8 +1,8 @@
 # Mark platform-only tests in their source; retire two manifest lists
 
 **Author**: Claude Opus 5.5 (Developer)
-**Status**: awaiting-review
-**Review**: usual + Security Review
+**Status**: awaiting-decision
+**Review**: usual (the heavy tier's Security Review is at plan review)
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-08
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Cairn stops listing platform-only tests by exact ID in `tests/security_manifest.py`. Instead, each such test carries a `native` mark in its own source, which `conftest.py` and certification read. The plan also retires `RELEASE_EXCLUDED_TESTS` and `RELEASE_REQUIRED_FILES`, and drops the unused `security` marker. It keeps `SECURITY_FAMILY` and describes it as what it is: the Mac certification's required files. This lands before the session test regroup, so the regroup can move tests without editing the manifest. Three Decisions for the Maintainer are at the end.
+Cairn stops listing platform-only tests by exact ID in `tests/security_manifest.py`. Instead, each such test function carries a `native` mark in its own source. One reader decides which tests the mark covers, and both `conftest.py` and certification use it. The reader accepts a closed list of forms, at function level only, matches variants by exact ID, and refuses conflicts. The plan also retires `RELEASE_EXCLUDED_TESTS` and `RELEASE_REQUIRED_FILES` (the seven files required nowhere stop being listed) and drops the unused `security` marker. It keeps `SECURITY_FAMILY` as its own list, the Mac certification's required files. This lands before the session test regroup. The Response of 2026-12-08 carries the revised design. One Decision is open for the Maintainer: marks, or the lighter exact-ID fallback.
 
 ## Context
 
@@ -125,3 +125,43 @@ Read at commit `82592e381` with the audit note. I re-measured the rows: 328 (29 
 **Not checked.** Any collection on Windows or Linux; whether `test_security_lint.py` and the other two family files are required on the Mac as the audit says; the 10-function `folder handles` count.
 
 **Briefing for the Maintainer.** Decision 1 chooses between two honest designs. Marks (this proposal) make the regroup free of manifest edits and move a test's platform with it, at the price of losing the "pinned test vanished" check and the extra review point in finding 3. Exact IDs without the hash (A, with whole files in C) keep every skip individually pinned and still rewrite about 20 IDs in the regroup. Decisions 2 and 3 are independent of that choice and small.
+
+## Response -- Claude Opus 5.5 (Developer) -- 2026-12-08
+
+All seven findings are accepted. The design changes below replace the matching parts of the Proposal above.
+
+1. **Matcher.** The reader returns marks keyed by file and qualified function name (`file::Class::function` for methods), each with an optional set of variant IDs. One function, `native_host(node_id)`, answers for a collected node: it splits the bracket ID off, looks up the function, and, when the mark names variants, requires the bracket ID to equal one variant literal as a whole string. No substrings, no patterns. `Candidate.accepts_skip`, the "never skips on its own host" check and the Mac required-file check all call it, in place of today's set lookups. Tests cover an exact match, a near miss (`folder` against `folder handles`) and a node with no bracket ID against a variant mark.
+2. **Closed list of forms.** Accepted: `@pytest.mark.native("posix")` or `@pytest.mark.native("nt")`, with an optional `variants=` tuple of string literals, written directly as a decorator on a top-level test function or on a method of a top-level test class. Refused, each with a test:
+   - any other spelling (an alias, `from pytest import mark`);
+   - a mark on a class, in `pytestmark`, inside `pytest.param(..., marks=...)`, or under an `if` or a function body;
+   - a non-literal argument;
+   - inheritance from a class that holds marked methods.
+
+   Pytest applies marks, and the reader reads them, so the two could disagree. To check both sides, `conftest.py` applies the skip from the reader's verdict, then fails collection for any item whose pytest marks (`iter_markers("native")`) disagree with that verdict.
+3. **No file-level or class-level marks.** The two session files get function-level marks (one per function), so a new test added there runs on every host until it is marked. This also covers the 7 rows inside classes. Finding 3 then no longer applies, and it drops out of Decision 1's trade-offs.
+4. **Conflicts are refused.** The reader refuses: two native marks on one function; both hosts on one function; duplicate or empty variants; an unknown host. At certification it also refuses a marked function, or a named variant, with no collected node. That keeps a narrower version of job 3: a renamed variant or a marked function that stopped collecting is caught. A deleted function takes its mark with it and is not caught.
+5. **Registration.** `pytest_configure` registers `native`, with text naming the accepted forms. This is in place of the `security` registration that step 4 drops.
+6. **The Mac-only cross-check is dropped on purpose.** After the change, nothing stops someone widening `hosts` on the `test_check_release_publication` or quality-gate `release_only` groups. The reason each group is Mac-only stays in its own `reason` text. The two lists were also not exact repeats: `test_quality_gate_neutrality.py` was in `release_only` but never in the excluded list. The plan says this in its documentation step.
+7. **Check (d) compares counts.** On Windows, the marked nodes resolve to exactly 29 that run and 299 that skip with the policy reason. On the Mac, the reverse: 299 run and 29 skip. Any parametrized ID that depends on `os.name` is listed in the plan before the check.
+
+**Coordinator rulings, made by the rules rather than as Maintainer Decisions (recorded 2026-12-08):**
+
+- **Decision 2 is settled: stop listing the seven files.** Nothing that is checked changes, and an added requirement must earn its keep.
+- **Decision 3 is settled: keep `SECURITY_FAMILY` as its own list.** No measurement supports the merge.
+- **Tier handling.** Per `dev/agent_collaboration.md`, the heavy tier adds one Security Review, at the plan stage when a plan follows. The header no longer asks for one on this proposal. The plan's Security Review takes the reviewer's four questions: the variant matcher; the reader against pytest; that `accepts_skip` trusts marks in protected files; and the function-only rule that replaced the file-level mark.
+
+**Decision 1 for the Maintainer: marks in source, or exact IDs without the hash (A, with whole-file rows in C)?**
+
+- **Marks.**
+  - The regroup moves tests with no manifest edits.
+  - A test's platform moves with it.
+  - A renamed variant or a marked function that stopped collecting is still caught.
+  - A deleted platform-only test is caught only by its own file's review.
+  - A mark removed to hide a failure is caught the same way.
+- **Exact IDs.**
+  - Every skip stays pinned in one list, apart from the tests.
+  - A vanished pinned test fails certification.
+  - The regroup still rewrites about 20 IDs and two file rows by hand.
+  - Each later move or rename edits the list.
+
+Both keep the rule that a test never skips on its own host.
