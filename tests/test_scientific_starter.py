@@ -40,7 +40,7 @@ GUIDE = "dev/agent_collaboration.md"
 LOCK = "dev/.cairn/cairn-lock.yml"
 USAGE_TOOLS = {"dev/tools/meter.py",
                "dev/tools/_meter/__init__.py", "dev/tools/_meter/core.py",
-               "dev/tools/_meter/report.py", "dev/tools/_meter/config.py"}
+               "dev/tools/_meter/report.py", "dev/tools/_meter/config.py", "dev/tools/_meter/linereader.py"}
 NOTEBOOK = json.dumps({
     "nbformat": 4, "nbformat_minor": 5, "metadata": {},
     "cells": [{"id": "reference", "cell_type": "code", "execution_count": 1, "metadata": {},

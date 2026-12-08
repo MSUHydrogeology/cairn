@@ -15,7 +15,8 @@ from __future__ import annotations
 
 from . import core as _core
 from . import config as _config
+from . import linereader as _linereader
 from . import report as _report
 
-for _module in (_core, _config, _report,):
+for _module in (_core, _config, _linereader, _report,):
     globals().update({k: v for k, v in vars(_module).items() if not k.startswith("__")})
