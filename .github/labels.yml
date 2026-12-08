@@ -17,3 +17,5 @@
 - {name: 'priority::urgent',      color: 'b60205', description: 'Blocks active maintainer work.'}
 - {name: wontfix,                 color: 'cfd3d7', description: 'Not actually a gap; closed without action.'}
 - {name: meta,                    color: 'cfd3d7', description: 'Tooling smoke-test or operational issue.'}
+- {name: documentation,           color: '0075ca', description: 'Improvements or additions to documentation'}
+- {name: duplicate,               color: 'cfd3d7', description: 'This issue or pull request already exists'}
