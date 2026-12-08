@@ -127,9 +127,7 @@ FOLD_AFTER_DAYS = 14
 RETAINED_EVENT_TARGET = 50_000
 FOLD_FORCE_EVENTS = 80_000
 MAX_RETAINED_EVENTS = 100_000
-MAX_RETAINED_WAITS = 100_000
 MAX_RETAINED_STAGES = 100_000
-MAX_WAIT_OCCURRENCES = 100_000
 MAX_CLAIM_BYTES = 8 * 1024 * 1024
 MAX_CLAIM_LINE = 64 * 1024
 MAX_RUN_ID_CHARS = 4096
@@ -2168,22 +2166,6 @@ _LINEAGE_PROOF_FIELDS = {
     "child_event_keys",
 }
 _LINEAGE_FIELDS = {"lineage_key", "state", "proofs", "reasons"}
-_LEGACY_V6_V7_WAIT_FIELDS = {
-    "wait_key", "source_aliases", "occurrences", "thread_key", "session_key",
-    "session_digest", "turn_key", "root_turn_key", "lineage_key", "project_alias",
-    "project_association", "ownership", "classification", "started_at_ms",
-    "completed_at_ms", "model", "model_provenance", "reasons",
-}
-_WAIT_FIELDS = _LEGACY_V6_V7_WAIT_FIELDS | {"run_key", "run_kind"} | _SCOPED_EVIDENCE_FIELDS
-_WAIT_REASONS = {
-    "ambiguous_time", "conflicting_binding", "conflicting_timing",
-    "delegation_conflict",
-    "test_command_classification_unknown", "project_path_unapproved",
-    "project_remote_mismatch", "project_remote_unavailable",
-    "project_layout_unsupported", "source_changed", "git_unavailable",
-    "git_untrusted", "git_changed", "git_timeout", "git_output_limit",
-    "git_parser_failed", "account_filter_unproven",
-}
 _LEGACY_V6_V7_AGGREGATE_FIELDS = {
     "project_alias", "day", "tool", "model", "model_provenance",
     "effective_model", "events", "unknown_events", "kinds",
@@ -2554,87 +2536,6 @@ def _validate_lineage(lineage):
         raise ValueError
 
 
-def _validate_wait(wait, *, legacy=False):
-    expected_fields = _LEGACY_V6_V7_WAIT_FIELDS if legacy else _WAIT_FIELDS
-    if not isinstance(wait, dict) or set(wait) != expected_fields:
-        raise ValueError
-    if (not isinstance(wait["wait_key"], str)
-            or not re.fullmatch(r"[0-9a-f]{64}", wait["wait_key"])):
-        raise ValueError
-    aliases = wait["source_aliases"]
-    if not isinstance(aliases, list) or not aliases or aliases != sorted(set(aliases)):
-        raise ValueError
-    for alias in aliases:
-        _safe_alias(alias)
-    occurrences = wait["occurrences"]
-    if (not isinstance(occurrences, list) or not occurrences
-            or len(occurrences) > MAX_WAIT_OCCURRENCES):
-        raise ValueError
-    occurrence_keys = []
-    for occurrence in occurrences:
-        if not isinstance(occurrence, dict) or set(occurrence) != {
-                "file_key", "generation", "line"}:
-            raise ValueError
-        if (not isinstance(occurrence["file_key"], str)
-                or not re.fullmatch(r"[0-9a-f]{64}", occurrence["file_key"])):
-            raise ValueError
-        if _counter(occurrence["generation"]) < 1 or _counter(occurrence["line"]) < 1:
-            raise ValueError
-        occurrence_keys.append((occurrence["file_key"], occurrence["generation"],
-                                occurrence["line"]))
-    if occurrence_keys != sorted(set(occurrence_keys)):
-        raise ValueError
-    for key in ("thread_key", "session_key", "turn_key", "root_turn_key", "lineage_key"):
-        if wait[key] is not None and (not isinstance(wait[key], str)
-                                      or not re.fullmatch(r"[0-9a-f]{64}", wait[key])):
-            raise ValueError
-    if wait["session_digest"] is not None and (
-            not isinstance(wait["session_digest"], str)
-            or not re.fullmatch(r"[0-9a-f]{8}", wait["session_digest"])):
-        raise ValueError
-    if wait["project_alias"] is not None:
-        _safe_alias(wait["project_alias"])
-    if wait["project_association"] not in {"current_local_verified", "unknown"}:
-        raise ValueError
-    if (wait["project_association"] == "current_local_verified") != (
-            wait["project_alias"] is not None):
-        raise ValueError
-    if wait["ownership"] not in {"proven", "unknown"}:
-        raise ValueError
-    if wait["classification"] not in {"pytest", "unknown"}:
-        raise ValueError
-    for name in ("started_at_ms", "completed_at_ms"):
-        if wait[name] is not None:
-            _counter(wait[name])
-    if ((wait["started_at_ms"] is None) != (wait["completed_at_ms"] is None)
-            or (wait["started_at_ms"] is not None
-                and not 0 < wait["started_at_ms"] < wait["completed_at_ms"])):
-        raise ValueError
-    if wait["started_at_ms"] is not None:
-        try:
-            _wait_datetime(wait["started_at_ms"])
-            _wait_datetime(wait["completed_at_ms"])
-        except (OverflowError, ValueError):
-            raise ValueError
-    if wait["model"] is not None:
-        _safe_alias(wait["model"])
-    if wait["model_provenance"] not in {"selected_context", "unknown"}:
-        raise ValueError
-    if (not isinstance(wait["reasons"], list)
-            or wait["reasons"] != sorted(set(wait["reasons"]))
-            or any(reason not in _WAIT_REASONS for reason in wait["reasons"])):
-        raise ValueError
-    if wait["ownership"] == "proven" and any(wait[key] is None for key in (
-            "thread_key", "session_key", "session_digest", "turn_key", "root_turn_key")):
-        raise ValueError
-    if ("conflicting_binding" in wait["reasons"]
-            and (wait["ownership"] != "unknown"
-                 or wait["project_association"] != "unknown")):
-        raise ValueError
-    if not legacy:
-        _validate_run_fields(wait)
-
-
 def _validate_aggregate_row(aggregate, *, legacy=False):
     expected_fields = _LEGACY_V6_V7_AGGREGATE_FIELDS if legacy else _AGGREGATE_FIELDS
     if not isinstance(aggregate, dict) or set(aggregate) != expected_fields:
@@ -2771,12 +2672,11 @@ def _load_ledger(raw, now=None):
         if any(not isinstance(ledger[key], list) for key in list_keys):
             raise ValueError
         if is_v8:
-            for key, fields in (("events", _LEDGER_EVENT_FIELDS), ("waits", _WAIT_FIELDS)):
-                for row in ledger[key]:
-                    if not isinstance(row, dict) or set(row) != fields - _SCOPED_EVIDENCE_FIELDS:
-                        raise ValueError
-                    row["run_scope"] = None
-                    row["delegation"] = None
+            for row in ledger["events"]:
+                if not isinstance(row, dict) or set(row) != _LEDGER_EVENT_FIELDS - _SCOPED_EVIDENCE_FIELDS:
+                    raise ValueError
+                row["run_scope"] = None
+                row["delegation"] = None
             ledger["schema"], ledger["reader_version"] = LEDGER_SCHEMA, READER_VERSION
         if not is_legacy:
             skipped_map = ledger["stage_skipped_lines"]
@@ -2803,19 +2703,10 @@ def _load_ledger(raw, now=None):
                 raise ValueError
             start_aliases.add(start["source_alias"])
         if (len(ledger["events"]) > MAX_RETAINED_EVENTS
-                or len(ledger["lineages"]) > MAX_RETAINED_EVENTS
-                or len(ledger["waits"]) > MAX_RETAINED_WAITS):
+                or len(ledger["lineages"]) > MAX_RETAINED_EVENTS):
             raise ValueError
-        wait_keys = set()
-        occurrence_count = 0
-        for wait in ledger["waits"]:
-            _validate_wait(wait, legacy=is_legacy)
-            occurrence_count += len(wait["occurrences"])
-            if wait["wait_key"] in wait_keys:
-                raise ValueError
-            wait_keys.add(wait["wait_key"])
-        if occurrence_count > MAX_WAIT_OCCURRENCES:
-            raise ValueError
+        # The Meter keeps no test-wait timing; a ledger that still holds some has it dropped.
+        ledger["waits"] = []
         event_keys = set()
         events_by_key = {}
         for event in ledger["events"]:
@@ -2916,12 +2807,6 @@ def _load_ledger(raw, now=None):
                     event = events_by_key.get(event_key)
                     if event is not None and event["lineage_key"] != lineage["lineage_key"]:
                         raise ValueError
-        for wait in ledger["waits"]:
-            if wait["lineage_key"] is not None:
-                lineage = lineage_by_key.get(wait["lineage_key"])
-                if lineage is None or (lineage["state"] != "verified"
-                                       and wait["ownership"] == "proven"):
-                    raise ValueError
         for aggregate in ledger["aggregates"]:
             _validate_aggregate_row(aggregate, legacy=is_legacy)
         for aggregate in ledger["daily"]:
@@ -2930,10 +2815,6 @@ def _load_ledger(raw, now=None):
             ledger["events"] = [
                 {**ev, "run_key": None, "run_kind": None, "run_scope": None, "delegation": None}
                 for ev in ledger["events"]
-            ]
-            ledger["waits"] = [
-                {**w, "run_key": None, "run_kind": None, "run_scope": None, "delegation": None}
-                for w in ledger["waits"]
             ]
             ledger["aggregates"] = [
                 {**row, "tie_status": "before_run_tracking", "plan": None,
@@ -3288,10 +3169,6 @@ def _drop_folded_lineages(lineages, events):
             if lineage["state"] != "verified" or lineage["lineage_key"] in cited
             or any(key in held for proof in lineage["proofs"]
                    for key in proof["child_event_keys"])]
-
-
-def _wait_datetime(value):
-    return datetime(1970, 1, 1, tzinfo=timezone.utc) + timedelta(milliseconds=value)
 
 
 def _utc_microseconds(dt):

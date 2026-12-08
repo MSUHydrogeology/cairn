@@ -525,94 +525,10 @@ def _parse_meter_aggregate(data: bytes) -> dict:
         "before_run_tracking": rollups["before_run_tracking"],
         "stage_skipped_lines": stage_skipped,
     }
+    # The Meter keeps no test-wait timing; the one shape it writes is the empty one.
     wait = value["wait"]
-    wait_breakdown_key = "by_plan_step"
-    if (type(wait) is not dict
-            or set(wait) != {"coverage", "observed", "by_day", wait_breakdown_key}
-            or wait["coverage"] != "unknown"
-            or type(wait["by_day"]) is not list
-            or type(wait[wait_breakdown_key]) is not list):
+    if wait != {"coverage": "unknown", "observed": None, "by_day": [], "by_plan_step": []}:
         raise _PulseInputError
-
-    def triple(item, fields):
-        if type(item) is not dict or set(item) != fields:
-            raise _PulseInputError
-        executions = _count(item["executions"])
-        execution_ms = _count(item["execution_ms"])
-        wall_ms = _count(item["wall_wait_ms"])
-        if execution_ms < wall_ms or (executions == 0 and execution_ms == 0):
-            raise _PulseInputError
-        return executions, execution_ms, wall_ms
-
-    observed_fields = {"executions", "execution_ms", "wall_wait_ms"}
-    observed = wait["observed"]
-    if observed is not None:
-        observed_values = triple(observed, observed_fields)
-        if observed_values[0] == 0:
-            raise _PulseInputError
-    day_totals = {}
-    day_seen = set()
-    previous_day = None
-    for item in wait["by_day"]:
-        if type(item) is not dict or set(item) != {"day", *observed_fields}:
-            raise _PulseInputError
-        day = item["day"]
-        if not isinstance(day, str):
-            raise _PulseInputError
-        try:
-            parsed_day = _dt.date.fromisoformat(day)
-        except ValueError as exc:
-            raise _PulseInputError from exc
-        if parsed_day.isoformat() != day or day in day_seen or (
-                previous_day is not None and day <= previous_day):
-            raise _PulseInputError
-        day_seen.add(day)
-        previous_day = day
-        values = triple({name: item[name] for name in observed_fields}, observed_fields)
-        day_totals[day] = values
-    breakdown_seen = set()
-    previous_breakdown = None
-    breakdown_totals = {}
-    expected_item_fields = {"day", "plan", "step", *observed_fields}
-    for item in wait[wait_breakdown_key]:
-        if type(item) is not dict or set(item) != expected_item_fields:
-            raise _PulseInputError
-        day = item["day"]
-        if day not in day_seen:
-            raise _PulseInputError
-        plan = _validate_stage_name(item["plan"])
-        step = _validate_stage_name(item["step"])
-        identity = (day, plan, step)
-        if identity in breakdown_seen or (previous_breakdown is not None
-                and identity <= previous_breakdown):
-            raise _PulseInputError
-        breakdown_seen.add(identity)
-        previous_breakdown = identity
-        breakdown_totals[identity] = triple(
-            {name: item[name] for name in observed_fields}, observed_fields)
-    if observed is None:
-        if day_seen or breakdown_seen:
-            raise _PulseInputError
-    else:
-        summed = tuple(sum(values[index] for values in day_totals.values())
-                       for index in range(3))
-        if summed != observed_values:
-            raise _PulseInputError
-        for key_id, values in breakdown_totals.items():
-            day = key_id[0]
-            if any(values[index] > day_totals[day][index] for index in range(3)):
-                raise _PulseInputError
-        per_day_sums = {}
-        for (day, _plan, _step), values in breakdown_totals.items():
-            prev = per_day_sums.get(day, (0, 0))
-            per_day_sums[day] = (prev[0] + values[0], prev[1] + values[1])
-        for day, (sum_exec, sum_exec_ms) in per_day_sums.items():
-            if sum_exec > day_totals[day][0] or sum_exec_ms > day_totals[day][1]:
-                raise _PulseInputError
-    # Keep validating older Meter exports before dropping their retired
-    # provider timing. Both JSON and text use this normalized report.
-    wait = {"coverage": "unknown", "observed": None, "by_day": [],
-            wait_breakdown_key: []}
     coverage = value["coverage"]
     if (type(coverage) is not dict or set(coverage) != {"global", "reasons"}
             or coverage["global"] != "unknown"
@@ -813,7 +729,6 @@ def render_text(pulse):
             )
         if "retained_recovery_partial" in meter_usage.get("incomplete_reasons", ()):
             lines.append("gauge: recent attribution recovery is partial")
-        lines.append("gauge: test waits observed=unknown; coverage=unknown")
     lines.append("gauge: usage " + ", ".join(
         f"{name.title()}={pulse['coverage']['usage'][name].lower()}"
         for name in ("claude", "codex", "antigravity"))

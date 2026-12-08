@@ -546,7 +546,7 @@ def test_a_child_reply_is_not_tied_when_the_parent_label_is_not_mapped(
     assert "C1" not in steps
 
 
-def test_refresh_retires_provider_timing_and_preserves_usage(tmp_path, monkeypatch, capsys):
+def test_refresh_drops_provider_timing_and_preserves_usage(tmp_path, monkeypatch, capsys):
     setup = Setup(tmp_path)
     steps, export = _child_steps(setup, monkeypatch, capsys, LABEL)
     assert steps == ["C1"]
@@ -578,12 +578,9 @@ def test_refresh_retires_provider_timing_and_preserves_usage(tmp_path, monkeypat
     }}), encoding="utf-8")
 
     pulse_main = runpy.run_path(str(PULSE), run_name="pulse_cli_test")["main"]
-    assert pulse_main(["--meter-aggregate", str(prior_report), "--json"]) == 0
-    older = json.loads(capsys.readouterr().out)["project_usage"]
-    assert older["by_plan_step"] == export["by_plan_step"]
-    assert older["wait"]["observed"] is None
-    assert pulse_main(["--meter-aggregate", str(prior_report)]) == 0
-    assert "test waits observed=unknown" in capsys.readouterr().out
+    # The Meter keeps no test-wait timing, so an export that still carries some is refused.
+    assert pulse_main(["--meter-aggregate", str(prior_report), "--json"]) == 2
+    assert "incomplete" in capsys.readouterr().err
 
     code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--report", "--json")
     assert code == 0, out
