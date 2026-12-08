@@ -82,6 +82,22 @@ No blocking finding. I did not run any test, the digest script or the scratch up
 
 Disposition: findings 1 to 4 are for the implementer to fold in; none changes scope.
 
+## Code review -- Claude (Code reviewer) -- 2026-12-08
+
+Reviewed 67ae74504 against the plan. No blocking finding; two items for the closeout.
+
+Measured:
+- All twelve tags v0.3.0 to v0.10.1: `git rev-parse <tag>:templates/modules/default-on/verify_stems.py`, then sha256 of the blob; every digest and blob id appears in `config.py`, and the first-tag commits in the rows equal `git rev-parse <tag>^{commit}` (plan review finding 4 met).
+- Diff read for `config.py`, `layout_catalog.py`, the lockfile, `pyproject.toml`, `CHANGELOG.md` and the four test files. Each removal matches the plan; no remaining assertion was loosened. `RETIRED_PATH_EXEMPT` lost only the two deleted paths, and the stale comment was fixed (plan review finding 2).
+- `claim_check.py` returns 0 on the plan, `CHANGELOG.md` and both `claim-check.md` copies; `link_check.py` is clean. `git grep verify_stems` outside plans, proposals and strategy archives finds the two new `config.py` rows, the CHANGELOG line, the board rows, `dev/release/consumer.md` and evidence CSVs, as the plan expected.
+- Tests: the five plan files plus `test_upgrade.py`, `test_scaffold_substrate.py` and `test_upgrade_layout_migration.py` (plan review finding 3), 387 passed, run with plain pytest in a clean worktree of 423d94c0f, not the graph runner. The graph runner refused to record in this tree, which carries the uncommitted session.py split. In the live tree the same files showed two failures (`test_shipped_agents_section_citations_resolve`, `TestInstallPath::test_documentation_plan_explicit_ref_blocks_seed_addition`); both trace to the split (`templates/skills/_lib/session.py` shrunk and `config.py` edited), and neither appears at the clean commit.
+
+Items:
+1. **Remaining checks not done.** The graph-runner record, the scratch `upgrade --remove-retired` run (planted released blob removed, edited copy kept), the adopter search of `consumer.md`, and the install-manifest check were not run or recorded. `test_upgrade_removes_retired_files.py` passed, which covers the engine behaviour, but nothing plants a `verify_stems` blob specifically. I did not run the scratch install either. Run the graph record once the session.py commit lands and the tree is clean.
+2. **Lockfile edited by hand.** The commit body says so, as the plan allowed. Nothing re-derives the lockfile here, so the first `upgrade` on Cairn's own tree should be watched for a lockfile diff.
+
+Uncertain: no one has checked an adopter tree that moved `scripts/` to `dev/tools/` in an earlier upgrade; both rows cover that, but only by reading, not by running.
+
 ## Plan costs
 
 <!-- The archive command fills this table from saved measurements. -->
