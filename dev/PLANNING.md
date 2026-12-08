@@ -54,7 +54,6 @@ Focus (Maintainer, 2026-12-07): make sure everything Cairn has built is well bui
 Focus (Maintainer, 2026-12-07): unattended operation and the monitoring Dashboard, moved from v0.11.
 
 - A cooperative budget guard and unattended loop. Accepted; its plan is next, after the Meter work in v0.10.1 and v0.11. [Proposal](proposals/2026-11-05-codex-budgeted-unattended-work.md)
-- `board.py --next` picks the first artifact by file name, not by release order, so a drain would stop after one item; fix it with the unattended loop above. [Deeper pass, finding 10](strategy/2026-12-08-claude-dev-tools-deeper-pass.md)
 - How the Maintainer delegates decisions, with the unattended work above: [#84](https://github.com/MSUHydrogeology/cairn/issues/84).
 - Cairn Dashboard: build the local release-board reader, then run its four-view visual pilot. Accepted; its plan is next. [Proposal](proposals/2026-12-03-codex-local-dashboard-first-view.md)
 

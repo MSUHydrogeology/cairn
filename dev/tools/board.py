@@ -47,6 +47,8 @@ Promises:
   status. Advisory views do not alter the schema or grant authority.
 - `--roadmap --release NAME` reads one section as a read-only list with no
   drain move; a roadmap row's Next cell contributes its full links only.
+- `--next` takes active artifacts in the order the current release table first
+  links them, then the rest by name; a missing or unreadable board keeps name order.
 - Parsers and renderers support the read-only views; main owns selection,
   output, and command status.
 """
@@ -453,7 +455,7 @@ def _next_for_artifact(root: Path, kind: str, path: Path, text: str,
             if tier == "heavy":
                 return "plan author", "medium", "triage and open the plan", "proposal"
             if tier == "light":
-                return "implementer", "low", "complete accepted scope and checks", "proposal"
+                return "implementer", "medium", "complete accepted scope and checks", "proposal"
             return "plan author", "medium", "triage and open the plan", "proposal"
         raise _NextStop("proposal status has no next-step rule")
 
@@ -499,7 +501,7 @@ def _next_for_artifact(root: Path, kind: str, path: Path, text: str,
             raise _NextStop("revising plan lacks ordinary review evidence")
         return "plan author", "medium", "respond or revise", "plan"
     if status in {"ready-to-implement", "implementing"}:
-        return "implementer", "low", "start or continue the reviewed plan", "plan"
+        return "implementer", "medium", "start or continue the reviewed plan", "plan"
     ordinary, security = _next_review_state(text, "code")
     # The Security Review is held once, at the plan stage; the final code
     # review carries none. An old plan's code-stage Security Review is tolerated.
@@ -512,14 +514,32 @@ def _next_for_artifact(root: Path, kind: str, path: Path, text: str,
     if status == "revising-code":
         if not ordinary:
             raise _NextStop("revising code lacks ordinary review evidence")
-        return "implementer", "low", "fix findings and respond", "plan"
+        return "implementer", "medium", "fix findings and respond", "plan"
     if status == "ready-to-archive":
         if not ordinary:
             raise _NextStop("archive status lacks required code reviews")
-        return "implementer", "low", "complete archive preparation", "plan"
+        return "implementer", "medium", "complete archive preparation", "plan"
     if status == "archived":
         return None
     raise _NextStop("plan status has no next-step rule")
+
+
+def _next_order(root: Path, artifacts: list) -> list:
+    """Artifacts in current-release table order, then the rest by name."""
+    skipped: List[str] = []
+    path = _check_source(root, "dev/PLANNING.md", "file", skipped)
+    if path is None:
+        return artifacts
+    try:
+        _, rows = _roadmap_table(list(_roadmap_visible(path.read_text(encoding="utf-8"))))
+    except (_BoardSourceError, OSError, UnicodeError):
+        return artifacts
+    available = {a.relative_to(root).as_posix(): (kind, a, body) for kind, a, body in artifacts}
+    rank: Dict[str, int] = {}
+    for index, (_, step, record) in enumerate(rows):
+        for ref in _roadmap_refs(record, available) | _roadmap_refs(step, available, bare=False):
+            rank.setdefault(ref, index)
+    return sorted(artifacts, key=lambda a: rank.get(a[1].relative_to(root).as_posix(), len(rows)))
 
 
 def _next_result(root: Path) -> Dict[str, object]:
@@ -530,6 +550,7 @@ def _next_result(root: Path) -> Dict[str, object]:
         raise _NextStop("active artifact tree cannot be read") from exc
     if skipped:
         raise _NextStop("active artifact tree contains a linked path")
+    artifacts = _next_order(root, artifacts)
     for kind, path, text in artifacts:
         move = _next_for_artifact(root, kind, path, text)
         if move is None:

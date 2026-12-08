@@ -133,7 +133,7 @@ def test_next_names_one_move_and_changes_nothing(tree):
     subprocess.run(["git", "commit", "-qam", "drop"], cwd=tree.root, env=tree.env, check=True)
     out = tree.board("--next")
     assert out.returncode == 0
-    assert out.stdout.strip() == ("NEXT (implementer, low): dev/plans/2026-01-05-loader.md -- "
+    assert out.stdout.strip() == ("NEXT (implementer, medium): dev/plans/2026-01-05-loader.md -- "
                                   "start or continue the reviewed plan")
     data = json.loads(tree.board("--next", "--json").stdout)
     assert data["schema"] == "cairn-board-next/1" and data["artifact"].endswith("loader.md")
@@ -187,7 +187,7 @@ def test_next_routes_heavy_plan_through_ordinary_then_plan_security_review(tree)
     tree.add(plan_path, plan.replace("awaiting-plan-review", "ready-to-implement")
              .replace("revising-plan", "ready-to-implement"))
     assert tree.board("--next").stdout.strip() == (
-        "NEXT (implementer, low): dev/plans/2026-01-05-loader.md -- "
+        "NEXT (implementer, medium): dev/plans/2026-01-05-loader.md -- "
         "start or continue the reviewed plan")
     legacy = base_plan.replace("awaiting-plan-review", "ready-to-implement")
     legacy += ("\n## Plan review -- Reviewer -- 2026-01-06\n"
@@ -197,7 +197,7 @@ def test_next_routes_heavy_plan_through_ordinary_then_plan_security_review(tree)
                "Evidence recorded.\n")
     tree.add(plan_path, legacy)
     assert tree.board("--next").stdout.strip() == (
-        "NEXT (implementer, low): dev/plans/2026-01-05-loader.md -- "
+        "NEXT (implementer, medium): dev/plans/2026-01-05-loader.md -- "
         "start or continue the reviewed plan")
 
 
@@ -277,7 +277,7 @@ def test_next_keeps_light_and_standard_accepted_routes(tree):
     light = SOURCE.replace("**Tier**: standard", "**Tier**: light")
     tree.add("dev/proposals/2026-01-02-light.md", light)
     assert tree.board("--next").stdout.strip() == (
-        "NEXT (implementer, low): dev/proposals/2026-01-02-light.md -- "
+        "NEXT (implementer, medium): dev/proposals/2026-01-02-light.md -- "
         "complete accepted scope and checks")
     (tree.root / "dev/proposals/2026-01-02-light.md").unlink()
     standard = SOURCE
@@ -285,6 +285,18 @@ def test_next_keeps_light_and_standard_accepted_routes(tree):
     assert tree.board("--next").stdout.strip() == (
         "NEXT (plan author, medium): dev/proposals/2026-01-03-standard.md -- "
         "triage and open the plan")
+
+
+def test_next_takes_the_current_release_table_order_before_names(tree):
+    (tree.root / "dev/proposals/2026-01-01-loader.md").unlink()
+    tree.add("dev/proposals/2026-01-02-early.md", SOURCE)
+    tree.add("dev/proposals/2026-01-03-late.md", SOURCE)
+    first = "NEXT (plan author, medium): dev/proposals/2026-01-02-early.md -- triage and open the plan"
+    assert tree.board("--next").stdout.strip() == first
+    tree.add("dev/PLANNING.md", roadmap_table(
+        "| 1 | Late | next | [p](proposals/2026-01-03-late.md) |",
+        "| 2 | Early | next | [p](proposals/2026-01-02-early.md) |"))
+    assert tree.board("--next").stdout.strip() == first.replace("01-02-early", "01-03-late")
 
 
 def test_an_unknown_status_is_shown_with_a_warning_and_a_missing_header_does_not_crash(tree):
