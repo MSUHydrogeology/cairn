@@ -10,6 +10,7 @@ import pytest
 
 from install._scaffold.install import (  # noqa: E402
     METER_TASK_MARKER,
+    PRICE_TASK_MARKER,
     install_board_extras,
     install_board_tokens,
 )
@@ -87,12 +88,21 @@ class TestApplyWritesOnce:
             tmp_path, tmp_path, lock, old_modules=["claim-check"], ledger=set())
         text = planning.read_text(encoding="utf-8")
         assert text.count(METER_TASK_MARKER) == 1
+        assert text.count(PRICE_TASK_MARKER) == 1
         assert first
         # A rerun, given the recorded ledger, writes nothing.
         again = _apply_board_offers(
             tmp_path, tmp_path, lock, old_modules=["claim-check"], ledger=first)
         assert again == set()
         assert planning.read_text(encoding="utf-8") == text
+
+    def test_an_old_meter_export_on_disk_does_not_stop_the_meter_task(self, tmp_path: Path) -> None:
+        planning = _board(tmp_path)
+        export = tmp_path / "dev" / "measurement" / "meter.json"
+        export.parent.mkdir(parents=True)
+        export.write_text("{}", encoding="utf-8")
+        _apply_board_offers(tmp_path, tmp_path, _lock([]), old_modules=[], ledger=set())
+        assert planning.read_text(encoding="utf-8").count(METER_TASK_MARKER) == 1
 
     def test_a_ticked_meter_task_is_not_written_again(self, tmp_path: Path) -> None:
         ticked = BOARD.replace("## Current release", (

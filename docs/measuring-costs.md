@@ -74,8 +74,8 @@ read, and asks for your yes before writing the consent file
 
 * The full record of replies stays on your machine, in
   `~/.cairn/meter/ledger.json`.
-* Each project gets only counts, in `dev/measurement/meter.json`, which is kept
-  out of Git.
+* Nothing is written into a project: the meter builds each report from that
+  ledger and shows only counts.
 * Cost tables in your plans hold counts and model names, never the text of any
   conversation.
 

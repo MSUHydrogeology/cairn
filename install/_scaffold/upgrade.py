@@ -2791,7 +2791,8 @@ def _apply_board_offers(
 
     Owed: the first-use task of each module the upgrade added to the lock (a
     retired module's successor), the meter task unless the board already has
-    it or a meter export exists, and one decision item listing each unselected
+    it (the upgrade reads nothing from the home folder), the price-file task
+    on the same terms, and one decision item listing each unselected
     module not offered before. *ledger* holds what earlier writes recorded
     (``board_offers``); the returned tokens join it. A board that is missing,
     unreadable, not UTF-8 or unsafe to write is skipped with one line; the
@@ -2816,7 +2817,7 @@ def _apply_board_offers(
         if offers_meter(preset) and "meter" not in ledger:
             if METER_TASK_MARKER in text:
                 handled.add("meter")
-            elif not (target / "dev" / "measurement" / "meter.json").exists():
+            else:
                 blocks.append(_meter_task_block())
                 handled.add("meter")
         if offers_meter(preset) and "meter-prices" not in ledger:

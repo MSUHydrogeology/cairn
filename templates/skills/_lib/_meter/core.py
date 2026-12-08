@@ -1292,36 +1292,14 @@ def _set_aside_old_ledger(area, ledger_path, raw, now):
     raise Unavailable("ledger_write_failed")
 
 
-def _write_summary(project, ledger, config, models_config=None):
-    """Write one project's summary into its existing `dev/measurement`, never through a link."""
+def _check_project_remote(project, ledger):
+    """Refuse a refresh whose ledger has no remote for a consented project, or a different one."""
     candidate_remote = {item["alias"]: item["remote"]
                         for item in ledger["project_remotes"]}.get(project["alias"])
     if candidate_remote is None:
         raise Unavailable("project_remote_unavailable")
     if candidate_remote != project["remote"]:
         raise Unavailable("project_remote_mismatch")
-    payload = _project_export_bytes(ledger, config, project["alias"], models_config)
-    dev = Path(project["path"]) / "dev"
-    measurement = dev / "measurement"
-    for folder in (dev, measurement):
-        try:
-            info = os.lstat(folder)
-        except OSError:
-            raise Unavailable("project_export_unavailable") from None
-        if _is_link(info) or not stat.S_ISDIR(info.st_mode):
-            raise Unavailable("project_export_unavailable")
-    try:
-        for entry in os.listdir(measurement):
-            if entry.startswith(".meter-") and entry.endswith(".tmp"):
-                try:
-                    os.unlink(measurement / entry)
-                except OSError:
-                    pass
-    except OSError:
-        raise Unavailable("project_export_unavailable") from None
-    _write_beside_and_rename(measurement, "meter.json", payload,
-                             "project_export_unavailable", ".meter-")
-    return "written"
 
 
 class _LineCutter:
@@ -4054,7 +4032,10 @@ def _recover_retained(prior, recovery, stages, changed_projects):
 
 
 def _refresh_ledger(home, *, report_current_directory=None, recover_recent=False):
-    """Run one explicit refresh, optionally returning fresh usage bytes in memory."""
+    """Run one explicit refresh, optionally returning fresh usage bytes in memory.
+
+    The Meter writes nothing into a project: the report is built from the ledger.
+    """
     area = token = None
     try:
         config = load_config(Path(home) / ".cairn" / "meter.json")
@@ -4104,14 +4085,7 @@ def _refresh_ledger(home, *, report_current_directory=None, recover_recent=False
         result = _atomic_replace_ledger(area, candidate)
         current_aggregate = None
         for project in sorted(config["projects"], key=lambda item: item["alias"]):
-            try:
-                state = _write_summary(project, candidate, config, _models_for(models, project["alias"]))
-            except Unavailable as exc:
-                return {"status": "unavailable", "reason": exc.reason,
-                        "coverage": "unknown"}
-            if state != "written":
-                return {"status": "unavailable", "reason": "project_export_unavailable",
-                        "coverage": "unknown"}
+            _check_project_remote(project, candidate)
             if report_project is not None and project["alias"] == report_project["alias"]:
                 current_aggregate = _project_export_bytes(candidate, config,
                                                           project["alias"],

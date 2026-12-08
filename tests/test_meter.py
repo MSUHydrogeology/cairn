@@ -147,6 +147,17 @@ def write_logs(setup, *providers):
                                                      encoding="utf-8")
 
 
+def read_export(setup, now=LATER):
+    """The project's usage aggregate, as the Meter builds it from its ledger (nothing is written to the project)."""
+    namespace = runpy.run_path(str(METER), run_name="meter_export_test")
+    namespace["_fixed_user_home"] = lambda: setup.home
+    namespace["_now_utc"] = lambda: now
+    namespace["_forward_patches"]()
+    report, _note, reason = namespace["plan_costs"](setup.project, False)
+    assert report is not None, reason
+    return report
+
+
 def run_meter(setup, monkeypatch, capsys, *arguments, now=LATER, limits=None):
     """Run `meter.py <arguments>` as the command line does; the account home is the sandbox."""
     namespace = runpy.run_path(str(METER), run_name="meter_cli_test")
@@ -169,7 +180,7 @@ def refresh_after_work(setup, monkeypatch, capsys, *providers):
     write_logs(setup, *providers)
     code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
     assert code == 0 and json.loads(out)["status"] == "ok", out
-    return json.loads(setup.export().read_text(encoding="utf-8"))
+    return read_export(setup)
 
 
 def run_key(provider, kind, native_id):
@@ -215,7 +226,7 @@ def test_a_repeat_refresh_does_not_count_the_same_log_twice(tmp_path, monkeypatc
     setup.stage(run_key("claude", "session", CLAUDE_SESSION), "C2")
     refresh_after_work(setup, monkeypatch, capsys, "claude")
     code, _out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
-    export = json.loads(setup.export().read_text(encoding="utf-8"))
+    export = read_export(setup)
     assert code == 0 and export["by_plan_step"][0]["events"] == 1
 
 
@@ -224,7 +235,7 @@ def test_log_written_before_the_first_refresh_is_not_counted(tmp_path, monkeypat
     write_logs(setup, "claude")
     code, _out = run_meter(setup, monkeypatch, capsys, "refresh", "--json", now=START)
     code, _out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
-    export = json.loads(setup.export().read_text(encoding="utf-8"))
+    export = read_export(setup)
     assert code == 0 and export["by_plan_step"] == [] and export["untied"] is None
 
 
@@ -265,7 +276,7 @@ def test_exported_project_file_holds_no_private_paths_prompts_or_log_contents(
     setup.stage(run_key("claude", "session", CLAUDE_SESSION), "C2")
     setup.stage(run_key("codex", "thread", CODEX_THREAD), "C1")
     refresh_after_work(setup, monkeypatch, capsys, "claude", "codex", "antigravity")
-    text = setup.export().read_text(encoding="utf-8")
+    text = json.dumps(read_export(setup))
     for private in (str(tmp_path), str(setup.home), "account-home", "approved-project",
                     "SECRET-PROMPT", "SECRET-REPLY", "refactor the loader", "session.jsonl",
                     CLAUDE_SESSION, CODEX_THREAD, AG_CONVERSATION, REMOTE, "request-a",
@@ -289,6 +300,9 @@ def test_report_prints_counts_without_private_text_and_without_pipe_columns(
     assert "SECRET" not in out and CLAUDE_SESSION not in out and str(tmp_path) not in out
     code, text = run_meter(setup, monkeypatch, capsys, "refresh", "--report")
     assert code == 0 and "|" not in text and "sample-plan" in text
+    # The Meter writes nothing into the project; the report comes from its ledger.
+    assert not setup.export().exists()
+    assert list((setup.project / "dev/measurement").iterdir()) == []
     assert "SECRET" not in text and str(tmp_path) not in text and CLAUDE_SESSION not in text
     assert "Coverage: unknown overall" in text
 
@@ -543,9 +557,9 @@ def test_a_mapped_windows_label_attributes_only_that_exact_label(
     _codex_record_set(setup, setup.roots["codex"], cwd)
     code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
     assert code == 0, out
-    export = json.loads(setup.export().read_text(encoding="utf-8"))
+    export = read_export(setup)
     assert sum(row["events"] for row in export["by_plan_step"]) == events
-    text = setup.export().read_text(encoding="utf-8") + out
+    text = json.dumps(read_export(setup)) + out
     assert "Users" not in text and "someone" not in text and "Other" not in text
     code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--report", "--json")
     assert "someone" not in out and "Work" not in out
@@ -557,7 +571,7 @@ def test_without_a_map_a_windows_label_is_still_rejected_off_windows(tmp_path, m
     run_meter(setup, monkeypatch, capsys, "refresh", "--json", now=START)
     _codex_record_set(setup, setup.roots["codex"], LABEL)
     run_meter(setup, monkeypatch, capsys, "refresh", "--json")
-    export = json.loads(setup.export().read_text(encoding="utf-8"))
+    export = read_export(setup)
     assert export["by_plan_step"] == []
 
 
@@ -577,7 +591,7 @@ def test_a_label_mapped_under_one_source_does_not_attribute_another_sources_reco
     _codex_record_set(setup, {"codex": setup.roots["codex"], "second": second}[log_in], LABEL)
     code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
     assert code == 0, out
-    export = json.loads(setup.export().read_text(encoding="utf-8"))
+    export = read_export(setup)
     assert sum(row["events"] for row in export["by_plan_step"]) == events
 
 
@@ -673,7 +687,7 @@ def _child_steps(setup, monkeypatch, capsys, parent_cwd):
     _delegation_logs(setup, parent_cwd, LABEL)
     code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
     assert code == 0, out
-    export = json.loads(setup.export().read_text(encoding="utf-8"))
+    export = read_export(setup)
     return [row["step"] for row in export["by_plan_step"] if row["events"]], export
 
 
@@ -700,7 +714,7 @@ def test_ended_child_stage_never_falls_back_to_the_active_parent(tmp_path, monke
         handle.write(codex_log(setup.project).splitlines(keepends=True)[-1])
     code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
     assert code == 0, out
-    report = json.loads(setup.export().read_text(encoding="utf-8"))
+    report = read_export(setup)
     expected = {"parent": 1, "follow-up": 1} if resumed else {"parent": 1}
     assert {row["step"]: row["events"] for row in report["by_plan_step"]} == expected
     assert report["untied"] is None if resumed else report["untied"]["events"] == 1
@@ -789,7 +803,6 @@ def test_refresh_refuses_an_invalid_saved_cursor_before_reading_sources(
     ledger = json.loads(ledger_path.read_text(encoding="utf-8"))
     ledger["cursors"][0]["offset"] = -1
     invalid = json.dumps(ledger).encode()
-    existing_export = setup.export().read_bytes()
     Setup.write_private(ledger_path, invalid)
     with (setup.roots["codex"] / "session.jsonl").open("ab") as stream:
         stream.write(b'{}\n')
@@ -807,7 +820,6 @@ def test_refresh_refuses_an_invalid_saved_cursor_before_reading_sources(
     assert code == 5 and json.loads(out)["reason"] == "ledger_invalid"
     assert browsed == []
     assert ledger_path.read_bytes() == invalid
-    assert setup.export().read_bytes() == existing_export
 
 
 def _bookmarked_codex_log(tmp_path, monkeypatch, capsys):
@@ -837,7 +849,7 @@ def test_codex_resumes_an_oversized_log_without_counting_the_prefix(
     for _ in range(2):
         code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json", limits=limits)
         assert code == 0, out
-        report = json.loads(setup.export().read_text())
+        report = read_export(setup)
         if conflicting_context:
             assert report["by_plan_step"] == []
         else:
@@ -868,7 +880,7 @@ def test_codex_defers_an_append_that_changes_during_the_read(tmp_path, monkeypat
     code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
     assert changed and code == 5 and json.loads(out)["reason"] == "catching_up"
     assert json.loads(ledger_path.read_text())["cursors"] == old_cursors
-    assert json.loads(setup.export().read_text())["by_plan"] == []
+    assert read_export(setup)["by_plan"] == []
 
 
 def test_codex_preserves_the_bookmark_if_its_last_line_changed(tmp_path, monkeypatch, capsys):
@@ -882,7 +894,7 @@ def test_codex_preserves_the_bookmark_if_its_last_line_changed(tmp_path, monkeyp
     code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json", limits=limits)
     assert code == 5 and json.loads(out)["reason"] == "source_too_large"
     assert json.loads(ledger_path.read_text())["cursors"] == cursors
-    assert json.loads(setup.export().read_text())["by_plan"] == []
+    assert read_export(setup)["by_plan"] == []
 
 
 def test_an_oversized_copied_codex_fork_preserves_its_bookmark(tmp_path, monkeypatch, capsys):
@@ -906,7 +918,7 @@ def test_an_oversized_copied_codex_fork_preserves_its_bookmark(tmp_path, monkeyp
     code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json", limits=limits)
     assert code == 5 and json.loads(out)["reason"] == "source_too_large"
     assert json.loads(ledger_path.read_text())["cursors"] == cursors
-    assert json.loads(setup.export().read_text())["by_plan"] == []
+    assert read_export(setup)["by_plan"] == []
 
 
 def test_copied_codex_fork_still_needs_the_whole_parent_after_a_parent_append(
@@ -988,7 +1000,7 @@ def saved_meter_state(setup):
 def delegation_view(setup):
     fields = ("run_kind", "run_scope", "delegation", "project_alias")
     events = [tuple(row[key] for key in fields) for row in saved_meter_state(setup)["events"]]
-    report = json.loads(setup.export().read_text(encoding="utf-8"))
+    report = read_export(setup)
     steps = [(row["plan"], row["step"], row["events"]) for row in report["by_plan_step"]]
     return events, steps
 
@@ -1102,7 +1114,7 @@ def test_claude_append_links_a_retained_child_after_the_parent_result(tmp_path, 
     child.write_bytes(lines(reply))
     code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
     assert code == 0, out
-    assert json.loads(setup.export().read_text())["by_plan"] == []
+    assert read_export(setup)["by_plan"] == []
 
     result = {"type": "user", "sessionId": CLAUDE_SESSION, "timestamp": WHEN, "cwd": cwd,
               "sourceToolAssistantUUID": "launch", "toolUseResult": {"agentId": "agent-a"},

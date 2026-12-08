@@ -18,11 +18,11 @@ them.
 
   Declare proposal drafting and review against the exact proposal path. The
   archive table labels proposal rows by source and preserves earlier measured
-  rows when the current export is incomplete. When a proposal leads to
+  rows when the current report is incomplete. When a proposal leads to
   several plans, identify the one that carries these costs and mark each
   other plan `**Proposal costs**: omit` when opening it.
 
-  The verified export belongs to the exact checkout registered with Meter.
+  The report belongs to the exact checkout registered with Meter.
   A linked worktree can share its claim log while Meter reads that checkout's
   local stage log. For a chat launched in the worktree, use
   `intent.py --log-path dev/intents.jsonl stage` from its root and use the
@@ -95,13 +95,12 @@ them.
   configuration is disabled or unavailable; it does not collect.
   `python tools/meter.py refresh --json` reads only configured source roots
   (skipping links), updates the ledger at
-  `~/.cairn/meter/ledger.json`, and writes a `meter.json` summary of usage counts,
-  usage dates, model names and plan names into each project's existing
-  `dev/measurement/` folder. It never creates that folder or `dev`, and never
-  writes through a link. Where the system has file modes only you can read the
-  ledger and summary; on Windows the summary takes the project folder's access,
-  so whoever may read that folder may read the counts. Each file is written
-  beside its place and renamed in, and a lock left by a dead run is taken over
+  `~/.cairn/meter/ledger.json`. It writes nothing into any project: the report
+  (usage counts, usage dates, model names and plan names) is built from the
+  ledger when asked, and an older `dev/measurement/meter.json` export is no longer
+  written or read. Where the system has file modes only you can read the
+  ledger. The ledger is written beside its place and renamed in, and a lock
+  left by a dead run is taken over
   after 15 minutes, so a run killed mid-way can make the next say `ledger_busy` until then. `rebuild --json` takes the same path; neither is scheduled.
   Counting starts at a source's first run: the Meter records where each log ends
   and counts nothing before that, and `rebuild` does not back-fill. Later runs
@@ -222,11 +221,11 @@ them.
   names one, if the search hits a limit (128 MiB, 20,000 entries or 8 folder
   levels per conversation) or if it cannot read a file. A folder named `chunks`
   holds copies, so the search skips it without opening it.
-  A project's export then carries `antigravity_project_inferred`, because
+  A project's report then carries `antigravity_project_inferred`, because
   matching text is an inference, not proof; a row whose source is no longer
   listed gets the same label. While any such conversation is
-  unattributed, every project's export carries `antigravity_unattributed`, and
-  its report shows INCOMPLETE once, on its header line, because those tokens
+  unattributed, every project's report carries `antigravity_unattributed`, and
+  its coverage line names it, because those tokens
   may belong to any project.
 
   To refresh and print the usage report, run
@@ -234,7 +233,7 @@ them.
   JSON, `cairn-meter-report/1`). The report joins only the
   current configured project from that successful refresh; if the current
   directory is unconfigured or ambiguous, usage remains unknown. Partial and
-  failed refreshes return a closed status and reason, never an older export.
+  failed refreshes return a closed status and reason, never an older report.
   The default `refresh --json` receipt is unchanged, and full handoff keeps its
   separate locked pre-prune refresh.
 
