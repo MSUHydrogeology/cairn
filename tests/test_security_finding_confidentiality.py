@@ -883,6 +883,13 @@ def test_d3_the_temporary_directory_holds_only_the_report(
 
 @pytest.mark.skipif(os.name != "posix", reason="POSIX report permission bits")
 @pytest.mark.parametrize("outcome", ["clean", "findings"])
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "clean",
+        "findings",
+    ),
+)
 def test_d3_report_file_mode_is_private(
     tmp_path, tmproot, serve, outcome
 ):

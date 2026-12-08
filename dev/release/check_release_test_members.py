@@ -19,6 +19,8 @@ Promises:
 - Refuses a test file identity written as a network path.
 - Refuses a report whose file and class identities disagree.
 - Refuses a release exclusion table that is not valid.
+- Reads a platform-only test's ``native`` mark from its own source by ``ast``
+  and refuses any other spelling or shape of that mark with its own code.
 - Keeps a pytest failure reported even when the membership comparison
   passes.
 """
@@ -35,7 +37,7 @@ import re
 import stat
 import sys
 import time
-from typing import NamedTuple
+from typing import Iterable, Mapping, NamedTuple
 import xml.etree.ElementTree as ET
 
 MAX_REPORT_BYTES = 32 * 1024 * 1024
@@ -201,6 +203,199 @@ def other_platform_skips(root: Path, host: str) -> NativeSkips:
         raise CheckError("native-only policy identity mismatch", "policy-digest-mismatch")
     other = "posix" if host == "nt" else "nt"
     return NativeSkips(frozenset(grouped[other]), frozenset(grouped[host]))
+
+
+#: The mark a platform-only test carries in its own source:
+#: ``@pytest.mark.native("posix" | "nt")``, optionally with ``variants=`` set to
+#: the bracket contents of the parametrized cases it covers.
+NATIVE_HOSTS = ("nt", "posix")
+
+
+class NativeMark(NamedTuple):
+    """A source ``native`` mark: its host, and the named variants (bracket
+    contents, without the brackets) or ``None`` when it covers every variant."""
+
+    host: str
+    variants: frozenset[str] | None
+
+
+def _refuse_mark(code: str, relative: str, what: str) -> CheckError:
+    return CheckError(f"native mark in {relative} is refused: {what}", code)
+
+
+def _accepted_mark(call: ast.Call, relative: str) -> NativeMark:
+    """Read one decorator that is ``pytest.mark.native(...)``; refuse any other form."""
+    func = call.func
+    if not (isinstance(func, ast.Attribute) and func.attr == "native"
+            and isinstance(func.value, ast.Attribute) and func.value.attr == "mark"
+            and isinstance(func.value.value, ast.Name) and func.value.value.id == "pytest"):
+        raise _refuse_mark("native-mark-spelling", relative, "not pytest.mark.native")
+    if (len(call.args) != 1 or not isinstance(call.args[0], ast.Constant)
+            or type(call.args[0].value) is not str):
+        raise _refuse_mark("native-mark-argument", relative, "host must be one string literal")
+    host = call.args[0].value
+    if host not in NATIVE_HOSTS:
+        raise _refuse_mark("native-mark-host", relative, "unknown host " + repr(host))
+    variants: frozenset[str] | None = None
+    for keyword in call.keywords:
+        if keyword.arg != "variants" or variants is not None:
+            raise _refuse_mark("native-mark-argument", relative, "only variants= is accepted")
+        value = keyword.value
+        if not isinstance(value, ast.Tuple) or not value.elts:
+            raise _refuse_mark("native-mark-variants", relative, "variants must be a nonempty tuple")
+        names: list[str] = []
+        for element in value.elts:
+            if (not isinstance(element, ast.Constant) or type(element.value) is not str
+                    or not element.value):
+                raise _refuse_mark("native-mark-variants", relative,
+                                   "each variant must be a nonempty string literal")
+            names.append(element.value)
+        if len(set(names)) != len(names):
+            raise _refuse_mark("native-mark-variants", relative, "duplicate variant")
+        variants = frozenset(names)
+    return NativeMark(host, variants)
+
+
+def _mark_of(node: ast.AST, relative: str, accepted: set[int]) -> NativeMark | None:
+    """The native mark on a def's decorator list, if any; at most one."""
+    found: list[NativeMark] = []
+    for decorator in getattr(node, "decorator_list", []):
+        if isinstance(decorator, ast.Call) and isinstance(decorator.func, ast.Attribute) \
+                and decorator.func.attr == "native":
+            accepted.add(id(decorator.func))
+            found.append(_accepted_mark(decorator, relative))
+    if len(found) > 1:
+        raise _refuse_mark("native-mark-duplicate", relative,
+                           getattr(node, "name", "?") + " carries two native marks")
+    return found[0] if found else None
+
+
+def _file_marks(relative: str, tree: ast.Module) -> dict[str, NativeMark]:
+    """Marks on the top-level ``test_*`` functions and on the methods of
+    top-level classes of one file, keyed ``file::name`` or ``file::Class::name``."""
+    accepted: set[int] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Import, ast.ImportFrom)) and any(
+                alias.name == "native" or alias.asname == "native" for alias in node.names):
+            raise _refuse_mark("native-mark-spelling", relative, "native imported by name")
+    marks: dict[str, NativeMark] = {}
+    top_names: dict[str, int] = defaultdict(int)
+    subclassed: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ClassDef):
+            for base in node.bases:
+                if isinstance(base, ast.Name):
+                    subclassed.add(base.id)
+    for node in tree.body:
+        name = getattr(node, "name", None)
+        if name is not None:
+            top_names[name] += 1
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            mark = _mark_of(node, relative, accepted)
+            if mark is not None:
+                if not isinstance(node, ast.FunctionDef) or not node.name.startswith("test_"):
+                    raise _refuse_mark("native-mark-target", relative,
+                                       "only a def test_* takes the mark")
+                marks[f"{relative}::{node.name}"] = mark
+        elif isinstance(node, ast.ClassDef):
+            methods = [item for item in node.body if isinstance(item, ast.FunctionDef)]
+            class_marks: dict[str, NativeMark] = {}
+            for item in methods:
+                mark = _mark_of(item, relative, accepted)
+                if mark is None:
+                    continue
+                if not item.name.startswith("test_"):
+                    raise _refuse_mark("native-mark-target", relative,
+                                       "only a method test_* takes the mark")
+                class_marks[item.name] = mark
+            if class_marks:
+                if node.name in subclassed or node.keywords or any(
+                        not (isinstance(base, ast.Name) and base.id == "object")
+                        for base in node.bases):
+                    raise _refuse_mark("native-class-base", relative,
+                                       node.name + " holds a native mark but is subclassed or has a base")
+                for item_name, mark in class_marks.items():
+                    marks[f"{relative}::{node.name}::{item_name}"] = mark
+            method_names: dict[str, int] = defaultdict(int)
+            for item in methods:
+                method_names[item.name] += 1
+            for item_name, count in method_names.items():
+                if count > 1 and f"{relative}::{node.name}::{item_name}" in marks:
+                    raise _refuse_mark("native-shadowed", relative,
+                                       item_name + " is defined twice in " + node.name)
+    for name, count in top_names.items():
+        if count > 1 and f"{relative}::{name}" in marks:
+            raise _refuse_mark("native-shadowed", relative, name + " is defined twice")
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Attribute) and node.attr == "native" and id(node) not in accepted:
+            raise _refuse_mark("native-mark-spelling", relative,
+                               "a native mark outside a top-level test decorator")
+    return marks
+
+
+def native_marks(root: Path, paths: Iterable[str]) -> dict[str, NativeMark]:
+    """Read the ``native`` marks of the named test files (project-relative paths).
+
+    The files are parsed, never imported. Any form other than the accepted one
+    is refused with its own code, so a mark that is not read cannot pass for one
+    that is.
+    """
+    marks: dict[str, NativeMark] = {}
+    for relative in sorted(set(paths)):
+        try:
+            tree = ast.parse((root / relative).read_text(encoding="utf-8"), filename=relative)
+        except (OSError, UnicodeError, SyntaxError, ValueError) as exc:
+            raise CheckError("native marks: test file cannot be read: " + relative,
+                             "marks-malformed") from exc
+        for key, mark in _file_marks(relative, tree).items():
+            if key in marks:
+                raise CheckError("native mark key repeated: " + key, "native-shadowed")
+            marks[key] = mark
+    return marks
+
+
+def native_host(marks: Mapping[str, NativeMark], node_id: str) -> str | None:
+    """The host a collected node is platform-only for, or ``None``.
+
+    The bracket ID starts at the first ``[`` of the whole node ID, before any
+    ``::`` split, so a parameter ID that contains ``::`` stays whole. A variant
+    mark covers only the bracket IDs it names, as whole strings.
+    """
+    head, bracket, rest = node_id.partition("[")
+    mark = marks.get(head)
+    if mark is None:
+        return None
+    if mark.variants is None:
+        return mark.host
+    if bracket and rest.endswith("]") and rest[:-1] in mark.variants:
+        return mark.host
+    return None
+
+
+def unmatched(marks: Mapping[str, NativeMark], node_ids: Iterable[str],
+              paths: Iterable[str]) -> list[str]:
+    """Marked functions and named variants in *paths* that no collected node matches.
+
+    ``native_host`` classifies only nodes that exist, so an absence needs this
+    check. It serves both certification collection and the receipt check.
+    """
+    present = set(node_ids)
+    heads = {node.partition("[")[0] for node in present}
+    scope = set(paths)
+    missing: list[str] = []
+    for key in sorted(marks):
+        mark = marks[key]
+        if key.split("::", 1)[0] not in scope:
+            continue
+        if mark.variants is None:
+            if key not in heads:
+                missing.append(key)
+            continue
+        for variant in sorted(mark.variants):
+            node = key + "[" + variant + "]"
+            if node not in present:
+                missing.append(node)
+    return missing
 
 
 def _native_node(filename: str, classname: str, name: str) -> str:

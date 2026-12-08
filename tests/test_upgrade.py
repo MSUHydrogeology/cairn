@@ -2789,6 +2789,7 @@ class TestDirtyTreeGuard:
         assert (tmp_path / "dev" / ".cairn-upgrade").exists()
 
     @pytest.mark.skipif(sys.platform == "win32", reason="Windows forbids colon and asterisks in filenames")
+    @pytest.mark.native("posix")
     def test_literal_pathspec_name_is_a_single_tracked_path(self, tmp_path: Path) -> None:
         """Caller paths that resemble Git pathspec syntax remain literal."""
         self._init_committed(tmp_path)

@@ -663,6 +663,7 @@ class TestMeasurePrimitives:
 
 
 @pytest.mark.skipif(os.name == "nt", reason="PATH wrapper route control is POSIX-only")
+@pytest.mark.native("posix")
 def test_git_commits_in_range_refuses_target_local_path_git_route(tmp_path):
     caller = CAIRN_ROOT / "tests/measurements.py"
     success_driver = f'''\

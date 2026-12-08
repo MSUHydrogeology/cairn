@@ -532,6 +532,7 @@ def test_exact_replacer_uses_raw_report_for_unsupported_target(tmp_path: Path) -
 
 
 @pytest.mark.skipif(os.name != "nt", reason="Windows creation and change times are required")
+@pytest.mark.native("nt")
 def test_replacer_reads_rewritten_windows_fragment_after_creation(tmp_path: Path) -> None:
     repo, _base = _repo(tmp_path)
     target = repo / "AGENTS.md"

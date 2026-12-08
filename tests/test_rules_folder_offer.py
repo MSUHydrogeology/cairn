@@ -134,6 +134,7 @@ def _run_count(project: Path, command: str) -> int:
 
 
 @pytest.mark.skipif(os.name == "nt", reason="T1 uses POSIX find, wc and awk")
+@pytest.mark.native("posix")
 def test_count_command_and_offer_text(
         installed_project: Path, tmp_path: Path) -> None:
     skill = (installed_project / SKILL_COPY).read_text(encoding="utf-8")

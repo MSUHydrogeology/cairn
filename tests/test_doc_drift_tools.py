@@ -380,6 +380,15 @@ def _assert_discovery_finding(result: subprocess.CompletedProcess[str], kind: st
 
 @pytest.mark.skipif(os.name == "nt", reason="hostile PATH marker uses a POSIX wrapper")
 @pytest.mark.parametrize("rel", _BOUND_CALLERS)
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "dev/tools/link_check.py",
+        "dev/tools/sync_doc_snippets.py",
+        "templates/modules/team-gated/link_check.py",
+        "templates/modules/team-gated/sync_doc_snippets.py",
+    ),
+)
 def test_each_markdown_owner_refuses_hostile_git_and_catches_path_route_mutant(
     tmp_path: Path, rel: str,
 ) -> None:
@@ -453,6 +462,13 @@ def test_real_discovery_cli_finds_planted_issue_without_decoy(
     "kind,rel",
     [("link", "dev/tools/link_check.py"),
      ("snippet", "dev/tools/sync_doc_snippets.py")],
+)
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "link-dev/tools/link_check.py",
+        "snippet-dev/tools/sync_doc_snippets.py",
+    ),
 )
 def test_real_discovery_cli_keeps_broken_file_with_decoy_and_catches_literal_mutant(
     tmp_path: Path, kind: str, rel: str,
@@ -1018,6 +1034,7 @@ def test_project_tests_can_use_both_locations_and_release_without_dev(tmp_path: 
 
 
 @pytest.mark.skipif(os.name != 'nt', reason='requires native Windows junctions')
+@pytest.mark.native("nt")
 def test_release_boundary_native_windows_containment(tmp_path: Path):
     import json
 
@@ -1049,6 +1066,7 @@ def test_release_boundary_native_windows_containment(tmp_path: Path):
 
 
 @pytest.mark.skipif(os.name == 'nt', reason='POSIX rename and symlink race')
+@pytest.mark.native("posix")
 def test_release_boundary_resists_ancestor_replacement(tmp_path: Path):
     import json
 

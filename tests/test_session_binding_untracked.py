@@ -174,6 +174,7 @@ def _fresh_warning_state(monkeypatch):
 # --- the real command, from a hostile clone ------------------------------------
 
 
+@pytest.mark.native("posix")
 def test_session_start_ignores_a_legacy_binding_in_checkout_content(tmp_path):
     clone, marker, _program = _hostile_clone(tmp_path)
     assert (clone / BINDING).is_file()
@@ -184,6 +185,7 @@ def test_session_start_ignores_a_legacy_binding_in_checkout_content(tmp_path):
     assert "(from fallback)" in done.stdout
 
 
+@pytest.mark.native("posix")
 def test_a_plain_session_end_ignores_a_legacy_binding_in_checkout_content(tmp_path):
     """The reflection-only goodnight is the path the kernel promises can at worst
     leave a stray reflection file."""
@@ -194,6 +196,7 @@ def test_a_plain_session_end_ignores_a_legacy_binding_in_checkout_content(tmp_pa
     assert "no per-worktree Git interpreter binding" in done.stderr
 
 
+@pytest.mark.native("posix")
 def test_a_binding_written_on_this_machine_is_still_used(tmp_path):
     """The control: the same binding, untracked and ignored, is honoured."""
     program, marker = _stand_in(tmp_path)
@@ -263,6 +266,7 @@ def test_a_binding_written_on_this_machine_is_still_used(tmp_path):
         assert not case_marker.exists(), "a case-respelled tracked interpreter was run"
 
 
+@pytest.mark.native("posix")
 def test_a_branch_with_a_legacy_binding_cannot_replace_git_admin_choice(tmp_path):
     """A checkout can replace legacy content without changing Git administration."""
     program, marker = _stand_in(tmp_path)
@@ -288,6 +292,7 @@ def test_a_branch_with_a_legacy_binding_cannot_replace_git_admin_choice(tmp_path
     assert "(from local-env.json)" in after.stdout
 
 
+@pytest.mark.native("posix")
 def test_a_binding_git_cannot_be_asked_about_is_not_trusted(tmp_path):
     """When Git cannot verify the in-project executable, resolution refuses."""
     marker_program, marker = _stand_in(tmp_path)
@@ -310,6 +315,7 @@ def test_a_binding_git_cannot_be_asked_about_is_not_trusted(tmp_path):
     assert "could not verify whether the project tracks" in done.stderr
 
 
+@pytest.mark.native("posix")
 def test_without_git_the_command_refuses_before_running_anything(tmp_path):
     clone, marker, _program = _hostile_clone(tmp_path)
     no_git = tmp_path.resolve() / "no-git"
@@ -321,6 +327,7 @@ def test_without_git_the_command_refuses_before_running_anything(tmp_path):
     assert not marker.exists()
 
 
+@pytest.mark.native("posix")
 def test_a_binding_reached_through_a_link_is_not_trusted(tmp_path):
     """A linked per-worktree binding folder refuses before a named tool runs."""
     program, marker = _stand_in(tmp_path)
@@ -338,6 +345,7 @@ def test_a_binding_reached_through_a_link_is_not_trusted(tmp_path):
     assert "link or reparse point" in done.stderr
 
 
+@pytest.mark.native("posix")
 def test_legacy_binding_spelling_never_controls_interpreter_selection(tmp_path):
     """Legacy path case-folding is irrelevant because that path is never read."""
     probe = tmp_path.resolve() / "CaseProbe"
@@ -369,6 +377,7 @@ def _clone_with_untracked_binding(tmp_path: Path, monkeypatch=None):
     return clone, program
 
 
+@pytest.mark.native("posix")
 def test_a_tracked_legacy_file_does_not_replace_the_git_admin_binding(tmp_path, capsys):
     clone, program = _clone_with_untracked_binding(tmp_path)
     assert lifecycle._resolve_interpreter(clone) == (str(program), "local-env.json")
@@ -382,6 +391,15 @@ def test_a_tracked_legacy_file_does_not_replace_the_git_admin_binding(tmp_path, 
 
 
 @pytest.mark.parametrize("failure", ["git-missing", "timeout", "non-zero", "os-error"])
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "git-missing",
+        "non-zero",
+        "os-error",
+        "timeout",
+    ),
+)
 def test_when_git_cannot_answer_the_binding_is_not_trusted(tmp_path, monkeypatch, capsys, failure):
     clone, _program = _clone_with_untracked_binding(tmp_path)
     real_reader = lifecycle._load_git_read_helper()
@@ -402,6 +420,7 @@ def test_when_git_cannot_answer_the_binding_is_not_trusted(tmp_path, monkeypatch
     assert "could not ask git" not in capsys.readouterr().err
 
 
+@pytest.mark.native("posix")
 def test_the_question_put_to_git_is_a_fixed_argument_list_with_no_shell(tmp_path, monkeypatch):
     clone, _program = _clone_with_untracked_binding(tmp_path)
     for name in ("GIT_DIR", "GIT_INDEX_FILE", "GIT_WORK_TREE", "GIT_CONFIG_COUNT", "git_dir"):
@@ -430,6 +449,7 @@ def test_the_question_put_to_git_is_a_fixed_argument_list_with_no_shell(tmp_path
     assert kwargs["output_limit"] == 64 * 1024 * 1024
 
 
+@pytest.mark.native("posix")
 def test_the_missing_binding_warning_is_printed_once_per_process(tmp_path, capsys):
     clone = _plain_repo(tmp_path, "missing")
     assert lifecycle._resolve_interpreter(clone) == (sys.executable, "fallback")
@@ -437,6 +457,7 @@ def test_the_missing_binding_warning_is_printed_once_per_process(tmp_path, capsy
     assert capsys.readouterr().err.count("no per-worktree Git interpreter binding") == 1
 
 
+@pytest.mark.native("posix")
 def test_a_malformed_binding_still_refuses(tmp_path):
     """The shape checks remain strict for a binding in Git administration."""
     clone, _program = _clone_with_untracked_binding(tmp_path)
@@ -445,6 +466,7 @@ def test_a_malformed_binding_still_refuses(tmp_path):
         lifecycle._resolve_interpreter(clone)
 
 
+@pytest.mark.native("posix")
 def test_a_vanished_interpreter_keeps_the_stale_message(tmp_path, capsys):
     """Nothing is run in either case, and the stale-binding message is the older,
     more specific one."""
@@ -490,6 +512,16 @@ def _assert_trusted(root: Path, program) -> None:
 
 @pytest.mark.parametrize("variable", ["GIT_DIR", "GIT_DIR+GIT_WORK_TREE", "GIT_INDEX_FILE",
                                       "GIT_LITERAL_PATHSPECS", "GIT_CEILING_DIRECTORIES"])
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "GIT_CEILING_DIRECTORIES",
+        "GIT_DIR",
+        "GIT_DIR+GIT_WORK_TREE",
+        "GIT_INDEX_FILE",
+        "GIT_LITERAL_PATHSPECS",
+    ),
+)
 def test_the_callers_git_environment_cannot_redirect_binding_discovery(tmp_path, monkeypatch, variable):
     """Both root discovery and index checks ignore caller Git overrides."""
     program, _marker = _stand_in(tmp_path)
@@ -513,6 +545,14 @@ def test_the_callers_git_environment_cannot_redirect_binding_discovery(tmp_path,
 
 
 @pytest.mark.parametrize("failure", ["non-zero", "timeout", "os-error"])
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "non-zero",
+        "os-error",
+        "timeout",
+    ),
+)
 def test_git_cannot_verify_a_selected_interpreter_so_resolution_refuses(tmp_path, monkeypatch, failure):
     program, _marker = _stand_in(tmp_path)
     root = _plain_repo(tmp_path, "project")
@@ -540,6 +580,15 @@ def test_git_cannot_verify_a_selected_interpreter_so_resolution_refuses(tmp_path
 @pytest.mark.parametrize("body", ["exit 128\n", "echo 'fatal: stub' >&2\nexit 1\n",
                                   "exit 0\n", "printf 'nonsense\\0'\nexit 0\n"],
                          ids=["exit-128", "exit-1", "silent-success", "bad-output"])
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "bad-output",
+        "exit-1",
+        "exit-128",
+        "silent-success",
+    ),
+)
 def test_git_index_answer_is_parsed_or_refused(tmp_path, monkeypatch, body):
     """Malformed or failed index answers refuse; a valid empty answer permits use."""
     program, _marker = _stand_in(tmp_path)
@@ -588,12 +637,14 @@ def _bound_project(tmp_path: Path, value: str, name: str = "project") -> Path:
     return root
 
 
+@pytest.mark.native("posix")
 def test_a_vanished_interpreter_is_named_only_in_encoded_form(tmp_path, capsys):
     root = _bound_project(tmp_path, "/nonexistent/" + _NASTY + "/python")
     assert lifecycle._resolve_interpreter(root) == (sys.executable, "fallback-stale")
     _assert_inert(capsys.readouterr().err)
 
 
+@pytest.mark.native("posix")
 def test_a_parent_traversal_refusal_names_the_path_only_in_encoded_form(tmp_path):
     root = _bound_project(tmp_path, "/tmp/" + _NASTY + "/../python")
     with pytest.raises(lifecycle.LifecycleError, match="parent-traversal") as caught:
@@ -601,6 +652,7 @@ def test_a_parent_traversal_refusal_names_the_path_only_in_encoded_form(tmp_path
     _assert_inert(str(caught.value))
 
 
+@pytest.mark.native("posix")
 def test_a_not_executable_refusal_names_the_path_only_in_encoded_form(tmp_path):
     plain = tmp_path.resolve() / ("not-" + _NASTY + "-executable")
     plain.write_text("x", encoding="utf-8")
@@ -611,6 +663,7 @@ def test_a_not_executable_refusal_names_the_path_only_in_encoded_form(tmp_path):
     _assert_inert(str(caught.value))
 
 
+@pytest.mark.native("posix")
 def test_a_could_not_inspect_refusal_names_the_path_only_in_encoded_form(tmp_path):
     root = _bound_project(tmp_path, "/tmp/" + "a" * 300 + _NASTY + "/python")
     with pytest.raises(lifecycle.LifecycleError, match="could not be inspected") as caught:
@@ -619,6 +672,13 @@ def test_a_could_not_inspect_refusal_names_the_path_only_in_encoded_form(tmp_pat
 
 
 @pytest.mark.parametrize("text", ["{", "[]"], ids=["not-json", "not-an-object"])
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "not-an-object",
+        "not-json",
+    ),
+)
 def test_a_refusal_names_the_binding_file_only_in_encoded_form(tmp_path, text):
     """The folder the project sits in can be named by someone else (a clone's
     default folder name), so the binding file's path is printed encoded too."""
@@ -630,6 +690,7 @@ def test_a_refusal_names_the_binding_file_only_in_encoded_form(tmp_path, text):
     _assert_inert(str(caught.value))
 
 
+@pytest.mark.native("posix")
 def test_the_optional_tool_fallback_repeats_a_refusal_only_in_encoded_form(tmp_path, monkeypatch, capsys):
     """`_intent_whoami` prints the resolver's refusal as a warning and goes on."""
     root = _bound_project(tmp_path, "/tmp/" + _NASTY + "/../python")
@@ -640,6 +701,7 @@ def test_the_optional_tool_fallback_repeats_a_refusal_only_in_encoded_form(tmp_p
     _assert_inert(capsys.readouterr().err)
 
 
+@pytest.mark.native("posix")
 def test_session_start_prints_the_resolved_interpreter_only_in_encoded_form(tmp_path, monkeypatch, capsys):
     """A valid binding whose program has an unusual name: the line that reports it
     is printed after every check has passed, and still goes through the encoder."""

@@ -259,6 +259,13 @@ class TestGitHubDryRun:
     ],
     ids=["gitlab", "github"],
 )
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "github",
+        "gitlab",
+    ),
+)
 def test_label_script_without_credential_exits_2_naming_the_token_variable(
     tmp_path: Path, script: Path, cli: str, token_var: str
 ) -> None:

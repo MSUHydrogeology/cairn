@@ -107,6 +107,7 @@ class TestReadRegularBytesRefusesAnythingElse:
 
 
     @pytest.mark.skipif(os.name != "posix", reason="POSIX device files")
+    @pytest.mark.native("posix")
     def test_posix_special_files_refused_without_blocking(self, tmp_path):
         from install._scaffold import security as S
         directory = tmp_path / "directory"
@@ -126,6 +127,7 @@ class TestWriteByReplacing:
 
 
     @pytest.mark.skipif(os.name != "posix", reason="POSIX permission bits")
+    @pytest.mark.native("posix")
     def test_permissions_strip_execute_and_special_bits(self, tmp_path):
         from install._scaffold import security as S
         dst = tmp_path / "file"
@@ -140,6 +142,7 @@ class TestWriteByReplacing:
 
     # Declared exception (internal hook): monkeypatches os.fchmod and secrets.token_hex to swap the staged temp to a victim file; no public route swaps a temp mid-write.
     @pytest.mark.skipif(os.name != "posix" or not hasattr(os, "fchmod"), reason="descriptor mode setting is POSIX-only")
+    @pytest.mark.native("posix")
     def test_swapped_temp_cannot_change_victim_mode(self, tmp_path, monkeypatch):
         from install._scaffold import security as S
         target = tmp_path / "target"
@@ -265,6 +268,12 @@ def test_public_seed_gitignore_normalizes_read_errors(
 
 @pytest.mark.parametrize("failure", ["write", pytest.param(
     "fchmod", marks=pytest.mark.skipif(os.name != "posix" or not hasattr(os, "fchmod"), reason="descriptor mode setting is POSIX-only"))])
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "fchmod",
+    ),
+)
 def test_public_seed_gitignore_staging_failure_preserves_destination_and_cleans_owned_temp(
         tmp_path, monkeypatch, failure):
     from install import scaffold
@@ -308,6 +317,7 @@ def test_public_seed_gitignore_staging_failure_preserves_destination_and_cleans_
 
 
 @pytest.mark.skipif(os.name != "posix", reason="POSIX hard links and descriptor mode setting")
+@pytest.mark.native("posix")
 def test_public_seed_gitignore_rejects_hardlink_swap_during_staging_without_deleting_unowned_name(
         tmp_path, monkeypatch):
     from install import scaffold

@@ -173,6 +173,7 @@ def test_executable_inside_enclosing_repository_is_refused_before_version(
             "controls: test_native_worker_positive_version_and_closed_input_eof, "
             "test_native_worker_rejects_each_output_cap_overflow (the hostile GIT_DIR "
             "scrub has no native control yet)"))
+@pytest.mark.native("posix")
 def test_host_git_runs_with_closed_input_and_reports_bounded_completion(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     target = tmp_path / "repo"
@@ -312,6 +313,7 @@ def test_executable_digest_refuses_an_unrelated_ancestor_change_during_read(
     reason=("Windows refuses to replace a file held open (WinError 5), so this "
             "mid-read replacement cannot happen; the same refusal runs natively in "
             "test_executable_change_still_refuses_with_directory_churn[bytes]"))
+@pytest.mark.native("posix")
 def test_executable_digest_refuses_replacement_during_read(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     target = tmp_path / "repo"
@@ -346,6 +348,12 @@ def test_executable_digest_refuses_replacement_during_read(
 # Declared exception (internal hook): Hook: monkeypatched git_read.os.read causes directory churn mid-read. Monkeypatches git_read.os.read (an internal seam) to change the executable mid-r.
 @pytest.mark.parametrize("change", ["bytes", "timestamp", pytest.param(
     "mode", marks=pytest.mark.skipif(os.name == "nt", reason="Windows lacks executable mode bits"))])
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "mode",
+    ),
+)
 def test_executable_change_still_refuses_with_directory_churn(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch, change: str) -> None:
     target = tmp_path / "repo"
@@ -389,6 +397,7 @@ def test_executable_change_still_refuses_with_directory_churn(
 
 # Declared exception (internal hook): Hook: monkeypatched git_read.os.read changes an ancestor mode mid-read. Monkeypatches git_read.os.read (an internal seam) to change the executable mid.
 @pytest.mark.skipif(os.name == "nt", reason="POSIX directory mode bits")
+@pytest.mark.native("posix")
 def test_executable_digest_refuses_persistent_ancestor_mode_change(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     target = tmp_path / "repo"
@@ -772,6 +781,7 @@ def test_status_neutralizes_every_configured_filter_before_read(
 
 
 @pytest.mark.skipif(os.name != "posix", reason="POSIX Git filter command control")
+@pytest.mark.native("posix")
 def test_real_status_cannot_execute_a_mixed_case_clean_filter(tmp_path: Path) -> None:
     real_git = shutil.which("git")
     if not real_git:
@@ -848,6 +858,7 @@ def test_ls_remote_admits_only_the_no_contact_url_query(
 
 
 @pytest.mark.skipif(os.name != "posix", reason="POSIX group ownership control")
+@pytest.mark.native("posix")
 def test_timeout_kills_the_owned_process_group_and_returns_incomplete(
         tmp_path: Path) -> None:
     target = tmp_path / "repo"
@@ -869,6 +880,7 @@ def test_timeout_kills_the_owned_process_group_and_returns_incomplete(
 
 
 @pytest.mark.skipif(os.name != "posix", reason="POSIX owned-group cleanup control")
+@pytest.mark.native("posix")
 def test_normal_git_exit_kills_a_quiet_term_ignoring_descendant(
         tmp_path: Path) -> None:
     target = tmp_path / "repo"
@@ -913,6 +925,7 @@ def test_normal_git_exit_kills_a_quiet_term_ignoring_descendant(
 
 
 @pytest.mark.skipif(os.name != "posix", reason="POSIX bounded-overflow cleanup control")
+@pytest.mark.native("posix")
 def test_continuous_overflow_cannot_renew_owned_group_cleanup_budget(
         tmp_path: Path) -> None:
     target = tmp_path / "repo"
@@ -962,6 +975,7 @@ def test_continuous_overflow_cannot_renew_owned_group_cleanup_budget(
 
 # Declared exception (internal hook): Hook: patched selector.select raises KeyboardInterrupt mid-read; Ctrl-C timing has no deterministic public route. Distinct from cancel-flag test.
 @pytest.mark.skipif(os.name != "posix", reason="POSIX group ownership control")
+@pytest.mark.native("posix")
 def test_capture_cancellation_kills_and_reaps_its_owned_group(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     marker = tmp_path / "surviving-child"
@@ -991,6 +1005,7 @@ def test_capture_cancellation_kills_and_reaps_its_owned_group(
 
 
 @pytest.mark.skipif(os.name != "posix", reason="POSIX helper cancellation control")
+@pytest.mark.native("posix")
 def test_private_cancellation_flag_closes_a_live_git_descendant(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     target = tmp_path / "repo"
@@ -1019,6 +1034,7 @@ def test_private_cancellation_flag_closes_a_live_git_descendant(
     reason=("POSIX process-group fallback (os.killpg, signal.SIGKILL); Windows "
             "kill-on-close Job control: "
             "test_native_worker_job_close_kills_quiet_live_descendant"))
+@pytest.mark.native("posix")
 def test_darwin_group_eperm_fallback_requires_exact_bounded_membership(
         monkeypatch: pytest.MonkeyPatch) -> None:
     class FakeProcList:
@@ -1082,6 +1098,14 @@ def test_darwin_group_eperm_fallback_requires_exact_bounded_membership(
 
 @pytest.mark.parametrize("failure", ("library", "layout", "observation"))
 @pytest.mark.skipif(os.name != "posix", reason="POSIX native observer refusal controls")
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "layout",
+        "library",
+        "observation",
+    ),
+)
 def test_native_wait_observer_refuses_unavailable_or_invalid_results(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch, failure: str) -> None:
     target = tmp_path / "target"
@@ -1133,6 +1157,7 @@ def test_native_wait_observer_refuses_unavailable_or_invalid_results(
 
 
 @pytest.mark.skipif(os.name != "posix", reason="POSIX bounded input control")
+@pytest.mark.native("posix")
 def test_read_origin_from_config_uses_fixed_no_target_argv_and_exact_buffer(
         tmp_path: Path) -> None:
     target = tmp_path / "target"
@@ -1176,6 +1201,7 @@ def test_read_origin_rejects_embedded_nul_and_oversize_before_git_probe(
 
 
 @pytest.mark.skipif(os.name != "posix", reason="POSIX bounded input control")
+@pytest.mark.native("posix")
 def test_read_origin_early_exit_cannot_claim_unwritten_input(
         tmp_path: Path) -> None:
     target = tmp_path / "target"
@@ -1192,6 +1218,7 @@ def test_read_origin_early_exit_cannot_claim_unwritten_input(
 
 
 @pytest.mark.skipif(os.name != "posix", reason="POSIX bounded input control")
+@pytest.mark.native("posix")
 def test_read_origin_discards_include_paths_and_origin_on_parser_refusal(
         tmp_path: Path) -> None:
     target = tmp_path / "target"
@@ -1209,6 +1236,7 @@ def test_read_origin_discards_include_paths_and_origin_on_parser_refusal(
 
 
 @pytest.mark.skipif(os.name != "posix", reason="POSIX bounded input control")
+@pytest.mark.native("posix")
 def test_read_origin_bounds_input_while_draining_both_output_streams(
         tmp_path: Path) -> None:
     target = tmp_path / "target"
@@ -1424,6 +1452,7 @@ def _native_wait_handle(kernel, handle, timeout_ms: int) -> int:
 
 
 @pytest.mark.skipif(os.name != "nt", reason="native Windows worker controls")
+@pytest.mark.native("nt")
 def test_native_git_fixture_compiles_and_runs_owned_control(
         tmp_path: Path, native_git_exe: Path) -> None:
     case = tmp_path / "smoke"
@@ -1498,6 +1527,7 @@ def test_native_git_fixture_compiles_and_runs_owned_control(
 
 
 @pytest.mark.skipif(os.name != "nt", reason="native Windows worker controls")
+@pytest.mark.native("nt")
 def test_native_worker_positive_version_and_closed_input_eof(
         tmp_path: Path, native_git_exe: Path, native_pipe_threads) -> None:
     case, target, _executable = _native_git_case(tmp_path, native_git_exe, "ordinary")
@@ -1512,6 +1542,7 @@ def test_native_worker_positive_version_and_closed_input_eof(
 
 
 @pytest.mark.skipif(os.name != "nt", reason="native Windows worker controls")
+@pytest.mark.native("nt")
 def test_native_worker_origin_config_writes_exact_buffer_then_eof(
         tmp_path: Path, native_git_exe: Path, native_pipe_threads) -> None:
     case, target, _executable = _native_git_case(tmp_path, native_git_exe, "ordinary")
@@ -1527,6 +1558,13 @@ def test_native_worker_origin_config_writes_exact_buffer_then_eof(
 @pytest.mark.parametrize(("mode", "marker"), [
     ("stdout-flood", "stdout"), ("stderr-flood", "stderr"),
 ])
+@pytest.mark.native(
+    "nt",
+    variants=(
+        "stderr-flood-stderr",
+        "stdout-flood-stdout",
+    ),
+)
 def test_native_worker_rejects_each_output_cap_overflow(
         mode: str, marker: str, tmp_path: Path, native_git_exe: Path,
         native_pipe_threads) -> None:
@@ -1539,6 +1577,7 @@ def test_native_worker_rejects_each_output_cap_overflow(
 
 
 @pytest.mark.skipif(os.name != "nt", reason="native Windows worker controls")
+@pytest.mark.native("nt")
 def test_native_worker_version_hang_is_not_absence_or_empty_success(
         tmp_path: Path, native_git_exe: Path, native_pipe_threads) -> None:
     case, target, _executable = _native_git_case(tmp_path, native_git_exe, "version-hang")
@@ -1550,6 +1589,7 @@ def test_native_worker_version_hang_is_not_absence_or_empty_success(
 
 
 @pytest.mark.skipif(os.name != "nt", reason="native Windows worker controls")
+@pytest.mark.native("nt")
 def test_native_worker_config_hang_is_not_absence_or_empty_success(
         tmp_path: Path, native_git_exe: Path, native_pipe_threads) -> None:
     case, target, _executable = _native_git_case(tmp_path, native_git_exe, "config-hang")
@@ -1561,6 +1601,7 @@ def test_native_worker_config_hang_is_not_absence_or_empty_success(
 
 
 @pytest.mark.skipif(os.name != "nt", reason="native Windows worker controls")
+@pytest.mark.native("nt")
 def test_native_worker_early_config_exit_cannot_claim_unwritten_input(
         tmp_path: Path, native_git_exe: Path, native_pipe_threads) -> None:
     case, target, _executable = _native_git_case(
@@ -1573,6 +1614,7 @@ def test_native_worker_early_config_exit_cannot_claim_unwritten_input(
 
 
 @pytest.mark.skipif(os.name != "nt", reason="native Windows worker controls")
+@pytest.mark.native("nt")
 def test_native_worker_timeout_kills_pipe_holding_git_descendant(
         tmp_path: Path, native_git_exe: Path, native_pipe_threads) -> None:
     kernel, ready, ready_name = _native_named_event()
@@ -1610,6 +1652,7 @@ def test_native_worker_timeout_kills_pipe_holding_git_descendant(
 
 
 @pytest.mark.skipif(os.name != "nt", reason="native Windows worker controls")
+@pytest.mark.native("nt")
 def test_native_worker_job_close_kills_quiet_live_descendant(
         tmp_path: Path, native_git_exe: Path, native_pipe_threads) -> None:
     kernel, ready, ready_name = _native_named_event()
@@ -1650,6 +1693,7 @@ def test_native_worker_job_close_kills_quiet_live_descendant(
 
 
 @pytest.mark.skipif(os.name != "nt", reason="native Windows worker controls")
+@pytest.mark.native("nt")
 def test_native_worker_job_setup_failure_precedes_git_launch(
         tmp_path: Path, native_git_exe: Path, native_pipe_threads) -> None:
     case, target, _executable = _native_git_case(tmp_path, native_git_exe, "ordinary")
@@ -1676,6 +1720,7 @@ def test_native_worker_job_setup_failure_precedes_git_launch(
 
 
 @pytest.mark.skipif(os.name != "nt", reason="native Windows worker controls")
+@pytest.mark.native("nt")
 def test_native_worker_cancellation_cleans_worker_and_owned_threads(
         tmp_path: Path, native_git_exe: Path, monkeypatch: pytest.MonkeyPatch,
         native_pipe_threads) -> None:
@@ -1927,6 +1972,7 @@ def _hook_index_repo(directory: Path,
 
 @pytest.mark.skipif(os.name != "nt", reason="the real Windows worker runs only on Windows")
 @pytest.mark.skipif(shutil.which("git") is None, reason="real Git unavailable")
+@pytest.mark.native("nt")
 def test_hook_index_reads_staged_paths_through_the_real_windows_worker(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     repo, locator = _hook_index_repo(tmp_path.resolve(), monkeypatch)

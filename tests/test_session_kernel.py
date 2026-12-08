@@ -438,6 +438,25 @@ def _session_route_exercise(tmp_path: Path, owner: str, route: str,
     ids=[f"{owner.removeprefix('dev/').replace('/', '-')}-{route}"
          for owner, route, *_ in _SESSION_ROUTE_CASES],
 )
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "templates-skills-_lib-session.py-binding-gitdir",
+        "templates-skills-_lib-session.py-binding-root",
+        "templates-skills-_lib-session.py-binding-version",
+        "templates-skills-_lib-session.py-history",
+        "templates-skills-_lib-session.py-repo-root",
+        "templates-skills-_lib-session.py-status",
+        "templates-skills-_lib-session.py-tracked-interpreter",
+        "tools-session.py-binding-gitdir",
+        "tools-session.py-binding-root",
+        "tools-session.py-binding-version",
+        "tools-session.py-history",
+        "tools-session.py-repo-root",
+        "tools-session.py-status",
+        "tools-session.py-tracked-interpreter",
+    ),
+)
 def test_session_start_git_routes_refuse_hostile_path_and_tripwire_bypass(
         tmp_path: Path, owner: str, route: str, function: str, method: str,
         args: tuple[str, ...] | None, expected: str) -> None:

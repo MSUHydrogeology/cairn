@@ -122,6 +122,7 @@ def test_the_handoff_lock_is_not_created_through_a_linked_folder(tmp_path):
     assert list(elsewhere.iterdir()) == []
 
 
+@pytest.mark.native("posix")
 def test_the_handoff_heartbeat_writes_the_file_it_holds_open(tmp_path):
     """The heartbeat refreshes the lease through the descriptor the lock opened
     exclusively, so replacing the file by a link afterwards cannot redirect it."""
@@ -185,6 +186,7 @@ def _call_with_timeout(function, *args, seconds: float = 5.0):
 
 
 @pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="no named pipes here")
+@pytest.mark.native("posix")
 def test_read_regular_bytes_refuses_a_named_pipe_without_waiting(tmp_path):
     root = tmp_path.resolve()
     pipe = root / "receipt.json"
@@ -229,6 +231,7 @@ def test_a_failed_write_leaves_no_temporary_file_and_keeps_the_old_bytes(tmp_pat
 
 
 @pytest.mark.skipif(os.name != "posix" or not hasattr(os, "fchmod"), reason="descriptor mode setting is POSIX-only")
+@pytest.mark.native("posix")
 def test_the_temporary_file_mode_is_set_on_the_open_descriptor_not_by_name(tmp_path, monkeypatch):
     target = tmp_path.resolve() / "target"
     target.write_bytes(b"old\n")

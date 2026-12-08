@@ -153,6 +153,7 @@ def _assert_inert(text: str) -> None:
 # --- an interpreter inside the project ---------------------------------------
 
 
+@pytest.mark.native("posix")
 def test_a_checkout_that_replaces_an_in_project_interpreter_makes_it_untrusted(tmp_path, capsys):
     """An ignored `env/bin/python3` is expendable to git: checking out a branch
     that tracks that path overwrites it without a word.  Before the checkout the
@@ -168,6 +169,7 @@ def test_a_checkout_that_replaces_an_in_project_interpreter_makes_it_untrusted(t
     assert "interpreter" in capsys.readouterr().err
 
 
+@pytest.mark.native("posix")
 def test_an_interpreter_inside_a_submodule_of_the_project_is_untrusted(tmp_path, monkeypatch):
     root = _repo(tmp_path)
     program = _executable(root / "vendor" / "py" / "bin" / "python3")
@@ -177,6 +179,7 @@ def test_an_interpreter_inside_a_submodule_of_the_project_is_untrusted(tmp_path,
     assert reason == lifecycle._INTERPRETER_TRACKED
 
 
+@pytest.mark.native("posix")
 def test_an_interpreter_that_git_does_not_list_is_still_trusted(tmp_path, monkeypatch):
     root = _repo(tmp_path)
     program = _executable(root / "env" / "bin" / "python3")
@@ -185,6 +188,7 @@ def test_an_interpreter_that_git_does_not_list_is_still_trusted(tmp_path, monkey
     assert lifecycle._binding_untrusted(root, cfg, program) is None
 
 
+@pytest.mark.native("posix")
 def test_an_interpreter_outside_the_project_is_not_looked_up(tmp_path, monkeypatch):
     root = _repo(tmp_path)
     program = _executable(tmp_path.resolve() / "elsewhere" / "python3")
@@ -199,6 +203,15 @@ def test_an_interpreter_outside_the_project_is_not_looked_up(tmp_path, monkeypat
     ("Proj-other", "-other"),
     ("Proj.d", ".d"),
 ], ids=["digit", "upper-digit", "hyphen", "dot"])
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "digit",
+        "dot",
+        "hyphen",
+        "upper-digit",
+    ),
+)
 def test_a_folder_beside_the_project_whose_name_starts_like_it_is_not_inside_the_project(
         tmp_path, monkeypatch, sibling, tail):
     """The project is `Proj`; `Proj2` next to it is another folder, though its path
@@ -218,6 +231,13 @@ def test_a_folder_beside_the_project_whose_name_starts_like_it_is_not_inside_the
 
 
 @pytest.mark.parametrize("respell", [str.lower, str.upper], ids=["lower", "upper"])
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "lower",
+        "upper",
+    ),
+)
 def test_a_checkout_is_noticed_when_the_binding_spells_the_project_folder_in_another_case(
         tmp_path, respell):
     """On a disk that opens `CaseProj` and `caseproj` as one folder, the binding
@@ -237,6 +257,13 @@ def test_a_checkout_is_noticed_when_the_binding_spells_the_project_folder_in_ano
 
 
 @pytest.mark.parametrize("entry", ["Env/bin/python3", "ENV/BIN/PYTHON3"])
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "ENV/BIN/PYTHON3",
+        "Env/bin/python3",
+    ),
+)
 def test_an_interpreter_is_found_whatever_case_the_index_spells_its_folder(tmp_path, monkeypatch, entry):
     """Both sides of the comparison are folded.  The folder is `Env` on disk, so a
     side left unfolded would not meet the folded index entry, even when the two
@@ -248,6 +275,7 @@ def test_an_interpreter_is_found_whatever_case_the_index_spells_its_folder(tmp_p
     assert lifecycle._binding_untrusted(root, cfg, program) == lifecycle._INTERPRETER_TRACKED
 
 
+@pytest.mark.native("posix")
 def test_an_in_project_interpreter_is_found_when_the_project_is_reached_through_a_link(
         tmp_path, monkeypatch):
     """The binding spells the program by its real path; the kernel is started in
@@ -263,6 +291,7 @@ def test_an_in_project_interpreter_is_found_when_the_project_is_reached_through_
     assert lifecycle._resolve_interpreter(link) == (sys.executable, "fallback-untrusted")
 
 
+@pytest.mark.native("posix")
 def test_the_same_project_through_a_link_still_trusts_a_program_git_does_not_list(
         tmp_path, monkeypatch):
     real = _repo(tmp_path)
@@ -289,6 +318,7 @@ def test_the_same_project_through_a_link_still_trusts_a_program_git_does_not_lis
 # --- a binding that is not text, an interpreter that is not a path -------------
 
 
+@pytest.mark.native("posix")
 def test_a_binding_that_is_not_utf8_is_a_refusal_not_a_traceback(tmp_path):
     root = _repo(tmp_path)
     cfg = _bind(root, "/usr/bin/true")
@@ -297,6 +327,7 @@ def test_a_binding_that_is_not_utf8_is_a_refusal_not_a_traceback(tmp_path):
         lifecycle._resolve_interpreter(root)
 
 
+@pytest.mark.native("posix")
 def test_an_interpreter_holding_a_lone_surrogate_is_a_refusal_not_a_traceback(tmp_path):
     root = _repo(tmp_path)
     _bind(root, "/x\ud800y")
@@ -309,6 +340,7 @@ def test_an_interpreter_holding_a_lone_surrogate_is_a_refusal_not_a_traceback(tm
 
 @pytest.mark.skipif(hasattr(os, "geteuid") and os.geteuid() == 0,
                     reason="root reads a file whatever its mode")
+@pytest.mark.native("posix")
 def test_the_text_of_a_read_error_is_printed_encoded(tmp_path):
     """The error text names the file by `repr()`, which leaves U+3164 raw."""
     root = _repo(tmp_path, "p" + "ㅤ")
@@ -322,6 +354,7 @@ def test_the_text_of_a_read_error_is_printed_encoded(tmp_path):
     _assert_inert(str(caught.value))
 
 
+@pytest.mark.native("posix")
 def test_the_text_of_an_inspect_error_is_printed_encoded(tmp_path):
     root = _repo(tmp_path)
     _bind(root, "/tmp/" + "a" * 300 + "ㅤ" + "/python")
@@ -422,6 +455,17 @@ SITES = {
 
 
 @pytest.mark.parametrize("site", sorted(SITES))
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "assert_within",
+        "handoff_lock_refusal",
+        "heal_skill_symlink",
+        "intent_list_run_failure",
+        "intent_prune_run_failure",
+        "stale_message_names_the_running_interpreter",
+    ),
+)
 def test_a_value_the_project_chooses_is_printed_encoded(site, tmp_path, monkeypatch, capsys):
     text = SITES[site](tmp_path, monkeypatch, capsys)
     assert text, "the site printed nothing, so the test did not reach it"
@@ -460,6 +504,15 @@ def _assert_child_display_contract(output: str) -> None:
 
 @pytest.mark.parametrize("helper", ["prune", "surface"])
 @pytest.mark.parametrize("returncode", [0, 1])
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "0-prune",
+        "0-surface",
+        "1-prune",
+        "1-surface",
+    ),
+)
 def test_child_streams_are_framed_and_encoded_through_real_subprocess(
     helper, returncode, tmp_path, monkeypatch, capsys
 ):
@@ -496,6 +549,19 @@ def test_child_streams_are_framed_and_encoded_through_real_subprocess(
     ],
 )
 @pytest.mark.parametrize("helper", ["prune", "surface"])
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "prune-cr-before-cr-lf-pair-stays-escaped",
+        "prune-cr-lf-pair-is-one-line-break",
+        "prune-lone-cr-stays-escaped",
+        "prune-nel-and-line-separator-stay-escaped",
+        "surface-cr-before-cr-lf-pair-stays-escaped",
+        "surface-cr-lf-pair-is-one-line-break",
+        "surface-lone-cr-stays-escaped",
+        "surface-nel-and-line-separator-stay-escaped",
+    ),
+)
 def test_only_a_cr_directly_before_lf_is_folded_in_child_output(
     helper, child_stdout, expected, tmp_path, monkeypatch, capsys
 ):
@@ -513,6 +579,13 @@ def test_only_a_cr_directly_before_lf_is_folded_in_child_output(
 
 
 @pytest.mark.parametrize("helper", ["prune", "surface"])
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "prune",
+        "surface",
+    ),
+)
 def test_raw_child_write_mutant_is_caught_by_real_child_contract(
     helper, tmp_path, monkeypatch, capsys
 ):
@@ -532,6 +605,13 @@ def test_raw_child_write_mutant_is_caught_by_real_child_contract(
 
 
 @pytest.mark.parametrize("helper", ["prune", "surface"])
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "prune",
+        "surface",
+    ),
+)
 def test_malformed_child_bytes_keep_strict_decode_failure(
     helper, tmp_path, monkeypatch
 ):
@@ -551,6 +631,13 @@ def test_malformed_child_bytes_keep_strict_decode_failure(
 
 
 @pytest.mark.parametrize("helper", ["prune", "surface"])
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "prune",
+        "surface",
+    ),
+)
 def test_successful_child_stderr_is_decoded_strictly(helper, tmp_path, monkeypatch):
     root = tmp_path.resolve()
     if helper == "prune":
@@ -567,6 +654,13 @@ def test_successful_child_stderr_is_decoded_strictly(helper, tmp_path, monkeypat
 
 
 @pytest.mark.parametrize("helper", ["prune", "surface"])
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "prune",
+        "surface",
+    ),
+)
 def test_child_decoding_respects_utf8_mode(helper, tmp_path):
     root = tmp_path.resolve()
     if helper == "prune":

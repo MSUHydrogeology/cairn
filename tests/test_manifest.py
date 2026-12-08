@@ -253,6 +253,7 @@ class TestProvenanceWarning:
         assert "Git verification is unavailable" in git_provenance_warning(nested)
 
     @pytest.mark.skipif(os.name == "nt", reason="Windows disallows a trailing space in a directory name")
+    @pytest.mark.native("posix")
     def test_clean_tagged_source_with_trailing_space_is_silent(self, tmp_path):
         root = tmp_path / "source "
         root.mkdir()

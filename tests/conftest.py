@@ -645,6 +645,12 @@ def pytest_configure(config):
         "bootstrap/tests/security_manifest.py). Deselected from the per-change "
         "loop with -m 'not security'; the release graph verifies required membership.",
     )
+    config.addinivalue_line(
+        "markers",
+        "native(host, variants=None): this test runs only on its own host, 'posix' "
+        "or 'nt'. Write it as pytest.mark.native(\"posix\") on a def test_* or on a "
+        "method of a top-level class; variants= names the bracket contents it covers.",
+    )
     _refuse_parallel_strict_run(config)
     _refuse_unapproved_scope(config)
 

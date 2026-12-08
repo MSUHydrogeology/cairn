@@ -698,6 +698,13 @@ def _expected_coverage(expect: dict) -> dict:
 
 
 @pytest.mark.parametrize("case", _HOSTILE_CASES, ids=lambda c: c.id)
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "base_cache-a-fifo",
+        "living-a-fifo",
+    ),
+)
 def test_no_lockfile_or_file_shape_changes_the_verdict(
     case: _Hostile, tmp_path: Path
 ) -> None:
@@ -969,6 +976,7 @@ def test_a_living_state_flag_outside_the_authorised_set_is_counted_as_failed_and
 # Declared exception (internal hook): swaps a file for a symlink after the internal path walk; needs an internal hook for the timing.
 @pytest.mark.skipif(not hasattr(os, "O_NOFOLLOW") or not hasattr(os, "symlink"),
                     reason="needs O_NOFOLLOW and symlinks")
+@pytest.mark.native("posix")
 def test_a_file_swapped_for_a_symlink_after_the_path_walk_is_refused(
     tmp_path: Path, monkeypatch, capsys
 ) -> None:
@@ -1770,6 +1778,7 @@ def test_a_printable_non_ascii_path_is_escaped_too(tmp_path: Path, capsys) -> No
     assert _plain_ascii(err)
 
 
+@pytest.mark.native("posix")
 def test_an_ascii_control_character_is_escaped_without_any_non_ascii_text(
     tmp_path: Path, capsys
 ) -> None:
@@ -1833,6 +1842,7 @@ def test_a_failing_stdout_still_gets_pythons_one_line_reason(tmp_path: Path) -> 
     assert "slot note: files in scope" in err
 
 
+@pytest.mark.native("posix")
 def test_a_backslash_in_a_path_is_not_taken_for_an_escape(
     tmp_path: Path, capsys
 ) -> None:

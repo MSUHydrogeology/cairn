@@ -135,6 +135,7 @@ def _run_session_start(root: Path) -> bytes:
     ).stdout
 
 
+@pytest.mark.native("posix")
 def test_hostile_artifact_name_cannot_forge_orientation_lines(tmp_path):
     """Subprocess bytes provide three independent anti-forgery oracles."""
     if os.name == "nt":

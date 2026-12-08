@@ -90,6 +90,7 @@ def test_non_plain_modes_do_not_warn(tmp_path, capsys):
 
 
 @pytest.mark.skipif(os.name == "nt", reason="Windows forbids control characters in filenames")
+@pytest.mark.native("posix")
 def test_warning_escapes_untrusted_name_and_never_shows_closeout(tmp_path, capsys):
     name = "2026-01-01-\x1b" + "x" * 105 + ".md"
     assert len(name) == 120

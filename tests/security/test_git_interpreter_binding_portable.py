@@ -279,6 +279,27 @@ def test_legacy_marker_control_and_mutant(tmp_path, monkeypatch):
     "binding-dangling", "binding-wrong-type", "binding-unreadable",
 ])
 @pytest.mark.parametrize("session_path", [SESSION_PATH, SHIPPED_SESSION_PATH], ids=["source", "shipped"])
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "shipped-admin",
+        "shipped-binding-dangling",
+        "shipped-binding-directory",
+        "shipped-binding-leaf",
+        "shipped-binding-unreadable",
+        "shipped-binding-wrong-type",
+        "shipped-control",
+        "shipped-dot-git",
+        "source-admin",
+        "source-binding-dangling",
+        "source-binding-directory",
+        "source-binding-leaf",
+        "source-binding-unreadable",
+        "source-binding-wrong-type",
+        "source-control",
+        "source-dot-git",
+    ),
+)
 def test_posix_links_and_wrong_types_refuse_binding_access(tmp_path, location, session_path):
     """The POSIX twin of the Windows reparse-point test, through the real
     command line: a linked ``.git``, a linked, dangling, wrong-typed or
@@ -363,6 +384,19 @@ def test_posix_links_and_wrong_types_refuse_binding_access(tmp_path, location, s
 @pytest.mark.skipif(os.name != "nt", reason="requires native Windows junctions")
 @pytest.mark.parametrize("location", ["dot-git", "admin", "binding-directory", "binding-leaf"])
 @pytest.mark.parametrize("session_path", [SESSION_PATH, SHIPPED_SESSION_PATH], ids=["source", "shipped"])
+@pytest.mark.native(
+    "nt",
+    variants=(
+        "shipped-admin",
+        "shipped-binding-directory",
+        "shipped-binding-leaf",
+        "shipped-dot-git",
+        "source-admin",
+        "source-binding-directory",
+        "source-binding-leaf",
+        "source-dot-git",
+    ),
+)
 def test_windows_reparse_points_refuse_binding_access(tmp_path, location, session_path, monkeypatch):
     root = _repo(tmp_path / "project")
     outside = tmp_path / "outside"

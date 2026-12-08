@@ -1178,6 +1178,7 @@ def test_a9_report_directory_is_private_and_outside_the_repository(
 
 
 @pytest.mark.skipif(os.name != "posix", reason="POSIX report permission bits")
+@pytest.mark.native("posix")
 def test_a9_report_directory_and_file_modes_are_private(engine, tmp_path):
     report = submodule(engine, "report")
     repo = tmp_path / "checkout"

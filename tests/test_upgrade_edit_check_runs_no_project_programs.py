@@ -101,6 +101,7 @@ def _differs(project: Path, name: str = "f.py", *, mode: str = "100644",
 
 
 @posix_only
+@pytest.mark.native("posix")
 def test_a_link_in_the_path_counts_as_edited_and_a_fifo_does_not_block(
     tmp_path: Path,
 ) -> None:
@@ -133,6 +134,7 @@ def test_a_link_in_the_path_counts_as_edited_and_a_fifo_does_not_block(
 
 
 @posix_only
+@pytest.mark.native("posix")
 def test_a_mode_only_edit_counts_unless_filemode_is_off(tmp_path: Path) -> None:
     path = tmp_path / "f.py"
     path.write_bytes(BODY)
@@ -341,6 +343,7 @@ def _cannot_tell(*_args: object, **_kwargs: object) -> object:
 
 @needs_git
 @posix_only
+@pytest.mark.native("posix")
 def test_each_caller_stops_or_advises_when_the_check_cannot_tell(
     project: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -370,6 +373,7 @@ def test_each_caller_stops_or_advises_when_the_check_cannot_tell(
 
 @needs_git
 @posix_only
+@pytest.mark.native("posix")
 def test_force_runs_no_git(
     project: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
@@ -413,6 +417,7 @@ def _first_call_is_the_version(log: Path) -> None:
 
 @needs_git
 @posix_only
+@pytest.mark.native("posix")
 def test_git_that_will_not_start_is_no_guard_and_git_that_does_not_answer_is_cannot_tell(
     repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -447,6 +452,14 @@ def test_git_that_will_not_start_is_no_guard_and_git_that_does_not_answer_is_can
 @posix_only
 @pytest.mark.parametrize("step", ["rev-parse --is-inside-work-tree", "config",
                                   "rev-parse --verify"])
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "config",
+        "rev-parse --is-inside-work-tree",
+        "rev-parse --verify",
+    ),
+)
 def test_git_that_cannot_start_or_does_not_answer_at_any_step_is_no_guard_or_cannot_tell(
     repo: Path, monkeypatch: pytest.MonkeyPatch, step: str,
 ) -> None:
@@ -477,6 +490,17 @@ def test_git_that_cannot_start_or_does_not_answer_at_any_step_is_no_guard_or_can
 @posix_only
 @pytest.mark.parametrize("step", ["config", "rev-parse --verify"])
 @pytest.mark.parametrize("action", ["--apply", "--finalize", "--stage"])
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "--apply-config",
+        "--apply-rev-parse --verify",
+        "--finalize-config",
+        "--finalize-rev-parse --verify",
+        "--stage-config",
+        "--stage-rev-parse --verify",
+    ),
+)
 def test_post_confirmation_git_startup_loss_stops_writes_or_advises_stage(
     project: Path, capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch, step: str, action: str,
@@ -513,6 +537,7 @@ def test_post_confirmation_git_startup_loss_stops_writes_or_advises_stage(
 
 @needs_git
 @posix_only
+@pytest.mark.native("posix")
 def test_a_repository_git_will_not_confirm_is_cannot_tell_and_no_repository_is_no_guard(
     repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -568,6 +593,33 @@ CONFIG_CASES = [
 @posix_only
 @pytest.mark.parametrize("label, output, code, expected", CONFIG_CASES,
                          ids=[c[0] for c in CONFIG_CASES])
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "autocrlf false",
+        "autocrlf input is not crlf",
+        "autocrlf input with eol crlf",
+        "autocrlf maybe",
+        "autocrlf true",
+        "autocrlf valueless is true",
+        "eol crlf",
+        "eol lf",
+        "eol native follows the platform",
+        "eol unknown",
+        "eol valueless",
+        "filemode banana",
+        "filemode empty is false",
+        "filemode false",
+        "filemode non-zero number",
+        "filemode valueless is true",
+        "filemode zero",
+        "last filemode wins, false",
+        "last filemode wins, true",
+        "no key at all",
+        "the config call fails",
+        "the config call fails with 2",
+    ),
+)
 def test_the_config_answer_is_read_as_git_reads_it(
     repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
     label: str, output: bytes | None, code: int | str, expected: object,
@@ -625,6 +677,15 @@ PARTIAL_CLONE_KEYS = [
 @needs_git
 @posix_only
 @pytest.mark.parametrize("key, value", PARTIAL_CLONE_KEYS, ids=[k for k, _ in PARTIAL_CLONE_KEYS])
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "core.partialclonefilter",
+        "extensions.partialclone",
+        "remote.origin.partialclonefilter",
+        "remote.origin.promisor",
+    ),
+)
 def test_below_the_floor_a_partial_clone_answers_cannot_tell_and_runs_no_program(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, key: str, value: str,
 ) -> None:
@@ -649,6 +710,7 @@ def test_below_the_floor_a_partial_clone_answers_cannot_tell_and_runs_no_program
 
 @needs_git
 @posix_only
+@pytest.mark.native("posix")
 def test_below_the_floor_a_project_with_no_partial_clone_setting_is_still_guarded(
     repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -659,6 +721,7 @@ def test_below_the_floor_a_project_with_no_partial_clone_setting_is_still_guarde
 
 @needs_git
 @posix_only
+@pytest.mark.native("posix")
 def test_the_launcher_is_shared_with_the_committed_copy_check(
     repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -839,6 +902,23 @@ STEPS = {
 @posix_only
 @pytest.mark.parametrize("failure", [*FAILURES, "non-zero exit"])
 @pytest.mark.parametrize("step", list(STEPS))
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "comparison-hang",
+        "comparison-non-zero exit",
+        "comparison-over the cap",
+        "index-hang",
+        "index-non-zero exit",
+        "index-over the cap",
+        "last commit-hang",
+        "last commit-non-zero exit",
+        "last commit-over the cap",
+        "settings-hang",
+        "settings-non-zero exit",
+        "settings-over the cap",
+    ),
+)
 def test_every_git_step_that_fails_is_cannot_tell(
     project: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch, step: str, failure: str,
@@ -879,6 +959,7 @@ def test_every_git_step_that_fails_is_cannot_tell(
 
 @needs_git
 @posix_only
+@pytest.mark.native("posix")
 def test_the_unfailing_stand_in_lets_the_check_find_the_edit(
     project: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
@@ -897,6 +978,17 @@ def test_the_unfailing_stand_in_lets_the_check_find_the_edit(
 @posix_only
 @pytest.mark.parametrize("failure", ["non-zero exit", "over the cap", "hang"])
 @pytest.mark.parametrize("step", ["index", "comparison"])
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "comparison-hang",
+        "comparison-non-zero exit",
+        "comparison-over the cap",
+        "index-hang",
+        "index-non-zero exit",
+        "index-over the cap",
+    ),
+)
 def test_a_failure_in_a_later_group_is_cannot_tell(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, step: str, failure: str,
 ) -> None:
@@ -930,6 +1022,7 @@ def test_a_failure_in_a_later_group_is_cannot_tell(
 
 @needs_git
 @posix_only
+@pytest.mark.native("posix")
 def test_apply_goes_on_with_no_git_and_stops_when_git_does_not_answer(
     project: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
@@ -967,6 +1060,7 @@ def _program(folder: Path, name: str, marker: Path, body: str = "") -> Path:
 
 @needs_git
 @posix_only
+@pytest.mark.native("posix")
 def test_git_config_programs_never_run_during_stage_apply_or_finalize(
     project: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -1018,6 +1112,7 @@ def _subfolder_project(tmp_path: Path) -> tuple[Path, Path]:
 
 @needs_git
 @posix_only
+@pytest.mark.native("posix")
 def test_a_subfolder_project_sees_its_own_edits(
     tmp_path: Path, capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -1101,6 +1196,7 @@ def _status_edited(repository: Path) -> set[str]:
 
 @needs_git
 @posix_only
+@pytest.mark.native("posix")
 def test_the_check_agrees_with_git_status_on_each_edit_state(tmp_path: Path) -> None:
     repository, states = _states_repository(tmp_path)
     asked = ["clean.txt", "decoy.txt", "pat.txt", "scratch.txt", "ignored.txt", ".gitignore",
@@ -1121,6 +1217,7 @@ def test_the_check_agrees_with_git_status_on_each_edit_state(tmp_path: Path) -> 
 
 @needs_git
 @posix_only
+@pytest.mark.native("posix")
 def test_pattern_characters_in_a_name_match_literally(tmp_path: Path) -> None:
     repository, _states = _states_repository(tmp_path)
     for name in ("a[b]*.txt", ":(top)pat.txt"):
@@ -1136,6 +1233,7 @@ def test_pattern_characters_in_a_name_match_literally(tmp_path: Path) -> None:
 
 @needs_git
 @posix_only
+@pytest.mark.native("posix")
 def test_a_staged_then_reverted_file_counts_as_edited(tmp_path: Path) -> None:
     repository = tmp_path / "r"
     repository.mkdir()
@@ -1153,6 +1251,7 @@ def test_a_staged_then_reverted_file_counts_as_edited(tmp_path: Path) -> None:
 
 @needs_git
 @posix_only
+@pytest.mark.native("posix")
 def test_a_missing_or_untracked_name_is_handled_as_git_status_does(tmp_path: Path) -> None:
     repository = tmp_path / "r"
     repository.mkdir()
@@ -1170,6 +1269,7 @@ def test_a_missing_or_untracked_name_is_handled_as_git_status_does(tmp_path: Pat
 
 @needs_git
 @posix_only
+@pytest.mark.native("posix")
 def test_names_not_in_git_normal_form_or_naming_a_folder_are_matched_exactly(
     tmp_path: Path,
 ) -> None:
@@ -1190,6 +1290,7 @@ def test_names_not_in_git_normal_form_or_naming_a_folder_are_matched_exactly(
 
 @needs_git
 @posix_only
+@pytest.mark.native("posix")
 def test_an_untracked_recorded_name_is_not_returned_and_no_lockfile_gives_an_empty_set(
     tmp_path: Path,
 ) -> None:
@@ -1206,6 +1307,7 @@ def test_an_untracked_recorded_name_is_not_returned_and_no_lockfile_gives_an_emp
 
 @needs_git
 @posix_only
+@pytest.mark.native("posix")
 def test_with_no_names_the_lockfiles_recorded_names_are_asked_about(
     project: Path,
 ) -> None:
@@ -1217,6 +1319,7 @@ def test_with_no_names_the_lockfiles_recorded_names_are_asked_about(
 
 @needs_git
 @posix_only
+@pytest.mark.native("posix")
 def test_names_go_in_groups_of_at_most_100(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -1237,6 +1340,7 @@ def test_names_go_in_groups_of_at_most_100(
 
 @needs_git
 @posix_only
+@pytest.mark.native("posix")
 def test_core_filemode_false_makes_a_mode_only_edit_not_count(tmp_path: Path) -> None:
     repository = tmp_path / "r"
     repository.mkdir()
@@ -1261,6 +1365,16 @@ def test_core_filemode_false_makes_a_mode_only_edit_not_count(tmp_path: Path) ->
     ([("core.autocrlf", "input")], False),
     ([("core.autocrlf", "false"), ("core.eol", "lf")], False),
 ])
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "settings0-False",
+        "settings1-True",
+        "settings2-True",
+        "settings3-False",
+        "settings4-False",
+    ),
+)
 def test_line_endings_rule_applies_only_when_settings_ask_for_crlf(
     tmp_path: Path, settings: list[tuple[str, str]], folds: bool,
 ) -> None:
@@ -1283,6 +1397,7 @@ def test_line_endings_rule_applies_only_when_settings_ask_for_crlf(
 
 @needs_git
 @posix_only
+@pytest.mark.native("posix")
 def test_a_replace_ref_cannot_hide_a_staged_edit(tmp_path: Path) -> None:
     repository = tmp_path / "r"
     repository.mkdir()
@@ -1308,6 +1423,7 @@ def test_a_replace_ref_cannot_hide_a_staged_edit(tmp_path: Path) -> None:
 
 @needs_git
 @posix_only
+@pytest.mark.native("posix")
 def test_a_partial_clone_runs_no_upload_program_at_or_above_the_floor(
     tmp_path: Path,
 ) -> None:
@@ -1376,6 +1492,7 @@ def _copy_of(project: Path, tmp_path: Path, name: str) -> Path:
 
 @needs_git
 @posix_only
+@pytest.mark.native("posix")
 def test_bare_finalize_asks_about_the_records_it_hashes_and_the_lockfile(
     project: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -1427,6 +1544,13 @@ def test_bare_finalize_asks_about_the_records_it_hashes_and_the_lockfile(
 @needs_git
 @posix_only
 @pytest.mark.parametrize("step", ["index", "comparison"])
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "comparison",
+        "index",
+    ),
+)
 def test_git_output_that_cannot_be_read_is_cannot_tell(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, step: str,
 ) -> None:

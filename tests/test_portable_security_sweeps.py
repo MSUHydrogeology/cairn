@@ -2458,6 +2458,7 @@ def _admit_cmd(runner: Path, candidate: Path, target: Path, *,
 
 @pytest.mark.skipif(os.name != "posix",
                     reason="requires native POSIX admission matrix")
+@pytest.mark.native("posix")
 def test_verify_version_support_emits_a_complete_record(
     tmp_path: Path, sweep_target: Path
 ) -> None:
@@ -2905,6 +2906,7 @@ def test_windows_full_mode_refuses_missing_private_workspace(
 
 
 @pytest.mark.skipif(os.name != "nt", reason="requires native Windows Job worker")
+@pytest.mark.native("nt")
 def test_native_windows_reduced_entry_runs_version_and_current_tree(
     tmp_path: Path, sweep_target: Path
 ) -> None:
@@ -2930,6 +2932,7 @@ def test_native_windows_reduced_entry_runs_version_and_current_tree(
 
 
 @pytest.mark.skipif(os.name != "nt", reason="requires native Windows Job worker")
+@pytest.mark.native("nt")
 def test_native_windows_worker_translates_a_bounded_version_timeout(
     tmp_path: Path,
 ) -> None:
@@ -2952,6 +2955,7 @@ def test_native_windows_worker_translates_a_bounded_version_timeout(
 
 @pytest.mark.skipif(os.name != "posix",
                     reason="requires native POSIX admission matrix")
+@pytest.mark.native("posix")
 def test_admission_requires_a_new_history_read_for_each_history_scenario(
     tmp_path: Path, sweep_target: Path
 ) -> None:

@@ -143,6 +143,7 @@ def _logged_calls(log: Path) -> list[list[str]]:
 
 
 @posix_only
+@pytest.mark.native("posix")
 def test_committed_copy_matches_runs_git_with_fixed_overrides_and_environment(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -183,6 +184,7 @@ def test_committed_copy_matches_runs_git_with_fixed_overrides_and_environment(
 
 
 @posix_only
+@pytest.mark.native("posix")
 def test_committed_copy_matches_passes_only_on_exactly_the_bytes(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -197,6 +199,7 @@ def test_committed_copy_matches_passes_only_on_exactly_the_bytes(
 
 
 @posix_only
+@pytest.mark.native("posix")
 def test_committed_copy_matches_refuses_a_name_that_is_not_a_plain_project_path(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -210,6 +213,7 @@ def test_committed_copy_matches_refuses_a_name_that_is_not_a_plain_project_path(
 
 
 @posix_only
+@pytest.mark.native("posix")
 def test_a_git_that_does_not_finish_or_prints_too_much_keeps_the_file(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -262,6 +266,7 @@ def _version_answer(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, version: st
 
 
 @posix_only
+@pytest.mark.native("posix")
 def test_a_git_with_an_apple_suffix_at_2_54_0_passes(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -270,6 +275,7 @@ def test_a_git_with_an_apple_suffix_at_2_54_0_passes(
 
 
 @posix_only
+@pytest.mark.native("posix")
 def test_a_git_with_an_apple_suffix_at_2_44_9_keeps_the_file_and_runs_no_cat_file(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -290,6 +296,21 @@ def test_a_git_with_an_apple_suffix_at_2_44_9_keeps_the_file_and_runs_no_cat_fil
     ("git version", False),
     ("git version two.five.zero", False),
 ])
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "-False",
+        "2.54.0-False",
+        "git version 1.99.99-False",
+        "git version 2.100.0-True",
+        "git version 2.44.0-False",
+        "git version 2.45.0-True",
+        "git version 2.45.0.windows.1-True",
+        "git version 3.0.0-True",
+        "git version two.five.zero-False",
+        "git version-False",
+    ),
+)
 def test_a_git_older_than_2_45_or_unreadable_keeps_the_file_and_runs_no_cat_file(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, version: str, expected: bool,
 ) -> None:
@@ -299,6 +320,7 @@ def test_a_git_older_than_2_45_or_unreadable_keeps_the_file_and_runs_no_cat_file
 
 
 @posix_only
+@pytest.mark.native("posix")
 def test_git_version_output_longer_than_the_cap_is_unreadable(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -308,6 +330,7 @@ def test_git_version_output_longer_than_the_cap_is_unreadable(
 
 
 @posix_only
+@pytest.mark.native("posix")
 def test_a_git_that_fails_or_is_missing_keeps_the_file(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -325,6 +348,7 @@ def test_a_git_that_fails_or_is_missing_keeps_the_file(
 
 
 @posix_only
+@pytest.mark.native("posix")
 def test_git_version_is_read_once_per_process(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -387,6 +411,12 @@ def _removal(path: Path, target: Path, expected: bytes = BODY, **kwargs: object)
     return "removed" if removed else "kept"
 
 
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "folder handles",
+    ),
+)
 def test_an_unchanged_file_is_removed_and_its_emptied_folder_with_it(
     tmp_path: Path, branch: str,
 ) -> None:
@@ -398,6 +428,12 @@ def test_an_unchanged_file_is_removed_and_its_emptied_folder_with_it(
     assert target.is_dir()
 
 
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "folder handles",
+    ),
+)
 def test_confirming_that_nothing_is_at_the_name_removes_nothing(
     tmp_path: Path, branch: str,
 ) -> None:
@@ -415,6 +451,12 @@ def test_confirming_that_nothing_is_at_the_name_removes_nothing(
     assert path.is_dir()
 
 
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "folder handles",
+    ),
+)
 def test_an_emptied_folder_goes_and_a_non_empty_one_stays(
     tmp_path: Path, branch: str,
 ) -> None:
@@ -433,6 +475,12 @@ def test_an_emptied_folder_goes_and_a_non_empty_one_stays(
     assert target.is_dir()
 
 
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "folder handles",
+    ),
+)
 def test_a_missing_file_counts_as_removed_and_a_folder_in_its_place_is_not(
     tmp_path: Path, branch: str,
 ) -> None:
@@ -446,6 +494,12 @@ def test_a_missing_file_counts_as_removed_and_a_folder_in_its_place_is_not(
     assert path.is_dir()
 
 
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "folder handles",
+    ),
+)
 def test_a_link_a_linked_folder_and_a_folder_in_place_are_kept(
     tmp_path: Path, branch: str,
 ) -> None:
@@ -485,6 +539,12 @@ def test_a_link_a_linked_folder_and_a_folder_in_place_are_kept(
 
 
 # Declared exception (internal hook): injects a race, swap or OS error inside internal guarded removal primitive; no public way to produce it.
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "folder handles",
+    ),
+)
 def test_bytes_changed_between_the_decision_and_the_removal_are_kept(
     tmp_path: Path, branch: str,
 ) -> None:
@@ -498,6 +558,13 @@ def test_bytes_changed_between_the_decision_and_the_removal_are_kept(
 
 
 # Declared exception (internal hook): injects a race, swap or OS error inside internal guarded removal primitive; no public way to produce it.
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "by path",
+        "folder handles",
+    ),
+)
 def test_a_file_replaced_between_the_read_and_the_removal_is_kept(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, branch: str,
 ) -> None:
@@ -526,6 +593,13 @@ def test_a_file_replaced_between_the_read_and_the_removal_is_kept(
 
 # Declared exception (internal hook): injects a race, swap or OS error inside internal guarded removal primitive; no public way to produce it.
 @pytest.mark.parametrize("failure", ["open", "fstat"])
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "folder handles-fstat",
+        "folder handles-open",
+    ),
+)
 def test_a_leaf_read_error_is_refused_in_each_removal_branch(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, branch: str, failure: str,
 ) -> None:
@@ -565,6 +639,7 @@ def test_a_leaf_read_error_is_refused_in_each_removal_branch(
 
 # Declared exception (internal hook): injects a race, swap or OS error inside internal guarded removal primitive; no public way to produce it.
 @handles_only
+@pytest.mark.native("posix")
 def test_opening_the_removal_target_directory_is_refused(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -586,6 +661,12 @@ def test_opening_the_removal_target_directory_is_refused(
 
 
 # Declared exception (internal hook): injects a race, swap or OS error inside internal guarded removal primitive; no public way to produce it.
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "folder handles",
+    ),
+)
 def test_the_removal_is_confirmed_by_looking_at_the_name_again(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, branch: str,
 ) -> None:
@@ -602,6 +683,12 @@ def test_the_removal_is_confirmed_by_looking_at_the_name_again(
 
 
 # Declared exception (internal hook): injects a race, swap or OS error inside internal guarded removal primitive; no public way to produce it.
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "folder handles",
+    ),
+)
 def test_confirmation_only_stat_denial_does_not_claim_absence(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, branch: str,
 ) -> None:
@@ -643,6 +730,12 @@ def test_confirmation_only_stat_denial_does_not_claim_absence(
 
 
 # Declared exception (internal hook): injects a race, swap or OS error inside internal guarded removal primitive; no public way to produce it.
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "folder handles",
+    ),
+)
 def test_post_unlink_stat_denial_does_not_claim_absence(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, branch: str,
 ) -> None:
@@ -697,6 +790,7 @@ def test_post_unlink_stat_denial_does_not_claim_absence(
 
 @pytest.mark.skipif(os.name != "posix" or not hasattr(os, "mkfifo"),
                     reason="POSIX FIFO read behavior")
+@pytest.mark.native("posix")
 def test_retired_fifo_is_refused_in_a_bounded_owned_child(tmp_path: Path) -> None:
     target = tmp_path / "project"
     target.mkdir()
@@ -726,6 +820,13 @@ def test_retired_fifo_is_refused_in_a_bounded_owned_child(tmp_path: Path) -> Non
 # Declared exception (internal hook): injects a race, swap or OS error inside internal guarded removal primitive; no public way to produce it.
 @pytest.mark.skipif(os.name == "nt" or os.geteuid() == 0,
                     reason="a read-only folder stops unlink only for a non-root user on POSIX")
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "by path",
+        "folder handles",
+    ),
+)
 def test_a_folder_that_refuses_the_removal_keeps_the_file(
     tmp_path: Path, branch: str,
 ) -> None:
@@ -740,6 +841,7 @@ def test_a_folder_that_refuses_the_removal_keeps_the_file(
 
 # Declared exception (internal hook): injects a race, swap or OS error inside internal guarded removal primitive; no public way to produce it.
 @handles_only
+@pytest.mark.native("posix")
 def test_a_parent_swapped_for_a_link_between_the_check_and_the_removal_leaves_the_outside_file(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -768,6 +870,13 @@ def test_a_parent_swapped_for_a_link_between_the_check_and_the_removal_leaves_th
 # Declared exception (internal hook): injects a race, swap or OS error inside internal guarded removal primitive; no public way to produce it.
 @handles_only
 @pytest.mark.parametrize("outside_holds", ["a file", "an empty folder"])
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "a file",
+        "an empty folder",
+    ),
+)
 def test_a_parent_swapped_after_the_folders_are_open_leaves_the_outside_file_and_folder(
     tmp_path: Path, outside_holds: str,
 ) -> None:
@@ -794,6 +903,7 @@ def test_a_parent_swapped_after_the_folders_are_open_leaves_the_outside_file_and
 
 
 @handles_only
+@pytest.mark.native("posix")
 def test_the_walk_runs_only_when_open_unlink_rmdir_and_stat_all_take_dir_fd(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -1445,6 +1555,7 @@ def test_access_denied_confirmation_cannot_clear_a_retired_record(
 
 @pytest.mark.skipif(os.name == "nt" or os.geteuid() == 0,
                     reason="a read-only folder stops a removal only for a non-root user on POSIX")
+@pytest.mark.native("posix")
 def test_a_folder_that_will_not_let_the_file_go_keeps_its_record(
     project: Path, capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -1660,6 +1771,7 @@ def _spy(path: Path, marker: Path) -> str:
 
 
 @posix_only
+@pytest.mark.native("posix")
 def test_git_config_programs_never_run_during_plan_or_the_step(
     project: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -1680,6 +1792,7 @@ def test_git_config_programs_never_run_during_plan_or_the_step(
 
 
 @posix_only
+@pytest.mark.native("posix")
 def test_a_blobless_clone_with_an_upload_pack_program_runs_none_and_keeps_the_copy(
     tmp_path: Path, pristine_install: Path, capsys: pytest.CaptureFixture[str],
 ) -> None:

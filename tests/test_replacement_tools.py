@@ -146,6 +146,7 @@ def _assert_legacy_route_output(result) -> None:
     assert f'"a": {{"{digest}": 1}}' in result.stdout
 
 
+@pytest.mark.native("posix")
 def test_legacy_ls_tree_refuses_target_local_path_git_route(tmp_path):
     clean, _safe, _unsafe = _assert_public_route_triplet(
         tmp_path / "legacy-ls-tree", "tests/gen_legacy_code_review_passes.py",
@@ -156,6 +157,7 @@ def test_legacy_ls_tree_refuses_target_local_path_git_route(tmp_path):
     _assert_legacy_route_output(clean)
 
 
+@pytest.mark.native("posix")
 def test_legacy_show_refuses_target_local_path_git_route(tmp_path):
     clean, _safe, _unsafe = _assert_public_route_triplet(
         tmp_path / "legacy-show", "tests/gen_legacy_code_review_passes.py",

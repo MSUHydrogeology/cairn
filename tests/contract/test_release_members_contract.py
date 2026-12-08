@@ -733,3 +733,118 @@ def test_an_adopter_owned_list_never_reads_the_manifest(tmp_path, judge, manifes
     (root / "required.json").write_text(json.dumps([ALPHA]))
     report, start = _report(root, [_ok(f"{ALPHA}::test_pass")])
     assert judge(root, report, start, host="posix", configured=True).status == 0
+
+
+# --- Source native marks: the reader, the matcher and the absence check. ---
+
+NATIVE_FILE = "tests/test_native_marks_fixture.py"
+
+
+def _checker():
+    spec = importlib.util.spec_from_file_location("cairn_native_marks_under_test", SCRIPT)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _marks_root(tmp_path: Path, source: str) -> Path:
+    root = tmp_path / "marks"
+    (root / "tests").mkdir(parents=True)
+    (root / NATIVE_FILE).write_text(source, encoding="utf-8")
+    return root
+
+
+def _marks(tmp_path: Path, source: str):
+    root = _marks_root(tmp_path, source)
+    checker = _checker()
+    return checker, checker.native_marks(root, [NATIVE_FILE])
+
+
+ACCEPTED = (
+    ('import pytest\n@pytest.mark.native("posix")\ndef test_a():\n    pass\n',
+     {f"{NATIVE_FILE}::test_a": ("posix", None)}),
+    ('import pytest\n@pytest.mark.native("nt")\ndef test_a():\n    pass\n',
+     {f"{NATIVE_FILE}::test_a": ("nt", None)}),
+    ('import pytest\n@pytest.mark.native("posix", variants=("x y", "z"))\ndef test_a():\n    pass\n',
+     {f"{NATIVE_FILE}::test_a": ("posix", frozenset({"x y", "z"}))}),
+    ('import pytest\nclass TestA:\n    @pytest.mark.native("nt")\n    def test_b(self):\n        pass\n',
+     {f"{NATIVE_FILE}::TestA::test_b": ("nt", None)}),
+)
+
+
+@pytest.mark.parametrize("source,expected", ACCEPTED)
+def test_each_accepted_form_is_read_to_its_key(tmp_path, source, expected):
+    _, marks = _marks(tmp_path, source)
+    assert {key: tuple(mark) for key, mark in marks.items()} == expected
+
+
+REFUSED = (
+    ("import pytest as p\n@p.mark.native('posix')\ndef test_a():\n    pass\n", "native-mark-spelling"),
+    ("from pytest import mark\n@mark.native('posix')\ndef test_a():\n    pass\n", "native-mark-spelling"),
+    ("from pytest.mark import native\n@native('posix')\ndef test_a():\n    pass\n", "native-mark-spelling"),
+    ("import pytest\n@pytest.mark.native\ndef test_a():\n    pass\n", "native-mark-spelling"),
+    ("import pytest\n@pytest.mark.native('posix')\nclass TestA:\n    def test_b(self):\n        pass\n",
+     "native-mark-spelling"),
+    ("import pytest\npytestmark = pytest.mark.native('posix')\ndef test_a():\n    pass\n",
+     "native-mark-spelling"),
+    ("import pytest\n@pytest.mark.parametrize('x', [pytest.param(1, marks=pytest.mark.native('posix'))])\n"
+     "def test_a(x):\n    pass\n", "native-mark-spelling"),
+    ("import pytest\nif True:\n    @pytest.mark.native('posix')\n    def test_a():\n        pass\n",
+     "native-mark-spelling"),
+    ("import pytest\n@pytest.mark.native(os_name)\ndef test_a():\n    pass\n", "native-mark-argument"),
+    ("import pytest\n@pytest.mark.native('mac')\ndef test_a():\n    pass\n", "native-mark-host"),
+    ("import pytest\n@pytest.mark.native('posix')\n@pytest.mark.native('nt')\ndef test_a():\n    pass\n",
+     "native-mark-duplicate"),
+    ("import pytest\n@pytest.mark.native('posix', variants=('',))\ndef test_a():\n    pass\n",
+     "native-mark-variants"),
+    ("import pytest\n@pytest.mark.native('posix', variants=('a', 'a'))\ndef test_a():\n    pass\n",
+     "native-mark-variants"),
+    ("import pytest\n@pytest.mark.native('posix')\ndef helper():\n    pass\n", "native-mark-target"),
+    ("import pytest\n@pytest.mark.native('posix')\ndef test_a():\n    pass\n"
+     "def test_a():\n    pass\n", "native-shadowed"),
+    ("import pytest\nclass TestA:\n    @pytest.mark.native('posix')\n    def test_b(self):\n        pass\n"
+     "class Sub(TestA):\n    pass\n", "native-class-base"),
+    ("import pytest\nclass Base:\n    pass\nclass TestA(Base):\n    @pytest.mark.native('posix')\n"
+     "    def test_b(self):\n        pass\n", "native-class-base"),
+    ("import pytest\nclass TestA:\n    @pytest.mark.native('posix')\n    def test_b(self):\n        pass\n"
+     "    def test_b(self):\n        pass\n", "native-shadowed"),
+)
+
+
+@pytest.mark.parametrize("source,code", REFUSED)
+def test_each_other_spelling_or_shape_is_refused_with_its_code(tmp_path, source, code):
+    root = _marks_root(tmp_path, source)
+    checker = _checker()
+    with pytest.raises(checker.CheckError) as raised:
+        checker.native_marks(root, [NATIVE_FILE])
+    assert raised.value.code == code
+
+
+def test_exact_match_near_miss_and_bracket_with_colons(tmp_path):
+    checker, marks = _marks(tmp_path, (
+        'import pytest\n'
+        '@pytest.mark.native("posix", variants=("folder handles", "a::b"))\n'
+        'def test_f(x):\n    pass\n'))
+    key = f"{NATIVE_FILE}::test_f"
+    assert checker.native_host(marks, key + "[folder handles]") == "posix"
+    assert checker.native_host(marks, key + "[a::b]") == "posix"
+    assert checker.native_host(marks, key + "[folder]") is None
+    assert checker.native_host(marks, key + "[folder handles extra]") is None
+    assert checker.native_host(marks, key) is None
+    assert checker.native_host(marks, key + "[unnamed]") is None
+
+
+def test_unmatched_reports_a_marked_function_and_a_named_variant_with_no_node(tmp_path):
+    checker, marks = _marks(tmp_path, (
+        'import pytest\n'
+        '@pytest.mark.native("posix")\ndef test_gone():\n    pass\n'
+        '@pytest.mark.native("nt", variants=("one", "two"))\ndef test_some(x):\n    pass\n'))
+    nodes = [f"{NATIVE_FILE}::test_some[one]"]
+    assert checker.unmatched(marks, nodes, [NATIVE_FILE]) == [
+        f"{NATIVE_FILE}::test_gone",
+        f"{NATIVE_FILE}::test_some[two]",
+    ]
+    assert checker.unmatched(marks, [f"{NATIVE_FILE}::test_gone", f"{NATIVE_FILE}::test_some[one]",
+                                     f"{NATIVE_FILE}::test_some[two]"], [NATIVE_FILE]) == []
+    assert checker.unmatched(marks, [], ["tests/other.py"]) == []

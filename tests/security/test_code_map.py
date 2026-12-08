@@ -261,6 +261,7 @@ def test_real_cli_refuses_links(tmp_path: Path) -> None:
 
 
 @pytest.mark.skipif(os.name != "posix", reason="POSIX FIFO")
+@pytest.mark.native("posix")
 def test_real_cli_refuses_fifo(tmp_path: Path) -> None:
     (tmp_path / "real").mkdir()
     (tmp_path / "real" / "source.py").write_text("def kept(): pass\n")
@@ -275,6 +276,7 @@ def test_real_cli_refuses_fifo(tmp_path: Path) -> None:
 
 
 @pytest.mark.skipif(os.name != "posix", reason="POSIX no-follow root walk")
+@pytest.mark.native("posix")
 def test_real_cli_refuses_a_linked_root(tmp_path: Path) -> None:
     root = tmp_path / "real"
     root.mkdir()
@@ -463,6 +465,7 @@ def test_public_map_keeps_critical_helpers_in_their_declared_homes(
 
 # Declared exception (internal hook): Hook: child calls internal _read_at after the test swaps a file for a link; the race cannot be timed through the public CLI.
 @pytest.mark.skipif(os.name != "posix", reason="POSIX descriptor-relative walk")
+@pytest.mark.native("posix")
 def test_race_substituting_a_file_for_a_link_is_refused(tmp_path: Path) -> None:
     body = """
 import os,sys
@@ -487,6 +490,7 @@ finally:
 
 # Declared exception (internal hook): Hook: child patches os.read to interrupt reads through the _internal runner; interruption needs an internal hook.
 @pytest.mark.skipif(os.name != "posix", reason="POSIX descriptor-relative walk")
+@pytest.mark.native("posix")
 def test_interrupted_reads_count_against_total_budget(tmp_path: Path) -> None:
     for name in ("a.py", "b.py", "c.py"):
         (tmp_path / name).write_bytes(b"x" * 100)
@@ -579,6 +583,7 @@ print(json.dumps({'valid':'part.py','malformed_refused':refused}))
 
 
 @pytest.mark.skipif(os.name != "nt", reason="native Windows NTFS traversal")
+@pytest.mark.native("nt")
 def test_windows_native_cli_modes_succeed_with_job_and_do_not_execute_targets(
     tmp_path: Path,
 ) -> None:
@@ -603,6 +608,7 @@ def test_windows_native_cli_modes_succeed_with_job_and_do_not_execute_targets(
 
 
 @pytest.mark.skipif(os.name != "nt", reason="native Windows NTFS source budget")
+@pytest.mark.native("nt")
 def test_windows_native_cli_enforces_per_source_budget(tmp_path: Path) -> None:
     (tmp_path / "large.py").write_bytes(b"#" + b"x" * (1024 * 1024))
     completed, result = _run(tmp_path)
@@ -614,6 +620,7 @@ def test_windows_native_cli_enforces_per_source_budget(tmp_path: Path) -> None:
 
 
 @pytest.mark.skipif(os.name != "nt", reason="native Windows Job object")
+@pytest.mark.native("nt")
 def test_windows_native_worker_job_kills_child_on_forced_timeout(
     tmp_path: Path,
 ) -> None:
@@ -682,6 +689,7 @@ def test_windows_native_worker_job_kills_child_on_forced_timeout(
 
 # Declared exception (internal hook): Hook: child calls internal _WindowsAPI and _walk to hold a reparse parent; reparse points cannot be created portably.
 @pytest.mark.skipif(os.name != "nt", reason="native Windows NTFS reparse controls")
+@pytest.mark.native("nt")
 def test_windows_native_cli_refuses_reparse_entries_and_held_reparse_parent(
     tmp_path: Path,
 ) -> None:

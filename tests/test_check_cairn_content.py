@@ -163,6 +163,7 @@ class TestContentComposition:
         os.name == "nt",
         reason="literal '*.md' filename is unavailable on Windows; this decoy case is POSIX-specific",
     )
+    @pytest.mark.native("posix")
     def test_selfcheck_cli_keeps_broken_file_with_decoy_and_catches_literal_mutant(
             self, tmp_path: Path) -> None:
         root = _check_cairn_delivery(tmp_path / "candidate", literal_decoy=True)
@@ -213,6 +214,7 @@ class TestContentComposition:
         assert not decoy_marker.exists()
 
     @pytest.mark.skipif(shutil.which("git") is None, reason="git unavailable")
+    @pytest.mark.native("posix")
     def test_default_selfcheck_uses_verified_index_reads_with_literal_decoy(
             self, tmp_path: Path, monkeypatch, capsys) -> None:
         docs = tmp_path / "docs"

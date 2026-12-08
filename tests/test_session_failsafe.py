@@ -496,6 +496,12 @@ def _make_exe(path: Path, body: str = "#!/bin/sh\nexit 0\n") -> Path:
     {"kind": "extra-key"},                        # a valid interpreter plus one more key
     {"kind": "linked-parent-absent-leaf"},        # symlinked parent, leaf does not exist
 ], ids=["bad0", "bad1", "bad2", "bad3", "extra-key", "linked-parent-absent-leaf"])
+@pytest.mark.native(
+    "posix",
+    variants=(
+        "bad1",
+    ),
+)
 def test_tampered_local_env_refuses(repo, bad):
     sd = lifecycle._state_dir(repo)
     sd.mkdir(parents=True)
@@ -576,6 +582,7 @@ def test_stale_binding_is_not_rewritten(repo):
 
 @pytest.mark.skipif(os.name != "posix" or os.geteuid() == 0,
                      reason="EACCES-parent case needs a non-root POSIX host")
+@pytest.mark.native("posix")
 def test_uninspectable_interpreter_path_refuses(repo):
     sd = lifecycle._state_dir(repo)
     sd.mkdir(parents=True)
