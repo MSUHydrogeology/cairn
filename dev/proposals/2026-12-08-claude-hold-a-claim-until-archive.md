@@ -55,3 +55,25 @@ Held claims pile up in `intent list` after their items are archived, or a claim 
 ## Scope delta
 
 **Scope delta**: preserved. The board row's outcome, no unclaimed warning for the closeout, archive and board commits, is the whole proposal.
+
+## Review -- Claude Sonnet 5.5 (Reviewer) -- 2026-12-08
+
+Bottom line: the idea is sound and small, and the hook change fits the code. Three things need fixing in the text before it is accepted; none changes the design. Read at commit bf861d612. I ran no tests.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. `_cmd_auto_release` (`dev/tools/_intent/cli.py` ~471-600) releases on any touching commit, so the closeout/archive commits warn as "unclaimed" (`conflict.py` ~619).
+2. **How does it fit?** It reuses `_archive_commit` (`cli.py` 167-225) and adds one record field; no new tool.
+3. **Best alternative.** Do nothing and claim again before each later commit; weaker, as the proposal says.
+4. **What would show it wrong.** Held claims left open after their item is gone (finding 1).
+
+**Findings**
+
+1. **The time limit does not end a claim.** The Decision summary says a never-archived held claim ends "by the existing claim time limit", and "Signals" expects a held claim to block "past the time limit". Neither happens. In `conflict.py` (~80, 807) and `record_io.py` (~623, 725-735), a claim older than the limit (default 4 hours) only stops being able to block; it still warns other sessions, and `prune_intents.py` lists it as a stale unreleased claim and leaves it. The same-agent "unclaimed" warning still treats it as a claim, so the stated outcome holds. Fix: say that an unarchived held claim ends only by `intent release`, that after 4 hours it warns but never blocks, and that prune will list it; replace the second "Signals" example with "held claims still listed after their item was archived or abandoned".
+2. **Say which claim holds.** Item 5 says to add `--until-archived` "when claiming for a proposal or plan". An author claiming the proposal while drafting, or a plan claim during plan review, would then sit on that file for the whole item, and a different-identity reviewer committing their review gets the other-session warning (`conflict.py` ~571-575) on every review. Fix: write that only the implementer's claim, taken after acceptance, carries `--until-archived`.
+3. **Hook edge cases are unspecified.** `_archive_commit` raises when HEAD is not the archive move, when run outside the tool's checkout, and has no HEAD in the `--paths-from-file` mode of `_cmd_auto_release`. Fix: add one sentence that any such failure leaves the claim held and prints nothing, and one that `claim` validates `--until-archived` with the same path rule as `_archive_commit`, so a typo is refused at claim time instead of never releasing.
+4. **The no-warning outcome may miss repointed files.** `python dev/tools/archive.py` also edits tracked files that cite the moved document (`dev/agent_collaboration.md` > "Development lifecycle"). If the archive commit includes such files and the claim does not list them, they still warn. Fix: make the real-item run in the verification plan record whether the archive commit warned, and state in item 5 that the claim lists any file `archive.py` will repoint.
+
+**Does any rule weaken or disappear?** No. The "Claims" rule gains one flag; an ordinary claim behaves as before.
+
+Coverage: read the code paths above and the proposal; ran nothing. Not checked: how `read_log` treats the new `hold` field in strict mode (a test should show an old-format claim still reads).
