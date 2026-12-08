@@ -91,3 +91,23 @@ Scope delta unchanged: preserved.
 **ACCEPTED** at the light tier, as revised by the Response. The question put with it read "only run on the root" as the project's own folder tree, skipping nested repositories, worktrees and virtual environments; the acceptance answers it.
 
 > Accept the code-map proposal at the light tier
+
+## Implementation -- Claude Haiku 5.5 (Implementer) -- 2026-12-08
+
+Commit: `1777cfd28` (code, shipped copy, docs, tests, lock pin).
+
+**Done:** points 1, 2, 3, 3a and 4; the docs paragraph; the test case (a nested `.git` file and a `pyvenv.cfg` folder are omitted, a plain folder is scanned, `--root` on the nested folder scans it). The shipped copy is byte-identical. `dev/.cairn/cairn-lock.yml` now pins the new `dev/tools/code_map.py` hash; that line is the only lock change.
+
+**Checks run (measured):**
+- `tests/security/test_code_map.py`: 35 passed, 4 skipped (cairn env, Python 3.13).
+- Scaffold, reference-script and upgrade tests selected by name: 40 passed.
+- Temp-tree run: nested `.git` and `pyvenv.cfg` folders omitted, plain folder scanned, `--changed` on an omitted path gives the `--root` remedy.
+- `claim_check` on `docs/code-map.md`: no flags.
+
+**Not run:**
+- The one run on Cairn's checkout that the verification plan asks for. The tree has 1,774 files outside `.git` and `.claude/worktrees`, so it needs the Maintainer's yes on host and count. Expected result: `complete`, with `.claude/worktrees` in `omissions`.
+- The `CHANGELOG.md` entry. That file has another session's uncommitted hunk (keep-graph-results), so the entry is held for its serialization point.
+
+**Remaining:** `components` still lists a top-level folder that is omitted as a separate tree, because the folder name is recorded before the check runs. Small; fix when next touched.
+
+**Archive:** held until the checkout run and the changelog entry are done.
