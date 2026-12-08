@@ -1,7 +1,7 @@
 # Plan: Organize the session.py tests by component
 
 **Source proposal**: dev/proposals/archive/2026-12-07-claude-split-session-tests.md
-**Status**: ready-to-implement
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`
@@ -30,9 +30,6 @@ Every step is its own commit by explicit path. Test bodies, decorators, parametr
 3. **Repoint guards, same commits.** Each new file's `Guards:` names its component file in `_session/` (a function before its file), plus the installed twin under `dev/tools/_session/` where the test reads it, and installer files the test still runs. `session.py` stays only where the test loads the launcher. `Whole-file guard reasons:` follow. Files that only mention `session.py` get a guard edit only. The twin byte comparison stays in one file.
 4. **Docs.** `tests/README.md` and `dev/modules/` pages that name a moved file, found by search with a known-positive check first. `_session/shared.py`'s comment naming `test_session_kernel.py` is a code comment in a protected folder: edit it by exact replacement in its template copy and copy to `dev/tools/_session/` in the same commit, or leave it and say so.
 5. **Checks, once.** (a) After the last move, the `ast` record maps through the table: same number of tests and fixtures, none dropped or duplicated, each function's source text (decorators included) equal. A changed `native` mark, host or `variants` would show here and is a cut that stops the plan for a Security Review. (b) `python -B dev/tools/test_graph.py select`, read-only, for an edit in each component file: it names that component's test file and not all of them. (c) `test_graph.py coverage --current` shows no new missing guard reason. (d) `python dev/release/check_release_test_members.py` read-only, if it reads source marks without running tests; otherwise skip it and say so. (e) One recorded run of the new files through the graph runner with `/Users/kendal30/conda_envs/cairn/bin/python`. It is more than ten files, so show the Maintainer host, file count and time first, and fold it into the one batch run that already waits on Step 3 (the split plan's archive run) rather than a second run.
-
-Proposed paths:
-- `tests/session_support.py`
 
 Doctrine surface: none (no rule text changes). Routing per [`dev/DOCUMENTATION_PLAN.md`](../DOCUMENTATION_PLAN.md).
 
@@ -66,6 +63,24 @@ Scope matches the accepted proposal (standard tier, full regroup), and the scope
 Not run: any test, `test_graph.py select`, or the release member check; these are the plan's own checks.
 
 Disposition: findings 1 to 4 are for the plan author to fold in; the plan goes to `revising-plan`.
+
+## Maintainer decisions
+
+- 2026-12-08, after step 1 found about half the tests name no component: "Go ahead with that shape" (a launcher file holding about half the tests plus the six component files). Recorded verbatim.
+- Tier rule (review finding 1), applied by the existing roster rules: a new file takes the `security` tier only if every test in it came from a `security`-tier file. Component files `interpreter`, `handoff`, `lock`, `contained`, `skill_copies` and the whole-command file `launcher_security` are listed in `security`; `encoder` and `launcher` fall under `test_session_*` (integration). `tests/test_session_start_drain_rules.py` (contract tier) is untouched.
+
+## Shape as built
+
+Measured with `ast` before and after (record kept outside the repo). Collected test ids for the six old files and their new homes are identical (188 of 188).
+
+- New files: `test_session_interpreter` (38 tests), `test_session_launcher_security` (19), `test_session_launcher` (18), `test_session_handoff` (10), `test_session_lock` (9), `test_session_encoder` (7), `test_session_contained` (6), `test_session_skill_copies` (1), plus `tests/session_support.py` (the `repo` fixture, `_git` and the stand-in helpers that `lock`, `contained` and `launcher_security` share). Emptied and deleted: `test_session_binding_gate_and_printing_hold.py`, `test_session_binding_untracked.py`, `test_session_failsafe.py`, `test_session_writes_contained.py`, `test_session_routines.py`.
+- Left where they are, each already one subject: `test_session_split.py` (launcher and package loading, claimed by the split plan), `test_session_first_session.py`, `test_session_start_drain_rules.py`, `tests/security/test_git_interpreter_binding_portable.py` and the ten `test_session_start*` tests in `tests/test_skills_self_heal.py`. `test_session_kernel.py` keeps the twin byte comparison and the git route test; its three encoder classes moved to `test_session_encoder.py`, and its guards and reasons follow.
+- Two kinds of text changes in moved code, nothing else: a skip for Windows that the old binding files set for the whole module is now a decorator on the eight tests that came from the gate file (the other tests in their new files never had it); and the files that merge tests from several old files carry one `_load` (and one `pytestmark`) taken from the first source, where the old copies differed only in a module-name string or a reason text. Two helpers of the same name (`_git` in the gate and untracked files, `_fresh_warning_state` in both) kept one copy or took a suffix (`_fresh_warning_state_gate`); the unused `lm_repo` fixture of the routines file was dropped.
+- The first moves missed autouse fixtures (no test names them); the commit "carry the autouse fixtures" adds them.
+- `tests/graph_accepted.txt`: the two `win32` rows became one row for `test_session_interpreter.py`. The gate tests in `test_session_handoff.py` and `test_session_launcher_security.py` skip on Windows by decorator and carry `native` marks; no row was added for those files.
+- Review finding 2: the comments in `_session/shared.py` and `_session/encoder.py`, in the template folder and the `dev/tools/_session/` twin, now name `tests/test_session_encoder.py` (twin bytes still match). Finding 3: baseline saved before the first move; `coverage --current` shows no new missing guard row, and the `dev/tools/_session/` files for `encoder`, `lock`, `contained`, `handoff` and `skill_copies` now have a file-level guard where they had none.
+- Step 5(b) done: a one-line edit in each of the ten `_session/` component files selects that component's test file (where it has one) plus `test_session_launcher.py` and `test_session_launcher_security.py`, never every file.
+- Not run, by order: every test file. Step 5(d) waits for the step 5(e) report (review finding 4). Files for the batch run: the eight new files, `tests/test_session_kernel.py`, and `tests/session_support.py` through them.
 
 ## Plan costs
 
