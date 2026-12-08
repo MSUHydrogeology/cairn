@@ -1,0 +1,61 @@
+# How tightly to write promises
+
+**Author**: Claude Opus 5.5 (Developer)
+**Status**: awaiting-review
+**Review**: usual
+**Proposed tier**: light
+**Plan review**: none (light)
+**Opened**: 2026-12-08
+**Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`
+
+## Decision summary
+
+Add short guidance on what earns a promise: what a caller, a user or a downstream result relies on, not argument-type checks or internal guards. Give each project one stated promise level in its own `dev/rules/testing.md`: **outward** by default, for Cairn and science projects, or **strict** for code where an unchecked input could cause harm. The level changes what authors write in `Promises:` lists and test; it changes nothing in the test graph or its coverage report. Security checks and protected surfaces keep their refusal tests at either level. Four sentences change in two rule files and their two shipped copies.
+
+## Context
+
+**Maintainer note, 2026-12-08.**
+
+> "I think we need guidance on how tightly to write promises. Like, should we promise refusal on certain input types? That's not really a promise the function makes to the outside world. In a very tight testing environment, we might want to test that. But that's not what Cairn or most of its projects would be. So perhaps this is something that we offer guidance for, and projects can dial in their own level of test tolerance?"
+
+**What the rules say today** (read at `dfbca9bb3`).
+
+- `dev/rules/testing.md` "Where promises live": "Name a callable's inputs, outcome or refusal in a `Promises:` list in its docstring". The shipped copy, `templates/core/dev/rules/testing.md`, says the same.
+- The shipped copy's "What to keep" list keeps "one parameterized check per refusal class" and says "A guard is proven by bad input that it refuses loudly, not only by the happy path."
+- `dev/agent_collaboration.md` "Verification" and its shipped copy keep "one parameterized check per security or refusal class".
+
+Nothing says which refusals are worth promising. Read literally, "inputs ... or refusal" invites a promise and a test for every `isinstance` check, and "a guard is proven by bad input" reads as if every input guard needs a bad-input test. The word "guard" there also collides with the graph's `Guards:` lists, which mean something else. An agent maximizing these lines writes many promises and tests that protect nobody, which is the burden anchor 17 asks us to avoid.
+
+**What a caller relies on.** A function's outside promise is its result and its effect on data: what it returns, what it writes, the invariants its output keeps, and the bad inputs it refuses because accepting them would corrupt data, mislead a result or open a security hole. A type check on an argument that only the project's own code passes protects the author from a typo; Python's own error already fails loudly, and a test of it pins internal shape that a correct rewrite may change.
+
+## Proposal
+
+**1. Guidance on what earns a promise.** Add one paragraph after "Where promises live" in both testing rule files:
+
+> **How tightly to promise.** Promise what a caller, a user or a downstream result relies on: an output, a scientific or data invariant, a file or format others read, or a refusal that keeps bad input from corrupting data, misleading a result or weakening security. A type or range check on a value only the project's own code passes, and other internal guards, are not promises: keep them in the code without a `Promises:` line or a permanent test. This project's promise level is **outward**. A project whose unchecked input could cause harm, such as code that controls equipment or decides about people, may set **strict** here instead: then every documented input check is a promise with one test per refusal class. The level changes what authors promise and test; it does not change the test graph or its coverage report. Security checks and protected surfaces keep their refusal tests at either level.
+
+In Cairn's own `dev/rules/testing.md` the paragraph names Cairn's level as outward. Cairn's file has no "What to keep" list; its paragraph 23 carries the promise text, so the new paragraph follows that paragraph.
+
+**2. Three phrases change to match.**
+
+- "Name a callable's inputs, outcome or refusal" becomes "Name a callable's inputs, outcome and promised refusals" in both testing files.
+- The shipped "one parameterized check per refusal class" becomes "one parameterized check per promised refusal class".
+- The shipped "A guard is proven by bad input that it refuses loudly, not only by the happy path." becomes "A promised refusal is proven by bad input that it refuses loudly, not only by the happy path." This also ends the clash with `Guards:`.
+
+In `dev/agent_collaboration.md` and its shipped copy, "one parameterized check per security or refusal class" becomes "one parameterized check per security class or promised refusal class".
+
+**3. What the level is.** A sentence in a rule file that authors and reviewers read. No tool parses it, the coverage report keeps its rows, and the graph selects tests as it does now. A project changes its level by editing that sentence; a change to strict is a project direction and is the Maintainer's call. Two levels are enough to start: outward covers Cairn and the science projects we know, and strict covers the rare safety case. A third level can come when a project needs one.
+
+**4. What stays.** The security modules, the protected-surfaces rule, the planted bad input for a new security check and a Security Review's planted case are already exempt from the lighter testing course ("It does not override the security modules, ..."). The new paragraph repeats that for refusals so no reader takes outward as permission to cut a security refusal test.
+
+**5. Existing promises and tests.** This proposal orders no sweep. New and edited promises follow the level. A test or promise that checks only an internal guard may be listed by the next Consumer pass at its "List test candidates" step, under the existing cut rule, with the Maintainer seeing cuts before they merge.
+
+## Alternatives considered
+
+- **Guidance only, no level.** Simpler, but the Maintainer's note asks that projects "dial in" their tolerance, and a strict project would then have to override a rule rather than set a value.
+- **A machine-read setting** that the coverage report uses to flag missing refusal promises. Rejected: it changes the graph's tooling to enforce a writing preference, and it would turn the level into a target agents fill.
+- **Three or more levels.** No project today needs a middle level; adding one later is one sentence.
+
+## Implementation record
+
+Light tier: this proposal is the implementation record. Edits are exact replacements in `dev/rules/testing.md`, `templates/core/dev/rules/testing.md`, `dev/agent_collaboration.md` and `templates/core/dev/agent_collaboration.md`. Checks: `claim_check.py` on each file, `link_check.py`, and the install-twin consistency check for the shipped copies if the tooling reports one. No tests run; these are prose changes.
