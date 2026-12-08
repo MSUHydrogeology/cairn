@@ -1,16 +1,17 @@
 # Consumer module in ordered steps
 
 **Author**: Claude Opus 5.5 (Developer)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: light
+**Tier**: light (Maintainer Decision, 2026-12-08)
 **Plan review**: none (light)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/protected-surfaces.md` (the Consumer safeguards are a high-risk surface; this proposal does not change them), `dev/rules/testing.md`
 
 ## Decision summary
 
-Rewrite `dev/modules/consumer.md` as seven numbered steps, each ending with the output it must leave, and add five things the v0.10.1 pass showed were missing: a pass is all of its parts, a test candidate list the reviewer agrees before cuts, one list of what the pass must stop before, the rule-cuts proposal and its Decision on the pass branch, and where evidence lives and when it is deleted. The progress row gets a named word-count command and counts collected test IDs. The Safeguards section, the four checks, the checker and the rule trial are unchanged. The Response gives the current wording.
+Rewrite `dev/modules/consumer.md` as seven numbered steps, each ending with the output it must leave, and add five things the v0.10.1 pass showed were missing: a pass is all of its parts, a test candidate list the reviewer agrees before cuts, one list of what the pass must stop before, the rule-cuts proposal and its Decision on the pass branch, and where evidence lives and when it is deleted. The progress row gets a named word-count command and counts collected test IDs. The Safeguards section, the four checks, the checker and the rule trial are unchanged. Accepted at the light tier; the Response gives the current wording.
 
 ## Context
 
@@ -106,3 +107,9 @@ Smaller points:
 - **Who edits the module.** The Documentation section adds: "This is a developer change under its own Decision; a pass still may not edit this module."
 - **When evidence is deleted.** Step 7: "Delete them when the next pass's progress row is committed."
 - **Test count.** Instead of a second command, the progress row counts collected test IDs from the Mac collection already gathered for check 3, before and after. Step 6 says so in place of "test-function counts". v0.10.1's row already gives both (4094 → 4093).
+
+## Decision -- Maintainer -- 2026-12-08
+
+**ACCEPTED** at the light tier, as revised by the Response.
+
+> Accept it at light tier. Go ahead and implement
