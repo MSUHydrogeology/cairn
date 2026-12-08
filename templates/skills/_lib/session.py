@@ -69,6 +69,8 @@ Promises:
 - Stops trusting an interpreter inside the project once a checkout replaces
   it, and falls back audibly.
 - Refuses to write a reflection through a linked folder.
+- Prunes only regular reflection files whose names match the reflection
+  grammar, never a link.
 - Gives a new reflection a “How Cairn worked” section for observations about
   the project's use of Cairn.
 - Refuses a handoff that lacks the designation marker, without waiting for
@@ -106,6 +108,12 @@ from typing import List, Optional, Tuple
 #: Reflections older than this are pruned at full-handoff (`session-routines.md`
 #: makes reflections ephemeral; durable observations migrate out before then).
 _REFLECTION_GRACE_DAYS = 14
+
+#: The reflection file grammar: `<date>-<HHMMSS>-<agent>-<role>.md`. Only names
+#: that match are pruned; the date is checked for a real calendar day after.
+_REFLECTION_NAME = re.compile(
+    r"^(\d{4}-\d{2}-\d{2})-\d{6}-[a-z0-9]+(?:-[a-z0-9]+)+\.md$"
+)
 
 #: Released claim/release *pairs* older than this are pruned from the work-intent
 #: coordination surface at full handoff.  Independent of the reflection window on
@@ -1804,7 +1812,12 @@ class HandoffLock:
 
 
 def _reflection_prune_candidates(root: Path, days: int) -> List[Path]:
-    """List dated reflections older than `days` without changing any file."""
+    """List reflections older than `days` without changing any file.
+
+    Only a regular file whose name matches the reflection grammar counts: a
+    link, a folder, or any other non-file is skipped, and so is a dated name
+    without an agent and role. The date must also be a real calendar date.
+    """
     refl_dir = _reflections_dir(root)
     # A linked reflections folder could send the preview somewhere unexpected;
     # refuse before listing, just as the destructive path does.
@@ -1814,12 +1827,15 @@ def _reflection_prune_candidates(root: Path, days: int) -> List[Path]:
     candidates: List[Path] = []
     cutoff = _dt.date.today() - _dt.timedelta(days=days)
     for path in sorted(refl_dir.glob("*.md")):
-        if path.name == "README.md":
-            continue
+        match = _REFLECTION_NAME.match(path.name)
+        if match is None:
+            continue  # README.md, or a name outside the reflection grammar
+        if path.is_symlink() or not path.is_file():
+            continue  # never prune a link or a non-file
         try:
-            file_date = _dt.date.fromisoformat(path.name[:10])
+            file_date = _dt.date.fromisoformat(match.group(1))
         except ValueError:
-            continue  # not a dated reflection
+            continue  # not a real calendar date
         if file_date < cutoff:
             candidates.append(path)
     return candidates
