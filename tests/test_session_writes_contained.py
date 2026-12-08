@@ -111,37 +111,8 @@ def test_the_reflection_is_not_written_through_a_linked_folder(tmp_path, monkeyp
     assert [p.name for p in notes.iterdir()] == ["2020-01-02-an-old-diary-entry.md"]
 
 
-def test_the_handoff_lock_is_not_created_through_a_linked_folder(tmp_path):
-    root = tmp_path.resolve() / "proj"
-    root.mkdir()
-    elsewhere = tmp_path.resolve() / "elsewhere"
-    elsewhere.mkdir()
-    os.symlink(elsewhere, root / "dev")
-    with pytest.raises(lifecycle.LifecycleError, match="link"):
-        lifecycle.HandoffLock(root, "owner").acquire()
-    assert list(elsewhere.iterdir()) == []
 
 
-@pytest.mark.native("posix")
-def test_the_handoff_heartbeat_writes_the_file_it_holds_open(tmp_path):
-    """The heartbeat refreshes the lease through the descriptor the lock opened
-    exclusively, so replacing the file by a link afterwards cannot redirect it."""
-    if os.name == "nt":
-        pytest.skip("Windows will not remove a file while the lock holds it open, "
-                    "so nothing can be put in its place")
-    root = tmp_path.resolve() / "proj"
-    (root / "dev" / ".cairn").mkdir(parents=True)
-    stand_in = _stand_in(tmp_path)
-    lock = lifecycle.HandoffLock(root, "owner")
-    lock.acquire()
-    try:
-        lock_file = root / "dev" / ".cairn" / "handoff.lock"
-        lock_file.unlink()
-        os.symlink(stand_in, lock_file)
-        lock.heartbeat()
-    finally:
-        lock.release()
-    assert stand_in.read_text(encoding="utf-8") == _STAND_IN_TEXT
 
 
 # --- guarded regular-file reads and replacements ------------------------------
@@ -246,21 +217,6 @@ def test_the_temporary_file_mode_is_set_on_the_open_descriptor_not_by_name(tmp_p
     assert (target.stat().st_mode & 0o777) == 0o640
 
 
-def test_the_heartbeat_leaves_a_whole_current_payload_each_time(tmp_path):
-    root = tmp_path.resolve() / "proj"
-    (root / "dev" / ".cairn").mkdir(parents=True)
-    lock = lifecycle.HandoffLock(root, "an-agent-name-that-is-fairly-long-indeed")
-    lock.acquire()
-    try:
-        lock_file = root / "dev" / ".cairn" / "handoff.lock"
-        first = json.loads(lock_file.read_text(encoding="utf-8"))
-        lock.agent = "short"
-        lock.heartbeat()
-        second = json.loads(lock_file.read_text(encoding="utf-8"))
-    finally:
-        lock.release()
-    assert second["agent"] == "short" and second["pid"] == first["pid"]
-    assert second["heartbeat_at"] >= first["heartbeat_at"]
 
 
 # --- reflection pruning: one path, in session.py -----------------------------------

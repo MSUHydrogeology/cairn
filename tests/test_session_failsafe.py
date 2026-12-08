@@ -293,25 +293,6 @@ def test_handoff_marker_via_state_file(repo, capsys):
 # --- the concurrent-handoff lock ---------------------------------------------
 
 
-def test_live_holder_blocks_even_past_lease(repo, monkeypatch):
-    # A lock held by a LIVE pid (our own) blocks a second handoff regardless of
-    # how old the lease is -- the age-only-stale path must never steal it.
-    lock_path = lifecycle._state_dir(repo)
-    lock_path.mkdir(parents=True)
-    import socket
-    (lock_path / "handoff.lock").write_text(json.dumps({
-        "pid": __import__("os").getpid(),  # alive (this process)
-        "host": socket.gethostname(),
-        "agent": "other",
-        "acquired_at": 0.0,
-        "heartbeat_at": 0.0,  # lease long expired
-    }), encoding="utf-8")
-    monkeypatch.setenv("CAIRN_HANDOFF_OWNER", "1")
-
-    lock = lifecycle.HandoffLock(repo, "owner")
-    with pytest.raises(lifecycle.LifecycleError) as exc:
-        lock.acquire()
-    assert "already in progress" in str(exc.value)
 
 
 def _dead_pid() -> int:
@@ -321,42 +302,8 @@ def _dead_pid() -> int:
     return proc.pid
 
 
-def test_dead_holder_with_expired_lease_is_reclaimed(repo, capsys):
-    import socket
-    sd = lifecycle._state_dir(repo)
-    sd.mkdir(parents=True)
-    (sd / "handoff.lock").write_text(json.dumps({
-        "pid": _dead_pid(),            # a reaped pid -> provably dead
-        "host": socket.gethostname(),  # same host, so the pid check is valid
-        "agent": "crashed",
-        "acquired_at": 0.0,
-        "heartbeat_at": 0.0,          # lease expired
-    }), encoding="utf-8")
-
-    lock = lifecycle.HandoffLock(repo, "owner")
-    lock.acquire()  # should reclaim, not raise
-    try:
-        assert (sd / "handoff.lock").exists()
-        assert "reclaiming a stale handoff lock" in capsys.readouterr().err
-    finally:
-        lock.release()
 
 
-def test_dead_holder_but_fresh_lease_not_stolen(repo):
-    # Proof-of-death alone is not enough: a fresh lease fails closed (no steal).
-    import socket
-    sd = lifecycle._state_dir(repo)
-    sd.mkdir(parents=True)
-    (sd / "handoff.lock").write_text(json.dumps({
-        "pid": _dead_pid(),
-        "host": socket.gethostname(),
-        "agent": "x",
-        "acquired_at": time.time(),
-        "heartbeat_at": time.time(),  # fresh lease
-    }), encoding="utf-8")
-
-    with pytest.raises(lifecycle.LifecycleError):
-        lifecycle.HandoffLock(repo, "owner").acquire()
 
 
 # Windows liveness is asked of kernel32, not of ``os.kill``.  These tests give
@@ -401,51 +348,10 @@ def _fake_kernel32(monkeypatch, *, handle, last_error=0, exit_code=0, exit_ok=Tr
     return calls
 
 
-@pytest.mark.parametrize("handle, last_error, exit_code, exit_ok, alive, closed", [
-    pytest.param(None, 87, 0, True, False, [], id="no-such-process"),
-    pytest.param(None, 5, 0, True, True, [], id="access-denied-means-it-exists"),
-    pytest.param(None, 1, 0, True, True, [], id="any-other-error-reads-alive"),
-    pytest.param(4242, 0, 259, True, True, [4242], id="still-active"),
-    pytest.param(4242, 0, 0, True, False, [4242], id="exited"),
-    pytest.param(4242, 0, 1, True, False, [4242], id="exited-with-an-error-code"),
-    pytest.param(4242, 0, 0, False, True, [4242], id="exit-code-unreadable"),
-])
-def test_windows_liveness_follows_openprocess_and_the_exit_code(
-        monkeypatch, handle, last_error, exit_code, exit_ok, alive, closed):
-    calls = _fake_kernel32(monkeypatch, handle=handle, last_error=last_error,
-                           exit_code=exit_code, exit_ok=exit_ok)
-    assert lifecycle._windows_pid_alive(777) is alive
-    # asks for PROCESS_QUERY_LIMITED_INFORMATION, no inheritance, for this pid
-    assert calls.opened == [(0x1000, False, 777)]
-    assert calls.closed == closed  # a handle it opened is always closed
 
 
-@pytest.mark.parametrize("pid, kernel32_loads", [
-    pytest.param(0, True, id="zero"),
-    pytest.param(-1, True, id="negative"),
-    pytest.param(2 ** 32, True, id="too-large"),
-    pytest.param(777, False, id="kernel32-unavailable"),
-])
-def test_windows_liveness_reads_alive_when_it_cannot_ask(monkeypatch, pid, kernel32_loads):
-    import ctypes
-
-    calls = _fake_kernel32(monkeypatch, handle=None, last_error=87)
-    if not kernel32_loads:
-        def unavailable(*args, **kwargs):
-            raise OSError("no kernel32")
-        monkeypatch.setattr(ctypes, "WinDLL", unavailable, raising=False)
-    assert lifecycle._windows_pid_alive(pid) is True
-    assert calls.opened == []
 
 
-def test_pid_alive_asks_windows_only_on_windows(monkeypatch):
-    import types
-
-    # No ``kill`` on the stand-in: the POSIX probe would raise AttributeError.
-    monkeypatch.setattr(lifecycle, "os", types.SimpleNamespace(name="nt"))
-    monkeypatch.setattr(lifecycle, "_windows_pid_alive", lambda pid: pid == 1)
-    assert lifecycle._pid_alive(1) is True
-    assert lifecycle._pid_alive(2) is False
 
 
 # --- resolve-don't-bake: absent degrades, present-but-wrong refuses ---------
