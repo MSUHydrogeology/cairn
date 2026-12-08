@@ -1,7 +1,7 @@
 # Medium tier for accepted-plan implementation
 
 **Author**: Claude Sonnet 5.5 (Proposal author)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: light (the tier question is answered in the Response)
 **Plan review**: none (light work has no plan)
@@ -100,3 +100,9 @@ Findings are numbered as in the review.
 4. **Accepted in part.** My own search of `tests/check_cairn.py` found no hit for the phrases; the reviewer's differs. I did not resolve the difference; the verification plan runs `check_cairn.py` before and after the edit, and reads any hit.
 5. **Accepted.** Proposal item 2 now says the trivial row wins when both fit.
 6. **Accepted.** The "no headroom" sentence is dropped. The wrong-signal bullet now has a count (ten pieces) and a threshold, owned by the Maintainer.
+
+## Decision -- Maintainer -- 2026-12-08
+
+**ACCEPTED** at the light tier, as revised by the Response.
+
+> Accept the Sonnet proposal at light tier
