@@ -179,3 +179,15 @@ and I found no fault in it.
 
 - Since `archive.py` now repoints links when it moves a record, does the stem
   citation style, and so `verify_stems.py`, still earn its place for adopters?
+
+## Dispositions -- 2026-12-08
+
+- **Findings 1 to 4:** fixed at `52a922d1c`.
+- **Finding 5:** the manifest is fixed at `52a922d1c` and `80e34a4d1`; applying it with `bootstrap_github_labels.py` waits on the Maintainer (board).
+- **Finding 6 and the open question:** `verify_stems.py` retires by the [retire-verify_stems proposal](../proposals/2026-12-08-claude-retire-verify-stems.md), a Step 2 row (Maintainer, 2026-12-08: "retire `verify_stems.py`").
+- **Finding 7:** no action (Maintainer, 2026-12-08: "Question 1: no").
+- **Finding 8:** done by the [code-map root-only proposal](../proposals/archive/2026-12-08-claude-code-map-root-only-scope.md).
+- **Finding 9:** fixed at `d0f86a72e`.
+- **Finding 10:** fixed at `ba570be78`, not deferred to v0.12; `--next` now orders by the current release table.
+- **Finding 11:** fixed; both waits went under Waiting on Maintainer, and the native-marks wait closed with its plan.
+- **Finding 12:** fixed at `d0f86a72e`.
