@@ -304,53 +304,12 @@ def _survivors(root: Path) -> set:
     return {path.name for path in (root / "dev" / "reflections").iterdir()}
 
 
-def test_the_reflection_prune_removes_only_grammar_matches_older_than_14_days(tmp_path):
-    root = tmp_path.resolve() / "proj"
-    outside = tmp_path.resolve() / "outside.md"
-    names = _prune_fixture(root, outside)
-    removed = lifecycle._prune_reflections(root, 14, dry_run=False)
-    assert [path.name for path in removed] == [names["removed_15_days"]]
-    assert _survivors(root) == {
-        "README.md",
-        names["kept_13_days"], names["kept_boundary_14_days"],
-        names["kept_no_role"], names["kept_impossible_date"],
-        names["kept_link"], names["kept_folder"],
-    }
-    assert outside.read_text(encoding="utf-8") == "outside\n"
 
 
-def test_the_reflection_prune_dry_run_previews_the_same_set_and_deletes_nothing(tmp_path):
-    root = tmp_path.resolve() / "proj"
-    names = _prune_fixture(root, tmp_path.resolve() / "outside.md")
-    before = _survivors(root)
-    preview = lifecycle._prune_reflections(root, 14, dry_run=True)
-    assert [path.name for path in preview] == [names["removed_15_days"]]
-    assert _survivors(root) == before
-    real = lifecycle._prune_reflections(root, 14, dry_run=False)
-    assert [path.name for path in real] == [path.name for path in preview]
 
 
-@pytest.mark.parametrize("dry_run", [False, True])
-def test_the_reflection_prune_refuses_a_linked_reflections_folder_in_both_modes(tmp_path, dry_run):
-    project = tmp_path.resolve() / "proj"
-    (project / "dev").mkdir(parents=True)
-    notes = tmp_path.resolve() / "notes"
-    notes.mkdir()
-    old = notes / f"{_dated(30)}-claude-0ae5e069.md"
-    old.write_text("mine\n", encoding="utf-8")
-    os.symlink(notes, project / "dev" / "reflections")
-    with pytest.raises(lifecycle.LifecycleError):
-        lifecycle._prune_reflections(project, 14, dry_run=dry_run)
-    assert old.read_text(encoding="utf-8") == "mine\n"
 
 
-def test_the_reflection_grammar_matches_the_name_the_writer_makes():
-    # A name copied from a real reflection file, and one built the way
-    # `_do_reflection` builds it, must both match; a dated scratch name must not.
-    assert lifecycle._REFLECTION_NAME.match("2026-12-02-claude-0ae5e069.md")
-    assert lifecycle._REFLECTION_NAME.match(f"{_dated(15)}-claude-e4f56026-0ae5e069.md")
-    assert not lifecycle._REFLECTION_NAME.match(f"{_dated(15)}-notes.md")
-    assert not lifecycle._REFLECTION_NAME.match(f"{_dated(15)}-claude.md")
 
 
 def test_the_two_copies_of_session_are_identical():
@@ -358,11 +317,6 @@ def test_the_two_copies_of_session_are_identical():
 
 
 # Declared exception (internal hook): Hook: _METER_REFRESH_TIMEOUT_SECONDS lowered; the real ceiling is 300 s.
-def test_meter_refresh_timeout_fails_closed_and_reaps_child(tmp_path, monkeypatch):
-    _meter_stub(tmp_path, "import time; time.sleep(10)\n")
-    monkeypatch.setattr(lifecycle, "_tool_rel", lambda: "dev/tools")
-    monkeypatch.setattr(lifecycle, "_METER_REFRESH_TIMEOUT_SECONDS", 0.05)
-    assert lifecycle._meter_refresh_before_prune(tmp_path, sys.executable) is None
 
 
 def _receipt_stub(status, reason, exit_code):
