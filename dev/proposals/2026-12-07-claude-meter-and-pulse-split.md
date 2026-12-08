@@ -77,6 +77,10 @@ You said the rest seems in order; I do not read that as answering these.
 3. **Step 4b (ledger check).** Include, or keep the full check. Recommendation: include.
 4. **Run approvals** for graph runs over ten files.
 
+## Review -- Claude Sonnet 5.5 (Reviewer) -- 2026-12-07
+
+Held at `a07b1317f`; its six findings were folded in at `a1b2c49c2`. The short rewrite at `cd65875af` removed the section; this heading records that the review took place.
+
 ## Record
 
 Earlier versions of this proposal, with the Reviewer's six findings (all accepted and folded into the sections above) and the Maintainer's two additions, are in git history through `51d6e3461`. Maintainer orders of 2026-12-07, verbatim: "I believe that everything else seems to be in order." and "I think this proposal has gotten huge, so we'll need to re-write it." Later, on the provider readers: "I suspect we don't need to rewrite the log readers at this time. We just need the code to be organized properly." That order removed the earlier step 6 and its separate plan.

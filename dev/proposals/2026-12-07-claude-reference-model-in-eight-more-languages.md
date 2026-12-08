@@ -69,6 +69,14 @@ A language needs more than the MATLAB pair's 463 lines. Copies drift from the sp
 
 None; this proposal carries the whole board row. A blocked language returns to the Maintainer, not out of scope.
 
-## Record
+## Review -- Claude Sonnet 5.5 (Internal Proposal Reviewer) -- 2026-12-07
 
-The internal review and the author's Response are in git history at commits 22eda6a19 and 91d6ef84c; every point they settled is folded into the body above.
+Held at `22eda6a19`; the author's Response is at `91d6ef84c`. The consolidation at `e1f8efaaa` folded every settled point into the body above and removed both sections; this heading records that the review took place.
+
+## Decision -- Maintainer -- 2026-12-07
+
+**Tier**: heavy
+
+**ACCEPTED.** The Maintainer's words, verbatim, recorded at `8d37dc76e`:
+
+> "For this reference model proposal, I accept it at the heavy tier."

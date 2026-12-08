@@ -2,7 +2,7 @@
 
 **Author**: Claude Sonnet 5.5 (Strategy)
 **Status**: accepted
-**Review**: usual + Security Review
+**Review**: usual
 **Proposed tier**: heavy
 **Decided tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)

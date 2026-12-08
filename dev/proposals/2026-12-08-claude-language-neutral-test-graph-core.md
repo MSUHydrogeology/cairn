@@ -153,6 +153,8 @@ The graph calls these and changes none of them, so the trust parts of the split 
 
 ## Decision -- Maintainer -- 2026-12-08
 
+**Tier**: standard
+
 **ACCEPTED** at the standard tier, as revised by the Responses: four plans (1a, 1b, 2, 3), one `test_graph.py` command, reuse of the shared helpers, plans 1b and 2 after the `session.py` split. Standard tier: no Security Review.
 
 > Yes, add it, then accept at standard tier.
