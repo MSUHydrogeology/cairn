@@ -14,7 +14,7 @@ Separate `--next` output conservatively names an advisory owner and move
 from written evidence; it grants no authority and never changes `cairn-board/1`.
 The
 one lookup it does make is whether an active artifact's status opens with a
-word from the published vocabulary (held in `tools/session.py`, so there is one
+word from the published vocabulary (held in `dev/tools/session.py`, so there is one
 list); if not, one advisory line names it as retired or unknown. That line only
 warns: every artifact is still listed, archived records are never flagged, and
 `--json` is unchanged. `--maintainer` lists what authors *declared* as
@@ -32,11 +32,11 @@ the output.
 
 Usage:
 
-    python tools/board.py               # active proposals and plans
-    python tools/board.py --archive     # include the archives
-    python tools/board.py --maintainer  # what waits on the Maintainer
-    python tools/board.py --json        # data output (schema cairn-board/1)
-    python tools/board.py --next        # advisory owner and move
+    python dev/tools/board.py               # active proposals and plans
+    python dev/tools/board.py --archive     # include the archives
+    python dev/tools/board.py --maintainer  # what waits on the Maintainer
+    python dev/tools/board.py --json        # data output (schema cairn-board/1)
+    python dev/tools/board.py --next        # advisory owner and move
 
 Promises:
 - List active artifacts and roadmap waits from declared text without editing
@@ -580,7 +580,7 @@ def _repo_root() -> Path:
 
 def _session_kernel():
     """The session kernel, which owns the terminal encoder and the status
-    vocabulary, loaded from `tools/session.py`."""
+    vocabulary, loaded from `dev/tools/session.py`."""
     path = Path(__file__).resolve().parent / "session.py"
     spec = importlib.util.spec_from_file_location("_cairn_session_encoder", path)
     module = importlib.util.module_from_spec(spec)

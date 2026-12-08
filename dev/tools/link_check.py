@@ -5,7 +5,7 @@
 """Markdown link / anchor integrity checker -- stack-neutral, stdlib-only.
 
 The ``doc-drift-prevention`` module installs this verbatim into an
-adopting repo's ``scripts/`` directory. It is the **link half** of a
+adopting repo's ``dev/tools/`` directory. It is the **link half** of a
 doc-drift gate: it confirms that every internal Markdown link, image,
 and reference definition resolves -- relative file targets exist, and
 intra-document heading **anchors** resolve under GitHub slug rules. It
@@ -46,9 +46,9 @@ is not listed is still flagged.
 
 Usage::
 
-    python scripts/link_check.py                  # whole tracked tree (files on disk)
-    python scripts/link_check.py PATH ...          # specific files
-    python scripts/link_check.py --check-external  # also probe http(s)
+    python dev/tools/link_check.py                  # whole tracked tree (files on disk)
+    python dev/tools/link_check.py PATH ...          # specific files
+    python dev/tools/link_check.py --check-external  # also probe http(s)
 
 Exit codes: ``0`` clean; ``1`` at least one broken link / anchor;
 ``2`` usage error, or the tracked-file list could not be read.

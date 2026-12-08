@@ -550,8 +550,13 @@ def _tracked(root):
     return result
 
 
-def _repoint_text(text, name, moved):
-    """Replace each moved repository path, and relative Markdown links to it."""
+def _repoint_text(text, name, moved, source=None):
+    """Replace each moved repository path, and relative Markdown links to it.
+
+    ``source`` is the document's path before this run moved it. Its relative links
+    resolve from that old folder and are written again from the new one, so a moved
+    document's links to other files stay correct.
+    """
     for old, new in moved:
         # Whole paths only: not inside a longer path (x/dev/plans/...) and not with a longer
         # file name (...sample.md.bak).
@@ -559,16 +564,18 @@ def _repoint_text(text, name, moved):
         text = re.sub(pattern, lambda _match, new=new: new, text)
     if name.endswith(".md"):
         folder = posixpath.dirname(name)
+        origin = posixpath.dirname(source or name)
         targets = dict(moved)
 
         def relink(match):
             target = match.group(2)
             if "://" in target or target.startswith(("/", "mailto:")):
                 return match.group(0)
-            resolved = posixpath.normpath(posixpath.join(folder, target))
-            if resolved not in targets:
+            resolved = posixpath.normpath(posixpath.join(origin, target))
+            destination = targets.get(resolved, resolved)
+            if posixpath.normpath(posixpath.join(folder, target)) == destination:
                 return match.group(0)
-            return match.group(1) + posixpath.relpath(targets[resolved], folder or ".") + match.group(3)
+            return match.group(1) + posixpath.relpath(destination, folder or ".") + match.group(3)
         text = LINK.sub(relink, text)
     return text
 
@@ -582,6 +589,7 @@ def _frozen(name, moved_now):
 def _repoint(root, moved):
     changed = []
     moved_now = {new for _old, new in moved}
+    origin = {new: old for old, new in moved}
     for name in sorted(_tracked(root)):
         if _frozen(name, moved_now):
             continue
@@ -595,7 +603,7 @@ def _repoint(root, moved):
             text = raw.decode("utf-8")
         except (OSError, UnicodeDecodeError):
             continue
-        updated = _repoint_text(text, name, moved)
+        updated = _repoint_text(text, name, moved, origin.get(name))
         if updated != text:
             # Write beside the file and rename over it, so a failure leaves the old bytes.
             temporary = path.with_name("." + path.name + ".repoint-tmp")
