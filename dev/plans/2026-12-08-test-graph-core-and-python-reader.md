@@ -45,7 +45,7 @@ Each Python input and where it lives after this plan. The implementer completes 
 |---|---|
 | Definitions, promise digest per definition, `@__promises__` | reader: definition and file promise digest |
 | Code digest without comments (`_stable_hash`, `_owner_hash`, `_test_hash`) | reader: digests |
-| Dynamic access refusal (`importlib`, `__dict__`) | reader: file refusal; core applies the module-wide fallback |
+| File refusal (over the size limit, unparseable or not UTF-8) | reader: opaque file; core applies the module-wide fallback. The `importlib` and `__dict__` names the proposal cites are the runner's skip-mark ban list in `store.py`, not a selection input |
 | Imports, re-exports, `__all__` | reader: bindings; core resolves them (`_resolve_member`) |
 | Directory-listing calls, data needles | reader: data links |
 | Fixtures, `conftest`, `pytest_plugins`, commands | reader: test support and declared calls |
