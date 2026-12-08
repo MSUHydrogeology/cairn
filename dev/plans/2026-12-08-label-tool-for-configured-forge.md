@@ -71,3 +71,15 @@ Scope matches the accepted proposal and the standard tier. I re-read these in th
 Not run: any test, dry-run manifest or fidelity check; these are the plan's own steps.
 
 Disposition: findings 1 to 3 are for the implementer to fold in; none changes scope or the stop rule.
+
+## Code review -- Claude (Code reviewer) -- 2026-12-08
+
+Read commit `f68ebbad7` (code, guides, module pages, CHANGELOG and the tests). I ran no test file, as ordered, and no live forge call. Plan review findings 1 to 3 are folded in (`ANY_FORGE` default, both extra readers named, re-exports in `__init__.py` and `test_config_module.py`). I tried to break these and could not: a forge value of `github/../x` (it resolves to `None` before any comparison, and the value never builds a path); `install_manifest(None, forge="github")` (forces `ANY_FORGE`, so `trusted_upstream` stays whole); `--init-lock` (line 2339 passes no forge, so it records what is on disk); a tree locked with both tools (the new-files loop only decides what is new, tracked rows update as before). The `layout_migration.py` reader reads only the `verbatim` keyword, so the new `forge=` keyword is ignored there as the plan said. Findings (three, none blocks):
+
+1. **Weak assertion in `test_upgrade_does_not_readd_the_other_tool_or_report_it_missing`** (`tests/test_forge_label_tool.py`). `assert "bootstrap_" not in plan or "missing" not in plan` passes when the plan text merely lacks either word, so it would also pass if the plan did report a tool as missing under different wording. The on-disk and lockfile equality checks after apply carry the real guard; either make the plan check name the exact failure text the upgrade prints for a missing tracked file, or drop the line.
+2. **`--adopt-module issue-capture` skips the other forge's tool even when its file is on disk and untracked** (`_cmd_adopt_module`, the `spec_applies` skip at upgrade.py line 3025). That tool stays untracked with no message, so a hand-placed file for the non-configured forge is neither adopted nor mentioned. This matches the plan ("not adopted, not reported") and is probably right; I note it only because `--init-lock` takes the opposite choice (records what is on disk). No change asked unless the Maintainer wants adoption to report it.
+3. **Upgrade is silent about a missing or unknown `forge:`** (`_profile_forge` passes `warn=False`). The commit says "the install warns", and `UPGRADE.md` tells the agent to set `forge:` first, so this is a documented choice; the cost is that an upgrade of an old tree with no `forge:` adds no label tool and says nothing. Fine for now.
+
+**Uncertain, not checked:** the four named test files have not been run (batch after Step 3), `tests/check_cairn.py` was not run on the guide and module-page edits, and the dry-run manifest counts in the commit body (109/109/108/108 against 110) are the implementer's figures; I did not repeat them.
+
+Disposition: findings 1 to 3 are for the implementer or Maintainer; none changes scope or the stop rule.
