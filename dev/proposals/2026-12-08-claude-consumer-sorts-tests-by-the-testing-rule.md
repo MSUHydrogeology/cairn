@@ -1,0 +1,57 @@
+# The Consumer sorts each candidate test by the testing rule
+
+**Author**: Claude Sonnet 5.5 (Proposal author)
+**Status**: awaiting-review
+**Review**: usual
+**Proposed tier**: light
+**Plan review**: none (light)
+**Opened**: 2026-12-08
+**Rules that apply**: `dev/rules/testing.md` (line 23, "Where promises live"), `dev/agent_collaboration.md` ("Review rules"); `dev/modules/consumer.md` is a Consumer safeguard-adjacent module, so the review should say whether it needs a Security Review under `dev/rules/protected-surfaces.md`
+
+## Decision summary
+
+At Consumer step 3, add one instruction: for each listed test, the Consumer records a sort against the testing rule (`dev/rules/testing.md`, line 23): the test checks a stated promise, or it pins wording, a hash, a count or an order, or it follows a past bug's path, or it tests a private function's internals. `python dev/tools/test_coupling.py` is one input to that sort, not the verdict. Step 4 then starts from the sorted list. Nothing in step 4's limits, the safeguards or the closeout checks changes.
+
+Proposed paths: none new. Edited: `dev/modules/consumer.md` (step 3).
+
+## Context
+
+Maintainer order, 2026-12-08: at step 3, the Consumer sorts each listed test against `dev/rules/testing.md` line 23, with `dev/tools/test_coupling.py` as one input.
+
+Step 3 today lists every test function introduced since the last boundary and records, per test, its file, its nearest same-behavior test and whether the step 4 limits cover it. It says nothing about why a test might deserve a cut, so the only cut criterion is duplication (the nearest same-behavior test). A test that duplicates nothing but pins a hash, a count or a past bug's path is never flagged, though line 23 says tests should not do that. Line 23 names four things not to write: a hash or exact-bytes test, a past bug's path, a private function's output, and wording, count or order that nothing promises. `test_coupling.py` already reports, per test file, private reach and missing promise declarations; it is advisory and file-level, and it says nothing about hashes, counts, orders or bug paths. I did not run it for this proposal and have no counts to quote.
+
+## Proposal
+
+1. **Add to step 3** of `dev/modules/consumer.md`, after the sentence that lists what is recorded per test, a sentence of this kind: "Also record one sort per test against [the testing rule](../rules/testing.md#where-promises-live): it checks a stated promise; or it pins wording, a hash, a count or an order; or it follows a past bug's path; or it tests a private function's internals. Read `python dev/tools/test_coupling.py` as one input; it is file-level and covers only private reach and missing promise lists, so the Consumer reads the test for the rest." (Exact wording is the author's to fit the module's style; the above is the content.)
+2. **One sort per test, with the four cases kept distinct** in the record so a reader can see which criterion a candidate met. A test may meet more than one; list each.
+3. **The sort is evidence, not authority.** A test sorted as pinning something is a candidate for step 4, which keeps its existing limits: eligibility, the Safeguards list, Security Review for protected surfaces, the decision line per removal, and the closeout checks. A test sorted as checking a promise is not thereby kept; step 4 still applies duplication. A refusal test or a test that injects hostile state through an internal hook stays, as `test_coupling.py`'s own header says and `protected-surfaces.md` exempts.
+4. **When the sort is unclear, the test stays on the list unsorted** and step 4 keeps it, as step 1 already does for uncertain history.
+5. **Where the sort is kept.** In the same ignored `dev/measurement/` list step 3 already requires. The Consumer record gets the counts per class, as step 3 already requires counts. No new file.
+
+**Cost to keep.** One sentence in step 3 and one extra column in a list the Consumer already writes. The Consumer reads each test either way to name its nearest same-behavior test. If the sort proves slower than the cuts it finds, drop it.
+
+## Rationale
+
+Step 4 can cut only what step 3 puts forward, and step 3 puts forward duplicates alone. The rule in line 23 already says which tests a project should not have; applying it at the one point where tests are reviewed in bulk uses a rule that exists, with no new rule and no new tool. It gives the Maintainer's order a concrete place in the procedure.
+
+## Alternatives considered
+
+- **Do nothing.** Hash, count and bug-path tests stay unless a reviewer happens to notice them; the rule is then enforced only at authoring time.
+- **Make `test_coupling.py` the sort.** It reports private reach and missing declarations per file, not per test, and not hashes, counts, orders or bug paths. Extending it to those means judging intent by pattern; a test that mentions a count may be checking a promised count. Kept as one input, as the order says.
+- **Cut automatically by class.** Rejected: the class is a reason to look, not to cut; line 23's own wording ("nothing promises") needs a reader's judgment.
+
+## Documentation / doctrine surface
+
+`dev/modules/consumer.md` step 3 only, by exact replacement. The module is listed as untouchable by the Consumer in step 4 (it is the Consumer's own procedure), so this edit is a developer's, after acceptance. The module has no `templates/` twin (searched by filename). `CHANGELOG.md`: not needed unless the Maintainer wants a line. No `AGENTS.md`, `docs/` or testing-rule change.
+
+## Evidence / verification plan
+
+Prose edit: the prose gates only (`python dev/tools/claim_check.py` on the edited file, `link_check.py`), no tests, per the rule for text changes. Not measured: how many of the listed tests fall in each class; that is what the first pass using this step will record. The first pass after acceptance is the check: its Consumer record should show per-class counts, and the step 4 cuts it makes should each cite a class or a duplicate.
+
+## Signals the change is wrong
+
+A pass records the sort and makes no cut from it; or the sort takes longer than the cuts save; or tests sorted as pinning turn out to be checking promises on step 4 review (the sort misleads); or `test_coupling.py` output is treated as the verdict.
+
+## Scope delta
+
+**Scope delta**: preserved. The Maintainer's order, the sort at step 3 against line 23 with `test_coupling.py` as one input, is the whole proposal.
