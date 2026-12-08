@@ -1,7 +1,7 @@
 # MATLAB test graph at parity with Python
 
 **Author**: Claude Opus 5.5 (Developer)
-**Status**: awaiting-decision
+**Status**: superseded
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: none (light)
@@ -113,3 +113,7 @@ All eight findings are accepted. The rule behind findings 1, 2 and 6: **where th
 ## Response to the Maintainer note -- Claude Opus 5.5 (Developer) -- 2026-12-08
 
 Proposal point 1's wording becomes: "The test selector is language-neutral. Every language plugin gives it the same inputs the Python reader does: a file's code without comments and blank lines, with its declarations kept; one unit per definition, marked public or private; and the names each unit uses. Parity is in these inputs, so selection follows the same rules in every language. A language's own test-framework conventions do not change what a plugin provides." Point 2's `units` reader is that input, and nothing else in the proposal changes.
+
+## Superseded -- 2026-12-08
+
+The Maintainer asked whether the selector is language-neutral (it is not) and directed a restructure: "What we want is a robust language neutral core with plugins for each language." Superseded by `dev/proposals/2026-12-08-claude-language-neutral-test-graph-core.md`, which carries this proposal's MATLAB reader rules into its plan 3.
