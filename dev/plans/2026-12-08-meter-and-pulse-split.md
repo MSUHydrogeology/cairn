@@ -1,15 +1,10 @@
 # Plan: Rebuild the Meter as one tool in components and retire Pulse
 
 **Source proposal**: dev/proposals/archive/2026-12-07-claude-meter-and-pulse-split.md
-**Status**: revising-plan
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`
-
-Proposed paths:
-- `templates/skills/_lib/_meter/` (new package, one file per component)
-- `dev/tools/_meter/` (its byte copy)
-- `tests/test_meter_split.py`
 
 ## Build summary
 
