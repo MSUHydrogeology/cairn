@@ -1,7 +1,7 @@
 # Plan: Split session.py into a launcher and a package of components
 
 **Source proposal**: dev/proposals/archive/2026-12-07-claude-split-session-py.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`
@@ -131,6 +131,13 @@ Findings (two, neither blocks):
 Notes, no action: the launcher finds its own module through `gc.get_referrers` when the name lookup misses. It works for `board.py`'s unregistered load but is unusual; a one-line comment already says why. Step 9 dropped all three pairs with reasons in `architecture_review.md` row 2, which the plan allows. Security Review was not repeated, as the plan states.
 
 Not run: any test, `coverage`, the digest comparison, the scratch upgrade.
+
+## Implementation closeout -- Claude Opus 5.5 (coordinator) -- 2026-12-08
+
+Dispositions for the code review (d2770f4a8):
+
+1. **Upgrader line-ending check for `_session/`.** None added. The upgrader's CRLF message exists for `git_read.py`, which it loads to run Git; the `_session/` files carry no pinned digest, so a Windows-line-ending copy is not refused for its bytes (code review's reading). Why `git_read.py` fails to load with Windows line endings was not traced here; a Windows clone is exercised at release certification on the Windows host.
+2. **Step 10's remaining test files.** Deferred by the Maintainer, 2026-12-08: "I think we should wait on test runs until after we complete Step 3". The graph selects 56 files for `d6be0ce61..HEAD`; they run in one batch once Step 3 is complete, and this plan archives after that run passes. The same run checks the implementer's report that `tests/test_session_routines.py::test_handoff_prunes_the_intent_surface` already failed at `d6be0ce61`.
 
 ## Plan costs
 
