@@ -1,7 +1,7 @@
 # Plan: Retire verify_stems.py and the stem citation style
 
 **Source proposal**: dev/proposals/archive/2026-12-08-claude-retire-verify-stems.md
-**Status**: ready-to-implement
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`
