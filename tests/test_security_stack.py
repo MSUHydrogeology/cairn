@@ -1057,23 +1057,6 @@ class TestOrchestrator:
         with pytest.raises(orch.AuditDegraded):
             orch.integrity_preflight(root, lock)
 
-    def test_source_runner_ignores_a_helper_planted_in_the_target(self, orch, csr, tmp_path):
-        # Which helper runs is path selection, not a pin: the source runner
-        # audits the target with its own helper and never runs the target's copy.
-        root, lock = self._adopter(tmp_path)
-        clean_code, clean_files, *_ = csr.audit(root)
-        assert clean_code in (0, 1) and clean_files
-        marker = tmp_path / "substituted-helper-executed"
-        (root / "dev" / "tools" / "git_read.py").write_text(
-            "from pathlib import Path\n"
-            f"Path({str(marker)!r}).write_text('executed')\n", encoding="utf-8")
-        source_code, source_files, *_ = csr.audit(root)
-        assert source_code in (0, 1) and source_files
-        assert not marker.exists()
-        with pytest.raises(orch.AuditDegraded):
-            orch.integrity_preflight(root, lock)
-        assert not marker.exists()
-
     def test_source_runner_ignores_target_helper_and_the_preflight_rejects_it(
             self, orch, csr, tmp_path):
         # Positive control: the trusted source runner can audit an untouched
