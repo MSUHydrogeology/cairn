@@ -534,7 +534,7 @@
     },
     {
       "dst": "dev/tools/pulse.py",
-      "hash": "sha256:e74af9617d590f28afec9da50c16e6fe40a28a3d5fd9f51f98c96ec043ad020e",
+      "hash": "sha256:a10b1f778f01a5825d8d3329c05cbfb9de79fd48d137850d8a4e42ad195feba7",
       "src": "skills/_lib/pulse.py",
       "verbatim": true
     },
