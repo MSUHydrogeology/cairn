@@ -1,7 +1,7 @@
 # Plan: Mark platform-only tests in their source; retire two manifest lists
 
 **Source proposal**: dev/proposals/archive/2026-12-08-claude-native-marks-in-test-source.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`
@@ -283,6 +283,13 @@ The Maintainer approved the runs on 2026-12-08: "Go ahead with the runs of tests
 
 ## Plan costs
 
+Saved Meter report age 81 min. Overall coverage is unknown. Recent attribution recovery was partial. 10692 project replies have no plan assignment. No current matching Meter costs: Meter refresh was not requested for this batch.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| plan-response | claude-opus-5-5 | high | 3 | 318909 | none | unknown |
+| write-plan | claude-opus-5-5 | high | 12 | 1975753.8 | none | unknown |
+| Security Review | claude-opus-5-5 | high | 25 | 1497282.4 | none | unknown |
+| plan-review-internal | claude-sonnet-5-5 | medium | 5 | 117145 | none | unknown |
+
+Commits: 14 before the archive commit (changed the plan or name it).
