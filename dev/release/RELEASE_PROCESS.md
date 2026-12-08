@@ -341,6 +341,8 @@ Push `master`. Then create the signed tag on the gate commit and push the tag.
   security gate. That commit must be on the protected branch; then push the
   tag.
 
+The Maintainer runs the push with `dev/tools/push_signed_release.sh`, a reviewed copy of it from the Cairn root: `bash dev/tools/push_signed_release.sh vMAJOR.MINOR.PATCH FULL_GATE_COMMIT`. It needs an interactive terminal and pushes only the named `master` commit, then the signed tag object. It never forces a ref update.
+
 ### Step 8. Build and attach the ZIP
 
 Build the Cairn ZIP from the tag and attach it to the GitHub Release. If no

@@ -295,6 +295,8 @@ A non-trivial accepted standard or heavy proposal gets a plan. A light proposal 
 
 Each agent working on a plan step declares it first, so its cost lands in the plan's cost table: `python dev/tools/intent.py stage --plan <plan> --step <step>` (see the [Meter instructions](measurement/README.md) if the runtime does not supply its ID). Where a runtime's subagent cannot supply its own ID, its parent declares its step before launching it and keeps that step until the subagent returns.
 
+Archive a finished plan using the [measurement closeout steps](measurement/README.md#what-belongs-here). For a finished proposal or strategy note, run `python dev/tools/archive.py <files>` from the checkout root. The tool checks each document's status, moves it with `git mv`, and repoints tracked files that cite or link to it. Commit the result with its paths.
+
 Approved scientific observation remains implementation across days; missing evidence stays unverified.
 
 A routine human-run trust or release operation is not a completion prerequisite or a final chunk: track it as a separate named board wait with its owner, evidence and a link to the implementation, and create no release plan. Archive is not permission to activate or release; fixing an issue closes it at the fixing commit, not at release.

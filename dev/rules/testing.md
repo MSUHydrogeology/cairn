@@ -33,3 +33,5 @@ Start the test module's `Guards:` list on the next nonblank line. A guard names 
 For a Markdown file, name the repository-relative file when the test depends on its contents. Use a directory path ending in `/` only when the test checks that collection of documents.
 
 Follow the [protected-surface rules](protected-surfaces.md) before cutting an existing guard.
+
+To list tests that reach into private names or lack a promise list, worst first, run `python dev/tools/test_coupling.py`. It is a review prompt, not a deletion list.
