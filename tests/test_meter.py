@@ -279,6 +279,21 @@ def test_report_prints_the_public_pulse_without_private_text(tmp_path, monkeypat
     assert "SECRET" not in out and CLAUDE_SESSION not in out and str(tmp_path) not in out
 
 
+def test_a_requested_account_is_no_longer_honoured_and_the_report_says_so_once(
+        tmp_path, monkeypatch, capsys):
+    setup = Setup(tmp_path)
+    setup.stage(run_key("claude", "session", CLAUDE_SESSION), "C2")
+    config = json.loads((setup.home / ".cairn/meter.json").read_text(encoding="utf-8"))
+    config["requested_accounts"] = {"claude-source": "someone@example.test"}
+    setup.write_private(setup.home / ".cairn/meter.json", json.dumps(config).encode())
+    export = refresh_after_work(setup, monkeypatch, capsys, "claude")
+    assert export["by_plan_step"][0]["events"] == 1      # counted, not set unknown
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--report")
+    assert code == 0 and out.count("no longer honoured") == 1
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--report", "--json")
+    assert json.loads(out)["notes"] and "no longer honoured" in json.loads(out)["notes"][0]
+
+
 def test_a_plan_with_no_recorded_stages_has_unknown_cost_and_nothing_fails(
         tmp_path, monkeypatch, capsys):
     setup = Setup(tmp_path)      # no stage line is ever written

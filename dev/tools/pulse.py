@@ -605,7 +605,7 @@ def build_pulse(options, inputs):
         for name in usage:
             if any(row["tool"] == name for row in meter_usage["aggregates"]):
                 usage[name] = "PARTIAL"
-    return {
+    pulse = {
         "schema": "cairn-pulse/1", "project_usage": meter_usage,
         "coverage": {
             "usage": usage,
@@ -614,6 +614,10 @@ def build_pulse(options, inputs):
                 else "not_performed"),
         },
     }
+    notes = list(getattr(options, "notes", ()) or ())
+    if notes:
+        pulse["notes"] = notes
+    return pulse
 
 
 def render_text(pulse):
@@ -729,6 +733,8 @@ def render_text(pulse):
             )
         if "retained_recovery_partial" in meter_usage.get("incomplete_reasons", ()):
             lines.append("gauge: recent attribution recovery is partial")
+    for note in pulse.get("notes", ()):
+        lines.append("gauge: note: " + note)
     lines.append("gauge: usage " + ", ".join(
         f"{name.title()}={pulse['coverage']['usage'][name].lower()}"
         for name in ("claude", "codex", "antigravity"))

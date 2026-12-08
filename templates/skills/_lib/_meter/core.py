@@ -4415,6 +4415,8 @@ def _refresh_ledger(home, *, report_current_directory=None, recover_recent=False
                   "stages": len(candidate["stages"]), "coverage": "unknown"}
         if report_current_directory is not None:
             output["current_project_aggregate"] = current_aggregate
+            if config.get("requested_accounts"):
+                output["requested_accounts_ignored"] = True
         return output
     except Unavailable as exc:
         return {"status": "unavailable", "reason": exc.reason,
@@ -5293,14 +5295,12 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
     creation_remote = None
     creation_remote_conflict = False
     aliases = []
-    account_filter_requested = False
     source_root_approved = False
     projects = []
     source_alias = None
     workdir_maps = ()
     verified_projects = {}
     excluded_roots = []
-    requested_accounts = {}
     if config is not None:
         try:
             config = validate_config_bytes(json.dumps(config, allow_nan=False).encode("utf-8"))
@@ -5324,7 +5324,6 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
             issues.add("invalid_record")
         sources = [source for source in config.get("sources", [])
                    if isinstance(source, dict) and source.get("tool") == tool]
-        available_aliases = {source.get("alias") for source in sources}
         input_root = source_root
         if input_root is None and isinstance(lines, _ApprovedLineStream):
             input_root = lines.root
@@ -5344,9 +5343,6 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
         excluded_roots = [source.get("root") for source in config.get("sources", [])
                           if isinstance(source, dict)]
         excluded_roots.extend(project.get("path") for project in projects)
-        requested_accounts = config.get("requested_accounts", {})
-        account_filter_requested = bool(set(requested_accounts) &
-                                        (set(aliases) if aliases else available_aliases))
     elif config is not None:
         issues.add("invalid_record")
 
@@ -5373,7 +5369,7 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
             if not isinstance(record, dict):
                 raise ValueError
             kind = record.get("type")
-            if tool == "claude" and source_root_approved and not account_filter_requested:
+            if tool == "claude" and source_root_approved:
                 try:
                     _claude_delegation(record, projects, claude_requests, claude_results)
                 except (KeyError, TypeError, ValueError, OverflowError):
@@ -5439,10 +5435,7 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                     timezone.utc).isoformat()
                 event_key = _digest(tool, antigravity_id, instant,
                                     kinds["fresh_input"], kinds["output"])
-                if account_filter_requested:
-                    kinds = _unknown_kinds()
-                    reasons.add("account_filter_unproven")
-                elif folder_alias is None:
+                if folder_alias is None:
                     reasons.add(folder_reason)
                 else:
                     folder_project = next(
@@ -5551,8 +5544,6 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                                   if source_root_approved else None)
                 if request is None:
                     reasons.add("conflicting_binding")
-                elif account_filter_requested:
-                    pass
                 elif folder_project is None:
                     reasons.add("project_path_unapproved")
                 else:
@@ -5567,10 +5558,6 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                         reasons.add(remote_reason)
                 if usage_invalid or model_invalid:
                     reasons.add("invalid_record")
-                if account_filter_requested:
-                    kinds = _unknown_kinds()
-                    cache_write_ttl = {"five_minute": None, "one_hour": None}
-                    reasons.add("account_filter_unproven")
                 candidate = _event_record(
                     tool=tool, event_key=event_key, aliases=aliases, thread=session,
                     session=session, session_digest=_short_session_digest(session),
@@ -5681,7 +5668,7 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                         issues.add("unsupported_fork_boundary")
             elif (kind == "event_msg" and isinstance(payload, dict)
                   and payload.get("type") == "collab_agent_spawn_end"
-                  and source_root_approved and not account_filter_requested):
+                  and source_root_approved):
                 link = _codex_delegation(record, owner, contexts, projects, creation_remote,
                                          source_alias, workdir_maps)
                 if link is not None:
@@ -5757,10 +5744,6 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                         reasons.add("project_path_unapproved")
                 else:
                     reasons.add("project_path_unapproved")
-                if account_filter_requested:
-                    kinds = _unknown_kinds()
-                    cache_write_ttl = {"five_minute": None, "one_hour": None}
-                    reasons.add("account_filter_unproven")
                 ownership = "proven" if binding_proven else "unknown"
                 if not binding_proven:
                     reasons.add("conflicting_binding")
@@ -5860,22 +5843,19 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                 event["effective_model"] = None
                 event["reasons"] = sorted(set(event["reasons"]) | {"conflicting_binding"})
             elif binding_proven and project is not None:
-                if account_filter_requested:
-                    event["reasons"] = sorted(set(event["reasons"]) | {"account_filter_unproven"})
+                project_cache_key = (project.get("alias"), project.get("path"))
+                if project_cache_key not in verified_projects:
+                    verified_projects[project_cache_key] = verify_project(
+                        project, excluded_roots)
+                current_remote, remote_reason = verified_projects[project_cache_key]
+                if remote_reason is not None:
+                    event["reasons"] = sorted(set(event["reasons"]) | {remote_reason})
+                elif creation_remote_conflict or (creation_remote is not None
+                                                  and creation_remote != current_remote):
+                    event["reasons"] = sorted(set(event["reasons"]) | {"project_remote_mismatch"})
                 else:
-                    project_cache_key = (project.get("alias"), project.get("path"))
-                    if project_cache_key not in verified_projects:
-                        verified_projects[project_cache_key] = verify_project(
-                            project, excluded_roots)
-                    current_remote, remote_reason = verified_projects[project_cache_key]
-                    if remote_reason is not None:
-                        event["reasons"] = sorted(set(event["reasons"]) | {remote_reason})
-                    elif creation_remote_conflict or (creation_remote is not None
-                                                      and creation_remote != current_remote):
-                        event["reasons"] = sorted(set(event["reasons"]) | {"project_remote_mismatch"})
-                    else:
-                        event["project_alias"] = project.get("alias")
-                        event["project_association"] = "current_local_verified"
+                    event["project_alias"] = project.get("alias")
+                    event["project_association"] = "current_local_verified"
             if fork_child:
                 event["ownership"] = "unknown"
                 event["run_key"] = None
@@ -6029,7 +6009,7 @@ _REFRESH_REASONS = frozenset({
     "job_unavailable",
     "source_budget_exceeded", "source_changed", "source_read_unavailable",
     "catching_up", "source_too_large", "retained_recovery_partial",
-    "account_filter_unproven", "partial_tail", "conflicting_usage",
+    "partial_tail", "conflicting_usage",
     "conflicting_binding", "snapshot_conflict", "unavailable",
 })
 
@@ -6182,6 +6162,10 @@ def _main():
                 if should_render:
                     aggregate = result.get("current_project_aggregate")
                     args.meter_aggregate = None
+                    args.notes = (
+                        ["requested_accounts in the consent file is no longer honoured; "
+                         "all usage in the approved sources is counted"]
+                        if result.get("requested_accounts_ignored") else [])
                     return _PULSE.run_pulse(
                         args, parser, meter_aggregate_bytes=aggregate)
                 code = 0 if receipt["status"] == "disabled" else 5
