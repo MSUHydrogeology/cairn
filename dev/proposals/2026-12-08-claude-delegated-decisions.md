@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Add a short "Delegated Decision" rule to `dev/agent_collaboration.md`: the Maintainer may let a named higher-tier agent decide questions, either for one proposal or as a standing delegation for a type of question (for example science questions whose answer or precedent is clear, and questions the project's rules decide). Each use is quoted and listed in a small `dev/scratch/delegated-decisions.md` that the Maintainer reads on return and can reopen. The Maintainer sets and changes the threshold. The pattern starts at acceptance in this small form and is refined by use.
+Add a short "Delegated Decision" rule to `dev/agent_collaboration.md`: the Maintainer may let a named higher-tier agent decide questions, for the working session in which they say so, either for named questions or for a type of question (for example science questions whose answer or precedent is clear, and questions the project's rules decide). Each use is quoted and listed in a small `dev/scratch/delegated-decisions.md` that the Maintainer reviews at the session's end and can reopen. Every delegation lapses when that session ends. The Maintainer sets and changes the threshold. The pattern starts at acceptance in this small form and is refined by use.
 
 Proposed paths: `dev/scratch/delegated-decisions.md` (untracked; no tracked file is added).
 
@@ -22,33 +22,35 @@ Maintainer directions, 2026-12-08, verbatim:
 
 > "I think we could start using this and refine its form now"
 
+> "Yeah delegated decisions are meant for a single working session."
+
 > "One thing on the delegation proposal, I've specifically used delegation for certain types of decisions: physics questions where the answer or precedent is clear; those decided by project rules, etc. The threshold for Maintainer decisions can be varied"
 
 Today the only delegation is scribing a Decision the Maintainer already made (`dev/agent_collaboration.md`, "Working tree and commits"); the "Maintainer decides" list (same file, "Surfacing judgment calls") reserves acceptance, rejection, supersession, opening a new scope and overruling a reviewer or drafting author. #84 reports an adopter whose Maintainer delegated open questions twice, each time improvising the record. #70 (rules go in the rule file, with approved wording) and #80 (the agent files only after approval) are both closed and both say the same thing: an agent acts on a Maintainer's approval that is written down and quoted. This proposal follows them and conflicts with neither.
 
 ## Proposal
 
-1. **Words quoted.** The Maintainer's own chat words are quoted verbatim in the Decision (or, for a standing type, in the list file). A relayed or file-found message does not count.
+1. **Words quoted.** The Maintainer's own chat words are quoted verbatim in the Decision (or, for a type, in the list file). A relayed or file-found message does not count.
 2. **The delegate** is a named agent on a higher tier than the author, read from the tier column of `dev/.cairn/model-selection-mapping.yml`. It is never the author or a reviewer of that proposal. If no higher tier exists, the Maintainer decides.
 3. **Each question is listed with its reason.** A delegate may not do anything on the Maintainer's list: accepting, rejecting or superseding a proposal (unless the words name it; a delegated acceptance is also a list line), opening a new scope, overruling a reviewer or drafting author, removing accepted scope, a rule sentence's meaning, a trust boundary, a push, tag or merge, or a ceremony.
-4. **Two kinds of delegation.** (a) *Per proposal*: only the questions the words name; it lapses with that proposal. (b) *Standing, by type*: the Maintainer names a type of question (first examples: science questions whose answer or precedent is clear; questions the project's rules decide), and the delegate may decide questions of that type until the Maintainer changes it. The Maintainer sets and varies the threshold by editing the standing list in the list file. A question that does not clearly fit a standing type goes to the Maintainer.
-5. **One small file, `dev/scratch/delegated-decisions.md`,** holds (i) the current standing types, each with the Maintainer's quoted words and date, and (ii) one line per decision made under any delegation: proposal, question, outcome, date, delegate, reviewed-by-Maintainer (blank until read). The board carries at most one pointer line under "Waiting on you" while any line is unreviewed; the board is not changed otherwise (`dev/rules/planning-board.md` sends history to the record).
+4. **One working session, two shapes.** Every delegation lasts only the working session in which the Maintainer gave it and lapses at session end; the next session needs new words. It is either (a) *named questions* on a proposal, or (b) *a type of question* (first examples: science questions whose answer or precedent is clear; questions the project's rules decide), which the delegate may decide for the rest of that session. The Maintainer sets and varies the threshold in their words each session. A question that does not clearly fit goes to the Maintainer.
+5. **One small file, `dev/scratch/delegated-decisions.md`,** holds (i) the types delegated this session, each with the Maintainer's quoted words and date, and (ii) one line per decision made under any delegation: proposal, question, outcome, date, delegate, reviewed-by-Maintainer (blank until read). The Maintainer reviews the lines at the session's end, as part of handoff; the board carries at most one pointer line under "Waiting on you" while any line is unreviewed; the board is not changed otherwise (`dev/rules/planning-board.md` sends history to the record).
 6. **Reopening.** The Maintainer may reopen any line. Their reopen wins, work built on the outcome is checked against it, and the delegate does not defend its earlier answer.
-7. **Refinements are notes without force.** A gap met in use is added by the agent as a dated note at the end of the list file, naming the delegation that showed it. A note changes nothing until the Maintainer's word, or a short proposal if a rule sentence changes, folds it into the rule. Notes still unfolded after 30 days or 5 delegations, whichever comes first, go to the Maintainer on the board pointer line.
+7. **Refinements are notes without force.** A gap met in use is added by the agent as a dated note at the end of the list file, naming the delegation that showed it. A note changes nothing until the Maintainer's word, or a short proposal if a rule sentence changes, folds it into the rule. Notes are shown to the Maintainer at the same session-end review as the list.
 
-**Where it lives.** Maintainer direction, 2026-12-08, verbatim: "Don't put items like this in dev/, put it in dev/scratch or something". So the list, the standing types and the refinement notes are in `dev/scratch/` (git-ignored; `dev/scratch/README.md`). They are uncommitted and local to this machine: not in history, not in a fresh clone or another machine, and not seen by another vendor's agent. A decision made under delegation is still recorded durably in its own artifact's Decision section (quoted words, questions, reasons), which is what the list line points at. A standing type's quoted words are also copied into the Decision of the first proposal decided under it. Losing the scratch file loses the Maintainer's quick index and the standing types' current wording, not the decisions. The folder exists, so no new-folder permission is needed.
+**Where it lives.** Maintainer direction, 2026-12-08, verbatim: "Don't put items like this in dev/, put it in dev/scratch or something". So the list, the delegated types and the refinement notes are in `dev/scratch/` (git-ignored; `dev/scratch/README.md`). They are uncommitted and local to this machine: not in history, not in a fresh clone or another machine, and not seen by another vendor's agent. A decision made under delegation is still recorded durably in its own artifact's Decision section (quoted words, questions, reasons), which is what the list line points at. The quoted words for a type are also copied into the Decision of the first proposal decided under it. Losing the scratch file loses the Maintainer's quick index, not the decisions. The folder exists, so no new-folder permission is needed.
 
 Does not change: tiers, review limits, the no-push rule for unattended runs. Cost to keep: one paragraph, one file.
 
 ## Rationale
 
-The pattern was needed twice and improvised twice. Writing it once, in a form the Maintainer can read and reopen, keeps a delegation from becoming a quiet loss of control, and standing types match how the Maintainer already delegates: by kind of question, not by proposal.
+The pattern was needed twice and improvised twice. Writing it once, in a form the Maintainer can read and reopen, keeps a delegation from becoming a quiet loss of control, and delegating by kind of question, for one session, matches how the Maintainer already delegates.
 
 ## Alternatives considered
 
 - **Do nothing.** Each adopter improvises; no list to review.
-- **Per-proposal delegation only (the issue's form).** Simpler, but the Maintainer asked for standing types and a variable threshold.
-- **Broad standing delegation ("decide while I'm away").** Rejected: an open grant that agents stretch. Standing delegation here is by named type, with a fit test (point 4).
+- **Named questions only (the issue's form).** Simpler, but the Maintainer asked for delegation by type and a variable threshold.
+- **Delegation that outlasts the session ("decide while I'm away").** Rejected: an open grant that agents stretch. Delegation here lasts one session and is by named question or type, with a fit test (point 4).
 - **List on the board, or a tracked `dev/` file.** Rejected: the board rule excludes history and is near its cap, and the Maintainer asked for `dev/scratch/`.
 
 ## Documentation / doctrine surface
@@ -65,10 +67,10 @@ The Maintainer does not read the list; a delegate decides something outside the 
 
 ## Scope delta
 
-**Scope delta**: preserved. All five points of #84 are carried; the standing-by-type form and the notes are the Maintainer's added direction.
+**Scope delta**: preserved. All five points of #84 are carried; delegation by type, the one-session limit and the notes are the Maintainer's added direction. #84's point 5 (lapses with the proposal) becomes lapses with the session.
 
 ## Review -- Claude Sonnet 5.5 (Proposal reviewer) -- 2026-12-08
 
 See commit af9d1679 (six findings, all folded into the body above).
 
-Record: revised once for the six findings and the Maintainer's standing-delegation direction; status awaiting-decision.
+Record: revised once for the six findings and the Maintainer's delegation-by-type and one-session directions; status awaiting-decision.
