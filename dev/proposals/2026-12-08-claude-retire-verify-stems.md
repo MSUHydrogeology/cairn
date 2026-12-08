@@ -1,9 +1,10 @@
 # Retire `verify_stems.py` and the stem citation style
 
 **Author**: Claude Sonnet 5.5 (Proposal author)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: standard (it removes a shipped file, install rows and a lockfile entry)
+**Decided tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`
@@ -100,3 +101,13 @@ Findings are in commit 5cad9cbf6; all five are folded into the body above.
 ## Record
 
 Author's Response: bf7513f9d.
+
+## Decision -- Maintainer (scribed by Claude Opus 5.5) -- 2026-12-08
+
+**Tier**: standard
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> "Accept the verify_stems proposal at standard tier"
+
+Standard tier: a plan with one internal plan review; no Security Review.
