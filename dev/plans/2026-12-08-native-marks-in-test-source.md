@@ -1,7 +1,7 @@
 # Plan: Mark platform-only tests in their source; retire two manifest lists
 
 **Source proposal**: dev/proposals/archive/2026-12-08-claude-native-marks-in-test-source.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`
@@ -38,11 +38,11 @@ Read at `19ba29904`; nothing run.
 
 ## The work
 
-Commit order:
-- steps 1 and 4 together, adding the reader, the marks and the equality test while the old list is still in charge;
-- then 2 and 3 together, when the callers switch to the reader;
-- then 5 and 6;
-- then 7.
+Commit order. Each test edit lands in the commit that changes what the test reads, so no commit leaves a red test (step 6 names the commit for each):
+- **Commit A:** steps 1 and 4, with the `native` registration from step 3. This adds the reader, the marks, the new reader cases and the equality test while the old list is still in charge.
+- **Commit B:** steps 2 and 3. The callers switch to the reader, and the old reader and marker code go, with the tests that read them.
+- **Commit C:** step 5, with the tests of the removed lists.
+- **Commit D:** step 7.
 
 No commit leaves the callers without a source of native tests.
 
@@ -55,18 +55,24 @@ No commit leaves the callers without a source of native tests.
      - a non-literal argument, or an unknown host;
      - two native marks on one function, or empty or duplicate variants;
      - a class that holds a marked method and is subclassed or has a base other than `object`.
-   - `native_host(marks, node_id)` splits off the bracket ID and looks up `file::qualname`. If the mark names variants, the bracket ID must equal one variant as a whole string. It returns the host or `None`.
-   - `compare()` and `_refuse_unless_listed()` call `native_host`.
+     - a repeated top-level function or class name in a file, or a repeated method name in one class (a later unmarked definition would otherwise share the marked key).
+   - `native_host(marks, node_id)` splits the node ID at its first `[`, before any `::` split, then looks up `file::qualname`. If the mark names variants, the bracket ID must equal one variant as a whole string. It returns the host or `None`.
+   - `unmatched(marks, node_ids, paths)` returns the marked functions and named variants in `paths` that match no node in `node_ids`. It detects an absence, which `native_host` cannot.
+   - Which files are read: `compare()` reads marks for the required files only, the only files where it accepts a skip (line 291 onward), and calls `native_host` from `_refuse_unless_listed()`. `open_candidate()` reads the tracked test files.
    - Update the module docstring and promises.
 2. **Certification**, in `dev/tools/graph_release.py`.
    - `open_candidate()` runs the reader over the tracked test files.
-   - `Candidate` holds the marks in place of the two sets. `accepts_skip()` and the receipt check ask `native_host`.
-   - `collect_nodes()` refuses a marked function, or a named variant, that matches no collected node. This replaces "every listed ID collected".
+   - `Candidate` holds the marks in place of the two sets. `accepts_skip()` asks `native_host`.
+   - `collect_nodes()` (lines 463–468) and the receipt check (lines 760–762) both call `unmatched()`, and refuse a marked function or named variant with no node. This replaces "every listed ID collected".
+   - `open_candidate()` refuses a mark whose host has no roster that runs its file. An `nt` mark needs the file in `certification_files(host="windows")`. A `posix` mark needs it in the Mac or Linux roster. Both are read from the `pyproject.toml` that `open_candidate()` already reads (line 346). Without this, a mark for a host that never runs the file would retire the test silently.
 3. **Everyday runs**, in `tests/conftest.py`.
    - Load the reader by path from `dev/release/check_release_test_members.py`. If the file is absent, as in fixture trees, there are no marks, and the safe result is that no test is skipped.
    - For each item, `native_host` gives the host. Where that host is not the running one, add `skipif(True, reason="requires native <host> test host")` with `append=False`.
-   - Fail collection for any item whose `iter_markers("native")` disagrees with the reader.
-   - In `pytest_configure`, register `native` with text naming the accepted form.
+   - The check compares, per function key, the `native` mark pytest applied to the item (its host and `variants`, from `iter_markers("native")`) with the reader's entry for that key. It does not compare per-node verdicts, since an unnamed variant of a variant-marked function correctly gets `None`. Collection fails when:
+     - pytest applied a mark and the reader has no entry;
+     - the reader has an entry and pytest applied none;
+     - the host or the variants differ.
+   - In `pytest_configure`, register `native` with text naming the accepted form. This lands in commit A, with the marks.
    - Remove `_apply_security_marker`, `_security_family`, `_native_only_nodes`, `_apply_native_platform_skips`, `_security_manifest_module` and the `security` registration.
    - Remove the plugin's lines 258–271 in both copies, since `conftest.py` now puts the skip first itself. Adopter projects have no `_native_only_nodes`, so nothing changes for them.
 4. **Marks in the 26 files**, by exact replacement.
@@ -77,11 +83,32 @@ No commit leaves the callers without a source of native tests.
    - Rewrite its docstring: `SECURITY_FAMILY` is the Mac certification's required set; each member needs one passing case and may skip only a test marked for the other host.
    - Remove the temporary test from step 4.
    - In both roster copies, remove `load_release_excluded()`, the `excluded` parameters, the cross-check messages, the docstring paragraph and the promise "Fails the check on a release-excluded file that no release-only group places."
-6. **Tests.** This step cuts tests of a protected surface (listed here for the Security Review):
-   - From `tests/test_security_marker.py`:
+6. **Tests**, each in its commit. This step cuts tests of a protected surface (listed here for the Security Review).
+
+   Commit A, added:
+   - Reader and matcher cases in `test_release_members_contract.py`:
+     - each accepted form;
+     - each refusal above, including a shadowed definition;
+     - the exact match, the near miss `folder` against `folder handles`, a node with no bracket ID against a variant mark, and an ID containing `::` inside its brackets;
+     - `unmatched()` on a marked function and on a named variant with no node.
+   - The temporary equality test.
+
+   Commit B:
+   - Remove the policy-reader cases in `test_release_members_contract.py` (lines 380–730), since the reader cases replace them.
+   - Rewrite `test_security_check.py::test_fixed_policy_skips_only_exact_opposite_platform_ids` with marks.
+   - In `test_test_graph_port.py`, the fixture at lines 626–720 and 868 applies the skip in its own conftest. Update the positional `Candidate(...)` sites at lines 632, 733, 891, 939 and 2916, and the `replace(other_native=...)` and `replace(local_native=...)` calls at 903 and 906. Rewrite the `accepts_skip` case at lines 886–910 for marks.
+   - Add a case to the Mac certification tests: a mark whose host has no roster that runs its file is refused.
+   - Add conftest tests in a fixture tree, one per direction:
+     - a mark pytest applies but the reader has no entry for (a mark held in a variable);
+     - a reader entry pytest does not apply;
+     - a variant-marked function whose unnamed variant collects and runs normally.
+   - Remove from `tests/test_security_marker.py`, which read the marker:
      - `test_the_marker_selects_exactly_the_manifest`;
      - `test_not_security_collects_no_member`;
-     - `test_the_two_selections_partition_the_suite`;
+     - `test_the_two_selections_partition_the_suite`.
+
+   Commit C:
+   - Remove from `tests/test_security_marker.py`:
      - `test_release_exclusion_list_matches_the_reviewed_files`;
      - `test_release_required_files_are_pinned_and_tracked`;
      - `test_release_exclusions_select_each_file_from_its_subject`;
@@ -89,20 +116,14 @@ No commit leaves the callers without a source of native tests.
      - `test_release_exclusion_accessor_validates_its_contract`.
 
      Keep `test_the_manifest_still_names_exactly_the_reviewed_set`. Remove the stale "hardcoded victim" comment.
-   - From `tests/contract/test_test_graph_roster.py`, the excluded-list cases.
-
-   Rewritten:
-   - The policy-reader cases in `test_release_members_contract.py` become reader cases: each accepted form; each refusal above; the matcher's exact match, the near miss `folder` against `folder handles`, and a node with no bracket ID against a variant mark; and a marked function that no collected node matches.
-   - `test_security_check.py::test_fixed_policy_skips_only_exact_opposite_platform_ids` uses marks.
-   - The `test_test_graph_port.py` fixture applies the skip in its own conftest.
-   - Add a conftest test: a fixture tree with a marked test, where a mark pytest applies but the reader refuses fails collection.
-   - Update `quality_gate_unused_def_whitelist.py`.
+   - From `tests/contract/test_test_graph_roster.py`, remove the excluded-list cases (lines 81, 246, 362, 380, 490–501).
+   - Update `quality_gate_unused_def_whitelist.py` (lines 76–79).
 7. **Documents.** All but the changelog are edited by exact replacement:
-   - `dev/rules/protected-surfaces.md` line 36: "native-only IDs in `tests/security_manifest.py`" becomes "`native` marks in test source";
+   - `dev/rules/protected-surfaces.md` line 36: "native-only IDs in `tests/security_manifest.py`" becomes "`native` marks in test source". Add one sentence there: in a security-tier or `SECURITY_FAMILY` file, adding a `native` mark, changing its host, or dropping or widening its `variants` counts as a cut on the hosts the test leaves, and takes a Security Review. That is the review a `_REVIEWED_ROUTINE_SKIPS` row takes;
    - `dev/modules/consumer.md` lines 45 and 49;
    - `dev/release/RELEASE_PROCESS.md` lines 202–204;
    - `tests/README.md` line 54, which states the Mac-only rule as each group's own reason, a deliberate loss of the cross-check;
-   - the `pyproject.toml` comment at line 218;
+   - the `pyproject.toml` comment at line 217;
    - `dev/modules/test-graph.md` line 112 and its template copy;
    - one `CHANGELOG.md` line under Unreleased: the shipped roster no longer reads a Cairn-only file, and the plugin no longer reorders skips.
 
@@ -115,7 +136,7 @@ The same as the proposal as revised by its Response, with the Decision of 2026-1
 ## Shown working
 
 - The step 4 equality test: marks give exactly the 328 rows. It is temporary, and its result goes in the commit body.
-- The reader and matcher cases in `tests/contract/test_release_members_contract.py`, and the conftest disagreement test.
+- The reader, matcher and `unmatched()` cases in `tests/contract/test_release_members_contract.py`; the roster refusal case; the three conftest disagreement tests.
 - The rewritten `test_security_check.py` and `test_test_graph_port.py` cases. The kept `_REVIEWED_MEMBERS` pin.
 - A byte comparison of both plugin copies and both roster copies.
 - **Windows check, needs the Maintainer's yes.** `dev/tools/vm.py` runs the marked files through the graph runner on Windows: 29 marked tests run and 299 skip with the policy reason. Parametrized IDs that depend on `os.name` are listed before this run.
@@ -182,6 +203,29 @@ Read at `776422a5d` with the proposal, its Response and Decision, and the Intern
 **Briefing for the Maintainer.** S1 is one rule sentence, S2 one refusal in one function, S3 one test case. S1 decides whether a host mark in a security-tier file is reviewed like a reviewed skip row; without it, the file's ordinary review is the only check. S2 closes a hole that exists today; declining it keeps the hole with an easier way in. Decision 1 already accepted that a Consumer sweep's deletion of a marked test is caught only by review: `consumer.py` no longer sees a protected file change.
 
 **Not checked.** Any collection or run on any host; whether pytest's escaping of non-ASCII IDs touches any of the 328 rows; Linux-only parametrization.
+
+## Response -- Claude Opus 5.5 (Developer) -- 2026-12-08
+
+All findings from both reviews are accepted and folded into the plan above.
+
+**Internal review:**
+1. One helper, `unmatched()`, serves `collect_nodes()` and the receipt check (step 1 and step 2), with reader cases.
+2. The conftest check compares, per function key, pytest's applied mark (host and variants) with the reader's entry, not per-node verdicts. A case covers an unnamed variant (step 3 and step 6).
+3. The node ID is split at its first `[`, before any `::` split, and a case uses `::` inside the brackets (step 1).
+4. The five `Candidate(...)` sites and two `replace(...)` calls in `test_test_graph_port.py` are listed, along with the `accepts_skip` case at lines 886–910 (step 6, commit B).
+5. `compare()` reads marks for the required files only, and `open_candidate()` reads the tracked test files (step 1).
+6. The commit order now puts each test edit in the commit that breaks it (commits A to D).
+7. `native` is registered in commit A, with the marks.
+8. The `pyproject.toml` comment is at line 217.
+
+**Security Review:**
+- **S1.** `protected-surfaces.md` line 36 gains a sentence. In a security-tier or `SECURITY_FAMILY` file, adding a mark, changing its host, or dropping or widening its variants counts as a cut on the hosts the test leaves, and takes a Security Review, as a `_REVIEWED_ROUTINE_SKIPS` row does. This is the review the Decision accepted as the guard. It adds no list.
+- **S2.** `open_candidate()` refuses a mark whose host has no roster that runs its file, with one certification case.
+- **S3.** Both directions are covered. The reader refuses a repeated name in a file or class with its own code. The conftest check fails when the reader has an entry that pytest did not apply, and a case covers it.
+
+On the Internal review's question of what replaces the hash: per the Security Review, the hash had no outside reader. Its only effect was that a change meant editing a protected file. S1 puts that review on the mark itself.
+
+Status: `ready-to-implement`. The runs listed under "Shown working" still need the Maintainer's yes on host, file count and time before each one.
 
 ## Plan costs
 
