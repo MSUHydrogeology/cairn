@@ -1,7 +1,7 @@
 # Consumer module in ordered steps
 
 **Author**: Claude Opus 5.5 (Developer)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: none (light)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Rewrite `dev/modules/consumer.md` as seven numbered steps, each ending with the output it must leave, and add five things the v0.10.1 pass showed were missing: a pass is all of its parts, a test candidate list the reviewer agrees before cuts, one list of what the pass may not touch, the rule-cuts proposal on the pass branch, and where evidence lives and when it is deleted. The word count gets a named command. The Safeguards section, the four checks, the checker and the rule trial are unchanged.
+Rewrite `dev/modules/consumer.md` as seven numbered steps, each ending with the output it must leave, and add five things the v0.10.1 pass showed were missing: a pass is all of its parts, a test candidate list the reviewer agrees before cuts, one list of what the pass must stop before, the rule-cuts proposal and its Decision on the pass branch, and where evidence lives and when it is deleted. The progress row gets a named word-count command and counts collected test IDs. The Safeguards section, the four checks, the checker and the rule trial are unchanged. The Response gives the current wording.
 
 ## Context
 
@@ -90,3 +90,19 @@ No blocking findings. Five points to fix before the Decision. The word-count com
 5. **Step 5 ordering.** Line 13 requires the Decision before the cuts, so say who records the Decision on the pass branch, and where the board row and proposal links point while the branch is unmerged (the v0.10.1 broken link). Step 7's "The Maintainer merges the pass branch" repeats Safeguards 2.
 
 Smaller: say in one line that the proposal adds text to a module the pass itself may not edit (a developer change, so allowed). Name the evidence-deletion trigger (the next pass's Consumer record row). The progress row also needs a test-function count command (v0.10.1 used `ast`); add it or say it is left as is. Tier `light` is right; no Security Review is due if finding 1 is fixed as above.
+
+## Response -- Claude Opus 5.5 (Developer) -- 2026-12-08
+
+All five findings and the smaller points are accepted. Current wording:
+
+1. **Step 4 keeps both sentences.** Line 13's third sentence becomes: "Stop before touching a failing test, a file an open plan is changing, this module, the checker, `tests/security_manifest.py`, the security tier entry in `pyproject.toml`, or anything listed under Safeguards. Everything else on the candidate list is in scope." Line 17 moves to step 4 whole, so "remain off limits to the Consumer even after Security Review" stays. `prose_diff.py` should show one changed sentence (line 13's third), and the additions marked New, and no other loss.
+2. **Scope is agreed once.** As line 9 moves to step 1, "agree with the independent reviewer on the scope and applicable collection settings and hosts" becomes "agree with the independent reviewer on the applicable collection settings and hosts. The test scope is agreed at step 3."
+3. **Step 3's range.** "List every test function introduced after the boundary the previous pass recorded in the Consumer record and up to this pass's boundary, using the history rule in step 1. A first pass, with no earlier boundary, lists every test function introduced before its boundary." For v0.10.1 that is the range `v0.8.0..v0.9.0` it used.
+4. **Anchors.** Use the `{#id}` heading suffix, which `link_check.py` reads (its `_EXPLICIT_ANCHOR_RE`). `## 2. Retire archived plans {#retire-archived-plans}`. Both incoming `#start-and-make-cuts` links cite the rule-cut sentence, so that id goes on step 5: `## 5. Propose rule cuts {#start-and-make-cuts}`. `### Run the checker for checks 2 and 3` and `## Safeguards` keep their headings. `link_check.py` runs over the whole tree, archived proposals included, after the edit.
+5. **Step 5 and step 7.** Step 5 adds: "The developer who scribes the Maintainer's Decision records it in the proposal on the pass branch before any rule cut. Until the pass branch merges, files on the development branch name the proposal in words, not by link." Step 7 drops "The Maintainer merges the pass branch", which Safeguard 2 already says.
+
+Smaller points:
+
+- **Who edits the module.** The Documentation section adds: "This is a developer change under its own Decision; a pass still may not edit this module."
+- **When evidence is deleted.** Step 7: "Delete them when the next pass's progress row is committed."
+- **Test count.** Instead of a second command, the progress row counts collected test IDs from the Mac collection already gathered for check 3, before and after. Step 6 says so in place of "test-function counts". v0.10.1's row already gives both (4094 → 4093).
