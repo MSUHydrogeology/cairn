@@ -263,7 +263,8 @@ def test_the_heartbeat_leaves_a_whole_current_payload_each_time(tmp_path):
 # --- reflection pruning: one path, in session.py -----------------------------------
 #
 # The fixture builds each name from today's date minus N days (no date patching),
-# so the boundary cases hold on any day. The window is 14 days: a file dated
+# so the boundary cases hold on any day. Names use the writer's shape,
+# `<date>-<agent>-<session>.md`, which `_do_reflection` writes. The window is 14 days: a file dated
 # exactly 14 days back is kept (the rule is "older than the cutoff").
 
 
@@ -276,20 +277,20 @@ def _prune_fixture(root: Path, outside: Path) -> dict:
     refl = root / "dev" / "reflections"
     refl.mkdir(parents=True)
     names = {
-        "kept_13_days": f"{_dated(13)}-101010-claude-reviewer.md",
-        "kept_boundary_14_days": f"{_dated(14)}-101010-claude-reviewer.md",
-        "removed_15_days": f"{_dated(15)}-101010-claude-reviewer.md",
-        "kept_no_role": f"{_dated(20)}-101010-claude.md",
-        "kept_impossible_date": "2000-02-30-101010-claude-reviewer.md",
+        "kept_13_days": f"{_dated(13)}-claude-0ae5e069.md",
+        "kept_boundary_14_days": f"{_dated(14)}-claude-0ae5e069.md",
+        "removed_15_days": f"{_dated(15)}-claude-0ae5e069.md",
+        "kept_no_role": f"{_dated(20)}-claude.md",
+        "kept_impossible_date": "2000-02-30-claude-0ae5e069.md",
     }
     for name in names.values():
         (refl / name).write_text("mine\n", encoding="utf-8")
     (refl / "README.md").write_text("guide\n", encoding="utf-8")
     # A link and a folder that match the old name pattern must both survive.
-    linked_name = f"{_dated(20)}-101010-claude-reviewer.md"
+    linked_name = f"{_dated(20)}-claude-0ae5e069.md"
     outside.write_text("outside\n", encoding="utf-8")
     os.symlink(outside, refl / linked_name)
-    folder_name = f"{_dated(21)}-101010-claude-reviewer.md"
+    folder_name = f"{_dated(21)}-claude-0ae5e069.md"
     (refl / folder_name).mkdir()
     names["kept_link"] = linked_name
     names["kept_folder"] = folder_name
@@ -332,12 +333,21 @@ def test_the_reflection_prune_refuses_a_linked_reflections_folder_in_both_modes(
     (project / "dev").mkdir(parents=True)
     notes = tmp_path.resolve() / "notes"
     notes.mkdir()
-    old = notes / f"{_dated(30)}-101010-claude-reviewer.md"
+    old = notes / f"{_dated(30)}-claude-0ae5e069.md"
     old.write_text("mine\n", encoding="utf-8")
     os.symlink(notes, project / "dev" / "reflections")
     with pytest.raises(lifecycle.LifecycleError):
         lifecycle._prune_reflections(project, 14, dry_run=dry_run)
     assert old.read_text(encoding="utf-8") == "mine\n"
+
+
+def test_the_reflection_grammar_matches_the_name_the_writer_makes():
+    # A name copied from a real reflection file, and one built the way
+    # `_do_reflection` builds it, must both match; a dated scratch name must not.
+    assert lifecycle._REFLECTION_NAME.match("2026-12-02-claude-0ae5e069.md")
+    assert lifecycle._REFLECTION_NAME.match(f"{_dated(15)}-claude-e4f56026-0ae5e069.md")
+    assert not lifecycle._REFLECTION_NAME.match(f"{_dated(15)}-notes.md")
+    assert not lifecycle._REFLECTION_NAME.match(f"{_dated(15)}-claude.md")
 
 
 def test_the_two_copies_of_session_are_identical():

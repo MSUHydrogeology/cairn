@@ -109,10 +109,11 @@ from typing import List, Optional, Tuple
 #: makes reflections ephemeral; durable observations migrate out before then).
 _REFLECTION_GRACE_DAYS = 14
 
-#: The reflection file grammar: `<date>-<HHMMSS>-<agent>-<role>.md`. Only names
-#: that match are pruned; the date is checked for a real calendar day after.
+#: The reflection file grammar is the one `_do_reflection` writes:
+#: `<date>-<agent>-<session>.md`. Only names that match are pruned; the date is
+#: checked for a real calendar day after.
 _REFLECTION_NAME = re.compile(
-    r"^(\d{4}-\d{2}-\d{2})-\d{6}-[a-z0-9]+(?:-[a-z0-9]+)+\.md$"
+    r"^(\d{4}-\d{2}-\d{2})-[a-z0-9]+(?:-[a-z0-9]+)+\.md$"
 )
 
 #: Released claim/release *pairs* older than this are pruned from the work-intent
@@ -1816,7 +1817,7 @@ def _reflection_prune_candidates(root: Path, days: int) -> List[Path]:
 
     Only a regular file whose name matches the reflection grammar counts: a
     link, a folder, or any other non-file is skipped, and so is a dated name
-    without an agent and role. The date must also be a real calendar date.
+    without an agent and session segment. The date must also be a real calendar date.
     """
     refl_dir = _reflections_dir(root)
     # A linked reflections folder could send the preview somewhere unexpected;

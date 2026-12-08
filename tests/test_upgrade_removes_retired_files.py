@@ -2073,3 +2073,19 @@ def test_a_hand_deleted_file_is_cleared_by_the_step_a_scoped_finalize_or_a_bare_
     committed = deleted_copy("committed")
     _commit_all(committed)
     assert _finalize(capsys, committed)[0] == 0 and SCRIPT not in _records(committed)
+
+
+def test_a_retired_intent_tool_copy_is_removed_and_an_edited_reflection_tool_copy_is_kept(
+    project: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    # A copy that matches a released version goes; a copy with a local edit stays.
+    gone = "dev/tools/prune_intents.py"
+    kept = "dev/tools/prune_reflections.py"
+    gone_path = _add_script(project, gone, data=_shipped_versions(gone)[0])
+    kept_data = _shipped_versions(kept)[0] + b"# local change\n"
+    kept_path = _add_script(project, kept, data=kept_data, base=_shipped_versions(kept)[0])
+    _commit_all(project)
+    code, out, err = _step(capsys, project)
+    assert code == 0, (out, err)
+    assert not gone_path.exists(), "an unmodified released copy is removed"
+    assert kept_path.read_bytes() == kept_data, "an edited copy is kept with its local change"
