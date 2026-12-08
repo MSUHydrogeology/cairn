@@ -170,7 +170,7 @@ def test_handoff_dry_run_emits_manifest_no_marker_no_writes(repo, capsys):
     # A stale reflection that *would* be pruned by a real handoff.
     refl = repo / "dev" / "reflections"
     refl.mkdir(parents=True)
-    old = refl / "2000-01-01-someone.md"
+    old = refl / "2000-01-01-someone-0ae5e069.md"
     old.write_text("old", encoding="utf-8")
 
     rc = lifecycle.main(["session-end", "--handoff", "--dry-run"])
@@ -185,7 +185,7 @@ def test_handoff_dry_run_emits_manifest_no_marker_no_writes(repo, capsys):
 def test_handoff_with_marker_runs_and_prunes(repo, monkeypatch, capsys):
     refl = repo / "dev" / "reflections"
     refl.mkdir(parents=True)
-    old = refl / "2000-01-01-someone.md"
+    old = refl / "2000-01-01-someone-0ae5e069.md"
     old.write_text("old", encoding="utf-8")
     _install_synthetic_meter(repo)
     monkeypatch.setenv("CAIRN_HANDOFF_OWNER", "1")
@@ -203,7 +203,7 @@ def test_real_cli_preparation_preserves_targets_and_user_command_prunes(
     repo,
 ):
     """Exercise preparation, a changed intent log, then the guarded user path."""
-    old_reflection = repo / "dev" / "reflections" / "2000-01-01-old.md"
+    old_reflection = repo / "dev" / "reflections" / "2000-01-01-old-0ae5e069.md"
     old_reflection.parent.mkdir(parents=True)
     old_reflection.write_bytes(b"old reflection\n")
     intent_log = repo / "dev" / "intents.jsonl"
