@@ -6,11 +6,7 @@ It is version-independent: the roster, the method, and the cut steps below are
 the same every time; only the findings change.
 
 **Where the evidence lives.** Each cut's actual sweep records — who ran what,
-what they found, how it was triaged — live with the cut. The v0.2.0 instance
-that established this pattern is preserved at
-`dev/strategy/archive/2026-05-27-claude-cairn-pre-release-sweep.md` (archived
-2026-08-26; this page carries everything version-independent). Read this to
-run a release; read that to see how the first one went.
+what they found, how it was triaged — live with the cut.
 
 **In order.**
 
@@ -371,9 +367,7 @@ Release exists for the tag yet, create it as a draft; step 9 publishes it.
 Then publish the Release and run the publication check with that local ZIP.
 
 * **The GitHub release notes** — copied from that renamed changelog section,
-  never drafted in a separate file: a kept draft goes stale (the 0.4.0 draft
-  did, and its wrong repository URL and profile names reached the published
-  notes). Above the copied section, write a short summary paragraph at release
+  never drafted in a separate file: a kept draft goes stale. Above the copied section, write a short summary paragraph at release
   time, once the section is final: in plain words, what changed for someone who
   has already installed Cairn, and what they need to do about it. Then check
   the page against the tree: the repository URL, the profile names and every
