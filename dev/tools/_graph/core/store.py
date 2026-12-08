@@ -4042,7 +4042,7 @@ def certify_command(root, board, pathStore, out, err, *, config):
         print(f'certify: {test_graph._safe(str(error))}', file=err)
         return 2
     if not board['seq']:
-        print(f'the graph is empty: nothing has been recorded for this repository{_older_board_note(pathStore, config)}',
+        print('the graph is empty: nothing has been recorded for this repository',
               file=err)
         return 3
     tree, ids = test_graph.read_worktree(root, config)
