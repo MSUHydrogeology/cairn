@@ -397,11 +397,8 @@ def _read_git_pointer(root: Path, dotgit: Path) -> Path:
 
 # Names from components that import this one are bound last, so a cycle of
 # calls between components resolves once every definition exists.
-from .core import (  # noqa: E402
-    _has_symlink_component,
-    encode_display,
-    encode_display_path,
-)
+from .contained import _has_symlink_component  # noqa: E402
+from .core import encode_display, encode_display_path  # noqa: E402
 from .shared import (  # noqa: E402
     LifecycleError,
     _load_git_read_helper,

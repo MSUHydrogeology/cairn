@@ -1187,6 +1187,7 @@ _SKILLS_MAPPINGS: tuple[tuple[str, str, bool], ...] = (
     ("skills/_lib/session.py",           "dev/tools/session.py",                         True),
     ("skills/_lib/_session/__init__.py", "dev/tools/_session/__init__.py",               True),
     ("skills/_lib/_session/core.py",     "dev/tools/_session/core.py",                   True),
+    ("skills/_lib/_session/contained.py", "dev/tools/_session/contained.py", True),
     ("skills/_lib/_session/interpreter.py", "dev/tools/_session/interpreter.py", True),
     ("skills/_lib/_session/skill_copies.py", "dev/tools/_session/skill_copies.py", True),
     ("skills/_lib/_session/end.py", "dev/tools/_session/end.py", True),

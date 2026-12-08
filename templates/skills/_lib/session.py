@@ -23,19 +23,9 @@ Two safety properties are load-bearing and are not negotiable defaults:
   harness auto-fires `session-end`, the worst case is a stray reflection file,
   never a roadmap scrub.
 
-**Every write is contained.**  A checkout is data the operator did not write -- a
-link, a folder, a row in the vendor table -- so no write this module makes may
-follow a link or leave the project, whatever those say.  The destination is
-checked first (`_assert_not_linked`), and the write itself cannot follow a link
-(`_write_replacing`, `_create_text_exclusive`), so a link that appears after the
-check is replaced, not followed.  The writes, listed from the tree: receipt-owned skill copies and their receipt,
-the reflection scaffold and prune, and the handoff lock. Session-start never
-edits `.gitignore` or creates links.
-A race between the check and a write that needs a parent folder swapped for a
-link (only a process already on the machine can do that) is the one gap left.
-Where the platform has no `O_NOFOLLOW` (Windows), `_read_regular_bytes` compares
-the file it opened with the one it checked, by device and inode, instead of
-relying on the flag; that platform has not been run.
+**Every write is contained.**  No write this module makes may follow a link or
+leave the project, whatever a checkout says; the guards and the promises about
+them are described in `_session/contained.py`.
 
 **The trust root.** `_resolve_interpreter`, in `_session/interpreter.py`, reads a
 per-worktree Git-administration binding whose result the tool then executes;

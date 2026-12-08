@@ -209,9 +209,6 @@ class HandoffLock:
 
 # Names from components that import this one are bound last, so a cycle of
 # calls between components resolves once every definition exists.
-from .core import (  # noqa: E402
-    _assert_not_linked,
-    encode_display,
-    encode_display_path,
-)
+from .contained import _assert_not_linked  # noqa: E402
+from .core import encode_display, encode_display_path  # noqa: E402
 from .shared import LifecycleError, _state_dir, _warn  # noqa: E402

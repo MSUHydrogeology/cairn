@@ -856,12 +856,12 @@ def _heal_skills_fanout(root: Path) -> List[Tuple[str, str, str]]:
 
 # Names from components that import this one are bound last, so a cycle of
 # calls between components resolves once every definition exists.
-from .core import (  # noqa: E402
+from .contained import (  # noqa: E402
     _ordinary_path_components,
     _read_regular_bytes,
     _write_replacing,
-    encode_display,
 )
+from .core import encode_display  # noqa: E402
 from .shared import (  # noqa: E402
     LifecycleError,
     _CAIRN_STATE_DIR,

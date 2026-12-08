@@ -485,8 +485,8 @@ def _do_full_handoff(root: Path, args: argparse.Namespace) -> int:
 
 # Names from components that import this one are bound last, so a cycle of
 # calls between components resolves once every definition exists.
+from .contained import _assert_not_linked  # noqa: E402
 from .core import (  # noqa: E402
-    _assert_not_linked,
     _decode_child_output,
     _encode_child_output,
     encode_display,

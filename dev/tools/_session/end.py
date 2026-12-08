@@ -148,7 +148,7 @@ def cmd_session_end(args: argparse.Namespace) -> int:
 
 # Names from components that import this one are bound last, so a cycle of
 # calls between components resolves once every definition exists.
-from .core import (  # noqa: E402
+from .contained import (  # noqa: E402
     _assert_not_linked,
     _assert_within,
     _create_text_exclusive,
