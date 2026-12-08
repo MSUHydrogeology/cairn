@@ -6,7 +6,7 @@ Covers the load-bearing safety properties:
   reflection-only; `--handoff` without the designation marker refuses
   non-interactively (exits non-zero, never blocks on input); with the marker it
   proceeds.
-* **Non-destructive handoff preparation.** The real `tools/session.py` command
+* **Non-destructive handoff preparation.** The real `dev/tools/session.py` command
   surfaces a changed intent log, previews pruning, and
   preserves both targets until the user-run guarded command.
 * **`--handoff --dry-run` mutation manifest.**  Emits the manifest, mutates
@@ -73,6 +73,7 @@ from types import ModuleType
 import pytest
 
 from tests._repo_root import repository_root
+from tests._session_tree import install_session
 from tests._windows_programs import make_symlink
 
 CAIRN_ROOT = repository_root(Path(__file__))
@@ -94,9 +95,16 @@ def _load() -> ModuleType:
 lifecycle = _load()
 
 
+@pytest.fixture(autouse=True)
+def _tools_sit_where_an_adopter_has_them(monkeypatch):
+    """The kernel is loaded from the template folder; say its tools sit under
+    ``dev/tools``, as in an adopter, so scratch projects can hold stand-ins."""
+    monkeypatch.setattr(lifecycle, "_tool_rel", lambda: "dev/tools")
+
+
 def _install_synthetic_meter(root: Path) -> None:
-    tools = root / "tools"
-    tools.mkdir(exist_ok=True)
+    tools = root / "dev" / "tools"
+    tools.mkdir(parents=True, exist_ok=True)
     (tools / "meter.py").write_text(
         "print('{\"schema\":\"cairn-meter-refresh/1\","
         "\"status\":\"ok\",\"reason\":\"none\","
@@ -212,11 +220,8 @@ def test_real_cli_preparation_preserves_targets_and_user_command_prunes(
     git_read_cli = CAIRN_ROOT / "dev" / "tools" / "git_read.py"
     # Install real sibling tools into this disposable repository so their
     # file-relative ledgers are confined here rather than to Cairn's checkout.
-    tools = repo / "tools"
-    tools.mkdir()
-    shutil.copy2(session_cli, tools / "session.py")
+    tools = install_session(repo, lib=CAIRN_ROOT / "dev" / "tools")
     shutil.copy2(intent_cli, tools / "intent.py")
-    shutil.copy2(git_read_cli, tools / "git_read.py")
     shutil.copytree(CAIRN_ROOT / "dev" / "tools" / "_intent", tools / "_intent")
     _install_synthetic_meter(repo)
     session_cli = tools / "session.py"

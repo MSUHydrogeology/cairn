@@ -49,6 +49,7 @@ from pathlib import Path
 import pytest
 
 from tests._repo_root import repository_root
+from tests._session_tree import install_session
 from tests._windows_programs import place_program
 
 CAIRN_ROOT = repository_root(Path(__file__))
@@ -126,6 +127,12 @@ class TestTheTwinIsByteIdentical:
 
     def test_both_copies_match(self) -> None:
         assert KERNEL.read_bytes() == TWIN.read_bytes()
+        names = sorted(path.name for path in (TWIN.parent / "_session").glob("*.py"))
+        assert names == sorted(
+            path.name for path in (KERNEL.parent / "_session").glob("*.py"))
+        for name in names:
+            assert ((KERNEL.parent / "_session" / name).read_bytes()
+                    == (TWIN.parent / "_session" / name).read_bytes()), name
 
 
 # the terminal encoder, and its DIRECTIONAL drift oracle
@@ -239,7 +246,9 @@ class TestDirectionalDriftGuard:
         weakest possible position.  This test module is included, so the file
         that proves the planner clean is not itself a carrier."""
         population = _scanner_display_unsafe_population()
-        for path in (KERNEL, TWIN, Path(__file__)):
+        components = [*sorted((KERNEL.parent / "_session").glob("*.py")),
+                      *sorted((TWIN.parent / "_session").glob("*.py"))]
+        for path in (KERNEL, TWIN, *components, Path(__file__)):
             text = path.read_text(encoding="utf-8")
             present = sorted({char for char in population if char in text})
             assert present == [], (
@@ -292,6 +301,10 @@ def _session_route_source(source_bytes: bytes, route: str, function: str,
     instrumented = (encoded[:start] + replacement.encode("utf-8")
                     + encoded[end:]).decode("utf-8")
     helper_code = r'''
+import json
+import os
+import subprocess
+from pathlib import Path
 from types import SimpleNamespace
 
 
@@ -321,9 +334,9 @@ def _cairn_test_session_route(route, target, args, operation):
 _cairn_test_session_safe_route = _cairn_test_session_route
 _cairn_test_session_unsafe_route = _cairn_test_session_route
 '''
-    guard = 'if __name__ == "__main__":  # pragma: no cover'
-    assert instrumented.count(guard) == 1
-    instrumented = instrumented.replace(guard, helper_code + "\n\n" + guard)
+    # The route's code sits in a component file that has no launcher block, so
+    # the helper goes at the end of whichever file holds the function.
+    instrumented = instrumented.rstrip("\n") + "\n\n" + helper_code
     return instrumented.encode("utf-8")
 
 
@@ -360,13 +373,21 @@ def _session_route_command(entry: Path, cwd: Path, git: str, *, env: dict | None
                           env=command_env, capture_output=True, text=True, check=False)
 
 
-def _session_route_delivery(base: Path, owner: str, source: bytes, helper: bytes) -> Path:
-    target = base / "delivery"
-    target.mkdir(parents=True)
-    entry = target / "session.py"
-    entry.write_bytes(source)
-    (target / "git_read.py").write_bytes(helper)
-    return entry
+def _session_route_file(owner_path: Path, function: str) -> str:
+    """The file of the session tool, relative to its folder, that defines ``function``."""
+    folder = owner_path.parent
+    found = [path.relative_to(folder).as_posix()
+             for path in [owner_path, *sorted((folder / "_session").glob("*.py"))]
+             if f"\ndef {function}(" in path.read_text(encoding="utf-8")]
+    assert len(found) == 1, f"{function} is defined in {found}"
+    return found[0]
+
+
+def _session_route_delivery(base: Path, owner: str, relname: str, source: bytes) -> Path:
+    """A whole session tool in a known place, with one file replaced by ``source``."""
+    tools = install_session(base / "project", lib=(CAIRN_ROOT / owner).parent)
+    (tools / relname).write_bytes(source)
+    return tools / "session.py"
 
 
 def _session_route_call(entry: Path, repo: Path, git: str, expected_history: str) -> None:
@@ -382,18 +403,18 @@ def _session_route_exercise(tmp_path: Path, owner: str, route: str,
     git = shutil.which("git")
     assert git and Path(git).is_absolute()
     owner_path = CAIRN_ROOT / owner
-    source = owner_path.read_bytes()
-    helper = (CAIRN_ROOT / "templates/skills/_lib/git_read.py").read_bytes()
+    relname = _session_route_file(owner_path, function)
+    source = (owner_path.parent / relname).read_bytes()
     actual_repo = tmp_path / "project"
     handoff, _gitdir = _session_route_repo(actual_repo, git)
     if route == "history":
         args = ("log", f"{handoff}..HEAD", "--format=%h %an  %s")
     assert args is not None
-    clean_entry = _session_route_delivery(tmp_path / "clean", owner, source, helper)
+    clean_entry = _session_route_delivery(tmp_path / "clean", owner, relname, source)
     _session_route_call(clean_entry, actual_repo, git, "no commits in range")
 
     safe_source = _session_route_source(source, route, function, method, unsafe=False)
-    hostile_entry = _session_route_delivery(tmp_path / "hostile", owner, safe_source, helper)
+    hostile_entry = _session_route_delivery(tmp_path / "hostile", owner, relname, safe_source)
     hostile_bin = actual_repo / ".fixture-bin"
     hostile_bin.mkdir()
     marker = tmp_path / "decoy-git-ran"
@@ -422,7 +443,7 @@ def _session_route_exercise(tmp_path: Path, owner: str, route: str,
     assert safe.returncode != 0 and expected in safe.stderr, safe.stderr
 
     unsafe_source = _session_route_source(source, route, function, method, unsafe=True)
-    unsafe_entry = _session_route_delivery(tmp_path / "unsafe", owner, unsafe_source, helper)
+    unsafe_entry = _session_route_delivery(tmp_path / "unsafe", owner, relname, unsafe_source)
     trigger.unlink()
     unsafe_env = dict(env, CAIRN_TEST_SESSION_UNSAFE="1")
     bypass = _session_route_command(unsafe_entry, actual_repo, git, env=unsafe_env)

@@ -69,9 +69,21 @@ def _load() -> ModuleType:
 lifecycle = _load()
 
 
+def _tools_of(root: Path) -> Path:
+    """Where the loaded kernel looks for sibling tools under a project root."""
+    return root / "dev" / "tools"
+
+
+@pytest.fixture(autouse=True)
+def _tools_sit_where_an_adopter_has_them(monkeypatch):
+    """The kernel is loaded from the template folder; say its tools sit under
+    ``dev/tools``, as in an adopter, so scratch projects can hold stand-ins."""
+    monkeypatch.setattr(lifecycle, "_tool_rel", lambda: "dev/tools")
+
+
 def _install_synthetic_meter(root: Path) -> None:
-    tools = root / "tools"
-    tools.mkdir(exist_ok=True)
+    tools = _tools_of(root)
+    tools.mkdir(parents=True, exist_ok=True)
     (tools / "meter.py").write_text(
         "print('{\"schema\":\"cairn-meter-refresh/1\","
         "\"status\":\"ok\",\"reason\":\"none\","
@@ -390,8 +402,8 @@ def _intent_repo(tmp_path: Path) -> Path:
     _init_repo(root)
     _commit(root, "initial commit")
     src = CAIRN_ROOT / "templates" / "modules" / "team-gated"
-    tools = root / "tools"
-    tools.mkdir(exist_ok=True)
+    tools = _tools_of(root)
+    tools.mkdir(parents=True, exist_ok=True)
     (tools / "intent.py").write_bytes((src / "intent.py").read_bytes())
     shutil.copytree(src / "_intent", tools / "_intent")
     _install_synthetic_meter(root)

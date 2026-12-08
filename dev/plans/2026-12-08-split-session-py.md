@@ -6,10 +6,6 @@
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`
 
-Proposed paths:
-- `templates/skills/_lib/_session/`
-- `dev/tools/_session/`
-
 ## Build summary
 
 Cairn's session helper becomes a short launcher plus a folder of ten single-purpose component files, with no change in what any command does, and the installer stops keeping its own copies of code the helper already has.
@@ -101,6 +97,16 @@ Not run: any test, the planted cases above, or a check of which projects have a 
 Plan review: 1 accepted (step 1 lists the `__file__` uses; step 2 states each as an edit with a test; the git-reader edit moved to step 2). 2 accepted (step 5 compares every tag from the first carrying the file). 3 accepted (step 5 proves the load before deleting and adds the missing and linked refusals). 4 accepted (rows added per step, row-presence test and group check in step 2).
 
 Security Review: 1 accepted (one tool folder from `parents[1]`, planted `tools/` markers in steps 1 and 10(a)). 2 accepted (step 5 reuses the engine import guard, with the planted-link case). 3 accepted (SR6 pin kept, `SECURITY_MUTATIONS.md` updated in step 5). 4 accepted (home and loader named in step 9). 5 accepted (write-forwarding facade in step 2, with a patch test). Nothing declined.
+
+## Deviation -- Claude Sonnet 5.5 (Implementer) -- 2026-12-08
+
+Maintainer order of 2026-12-08, not in the plan above: wherever the plan computes the tool folder from `Path(__file__).resolve().parents[1]`, the code uses `tool_dir()` from `repo_root.py` instead (added in `68e031bc6`, as `dev/proposals/2026-12-08-claude-every-tool-uses-repo-root.md` describes). What that changed:
+
+- **Step 2.** The launcher loads `repo_root.py` from its own folder (a regular file, never a link), asks it for `tool_dir()` and `repo_root()`, refuses with one plain line when the launcher is not in a known Cairn place or the answers disagree with its own folder, and hands the tool folder and its place under the root (`dev/tools` or `templates/skills/_lib`) to the package as two attributes set before the package runs. The package reads them through `_tool_folder()` and `_tool_rel()`. Nothing in the package works out a folder from `__file__`. The "tool_rel" lines (`meter.py` refresh, `intent.py` prune) now read that place, so a project `tools/` folder is never chosen; the old `"tools"` fallback is gone.
+- **Tests.** Scratch projects that held the session tool in a top-level `tools/` folder now hold it in `dev/tools/` with `AGENTS.md`, `repo_root.py` and `_session/` (`tests/_session_tree.py`). In-process tests that load the template copy patch `_tool_rel` to `dev/tools` so their stand-in `meter.py` and `intent.py` are the ones looked up. The hostile-path route test and the legacy-binding mutant test now rewrite the one component file that holds the function and deliver the whole tool; their refusal assertions are unchanged. `test_code_map.py` and `test_documentation_plan_module.py` name `_session/core.py` for the moved code; each later step moves those names again.
+- **Facade.** `board.py` and most tests load the launcher with no `sys.modules` entry, so the launcher finds its own module object through `gc.get_referrers` when the name lookup misses, and installs the write-forwarding class on it.
+- **Measured before the split.** Four `__file__` uses (git-reader loader, `_sibling_tool`, the `meter.py` refresh, the `intent.py` prune). `session-start`, `session-end` and `session-end --dry-run` output on a synthetic repository (with `tools/meter.py` and `tools/intent.py` marker scripts) is identical before and after step 2 (`diff` clean, no marker written).
+- **Already failing at the base commit.** `tests/test_session_routines.py::test_handoff_prunes_the_intent_surface` fails at `d6be0ce61` before any change here (the ledger comes back empty); it is not part of this plan.
 
 ## Plan costs
 

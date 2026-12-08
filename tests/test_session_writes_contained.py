@@ -80,8 +80,8 @@ def _stand_in(tmp_path: Path) -> Path:
 
 
 def _meter_stub(root: Path, body: str) -> Path:
-    tools = root / "tools"
-    tools.mkdir(exist_ok=True)
+    tools = root / "dev" / "tools"
+    tools.mkdir(parents=True, exist_ok=True)
     meter = tools / "meter.py"
     meter.write_text(body, encoding="utf-8")
     return meter
@@ -360,6 +360,7 @@ def test_the_two_copies_of_session_are_identical():
 # Declared exception (internal hook): Hook: _METER_REFRESH_TIMEOUT_SECONDS lowered; the real ceiling is 300 s.
 def test_meter_refresh_timeout_fails_closed_and_reaps_child(tmp_path, monkeypatch):
     _meter_stub(tmp_path, "import time; time.sleep(10)\n")
+    monkeypatch.setattr(lifecycle, "_tool_rel", lambda: "dev/tools")
     monkeypatch.setattr(lifecycle, "_METER_REFRESH_TIMEOUT_SECONDS", 0.05)
     assert lifecycle._meter_refresh_before_prune(tmp_path, sys.executable) is None
 
@@ -381,10 +382,10 @@ def _full_handoff_with_meter(tmp_path, monkeypatch, capsys, receipt_body):
     intents = root / "dev" / "intents.jsonl"
     intents.parent.mkdir(parents=True, exist_ok=True)
     intents.write_bytes(b"synthetic intent bytes\n")
-    (root / "tools").mkdir()
-    (root / "tools" / "meter.py").write_text(
+    (root / "dev" / "tools").mkdir(parents=True, exist_ok=True)
+    (root / "dev" / "tools" / "meter.py").write_text(
         "from pathlib import Path\n"
-        "with (Path(__file__).parent.parent / 'handoff-order.txt').open('a') as f:\n"
+        "with (Path(__file__).parents[2] / 'handoff-order.txt').open('a') as f:\n"
         "    f.write('meter\\n')\n"
         + receipt_body,
         encoding="utf-8",
@@ -407,6 +408,7 @@ def _full_handoff_with_meter(tmp_path, monkeypatch, capsys, receipt_body):
         def heartbeat(self):
             pass
 
+    monkeypatch.setattr(lifecycle, "_tool_rel", lambda: "dev/tools")
     monkeypatch.setattr(lifecycle, "_repo_root", lambda: root)
     monkeypatch.setattr(lifecycle, "_designation_marker_present", lambda _root: True)
     monkeypatch.setattr(lifecycle, "_resolve_interpreter",

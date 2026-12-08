@@ -25,6 +25,7 @@ from install._scaffold.cli import main as scaffold_main
 
 
 from tests._repo_root import repository_root
+from tests._session_tree import install_session
 
 ROOT = repository_root(Path(__file__))
 SESSION_PATH = ROOT / "dev" / "tools" / "session.py"
@@ -218,14 +219,9 @@ def test_safe_existing_binding_is_preserved_until_force(tmp_path):
 def test_legacy_marker_control_and_mutant(tmp_path, monkeypatch):
     """The real optional-tool entry point ignores legacy state; a redirect is caught."""
     root = _repo(tmp_path / "project")
-    tools = root / "tools"
-    tools.mkdir()
+    tools = install_session(root, lib=SESSION_PATH.parent)
     intent = tools / "intent.py"
-    source = SESSION_PATH.read_text(encoding="utf-8")
-    helper_source = (SESSION_PATH.parent / "git_read.py").read_bytes()
-    (tools / "git_read.py").write_bytes(helper_source)
     original = tools / "session.py"
-    original.write_text(source, encoding="utf-8")
 
     marker = tmp_path / "legacy-binding-ran"
     if os.name == "nt":
@@ -261,14 +257,17 @@ def test_legacy_marker_control_and_mutant(tmp_path, monkeypatch):
     assert control._intent_whoami(root) is None
     assert not marker.exists()
 
+    # The mutant is a second whole tool, so it does not share the control's
+    # loaded package; its sibling tool is the same stand-in.
     needle = "cfg = _git_binding_path(root)"
-    assert needle in source
-    mutant_source = source.replace(
-        needle, 'cfg = _state_dir(root) / "local-env.json"', 1
-    )
-    mutant_path = tools / "session-mutant.py"
-    mutant_path.write_text(mutant_source, encoding="utf-8")
-    mutant = _session_module(mutant_path)
+    mutant_tools = install_session(tmp_path / "mutant", lib=SESSION_PATH.parent)
+    holders = [path for path in sorted((mutant_tools / "_session").glob("*.py"))
+               if needle in path.read_text(encoding="utf-8")]
+    assert len(holders) == 1
+    holders[0].write_text(holders[0].read_text(encoding="utf-8").replace(
+        needle, 'cfg = _state_dir(root) / "local-env.json"', 1), encoding="utf-8")
+    (mutant_tools / "intent.py").write_bytes(intent.read_bytes())
+    mutant = _session_module(mutant_tools / "session.py")
     assert mutant._intent_whoami(root) is None
     assert marker.read_text(encoding="utf-8") == "ran"
 
@@ -311,10 +310,7 @@ def test_posix_links_and_wrong_types_refuse_binding_access(tmp_path, location, s
     if location == "binding-unreadable" and hasattr(os, "geteuid") and os.geteuid() == 0:
         pytest.skip("root reads a directory with no permissions")
     root = _repo(tmp_path / "project")
-    tools = root / "tools"
-    tools.mkdir()
-    shutil.copy2(session_path, tools / "session.py")
-    shutil.copy2(session_path.parent / "git_read.py", tools / "git_read.py")
+    tools = install_session(root, lib=session_path.parent)
     calls = tmp_path / "sibling-tool-calls"
     (tools / "intent.py").write_text(
         "import sys\n"

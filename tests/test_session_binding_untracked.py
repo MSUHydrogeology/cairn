@@ -6,7 +6,7 @@ schema and encoding checks, and executable-selection controls. Path-link and
 Git-layout cases live in
 ``bootstrap/tests/security/test_git_interpreter_binding_portable.py``.
 
-These tests drive the real command (`tools/session.py`, as a subprocess) from a
+These tests drive the real command (`dev/tools/session.py`, as a subprocess) from a
 fresh `git clone` of a repository built to be hostile, and use a stand-in
 interpreter that only records that it ran.
 
@@ -15,7 +15,7 @@ Guards:
 - templates/skills/_lib/git_read.py
 
 Whole-file guard reasons:
-templates/skills/_lib/session.py — the test copies this file to `tools/session.py`, runs it as a command and loads the whole module, so every launch, refusal and encoding path is read.
+templates/skills/_lib/session.py — the test copies this file to `dev/tools/session.py`, runs it as a command and loads the whole module, so every launch, refusal and encoding path is read.
 templates/skills/_lib/git_read.py — the test copies this file beside the command and runs it; it scrubs the caller's Git environment and answers the tracked-binding question, so a change there changes which binding is trusted.
 
 Checks:
@@ -45,6 +45,7 @@ from types import ModuleType, SimpleNamespace
 import pytest
 
 from tests._repo_root import repository_root
+from tests._session_tree import install_session
 from tests._windows_programs import make_symlink
 
 CAIRN_ROOT = repository_root(Path(__file__))
@@ -104,10 +105,9 @@ def _binding_text(program) -> str:
 def _source_repo(tmp_path: Path, name: str = "src") -> Path:
     """A project with the kernel and an (empty) sibling intent tool installed."""
     src = tmp_path.resolve() / name
-    (src / "tools").mkdir(parents=True)
-    shutil.copy(MODULE_PATH, src / "tools" / "session.py")
-    shutil.copy(MODULE_PATH.with_name("git_read.py"), src / "tools" / "git_read.py")
-    (src / "tools" / "intent.py").write_text("pass\n", encoding="utf-8")
+    src.mkdir(parents=True)
+    tools = install_session(src)
+    (tools / "intent.py").write_text("pass\n", encoding="utf-8")
     (src / ".gitignore").write_text(BINDING + "\n", encoding="utf-8")
     _git(src, "init", "-q")
     _git_identity(src)
@@ -158,7 +158,7 @@ def _run(clone: Path, command: str, *extra, path_dir=None):
     if path_dir is not None:
         env["PATH"] = str(path_dir) + os.pathsep + env.get("PATH", "")
     return subprocess.run(
-        [sys.executable, "tools/session.py", command, *extra],
+        [sys.executable, "dev/tools/session.py", command, *extra],
         cwd=str(clone), capture_output=True, text=True, env=env, timeout=120,
     )
 
@@ -321,7 +321,7 @@ def test_without_git_the_command_refuses_before_running_anything(tmp_path):
     no_git = tmp_path.resolve() / "no-git"
     no_git.mkdir()
     env = {"PATH": str(no_git), "PYTHONDONTWRITEBYTECODE": "1"}
-    done = subprocess.run([sys.executable, "tools/session.py", "session-start"],
+    done = subprocess.run([sys.executable, "dev/tools/session.py", "session-start"],
                           cwd=str(clone), capture_output=True, text=True, env=env, timeout=120)
     assert done.returncode == 1 and "git was not found" in done.stderr
     assert not marker.exists()

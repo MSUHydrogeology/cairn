@@ -77,6 +77,8 @@ class Tree:
             shutil.copy2(TOOLS / name, tools / name)
         shutil.copytree(TOOLS / "_intent", tools / "_intent",
                         ignore=shutil.ignore_patterns("__pycache__"))
+        shutil.copytree(TOOLS / "_session", tools / "_session",
+                        ignore=shutil.ignore_patterns("__pycache__"))
         for folder in ("dev/proposals/archive", "dev/plans/archive"):
             (root / folder).mkdir(parents=True)
         self.env = {**os.environ, "CAIRN_AGENT": "alice", "PYTHONDONTWRITEBYTECODE": "1"}

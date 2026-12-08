@@ -1177,6 +1177,8 @@ _SKILLS_MAPPINGS: tuple[tuple[str, str, bool], ...] = (
     ("skills/_lib/git_read.py",           "dev/tools/git_read.py",                          True),
     ("skills/_lib/repo_root.py",          "dev/tools/repo_root.py",                         True),
     ("skills/_lib/session.py",           "dev/tools/session.py",                         True),
+    ("skills/_lib/_session/__init__.py", "dev/tools/_session/__init__.py",               True),
+    ("skills/_lib/_session/core.py",     "dev/tools/_session/core.py",                   True),
     ("skills/_lib/skill_copy_receipts.py", "dev/tools/skill_copy_receipts.py",              True),
     ("skills/_lib/meter.py",             "dev/tools/meter.py",                           True),
     ("skills/_lib/pulse.py",             "dev/tools/pulse.py",                           True),
