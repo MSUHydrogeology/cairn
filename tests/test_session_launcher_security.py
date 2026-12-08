@@ -700,7 +700,7 @@ def test_real_handoff_refreshes_after_intent_surface_and_before_both_pruners(
         tmp_path, monkeypatch, capsys, receipt)
     assert result == 0, output.err
     assert trace.read_text(encoding="utf-8").splitlines() == [
-        "intents", "meter", "reflections", "claims"]
+        "intents", "meter", "meter", "reflections", "claims"]   # refresh, then the report child
     assert prunes == [True]
     assert reflection.read_bytes() == b"synthetic old reflection\n"
     assert intents.read_bytes() == b"synthetic intent bytes\n"
@@ -760,3 +760,47 @@ def test_failed_meter_receipt_skips_both_pruners_and_hides_child_text(
     assert intents.read_bytes() == b"synthetic intent bytes\n"
     shown = output.out + output.err
     assert "SECRET-ERROR" not in shown and "PRIVATE-SENTINEL" not in shown
+
+
+def _report_stub(report_body):
+    """A stub Meter: the refresh child prints the closed receipt, the report child `report_body`."""
+    return (
+        "import sys\n"
+        "if '--report' in sys.argv:\n"
+        + "".join("    " + line + "\n" for line in report_body.splitlines())
+        + "else:\n"
+        "    print(%r)\n" % _RECEIPT_OK)
+
+
+def test_the_handoff_prints_the_report_line_by_line_through_the_encoder(
+        tmp_path, monkeypatch, capsys):
+    body = "print('plan  a|b  3')\nprint('\\x1b[31mred')\nprint('x' * 500)\n"
+    root, trace, reflection, intents, prunes, result, output = _full_handoff_with_meter(
+        tmp_path, monkeypatch, capsys, _report_stub(body))
+    assert result == 0, output.err
+    assert "a\\x7cb" in output.out and "|" not in output.out
+    assert "\x1b" not in output.out and "x" * 201 not in output.out
+    assert prunes == [True]
+
+
+@pytest.mark.parametrize("report_body", [
+    pytest.param("import sys; print('partial'); sys.exit(3)\n", id="child-fails"),
+    pytest.param("print('x' * 100000)\n", id="oversized-output"),
+])
+def test_a_report_child_that_fails_or_floods_never_changes_the_prune(
+        tmp_path, monkeypatch, capsys, report_body):
+    root, trace, reflection, intents, prunes, result, output = _full_handoff_with_meter(
+        tmp_path, monkeypatch, capsys, _report_stub(report_body))
+    assert result == 0, output.err
+    assert prunes == [True]
+    assert "report could not be read" in output.err
+    assert "x" * 50 not in output.out
+
+
+def test_a_report_child_cannot_outrun_its_timeout(tmp_path, monkeypatch):
+    tools = tmp_path / "dev" / "tools"
+    tools.mkdir(parents=True)
+    (tools / "meter.py").write_text("import time; time.sleep(10)\n", encoding="utf-8")
+    monkeypatch.setattr(lifecycle, "_tool_rel", lambda: "dev/tools")
+    monkeypatch.setattr(lifecycle, "_METER_REFRESH_TIMEOUT_SECONDS", 0.05)
+    assert lifecycle._meter_report_after_refresh(tmp_path, sys.executable) is None

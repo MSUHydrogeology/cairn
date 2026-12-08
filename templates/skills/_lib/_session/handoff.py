@@ -15,6 +15,8 @@ Promises:
 - Prune only regular reflection files whose names match the reflection
   grammar, never a link.
 - Skip both prunes when the Meter refresh fails or is not recognised.
+- Print the Meter report from a second child, bounded and line by line through
+  ``encode_display``; its result never changes whether the prunes run.
 """
 
 from __future__ import annotations
@@ -294,6 +296,79 @@ def _meter_refresh_before_prune(root: Path, interpreter: str) -> str | None:
                     pass
 
 
+#: The Meter report is shown, never trusted: it may be cut short, may be absent,
+#: and never changes whether the prunes run.
+_METER_REPORT_STDOUT_LIMIT = 16 * 1024
+_METER_REPORT_MAX_LINES = 60
+_METER_REPORT_LINE_LIMIT = 200
+
+
+def _meter_report_after_refresh(root: Path, interpreter: str) -> List[str] | None:
+    """Run the fixed sibling `meter.py refresh --report` and return its bounded lines.
+
+    The result never decides the prune: None means the report could not be
+    read, and the caller says so and goes on. Only the child's stdout is read,
+    at most 16 KB, 60 lines and 200 characters a line; the caller prints each line
+    through ``encode_display``.
+    """
+    meter_tool = root / _tool_rel() / "meter.py"
+    try:
+        if (_path_has_link_or_reparse(meter_tool)
+                or not stat.S_ISREG(os.lstat(meter_tool).st_mode)):
+            return None
+    except (OSError, LifecycleError):
+        return None
+    options = {
+        "cwd": str(root), "stdin": subprocess.DEVNULL,
+        "stdout": subprocess.PIPE, "stderr": subprocess.DEVNULL,
+        "env": _git_env(), "close_fds": True,
+    }
+    if os.name == "posix":
+        options["start_new_session"] = True
+    else:
+        options["creationflags"] = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+    try:
+        proc = subprocess.Popen([interpreter, str(meter_tool), "refresh", "--report"], **options)
+    except (OSError, ValueError, TypeError):
+        return None
+    data = bytearray()
+
+    def drain():
+        try:
+            while True:
+                block = proc.stdout.read(4096)
+                if not block:
+                    return
+                room = _METER_REPORT_STDOUT_LIMIT + 1 - len(data)
+                if room > 0:
+                    data.extend(block[:room])
+        except (OSError, ValueError):
+            return
+
+    reader = threading.Thread(target=drain, daemon=True)
+    try:
+        reader.start()
+        try:
+            proc.wait(timeout=_METER_REFRESH_TIMEOUT_SECONDS)
+        except subprocess.TimeoutExpired:
+            _stop_meter_child(proc)
+            return None
+        reader.join(timeout=1.0)
+        if reader.is_alive() or proc.returncode != 0 or len(data) > _METER_REPORT_STDOUT_LIMIT:
+            return None
+        text = bytes(data).decode("utf-8", errors="replace")
+        return [line[:_METER_REPORT_LINE_LIMIT]
+                for line in text.splitlines()[:_METER_REPORT_MAX_LINES]]
+    except (OSError, ValueError, TypeError, RuntimeError):
+        _stop_meter_child(proc)
+        return None
+    finally:
+        try:
+            proc.stdout.close()
+        except OSError:
+            pass
+
+
 def _prune_intents(root: Path, interpreter: str, days: int, *,
                    dry_run: bool) -> None:
     """Prune released claim/release pairs from the intent log, if installed.
@@ -460,6 +535,16 @@ def _do_full_handoff(root: Path, args: argparse.Namespace) -> int:
         if refresh != "ok":
             _warn(f"Meter refresh was partial ({refresh}): stage attribution was saved, "
                   "usage coverage is incomplete; continuing the prune.")
+        lock.heartbeat()
+
+        _emit_section("Meter report")
+        report_lines = _meter_report_after_refresh(root, interpreter)
+        if report_lines is None:
+            _warn("the Meter report could not be read; the prune goes on.")
+        else:
+            for line in report_lines:
+                if line.strip():
+                    _emit(encode_display(line))
         lock.heartbeat()
 
         _emit_section("pruning reflections")
