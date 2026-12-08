@@ -1,7 +1,7 @@
 # Plan: One way to prune each scratch area
 
 **Source proposal**: dev/proposals/archive/2026-12-07-claude-one-prune-path.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`
@@ -148,6 +148,20 @@ Not done in this revision: steps 3 to 6 (tool removal, install surface, module p
 
 ## Plan costs
 
+Saved Meter report age 12 min. Overall coverage is unknown. Recent attribution recovery was partial. 10692 project replies have no plan assignment. No current matching Meter costs: Meter refresh was not requested for this batch.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| revise-after-code-review | claude-haiku-5-5 | low | 145 | 840408.305 | none | unknown |
+| closeout | claude-haiku-5-5 | low | 8 | 117491.95 | none | unknown |
+| 7 promise line | claude-haiku-5-5 | low | 41 | 511485.325 | none | unknown |
+| 7 remove old tests | claude-haiku-5-5 | low | 4 | 67919.675 | none | unknown |
+| 7 reflections fixture | claude-haiku-5-5 | low | 16 | 184305.1 | none | unknown |
+| 6 upgrade note | claude-haiku-5-5 | low | 15 | 176861.875 | none | unknown |
+| 5 module pages | claude-haiku-5-5 | low | 3 | 29946.025 | none | unknown |
+| 3 remove the two tools | claude-haiku-5-5 | low | 25 | 197920.6 | none | unknown |
+| 2 session reflections prune | claude-haiku-5-5 | low | 12 | 14411.19 | none | unknown |
+| plan-writing | claude-sonnet-5-5 | medium | 14 | 296599 | none | unknown |
+| plan review | claude-sonnet-5-5 | medium | 2 | 63385.3 | none | unknown |
+
+Commits: 16 before the archive commit (changed the plan or name it).
