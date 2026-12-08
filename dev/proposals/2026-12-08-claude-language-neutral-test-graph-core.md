@@ -120,3 +120,13 @@ All nine findings are accepted. Current wording:
 7. **Touch list.** Adds `graph_release.py`; `install/_scaffold/config.py` gets one `InstallSpec` row per package file, matching the lock. The package name must not be `test_graph`, so `import test_graph` keeps meaning the command; plan 1a names it. Tests that import `test_graph` names (68 uses of `test_graph._safe`, for example) and tests whose `Guards:` name moved paths are updated in 1a.
 8. **Code outside definitions.** Every file has a file-level unit for its code outside any definition: a script file's body, a class's shared part, Python module-level statements. A guard on the file covers it.
 9. **Languages not built yet.** Under the Maintainer's direction quoted in Context, parity binds every language plugin, including the eight not yet built: each ships at parity or not at all.
+
+## Maintainer note -- 2026-12-08
+
+Asked whether the two commands should become one, and on the recommendation to fold that into plan 1a:
+
+> Yes, add it.
+
+## Response to the Maintainer note -- Claude Opus 5.5 (Developer) -- 2026-12-08
+
+Proposal point 1 becomes: `test_graph.py` is the one command, with all nine subcommands (`init`, `select`, `coverage`, `lookup`, `replay`, `run`, `status`, `certify`, `roster`). `test_graph_run.py` is removed, with no alias. Each subcommand keeps its current interpreter behavior: the ones `test_graph_run.py` relaunches under the worktree's bound interpreter today still do. Plan 1a makes the change and updates every reference outside the archives (35 files name `test_graph_run`, 92 lines of them in tests).
