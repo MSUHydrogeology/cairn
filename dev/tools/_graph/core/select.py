@@ -100,12 +100,12 @@ def tool_folder():
     return Path(repo_root_api()['tool_dir']())
 
 
-def _stable_hash(path, raw, blob):
+def _stable_hash(path, raw, blob, config):
     """Return the key value for a whole file: its reader's comment-free digest, else its Git blob id ``blob``.
 
     A path no code reader handles keeps its blob id.
     """
-    reader = _code_reader(path)
+    reader = _code_reader(path, config)
     return blob if reader is None else reader.file_digest(path, raw, blob)
 
 
@@ -135,7 +135,7 @@ def _changed_definitions(oldTree, newTree, config):
         if oldBytes == newBytes:
             continue
         promises = not _is_test_file(path, config)
-        reader = _code_reader(path)
+        reader = _code_reader(path, config)
         oldOpaque, oldDigests = reader.definition_digests(oldBytes, promises=promises)
         newOpaque, newDigests = reader.definition_digests(newBytes, promises=promises)
         if oldOpaque or newOpaque:
@@ -184,10 +184,17 @@ def _kind(path, config):
     return None
 
 
-def _code_reader(path):
-    """Return the reader of a code path, or None."""
+def _code_reader(path, config):
+    """Return the reader of a code path, or None.
+
+    A reader that names a plugin (``PLUGIN``) reads a path only when ``config['plugins']`` holds that plugin, so a
+    ``.m`` file in a project without the MATLAB plugin stays data.
+    """
     reader = languages.reader_for(path)
-    return reader if reader is not None and reader.ROLE == 'code' else None
+    if reader is None or reader.ROLE != 'code':
+        return None
+    plugin = getattr(reader, 'PLUGIN', None)
+    return reader if plugin is None or plugin in config.get('plugins', {}) else None
 
 
 def _document_reader(path):
@@ -204,7 +211,7 @@ def _is_prose(path):
 
 def _is_code_path(path, config):
     """Return True for source in a walked or tracked code tree."""
-    return _code_reader(path) is not None and _kind(path, config) in ('walked', 'code', 'plain', 'declared')
+    return _code_reader(path, config) is not None and _kind(path, config) in ('walked', 'code', 'plain', 'declared')
 
 
 def _is_declared_source(path, config):
@@ -261,7 +268,7 @@ def _is_test_file(path, config):
 
 def _is_conftest(path, config):
     """Return True for a shared test-support file (a ``conftest.py``) under the tests root."""
-    reader = _code_reader(path)
+    reader = _code_reader(path, config)
     return reader is not None and reader.is_support(path, config)
 
 
@@ -595,7 +602,7 @@ def _list_worktree(root, config, err=None, *, declarations=False):
                 elif _source_plugin(relative, config) is not None:
                     # Read plugin source through the tracked listing, even under walked roots.
                     continue
-                elif pathChild.is_file() and _code_reader(relative) is None:
+                elif pathChild.is_file() and _code_reader(relative, config) is None:
                     document = _document_reader(relative)
                     if document is not None and (document.is_markdown(relative)
                                                  or declarations and document.is_notebook(relative)):
@@ -748,13 +755,13 @@ def _build_trees(root, baseEntries, headEntries, worktreeUsed, config, *, local=
 
 def _dotted_name(path, config):
     """Return the module name of a code path, as its reader names it (a path no code reader handles names itself)."""
-    reader = _code_reader(path)
+    reader = _code_reader(path, config)
     return path if reader is None else reader.module_name(path, config)
 
 
 def _summarize(path, rawBytes, config, needles=(), *, declarations=False):
     """Return the facts (``core/facts.py``) of one code file, or None if its reader refuses it as opaque."""
-    return _code_reader(path).summarize(path, rawBytes, config, needles, declarations=declarations,
+    return _code_reader(path, config).summarize(path, rawBytes, config, needles, declarations=declarations,
                                         isTest=_is_test_file(path, config))
 
 
@@ -891,7 +898,7 @@ def _build_index(codeTree, config, needles=(), *, removedImports=None, summaries
                     index['plugins'].setdefault(path, pathConftest)
             continue
         for name in summary['plugins']:
-            for candidate in _code_reader(pathConftest).plugin_candidates(folder, name):
+            for candidate in _code_reader(pathConftest, config).plugin_candidates(folder, name):
                 if candidate in codeTree and candidate.startswith(config['testsPrefix']):
                     index['plugins'].setdefault(candidate, pathConftest)
                     index['setupRoots'].setdefault(candidate, set()).add(pathConftest)
@@ -947,6 +954,44 @@ def _command_guards(index, path, qualName):
     }
 
 
+def _guard_member(index, token):
+    """Resolve a ``path::name`` guard to the one definition of a code file it names.
+
+    ``name`` is a qualified definition name, or the last part of exactly one. Returns ``(owners, problem)``:
+    ``owners`` is ``{(path, qualified name)}`` (empty when the path is no code file here or holds no such
+    definition), and ``problem`` is ``'unreadable-guard'`` for a file the reader refused or ``'ambiguous-guard'``
+    for a name that ends two definitions.
+    """
+    path, separator, name = token.partition('::')
+    config = index['config']
+    if not (separator and name and _is_code_path(path, config)):
+        return set(), None
+    dotted = _dotted_name(path, config)
+    if dotted in index['opaque']:
+        return set(), 'unreadable-guard'
+    summary = index['modules'].get(dotted)
+    if summary is None:
+        return set(), None
+    found = {qualName for qualName in summary['kinds'] if qualName == name}
+    found = found or {qualName for qualName in summary['kinds'] if qualName.endswith('.' + name)}
+    return {(path, qualName) for qualName in found}, 'ambiguous-guard' if len(found) > 1 else None
+
+
+def _member_guards(index):
+    """Return ``{(path, qualified name): the tests whose guards name that definition as path::name}``, built once."""
+    if 'memberGuards' not in index:
+        found = {}
+        for test, summary in index['tests'].items():
+            for token in summary['fileGuards']:
+                if '::' in token:
+                    owners, problem = _guard_member(index, token)
+                    if not problem:
+                        for owner in owners:
+                            found.setdefault(owner, set()).add(test)
+        index['memberGuards'] = found
+    return index['memberGuards']
+
+
 def _guards(index, path, qualName, promises=True):
     """Return the test files that guard one definition.
 
@@ -961,10 +1006,11 @@ def _guards(index, path, qualName, promises=True):
     top = qualName.split('.')[0]
     tests = set(index['importers'].get((path, top), ()))
     last = qualName.rsplit('.', 1)[-1]
-    if '.' in qualName and not _code_reader(path).is_special(last):
+    if '.' in qualName and not _code_reader(path, index['config']).is_special(last):
         tests = {name for name in tests if last in index['tests'][name]['names']}
     tests |= _command_guards(index, path, qualName)
     if promises and path not in index['added']:  # a file new in the newer tree was promised by no test
+        tests |= _member_guards(index).get((path, qualName), set())
         for promised, pathTest in index['promised'].get(last, ()):
             imported = index['guardImports'].get((pathTest, promised), ())
             if (len(imported) != 1 or (path, qualName) in imported) and _name_matches(
@@ -1043,7 +1089,7 @@ def _definition_guards(index, path, qualName, status, strict=False):
     ``strict`` is for a definition reached by a spread: a private one nothing
     public reaches then contributes nothing, instead of every guard of its module.
     """
-    if qualName in ('__getattr__', '__dir__') and _code_reader(path).is_package_init(path):
+    if qualName in ('__getattr__', '__dir__') and _code_reader(path, index['config']).is_package_init(path):
         # The lazy-name hook of a package: every test that imports a name from it.
         package = _dotted_name(path, index['config'])
         return {
@@ -1523,7 +1569,7 @@ def _declared_changes(paths, oldTree, newTree, config):
             continue
         if (path in oldTree) != (path in newTree):
             changed.add(path)
-        if not _is_declared_source(path, config) or _code_reader(path) is not None:
+        if not _is_declared_source(path, config) or _code_reader(path, config) is not None:
             continue
         old, new = oldTree.get(path), newTree.get(path)
         document = _document_reader(path)
@@ -1548,7 +1594,7 @@ def _select_guard_edits(oldCode, newCode, edited, selected, dataChanged, config)
     for path in edited:
         if path in selected or path not in oldCode:
             continue
-        reader = _code_reader(path)
+        reader = _code_reader(path, config)
         before = reader.guard_declaration(oldCode[path], config)
         after = reader.guard_declaration(newCode[path], config)
         if before is None or after is None or before == after:
@@ -1566,29 +1612,34 @@ class _Ids(dict):
         return ''
 
 
-def _plugin_declarations(tree, config):
-    declarations, unreadable = {}, set()
-    if config.get('plugins'):
-        for path, raw in tree.items():
-            plugin = _source_plugin(path, config)
-            if plugin is None:
-                continue
-            try:
-                declarations[path] = plugin.declarations(raw)
-            except facts.OPAQUE_ERRORS:
-                unreadable.add(path)
-    return declarations, unreadable
+def _plugin_calls(tree, config):
+    """Return ``({source path: the call paths it declares}, {source paths its reader refuses})`` for plugin sources.
+
+    The declared calls come from the reader's facts (``calls``), as every other declaration does.
+    """
+    calls, unreadable = {}, set()
+    for path, raw in tree.items():
+        if _source_plugin(path, config) is None:
+            continue
+        summary = _code_reader(path, config).summarize(path, raw, config, isTest=_is_test_file(path, config))
+        if summary is None:
+            unreadable.add(path)
+        elif summary['calls']:
+            calls[path] = summary['calls']
+    return calls, unreadable
 
 
-def _plugin_test_guards(tree, config, declarations):
-    """Return exact guard paths, including the setup entry each native test loads."""
+def _plugin_test_guards(tree, config):
+    """Return the guard every native test of a plugin carries from configuration: the setup file it loads.
+
+    This is not a reader fact. The guards a test lists in its own header come from its reader; the setup file is
+    named in ``[tool.test_graph.plugins.<name>]``, so a setup edit reruns every test of that plugin.
+    """
     guards = {}
     for path in tree:
         name = test_plugin(path, config)
         if name in config.get('plugins', {}) and _source_plugin(path, config) is not None:
-            declared = declarations.get(path)
-            guards[path] = set(declared.guards if declared else ())
-            guards[path].add(config['plugins'][name]['setup'])
+            guards[path] = {config['plugins'][name]['setup']}
     return guards
 
 
@@ -1691,7 +1742,7 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
         and name.startswith('@') and not name.startswith('@code:')
         and name != facts.MODULE_PROMISE_UNIT
     }
-    unknownPython = {path for path in changedPaths if _code_reader(path) is not None and _is_declared_source(path, config)
+    unknownPython = {path for path in changedPaths if _code_reader(path, config) is not None and _is_declared_source(path, config)
                      and (_refused_source(oldTree.get(path)) or _refused_source(newTree.get(path)))}
     # An owner whose body changed but whose Promises did not selects nothing (saved passes stay current),
     # yet one with a Promises block and no guard must still be named unguarded.
@@ -1702,7 +1753,7 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
                 or _is_promise_unit(qualName) or path not in newCode):
             continue
         if path not in promisedNames:
-            promisedNames[path] = _code_reader(path).definition_digests(newCode[path], promises=True)[1]
+            promisedNames[path] = _code_reader(path, config).definition_digests(newCode[path], promises=True)[1]
         if qualName + facts.PROMISE_SUFFIX in promisedNames[path]:
             bodyOwners.append((path, qualName))
     needsIndex = bool(bodyOwners or dataChanged or declaredChanges or unknownDocuments or unknownPython
@@ -1741,7 +1792,7 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
         key = (path, old)
         if key not in promiseDigests:
             code = oldCode if old else newCode
-            promiseDigests[key] = _code_reader(path).definition_digests(code.get(path), promises=True)[1]
+            promiseDigests[key] = _code_reader(path, config).definition_digests(code.get(path), promises=True)[1]
         return {
             name[len(qualName):]: digest for name, digest in promiseDigests[key].items()
             if name.endswith(facts.PROMISE_SUFFIX) and (name == qualName + facts.PROMISE_SUFFIX or name.startswith(qualName + '.'))
@@ -1836,7 +1887,7 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
                     if summary is not None:
                         for name in summary['kinds']:
                             affected |= _declared_guards(side, path, name + facts.PROMISE_SUFFIX)[0]
-                oldUnreadable = path in oldCode and _code_reader(path).definition_digests(oldCode[path], promises=True)[0]
+                oldUnreadable = path in oldCode and _code_reader(path, config).definition_digests(oldCode[path], promises=True)[0]
                 if oldUnreadable:
                     # A prior declaration may have disappeared. Known imports and guards
                     # cannot resolve name-only guards against that lost source.
@@ -1885,10 +1936,6 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
         selected.update(affected)
         unverified.update(pluginUnverified)
         unguarded = [unit for unit in unguarded if unit[1] or unit[0] not in pluginGuarded]
-    if config.get('plugins'):
-        edited = sorted(set(edited) | {
-            path for path in changedPaths if path in newTree and _source_plugin(path, config) is not None
-            and test_plugin(path, config) in config['plugins']})
     printable = sorted(path for path in selected if _is_test_file(path, config) and path.isprintable())
     return {
         'selected': printable,
@@ -1939,7 +1986,7 @@ def _support_entries(index, path, raw, ids, closures, edges, testPaths, opaque):
         below |= _tests_below(index, conftest)
     fileGuards = _declared_path_guards(index, path)
     dotted = _dotted_name(path, index['config'])
-    reader = _code_reader(path)
+    reader = _code_reader(path, index['config'])
     summary = index['modules'].get(dotted)
     layout = reader.source_layout(raw) if summary is not None and path not in opaque else None
     prefix = f'support:{path}::'
@@ -2033,53 +2080,51 @@ def _guarded_content(token, ids, config, tracked, tree=None):
         [token] if token in tracked['paths'] else [])
     pairs = []
     for path in names:
-        python = _code_reader(path) is not None
+        python = _code_reader(path, config) is not None
         if path in ids:
             raw = (tree or {}).get(path)
             if python and raw is None:
                 found = _read_tracked(root, path, True)
                 raw = None if found is None else found[1]
-            pairs.append([path, _stable_hash(path, raw, _blob_of(path, ids))])
+            pairs.append([path, _stable_hash(path, raw, _blob_of(path, ids), config)])
             continue
         found = _read_tracked(root, path, python)
         if found is not None:
-            pairs.append([path, _stable_hash(path, found[1], found[0])])
+            pairs.append([path, _stable_hash(path, found[1], found[0], config)])
     if not pairs:
         return None
     return pairs[0][1] if not folder else _sha256(json.dumps(pairs))
 
 
-def _add_plugin_keys(keys, tree, ids, config, declarations, unreadable, guards, edges):
-    """Join plugin declarations to per-file keys using the same resolved guard map as coverage."""
+def _add_plugin_keys(keys, tree, ids, config, calls, unreadable, guards, edges):
+    """Add the entries that only a plugin has: the setup file's content, and each declared call's promise."""
     def file_value(path):
         if path not in tree or _kind(path, config) is None:
             return 'unresolved'
         if path in unreadable:
             return 'unverified:' + _blob_of(path, ids)
-        return _stable_hash(path, tree[path], ids[path])
+        return _stable_hash(path, tree[path], ids[path], config)
 
     for test, files in guards.items():
-        keys[test] = {'graph:key': '1', 'plugin:test:' + test: file_value(test)}
-        keys[test].update(('plugin:file:' + path, file_value(path)) for path in files)
-    for caller, declaration in declarations.items():
+        if test in keys:
+            keys[test].update(('plugin:file:' + path, file_value(path)) for path in files)
+    for caller, targets in calls.items():
         tests = edges.get((caller, ''), ())
         if not tests:
             continue
-        for callee in declaration.calls:
+        for callee in targets:
             value = file_value(callee)
             if value != 'unresolved' and not value.startswith('unverified:'):
-                source = declarations.get(callee)
-                if source is not None:
-                    value = _sha256(json.dumps(source.promises))
-                elif _is_code_path(callee, config):
-                    reader = _code_reader(callee)
+                if _is_code_path(callee, config):
+                    reader = _code_reader(callee, config)
                     refused, _ = reader.definition_digests(tree[callee], promises=True)
                     value = ('unverified:' + _blob_of(callee, ids) if refused else
                              _sha256(json.dumps(reader.block_digests(tree[callee]), sort_keys=True)))
                 else:
                     value = 'unresolved'
             for test in tests:
-                keys[test]['plugin:promise:' + callee] = value
+                if test in keys:
+                    keys[test]['plugin:promise:' + callee] = value
 
 
 @languages.reuse_source_analysis()
@@ -2100,7 +2145,7 @@ def result_keys(tree, ids, config):
     index = _build_index(codeTree, config, needles)
     index['added'] = set()
     opaque = set(index['opaque'].values()) | {
-        path for path, raw in codeTree.items() if _code_reader(path).definition_digests(raw, promises=False)[0]}
+        path for path, raw in codeTree.items() if _code_reader(path, config).definition_digests(raw, promises=False)[0]}
     index['retainedModules'] = set(codeTree) - opaque
     testPaths = sorted(path for path in codeTree if _is_test_file(path, config))
     testSet = set(testPaths)
@@ -2120,7 +2165,7 @@ def result_keys(tree, ids, config):
     # The test files' own entries.
     for path in testPaths:
         raw = codeTree[path]
-        reader = _code_reader(path)
+        reader = _code_reader(path, config)
         layout = None if path in opaque else reader.source_layout(raw)
         declaration = None if layout is None else reader.guard_declaration(raw, config)
         blob = _blob_of(path, ids)
@@ -2135,7 +2180,7 @@ def result_keys(tree, ids, config):
         _tag, ownerPath, qualName = owner
         return {
             name[len(qualName):]: digest
-            for name, digest in _code_reader(ownerPath).block_digests(codeTree.get(ownerPath)).items()
+            for name, digest in _code_reader(ownerPath, config).block_digests(codeTree.get(ownerPath)).items()
             if name.endswith(facts.PROMISE_SUFFIX) and (name == qualName + facts.PROMISE_SUFFIX or name.startswith(qualName + '.'))
         }
 
@@ -2146,10 +2191,10 @@ def result_keys(tree, ids, config):
         declared = _kind(path, config) == 'declared'
         if path in opaque:
             value = ('unverified:' + _blob_of(path, ids) if declared and _refused_source(codeTree[path])
-                     else _stable_hash(path, codeTree[path], ids[path]))
+                     else _stable_hash(path, codeTree[path], ids[path], config))
             put('opaque:' + path, value, testSet, path)
             continue
-        for unit, digest in _code_reader(path).block_digests(codeTree[path]).items():
+        for unit, digest in _code_reader(path, config).block_digests(codeTree[path]).items():
             tests = _declared_guards(index, path, unit)[0]
             if declared:
                 tests = tests | _declared_path_guards(index, path)
@@ -2169,7 +2214,7 @@ def result_keys(tree, ids, config):
 
     # Markdown in a declared root.
     for path in sorted(allPaths):
-        if _kind(path, config) != 'declared' or _code_reader(path) is not None:
+        if _kind(path, config) != 'declared' or _code_reader(path, config) is not None:
             continue
         raw = tree[path]
         guards = _declared_path_guards(index, path)
@@ -2186,22 +2231,22 @@ def result_keys(tree, ids, config):
 
     # Whole files, owners and tokens a test names.
     coverage = _coverage_module()
-    declarations, unreadable = _plugin_declarations(tree, config)
-    pluginGuards = _plugin_test_guards(tree, config, declarations) if config.get('plugins') else {}
+    calls, unreadable = _plugin_calls(tree, config) if config.get('plugins') else ({}, set())
+    pluginGuards = _plugin_test_guards(tree, config) if config.get('plugins') else {}
     edges, _resolutions, _tokens, issues = coverage._index_guards(
         index, allPaths, coverage._owner_names(index), plugin_guards=pluginGuards)
     layouts = {}
     for (ownerPath, ownerName), tests in sorted(edges.items()):
         if ownerName == '':
-            put(f'file:{ownerPath}', _stable_hash(ownerPath, codeTree.get(ownerPath), ids[ownerPath]), tests)
+            put(f'file:{ownerPath}', _stable_hash(ownerPath, codeTree.get(ownerPath), ids[ownerPath], config), tests)
             if ownerPath in unreadable:
                 put(f'plugin:file:{ownerPath}', 'unverified:' + _blob_of(ownerPath, ids), tests)
             continue
         if ownerPath not in layouts:
-            layouts[ownerPath] = None if ownerPath in opaque else _code_reader(ownerPath).source_layout(
+            layouts[ownerPath] = None if ownerPath in opaque else _code_reader(ownerPath, config).source_layout(
                 codeTree.get(ownerPath))
         layout = layouts[ownerPath]
-        digest = None if layout is None else _code_reader(ownerPath).owner_hash(layout, ownerName)
+        digest = None if layout is None else _code_reader(ownerPath, config).owner_hash(layout, ownerName)
         put(f'body:{ownerPath}::{ownerName}', digest or _sha256(ids.get(ownerPath, '')), tests)
     tracked = {}
     for kind, test, token in sorted(issues):
@@ -2231,7 +2276,7 @@ def result_keys(tree, ids, config):
 
     for test in broad:
         keys[test].update(broadEntries)
-    _add_plugin_keys(keys, tree, ids, config, declarations, unreadable, pluginGuards, edges)
+    _add_plugin_keys(keys, tree, ids, config, calls, unreadable, pluginGuards, edges)
     return keys
 
 
@@ -2309,15 +2354,15 @@ def failure_spread(tree, failedFiles, config):
         for top in tops:
             spread |= _spread_guards(index, path, top)[0]
     if config.get('plugins'):
-        declarations, _ = _plugin_declarations(tree, config)
-        guards = _plugin_test_guards(tree, config, declarations)
+        calls, _ = _plugin_calls(tree, config)
+        guards = _plugin_test_guards(tree, config)
         paths = {path for path in tree if _kind(path, config) is not None}
         coverage = _coverage_module()
         edges, _, _, _ = coverage._index_guards(
             index, paths, coverage._owner_names(index), plugin_guards=guards)
         failedInputs = {path for (path, _), tests in edges.items() if tests & failed}
-        for caller, declaration in declarations.items():
-            if failedInputs.intersection(declaration.calls):
+        for caller, targets in calls.items():
+            if failedInputs.intersection(targets):
                 spread.update(edges.get((caller, ''), ()))
     return sorted(
         path for path in spread - failed
@@ -2415,7 +2460,7 @@ def _validate_plugins(table, testsPath):
     scopes = []
     for name, entry in plugins.items():
         plugin = test_graph_plugins.PLUGINS.get(name)
-        if plugin is None or plugin.declarations is None:
+        if plugin is None or not plugin.declaration_extension:
             raise ValueError('plugins: an unregistered native plugin was named')
         label = 'plugins.' + name
         if not isinstance(entry, dict) or set(entry) != {'tests', 'setup', 'canaries'}:

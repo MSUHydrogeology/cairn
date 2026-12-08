@@ -8,6 +8,7 @@ Guards:
 - dev/tools/_graph/languages/__init__.py
 - dev/tools/_graph/languages/python/reader.py
 - dev/tools/_graph/languages/markdown/reader.py
+- dev/tools/_graph/languages/matlab/reader.py
 - dev/tools/_graph/core/store.py
 - dev/tools/_graph/languages/python/plugin.py
 - dev/tools/_graph/languages/python/runner.py
@@ -27,6 +28,7 @@ dev/tools/_graph/core/facts.py — the fixture copies the facts the selector and
 dev/tools/_graph/languages/__init__.py — the fixture copies the lookup that names each path's reader.
 dev/tools/_graph/languages/python/reader.py — the fixture copies the Python reader the selector reads source through.
 dev/tools/_graph/languages/markdown/reader.py — the fixture copies the Markdown reader the selector reads documents through.
+dev/tools/_graph/languages/matlab/reader.py — the fixture copies the MATLAB reader the lookup loads beside the others.
 dev/tools/_graph/core/store.py — the fixture copies the store and runner and calls them directly.
 dev/tools/_graph/languages/python/plugin.py — the fixture loads the plugin for launch and worker evidence.
 dev/tools/_graph/languages/python/runner.py — the fixture starts pytest through the runner and folds its results.
@@ -2767,15 +2769,15 @@ def test_a_comment_free_hash_is_the_same_on_each_python_and_keeps_strings(tmp_pa
     source = ('#!/usr/bin/env python\n"""Doc\n\n# not a comment\n"""\nX = 1  # na\u00efve \u00e9\n\n\n# remark\n'
               'Y = f"""a\n\n# b {X}\nc"""  # real\n'
               'Z = "caf\u00e9"  # \u00e9\n').encode()
-    assert select._stable_hash("m.py", source + b"# more\n\n", "blob") == select._stable_hash("m.py", source, "blob")
-    assert select._stable_hash("m.py", source.replace(b"# not a comment", b"# a comment"), "blob") != select._stable_hash(
-        "m.py", source, "blob")
-    assert select._stable_hash("m.txt", source, "blob") == "blob"
-    assert select._stable_hash("m.py", b"def (:\n", "blob") == "blob"
+    assert select._stable_hash("m.py", source + b"# more\n\n", "blob", {}) == select._stable_hash("m.py", source, "blob", {})
+    assert select._stable_hash("m.py", source.replace(b"# not a comment", b"# a comment"), "blob", {}) != select._stable_hash(
+        "m.py", source, "blob", {})
+    assert select._stable_hash("m.txt", source, "blob", {}) == "blob"
+    assert select._stable_hash("m.py", b"def (:\n", "blob", {}) == "blob"
     path = tmp_path / "sample.py"
     path.write_bytes(source)
     script = ("import sys; sys.path.insert(0, sys.argv[1]); from _graph.core import select as g; "
-              "print(g._stable_hash('m.py', open(sys.argv[2], 'rb').read(), 'blob'))")
+              "print(g._stable_hash('m.py', open(sys.argv[2], 'rb').read(), 'blob', {}))")
     outputs = {}
     for name in {sys.executable, shutil.which("python3") or sys.executable, shutil.which("python3.12") or sys.executable,
                  shutil.which("python3.13") or sys.executable}:
@@ -2785,7 +2787,7 @@ def test_a_comment_free_hash_is_the_same_on_each_python_and_keeps_strings(tmp_pa
             version = subprocess.run([name, "-c", "import sys; print(sys.version_info[:2])"], capture_output=True,
                                      text=True, timeout=60, check=False).stdout
             outputs[version] = done.stdout
-    outputs[repr(sys.version_info[:2])] = select._stable_hash("m.py", source, "blob") + "\n"
+    outputs[repr(sys.version_info[:2])] = select._stable_hash("m.py", source, "blob", {}) + "\n"
     assert len(set(outputs.values())) == 1, outputs
 
 

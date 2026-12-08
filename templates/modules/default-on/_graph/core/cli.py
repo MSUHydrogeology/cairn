@@ -38,7 +38,7 @@ def _build_parser():
     sub = parser.add_subparsers(dest='verb', required=True)
     init = sub.add_parser('init', help="append a default [tool.test_graph] table to the repository's pyproject.toml")
     init.add_argument('--plugin', choices=[name for name, spec in test_graph_plugins.PLUGINS.items()
-                                          if spec.declarations is not None])
+                                          if spec.declaration_extension])
     init.add_argument('--setup', help='tracked setup file for the native plugin')
     init.add_argument('--canary', action='append', help='native canary test file; repeat to name more')
     init.add_argument('--tests-root', help='tests root when initializing a native plugin')

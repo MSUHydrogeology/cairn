@@ -1,0 +1,283 @@
+"""The MATLAB reader gives the test graph the facts the Python reader gives, and the core selects over them.
+
+Guards:
+- dev/tools/_graph/languages/matlab/reader.py
+- dev/tools/_graph/core/select.py
+- dev/tools/_graph/core/coverage.py
+- dev/tools/_graph/languages/__init__.py
+
+Whole-file guard reasons:
+dev/tools/_graph/languages/matlab/reader.py — the checks read MATLAB source through this reader and compare its digests.
+dev/tools/_graph/core/select.py — the selection rows call ``select_tests`` and ``result_keys`` on synthetic trees.
+dev/tools/_graph/core/coverage.py — guard resolution of ``path::name`` and the unresolved report are in its ``_index_guards``.
+dev/tools/_graph/languages/__init__.py — the lookup that loads the reader for a ``.m`` path.
+
+Needs no MATLAB: every input is a synthetic tree, and nothing here runs a test.
+"""
+
+import hashlib
+
+import pytest
+
+from dev.tools._graph.core import coverage, select
+from dev.tools._graph.languages.matlab import reader
+
+_CONFIG = """[tool.test_graph]
+roots = [{path = "tests", kind = "tests"}, {path = "src", kind = "code"}]
+pytest_config = "pyproject.toml"
+root_files = []
+canary_folders = []
+broad_folders = []
+program_folders = []
+home_files = []
+deps_skip_extras = []
+deps_skip_packages = []
+programs = []
+reexport_module = ""
+dispatch_file = ""
+dispatch_prefix = ""
+skip_marker = ""
+skip_folder = ""
+skip_plugin = ""
+guard_marker = ""
+
+[tool.test_graph.plugins.matlab]
+tests = "tests"
+setup = "setup.m"
+canaries = ["tests/testCanary.m"]
+"""
+
+SETUP = b"function setup\nend\n"
+LIBRARY = b"""function r = lib(x)
+% LIB help text.
+% Promises:
+% - Return the sum of the value and its helper.
+r = helper(x) + feval('viaName');
+end
+
+function r = helper(x)
+% Promises:
+% - Add one.
+r = x + 1;
+end
+
+function r = viaName(x)
+% Promises:
+% - Return three.
+r = 3;
+end
+
+function r = alone(x)
+% Promises:
+% - Return two.
+r = 2;
+end
+"""
+CLASS = b"""classdef Box < handle
+% Promises:
+% - Hold a value.
+properties
+    Value = 1
+end
+methods
+    function r = read(obj)
+    % Promises:
+    % - Read the value.
+    r = obj.Value + obj.scale();
+    end
+    function r = write(obj)
+    % Promises:
+    % - Write the value.
+    r = feval('rescale', obj);
+    end
+end
+methods (Access = private)
+    function r = scale(obj)
+    % Promises:
+    % - Scale up.
+    r = 10;
+    end
+    function r = rescale(obj)
+    % Promises:
+    % - Scale down.
+    r = 0.1;
+    end
+end
+end
+"""
+
+
+def _test(*guards):
+    lines = "".join(f"% - {entry}\n" for entry in guards)
+    return ("function tests = testSample\n% Guards:\n" + lines
+            + "tests = functiontests(localfunctions);\nend\nfunction testOne(testCase)\nend\n").encode()
+
+
+@pytest.fixture(scope="module")
+def config(tmp_path_factory):
+    root = tmp_path_factory.mktemp("matlab_graph")
+    (root / ".git").mkdir()
+    (root / "src").mkdir()
+    (root / "tests").mkdir()
+    (root / "pyproject.toml").write_text(_CONFIG, encoding="utf-8")
+    (root / "setup.m").write_bytes(SETUP)
+    (root / "tests/testCanary.m").write_bytes(_test())
+    return select.load_config(root)
+
+
+def _ids(tree):
+    return {path: hashlib.sha1(raw).hexdigest() for path, raw in tree.items()}
+
+
+def _keys(tree, config):
+    return select.result_keys(tree, _ids(tree), config)
+
+
+def _selected(before, after, config):
+    return select.select_tests(before, after, config)["selected"]
+
+
+def _digest(text):
+    return reader.file_digest("a.m", text.encode(), "blob")
+
+
+# (name, one source, a variant that differs only inside a comment, a variant that differs in code)
+_HARD_CASES = [
+    ("percent in a char and a string", "x = 'a%b'; y = \"c%d\";  % one\n",
+     "x = 'a%b'; y = \"c%d\";  % two\n", "x = 'a%b'; y = \"c%e\";  % one\n"),
+    ("transpose after x, ), ] and a transpose", "a = x'; b = (x)'; c = [1 2]'; d = x'';  % one\n",
+     "a = x'; b = (x)'; c = [1 2]'; d = x'';  % two\n", "a = x'; b = (x)'; c = [1 3]'; d = x'';  % one\n"),
+    ("case with a percent in its string", "switch k\ncase 'a%b'\n  q = 1;\nend  % one\n",
+     "switch k\ncase 'a%b'\n  q = 1;\nend  % two\n", "switch k\ncase 'a%c'\n  q = 1;\nend  % one\n"),
+    ("string after a space inside brackets", "q = [a 'b%'];  % one\n", "q = [a 'b%'];  % two\n",
+     "q = [a 'b%z'];  % one\n"),
+    ("command syntax", "disp 'x%'  % one\n", "disp 'x%'  % two\n", "disp 'x%y'  % one\n"),
+    ("block comment", "x = 1;\n%{\nif never\n%}\ny = 2;\n", "x = 1;\n%{\nif other\n%}\ny = 2;\n",
+     "x = 1;\n%{\nif never\n%}\ny = 3;\n"),
+    ("continuation comment", "m = 1 + ... one\n    2;\n", "m = 1 + ... two\n    2;\n", "m = 1 + ... one\n    3;\n"),
+    ("shell line", "!echo 5%one\n", "!echo 5%one\n", "!echo 5%two\n"),
+    ("dots in a double-quoted string", 'disp("a...b")\nz = 1;\n', 'disp("a...b")\nz = 1;\n',
+     'disp("a...c")\nz = 1;\n'),
+    ("end inside an index", "function f(x)\ny = x(end);  % one\nend\n", "function f(x)\ny = x(end);  % two\nend\n",
+     "function f(x)\ny = x(end - 1);  % one\nend\n"),
+]
+
+
+@pytest.mark.parametrize("case", _HARD_CASES, ids=[case[0] for case in _HARD_CASES])
+def test_the_scanner_keeps_code_and_drops_only_comments(case):
+    _name, source, comment_edit, code_edit = case
+    assert _digest(source) == _digest(comment_edit)
+    assert _digest(source) != _digest(code_edit)
+    assert not _digest(source).startswith("blob")
+
+
+def test_blocks_are_counted_against_end_and_an_unbalanced_file_is_refused():
+    facts = reader.summarize("src/Box.m", CLASS, {}, declarations=True)
+    assert facts["kinds"] == {"Box": "class", "Box.read": "function", "Box.write": "function",
+                              "Box.scale": "function", "Box.rescale": "function"}
+    assert facts["public"] == {"Box", "Box.read", "Box.write"}
+    flat = b"function a()\nif x\n  y = 1;\nend\nfunction b()\nz = 2;\n"
+    assert set(reader.summarize("src/flat.m", flat, {})["kinds"]) == {"a", "b"}
+    for broken in (b"function a()\nif x\n", b"function a()\nend\nend\n", b"x = [1 2;\n", b"%{\nnever closed\n"):
+        assert reader.summarize("src/bad.m", broken, {}) is None
+        assert reader.file_digest("src/bad.m", broken, "blob") == "blob"
+        assert reader.definition_digests(broken, promises=False)[0]
+
+
+def test_a_function_file_gives_one_public_entry_and_private_locals():
+    facts = reader.summarize("src/lib.m", LIBRARY, {}, declarations=True)
+    assert facts["public"] == {"lib"}
+    assert facts["topDefs"] == {"lib", "helper", "viaName", "alone"}
+    assert {"helper", "viaName"} <= facts["refs"]["lib"]
+    assert "alone" not in facts["refs"]["lib"]
+    assert set(facts["declarations"]) == {"@__promises__", "helper#promises", "viaName#promises", "alone#promises"}
+
+
+def test_a_test_file_reports_its_guards_and_the_lines_it_could_not_read():
+    facts = reader.summarize("tests/testSample.m", _test("src/lib.m", "src/lib.m::alone"), {}, isTest=True)
+    assert facts["fileGuards"] == {"src/lib.m", "src/lib.m::alone"}
+    assert facts["promises"] == set() and not facts["guardIssues"]
+    bad = reader.summarize("tests/testSample.m", _test("not a path"), {}, isTest=True)
+    assert bad["guardIssues"]
+    assert reader.summarize("src/lib.m", LIBRARY.replace(b"% LIB help text.", b"% Guards:\n% - bad entry"), {}) is None
+
+
+def test_a_help_text_edit_changes_no_key_and_selects_nothing(config):
+    before = {"src/lib.m": LIBRARY, "tests/testLib.m": _test("src/lib.m::lib"), "tests/testAll.m": _test("src/lib.m"),
+              "setup.m": SETUP}
+    after = {**before, "src/lib.m": LIBRARY.replace(b"% LIB help text.", b"% LIB help text, reworded.\n\n")}
+    assert _keys(before, config) == _keys(after, config)
+    assert _selected(before, after, config) == []
+
+
+def test_a_promise_edit_and_a_guard_list_edit_select(config):
+    before = {"src/lib.m": LIBRARY, "tests/testLib.m": _test("src/lib.m::lib"), "setup.m": SETUP}
+    promise = {**before, "src/lib.m": LIBRARY.replace(b"- Add one.", b"- Add two.")}
+    assert _selected(before, promise, config) == ["tests/testLib.m"]
+    guards = {**before, "tests/testLib.m": _test("src/lib.m::lib", "src/lib.m::alone")}
+    assert _selected(before, guards, config) == ["tests/testLib.m"]
+
+
+def test_a_method_edit_selects_only_that_method_and_a_properties_edit_selects_the_file(config):
+    before = {"src/Box.m": CLASS, "tests/testRead.m": _test("src/Box.m::read"),
+              "tests/testWrite.m": _test("src/Box.m::Box.write"), "setup.m": SETUP}
+    read = {**before, "src/Box.m": CLASS.replace(b"r = obj.Value + obj.scale();", b"r = obj.Value * obj.scale();")}
+    assert _selected(before, read, config) == ["tests/testRead.m"]
+    properties = {**before, "src/Box.m": CLASS.replace(b"Value = 1", b"Value = 2")}
+    assert _selected(before, properties, config) == ["tests/testRead.m", "tests/testWrite.m"]
+    keys = _keys(before, config)
+    assert "body:src/Box.m::Box.read" in keys["tests/testRead.m"]
+    assert "body:src/Box.m::Box.write" not in keys["tests/testRead.m"]
+
+
+def test_a_private_edit_selects_the_guards_of_the_publics_that_reach_it(config):
+    before = {"src/Box.m": CLASS, "tests/testRead.m": _test("src/Box.m::read"),
+              "tests/testWrite.m": _test("src/Box.m::write"), "setup.m": SETUP}
+    by_name = {**before, "src/Box.m": CLASS.replace(b"- Scale up.", b"- Scale up twice.")}
+    assert _selected(before, by_name, config) == ["tests/testRead.m"]
+    by_string = {**before, "src/Box.m": CLASS.replace(b"- Scale down.", b"- Scale down twice.")}
+    assert _selected(before, by_string, config) == ["tests/testWrite.m"]
+
+
+def test_an_unreached_local_selects_only_the_tests_that_name_it(config):
+    before = {"src/lib.m": LIBRARY, "tests/testLib.m": _test("src/lib.m::lib"),
+              "tests/testAlone.m": _test("src/lib.m::alone"), "setup.m": SETUP}
+    after = {**before, "src/lib.m": LIBRARY.replace(b"r = 2;", b"r = 5;")}
+    assert _selected(before, after, config) == ["tests/testAlone.m"]
+
+
+def test_a_path_name_guard_resolves_and_a_missing_name_is_reported(config):
+    tree = {"src/lib.m": LIBRARY, "tests/testHere.m": _test("src/lib.m::alone"),
+            "tests/testGone.m": _test("src/lib.m::nothere"), "setup.m": SETUP}
+    index = select._build_index({path: raw for path, raw in tree.items() if select._is_code_path(path, config)}, config)
+    edges, _bound, _tokens, issues = coverage._index_guards(index, set(tree), coverage._owner_names(index))
+    assert edges[("src/lib.m", "alone")] == {"tests/testHere.m"}
+    assert ("unresolved-guard", "tests/testGone.m", "src/lib.m::nothere") in issues
+    keys = _keys(tree, config)
+    assert keys["tests/testGone.m"]["guard:src/lib.m::nothere"] == "unresolved"
+
+
+def test_a_setup_file_edit_selects_every_matlab_test(config):
+    before = {"src/lib.m": LIBRARY, "tests/testLib.m": _test("src/lib.m::lib"),
+              "tests/testNone.m": _test(), "setup.m": SETUP}
+    after = {**before, "setup.m": b"function setup\npath('x');\nend\n"}
+    assert _selected(before, after, config) == ["tests/testLib.m", "tests/testNone.m"]
+    assert _keys(before, config)["tests/testNone.m"]["plugin:file:setup.m"] != _keys(after, config)["tests/testNone.m"][
+        "plugin:file:setup.m"]
+
+
+def test_a_calls_edit_changes_its_promise_key(config):
+    caller = b"function g\n% Calls:\n% - src/lib.m\n% Promises:\n% - Call lib.\nend\n"
+    before = {"src/lib.m": LIBRARY, "src/g.m": caller, "tests/testG.m": _test("src/g.m"), "setup.m": SETUP}
+    after = {**before, "src/lib.m": LIBRARY.replace(b"- Add one.", b"- Add two.")}
+    assert _keys(before, config)["tests/testG.m"]["plugin:promise:src/lib.m"] != _keys(after, config)[
+        "tests/testG.m"]["plugin:promise:src/lib.m"]
+    assert _selected(before, after, config) == ["tests/testG.m"]
+
+
+def test_a_matlab_file_is_data_when_the_plugin_is_off(config):
+    off = {**config, "plugins": {}}
+    assert select._code_reader("src/lib.m", off) is None
+    assert not select._is_code_path("src/lib.m", off)
+    assert select._code_reader("src/lib.m", config) is reader
+    assert select._stable_hash("src/lib.m", LIBRARY, "blob", off) == "blob"

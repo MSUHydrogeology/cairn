@@ -68,8 +68,10 @@ results and the runner), `coverage.py`, `certify.py`, `roster.py`, `plugins.py`,
 `runner.py`, which describes what a runner gives the core.
 `languages/<name>/reader.py` is one language's reader, and `languages/__init__.py`
 has `reader_for(path)`, the one lookup that names the reader of a path. Today the
-readers are Python's, which also holds `environment.py`, and Markdown's, which reads
-the `promises:` comment of a document or notebook.
+readers are Python's, which also holds `environment.py`, MATLAB's, and Markdown's, which
+reads the `promises:` comment of a document or notebook. `reader_for` takes no
+configuration; the core reads a `.m` file only when `[tool.test_graph.plugins.matlab]` is
+set, so a `.m` file in a project without the plugin stays data.
 
 `languages/<name>/runner.py` is one language's test runner, and `languages/__init__.py`
 has `runner_for(backend)`, the one lookup that names it. Python's is
@@ -134,11 +136,26 @@ canaries = ["tests/testPublic.m"]
 
 Commit the setup file and inputs. MATLAB starts in the graph's private checkout.
 It reads a `% Promises:` block from the file that owns the behavior, a
-`% Guards:` list of exact repository paths from the test, and a `% Calls:`
-list of repository-relative callees from the caller's opening comment header.
-For example, a test that reads one case can guard `src/groundwater_solve.m`
+`% Guards:` list from the test, and a `% Calls:` list of repository-relative
+callees from the caller's opening comment header. A guard is an exact repository
+path, or `path/File.m::name` for one function, local function or method
+(`Class.method`, or the method name alone when it is unique in the file). For
+example, a test that reads one case can guard `src/groundwater_solve.m::groundwater_solve`
 and `cases/verification/series.json`. Point the local environment's
 `CAIRN_MATLAB` at the installed launcher when it needs an explicit path.
+
+The MATLAB reader gives the selector the same facts the Python reader does. An edit
+to comments, help text or blank lines changes no key and reruns nothing, and a guard
+on one method reruns only when that method, its class's `properties`, `events`,
+`enumeration` or header, or its own promise changes. A change to the
+promise of a private method or local function selects the tests of the public definitions that reach it. Its limits are
+these: reach is by name and by string literal (`feval('helper')`) inside one file; a
+helper in another file is reached only through a path guard or `Calls:`, as before,
+so parity is not cross-file reach; inherited methods are not followed; and a
+variable named like a local function counts as a use, which only selects more. A
+file the reader cannot count blocks in (an unbalanced `end`, an unclosed `%{`) is
+refused and treated as unreadable. Saved MATLAB results rerun once after this
+change, because their keys are now built from these facts.
 
 The existing graph commands apply to MATLAB and to mixed selections. The
 approved count covers their combined scope, including applicable canaries.

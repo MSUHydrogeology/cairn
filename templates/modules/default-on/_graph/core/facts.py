@@ -5,9 +5,10 @@
 A reader (``languages/<name>/reader.py``) turns one source or document file into
 the facts below. The core selects tests, and builds result keys, from these facts
 alone: it never parses a language, and it never tests a file suffix itself
-(``languages.reader_for`` names the reader of a path). Today's one code reader
-is Python's; a field is named here as that reader fills it, and none is added
-for a language that does not need it yet.
+(``languages.reader_for`` names the reader of a path, and takes no configuration: a reader that names a ``PLUGIN`` is
+used only when ``config['plugins']`` holds it, so a ``.m`` file in a project without the MATLAB plugin stays data).
+The code readers are Python's and MATLAB's; a field is named here as the readers fill it, and none is added for a
+language that does not need it yet.
 
 For a code file, ``reader.summarize`` returns one dictionary, or None when the
 file is refused (over the size limit, unparseable, or unreadable). A refused
@@ -28,16 +29,21 @@ module-wide fallback to it instead of guessing. The dictionary holds:
 - Links. Bindings: ``imports`` (statement-level) and ``allImports``, each bound
   name with its module and member (None when the bound name is a module);
   ``exports`` (the names the file lists as its public surface); ``chains``
-  (``Name.attr.attr`` reads). Declared calls: ``commands``. Test support:
+  (``Name.attr.attr`` reads). Declared calls: ``commands`` (the command-line apps of a file) and ``calls`` (the exact repository files a
+  file's header ``Calls:`` list names, so a change to their promises reaches the tests that guard the caller; a reader
+  that has no such list leaves it out). Test support:
   ``fixtureArgs`` and ``plugins`` (fixture and plug-in registrations in a
   support file under the tests root). Data references: ``dataNames`` (the data
   file needles named in the file's strings).
 - Guards (a test file only): ``promises`` and ``fileGuards`` (what its guard
-  list names), ``guardIssues`` (lines of that list that could not be read),
+  list names; an entry ``path::name`` in ``fileGuards`` names one definition of a code file, and the core resolves it
+  to that definition), ``guardIssues`` (lines of that list that could not be read),
   ``names``, ``rawModules``, ``fixtureNames``, ``imported`` and ``lists`` (what
   the test uses), and ``absoluteImports`` (only when declarations are asked).
 
-A reader also answers, for the same file and by the same rules:
+A reader also answers, for the same file and by the same rules (a call the language has no use for gets the neutral
+answer: MATLAB has no fixtures, package markers or plug-in registrations, so ``fixture_kinds``, ``is_support``,
+``is_package_init``, ``is_special`` and ``plugin_candidates`` return nothing, False or empty for it):
 
 - ``definition_digests(raw, promises=...)``: whether the file is opaque, and one
   digest per definition and per file-level unit (comments and docstrings do not

@@ -1650,6 +1650,8 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
                     "dev/tools/_graph/languages/markdown/reader.py", verbatim=True),
         InstallSpec("default-on/_graph/languages/matlab/__init__.py",
                     "dev/tools/_graph/languages/matlab/__init__.py", verbatim=True),
+        InstallSpec("default-on/_graph/languages/matlab/reader.py",
+                    "dev/tools/_graph/languages/matlab/reader.py", verbatim=True),
         InstallSpec("default-on/_graph/languages/matlab/runner.py",
                     "dev/tools/_graph/languages/matlab/runner.py", verbatim=True),
         InstallSpec("default-on/_graph/languages/matlab/test_graph_matlab_runner.m",

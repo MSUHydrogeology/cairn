@@ -27,6 +27,7 @@ from pathlib import Path, PurePosixPath
 
 from ...core import plugins as test_graph_plugins, select
 from ...core.store import classify_file
+from .reader import matlab_declarations
 
 native = True  # the files carry their backend name and the measured runtime in the evidence
 live_progress = False  # the driver reports once, at the end of the run
@@ -185,10 +186,10 @@ def _matlab_name(path):
 
 def _file_request(root, tracked, name):
     path, source = _committed_file(root, tracked, name)
-    declaration = test_graph_plugins.matlab_declarations(source)
+    declaration = matlab_declarations(source)
     sources = {name: path}
     dependencies = set(declaration.calls)
-    for guard in declaration.guards:
+    for guard in dict.fromkeys(entry.partition('::')[0] for entry in declaration.guards):
         if guard == name:
             continue
         if not guard.endswith('.m'):
@@ -198,7 +199,7 @@ def _file_request(root, tracked, name):
             _plain_file(root, guard)
             continue
         sources[guard], raw = _committed_file(root, tracked, guard)
-        dependencies.update(test_graph_plugins.matlab_declarations(raw).calls)
+        dependencies.update(matlab_declarations(raw).calls)
     for dependency in sorted(dependencies.difference(sources)):
         if not dependency.endswith('.m'):
             continue  # The graph independently verifies other-language promise owners.

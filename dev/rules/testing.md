@@ -8,7 +8,7 @@ Check a change with the test graph, from the `cairn` environment ([development e
 
 More than ten distinct files on one host, or a whole-graph run, needs the Maintainer's approval of the file count ([approved named run guidance](../../tests/README.md#approve-a-larger-run)).
 
-Plain `pytest` is for a check you will delete before the plan archives and while writing a test. The graph's own tests also run with plain `pytest` because the runner cannot check itself. Record the command and result in the plan. `-n 2` before `--files` uses two xdist workers. If a worker is lost, the runner keeps applicable results for files that finished and reports files it could not record. A comment-only or blank-line-only edit to a Python file changes no result key and reruns nothing.
+Plain `pytest` is for a check you will delete before the plan archives and while writing a test. The graph's own tests also run with plain `pytest` because the runner cannot check itself. Record the command and result in the plan. `-n 2` before `--files` uses two xdist workers. If a worker is lost, the runner keeps applicable results for files that finished and reports files it could not record. A comment-only or blank-line-only edit to a Python or MATLAB file changes no result key and reruns nothing.
 
 The selector picks an edited file's own guarding tests. A test that only names a path in its text does not guard it, and the graph does not read planning folders. A saved pass stays current while the declared promises and test inputs stay the same. At implementation handoff, run `python -B dev/tools/test_graph.py coverage BASE HEAD` once for the committed change and resolve incomplete comparisons.
 

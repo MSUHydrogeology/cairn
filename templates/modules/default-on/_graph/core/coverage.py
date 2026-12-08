@@ -51,6 +51,20 @@ def _read_declarations(listing, index, documentCache):
     return declarations, incomplete
 
 
+def _read_outside_declarations(tree, config, declarations, incomplete):
+    """Add the promises of a plugin source file no code root holds (the setup file), read through its reader."""
+    for path, raw in tree.items():
+        if select._source_plugin(path, config) is None or select._is_code_path(path, config):
+            continue
+        summary = select._code_reader(path, config).summarize(path, raw, config, declarations=True)
+        for unit, phrases in (summary or {}).get('declarations', {}).items():
+            name = '' if unit == facts.MODULE_PROMISE_UNIT else unit.removesuffix(facts.PROMISE_SUFFIX)
+            if all(phrases):
+                declarations[path, name] = tuple(phrases)
+            else:
+                incomplete.add((path, name))
+
+
 def _member(index, module, tail):
     """Follow one source binding and require the exact requested class member."""
     top, _, suffix = tail.partition('.')
@@ -121,7 +135,14 @@ def _index_guards(index, paths, names, *, tokenOwners=None, plugin_guards=None):
             tokens[token].add(path)
     edges, resolutions = defaultdict(set), {}
     for token, tests in tokens.items():
-        if token in paths:
+        if '::' in token:
+            owners, problem = select._guard_member(index, token)
+            if problem:
+                issues.update((problem, path, token) for path in tests)
+                continue
+            if len(owners) == 1:
+                resolutions[token] = owners
+        elif token in paths:
             owners = {(token, '')}
         elif token.endswith('/') or config['kinds'].get(token) == 'listed' or any(
                 kind == 'declared' and token.startswith(root) and token.endswith('/')
@@ -285,7 +306,7 @@ def _inventory(index, listing, declarations, edges, out, tokens, tokenOwners):
                 print(f'unclassified-input\t{select._safe(path)}\tunreadable Python', file=out)
                 continue
             # Empty package markers carry no behavior to declare.
-            if select._code_reader(path).is_package_init(path) and not summary['kinds'] and not summary['topNames'] and not summary['imports']:
+            if select._code_reader(path, config).is_package_init(path) and not summary['kinds'] and not summary['topNames'] and not summary['imports']:
                 continue
             if (path, '') not in declarations:
                 print(f'missing-file-promise\t{select._safe(path)}', file=out)
@@ -416,13 +437,12 @@ def report(config, shas, oldListings, listing, oldTree, tree, out, err, *, curre
                 summaries[path] = cache[key]
         index = select._build_index(codeTree, config, summaries=summaries, infer=infer)
         declarations, incomplete = _read_declarations(entries, index, documents)
-        pluginDecls, pluginUnreadable = select._plugin_declarations(codeTree, config)
-        pluginGuards = select._plugin_test_guards(codeTree, config, pluginDecls) if config.get('plugins') else {}
+        pluginCalls, pluginUnreadable = select._plugin_calls(codeTree, config) if config.get('plugins') else ({}, set())
+        pluginGuards = select._plugin_test_guards(codeTree, config) if config.get('plugins') else {}
+        _read_outside_declarations(codeTree, config, declarations, incomplete)
         calls = defaultdict(set)
-        for caller, declared in pluginDecls.items():
-            if declared.promises:
-                declarations[caller, ''] = declared.promises
-            for callee in declared.calls:
+        for caller, targets in pluginCalls.items():
+            for callee in targets:
                 calls[callee].add(caller)
         incomplete.update((path, '') for path in pluginUnreadable)
         names = _owner_names(index)

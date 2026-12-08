@@ -2,10 +2,12 @@
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 """The language readers of the test graph, and the one lookup that names a path's reader.
 
-Each reader is a module (``python/reader.py``, ``markdown/reader.py``) that turns a file into the facts
-``core/facts.py`` describes. It sets ``ROLE`` to ``'code'`` for source files or ``'document'`` for prose files that
-carry declarations. The core asks ``reader_for(path)`` and never tests a file suffix itself. This module also holds
-the memo a command shares among its readers.
+Each reader is a module (``python/reader.py``, ``matlab/reader.py``, ``markdown/reader.py``) that turns a file into the
+facts ``core/facts.py`` describes. It sets ``ROLE`` to ``'code'`` for source files or ``'document'`` for prose files
+that carry declarations. The core asks ``reader_for(path)`` and never tests a file suffix itself. A reader that is
+configured per project (MATLAB) also sets ``PLUGIN`` to its plugin name; ``reader_for`` stays configuration-free and the
+core skips such a reader unless ``config['plugins']`` holds that name, so a ``.m`` file in a project without the plugin
+stays data. This module also holds the memo a command shares among its readers.
 
 A language that runs tests also has a runner, ``languages/<name>/runner.py``, which ``core/runner.py`` describes. The
 core asks ``runner_for(backend)`` when it runs a batch and never names a test framework itself.
@@ -37,12 +39,14 @@ def reader_for(path):
     Returns
     -------
     module or None
-        The Python reader for a ``.py`` path, the Markdown reader for a ``.md`` or ``.ipynb`` path, else None.
+        The Python reader for a ``.py`` path, the MATLAB reader for a ``.m`` path (a project reads it only with the
+        MATLAB plugin), the Markdown reader for a ``.md`` or ``.ipynb`` path, else None.
     """
     if not _READERS:
         from .markdown import reader as markdown  # noqa: PLC0415 (the readers import this module)
+        from .matlab import reader as matlab  # noqa: PLC0415
         from .python import reader as python  # noqa: PLC0415
-        _READERS.extend((python, markdown))
+        _READERS.extend((python, matlab, markdown))
     for reader in _READERS:
         if reader.handles(path):
             return reader
