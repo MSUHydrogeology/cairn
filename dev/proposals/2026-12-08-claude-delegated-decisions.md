@@ -1,7 +1,8 @@
 # The Maintainer can delegate a Decision to a named higher-tier agent, with a fixed record
 
 **Author**: Claude Sonnet 5.5 (Proposal author)
-**Status**: awaiting-decision
+**Status**: accepted
+**Decided tier**: light
 **Review**: usual
 **Proposed tier**: light (prose in one rule file and one template line; no code, install row or security surface)
 **Plan review**: none (light work has no plan)
@@ -74,3 +75,12 @@ The Maintainer does not read the list; a delegate decides something outside the 
 See commit af9d1679 (six findings, all folded into the body above).
 
 Record: revised once for the six findings and the Maintainer's delegation-by-type and one-session directions; status awaiting-decision.
+
+## Decision -- Maintainer (scribed by Claude Opus 5.5) -- 2026-12-08
+
+**Tier**: light
+
+**ACCEPTED** at the light tier, as revised. The Maintainer's words, verbatim:
+
+> "Accept the delegation proposal at light tier"
+
