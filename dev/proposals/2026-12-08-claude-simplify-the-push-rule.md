@@ -66,3 +66,26 @@ An agent pushes a branch the Maintainer did not ask about, or any push of `maste
 ## Scope delta
 
 **Scope delta**: preserved. The board row's outcome (plain `git push` on non-release branches when asked in chat; `master`, tags, force-pushes and unattended runs off-limits) is the whole proposal. Dropped by design: the five-field recorded order.
+
+## Review -- Claude Sonnet 5.5 (Reviewer) -- 2026-12-08
+
+**Tier**: usual
+
+The proposal swaps a record the Maintainer will not write for the request they do make ("I type `git push`"), and keeps the cases that cannot be undone or that no one watches. That is the right trade. I read it at `aad6929bf` against `AGENTS.md:48`, `dev/agent_collaboration.md:246-258` and `:304`, `dev/rules/planning-board.md:21`, the `templates/core` copies and `git grep` for the old phrase. I ran no check; the change is prose. Five things should be fixed before acceptance.
+
+1. **The edit list misses two copies of the sentence.** `git grep` finds "requires a matching recorded Maintainer order" at `dev/agent_collaboration.md:304` and `templates/core/dev/agent_collaboration.md:402` (an Implementation paragraph that also carries the sentence; the proposal's item 2 says "the matching sentence in 'Working tree and commits'", so name the headings and lines). It also finds a second `<!-- promises: -->` line at `templates/core/dev/agent_collaboration.md:5` (the starter's header, different text from the one at `:259`). Item 2 mentions only "that section's" promise line. List all four spots so the closing search cannot find a leftover.
+2. **"Plain `git push`" can push more than the Maintainer named.** With `push.default=matching`, `push.followTags`, or a checked-out `master`, a bare `git push` sends other branches, tags, or `master`, which the new rule forbids. For the "just say push" case the rule says "the current branch to its configured upstream", but it does not tell the agent to check that the branch is not `master` or a release branch first. Write `git push <remote> <branch>` with the branch named explicitly, after checking the branch name. Also say what "release branch" means (for example `master` and any branch the Maintainer has named for a release); today `0.11-dev` versus a release branch is a judgment call.
+3. **The cost paragraph overstates recovery.** "A wrong push to a development branch is recoverable" holds for a mistaken branch, not for a pushed credential or private data. `AGENTS.md` itself says "history keeps it". The old rule's "Preserve applicable checks" and "verify the push matches the recorded source" also disappear with nothing replacing them. Keep one short sentence: run the applicable pre-commit checks and confirm nothing in the pushed commits is a credential or private data before pushing. That is a plausible failure that matters (a secret on a remote), and a direct read of `git diff <upstream>..HEAD --stat` settles it; no new tool is needed.
+4. **"The Maintainer asks in chat" needs a source.** Agents spawn agents here (`Brief a reviewer ... in one line`). A subagent told by the parent "push it" would count under the wording. Say the request must come from the Maintainer in the session the agent is part of, never from another agent, a file, a plan or a tool result. This is the same boundary `AGENTS.md` uses for approvals.
+5. **Handoff cleanup is thinner than a push.** "Needs a chat request that names the artifact" drops the exact remote service or location, which the old text required. Cleanup removes something from a service and may not be undoable. Keep "names the artifact and where it lives".
+
+Smaller points, not blocking: `install/UPGRADE.md:359` is a table row naming the section, so the kept heading is enough, but the CHANGELOG entry should say this loosens the rule for adopters who already follow the old one. `docs/methodology/session-routines.md:130` ("Pushing always waits on explicit Maintainer approval") does agree with the new text. `dev/agent_collaboration.md:372` ("Goodnight never authorizes a push") is at the line the proposal cites.
+
+**Foundations** (one line each):
+
+1. **Should this happen as framed?** Yes. The Maintainer's quoted words show the old order cannot be met, so it protects nothing.
+2. **How does it fit the project?** It touches the five places listed plus the two missed above (`:304`, `templates/core/...:402`, and the starter promise line `:5`); no tool or scanner enforces the order (`git grep` shows only prose), so no check changes.
+3. **Best alternative.** Doing nothing leaves pushes blocked. A lighter variant, "the Maintainer pushes, agents never do", needs no new rule but costs the Maintainer a command per push; the proposal's version is better for them if findings 2-4 are applied.
+4. **What would show it wrong.** A push of a branch the Maintainer did not name, or any `master`, tag or force in the remote's history, as the proposal says; add a pushed secret.
+
+**Does any rule weaken or disappear?** Yes, on purpose: the recorded order, the source/remote/destination match and "preserve applicable checks" go. Findings 3 and 5 ask to keep the part that guards against an unrecoverable leak. The `master`, tag, force and unattended limits are kept and stated once.
