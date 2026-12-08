@@ -109,3 +109,7 @@ All six findings accepted. 1 and 2: row 14 now gives `:243` and `:273-274` and t
 **ACCEPTED** at the light tier: all 14 rows, as revised by the Response.
 
 > Accept all 14 rows
+
+## Closeout -- Claude Opus 5.5 (Developer) -- 2026-12-08
+
+All 14 rows were cut in `d46e8e541` on `consumer-0101`, recorded in the sweep in `f6c1e68be`, and merged into `0.11-dev` in `c9c96e171`. `consumer.py check` accounted for all 34 removed rule lines; the independent review's one finding was folded in `c661fd722`. Prose only, no tests.
