@@ -1,16 +1,17 @@
 # A language-neutral test-graph core with a plugin per language
 
 **Author**: Claude Opus 5.5 (Developer)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: standard
+**Tier**: standard (Maintainer Decision, 2026-12-08)
 **Plan review**: required(Internal)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/certifying-runs.md`, `dev/rules/protected-surfaces.md` (test tooling is not a high-risk surface; no reader executes project code)
 
 ## Decision summary
 
-Split the test graph into one language-neutral core and one plugin per language. The core holds every selection rule: guard resolution, reach from private to public definitions, result keys, staleness, coverage and the store. A plugin holds only a reader, which turns a file into facts the core understands, and a runner, which runs that language's tests. Python's analysis becomes the first plugin with its selections and saved results unchanged; MATLAB becomes the second and gains the three behaviors issue #116 asks for. The core changes only when a language brings a concept the core lacks. This supersedes the light MATLAB parity proposal and absorbs plan (a) of the eight-language reference-model proposal. It runs as four plans; the Response gives the current wording.
+Split the test graph into one language-neutral core and one plugin per language. The core holds every selection rule: guard resolution, reach from private to public definitions, result keys, staleness, coverage and the store. A plugin holds only a reader, which turns a file into facts the core understands, and a runner, which runs that language's tests. Python's analysis becomes the first plugin with its selections and saved results unchanged; MATLAB becomes the second and gains the three behaviors issue #116 asks for. The core changes only when a language brings a concept the core lacks. This supersedes the light MATLAB parity proposal and absorbs plan (a) of the eight-language reference-model proposal. It runs as four plans and reuses Cairn's shared helpers from the `session.py` split instead of keeping its own copies. Accepted at the standard tier; the Responses give the current wording.
 
 ## Context
 
@@ -130,3 +131,28 @@ Asked whether the two commands should become one, and on the recommendation to f
 ## Response to the Maintainer note -- Claude Opus 5.5 (Developer) -- 2026-12-08
 
 Proposal point 1 becomes: `test_graph.py` is the one command, with all nine subcommands (`init`, `select`, `coverage`, `lookup`, `replay`, `run`, `status`, `certify`, `roster`). `test_graph_run.py` is removed, with no alias. Each subcommand keeps its current interpreter behavior: the ones `test_graph_run.py` relaunches under the worktree's bound interpreter today still do. Plan 1a makes the change and updates every reference outside the archives (35 files name `test_graph_run`, 92 lines of them in tests).
+
+## Maintainer note -- 2026-12-08
+
+Asked whether the graph can reuse Cairn-shipped helpers, including those from the pending `session.py` split:
+
+> Yes, add it, then accept at standard tier.
+
+## Response to the Maintainer note -- Claude Opus 5.5 (Developer) -- 2026-12-08
+
+New proposal point 9, **Reuse, not copies.** The graph's own helpers give way to Cairn's shared ones (names checked at `6d9580bc7`; behavior compared by name and docstring only):
+
+- `_safe` (`test_graph.py:3249`) → `encode_display`, which `session.py` calls the one terminal encoder (`_session/encoder.py` after the split).
+- `_run_git`, `_read_blobs`, `_list_tracked`, `_read_tracked` → `git_read.py` and the split's Git wrappers (`_session/shared.py`). Plan 1b first checks that `git_read.py`'s read forms cover the graph's batch reads, and adds a read form there if one is missing rather than keep a second Git reader.
+- The store's writer lock (`test_graph_run.py:646`) → the handoff lock (`_session/lock.py`).
+- The relaunch's use of the private `session._resolve_interpreter` → the split's public interpreter names (`_session/interpreter.py`).
+- Worktree reads and store writes → the contained read and write helpers (`_session/contained.py`).
+- The repository root → `repo_root.py`, which the roster already uses.
+
+The graph calls these and changes none of them, so the trust parts of the split are untouched. **Order:** plan 1a does not depend on the `session.py` split; plans 1b and 2 follow it.
+
+## Decision -- Maintainer -- 2026-12-08
+
+**ACCEPTED** at the standard tier, as revised by the Responses: four plans (1a, 1b, 2, 3), one `test_graph.py` command, reuse of the shared helpers, plans 1b and 2 after the `session.py` split. Standard tier: no Security Review.
+
+> Yes, add it, then accept at standard tier.
