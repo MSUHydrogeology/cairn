@@ -49,7 +49,7 @@ Retire it in one change, with no compatibility copy.
 | v0.9.0 | `5e34980480c1` | `dev/tools/` |
 | v0.9.1, v0.10.0, v0.10.1 | `caf75f510954` | `dev/tools/` |
 
-One row for `dev/tools/verify_stems.py` and one for `scripts/verify_stems.py` (the pre-0.8 layout, which `layout_catalog.py` mapped to the new path). Each digest needs the sha256, the commit it was read at and the blob id, per the comment above `_RETIRED_INSTALLS`. The plan computes them from the tags; the v0.3.0 destination is the one thing it must establish from history. A project that edited its copy keeps it, as the existing rule says.
+One row for `dev/tools/verify_stems.py` and one for `scripts/verify_stems.py` (the pre-0.8 layout, which `layout_catalog.py` mapped to the new path). The rows' source name is `modules/default-on/verify_stems.py`, the form the lockfile records and the `evolution_infer.py` rows use, not the `default-on/...` form of the `InstallSpec`; the plan checks it against the lockfile record. The "Installed at" column is what `layout_catalog.py` maps, not what an install was seen to write: before adding rows the plan reads the v0.3.0 and v0.4.0 install code, confirms each destination, and checks whether the `evolution_infer.py` rows pair the old layout with `tools/` rather than `scripts/`. A destination it cannot confirm gets no row, and the plan records that. Each digest needs the sha256, the commit it was read at and the blob id, per the comment above `_RETIRED_INSTALLS`. The plan computes them from the tags; the v0.3.0 destination is the one thing it must establish from history. A project that edited its copy keeps it, as the existing rule says.
 
 **4. Docs that mention it.** `dev/modules/claim-check.md` and `templates/modules/default-on/claim-check.md` each lose the "For coordination files, `python dev/tools/verify_stems.py` ..." paragraph (the two files differ only in the claim-check command token; edit both by exact replacement). Nothing recommends stem citations, so no recommendation needs reversing. A "Removed" line goes in `CHANGELOG.md` under Unreleased: the tool is gone; an adopter who cites by stem should switch to links, which `archive.py` keeps current and `link_check.py` checks.
 
@@ -58,7 +58,7 @@ One row for `dev/tools/verify_stems.py` and one for `scripts/verify_stems.py` (t
 - `tests/test_next_session_local_note.py`: remove the `_run_verify_stems` helper and the five `test_verify_stems_*` tests, the byte-identical-twin entries and the two `verify_stems.py` paths in `RETIRED_PATH_EXEMPT` and its comment. Keep the handoff-file tests that do not run the tool.
 - `tests/test_documentation_plan_module.py`: drop `verify_stems.py` from the promise-block source list and from the `families` set. The citation scan keeps its two other families.
 - `tests/test_reference_scripts.py`: drop the `claim-check` pair and the promise-block source line. `tests/test_notice_install.py`: drop the self-hosted twin entry. `pyproject.toml`: drop `test_verify_stems` from both test lists.
-- Add one test that an old install with an unedited `dev/tools/verify_stems.py` is removed by `upgrade --remove-retired`, and an edited one is kept. This is the one new behavior.
+- No new test. `tests/test_upgrade_removes_retired_files.py` already covers unedited-removed and edited-kept for the engine, and a test for one file's rows would be a change-specific pin. The plan checks once, directly: each digest equals the tag's blob, and an unedited copy at each confirmed path is removed by `upgrade --remove-retired`. The result goes in the commit body.
 - `dev/release/consumer.md` lines naming `test_verify_stems` are history; they stay.
 
 **What could go wrong.** An adopter who cites stems loses the check and sees stale stems unflagged. They keep working as plain text. The adopter's old copy stays until they run `--remove-retired`. If the retired rows are wrong, a stale copy is left behind, which is harmless.
@@ -77,17 +77,17 @@ The tool exists because stems avoided link edits at archive time. `archive.py` r
 
 ## Documentation / doctrine surface
 
-Governing layer (`AGENTS.md`): no change; it never mentions stems. Descriptive layer: `claim-check.md` (both copies), `CHANGELOG.md`. Deliberation layer: this proposal, and the deeper-pass row "`verify_stems.py` checks nothing in Cairn" becomes answered. No doctrine under `docs/methodology/` changes. The change touches the install contract (install rows, retired rows, lockfile), which is a protected surface; the retired-row digests are the part a reviewer should read closely, and the plan decides whether a Security Review applies.
+Governing layer (`AGENTS.md`): no change; it never mentions stems. Descriptive layer: `claim-check.md` (both copies), `CHANGELOG.md`. Deliberation layer: this proposal, and the deeper-pass row "`verify_stems.py` checks nothing in Cairn" becomes answered. No doctrine under `docs/methodology/` changes. The change touches the install contract (install rows, retired rows, lockfile), which is a protected surface; the retired-row digests are the part a reviewer should read closely. Standard tier fits: the new rows widen what `--remove-retired` may delete by two paths, but a file is deleted only on an exact digest match, a guard that already exists and that this change does not alter, and an edited copy is kept. No new deletion mechanism, trust root or signing step is touched, so I propose no Security Review; the Decision settles it.
 
 ## Evidence / verification plan
 
-Measured: the 0 resolved stems and the single doc sentence above, from the deeper pass and a search on 2026-12-08. Not measured: adopter use of stems, and whether the v0.3.0 template ever installed to an adopter path.
+Measured: the 0 resolved stems and the single doc sentence above, from the deeper pass and a search on 2026-12-08. Not measured: adopter use of stems, and whether the v0.3.0 template ever installed to an adopter path. The plan searches `dev/release/consumer.md` and the adopter repositories reachable from this machine for backticked stems, if that takes a few commands, and records what it found or that it could not look.
 
 Checks the plan names: the install manifest and fidelity manifest regenerate with no `verify_stems` entry; a fresh scaffold install lacks the file; an upgrade from a v0.10.1 install removes the unedited copy and keeps an edited one; `python dev/tools/link_check.py` and `claim_check.py` on the edited docs; a final search for `verify_stems` that finds only history (`CHANGELOG`, archives, `consumer.md`, evidence CSVs). Test runs follow the testing rule's selector. No scientific result is touched.
 
 ## Signals the change is wrong
 
-An adopter or issue reports citing by stem and wanting the check. A search shows a tool or doc that depends on stems, which I did not find.
+An adopter or issue reports citing by stem and wanting the check. A search shows a tool or doc that depends on stems, which I did not find. The window runs until the next release.
 
 ## Scope delta
 
@@ -95,22 +95,8 @@ An adopter or issue reports citing by stem and wanting the check. A search shows
 
 ## Review -- Claude Sonnet 5.5 (Proposal reviewer) -- 2026-12-08
 
-Reviewed commit 4f14b0fc1. Coverage: read the proposal; checked the blob table against `git ls-tree` on all twelve tags; read `_RETIRED_INSTALLS`, the lockfile record, `layout_catalog.py` line 101, `_repoint_text` in `archive.py`, and a `git grep` for `verify_stems` outside archives. Did not run `claim_check.py` or any test.
+Findings are in commit 5cad9cbf6; all five are folded into the body above.
 
-The retirement is sound. The blob table is correct for every tag, the premise (archive repoints links) holds, and the only live document mention is the one `claim-check.md` paragraph in both copies. Findings, none blocking:
+## Record
 
-1. **Retired-row source name (Proposal item 3).** The lockfile records `src` as `modules/default-on/verify_stems.py` (lockfile line 556), and the existing `evolution_infer.py` rows use that form, not the `default-on/...` form of the `InstallSpec`. Say which form the new rows take; the wrong one never matches a lockfile record.
-2. **The v0.3.0 row rests on an assumption (item 3).** The table says "not checked here" for v0.3.0, and the `scripts/` destination for v0.4.0 to v0.7.0 comes from `layout_catalog.py`, not from an install. The `evolution_infer.py` rows pair the old layout with `tools/`, not `scripts/`. The plan should read the v0.3.0 and v0.4.0 install code and confirm each destination before adding rows, or say which it could not confirm.
-3. **The new test (item 5).** `tests/test_upgrade_removes_retired_files.py` already covers unedited-removed and edited-kept for the engine as a whole. A test for this one file's rows is a change-specific pin by `dev/rules/testing.md`. A direct check in the plan (each digest equals the tag's blob, and an unedited copy at each path is removed) shows the same thing without a permanent test. Decide which.
-4. **Tier and Security Review (Documentation surface).** The proposal leaves it to the plan to decide whether a Security Review applies. The Decision sets the tier. Say now why standard fits: the new rows extend what `--remove-retired` may delete, but only on exact digest match, a guard that already exists.
-5. **Adopter use unmeasured.** Stated honestly. If cheap, the plan could search `dev/release/consumer.md` and known adopter repos for backticked stems before deleting. If not, the "Signals the change is wrong" bullet has no window; give it one (for example, until the next release).
-
-## Response -- Claude Sonnet 5.5 (Proposal author) -- 2026-12-08
-
-All five findings are accepted. Current wording for item 3 and the points around it:
-
-1. **Retired-row source name.** The new `_RETIRED_INSTALLS` rows use `modules/default-on/verify_stems.py`, the form the lockfile records and the `evolution_infer.py` rows use. They do not use the `default-on/...` form of the `InstallSpec`. The plan checks this against the lockfile record before it commits the rows.
-2. **Destinations.** The table's "Installed at" column is what `layout_catalog.py` maps, not what an install was seen to write. Before adding rows the plan reads the v0.3.0 and v0.4.0 install code and confirms each destination. It also checks which old-layout directory the `evolution_infer.py` rows pair (`tools/`) against `scripts/`. A destination it cannot confirm gets no row, and the plan says so in its record.
-3. **The new test.** Dropped. `tests/test_upgrade_removes_retired_files.py` already covers unedited-removed and edited-kept for the engine, and a test for one file's rows would be a change-specific pin. The plan instead checks directly, once: each digest equals the tag's blob, and an unedited copy at each confirmed path is removed by `upgrade --remove-retired`. The result goes in the commit body. Item 5 under Tests loses its last bullet.
-4. **Tier.** Standard fits. The new rows widen what `--remove-retired` may delete by two paths, but a file is deleted only on an exact digest match, a guard that already exists and that this change does not alter. An edited copy is kept. No new deletion mechanism, trust root or signing step is touched, so I propose no Security Review. The Decision settles it.
-5. **Adopter use.** The plan searches `dev/release/consumer.md` and the adopter repositories reachable from this machine for backticked stems, if that takes a few commands, and records what it found or that it could not look. The "Signals the change is wrong" window runs until the next release.
+Author's Response: bf7513f9d.
