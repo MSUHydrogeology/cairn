@@ -1,7 +1,7 @@
 # Plan: One way to prune each scratch area
 
 **Source proposal**: dev/proposals/archive/2026-12-07-claude-one-prune-path.md
-**Status**: ready-to-implement
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`
