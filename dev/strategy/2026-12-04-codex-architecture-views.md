@@ -15,7 +15,7 @@ Can a scientist find the entry point for moving an installed documentation plan,
 
 ## Method
 
-All four inputs came from Cairn revision `92bb9fa92a68d4e98c8e3c50e1b2ac6eb3161ed0`. The installer and map tool came from `git archive REV install dev/tools/code_map.py`. Running `python -I dev/tools/code_map.py --root install` in the export completed on macOS with 45 files and no reported omissions or diagnostics. The map was scoped to the installer. The [upgrade guide](../../install/UPGRADE.md#moving-the-documentation-plan-into-dev), recording handler and [public checks](../../tests/test_upgrade_documentation_plan_moved.py) supplied the independent answer key. This was one agent comparison of Cairn's own material.
+All four inputs came from Cairn revision `92bb9fa92a68d4e98c8e3c50e1b2ac6eb3161ed0`. The installer and map tool came from `git archive REV install dev/tools/code_map.py`. Running `python -I dev/tools/code_map.py --root install` in the export completed on macOS with 45 files and no reported omissions or diagnostics. The map was scoped to the installer. The [upgrade guide](https://github.com/MSUHydrogeology/cairn/blob/v0.10.1/install/UPGRADE.md#moving-the-documentation-plan-into-dev), recording handler and [public checks](https://github.com/MSUHydrogeology/cairn/blob/v0.10.1/tests/test_upgrade_documentation_plan_moved.py) supplied the independent answer key. This was one agent comparison of Cairn's own material.
 
 ## Findings
 

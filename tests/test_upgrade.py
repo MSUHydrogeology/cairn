@@ -3656,9 +3656,10 @@ def test_a_retired_owner_with_a_changed_src_is_still_unproved(tmp_path: Path) ->
 
 
 def test_the_moved_documentation_plan_keeps_its_new_merge_base(tmp_path: Path) -> None:
-    """After --documentation-plan-moved and an apply, the documentation-plan
-    record's merge base is keyed on its new destination and --plan sees no
-    conflict for the file."""
+    """After the owner's move is recorded in the lockfile and an apply, the
+    documentation-plan record's merge base is keyed on its new destination and
+    --plan sees no conflict for the file. The lockfile is set as the removed
+    --documentation-plan-moved flag set it."""
     doc_src = "modules/default-on/documentation_plan_template.md"
     doc_old, doc_new = "docs/DOCUMENTATION_PLAN.md", "dev/DOCUMENTATION_PLAN.md"
     old_base = "dev/.cairn/base/docs/DOCUMENTATION_PLAN.md"
@@ -3690,13 +3691,12 @@ def test_the_moved_documentation_plan_keeps_its_new_merge_base(tmp_path: Path) -
     os.replace(tmp_path / doc_new, tmp_path / doc_old)
     (tmp_path / old_base).parent.mkdir(parents=True, exist_ok=True)
     os.replace(base_path, tmp_path / old_base)
-    rec["dst"], rec["base_cache"] = doc_old, old_base
+    rec["base_cache"] = old_base
+    os.replace(tmp_path / doc_old, tmp_path / doc_new)  # the owner's git mv
+    rec["dst"] = doc_new
     (tmp_path / "dev/.cairn/cairn-lock.yml").write_bytes(
         s._emit_lock_yaml(lock).encode("utf-8"))
-    os.replace(tmp_path / doc_old, tmp_path / doc_new)  # the owner's git mv
     _commit_all(tmp_path)
-    moved = _upgrade(tmp_path, "--documentation-plan-moved")
-    assert moved.returncode == 0, moved.stdout + moved.stderr
     stage = _upgrade(tmp_path, "--stage")
     assert stage.returncode == 0, stage.stdout + stage.stderr
     apply = _upgrade(tmp_path, "--apply")
@@ -3708,6 +3708,43 @@ def test_the_moved_documentation_plan_keeps_its_new_merge_base(tmp_path: Path) -
     plan = _upgrade(tmp_path, "--plan")
     assert plan.returncode == 0, plan.stdout + plan.stderr
     assert "conflict" not in plan.stdout.lower()
+
+
+def test_the_removed_documentation_plan_flag_names_the_bridge_tag(tmp_path: Path) -> None:
+    """The removed flag refuses before it reads the target and names tag v0.10.1."""
+    removed = _upgrade(tmp_path, "--documentation-plan-moved")
+    assert removed.returncode == 2
+    assert "removed in this release" in removed.stderr
+    assert "v0.10.1" in removed.stderr
+    assert "Moving the documentation plan into dev/" in removed.stderr
+
+
+def test_a_documentation_plan_still_at_docs_gets_the_bridge_not_the_steps(tmp_path: Path) -> None:
+    """A lockfile that still records the documentation plan at docs/ gets one bridge
+    line in the report, pointing to the tagged v0.10.1 guide, and not the old steps."""
+    doc_src = "modules/default-on/documentation_plan_template.md"
+    doc_old, doc_new = "docs/DOCUMENTATION_PLAN.md", "dev/DOCUMENTATION_PLAN.md"
+    subprocess.run(["git", "-C", str(tmp_path), "init", "-q"], check=True)
+    cfg = tmp_path / "profile.yml"
+    cfg.write_text(
+        "project_name: Stranded\ntest_command: pytest\n"
+        "modules:\n  - documentation-plan\n",
+        encoding="utf-8",
+    )
+    assert s.main(["--config", str(cfg), "--target", str(tmp_path),
+                   "--cairn-root", str(CAIRN_ROOT), "--non-interactive"]) == 0
+    lock = _lock_payload(tmp_path)
+    (rec,) = [row for row in lock["files"] if row["src"] == doc_src]
+    (tmp_path / "docs").mkdir(exist_ok=True)
+    os.replace(tmp_path / doc_new, tmp_path / doc_old)
+    rec["dst"] = doc_old
+    (tmp_path / "dev/.cairn/cairn-lock.yml").write_bytes(
+        s._emit_lock_yaml(lock).encode("utf-8"))
+    _commit_all(tmp_path)
+    plan = _upgrade(tmp_path, "--plan")
+    assert f"still at {doc_old}" in plan.stdout, plan.stdout + plan.stderr
+    assert "tagged v0.10.1 guide" in plan.stdout
+    assert "git mv docs/DOCUMENTATION_PLAN.md" not in plan.stdout
 
 
 def test_moving_the_checkout_after_stage_names_the_cause(tmp_path: Path) -> None:

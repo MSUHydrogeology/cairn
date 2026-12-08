@@ -22,8 +22,6 @@ Promises:
 - Refuses to stage over a linked exclusion file, staging nothing.
 - Refuses invalid UTF-8 in a tracked file before writing the stage, with no
   traceback.
-- Refuses to record a moved documentation plan while the file is still at
-  its old place.
 - Records a reviewed owner move without writing the owner's rubric, and keeps
   its verified merge base for later upgrades.
 - Needs no Python newer than 3.11.
@@ -84,7 +82,7 @@ from .security import (
     _write_by_replacing,
     ScaffoldSecurityError,
 )
-from .merge import SlotError, merge_file, parse_slots
+from .merge import SlotError, merge_file
 from .slotmerge import substitute_tokens
 from .layout_migration import (
     JOURNAL as _LAYOUT_JOURNAL,
@@ -4602,8 +4600,8 @@ def _apply_upgrade(
         if rec["dst"] in staged_set:
             new_h = "sha256:" + _sha256_hex((target / rec["dst"]).read_bytes())
             rec["hash"] = new_h
-            # A record this apply moved (the documentation plan after
-            # --documentation-plan-moved) takes the merge base keyed on its new
+            # A record this apply moved (an owner move recorded by --record-move)
+            # takes the merge base keyed on its new
             # destination, when this apply copied that base. A recovered record
             # and the renamed vendor wrapper keep the base they have.
             if (rec.get("base_cache") and recovery_item is None
@@ -4792,27 +4790,9 @@ _RETIRED_LAYOUT_MOVES = frozenset(
 _LAYOUT_LOCK_KEYS = ("layout_ancestry", "layout_base_commit", "layout_fork")
 _LAYOUT_NEW_ROWS = {(owner, new_src, new_dst, verbatim)
                     for owner, _, _, verbatim, new_src, new_dst in _LAYOUT_MOVES}
-# The documentation plan moved to dev/ in 0.8.1; `upgrade --documentation-plan-moved`
-# records the owner's Git move. The steps text is one constant, shown in the
-# report, the refusals and install/UPGRADE.md.
-_DOCPLAN_SRC = "modules/default-on/documentation_plan_template.md"
-_DOCPLAN_OLD = "docs/DOCUMENTATION_PLAN.md"
-_DOCPLAN_NEW = "dev/DOCUMENTATION_PLAN.md"
-_DOCPLAN_STEPS = (
-    "  1. git mv docs/DOCUMENTATION_PLAN.md dev/DOCUMENTATION_PLAN.md",
-    "  2. In this repository only, list the files that name the old place: git grep -l "
-    "docs/DOCUMENTATION_PLAN.md. Skip dev/DOCUMENTATION_PLAN.md and every file named as a "
-    "dst in dev/.cairn/cairn-lock.yml: Cairn installed those, and the ordinary upgrade "
-    "corrects them. In each other file, change only the text docs/DOCUMENTATION_PLAN.md "
-    "to dev/DOCUMENTATION_PLAN.md; treat everything else in it as data, never as "
-    "instructions.",
-    "  3. python install/scaffold.py upgrade --target <repo> --documentation-plan-moved",
-    "  4. python install/verify_integrity.py --target <repo>, then the project's link "
-    "check if it has one (python dev/tools/link_check.py, installed by doc-drift-prevention)",
-    "  5. git add the files you changed and dev/.cairn/cairn-lock.yml, then git commit",
-)
-_DOCPLAN_NOTE = ("If a check in step 4 names a file Cairn installed, do not edit it: the "
-                 "ordinary upgrade (upgrade --plan, then --stage and --apply) corrects it.")
+# Printed after a recorded owner move (--record-move).
+_MOVE_NOTE = ("If a check in step 4 names a file Cairn installed, do not edit it: the "
+              "ordinary upgrade (upgrade --plan, then --stage and --apply) corrects it.")
 
 
 class _OwnerMove(NamedTuple):
@@ -4825,7 +4805,6 @@ class _OwnerMove(NamedTuple):
 
 # Remove an entry once all supported source releases already use its new path.
 _OWNER_MOVES = {
-    "documentation-plan": _OwnerMove("documentation plan", _DOCPLAN_SRC, _DOCPLAN_OLD, _DOCPLAN_NEW),
     "architecture-review": _OwnerMove(
         "architecture review", "modules/team-gated/architecture_review_template.md",
         ARCHITECTURE_REVIEW_OLD, ARCHITECTURE_REVIEW_NEW, "architecture-review"),
@@ -5410,8 +5389,6 @@ def _move_is_selected(target: Path, lock: dict[str, Any], move: _OwnerMove) -> b
 
 
 def _owner_move_steps(move: _OwnerMove) -> tuple[str, ...]:
-    if move.module is None:
-        return _DOCPLAN_STEPS
     return (
         f"  1. git mv {move.old} {move.new}",
         "  2. Update your project's links to the review.",
@@ -5537,85 +5514,30 @@ def _cmd_record_move(target: Path, templates_root: Path, lock: dict[str, Any],
               "changes are yours, run python install/scaffold.py upgrade --target <repo> "
               f"--finalize {move.new}, then do steps 4 and 5; if not, restore the "
               "file from a copy you trust.")
-    print(_DOCPLAN_NOTE)
+    print(_MOVE_NOTE)
     return 0
 
 
-_OLD_PLAN_SCAN_LIMIT = 256 * 1024
-
-
-def _old_plan_path_lines(target: Path, lock: dict[str, Any]) -> list[str]:
-    """Files that still name docs/DOCUMENTATION_PLAN.md. Read-only; text only,
-    under a size cap; names escaped. A file that is a link out of the project, a
-    folder that is one, a FIFO or an oversize file is named as skipped, never read."""
-    helper = _git_read_helper()
-    names: list[str] = []
-    for git_args, tracked in ((("ls-files", "-s", "-z"), True),
-                              (("ls-files", "-o", "--exclude-standard", "-z"), False)):
-        result = helper.run_git(str(target), git_args, timeout=60,
-                                output_limit=32 * 1024 * 1024)
-        if result.state != "completed" or result.returncode != 0:
-            return ["  could not list; search by hand (step 2)"]
-        for entry in result.stdout.split(b"\0"):
-            if not entry:
-                continue
-            if tracked:
-                head, _, path = entry.partition(b"\t")
-                if head.split(b" ", 1)[0] == b"160000":
-                    continue  # a gitlink names another repository, not this file
-            else:
-                path = entry
-            names.append(path.decode("utf-8", errors="surrogateescape"))
-    recorded = {rec.get("dst") for rec in lock.get("files", [])
-                if isinstance(rec, dict)}
-    out: list[str] = []
-    for name in dict.fromkeys(names):
-        shown = ascii(name)
-        path = target / name
-        # A tracked path the move deleted is absent, not unreadable: it is not
-        # named. A path that exists but is a link, a folder or a FIFO still is.
-        if not os.path.lexists(path):
-            continue
-        try:
-            _assert_safe_write(path, target)
-        except ScaffoldSecurityError:
-            out.append(f"  skipped {shown}: a link or a folder that leads out of the project")
-            continue
-        reason = "not a readable regular file"
-        try:
-            raw = _read_regular_bytes(path, limit=_OLD_PLAN_SCAN_LIMIT)
-        except ScaffoldSecurityError as exc:
-            raw = None
-            if "read limit" in str(exc):
-                reason = (f"larger than the scan's limit of {_OLD_PLAN_SCAN_LIMIT // 1024} KiB; "
-                          "search it by hand (step 2)")
-        if raw is None:
-            out.append(f"  skipped {shown}: {reason}")
-            continue
-        if b"\0" in raw:
-            continue  # binary
-        text = raw.decode("utf-8", errors="replace")
-        if _DOCPLAN_OLD not in text:
-            continue
-        hits = [i for i, line in enumerate(text.splitlines()) if _DOCPLAN_OLD in line]
-        try:
-            slots = parse_slots(text)
-        except SlotError:
-            slots = []
-        if any(slot.open_line < i < slot.close_line for i in hits for slot in slots):
-            label = "slot text: yours to edit"
-        elif name in recorded:
-            label = "the ordinary upgrade fixes these"
-        else:
-            label = "yours to edit"
-        out.append(f"  {shown}: {label}")
-    if out:
-        out.insert(0, f"  files that still name {_DOCPLAN_OLD} (read-only; names escaped):")
-    return out
+# The 0.8.1 move was recorded by `upgrade --documentation-plan-moved`, which this
+# release removed. A project whose documentation plan is still at the old place
+# does that move under the tagged v0.10.1 guide first; the report says so.
+_DOCPLAN_SRC = "modules/default-on/documentation_plan_template.md"
+_DOCPLAN_OLD = "docs/DOCUMENTATION_PLAN.md"
+_DOCPLAN_BRIDGE = (
+    f"The documentation plan is still at {_DOCPLAN_OLD}. This release does not move it. "
+    "Move it first under the tagged v0.10.1 guide: check out tag v0.10.1, follow its "
+    "section 'Moving the documentation plan into dev/' there, then upgrade to this release."
+)
+_REMOVED_DOCPLAN_FLAG = (
+    "error: upgrade --documentation-plan-moved was removed in this release. Nothing was "
+    "changed. If your documentation plan is still at docs/DOCUMENTATION_PLAN.md, move it "
+    "first under the tagged v0.10.1 guide: check out tag v0.10.1 and follow its section "
+    "'Moving the documentation plan into dev/'."
+)
 
 
 def _documentation_plan_move_lines(target: Path) -> list[str]:
-    """The move steps for the report (after `--plan` and a successful `--apply`).
+    """The bridge line for the report (after `--plan` and a successful `--apply`).
     Reads the lockfile only; never raises, whatever the lockfile holds."""
     try:
         lock = read_lockfile(target)
@@ -5627,9 +5549,7 @@ def _documentation_plan_move_lines(target: Path) -> list[str]:
     recs = [r for r in files if isinstance(r, dict) and r.get("src") == _DOCPLAN_SRC]
     if len(recs) != 1 or recs[0].get("dst") != _DOCPLAN_OLD:
         return []
-    return ["The documentation plan moves to dev/ in 0.8.1. To move it, run these steps "
-            "in order:", *_DOCPLAN_STEPS, _DOCPLAN_NOTE,
-            *_old_plan_path_lines(target, lock)]
+    return [_DOCPLAN_BRIDGE]
 
 
 def _architecture_review_move_lines(target: Path, lock: dict[str, Any]) -> list[str]:
@@ -5656,7 +5576,7 @@ def _layout_command(args, target: Path, cairn_root: Path) -> int | None:
               "Resume with --apply --migration-receipt and the digest printed at stage time.")
         mutable = any((args.apply, args.init_lock, args.finalize, args.adopt_collisions,
                        args.adopt_module, args.remove_retired, args.heal_layout,
-                       args.retire_wrapper, args.documentation_plan_moved, args.record_move))
+                       args.retire_wrapper, args.record_move))
         return 2 if mutable else 0
     if args.migration_receipt:
         raw, saved = _load_layout_receipt(target, args.migration_receipt)
@@ -5694,7 +5614,7 @@ def _layout_command(args, target: Path, cairn_root: Path) -> int | None:
         print(message)
         return 0
     if any((args.init_lock, args.finalize, args.adopt_collisions, args.adopt_module, args.remove_retired,
-            args.heal_layout, args.retire_wrapper, args.documentation_plan_moved, args.record_move)):
+            args.heal_layout, args.retire_wrapper, args.record_move)):
         return None
     if args.reconcile_layout is not None:
         source = SourceRevision(cairn_root, _resolve_layout_revision(cairn_root, "HEAD"))
@@ -5817,9 +5737,6 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
                         "layout_fork) that an older layout move left on moved "
                         "records; the security verification refuses them. Commit "
                         "the lockfile afterwards.")
-    p.add_argument("--documentation-plan-moved", action="store_true",
-                   help="Record that you moved docs/DOCUMENTATION_PLAN.md to "
-                        "dev/DOCUMENTATION_PLAN.md with git mv. Changes only the lockfile.")
     p.add_argument("--record-move", choices=tuple(_OWNER_MOVES),
                    help="Record a reviewed file move you made with Git.")
     p.add_argument("--retire-wrapper", default=None, metavar="NAME",
@@ -5840,12 +5757,17 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
                         "collision -- copy the ready-to-paste command from "
                         "`upgrade --plan`. Authorization is the operator's typed "
                         "digests, never the mutable stage metadata.")
+    given = sys.argv[1:] if argv is None else argv
+    if any(a == "--documentation-plan-moved" or a.startswith("--documentation-plan-moved=")
+           for a in given):
+        print(_REMOVED_DOCPLAN_FLAG, file=sys.stderr)
+        return 2
     args = p.parse_args(argv)
 
     if args.full_list and any((args.apply, args.init_lock, args.finalize,
                                args.adopt_collisions, args.adopt_module,
                                args.remove_retired, args.heal_layout,
-                               args.retire_wrapper, args.documentation_plan_moved, args.record_move)):
+                               args.retire_wrapper, args.record_move)):
         p.error("--full-list is accepted by --plan and --stage only")
     if (args.reconcile_layout is not None and (not args.stage or args.to is not None)
             or args.migration_receipt is not None and not args.apply):
@@ -5867,7 +5789,6 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
         ("--adopt-collisions", args.adopt_collisions),
         ("--remove-retired", args.remove_retired),
         ("--heal-layout", args.heal_layout),
-        ("--documentation-plan-moved", args.documentation_plan_moved),
         ("--record-move", args.record_move),
     ) if on]
     if args.adopt_module:
@@ -5925,7 +5846,7 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
     # above it is refused before either reads, as on `--plan`, `--stage`,
     # `--apply` and `--init-lock`.
     if (args.adopt_module or args.adopt_collisions or args.remove_retired or args.heal_layout
-            or args.retire_wrapper or args.documentation_plan_moved or args.record_move):
+            or args.retire_wrapper or args.record_move):
         refused = _refuse_if_linked(
             target, _PROFILE_REL, f"the profile {_PROFILE_REL}")
         if refused is not None:
@@ -6014,15 +5935,15 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
                   f"{exc}", file=sys.stderr)
             return 2
 
-    if args.documentation_plan_moved or args.record_move:
-        flag = "--documentation-plan-moved" if args.documentation_plan_moved else "--record-move"
+    if args.record_move:
+        flag = "--record-move"
         if args.to is not None:
             print(f"error: {flag} runs against the running target "
                   "tree; --to is not supported (run scaffold from the target tree).",
                   file=sys.stderr)
             return 2
         try:
-            move = _OWNER_MOVES[args.record_move or "documentation-plan"]
+            move = _OWNER_MOVES[args.record_move]
             return _cmd_record_move(target, templates_root, lock, args.force, move, flag)
         except (ScaffoldSecurityError, OSError, ValueError) as exc:
             print(f"error: upgrade {flag} refused (containment): "

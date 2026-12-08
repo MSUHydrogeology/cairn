@@ -24,6 +24,10 @@ Notable changes to Cairn, newest first. The format follows
 - **Changed** — A platform-only test carries a `native` mark in its own source, and the release checks read that mark. The shipped test roster no longer reads a Cairn-only file, and the test graph plugin no longer reorders skips; the manifest's native-only ID list and its exclusion list are gone.
 - **Fixed** — The graph runner records results for a package imported under a name other than its folder's (setuptools `package-dir`), even when an editable install points at another checkout. ([#115](https://github.com/MSUHydrogeology/cairn/issues/115))
 
+### Removed
+
+- **Removed: `upgrade --documentation-plan-moved`.** The command, its steps text and its tests are gone. A project whose documentation plan is still at `docs/DOCUMENTATION_PLAN.md` moves it first under [the v0.10.1 guide](https://github.com/MSUHydrogeology/cairn/blob/v0.10.1/install/UPGRADE.md#moving-the-documentation-plan-into-dev), where the command still exists. The upgrade report names that guide, and the removed flag names its tag. The 0.8.1 entry stays as history.
+
 ## 0.10.1 — 2026-12-07
 
 This release brings MATLAB into Cairn's test graph alongside Python, so
