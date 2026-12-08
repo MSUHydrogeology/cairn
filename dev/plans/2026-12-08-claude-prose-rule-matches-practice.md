@@ -46,9 +46,17 @@ Not run: `check_cairn.py`, any test.
 
 1. Accepted. The plan now quotes the exact new sentence and states that the duty stays limited to trivial-lane commits. 2. Accepted. The plan now asks the implementer to confirm both copies end identical. 3. Noted; no change.
 
-## Implementation closeout -- <agent> -- <YYYY-MM-DD>
+## Implementation closeout -- Claude (Implementer) -- 2026-12-08
 
-Not yet written.
+Done: the one exact replacement is in `dev/agent_collaboration.md` and `templates/core/dev/agent_collaboration.md` (commit 8aa69202d). The passage is byte-identical in both copies. `AGENTS.md` and the two tools are unchanged.
+
+Checks run: `python tests/check_cairn.py` (OK, 233 files); `dev/tools/claim_check.py` on each rule file (OK). No tests, per the plan.
+
+Gap: the commit body of 8aa69202d lacks `prose_diff.py` output. The tool reads committed refs, so it could run only after the commit. HEAD had moved to 9e9258b84 (another writer's commits), so the body was not amended. `prose_diff.py HEAD~1 HEAD` on 8aa69202d lists two changed rules, one per file: the old sentence is replaced by the new one. Under the rule's own test, a changed rule makes the edit non-trivial, so a reviewer should judge it as a rule change, not a wording fix.
+
+Recount (plan's pattern `prose diff\s*:`, case-insensitive; the case-sensitive form misses the known positive 22ec4c4fc, which writes "Prose diff:"): 3 commit bodies since 2026-11-07 match (22ec4c4fc, f2daeab9f, 4c5c1b028), out of 5251 commits in that range.
+
+Not done: the plan is not archived and its status line is unchanged; archive is a separate step for the Maintainer to order.
 
 ## Plan costs
 
