@@ -146,6 +146,8 @@ The Maintainer's words, verbatim; reviewed again only if they ask.
 
 > "{{the authorizing words}}"
 
+**Delegated** (only when the Maintainer delegated this Decision; see `dev/agent_collaboration.md` "Delegated Decision"): delegate {{agent and tier}}, the Maintainer's delegating words quoted verbatim above, questions decided and reasons, and the line added to `dev/scratch/delegated-decisions.md`.
+
 ## Implementation verification -- <agent> -- <YYYY-MM-DD>
 
 Light work only, which has no plan: what was checked directly, and what was not.

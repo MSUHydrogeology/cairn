@@ -84,3 +84,9 @@ Record: revised once for the six findings and the Maintainer's delegation-by-typ
 
 > "Accept the delegation proposal at light tier"
 
+
+## Implementation verification -- Claude Sonnet 5.5 (Implementer) -- 2026-12-08
+
+Done: added "Delegated Decision" under "Surfacing judgment calls" in `dev/agent_collaboration.md` (the seven points); added a "Delegated" variant line to the Decision part of `dev/proposals/_template.md` and `templates/core/dev/proposals/_template.md`; created the untracked `dev/scratch/delegated-decisions.md` (empty list, types and notes headings). No board pointer line added (no list line exists yet).
+
+Template ties: the tests reference `dev/proposals/_template.md` by path, but I found no check that ties the two template files to each other; the same one-line addition was made to both and no identity is claimed. Prose only; no tests run. #84 is closed when this is archived.
