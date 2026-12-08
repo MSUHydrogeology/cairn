@@ -17,7 +17,8 @@ from . import core as _core
 from . import config as _config
 from . import linereader as _linereader
 from . import stages as _stages
+from . import pricing as _pricing
 from . import report as _report
 
-for _module in (_core, _config, _linereader, _stages, _report,):
+for _module in (_core, _config, _linereader, _stages, _pricing, _report,):
     globals().update({k: v for k, v in vars(_module).items() if not k.startswith("__")})

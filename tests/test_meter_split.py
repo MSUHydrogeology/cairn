@@ -13,6 +13,7 @@ Guards:
 - templates/skills/_lib/_meter/__init__.py
 - templates/skills/_lib/_meter/core.py
 - templates/skills/_lib/_meter/report.py
+- templates/skills/_lib/_meter/pricing.py
 - templates/skills/_lib/_meter/stages.py
 - templates/skills/_lib/_meter/linereader.py
 - templates/skills/_lib/_meter/config.py
@@ -24,6 +25,7 @@ templates/skills/_lib/meter.py — the tests load this launcher, run it and comp
 templates/skills/_lib/_meter/__init__.py — the package the launcher loads; the tests load it through the launcher.
 templates/skills/_lib/_meter/core.py — the code the launcher reaches; the refusal tests run it through the package.
 templates/skills/_lib/_meter/report.py — the component the package imports; the refusal tests load it with the package.
+templates/skills/_lib/_meter/pricing.py — the component the package imports; the refusal tests load it with the package.
 templates/skills/_lib/_meter/stages.py — the component the package imports; the refusal tests load it with the package.
 templates/skills/_lib/_meter/linereader.py — the component the package imports; the refusal tests load it with the package.
 templates/skills/_lib/_meter/config.py — the component the package imports; the refusal tests load it with the package.
