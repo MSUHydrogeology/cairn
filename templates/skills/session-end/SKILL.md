@@ -89,19 +89,17 @@ foldback capture) lives there, not in this generic skill. A missing
 file or a missing section means no custom steps.
 
 At every explicitly requested goodnight, including reflection-only, run
-`python dev/tools/meter.py refresh --report --json` once when Meter is installed.
+`python dev/tools/meter.py refresh --report` once when Meter is installed.
 If a project-specific Goodnight step runs that same report, use its result and
-do not refresh a second time for this report. On success, do not paste the
-`cairn-pulse/1` record into the reflection. Summarize it there as two short
-tables for the current day: replies and weighted tokens by tool, model and
-tier, and by the plan or proposal the work was tied to, with untied work as
-its own row. Add the coverage the record states. If the output is a closed
-Meter receipt such as `partial`, `unavailable` or `disabled`, report its status
-and reason exactly; never turn missing or failed usage into zero, include raw
-child diagnostics, or read an older project aggregate. If it exits without a
-valid pulse or closed receipt, report unavailable without the raw diagnostic.
-Do not commit the per-project aggregate. The full-handoff lock's separate
-pre-prune refresh still runs and retains its existing fail-closed behavior.
+do not run it a second time. On success, copy the day's tables into the
+reflection as printed: replies and weighted tokens by tool, model and tier, and
+by plan, with work tied to no plan on its own row, and the coverage line. If the
+output is a closed Meter receipt such as `partial`, `unavailable` or `disabled`,
+report its status and reason exactly; never turn missing or failed usage into
+zero or include raw child diagnostics. If it exits without a report or closed
+receipt, report unavailable without the raw diagnostic. The full-handoff lock's
+separate pre-prune refresh still runs and retains its existing fail-closed
+behavior.
 
 Reflection-only participants acquire no test obligation. Slow tests remain due at release and
 whenever an accepted plan, safety or security requirement, or the Maintainer
