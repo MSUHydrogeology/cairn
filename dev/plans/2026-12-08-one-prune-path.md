@@ -1,0 +1,79 @@
+# Plan: One way to prune each scratch area
+
+**Source proposal**: dev/proposals/archive/2026-12-07-claude-one-prune-path.md
+**Status**: awaiting-plan-review
+**Plan review**: required(Internal)
+**Opened**: 2026-12-08
+**Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`
+
+## Build summary
+
+Cairn prunes intents only through `intent.py prune` and reflections only inside `session.py`, and the two older prune tools are removed with an upgrade note.
+
+## What exists
+
+- Handoff (`session-end --handoff`) already runs `intent.py prune --older-than-days 30` through `_prune_intents`. That command drops released claim/release pairs older than the window, never drops an unreleased claim or an unparseable line, and refuses while an unreleased claim is newer than 4 hours (`LIVE_CLAIM_HOURS`).
+- `prune_intents.py` (427 lines) uses a 24-hour window instead.
+- Handoff reflections pruning is `_reflection_prune_candidates` and `_prune_reflections` in `session.py`. Both tools were read, not run.
+
+| Rule | `session.py` today | `prune_reflections.py` |
+|---|---|---|
+| Window | files dated before today minus 14 days (`_REFLECTION_GRACE_DAYS`) | all files outside the newest 30 distinct dates |
+| Which names | any `*.md` whose first 10 characters parse as a date, except `README.md` | only `<date>-<HHMMSS>-<agent>-<role>.md` with a real date |
+| Links and folders | `_assert_not_linked` on the folder, before listing, dry run included. It lists a file that is itself a link | the same folder refusal; also skips a file that is a link or not a regular file |
+| Failed delete | warns, goes on | notes it, goes on (`missing_ok`) |
+
+So the stricter checks to take in are the filename grammar and the skip of links and non-files. The folder refusal already exists in `session.py`. **Surviving rule for reflections:** the session's 14-day calendar window, applied only to files that match the grammar. The Maintainer chose that window by keeping the code in `session.py`; the 30-date window is not adopted. A dated file with a nonstandard name used to be deleted at 14 days and now stays. That is the intended effect of the stricter filter.
+
+**Surviving rule for intents:** `intent.py prune`, 30 days, with the 4-hour refusal. The 24-hour rule is not adopted, so history is kept longer, not shorter.
+
+## The work
+
+Order: 1, 2, 3, then 4 to 7 together.
+
+1. **Repeat the caller search with `ast`** (not text search) over `dev/tools`, `templates` and `install` for imports or `subprocess` calls naming either tool, and test the search against a known positive (`intent.py` in `session.py`). Stop and revise the plan if a caller turns up beyond the files listed below.
+2. **`session.py`**, with its byte-identical twin `templates/skills/_lib/session.py`. Change `_reflection_prune_candidates` to match the grammar `^(\d{4}-\d{2}-\d{2})-\d{6}-[a-z0-9]+(?:-[a-z0-9]+)+\.md$`, skip links and non-regular files, and reject a date that is not a real calendar date. Keep the folder link refusal, the dry run, the 14-day window, and the warn-and-continue on a failed delete. Update the docstrings and the file's promise lines. Edit by exact replacement. Intents code does not change.
+3. **Remove the tools:** `dev/tools/prune_intents.py`, `dev/tools/prune_reflections.py` and the template copies `templates/modules/team-gated/prune_intents.py` and `templates/modules/default-on/prune_reflections.py`.
+4. **Install surface:** drop the `InstallSpec` rows in `install/_scaffold/config.py` (lines about 1199 and 1304) and the rows in `install/_scaffold/layout_catalog.py` (117, 118). Add four `_RETIRED_INSTALLS` rows (each tool at its `dev/tools/` path and its older `tools/` path) with the SHA-256, commit and blob id of every distinct released version, found from tags v0.3.0 to v0.10.1 the way the incident-tracker retirement did (`f965ad17f`). That is what lets `upgrade --remove-retired` delete only an unmodified copy; a modified copy stays and keeps its old rule. Remove the entries in `dev/.cairn/cairn-lock.yml`, `dev/.cairn/root-count-allow.json` and `dev/.cairn/base/` through the maintained lock commands, not by hand.
+5. **Module pages**, with twins (`dev/modules/` and `templates/modules/default-on/`): in `work-intents.md` replace the `prune_intents.py` line with `python dev/tools/intent.py prune [--older-than-days N] [--dry-run]` and say what it keeps; in `reflections.md` say that `session-end --handoff` prunes dated reflections older than 14 days and that `--dry-run` previews.
+6. **Upgrade note.** `install/UPGRADE.md` line 657 stops naming `prune_reflections.py`, and "Files Cairn stopped shipping" gains this text: "`dev/tools/prune_intents.py` and `dev/tools/prune_reflections.py` are no longer shipped. For intents run `python dev/tools/intent.py prune --dry-run`, then without `--dry-run`; it keeps released pairs for 30 days (the old tool kept 24 hours) and never removes an unreleased claim. Reflections are pruned by `session-end --handoff` (14 days; add `--dry-run` to preview). `--remove-retired` removes an unmodified copy; a copy you edited stays and keeps its old rule." The same text goes in `CHANGELOG.md` under Unreleased, marked Changed, since scripts that call the old tools will break.
+7. **Tests**, through the graph runner (`python -B dev/tools/test_graph_run.py run --files ...`), no whole-suite run, fewer than ten files:
+   - Remove `tests/integration/test_prune_tools.py` and the parts of `tests/test_reference_scripts.py`, `tests/test_next_session_local_note.py` and `tests/test_session_writes_contained.py` that load the two tools.
+   - Add to `tests/test_session_writes_contained.py` (reflections) a hand-written fixture run through `_prune_reflections` with a 14-day window. Today is 2026-12-08 in the fixture. The files are: a matching name dated 13 days back (kept), a matching name 15 days back (removed), `README.md` (kept), a dated name without an agent and role (kept), a link with a matching old name (kept), a directory with a matching old name (kept), and a name with an impossible date (kept). The dry run returns the same removal set and removes nothing. A linked reflections folder is refused in both modes.
+   - Add to `tests/test_intents.py` an `intent.py prune` fixture with default 30 days: an unreleased claim 40 days old and a released pair at 23 hours, 25 hours and 40 days. Expected survivors with `--older-than-days 30`: the unreleased claim, both recent pairs; the 40-day pair is dropped. With `--older-than-days 1` the 25-hour pair also goes and the 23-hour pair stays. With an unreleased claim 1 hour old the command refuses and the log is byte-identical. This is the check that would catch a unit slip between hours and days.
+   - Keep the existing `_prune_intents` wiring tests in `tests/test_session_binding_gate_and_printing_hold.py` and `tests/test_session_routines.py`.
+   - Check that `tests/test_scaffold.py` and `tests/test_upgrade.py` still pass for the new retired rows (one case: an unmodified copy is removed, a modified one is kept).
+8. **Prose gates** on the edited Markdown: `python tests/check_cairn.py` and `python dev/tools/link_check.py`.
+
+Doctrine surface touched: the two module pages and their twins, `install/UPGRADE.md` and `CHANGELOG.md`; no rule file. High-risk surfaces touched: the install mappings, `_RETIRED_INSTALLS`, and the byte-identical `session.py` twin.
+
+Not in this plan: putting `session.py` on the list of split candidates (the Maintainer asked the coordinator to record it on the board).
+
+## Scope check
+
+The same as the proposal and its Decision (accepted 2026-12-07, standard tier). One deviation from the proposal's text is already the Maintainer's: reflections pruning stays in `session.py` and `prune_reflections.py` is removed, not kept. No wrapper for either tool.
+
+## Shown working
+
+- The reflections fixture above, in `tests/test_session_writes_contained.py`.
+- The `intent.py prune` fixture above, in `tests/test_intents.py`.
+- `tests/test_scaffold.py` and `tests/test_upgrade.py` cases for the retired rows (named when written).
+- Prose gates on the Markdown changed.
+- A byte comparison of `dev/tools/session.py` with `templates/skills/_lib/session.py`.
+
+I run no prune against a real tree. The reflections files are git-ignored, so a wrong delete is unrecoverable; the fixture runs in a temporary folder only.
+
+## Questions for the plan review
+
+- Removing the retired tools' refusal tests (live-claim, changed-size, hostile-temp-link, linked folder) goes against the protected-surfaces line that such tests are cut only through a Security Review. They go because the code they guard is gone, and the equivalent refusals live in `intent.py` and `session.py`, which keep their tests. Say whether a Security Review is still wanted.
+- `session.py` holds the destructive reflections path, so say whether the change needs more than an Internal review.
+
+## Plan review -- <reviewer> -- <YYYY-MM-DD>
+
+## Implementation closeout -- <agent> -- <YYYY-MM-DD>
+
+## Plan costs
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |

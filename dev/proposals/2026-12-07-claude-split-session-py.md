@@ -17,7 +17,7 @@ Proposed paths: `templates/skills/_lib/_session/` (new package, one file per com
 
 ## Context
 
-The Maintainer asked (2026-12-07, in the [one-prune-path Decision](2026-12-07-claude-one-prune-path.md)) that `session.py` go on the list of candidates to split, and then, "Go ahead with the proposal on session.py". On the first draft they said "I like this logical breakdown." and "We're working on this consolidation gradually. But session.py is shipped to everyone, so we can use its tools as shared helpers, right?"
+The Maintainer asked (2026-12-07, in the [one-prune-path Decision](archive/2026-12-07-claude-one-prune-path.md)) that `session.py` go on the list of candidates to split, and then, "Go ahead with the proposal on session.py". On the first draft they said "I like this logical breakdown." and "We're working on this consolidation gradually. But session.py is shipped to everyone, so we can use its tools as shared helpers, right?"
 
 Measured with `grep` on `def` lines, nothing run: `session.py` has about 90 top-level definitions in ten groups, listed with their line ranges in the table under Proposal.
 
