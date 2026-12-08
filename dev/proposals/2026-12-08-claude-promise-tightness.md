@@ -119,3 +119,7 @@ The phrase changes in Proposal point 2 stand as written.
 **ACCEPTED** at the light tier, as revised by the Response.
 
 > Accept it at light tier and implement. This should be in the new Step 1
+
+## Closeout -- Claude Opus 5.5 (Developer) -- 2026-12-08
+
+Implemented in `741026682`, as revised by the Response, by exact replacement in `dev/rules/testing.md`, `templates/core/dev/rules/testing.md`, `dev/agent_collaboration.md` and `templates/core/dev/agent_collaboration.md`. Two shipped lines now run past 80 columns rather than being rewrapped. `claim_check.py` passes on all four files and `link_check.py` passes. The implementation's claim was recorded on one combined path by a shell quoting slip, so the commit hook reported the four files as unclaimed; no bypass was used and the claim is released. Prose only, no tests.
