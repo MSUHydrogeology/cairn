@@ -40,7 +40,7 @@ report to one findings list for the Maintainer to triage before the release.
 | A | Documentation / doctrine-coherence | Do the docs and doctrine cohere, stay current, and read safely cold? |
 | B | Security & supply-chain | Is the agent-instruction supply chain and the shipped executable surface safe? |
 | C | Bootstrap & tooling integration | Does the machinery work end to end for a fresh adopter — not just the docs about it? |
-| D | Test & verification health | Does the suite actually prove what shipped: coverage, skips, determinism? |
+| D | Test & verification health | Does the suite actually prove what shipped: coverage, skips, determinism, and are its promises and guards narrow enough, and still useful? |
 | E | Vendor / project neutrality | Do the shipped templates and doctrine leak any vendor or project name? |
 | F | Release-mechanics & provenance | Can the cut itself proceed cleanly: version files, changelog, tag posture? |
 | G | Redundancy / consolidation | Is there duplicate or unnecessary functionality anywhere in the tree? Start from the latest [architecture assessment](../measurement/architecture_review.md#release-assessment), check what changed between its recorded commit and the release candidate, and update the assessment with what is worth combining or keeping separate. |
@@ -93,6 +93,37 @@ final candidate. Carry an earlier read forward only after byte equality; carry
 scan results forward only after checking byte equality for the scanned files
 and relevant scanner inputs. This is the existing sweep B procedure, not an
 automatic release gate. Scanner silence is not proof of safety.
+
+### Sweep D: promises and guards
+
+Sweep D also checks the promises and guards that changed since the last release.
+One reviewer, at the medium tier, reads the change from the last release tag to
+the candidate:
+
+1. Start from `python -B dev/tools/test_graph.py coverage v<last> HEAD` (for
+   example `v0.10.0`). Its rows are the promises and `Guards:` entries added or
+   changed between the tag and the candidate. `coverage --current` lists the
+   whole tree, so use it only as a cross-check. For a folder or whole-file guard,
+   read the test's own reference to that folder or file, or the
+   `guard-coverage` rows that label it broader.
+2. **Narrow enough.** A folder guard only where the test checks every file in
+   it; a whole-file guard with its reason under `Whole-file guard reasons:`; a
+   guard that names a function where one function is what the test checks. A
+   guard that would rerun the test for edits it cannot affect is too wide.
+3. **Still useful.** Each promise states what a caller relies on and still
+   matches the code; each guard names an existing path that could change the
+   test's result. A promise nobody could break, or a guard on a retired file,
+   is not useful.
+4. Report findings only, one line each: the path, what is wrong, and the
+   narrower or simpler wording. Do not report a promise or guard that is fine.
+5. A finding on a protected test goes to the Maintainer, not into an ordinary
+   edit. A protected test is one a release document names as a guard, a
+   security-family test, or a guard on a shipped file (see
+   `dev/rules/protected-surfaces.md`).
+6. Findings join the sweep's findings list for the Maintainer to triage. Other
+   fixes are ordinary edits under the existing rules. The check does not ask to
+   change how the graph selects, saves or certifies results; a graph-rule
+   concern goes to the Maintainer as a design question.
 
 ## Method, for every sweep
 
