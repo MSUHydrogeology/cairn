@@ -46,7 +46,7 @@ For each home below I checked that the file or commit exists. I did not check th
 
 ### Releases
 
-- A session had no warning that its branch was about to be released. Two late commits missed the release line and had to move to the next branch by hand. Recommendation 1 in the [release preflight note](2026-12-04-codex-v011-release-preflight.md) addresses this in draft.
+- A session had no warning that its branch was about to be released. Two late commits missed the release line and had to move to the next branch by hand. Recommendation 1 in the [release preflight note](archive/2026-12-04-codex-v011-release-preflight.md) addresses this in draft.
 - At session end an agent could miss that its own commits were absent from the checked-out branch. This remains open.
 - A changelog link into the development tree blocked the release ZIP; v0.10.1 removed that link and shipped the verified `cairn-v0.10.1.zip` (`8556337ae`). The preflight note and the v0.11 board entry took up keeping archive and nearby checks ahead of publication.
 - Cross-platform certification on Mac, Linux and Windows caught five pre-tag defects missed by Mac-only runs (`c093e15ae`, `940a7fa38`, `4386b442e`): Bandit B314 on XML parsing, Linux/Windows coarse filesystem mtime lag in `archive.py`, `CAIRN_VM_PYTEST_BASETEMP` leaking into nested release runs under `vm.py graph`, retired format-9/11 test assertions, and missing `.m` template coverage in the neutrality gate.
