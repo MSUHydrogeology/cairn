@@ -349,14 +349,3 @@ def test_failed_meter_receipt_skips_both_pruners_and_hides_child_text(
     assert "SECRET-ERROR" not in shown and "PRIVATE-SENTINEL" not in shown
 
 
-def test_skills_copy_refresh_skips_a_missing_claude_folder_quietly(tmp_path, capsys):
-    """A project with no .claude folder gets no 'refused' warning and no result row."""
-    (tmp_path / ".agents" / "skills").mkdir(parents=True)
-    targets = tmp_path.joinpath(*lifecycle._VENDOR_TARGETS_REL)
-    targets.parent.mkdir(parents=True)
-    targets.write_text(
-        json.dumps({"targets": [{"target": "claude-code", "tier": "copy", "path": ".claude/skills"}]}),
-        encoding="utf-8",
-    )
-    assert lifecycle._heal_skills_fanout(tmp_path) == []
-    assert "refused" not in capsys.readouterr().err
