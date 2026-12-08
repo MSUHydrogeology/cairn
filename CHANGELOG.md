@@ -24,7 +24,7 @@ Notable changes to Cairn, newest first. The format follows
 
 ### Minor changes
 
-<!-- claim-check-allow: dev/tools/prune_intents.py, dev/tools/prune_reflections.py, dev/tools/skill_copy_receipts.py -->
+<!-- claim-check-allow: dev/tools/prune_intents.py, dev/tools/prune_reflections.py, dev/tools/skill_copy_receipts.py, dev/tools/pulse.py -->
 
 - **Changed** — Every Cairn tool now finds its project root and tool folder through `dev/tools/repo_root.py` (new `tool_dir()`), including `exact_replace.py`, `prose_diff.py`, `link_check.py`, `content_scan_runner.py`, `run_portable_security_sweeps.py`, `sync_doc_snippets.py` and the `_intent` engine. A tool that finds no `AGENTS.md` above its folder now stops. The layout check also flags folder-name tests. The pre-0.8 `scripts/` and top-level `tools/` fallbacks are removed; upgrade to the `dev/tools/` layout first.
 - **Changed** — The `issue-capture` module installs only the label tool for the forge in `forge:` of your profile: `dev/tools/bootstrap_github_labels.py` for `github`, `dev/tools/bootstrap_gitlab_labels.py` for `gitlab`. With no `forge:` (or one that is not `github` or `gitlab`), neither installs and the scaffold warns; copy the tool you need from the Cairn release. Set `forge:` in `dev/.cairn/profile.yml` before an install or upgrade. An existing tree that holds both tools keeps both and keeps updating them; an upgrade removes neither. The install and upgrade guides now say to set `forge:` first.
