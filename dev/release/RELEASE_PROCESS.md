@@ -12,6 +12,12 @@ that established this pattern is preserved at
 2026-08-26; this page carries everything version-independent). Read this to
 run a release; read that to see how the first one went.
 
+**In order.**
+
+1. Before the cut, run the [sweeps](#the-sweep-roster) by the [method](#method-for-every-sweep) until the gate condition in [The cut](#the-cut) holds.
+2. Follow [The cut](#the-cut), steps 1 to 10: bring the docs in line, finish the content commits, merge to `master`, certify on every host ([Checks to run](#checks-to-run) and the [spot check](#release-spot-check)), run the security scans, read what changed in the checks, push and sign, build the ZIP, publish the Release, record the DOI.
+3. [After the tag](#after-the-tag), the Consumer pass goes first on the next version's board.
+
 ## Why a sweep before every cut
 
 Three structural forces make a whole-tree pass worth running before *any*
@@ -235,69 +241,20 @@ check needs no separate record.
 **Maintainer-performed and mechanical.** The sweep does not perform the cut; it
 produces the confidence the cut rests on.
 
-**Order of the cut.** Confirm that the graphs are green for the release
-inputs, that each host's [spot check](#release-spot-check) passed, and that the security scans cover the commit to be signed. The
-Maintainer may have an agent prepare steps 1 to 3. The signing key, pushes
+**Gate condition, before step 1.** Every sweep in the roster is either green or its findings
+triaged: in-scope items fixed, deferrals homed. Sweep F is the final pre-flight.
+
+**Who does what.** The Maintainer may have an agent prepare steps 1 to 6. The signing key, pushes
 and publication stay with the Maintainer.
 
-**Doc drift first.** Before step 1, search the README, `docs/`, the shipped modules and the templates for rule wording that changed since the last release, and bring each into line. Rewrite, do not patch, a passage that describes a retired procedure.
+### Step 1. Bring the docs in line
 
-1. Finish every content commit on the development branch, the version bump and
-   changelog below included.
-2. Merge that commit into `master` with `git merge --ff-only`, so the tagged
-   commit is on the protected branch. Do not push yet.
-3. Follow [Checks to run](#checks-to-run) on Mac, Linux and Windows using
-   Python 3.13, and save each host's green verdict. If the candidate changes,
-   confirm the graphs are green for it and run the security scans on
-   the commit to be signed.
-   On the Mac, make a fresh `git clone` of the Mac's repository at
-   `/private/tmp/cairn-cut` (remove an earlier one first) and check out the
-   candidate without fetching more refs. Run
-   `python -B dev/release/security_check.py --bandit <full-candidate-commit>`.
-   Record its exit and summary. Any nonzero exit stops the cut, including
-   missing Bandit or an incomplete scan. In the same clone, run
-   `python -B dev/release/security_check.py --cut-sweep <full-candidate-commit>`.
-   The command checks that HEAD and the exact runner and release policy bytes
-   match the candidate before running the sweep.
-   It scans the tree and every branch and tag in the clone. Only exit 0
-   (CLEAN) passes. An input refusal or exit 5 (a scan leg did not run fully),
-   10 (findings) or 20 (degraded) stops the cut. Triage findings privately
-   using the runner's `--triage-record <absolute path>` and the same
-   `--policy dev/release/portable_security_policy.json`. A committed credential means
-   stopping and telling the Maintainer to revoke it. Put the exit, the
-   clone's `git rev-parse HEAD` and the summary in the release notes. The
-   reviewed false positives in `dev/release/portable_security_policy.json` name
-   that clone path and the history's commit ids and line numbers
-   (`dev/release/evidence/secrets-scan-review-2026-11-23.md`): a clone elsewhere, a
-   rewritten commit or an edit to an archived file
-   gives exit 10, so repeat the scan on the final commit and, for a new hit,
-   review it the same way and commit the entry before the tag. Before pushing,
-   confirm that `git rev-parse master` prints the full commit recorded by the
-   security scans.
+**Doc drift.** Search the README, `docs/`, the shipped modules and the templates for rule wording that changed since the last release, and bring each into line. Rewrite, do not patch, a passage that describes a retired procedure.
 
-   Before the tag is signed, an agent reads what this release changed in the
-   checks themselves. With `T` the previous tag, it runs these two commands
-   with the six paths written out (zsh does not split an unquoted variable,
-   and the commands then print nothing):
+### Step 2. Finish the content commits
 
-   ```text
-   git diff --no-renames --name-status --diff-filter=AD "$T"..HEAD -- tests/ release/ dev/release/ install/ templates/ dev/tools/ pyproject.toml
-   git diff --no-renames --diff-filter=M -U0 "$T"..HEAD -- tests/ release/ dev/release/ install/ templates/ dev/tools/ pyproject.toml | grep -E '^(\+\+\+ |[-+][^-+].*(assert|skip|xfail|ignore|allow))'
-   ```
-
-   The first lists added and deleted files. The second prints each modified
-   file's name (the `+++` line) and the removed lines that mention an
-   assertion, skip, expected failure, ignore or allowance. The agent groups
-   the hits by file and reads only the files where removed lines outnumber
-   added ones (`allow` also matches names such as `allowed`). It reads both
-   lists for anything unusual, such as a deleted test, a dropped assertion, a
-   new skip or a wider allowance, and reports to the Maintainer before the tag
-   is signed.
-4. Push `master`. Then create the signed tag on the gate commit and push the tag.
-5. Build the Cairn ZIP from the tag, attach it to the GitHub Release, then
-   publish the Release and run the publication check with that local ZIP.
-6. Ask the Maintainer for the version DOI Zenodo mints for the published
-   Release, and record it (last bullet below).
+Finish every content commit on the development branch, the version bump and
+changelog below included. Start with the version-string grep under [Checks to run](#checks-to-run).
 
 * `CITATION.cff` — bump `version` and `date-released`.
 * `README.md` — the "This checkout is version" line: version and date.
@@ -316,18 +273,82 @@ and publication stay with the Maintainer.
   what matters most in it. Show the draft to the Maintainer and settle the
   emphasis before the section is renamed. Then rename it to
   `## <version> — <date>`, and open a fresh empty `Unreleased` above it.
-* **The GitHub release notes** — copied from that renamed changelog section,
-  never drafted in a separate file: a kept draft goes stale (the 0.4.0 draft
-  did, and its wrong repository URL and profile names reached the published
-  notes). Above the copied section, write a short summary paragraph at release
-  time, once the section is final: in plain words, what changed for someone who
-  has already installed Cairn, and what they need to do about it. Then check
-  the page against the tree: the repository URL, the profile names and every
-  command it shows. Record the commit id the security gate checked, with the
-  gate output (`install/PROVENANCE.md`).
+
+### Step 3. Merge into `master`
+
+Merge that commit into `master` with `git merge --ff-only`, so the tagged
+commit is on the protected branch. Do not push yet.
+
+### Step 4. Certify on every host
+
+Follow [Checks to run](#checks-to-run) on Mac, Linux and Windows using
+Python 3.13, and save each host's green verdict. If the candidate changes,
+confirm the graphs are green for it and run the security scans on
+the commit to be signed.
+Then run the [spot check](#release-spot-check) on each host.
+
+### Step 5. Run the security scans in the cut clone
+
+On the Mac, make a fresh `git clone` of the Mac's repository at
+`/private/tmp/cairn-cut` (remove an earlier one first) and check out the
+candidate without fetching more refs. Run
+`python -B dev/release/security_check.py --bandit <full-candidate-commit>`.
+Record its exit and summary. Any nonzero exit stops the cut, including
+missing Bandit or an incomplete scan. In the same clone, run
+`python -B dev/release/security_check.py --cut-sweep <full-candidate-commit>`.
+The command checks that HEAD and the exact runner and release policy bytes
+match the candidate before running the sweep.
+It scans the tree and every branch and tag in the clone. Only exit 0
+(CLEAN) passes. An input refusal or exit 5 (a scan leg did not run fully),
+10 (findings) or 20 (degraded) stops the cut. Triage findings privately
+using the runner's `--triage-record <absolute path>` and the same
+`--policy dev/release/portable_security_policy.json`. A committed credential means
+stopping and telling the Maintainer to revoke it. Put the exit, the
+clone's `git rev-parse HEAD` and the summary in the release notes. The
+reviewed false positives in `dev/release/portable_security_policy.json` name
+that clone path and the history's commit ids and line numbers
+(`dev/release/evidence/secrets-scan-review-2026-11-23.md`): a clone elsewhere, a
+rewritten commit or an edit to an archived file
+gives exit 10, so repeat the scan on the final commit and, for a new hit,
+review it the same way and commit the entry before the tag. Before pushing,
+confirm that `git rev-parse master` prints the full commit recorded by the
+security scans.
+
+### Step 6. Read what changed in the checks
+
+Before the tag is signed, an agent reads what this release changed in the
+checks themselves. With `T` the previous tag, it runs these two commands
+with the six paths written out (zsh does not split an unquoted variable,
+and the commands then print nothing):
+
+```text
+git diff --no-renames --name-status --diff-filter=AD "$T"..HEAD -- tests/ release/ dev/release/ install/ templates/ dev/tools/ pyproject.toml
+git diff --no-renames --diff-filter=M -U0 "$T"..HEAD -- tests/ release/ dev/release/ install/ templates/ dev/tools/ pyproject.toml | grep -E '^(\+\+\+ |[-+][^-+].*(assert|skip|xfail|ignore|allow))'
+```
+
+The first lists added and deleted files. The second prints each modified
+file's name (the `+++` line) and the removed lines that mention an
+assertion, skip, expected failure, ignore or allowance. The agent groups
+the hits by file and reads only the files where removed lines outnumber
+added ones (`allow` also matches names such as `allowed`). It reads both
+lists for anything unusual, such as a deleted test, a dropped assertion, a
+new skip or a wider allowance, and reports to the Maintainer before the tag
+is signed.
+
+### Step 7. Push `master` and sign the tag
+
+Before you push or sign, confirm that the graphs are green for the release
+inputs, that each host's [spot check](#release-spot-check) passed, and that the security scans cover the commit to be signed.
+Push `master`. Then create the signed tag on the gate commit and push the tag.
+
 * A **signed annotated tag** naming the exact full commit id reported by the
   security gate. That commit must be on the protected branch; then push the
   tag.
+
+### Step 8. Build and attach the ZIP
+
+Build the Cairn ZIP from the tag and attach it to the GitHub Release.
+
 * **Build and attach the Cairn ZIP.** From the exact release worktree root,
   build the archive from the local annotated tag and the gate commit. Use
   `cairn-<tag>.zip` as the file name. The builder reads the file list from
@@ -343,6 +364,21 @@ and publication stay with the Maintainer.
   and user guides. It also includes the examples, agent entry, licenses,
   citation information and changelog. It leaves out Cairn's own development
   workspace. Attach the verified ZIP and retain the local copy for the check.
+
+### Step 9. Publish the Release
+
+Then publish the Release and run the publication check with that local ZIP.
+
+* **The GitHub release notes** — copied from that renamed changelog section,
+  never drafted in a separate file: a kept draft goes stale (the 0.4.0 draft
+  did, and its wrong repository URL and profile names reached the published
+  notes). Above the copied section, write a short summary paragraph at release
+  time, once the section is final: in plain words, what changed for someone who
+  has already installed Cairn, and what they need to do about it. Then check
+  the page against the tree: the repository URL, the profile names and every
+  command it shows. Record the commit id the security gate checked, with the
+  gate output (`install/PROVENANCE.md`).
+
 * **Publish the GitHub Release separately from pushing the tag.** Create the
   Release, or edit the existing Release for that tag, using the prepared notes.
   Check that the notes match the tree, including the repository URL, profile
@@ -365,14 +401,17 @@ and publication stay with the Maintainer.
   establish who signed the source. GitHub's full source downloads remain
   available for people who want the development checkout. For an older
   release without the attached asset, use the tag-only check without `--archive`.
+
+### Step 10. Record the version DOI
+
+Ask the Maintainer for the version DOI Zenodo mints for the published
+Release, and record it.
+
 * **After Zenodo mints the version DOI** for the new release, ask the
   Maintainer for it. Record it in the version-DOI comment at the foot of `CITATION.cff`, on the next development
   branch, since the tagged commit cannot change. The `doi:` field and the
   README badge hold the concept DOI, which covers all versions and does not
   change.
-
-**Gate condition.** Every sweep in the roster is either green or its findings
-triaged: in-scope items fixed, deferrals homed. Sweep F is the final pre-flight.
 
 ## After the tag
 
