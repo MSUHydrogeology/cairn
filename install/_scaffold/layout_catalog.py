@@ -113,6 +113,8 @@ LAYOUT_INSTALLS = (
     ('skills', 'templates/skills/_lib/repo_root.py', 'tools/repo_root.py', True, 'templates/skills/_lib/repo_root.py', 'dev/tools/repo_root.py'),
     ('module:work-intents', 'templates/modules/team-gated/intent.py', 'tools/intent.py', True, 'templates/modules/team-gated/intent.py', 'dev/tools/intent.py'),
     ('skills', 'templates/skills/_lib/meter.py', 'tools/meter.py', True, 'templates/skills/_lib/meter.py', 'dev/tools/meter.py'),
+    ('skills', 'templates/skills/_lib/_meter/__init__.py', 'tools/_meter/__init__.py', True, 'templates/skills/_lib/_meter/__init__.py', 'dev/tools/_meter/__init__.py'),
+    ('skills', 'templates/skills/_lib/_meter/core.py', 'tools/_meter/core.py', True, 'templates/skills/_lib/_meter/core.py', 'dev/tools/_meter/core.py'),
     ('skills', 'templates/skills/_lib/pulse.py', 'tools/pulse.py', True, 'templates/skills/_lib/pulse.py', 'dev/tools/pulse.py'),
     ('skills', 'templates/skills/_lib/session.py', 'tools/session.py', True, 'templates/skills/_lib/session.py', 'dev/tools/session.py'),
     ('skills', 'templates/skills/_lib/_session/__init__.py', 'tools/_session/__init__.py', True, 'templates/skills/_lib/_session/__init__.py', 'dev/tools/_session/__init__.py'),

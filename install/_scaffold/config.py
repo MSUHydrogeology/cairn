@@ -1272,6 +1272,8 @@ _SKILLS_MAPPINGS: tuple[tuple[str, str, bool], ...] = (
     ("skills/_lib/_session/git_state.py", "dev/tools/_session/git_state.py", True),
     ("skills/_lib/_session/shared.py", "dev/tools/_session/shared.py", True),
     ("skills/_lib/meter.py",             "dev/tools/meter.py",                           True),
+    ("skills/_lib/_meter/__init__.py",  "dev/tools/_meter/__init__.py",                 True),
+    ("skills/_lib/_meter/core.py",      "dev/tools/_meter/core.py",                     True),
     ("skills/_lib/pulse.py",             "dev/tools/pulse.py",                           True),
     ("skills/_lib/board.py",             "dev/tools/board.py",                           True),
     ("skills/_data/vendor_targets.yml",  ".agents/skills/_data/vendor_targets.yml",  True),
@@ -2135,7 +2137,8 @@ def installed_skills(preset: object = None) -> tuple[tuple[str, str, bool], ...]
     if offers_meter(preset):
         return _SKILLS_MAPPINGS
     return tuple(row for row in _SKILLS_MAPPINGS
-                 if row[1] not in {"dev/tools/meter.py", "dev/tools/pulse.py"})
+                 if row[1] not in {"dev/tools/meter.py", "dev/tools/pulse.py"}
+                 and not row[1].startswith("dev/tools/_meter/"))
 
 
 _PRESETS: dict[str, dict[str, object]] = {

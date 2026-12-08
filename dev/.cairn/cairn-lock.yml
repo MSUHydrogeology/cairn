@@ -401,6 +401,18 @@
       "verbatim": true
     },
     {
+      "dst": "dev/tools/_meter/__init__.py",
+      "hash": "sha256:c79348aa767f7c1a2823fbfb046dfda84dbdd33bced06e5dba102c7e12491689",
+      "src": "skills/_lib/_meter/__init__.py",
+      "verbatim": true
+    },
+    {
+      "dst": "dev/tools/_meter/core.py",
+      "hash": "sha256:054480c0e96bb99f6fbc727a5b1b7e6a06c2fc707cb88c01aac78232a1fb0142",
+      "src": "skills/_lib/_meter/core.py",
+      "verbatim": true
+    },
+    {
       "dst": "dev/tools/archive.py",
       "hash": "sha256:141b6e9771f70a6717d2247b6be2475ee44507382c9f16224bdeb1e9671a53b0",
       "src": "modules/default-on/archive.py",
@@ -498,7 +510,7 @@
     },
     {
       "dst": "dev/tools/meter.py",
-      "hash": "sha256:1d335cb6bb7d525fb669fc8323c1c08e8b0065be07aa8ebf76a07cd112dbf76d",
+      "hash": "sha256:ad4881edc66dba12553dc5e2c70f119cc616cc0ce5a63b58e6c81b1c69ec61cf",
       "src": "skills/_lib/meter.py",
       "verbatim": true
     },

@@ -45,8 +45,11 @@ def repo(tmp_path):
     git(root, "config", "commit.gpgsign", "false")
     tools = root / "dev/tools"
     tools.mkdir(parents=True)
-    for name in ("archive.py", "git_read.py", "meter.py", "pulse.py"):
+    (root / "AGENTS.md").write_text("# agents\n", encoding="utf-8")
+    for name in ("archive.py", "git_read.py", "meter.py", "pulse.py", "repo_root.py"):
         shutil.copy2(ROOT / "dev/tools" / name, tools / name)
+    shutil.copytree(ROOT / "dev/tools/_meter", tools / "_meter",
+                    ignore=shutil.ignore_patterns("__pycache__"))
     (root / "dev/plans").mkdir()
     return root
 

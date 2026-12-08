@@ -8,11 +8,13 @@ as unknown and nothing fails.
 
 Guards:
 - dev/tools/meter.py
+- dev/tools/_meter/core.py
 - dev/tools/pulse.py
 - dev/.cairn/meter-models.json
 
 Whole-file guard reasons:
 dev/tools/meter.py — every test drives its `refresh` command and reads the files it writes.
+dev/tools/_meter/core.py — the launcher runs this code; every test drives it through `refresh` and reads the files it writes.
 dev/tools/pulse.py — the `--report` test reads the public report the meter prints.
 dev/.cairn/meter-models.json — a refresh needs the installed model settings.
 """
