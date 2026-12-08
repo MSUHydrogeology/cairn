@@ -1,9 +1,10 @@
 # Simplify the push rule
 
 **Author**: Claude Sonnet 5.5 (Developer)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: light
+**Tier**: light (Maintainer Decision, 2026-12-08)
 **Plan review**: none (light)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/working-agreements.md`, `dev/rules/planning-board.md`; bright lines only (no check, scanner, signing or hash-pinned surface changes)
@@ -133,3 +134,9 @@ Accepted. My "release branch" definition in Response 2 (`master` or any branch t
 > In Cairn, an agent never pushes `master`; the Maintainer signs that push. A branch used to build a release, such as `0.11-dev`, is pushed on request like any other.
 
 "Release branch" is dropped from every copy; the clause names only `master`. This replaces item 2 of Response 2 and its definition of "release branch" in the Cairn copies (`AGENTS.md`, `dev/agent_collaboration.md`, `dev/rules/planning-board.md`) and the Response 1 pre-push check that said "not a release branch". The shipped wording is unchanged from Response 2. The Scope delta stays as recorded there.
+
+## Decision -- Maintainer -- 2026-12-08
+
+**ACCEPTED** at the light tier, as revised by Response 3: tags and force-pushes stay off-limits in the shipped rule; Cairn's own copy names only `master`.
+
+> Accept it at light tier as provisioned and implement
