@@ -95,7 +95,24 @@ All six accepted and folded into the plan above. 1: the question now states that
 
 The open question is replaced by "Test decision" above: no Security Review; three new `intent.py prune` tests (changed size, temporary link, worktree log choice) and one promise line, written before the old tests are removed.
 
-## Implementation closeout -- <agent> -- <YYYY-MM-DD>
+<!-- claim-check-allow: dev/tools/prune_intents.py, dev/tools/prune_reflections.py, templates/modules/team-gated/prune_intents.py, templates/modules/default-on/prune_reflections.py, tests/integration/test_prune_tools.py -->
+
+## Implementation closeout -- Claude Haiku 5.5 (Implementer) -- 2026-12-08
+
+Commits: `59d92dd60` (step 2, session.py and twin), `6c6073bcf` (steps 3 and 4: tools removed, install surface, four retired rows, lock records cleared by `upgrade --remove-retired`), `df42fa94f` (steps 5 and 6: module pages, upgrade note, changelog), `8d63c1c3e` (step 7: tests and the record_io promise line).
+
+- Step 1, caller search: ast search over `dev/tools`, `templates`, `install`, `tests`, `dev` found no caller beyond the files the plan lists. The search found `intent.py` in `session.py` as a known positive first.
+- Retired rows: digests are of the template bytes at each tag v0.3.0 to v0.10.1 (six distinct for intents, four for reflections); the installed copy equalled the template at every tag. Both destination rows (the current dev tools path and the older tools path) carry the same digest set, as the incident-tracker rows do.
+- `dev/.cairn/base/`: no cached copy of either `.py` tool exists, so nothing was cleared there.
+- `dev/.cairn/root-count-allow.json`: two entries removed by hand; no maintained command owns that file.
+- `dev/tools/_intent/record_io.py` and its byte-identical template twin both got the promise line; the plan named only the dev copy.
+- Tests run by pytest: the new intent prune tests (7) and reflection tests (5) pass. The graph run on nine files (`tests/test_intents.py`, `test_session_writes_contained.py`, `test_next_session_local_note.py`, `test_reference_scripts.py`, `test_upgrade_removes_retired_files.py`, `test_scaffold.py`, `test_upgrade.py`, `test_session_routines.py`, `test_session_binding_gate_and_printing_hold.py`) reported 301 passed in 15 minutes. The runner withheld the recorded result for `tests/test_upgrade.py` ("changed or unreadable inputs"), so no graph record exists for that file.
+- Coverage comparison (`test_graph.py coverage 9916f59b8 8d63c1c3e`) ran; its rows are advisory and none is an incomplete comparison.
+- Prose gates: `link_check` passes. `check_cairn` flags only the removed-path citations, which the directives above and in `CHANGELOG.md` and `install/UPGRADE.md` now exempt.
+- Process note: `tests/test_intents.py` was edited and committed in `8d63c1c3e` without its own claim; the pre-commit check warned and did not block.
+
+Not run: the whole suite (not asked for); the graph for the 57 test files outside this run, which release certification covers.
+Remaining: the `test_upgrade.py` graph record. The strategy note `dev/strategy/2026-12-07-claude-dev-tools-assessment.md` is not edited now, as the plan says; its own archive step decides.
 
 ## Plan costs
 
