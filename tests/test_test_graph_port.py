@@ -981,7 +981,7 @@ def test_release_preflight_refuses_untracked_code_before_imports(graph_root):
     _git(graph_root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
          "commit", "-qm", "Install production release entry point")
     extra = graph_root / "dev/release/__init__.py"
-    extra.parent.mkdir()
+    extra.parent.mkdir(exist_ok=True)
     extra.write_text('raise RuntimeError("untracked initialization ran")\n', encoding="utf-8")
     result = subprocess.run([sys.executable, "-B", "dev/tools/test_graph_run.py", "certify", "--release"],
                             cwd=graph_root, capture_output=True, text=True, timeout=15, check=False)
