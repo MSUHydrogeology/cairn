@@ -214,8 +214,8 @@ patterns = [
 ]
 
 # Release-only test files run on their named hosts at certification. Routine graph runs omit these
-# files. Focused work on release tooling can name the affected checks. A file of
-# RELEASE_EXCLUDED_TESTS must remain Mac-only.
+# files. Focused work on release tooling can name the affected checks. Each
+# group states the hosts its files run on.
 
 [[tool.test_graph_roster.release_only]]
 hosts = ["mac"]

@@ -265,7 +265,7 @@ def _native_reader():
     """
     import importlib.util
 
-    path = Path(__file__).resolve().parents[1] / _NATIVE_READER
+    path = _suite_root().parent / _NATIVE_READER
     if not path.is_file():
         return None
     spec = importlib.util.spec_from_file_location("_cairn_native_marks", path)
@@ -283,7 +283,7 @@ def _apply_native_marks(items) -> None:
     did not apply, or a different host or variant set all fail collection.
     Unnamed variants of a variant-marked function correctly read as no mark.
     """
-    root = Path(__file__).resolve().parents[1]
+    root = _suite_root().parent
     reader = _native_reader()
     if os.name not in ("nt", "posix"):
         raise RuntimeError(f"unsupported os.name for native test policy: {os.name}")

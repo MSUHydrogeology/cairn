@@ -200,8 +200,8 @@ verification, run `python tests/check_cairn.py --layout-only`.
 
 The graph checks the independent platform roster. The Mac additionally
 requires the `SECURITY_FAMILY` files and `tests/test_security_marker.py`, with
-at least one passing case in each. A skip in that family needs the exact
-opposite-host ID and reason from the policy in `tests/security_manifest.py`.
+at least one passing case in each. A skip in that family needs a `native` mark on the test that names the
+other host; `dev/release/check_release_test_members.py` reads the mark.
 The reviewed family pin still runs through the marker test. Each separate
 safety, security and release check remains due at its existing trigger.
 

@@ -46,7 +46,7 @@ Remove or combine eligible tests, or move a test between tiers that the certifyi
 
 Decide each eligible test removal and record one dated line in the [Consumer record](../release/consumer.md), naming the item, evidence, and what would show the decision was mistaken. A restoration gets its own dated line and evidence. An independent reviewer who did not run the pass compares Git’s changes from the starting commit with the record.
 
-Removal, combination, rename or move of any other test or rule covered by the [protected-surface rule](../rules/protected-surfaces.md) requires its existing Security Review. This includes test functions in `tests/security_manifest.py` and files matched by the security tier patterns in `pyproject.toml`. Items in the safeguards list remain off limits to the Consumer even after Security Review.
+Removal, combination, rename or move of any other test or rule covered by the [protected-surface rule](../rules/protected-surfaces.md) requires its existing Security Review. This includes `native` marks in test source and files matched by the security tier patterns in `pyproject.toml`. Items in the safeguards list remain off limits to the Consumer even after Security Review.
 
 A step that cuts nothing records the list it checked and the reason for each kept candidate in one line per family.
 
