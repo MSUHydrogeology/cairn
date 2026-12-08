@@ -74,6 +74,7 @@ def _shared_pulse():
 
 
 _PULSE = _shared_pulse()
+from . import report as _report  # noqa: E402  (the report is a sibling component)
 LEDGER_SCHEMA = "cairn-meter-ledger/9"
 _OLD_LEDGER_SCHEMAS = frozenset({"cairn-meter-ledger/3", "cairn-meter-ledger/4",
                                  "cairn-meter-ledger/5"})
@@ -5853,7 +5854,7 @@ def _main():
                            help="emit the closed refresh receipt as JSON")
         if command == "refresh":
             child.add_argument("--report", action="store_true",
-                               help="refresh and print the complete public pulse")
+                               help="refresh and print the usage report")
             child.add_argument("--recover-recent", action="store_true",
                                help="recheck attribution of retained evidence")
     args = parser.parse_args()
@@ -5869,13 +5870,16 @@ def _main():
                                      and result.get("current_project_aggregate") is not None))
                 if should_render:
                     aggregate = result.get("current_project_aggregate")
-                    args.meter_aggregate = None
                     args.notes = (
                         ["requested_accounts in the consent file is no longer honoured; "
                          "all usage in the approved sources is counted"]
                         if result.get("requested_accounts_ignored") else [])
-                    return _PULSE.run_pulse(
-                        args, parser, meter_aggregate_bytes=aggregate)
+                    report = _report.build_report(json.loads(aggregate), args.notes)
+                    if emit_json:
+                        print(json.dumps(report, sort_keys=True, separators=(",", ":")))
+                    else:
+                        sys.stdout.write(_report.render_report(report))
+                    return 0
                 code = 0 if receipt["status"] == "disabled" else 5
                 if emit_json:
                     print(json.dumps(receipt, sort_keys=True, separators=(",", ":")))

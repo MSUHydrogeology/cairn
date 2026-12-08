@@ -211,7 +211,8 @@ def test_the_package_files_leave_with_the_usage_tools_on_the_notebook_path():
     kept = {dst for _src, dst, _verbatim in config.installed_skills("scientific-starter")}
     assert not {dst for dst in kept if dst.startswith("dev/tools/_meter/")}
     assert {dst for _src, dst, _v in config.installed_skills(None)} >= {
-        "dev/tools/_meter/__init__.py", "dev/tools/_meter/core.py"}
+        "dev/tools/_meter/__init__.py", "dev/tools/_meter/core.py",
+        "dev/tools/_meter/report.py"}
 
 
 def test_the_lockfile_treats_the_package_as_the_launchers_engine():

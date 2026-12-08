@@ -61,9 +61,9 @@ them.
   `~/.cairn/meter/ledger.json`; each configured project whose `dev/measurement/`
   folder already exists receives a sanitized `meter.json` export there, which on
   Windows takes that folder's access. The recurring work and cost depend on
-  selected logs and are unmeasured. `python dev/tools/meter.py refresh --report
-  --json` reports the complete pulse and joins only the current configured
-  project from that successful refresh. Partial or failed runs return a closed
+  selected logs and are unmeasured. `python dev/tools/meter.py refresh --report`
+  prints the usage report (add `--json` for the same record as JSON) and joins
+  only the current configured project from that successful refresh. Partial or failed runs return a closed
   status and reason; an older project export is never used as fallback. Full
   handoff retains its separate locked pre-prune refresh.
   Add `--recover-recent` to recheck attribution of retained replies and waits.
@@ -177,7 +177,9 @@ them.
 
   `refresh --report` takes no file input: Meter supplies the fresh aggregate
   in memory, and a test-report, inventory, artifact or label option is a usage
-  error. The standalone pulse CLI renders one explicit Meter aggregate file.
+  error. The report groups replies and weighted tokens for the latest day and for
+  every plan, by tool, model and tier, with replies tied to no plan counted
+  separately by reason, in plain columns with no `|`.
 
 ## What does NOT belong here — the membership rule
 

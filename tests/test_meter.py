@@ -275,15 +275,81 @@ def test_exported_project_file_holds_no_private_paths_prompts_or_log_contents(
     assert json.loads(text)["project_alias"] == "sample"
 
 
-def test_report_prints_the_public_pulse_without_private_text(tmp_path, monkeypatch, capsys):
+def test_report_prints_counts_without_private_text_and_without_pipe_columns(
+        tmp_path, monkeypatch, capsys):
     setup = Setup(tmp_path)
     setup.stage(run_key("claude", "session", CLAUDE_SESSION), "C2")
     refresh_after_work(setup, monkeypatch, capsys, "claude")
     code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--report", "--json")
-    pulse = json.loads(out)
-    assert code == 0 and pulse["schema"] == "cairn-pulse/1"
-    assert pulse["project_usage"]["project_alias"] == "sample"
+    report = json.loads(out)
+    assert code == 0 and report["schema"] == "cairn-meter-report/1"
+    assert report["project_alias"] == "sample"
+    assert [g["plan"] for g in report["all_by_plan"]] == ["sample-plan"]
+    assert report["day_by_tool"][0]["tool"] == "claude"
+    assert report["day_by_tool"][0]["replies"] == 1
     assert "SECRET" not in out and CLAUDE_SESSION not in out and str(tmp_path) not in out
+    code, text = run_meter(setup, monkeypatch, capsys, "refresh", "--report")
+    assert code == 0 and "|" not in text and "sample-plan" in text
+    assert "SECRET" not in text and str(tmp_path) not in text and CLAUDE_SESSION not in text
+    assert "Coverage: unknown overall" in text
+
+
+def test_the_report_counts_only_this_checkouts_project_when_two_hold_the_same_plan_name(
+        tmp_path, monkeypatch, capsys):
+    setup = Setup(tmp_path)
+    second = tmp_path / "second-project"
+    other_remote = "https://example.test/team/second.git"
+    for folder in (".git", "dev/measurement"):
+        (second / folder).mkdir(parents=True)
+    (second / ".git/config").write_text('[remote "origin"]\n\turl = %s\n' % other_remote,
+                                        encoding="utf-8")
+    (second / "dev/intents.jsonl").write_bytes(b"")
+    config = json.loads((setup.home / ".cairn/meter.json").read_text(encoding="utf-8"))
+    config["projects"].append({"alias": "second", "path": str(second), "remote": other_remote})
+    setup.write_private(setup.home / ".cairn/meter.json", json.dumps(config).encode())
+    setup.stage(run_key("codex", "thread", CODEX_THREAD), "C1")
+    line = {"event": "stage", "ts": "2026-11-05T11:00:00Z",
+            "run": run_key("claude", "session", CLAUDE_SESSION), "plan": PLAN, "step": "C2"}
+    with open(second / "dev/intents.jsonl", "ab") as handle:
+        handle.write(json.dumps(line).encode() + b"\n")
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json", now=START)
+    assert code == 0, out
+    (setup.roots["codex"] / "session.jsonl").write_bytes(codex_log(setup.project))
+    (setup.roots["claude"] / "session.jsonl").write_bytes(claude_log(second))
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--report", "--json")
+    assert code == 0, out
+    report = json.loads(out)
+    assert report["project_alias"] == "sample"
+    assert [(g["plan"], g["replies"]) for g in report["all_by_plan"]] == [("sample-plan", 1)]
+    assert [g["tool"] for g in report["day_by_tool"]] == ["codex"]
+
+
+def test_a_plan_is_named_the_same_whether_bare_or_archived_and_untied_work_says_why():
+    namespace = runpy.run_path(str(METER), run_name="meter_report_test")
+    build, render = namespace["build_report"], namespace["render_report"]
+    zero = {"fresh_input": 0, "cache_read": 0, "cache_write": 0, "output": 0, "total": None}
+
+    def row(plan, status, events, total=None):
+        return {"week": "2026-W45", "day": "2026-11-05", "tool": "claude", "model": "m",
+                "tier": "high", "plan": plan, "step": None, "tie_status": status,
+                "events": events, "unknown_events": 0, "kinds": {},
+                "reference_tokens": {**zero, "total": total}}
+    aggregate = {"project_alias": "p", "coverage": {"global": "unknown", "reasons": []},
+                 "aggregates": [row("dev/plans/archive/x.md", "tied", 2, "1500"),
+                                row("dev/plans/x.md", "tied", 1, "500"),
+                                row("x", "tied", 1),
+                                row(None, "untied", 3),
+                                row(None, "before_run_tracking", 4, "10")]}
+    report = build(aggregate)
+    by_plan = {g["plan"]: g for g in report["all_by_plan"]}
+    assert set(by_plan) == {"x", "outside plans"}
+    assert by_plan["x"]["replies"] == 4 and by_plan["x"]["weighted"] == "2000"
+    assert by_plan["x"]["unpriced_replies"] == 1
+    assert by_plan["outside plans"]["replies"] == 7
+    assert [g["replies"] for g in report["untied"]] == [3, 4]
+    text = render(report)
+    assert "2,000+" in text and "unknown" in text and "|" not in text
+    assert "no plan step was declared" in text
 
 
 def test_a_requested_account_is_no_longer_honoured_and_the_report_says_so_once(
@@ -308,9 +374,10 @@ def test_a_plan_with_no_recorded_stages_has_unknown_cost_and_nothing_fails(
     assert export["by_plan_step"] == [] and export["by_plan"] == []
     assert export["untied"]["events"] == 2     # the usage is kept, tied to no plan
     code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--report", "--json")
-    pulse = json.loads(out)
+    report = json.loads(out)
     assert code == 0
-    assert pulse["project_usage"]["by_plan"] == []
+    assert [g["plan"] for g in report["all_by_plan"]] == ["outside plans"]
+    assert report["untied"][0]["replies"] == 2
 
 
 def test_a_malformed_stage_line_is_skipped_and_the_refresh_still_succeeds(
@@ -684,9 +751,7 @@ def test_refresh_drops_provider_timing_and_preserves_usage(tmp_path, monkeypatch
 
     code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--report", "--json")
     assert code == 0, out
-    refreshed = json.loads(out)["project_usage"]
-    assert refreshed["by_plan_step"] == export["by_plan_step"]
-    assert refreshed["wait"]["observed"] is None
+    assert json.loads(out)["schema"] == "cairn-meter-report/1"
     updated = json.loads(ledger_path.read_text(encoding="utf-8"))
     assert updated["waits"] == []
     for key in ("events", "cursors", "stages", "daily"):
@@ -694,7 +759,7 @@ def test_refresh_drops_provider_timing_and_preserves_usage(tmp_path, monkeypatch
 
     code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--recover-recent", "--report", "--json")
     assert code == 0, out
-    assert json.loads(out)["project_usage"]["by_plan_step"] == export["by_plan_step"]
+    assert json.loads(out)["schema"] == "cairn-meter-report/1"
 
 
 @pytest.mark.parametrize("number", ["6", "7", "8"])

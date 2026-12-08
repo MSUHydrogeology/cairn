@@ -229,8 +229,9 @@ them.
   its report shows INCOMPLETE once, on its header line, because those tokens
   may belong to any project.
 
-  To refresh and render the complete pulse, run
-  `python tools/meter.py refresh --report --json`. The report joins only the
+  To refresh and print the usage report, run
+  `python tools/meter.py refresh --report` (add `--json` for the same record as
+  JSON, `cairn-meter-report/1`). The report joins only the
   current configured project from that successful refresh; if the current
   directory is unconfigured or ambiguous, usage remains unknown. Partial and
   failed refreshes return a closed status and reason, never an older export.
@@ -239,7 +240,9 @@ them.
 
   `refresh --report` takes no file input: Meter supplies the fresh aggregate
   in memory, and a test-report, inventory, artifact or label option is a usage
-  error. The standalone pulse CLI renders one explicit Meter aggregate file.
+  error. The report groups replies and weighted tokens for the latest day and for
+  every plan, by tool, model and tier, with replies tied to no plan counted
+  separately by reason, in plain columns with no `|`.
 
 ## What does NOT belong here — the membership rule
 
