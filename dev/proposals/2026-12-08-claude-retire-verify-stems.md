@@ -92,3 +92,15 @@ An adopter or issue reports citing by stem and wanting the check. A search shows
 ## Scope delta
 
 **Scope delta**: preserved. The proposal retires the whole feature the Maintainer named, with nothing dropped.
+
+## Review -- Claude Sonnet 5.5 (Proposal reviewer) -- 2026-12-08
+
+Reviewed commit 4f14b0fc1. Coverage: read the proposal; checked the blob table against `git ls-tree` on all twelve tags; read `_RETIRED_INSTALLS`, the lockfile record, `layout_catalog.py` line 101, `_repoint_text` in `archive.py`, and a `git grep` for `verify_stems` outside archives. Did not run `claim_check.py` or any test.
+
+The retirement is sound. The blob table is correct for every tag, the premise (archive repoints links) holds, and the only live document mention is the one `claim-check.md` paragraph in both copies. Findings, none blocking:
+
+1. **Retired-row source name (Proposal item 3).** The lockfile records `src` as `modules/default-on/verify_stems.py` (lockfile line 556), and the existing `evolution_infer.py` rows use that form, not the `default-on/...` form of the `InstallSpec`. Say which form the new rows take; the wrong one never matches a lockfile record.
+2. **The v0.3.0 row rests on an assumption (item 3).** The table says "not checked here" for v0.3.0, and the `scripts/` destination for v0.4.0 to v0.7.0 comes from `layout_catalog.py`, not from an install. The `evolution_infer.py` rows pair the old layout with `tools/`, not `scripts/`. The plan should read the v0.3.0 and v0.4.0 install code and confirm each destination before adding rows, or say which it could not confirm.
+3. **The new test (item 5).** `tests/test_upgrade_removes_retired_files.py` already covers unedited-removed and edited-kept for the engine as a whole. A test for this one file's rows is a change-specific pin by `dev/rules/testing.md`. A direct check in the plan (each digest equals the tag's blob, and an unedited copy at each path is removed) shows the same thing without a permanent test. Decide which.
+4. **Tier and Security Review (Documentation surface).** The proposal leaves it to the plan to decide whether a Security Review applies. The Decision sets the tier. Say now why standard fits: the new rows extend what `--remove-retired` may delete, but only on exact digest match, a guard that already exists.
+5. **Adopter use unmeasured.** Stated honestly. If cheap, the plan could search `dev/release/consumer.md` and known adopter repos for backticked stems before deleting. If not, the "Signals the change is wrong" bullet has no window; give it one (for example, until the next release).
