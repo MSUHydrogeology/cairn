@@ -1,7 +1,7 @@
 # Plan: Test graph core and Python reader (plan 1b)
 
 **Source proposal**: dev/proposals/2026-12-08-claude-language-neutral-test-graph-core.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/certifying-runs.md`, `dev/rules/protected-surfaces.md`
@@ -31,7 +31,7 @@ Read at `c3dc187ec`. Plan 1a may change in its code review, so step 1 starts fro
 Order: 1, then 2 to 4 in that order (each its own commit), then 5.
 
 1. **Inventory and comparison first.** Write the temporary comparison before moving code, run against the plan 1a head: for the last 50 commit pairs of `0.11-dev` and of the reference model, store `select_tests` (with `worktreeLimited` false and true) and the full `result_keys` output, plugin keys included. Include pairs with deletions and guard edits, and the reference model's MATLAB tree. Not kept, so it is not committed. Then list in this plan, under "Inputs and homes" below, every input the Python path reads. An input with no home stops the plan.
-2. **Facts and reader.** `core/facts.py` states, in a docstring and no logic, the shape a reader returns: for a file, its kind, comment-free digest, declarations (`Promises`, `Guards`, `Calls`) or a refusal; for each definition, qualified name, kind, public or private, digest, names it uses, promise digest; the file-level unit for code outside any definition; links (binding, declared call, test support, data reference); guards. These are today's `_summarize` fields, named; none is added. `languages/python/reader.py` takes the `ast` functions above by exact move. `languages/__init__.py` has one lookup, `reader_for(path, config)`, that returns the Python reader for code paths and `languages/markdown/reader.py` for document roots. The Markdown reader takes `md-file:` and `md-other:` reading and the `.md` and `.ipynb` suffix tests from `select.py`; the core keeps no suffix test. Python-only conventions (the leading-underscore privacy test, `__all__`, dunder names, pytest fixtures and `conftest`) live in the reader and reach the core as facts (`public`, `exports`, `support`).
+2. **Facts and reader.** `core/facts.py` states, in a docstring and no logic, the shape a reader returns: for a file, its kind, comment-free digest, declarations (`Promises`, `Guards`, `Calls`) or a refusal; for each definition, qualified name, kind, public or private, digest, names it uses, promise digest; the file-level unit for code outside any definition; links (binding, declared call, test support, data reference); guards. These are today's `_summarize` fields, named; none is added. `languages/python/reader.py` takes the `ast` functions above by exact move. `languages/__init__.py` has one lookup, `reader_for(path, config)`, that returns the Python reader for code paths and `languages/markdown/reader.py` for document roots. The Markdown reader takes `md-file:` and `md-other:` reading and the `.md` and `.ipynb` suffix tests from `select.py`; the selection rules keep no suffix test (the runner, coverage report and configuration reader keep some until plan 2). Python-only conventions (the leading-underscore privacy test, `__all__`, dunder names, pytest fixtures and `conftest`) live in the reader and reach the core as facts (`public`, `exports`, `support`).
 3. **Core over facts.** `_build_index`, the guard and reach functions, `select_tests` and `result_keys` read only fact fields; none imports `ast` or tests a `.py` suffix. Paths that are not Python today (`md-file:`, `md-other:`, `plugin:` keys) keep their key names and move behind the same lookup. `pyproject.toml` reading stays in the core's configuration. The `import ... as test_graph` aliases go; callers use real module names. Tests that reach moved names (`test_graph._safe` and the rest) are updated; no re-export shim.
 4. **Reuse, only where identical.** The proposal says the graph "calls these and changes none of them", so a row that would edit `git_read.py` or `_session/`, or change the graph's output or a promise its tests hold, is a kept copy. One commit, revertable alone: the root lookup moves to `repo_root.py` if it behaves the same (the roster already uses it). Everything else stays; see the scope note. This step's check is the store and port tests named below; the comparison covers outputs only, not refusal paths.
 
@@ -137,3 +137,15 @@ The change does what the plan says for every selection result I could compare, a
 1. **What already exists?** The reuse rows stayed copies as the scope note says; nothing in `git_read.py` or `_session/` changed.
 2. **Is the arc complete?** Yes, apart from the claim in finding 1 and the lock in finding 3.
 3. **Is there a simpler set of changes?** No; the reader is an exact move, and the core edits are lookups.
+
+## Closeout -- Claude Sonnet 5.5 (Implementer) -- 2026-12-08
+
+Built in `0e84a34c0`, `4b24b9ec0`, `16502b3af`, `fa92c9a85` and `b22b23930`; the code-review fixes are in the closeout commit. Dispositions:
+
+- **Code review finding 1 (the "no suffix" claim is wider than the code):** fixed by the lighter option. The module page, its twin and plan step 2 now say the selection rules in `select.py` and `result_keys` read facts alone; the runner, coverage report and configuration reader keep some Python and Markdown knowledge until plan 2.
+- **Code review finding 2 (a file named exactly `.py` or `.md`):** accepted edge. The tree walk now agrees with the tracked listing, which already used `endswith`. No code change.
+- **Code review finding 3 (stale lock hashes for `test_graph.py` and `test_graph_plugin.py`):** not caused by this plan (stale before `0e84a34c0^`). Left for the lock regeneration at the board's release section, which owns it; the 16 `_graph/` rows match their files.
+- **Plan 1a Remaining line:** plan 1a's `_older_board_note` Remaining is closed by `0e84a34c0`; the line in plan 1a's closeout is stale.
+- **Tests:** none run, by order. They join the Maintainer's batch after Step 3 of the board: `tests/test_test_graph_port.py`, `tests/test_test_graph_store.py`, `tests/test_test_graph_ignored_worktree.py`, `tests/contract/test_test_graph_roster.py`, `tests/test_scaffold.py`, `tests/unit/test_environment_canary.py`, `tests/test_reference_model_graph.py`. Linux, Windows and MATLAB stay with release certification.
+- **Remaining:** none from this plan.
+- **Proposal:** stays active for plans 2 and 3.

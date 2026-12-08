@@ -77,8 +77,9 @@ uses and its promise digest), a file-level unit for the code outside every
 definition, the links it makes (imports and re-exports, declared calls, test support,
 data it names) and the guards a test declares. A file the reader cannot read is
 refused, and the core applies its module-wide fallback to it. `core/facts.py` has the
-exact fields. The core selects from these facts alone: it parses no language and tests
-no file suffix.
+exact fields. The selection rules in `select.py` and `result_keys` read these facts alone: they parse no
+language and test no file suffix. The runner, the coverage report and the configuration
+reader keep some Python and Markdown knowledge until plan 2.
 
 **The parity rule.** The test selector is language-neutral. Every language plugin
 gives it the same inputs the Python reader does: a file's code without comments and
