@@ -473,12 +473,6 @@
       "verbatim": true
     },
     {
-      "dst": "dev/tools/skill_copy_receipts.py",
-      "hash": "sha256:c483db3b5227306a0e34edb4eaefc27156143d927c071a90e46ec61a76dd8474",
-      "src": "skills/_lib/skill_copy_receipts.py",
-      "verbatim": true
-    },
-    {
       "dst": "dev/tools/sync_doc_snippets.py",
       "hash": "sha256:e932a30ee2fa6f8856987185c15de32f2c3313616f3893e577a958075c51ef28",
       "src": "modules/team-gated/sync_doc_snippets.py",

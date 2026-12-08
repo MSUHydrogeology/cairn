@@ -20,7 +20,8 @@ from . import git_state as _git_state
 from . import handoff as _handoff
 from . import lock as _lock
 from . import shared as _shared
+from . import skill_copies as _skill_copies
 from . import start as _start
 
-for _module in (_core, _end, _git_state, _handoff, _lock, _shared, _start):
+for _module in (_core, _end, _git_state, _handoff, _lock, _shared, _skill_copies, _start):
     globals().update({k: v for k, v in vars(_module).items() if not k.startswith("__")})

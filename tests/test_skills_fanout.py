@@ -3,7 +3,7 @@
 Guards:
 - install/_scaffold/install.py
 - install/_scaffold/security.py
-- install/_scaffold/skill_copy_receipts.py
+- templates/skills/_lib/_session/skill_copies.py
 - templates/skills/_data/vendor_targets.yml
 - install._scaffold.lockfile._git_read_helper
 - templates/skills/_lib/git_read.py
@@ -11,7 +11,7 @@ Guards:
 Whole-file guard reasons:
 install/_scaffold/install.py — the test's refusals of unsafe, redirected and linked skill destinations run in fan_out_skills and its path checks (protected: refusal path stays whole).
 install/_scaffold/security.py — the write and read refusals the test asserts run in this file (protected: refusal path stays whole).
-install/_scaffold/skill_copy_receipts.py — the receipt rules that decide refresh, preserve and refuse run in this whole file (protected: refusal path stays whole).
+templates/skills/_lib/_session/skill_copies.py — the receipt rules that decide refresh, preserve and refuse run in this whole file (protected: refusal path stays whole).
 templates/skills/_data/vendor_targets.yml — the test reads the whole target list to decide which copies are made.
 templates/skills/_lib/git_read.py — the receipt code reads the project's ignore state through this helper's git read, so every copy the test expects depends on it.
 

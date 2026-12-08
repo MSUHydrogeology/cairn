@@ -12,7 +12,6 @@ Guards:
 - install/_scaffold/lockfile.py
 - install/_scaffold/merge.py
 - install/_scaffold/security.py
-- install/_scaffold/skill_copy_receipts.py
 - install/_scaffold/slotmerge.py
 - install/_scaffold/upgrade.py
 
@@ -28,7 +27,6 @@ install/_scaffold/layout_migration.py — vermin reads this source file for the 
 install/_scaffold/lockfile.py — vermin reads this source file for the newest syntax it uses.
 install/_scaffold/merge.py — vermin reads this source file for the newest syntax it uses.
 install/_scaffold/security.py — vermin reads this source file for the newest syntax it uses.
-install/_scaffold/skill_copy_receipts.py — vermin reads this source file for the newest syntax it uses.
 install/_scaffold/slotmerge.py — vermin reads this source file for the newest syntax it uses.
 install/_scaffold/upgrade.py — vermin reads this source file for the newest syntax it uses.
 Source: docs/methodology/runtime-contract.md:11 (requires-python >=3.11).

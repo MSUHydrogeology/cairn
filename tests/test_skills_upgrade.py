@@ -24,8 +24,7 @@ Guards:
 - install._scaffold.security._write_by_replacing
 - install._scaffold.merge.merge_file
 - install/_scaffold/upgrade.py
-- install/_scaffold/skill_copy_receipts.py
-- templates/skills/_lib/skill_copy_receipts.py
+- templates/skills/_lib/_session/skill_copies.py
 - templates/skills/_data/vendor_targets.yml
 - templates/skills/session-start/SKILL.md
 - templates/skills/session-end/SKILL.md
@@ -34,8 +33,7 @@ Guards:
 
 Whole-file guard reasons:
 install/_scaffold/upgrade.py — the stage and apply refusals over a linked .gitignore, the skill-copy refresh and the stale-hash heal run through this file (protected: refusal path stays whole).
-install/_scaffold/skill_copy_receipts.py — the receipt rules that decide refresh, preserve and refuse run in this whole file (protected: refusal path stays whole).
-templates/skills/_lib/skill_copy_receipts.py — the test checks the shipped receipts helper against the engine's whole copy.
+templates/skills/_lib/_session/skill_copies.py — the receipt rules that decide refresh, preserve and refuse run in this whole file (protected: refusal path stays whole).
 templates/skills/_data/vendor_targets.yml — the upgrade makes copies per this whole target list.
 templates/skills/session-start/SKILL.md — the upgrade merges and records this whole file and the test checks the result.
 templates/skills/session-end/SKILL.md — the upgrade merges and records this whole file and the test checks the result.

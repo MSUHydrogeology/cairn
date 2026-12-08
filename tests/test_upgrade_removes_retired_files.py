@@ -1459,6 +1459,21 @@ def test_an_untouched_script_is_removed_its_record_cleared_and_integrity_passes(
     assert code == 0 and "nothing" in out.lower(), out
 
 
+def test_an_untouched_skill_copy_helper_from_an_older_cairn_is_removed(
+    project: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    """``dev/tools/skill_copy_receipts.py`` (v0.9.0 to v0.10.1) now lives in the
+    session package, so a project's unedited copy is retired like any other."""
+    helper = "dev/tools/skill_copy_receipts.py"
+    script = _add_script(project, helper)
+    _commit_all(project)
+    code, out, err = _step(capsys, project)
+    assert code == 0, (out, err)
+    assert not script.exists()
+    assert helper not in _records(project)
+    assert verify(project) == 0
+
+
 def test_an_untouched_markdown_copy_goes_with_its_cache_and_a_gone_one_removes_a_leftover_cache(
     project: Path, capsys: pytest.CaptureFixture[str],
 ) -> None:

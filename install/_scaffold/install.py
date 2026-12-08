@@ -51,7 +51,62 @@ from .config import (
     succeed_retired_modules,
 )
 from .layout_catalog import ONBOARDING_GUIDES
-from .skill_copy_receipts import SkillCopyError, reconcile_skill_copies
+
+_SESSION_PACKAGE_NAME = "_cairn_engine_session"
+_SESSION_PACKAGE = None
+
+
+def _session_package():
+    """Load the session tool's ``_session/`` package from the Cairn source, once.
+
+    The skill-copy receipt code lives in that package, so the installer, the
+    upgrader and ``session-start`` run one copy of it. The load keeps the
+    engine's import boundary: the folder and each file must be real files
+    inside the Cairn root, nothing already registered under the private name
+    is trusted unless this function put it there, and a failed load leaves no
+    partial entry behind.
+    """
+    global _SESSION_PACKAGE
+    import importlib.util
+
+    name = _SESSION_PACKAGE_NAME
+    registered = [n for n in sys.modules if n == name or n.startswith(name + ".")]
+    if _SESSION_PACKAGE is not None and sys.modules.get(name) is _SESSION_PACKAGE:
+        return _SESSION_PACKAGE
+    refusal = ScaffoldSecurityError(
+        "the session package is missing, linked, outside the Cairn root or "
+        "already replaced -- refusing to load it"
+    )
+    if registered:
+        raise refusal
+    root = Path(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
+    folder = root / "templates" / "skills" / "_lib" / "_session"
+    init = folder / "__init__.py"
+    if folder.is_symlink() or not folder.is_dir() or init.is_symlink() or not init.is_file():
+        raise refusal
+    try:
+        from ._guard import ScaffoldLoaderError, verify_within_root
+        for path in sorted(folder.glob("*.py")):
+            if path.is_symlink():
+                raise refusal
+            verify_within_root(path, root)
+        verify_within_root(folder, root)
+    except ScaffoldLoaderError:
+        raise refusal from None
+    spec = importlib.util.spec_from_file_location(
+        name, init, submodule_search_locations=[str(folder)])
+    if spec is None or spec.loader is None:
+        raise refusal
+    package = importlib.util.module_from_spec(spec)
+    sys.modules[name] = package
+    try:
+        spec.loader.exec_module(package)
+    except BaseException:
+        for entry in [n for n in sys.modules if n == name or n.startswith(name + ".")]:
+            sys.modules.pop(entry, None)
+        raise
+    _SESSION_PACKAGE = package
+    return package
 
 
 def _display_name(value: str) -> str:
@@ -834,6 +889,7 @@ def fan_out_skills(
         if dry_run:
             results.append((name, "copy", "dry-run"))
             continue
+        package = _session_package()
         try:
             def guard(path: Path) -> None:
                 try:
@@ -849,7 +905,7 @@ def fan_out_skills(
                     raise FileNotFoundError(path)
                 return data
 
-            statuses = reconcile_skill_copies(
+            statuses = package.reconcile_skill_copies(
                 target,
                 canonical,
                 dst,
@@ -860,7 +916,7 @@ def fan_out_skills(
                     str(target), args, timeout=10, output_limit=65_536,
                 ),
             )
-        except SkillCopyError as exc:
+        except package.SkillCopyError as exc:
             raise ScaffoldSecurityError(str(exc)) from exc
         results.extend((name, "copy", status) for status in statuses)
     return results

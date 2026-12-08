@@ -1164,6 +1164,14 @@ _RETIRED_INSTALLS: tuple[
           'fe661f18d16aa062d7b161d9e79ad5da3ae2bee8',
           '9202337456cc764e7abf5e873830a71b29d6cfd9'),
      )),
+    ('skills/_lib/skill_copy_receipts.py',
+     'dev/tools/skill_copy_receipts.py',
+     True,
+     (
+         ('c483db3b5227306a0e34edb4eaefc27156143d927c071a90e46ec61a76dd8474',
+          'fe661f18d16aa062d7b161d9e79ad5da3ae2bee8',
+          'cc886072fe6ae609d07effffd0ac5f68f83f820f'),
+     )),
 )
 
 #: Lifecycle-routine skills install **unconditionally, like core/** -- the
@@ -1179,13 +1187,13 @@ _SKILLS_MAPPINGS: tuple[tuple[str, str, bool], ...] = (
     ("skills/_lib/session.py",           "dev/tools/session.py",                         True),
     ("skills/_lib/_session/__init__.py", "dev/tools/_session/__init__.py",               True),
     ("skills/_lib/_session/core.py",     "dev/tools/_session/core.py",                   True),
+    ("skills/_lib/_session/skill_copies.py", "dev/tools/_session/skill_copies.py", True),
     ("skills/_lib/_session/end.py", "dev/tools/_session/end.py", True),
     ("skills/_lib/_session/handoff.py", "dev/tools/_session/handoff.py", True),
     ("skills/_lib/_session/lock.py", "dev/tools/_session/lock.py", True),
     ("skills/_lib/_session/start.py", "dev/tools/_session/start.py", True),
     ("skills/_lib/_session/git_state.py", "dev/tools/_session/git_state.py", True),
     ("skills/_lib/_session/shared.py", "dev/tools/_session/shared.py", True),
-    ("skills/_lib/skill_copy_receipts.py", "dev/tools/skill_copy_receipts.py",              True),
     ("skills/_lib/meter.py",             "dev/tools/meter.py",                           True),
     ("skills/_lib/pulse.py",             "dev/tools/pulse.py",                           True),
     ("skills/_lib/board.py",             "dev/tools/board.py",                           True),

@@ -201,3 +201,107 @@ def test_every_package_file_has_install_and_layout_rows():
 
 def test_the_lockfile_treats_the_package_as_the_launchers_engine():
     assert lockfile._facade_engine_dir("dev/tools/session.py") == "dev/tools/_session"
+
+
+# --- the installer's load of the package -----------------------------------
+
+
+_PROBE = (
+    "import sys\n"
+    "from install._scaffold import install as engine\n"
+    "try:\n"
+    "    package = engine._session_package()\n"
+    "except Exception as exc:\n"
+    "    print('REFUSED:', type(exc).__name__, exc)\n"
+    "    sys.exit(3)\n"
+    "assert package is engine._session_package(), 'a second load must reuse the first'\n"
+    "print('LOADED', package.SkillCopyError.__name__, callable(package.reconcile_skill_copies))\n"
+)
+
+
+def _cairn_copy(tmp_path: Path) -> Path:
+    """A throwaway Cairn root: the engine and the session package, nothing else."""
+    import shutil
+    root = tmp_path / "cairn"
+    shutil.copytree(ROOT / "install", root / "install",
+                    ignore=shutil.ignore_patterns("__pycache__", "container", "on-ramp"))
+    shutil.copytree(LIB / "_session", root / "templates" / "skills" / "_lib" / "_session",
+                    ignore=shutil.ignore_patterns("__pycache__"))
+    return root
+
+
+def _probe(root: Path) -> subprocess.CompletedProcess:
+    return subprocess.run([sys.executable, "-c", _PROBE], cwd=root, capture_output=True,
+                          text=True, env={**os.environ, "PYTHONPATH": str(root),
+                                          "PYTHONDONTWRITEBYTECODE": "1"})
+
+
+def test_the_installer_loads_the_package_once_and_takes_the_reconciler_from_it(tmp_path):
+    done = _probe(_cairn_copy(tmp_path))
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "LOADED SkillCopyError True" in done.stdout
+
+
+def test_the_installer_refuses_a_missing_package(tmp_path):
+    import shutil
+    root = _cairn_copy(tmp_path)
+    shutil.rmtree(root / "templates" / "skills" / "_lib" / "_session")
+    done = _probe(root)
+    assert done.returncode == 3 and "REFUSED: ScaffoldSecurityError" in done.stdout
+
+
+def test_the_installer_refuses_a_package_linked_outside_the_cairn_root(tmp_path):
+    import shutil
+    root = _cairn_copy(tmp_path)
+    marker = tmp_path / "marker"
+    outside = tmp_path / "outside" / "_session"
+    outside.mkdir(parents=True)
+    (outside / "__init__.py").write_text(
+        f"open({str(marker)!r}, 'w').write('ran')\n", encoding="utf-8")
+    folder = root / "templates" / "skills" / "_lib" / "_session"
+    shutil.rmtree(folder)
+    make_symlink(folder, outside)
+    done = _probe(root)
+    assert done.returncode == 3 and "REFUSED: ScaffoldSecurityError" in done.stdout
+    assert not marker.exists()
+
+
+def test_the_installer_refuses_a_component_file_linked_outside_the_cairn_root(tmp_path):
+    root = _cairn_copy(tmp_path)
+    marker = tmp_path / "marker"
+    outside = tmp_path / "outside.py"
+    outside.write_text(f"open({str(marker)!r}, 'w').write('ran')\n", encoding="utf-8")
+    component = root / "templates" / "skills" / "_lib" / "_session" / "lock.py"
+    component.unlink()
+    make_symlink(component, outside)
+    done = _probe(root)
+    assert done.returncode == 3 and "REFUSED: ScaffoldSecurityError" in done.stdout
+    assert not marker.exists()
+
+
+def test_the_installer_refuses_a_package_name_it_did_not_register(tmp_path):
+    root = _cairn_copy(tmp_path)
+    probe = ("import sys, types\n"
+             "sys.modules['_cairn_engine_session'] = types.ModuleType('_cairn_engine_session')\n"
+             + _PROBE)
+    done = subprocess.run([sys.executable, "-c", probe], cwd=root, capture_output=True, text=True,
+                          env={**os.environ, "PYTHONPATH": str(root),
+                               "PYTHONDONTWRITEBYTECODE": "1"})
+    assert done.returncode == 3 and "REFUSED: ScaffoldSecurityError" in done.stdout
+
+
+def test_a_failed_load_leaves_no_partial_entry(tmp_path):
+    root = _cairn_copy(tmp_path)
+    (root / "templates" / "skills" / "_lib" / "_session" / "lock.py").write_text(
+        "raise ImportError('planted failure')\n", encoding="utf-8")
+    probe = ("import sys\n"
+             "from install._scaffold import install as engine\n"
+             "try:\n"
+             "    engine._session_package()\n"
+             "except ImportError:\n"
+             "    left = [n for n in sys.modules if n.startswith('_cairn_engine_session')]\n"
+             "    print('LEFT', left)\n")
+    done = subprocess.run([sys.executable, "-c", probe], cwd=root, capture_output=True, text=True,
+                          env={**os.environ, "PYTHONPATH": str(root),
+                               "PYTHONDONTWRITEBYTECODE": "1"})
+    assert "LEFT []" in done.stdout, done.stdout + done.stderr

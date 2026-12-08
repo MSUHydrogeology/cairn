@@ -6,6 +6,8 @@
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`
 
+<!-- claim-check-allow: install/_scaffold/skill_copy_receipts.py, templates/skills/_lib/skill_copy_receipts.py, dev/tools/skill_copy_receipts.py -->
+
 ## Build summary
 
 Cairn's session helper becomes a short launcher plus a folder of ten single-purpose component files, with no change in what any command does, and the installer stops keeping its own copies of code the helper already has.
@@ -106,6 +108,8 @@ Maintainer order of 2026-12-08, not in the plan above: wherever the plan compute
 - **Tests.** Scratch projects that held the session tool in a top-level `tools/` folder now hold it in `dev/tools/` with `AGENTS.md`, `repo_root.py` and `_session/` (`tests/_session_tree.py`). In-process tests that load the template copy patch `_tool_rel` to `dev/tools` so their stand-in `meter.py` and `intent.py` are the ones looked up. The hostile-path route test and the legacy-binding mutant test now rewrite the one component file that holds the function and deliver the whole tool; their refusal assertions are unchanged. `test_code_map.py` and `test_documentation_plan_module.py` name `_session/core.py` for the moved code; each later step moves those names again.
 - **Facade.** `board.py` and most tests load the launcher with no `sys.modules` entry, so the launcher finds its own module object through `gc.get_referrers` when the name lookup misses, and installs the write-forwarding class on it.
 - **Measured before the split.** Four `__file__` uses (git-reader loader, `_sibling_tool`, the `meter.py` refresh, the `intent.py` prune). `session-start`, `session-end` and `session-end --dry-run` output on a synthetic repository (with `tools/meter.py` and `tools/intent.py` marker scripts) is identical before and after step 2 (`diff` clean, no marker written).
+- **Names stay private.** The plan says "public names" for each moved piece. The moved code keeps its underscore names, because the tests and the facade patch them by name and a rename would edit every body. Cross-file names are bound at the end of each file, so calls that cross components resolve.
+- **Step 5.** `python_floor` and `scaffold_substrate` lose their `skill_copy_receipts.py` entries instead of repointing: the file left the engine folder those tests scan, and neither reads the session package. The retired-install row carries one digest, because all four tags that shipped the file (v0.9.0, v0.9.1, v0.10.0, v0.10.1) carry the same bytes; a script compared every tag's two copies against it. The lock record was removed by hand, as the verify_stems retirement did.
 - **Already failing at the base commit.** `tests/test_session_routines.py::test_handoff_prunes_the_intent_surface` fails at `d6be0ce61` before any change here (the ledger comes back empty); it is not part of this plan.
 
 ## Plan costs

@@ -30,7 +30,6 @@ Guards:
 - install/_scaffold/lockfile.py
 - install/_scaffold/merge.py
 - install/_scaffold/security.py
-- install/_scaffold/skill_copy_receipts.py
 - install/_scaffold/slotmerge.py
 - install/_scaffold/upgrade.py
 - install/verify_integrity.py
@@ -48,7 +47,6 @@ install/_scaffold/layout_migration.py — the launcher imports this file when it
 install/_scaffold/lockfile.py — the launcher imports this file when it loads the engine; the test asserts the load, its refusals and import purity over the whole package (protected: loader refusals stay whole).
 install/_scaffold/merge.py — the launcher imports this file when it loads the engine; the test asserts the load, its refusals and import purity over the whole package (protected: loader refusals stay whole).
 install/_scaffold/security.py — the launcher imports this file when it loads the engine; the test asserts the load, its refusals and import purity over the whole package (protected: loader refusals stay whole).
-install/_scaffold/skill_copy_receipts.py — the launcher imports this file when it loads the engine; the test asserts the load, its refusals and import purity over the whole package (protected: loader refusals stay whole).
 install/_scaffold/slotmerge.py — the launcher imports this file when it loads the engine; the test asserts the load, its refusals and import purity over the whole package (protected: loader refusals stay whole).
 install/_scaffold/upgrade.py — the launcher imports this file when it loads the engine; the test asserts the load, its refusals and import purity over the whole package (protected: loader refusals stay whole).
 install/verify_integrity.py — the test imports this trust anchor and asserts the import writes nothing and runs no command.

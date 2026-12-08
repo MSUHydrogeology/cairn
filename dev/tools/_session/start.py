@@ -110,7 +110,6 @@ def cmd_session_start(args: argparse.Namespace) -> int:
 # Names from components that import this one are bound last, so a cycle of
 # calls between components resolves once every definition exists.
 from .core import (  # noqa: E402
-    _heal_skills_fanout,
     _resolve_interpreter,
     encode_display,
     encode_display_path,
@@ -127,3 +126,4 @@ from .shared import (  # noqa: E402
     _safe_field,
     _warn,
 )
+from .skill_copies import _heal_skills_fanout  # noqa: E402

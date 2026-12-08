@@ -2,13 +2,13 @@
 
 Guards:
 - templates/skills/_lib/session.py
-- templates/skills/_lib/skill_copy_receipts.py
+- templates/skills/_lib/_session/skill_copies.py
 - templates/skills/_data/vendor_targets.yml
 - templates/skills/session-start/SKILL.md
 
 Whole-file guard reasons:
 templates/skills/_lib/session.py — the test runs this whole script's self-heal, its legacy-link preservation and its refusal of a redirected lock or a link at a copy (protected: refusal path stays whole).
-templates/skills/_lib/skill_copy_receipts.py — the receipt rules that decide refresh, preserve and refuse run in this whole file (protected: refusal path stays whole).
+templates/skills/_lib/_session/skill_copies.py — the receipt rules that decide refresh, preserve and refuse run in this whole file (protected: refusal path stays whole).
 templates/skills/_data/vendor_targets.yml — the self-heal makes copies per this whole target list.
 templates/skills/session-start/SKILL.md — the test compares copies with this whole file.
 
@@ -81,10 +81,6 @@ def _adopter_tree(root: Path, *, claude_parent: bool = True) -> Path:
         json.dumps(_VENDOR_TABLE), encoding="utf-8",
     )
     (root / "dev" / ".cairn").mkdir(parents=True)
-    # An installed tree carries the helper that session-start loads.
-    (root / "dev" / "tools").mkdir(parents=True)
-    (root / "dev" / "tools" / "skill_copy_receipts.py").write_bytes(
-        (MODULE_PATH.parent / "skill_copy_receipts.py").read_bytes())
     (root / ".gitignore").write_bytes(b".claude/skills/\r\n")
     if claude_parent:
         (root / ".claude").mkdir()

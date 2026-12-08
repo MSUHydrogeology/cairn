@@ -15,7 +15,7 @@ Stdlib only.
 Guards:
 - install/_scaffold/security.py
 - install/_scaffold/install.py
-- install/_scaffold/skill_copy_receipts.py
+- templates/skills/_lib/_session/skill_copies.py
 
 Checks:
 - Unsafe or escaping adopter-tree writes are refused before outside bytes change.
@@ -174,7 +174,10 @@ class TestWriteByReplacing:
 def _guard_calls_by_function() -> dict[str, set[str]]:
     """Map ``{function_name: {guard names it calls}}`` across the engine package."""
     out: dict[str, set[str]] = {}
-    for py in sorted(_PKG.glob("*.py")):
+    # The skill-copy reconciler now lives in the session package.
+    sources = [*sorted(_PKG.glob("*.py")),
+               _PKG.parent.parent / "templates" / "skills" / "_lib" / "_session" / "skill_copies.py"]
+    for py in sources:
         tree = ast.parse(py.read_text(encoding="utf-8"), filename=str(py))
         for node in ast.walk(tree):
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
@@ -189,7 +192,7 @@ def _guard_calls_by_function() -> dict[str, set[str]]:
 def test_guarded_write_functions_still_call_a_containment_guard():
     found = _guard_calls_by_function()
     for fn in sorted(_GUARDED_WRITE_FUNCS):
-        assert fn in found, f"SR6: guarded-write function {fn!r} not found in the engine package"
+        assert fn in found, f"SR6: guarded-write function {fn!r} not found in the engine package or the skill-copy component"
         assert found[fn], (
             f"SR6 regression: {fn!r} no longer calls a containment guard "
             f"({sorted(_GUARD_CALLS)}) -- a guarded adopter-tree write lost its guard"

@@ -38,7 +38,7 @@ templates/core/VENDOR.md -- read by the wrapper cases that record it as the sour
 templates/core/dev/modules/README.md -- the review-inventory cases read it and build malformed copies of it.
 templates/modules/team-gated/code_map.py -- compared byte for byte with the installed copy.
 
-Not guarded: `examples/scientific-minimal/` (the last test copies it as the adopter project; its assertions read the installed `AGENTS.md` and the lockfile, not the example's files; the selector also leaves a folder entry unresolved), `CITATION.cff` (copied into a scratch cairn root; the selector does not read root files outside its list, a probe edit selected nothing) and the other `templates/` sources an install copies. The tests assert their count, hashes and slots through the files above, not their text. `install/_scaffold/_guard.py` and `skill_copy_receipts.py` load with the engine but no assertion reads them.
+Not guarded: `examples/scientific-minimal/` (the last test copies it as the adopter project; its assertions read the installed `AGENTS.md` and the lockfile, not the example's files; the selector also leaves a folder entry unresolved), `CITATION.cff` (copied into a scratch cairn root; the selector does not read root files outside its list, a probe edit selected nothing) and the other `templates/` sources an install copies. The tests assert their count, hashes and slots through the files above, not their text. `install/_scaffold/_guard.py` loads with the engine but no assertion reads it.
 
 Checks:
 - Installation selects the requested profile and writes a lockfile whose

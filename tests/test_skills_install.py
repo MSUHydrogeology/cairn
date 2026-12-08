@@ -26,7 +26,7 @@ Guards:
 - templates/skills/_lib/session.py
 - templates/skills/_lib/git_read.py
 - templates/skills/_lib/meter.py
-- install/_scaffold/skill_copy_receipts.py
+- templates/skills/_lib/_session/skill_copies.py
 - install/_scaffold/security.py
 
 Whole-file guard reasons:
@@ -37,7 +37,7 @@ templates/skills/session-end/SKILL.md — the test compares the installed copy a
 templates/skills/_lib/session.py — the test checks the installed copy is verbatim and runs it read-only.
 templates/skills/_lib/git_read.py — the test checks the installed copy is verbatim.
 templates/skills/_lib/meter.py — the test checks the install writes no consent or ledger for this tool and its copy is verbatim.
-install/_scaffold/skill_copy_receipts.py — the test's refusal of a skill-copy receipt that is a link is raised in this whole file (protected: refusal path stays whole).
+templates/skills/_lib/_session/skill_copies.py — the test's refusal of a skill-copy receipt that is a link is raised in this whole file (protected: refusal path stays whole).
 install/_scaffold/security.py — the receipt and write reads behind that refusal run through this whole file (protected: refusal path stays whole).
 
 Checks:

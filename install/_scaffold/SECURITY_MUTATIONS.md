@@ -30,7 +30,7 @@ Reads are guarded too, where the name being read comes from project data: see
 This inventory was taken **before** the Stage-1 motion and is **regression-pinned**
 by the `tests/test_security_leaf.py` regression
 `test_guarded_write_functions_still_call_a_containment_guard`, which AST-scans the
-engine package and fails if any listed function stops calling a guard — so an
+engine package, and `reconcile_skill_copies` in `templates/skills/_lib/_session/skill_copies.py`, and fails if any listed function stops calling a guard — so an
 extraction stage cannot silently drop one.
 
 ## Class A — guarded adopter-tree writes (the pinned set)
@@ -48,7 +48,7 @@ destination before any `mkdir` / `write_*` / `shutil` write:
 | `create_dev_tree` | `_assert_safe_write` | the empty `dev/` folder set. `mkdir(parents=True)` follows a link, so every destination is checked before the first `mkdir`: a linked `dev/`, or a linked folder below it, refuses with nothing created at either end |
 | `install_onboarding` | `_assert_safe_write` | the PLANNING `onboarding-tasks` slot and the two onboarding tour pages (written only when a profile is selected) |
 | `write_install_lockfile` | `_assert_safe_write` | base-template cache, `cairn-lock.yml` |
-| `reconcile_skill_copies` | Caller-provided safe-path guard and regular-file reader | Creates or refreshes regular copies at the known vendor path. Guards the lock, receipt, sources and destinations. A destination with no receipt or changed bytes is preserved. A legacy redirect is reported for its owner. An incomplete write is reported for reconciliation and retry. |
+| `reconcile_skill_copies` | Caller-provided safe-path guard and regular-file reader | Lives in `templates/skills/_lib/_session/skill_copies.py`, which the installer loads through `_session_package` in `install.py` with the engine's root, link and foreign-entry checks. Creates or refreshes regular copies at the known vendor path. Guards the lock, receipt, sources and destinations. A destination with no receipt or changed bytes is preserved. A legacy redirect is reported for its owner. An incomplete write is reported for reconciliation and retry. |
 | `fan_out_skills` | Existing containment and normal write guards | Routes the known alternate harness path to the guarded copy writer; the canonical skills stay in their original place. |
 | `_cmd_adopt_module` | `_assert_safe_write` | a single added module's files (missing-dst install); the base-cache + lockfile writes route through `_commit_lock_and_caches`. A `seed_gitignore` dry run before the first write refuses a linked `.gitignore` (exit 2) ahead of the lockfile commit |
 | `_cmd_adopt_collisions` | `_assert_safe_write` | the adopted collision's destination (containment re-check; never written); the base-cache + lockfile writes route through `_commit_lock_and_caches`. Resolves the adoptable occupied-destination collisions in **either** tier — module-internal (`new-module-blocked`) **and** core/skills (`new-core-blocked`, side-door parity R5) — via the shared `_record_fork_entry` (`base_hash = upstream`, R2) |

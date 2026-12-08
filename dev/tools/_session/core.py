@@ -16,15 +16,12 @@ Promises:
 
 from __future__ import annotations
 
-import importlib.util
 import json
 import locale
 import os
-import re
 import secrets
 import stat
 import sys
-import types
 import unicodedata
 from pathlib import Path
 from typing import List, Optional, Tuple
@@ -176,18 +173,6 @@ def _encode_child_output(value: str, *, terminate: bool = False) -> str:
     if terminate and framed and not framed.endswith("\n"):
         framed += "\n"
     return framed
-
-
-#: The canonical lifecycle-skills source (read directly by alias-tier
-#: harnesses and copied under receipt ownership to ``.claude/skills``).
-_AGENTS_SKILLS_DIR = (".agents", "skills")
-
-
-#: The installed vendor table the copy refresh reads at runtime (the
-#: single source of which harness paths are eligible) -- propagated to adopters
-#: alongside the canonical skills, so the routine never needs a sibling Cairn
-#: checkout to know its targets.  A vendor refresh is a row edit there.
-_VENDOR_TARGETS_REL = (".agents", "skills", "_data", "vendor_targets.yml")
 
 
 def _assert_within(path: Path, base: Path) -> None:
@@ -809,72 +794,6 @@ def _read_git_pointer(root: Path, dotgit: Path) -> Path:
     return pointer
 
 
-_VENDOR_TARGETS_MAX_BYTES = 256 * 1024
-
-
-def _load_vendor_targets(
-    root: Path, read_regular: Callable[[Path, int | None], bytes],
-) -> List[dict]:
-    """Read the installed vendor fan-out table.  JSON-encoded (valid YAML 1.2)
-    so it parses stdlib-only, like the lockfile.  Absent / unreadable / wrong
-    shape -> ``[]`` (the self-heal simply does nothing -- it never crashes the
-    orientation gather)."""
-    path = root.joinpath(*_VENDOR_TARGETS_REL)
-    try:
-        raw = read_regular(path, _VENDOR_TARGETS_MAX_BYTES)
-    except FileNotFoundError:
-        return []
-    except LifecycleError:
-        raise
-    except OSError:
-        _warn("vendor skill table could not be verified; copy refresh skipped")
-        return []
-    try:
-        data = json.loads(raw.decode("utf-8"))
-    except (UnicodeError, json.JSONDecodeError):
-        _warn("vendor skill table could not be verified; copy refresh skipped")
-        return []
-    targets = data.get("targets") if isinstance(data, dict) else None
-    return [r for r in targets if isinstance(r, dict)] if isinstance(targets, list) else []
-
-
-#: One folder name in a harness read-path.  Narrow on purpose: the text becomes a
-#: path and a line in ``.gitignore``, and the project chooses it, so nothing with
-#: meaning to a shell, a glob, a comment or a negation, and no newline, gets in.
-_VENDOR_PART_RE = re.compile(r"[A-Za-z0-9._-]+")
-
-
-def _vendor_path_parts(path: str) -> Optional[Tuple[str, ...]]:
-    """The folder names of *path* if it is a safe harness read-path, else ``None``.
-
-    Safe means: relative; at least two names, because the read-path sits inside a
-    harness folder and the "is that harness in use?" test looks at that folder;
-    the last name is ``skills`` -- a row names a harness's folder of skills, and a
-    row that named anything else (the user's ``.venv/bin/python`` link, their
-    ``dev/reflections`` link) would have it replaced by a link or, in copy mode,
-    filled with the project's files; every name matches `_VENDOR_PART_RE` and is
-    not ``.`` or ``..``; and the path does not enter ``.git`` or the
-    machine-local state folder.  Copy mode puts every canonical file under the
-    row's folder, so a row that named ``.git`` would replace ``.git/config`` and
-    one that named ``dev/.cairn`` would write the interpreter binding -- places
-    the project's own files must not fill.  Names are compared
-    case-insensitively and without trailing dots, because some filesystems treat
-    ``.GIT`` and ``.git.`` as ``.git``.
-    """
-    if not isinstance(path, str) or not path:
-        return None
-    parts = tuple(path.rstrip("/").split("/"))
-    if len(parts) < 2 or parts[-1] != "skills":
-        return None
-    for part in parts:
-        if part in ("", ".", "..") or not _VENDOR_PART_RE.fullmatch(part):
-            return None
-    shown = tuple(part.rstrip(".").casefold() for part in parts)
-    if ".git" in shown or shown[:len(_CAIRN_STATE_DIR)] == _CAIRN_STATE_DIR:
-        return None
-    return parts
-
-
 def _assert_fanout_contained(dst: Path, target: Path) -> None:
     """Refuse a fan-out destination reached through a **symlinked parent** or
     resolving **outside** *target*.  ``dst`` itself may be the symlink we
@@ -901,108 +820,10 @@ def _assert_fanout_contained(dst: Path, target: Path) -> None:
         )
 
 
-def _load_skill_copy_receipts(root: Path) -> types.ModuleType:
-    """Load the sibling ``skill_copy_receipts.py`` by its file path."""
-    helper = root / "dev" / "tools" / "skill_copy_receipts.py"
-    spec = importlib.util.spec_from_file_location(
-        "_cairn_skill_copy_receipts", str(helper))
-    if spec is None or spec.loader is None:
-        raise LifecycleError("skill-copy refresh helper is unavailable")
-    module = importlib.util.module_from_spec(spec)
-    try:
-        spec.loader.exec_module(module)
-    except Exception as exc:
-        raise LifecycleError(
-            "skill-copy refresh helper is unavailable or failed to load"
-        ) from exc
-    return module
-
-
-def _heal_skills_fanout(root: Path) -> List[Tuple[str, str, str]]:
-    """Refresh receipt-owned copies at the configured alternate skill path.
-
-    The canonical ``.agents/skills/`` tree remains the editable source. The
-    old symlink row is recognized only at ``claude-code/.claude/skills`` for
-    compatibility; an existing link is preserved and reported because no
-    receipt proves Cairn owns it. Session-start never edits ``.gitignore``.
-    """
-    def read_regular(candidate: Path, limit: int | None = None) -> bytes:
-        return _read_regular_bytes(candidate, limit, root=root)
-
-    def assert_copy_path(candidate: Path) -> None:
-        _ordinary_path_components(
-            candidate, root, leaf="any", allow_missing=True,
-        )
-
-    def git_read(args: tuple[str, ...]):
-        return _load_git_read_helper().run_git(str(root), args)
-
-    canonical = root / ".agents" / "skills"
-    try:
-        source_info = _ordinary_path_components(
-            canonical, root, leaf="directory", allow_missing=True,
-        )
-    except FileNotFoundError:
-        return []
-    if source_info is None:
-        return []
-    results: List[Tuple[str, str, str]] = []
-    for row in _load_vendor_targets(root, read_regular):
-        name = str(row.get("target", "?"))
-        tier = row.get("tier")
-        path = row.get("path")
-        if tier not in ("copy", "symlink"):
-            continue
-        if name != "claude-code" or path != ".claude/skills":
-            _warn("skills copy refresh skipped an unknown or unsafe vendor row")
-            results.append((name, "copy", "unresolved vendor row"))
-            continue
-        destination = root / ".claude" / "skills"
-        try:
-            parent_info = _ordinary_path_components(
-                destination.parent, root, leaf="directory", allow_missing=True,
-            )
-        except FileNotFoundError:
-            continue
-        except LifecycleError as exc:
-            _warn("skills copy refresh refused: " + encode_display(str(exc)))
-            results.append((name, "copy", "unresolved parent"))
-            continue
-        if parent_info is None:
-            # The parent folder is missing: a project that never used this
-            # agent has no such folder, so skip quietly. Redirects and
-            # non-directories raise LifecycleError above instead.
-            continue
-        try:
-            helper = _load_skill_copy_receipts(root)
-            messages = helper.reconcile_skill_copies(
-                root,
-                canonical,
-                destination,
-                assert_path=assert_copy_path,
-                read_regular=read_regular,
-                replace_regular=_write_replacing,
-                git_read=git_read,
-            )
-        except Exception as exc:
-            _warn(
-                "skills copy refresh refused: "
-                + encode_display(str(exc))
-                + "; resolve the reported path issue and run session-start again"
-            )
-            results.append((name, "copy", "incomplete; retry after resolving path issue"))
-            continue
-        if not messages:
-            messages = ["all receipted copies current"]
-        results.extend((name, "copy", message) for message in messages)
-    return results
-
-
 # Names from components that import this one are bound last, so a cycle of
 # calls between components resolves once every definition exists.
 from .shared import (  # noqa: E402
     LifecycleError,
-    _CAIRN_STATE_DIR,
     _load_git_read_helper,
     _warn,
     _warn_stale_once,
