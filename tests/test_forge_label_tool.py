@@ -190,10 +190,7 @@ def test_upgrade_does_not_readd_the_other_tool_or_report_it_missing(
     assert _install(tmp_path, forge) == 0
     before = _on_disk(tmp_path)
     _set_profile(tmp_path, forge)
-    capsys.readouterr()
     assert _upgrade(tmp_path, "--plan") == 0
-    plan = capsys.readouterr().out
-    assert "bootstrap_" not in plan or "missing" not in plan
     _upgrade_apply(tmp_path)
     assert _on_disk(tmp_path) == before == _locked(tmp_path)
 

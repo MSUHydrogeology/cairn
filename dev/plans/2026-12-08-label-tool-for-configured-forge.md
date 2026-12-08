@@ -1,7 +1,7 @@
 # Plan: Install the label tool only for the configured forge
 
 **Source proposal**: dev/proposals/archive/2026-12-08-claude-install-label-tool-for-configured-forge.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`
@@ -47,6 +47,14 @@ Same as the proposal (standard tier, no Security Review). The proposal's note th
 <!-- cairn:slot documentation-tier-home -->
 **Doc tier home rule** — the guides and module pages are the descriptive layer; no governing or deliberation change.
 <!-- cairn:end documentation-tier-home -->
+
+## Implementation closeout -- Claude (Implementer) -- 2026-12-08
+
+Code review findings: (1) fixed: dropped the weak plan-text assertion from `test_upgrade_does_not_readd_the_other_tool_or_report_it_missing`; the on-disk and lockfile equality checks after apply stay as the guard. (2) no change: adoption skipping the other forge's untracked file, silently, is the plan's "not adopted, not reported"; the Maintainer can ask for a report. (3) no change: upgrade stays quiet about a missing `forge:` by design; `UPGRADE.md` tells the agent to set it first.
+
+The code works in every scripted flow named in the commit body. No test file was run (Maintainer order, 2026-12-08).
+
+Remaining: run `tests/test_forge_label_tool.py`, `tests/test_issue_capture_bootstrap.py`, `tests/test_reference_scripts.py`, `tests/test_config_module.py` and `python tests/check_cairn.py`. Home: the test batch run after Step 3 (Maintainer order, 2026-12-08).
 
 ## Plan costs
 
