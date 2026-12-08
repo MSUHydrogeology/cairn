@@ -32,7 +32,10 @@ def _tree(tmp_path: Path, source: str) -> Path:
 
 
 def _run(root: Path) -> subprocess.CompletedProcess:
-    env = {**os.environ, "CAIRN_FULL_SUITE": "1", "PYTHONDONTWRITEBYTECODE": "1"}
+    # The fixture tree is its own run; drop a launcher's approval for the outer run.
+    env = {key: value for key, value in os.environ.items()
+           if key not in ("CAIRN_APPROVED_TEST_FILES", "CAIRN_GRAPH_LAUNCH_REQUEST")}
+    env.update({"CAIRN_FULL_SUITE": "1", "PYTHONDONTWRITEBYTECODE": "1"})
     return subprocess.run(
         [sys.executable, "-B", "-m", "pytest", "tests", "-q", "-p", "no:cacheprovider"],
         cwd=str(root), env=env, capture_output=True, text=True, check=False, timeout=300)
