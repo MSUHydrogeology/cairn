@@ -31,9 +31,13 @@ Same as the accepted proposal (Option 1, narrower form; Decision of 2026-12-07).
 
 No tests, per the proposal. Prose gates: `python tests/check_cairn.py` and the claim check. The proposal's promised recount: count commit bodies since 2026-11-07 whose message matches `prose diff\s*:`, tested first against 22ec4c4fc, and put the figure in the closeout. A reviewer checks that each kept clause is still present in both copies.
 
-## Plan review -- <reviewer> -- <YYYY-MM-DD>
+## Plan review -- Reviewer (Claude) -- 2026-12-08
 
-Not yet reviewed.
+1. Replacement 2 is described, not quoted. The old clause says the output goes "in trivial-lane commit bodies"; the plan's new wording drops "trivial-lane" without saying so. State the exact new sentence in the plan, and say whether the evidence duty still applies only to trivial-lane commits or now to every functional-prose edit. Without that, two implementers can write different rules into the two copies.
+2. "The same text in each file" holds today: the two passages (dev file lines 299-303, template lines 395-400) are identical, so one replacement string fits both. The implementer should confirm both copies end identical after the edit.
+3. The plan's check that `AGENTS.md` repeats no tool name was done in this review: it names neither tool, so no edit there. The tools' own help text mentions no old wording either (only path strings in `exact_replace.py`).
+
+Not run: `check_cairn.py`, any test.
 
 ## Implementation closeout -- <agent> -- <YYYY-MM-DD>
 
