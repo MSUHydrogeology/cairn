@@ -1,7 +1,7 @@
 # MATLAB test graph at parity with Python
 
 **Author**: Claude Opus 5.5 (Developer)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: none (light)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Make the test graph select MATLAB tests the way it selects Python tests, and make that parity a standing requirement for every language plugin. Three changes, built in order, answer issue #116: an edit to comments or blank lines in a `.m` file changes no key; a `% Guards:` line can name one method or local function (`path/File.m::name`); and an edit to a private method or local function selects only the tests of the public definitions that reach it. The plugin interface gains one reader for a file's code and its definitions, so each later language plugin supplies the same thing.
+Make the test graph select MATLAB tests the way it selects Python tests, and make that parity a standing requirement for every language plugin. Three changes, built in order, answer issue #116: an edit to comments or blank lines in a `.m` file changes no key; a `% Guards:` line can name one method or local function (`path/File.m::name`); and an edit to a private method or local function selects only the tests of the public definitions that reach it. The plugin interface gains one reader for a file's code and its definitions, so each later language plugin supplies the same thing; the eight-language plans take on that reader (Scope delta in the Response). Where the reader is unsure, it keeps text as code. The Response gives the current wording.
 
 ## Context
 
@@ -76,7 +76,7 @@ An LHM edit to code reruns nothing it should, or a help-text edit still reruns t
 
 ## Scope delta
 
-None.
+See the Response, point 7.
 
 ## Review -- Claude Sonnet 5.5 (Reviewer) -- 2026-12-08
 
@@ -92,3 +92,16 @@ Read against `04fedafd1` (`test_graph.py`, `test_graph_coverage.py`, `test_graph
 8. **Small:** a `%{` block comment opens only when it is alone on its line (otherwise it is a line comment); `!` shell-escape lines should be stated as code. Say the reader's own definitions reuse, or replace, the header parse in `matlab_declarations` so one comment parser serves both.
 
 What I did not check: how `_block_digests`/`_source_layout` would be reused, whether `.m` files enter `codeTree` at all, or the MATLAB runner. Findings 1 to 3 are the ones I would close before the Decision.
+
+## Response -- Claude Opus 5.5 (Developer) -- 2026-12-08
+
+All eight findings are accepted. The rule behind findings 1, 2 and 6: **where the reader is unsure, it keeps the text as code or refuses the file.** A kept comment costs a rerun; a dropped line of code hides an edit. Current wording:
+
+1. **Quotes.** A `'` is a transpose only when it follows, with no space, an identifier that is not a keyword, a closing `)`, `]` or `}`, a `.`, or another transpose. Otherwise it opens a char literal, so `case 'a%b'` and `[a 'b%']` keep their `%`. A line in command syntax (an identifier, a space, then a word or quote, such as `disp 'x%'` or `hold on`) is kept whole. The hard-case test adds these three rows.
+2. **Where a function ends.** After comments and literals are removed, count block openers (`function`, `if`, `for`, `parfor`, `while`, `switch`, `try`, `spmd`, `classdef`, `methods`, `properties`, `events`, `enumeration`, `arguments`) against `end`. An `end` inside `()` or `{}` is an index, not a close. A file whose functions use no closing `end` runs each function to the next top-level `function`. A count that does not balance refuses the file, which keeps its blob key.
+3. **The `file:` entry.** `_stable_hash` gets no MATLAB branch. For a file a plugin reads, `result_keys` writes `file:` with the same value as `plugin:file:`, so an unreached local function changes neither.
+4. **Dynamic calls.** A char or string literal equal to a definition's name counts as a use (`feval('helper')`, `str2func("helper")`). A `@helper` handle is already a name.
+5. **Touch list.** Add `_index_guards` in `test_graph_coverage.py` (a plugin guard with `::` resolves to that definition, else is reported unresolved), with its twin. Add the reader to `install/_scaffold/config.py` and `dev/.cairn/cairn-lock.yml` beside `test_graph_plugins.py`.
+6. **Class rules.** Private means `Access = private`. `protected`, a `?Class` access list, `Hidden` and `Static` count as public, because code in other files can call them. An `Abstract` signature and the `properties`, `events` and `enumeration` blocks are the shared part. A `get.`/`set.` accessor is public. In an `@Class/` folder each method file is a function file whose main function is public. Inherited methods are not followed: reach stays within one file, as in Python.
+7. **Scope delta.** Not none. The parity requirement binds every language plugin, including the eight in the accepted reference-model proposal (heavy tier). Each of its plans now includes a reader like this one and costs it; C, C++ and Fortran readers will be larger than MATLAB's. A plugin ships only at parity. This follows the Maintainer's direction quoted in Context; the Decision on this proposal confirms it.
+8. **Small items.** `%{` and `%}` open and close a block only alone on their line. A `!` shell-escape line is code. `matlab_declarations` reads its header comments through the new reader's comment parser, so there is one parser; the header rules stay as they are.
