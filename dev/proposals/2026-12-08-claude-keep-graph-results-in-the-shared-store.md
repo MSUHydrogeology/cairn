@@ -113,3 +113,12 @@ The reviewer also noted that the review commit warned that the proposal had no a
 **ACCEPTED** at the light tier, as revised by the Response.
 
 > Accept it at light tier
+
+## Closeout -- Implementer, Claude Haiku 5.5 -- 2026-12-08
+
+Implemented in `db3faf5d8` (runner and its shipped copy, store test, guides, rule and collaboration wording, changelog), with the Response's wording.
+
+- Done: the three items as revised. `run`, `certify` and the writer translate a format-11 graph at the current name, keeping `graph-<platform>.format-11.json`; `status` changes nothing. A scratch copy of the real Mac format-11 graph (141 files) converted and read back unchanged apart from the version number.
+- Checks: `tests/test_test_graph_store.py` passed 7 of 7 under plain pytest. Across `tests/test_test_graph_port.py` and three other runner-related files, 193 passed and 1 failed, `test_a_whole_file_guard_names_a_file_with_a_promise_block`. That failure comes from another writer's uncommitted edits to `dev/tools/git_read.py`, `dev/tools/prose_diff.py` and their templates in the shared tree; it passes on HEAD and with this change applied alone.
+- Not checked: Linux and Windows hosts, the full suite. `tests/check_cairn.py` exits 1 on 8 issues in `dev/plans/2026-12-08-one-prune-path.md`, which was already at HEAD and is not part of this change.
+- Remaining: the format-11 converter (`_CONVERTED_FROM` in `dev/tools/test_graph_run.py`) is removed when format 11 leaves the upgrade window, under the rule above `_OWNER_MOVES` in `install/_scaffold/upgrade.py`.
