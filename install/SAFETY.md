@@ -187,7 +187,7 @@ proof or a replacement for the human read.
   `link_check.py`, `sync_doc_snippets.py`, and the
   `content-security` / `python-security` apparatus —
   `content_scan_runner.py`, `run_security_audit.py`; **plus the session
-  kernel `session.py` → `dev/tools/session.py` and the board view
+  kernel `session.py` → `dev/tools/session.py` (with its `_session/` package) and the board view
   `board.py` → `dev/tools/board.py`**, which install
   verbatim and **unconditionally** to every adoption as the command-line
   backend behind the `session-start` / `session-end` routines) *and* Cairn's

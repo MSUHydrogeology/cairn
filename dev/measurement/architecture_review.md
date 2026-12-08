@@ -17,10 +17,10 @@ operative instructions.
 
 | Contract | Owner | Limits and preserving checks |
 |---|---|---|
-| Session regular-file reads | `dev/tools/session.py::_read_regular_bytes`, with its installed twin | Leaf identity/regular-file checks, not a byte cap or universal ancestor guard; `tests/test_session_writes_contained.py`. |
+| Session regular-file reads | `dev/tools/_session/contained.py::_read_regular_bytes`, with its installed twin | Leaf identity/regular-file checks, not a byte cap or universal ancestor guard; `tests/test_session_writes_contained.py`. |
 | Engine reads and destination writes | `install/_scaffold/security.py` | Engine-specific regular reads and guarded replacement; `tests/test_security_leaf.py` and `install/_scaffold/SECURITY_MUTATIONS.md`. |
 | Bounded descriptor-relative source reads | `dev/tools/code_map.py::_read_at`, with its installed twin | Specialized caps and descriptor traversal; the Windows-native handle walk has passed ordinary and Security Reviews; the [archived architecture plan](../plans/archive/2026-11-05-architecture-and-reuse.md) records verification for the delivered filesystem and rubric work. See `tests/security/test_code_map.py`. |
-| Terminal text | `dev/tools/session.py::encode_display`, with its installed twin | One escape policy; wrappers may elide after encoding. `tests/test_session_kernel.py` and the real board output checks own this contract. |
+| Terminal text | `dev/tools/_session/encoder.py::encode_display`, with its installed twin | One escape policy; wrappers may elide after encoding. `tests/test_session_kernel.py` and the real board output checks own this contract. |
 | General untrusted-repository Git reads | `dev/tools/git_read.py`, with its installed twin | The shared reader keeps its own executable, environment and output checks. See `tests/security/test_git_read.py` and `tests/security/test_git_read_routes.py`. |
 
 The engine leaf, session kernel and standalone collector have different import
@@ -195,7 +195,7 @@ narrow observation does not measure total release growth or editing activity.
 | Priority | Candidate and disposition | Preserving checks |
 |---|---|---|
 | 1 | Immutable test preparation rebuilt during global shuffling is a verified reuse opportunity, now being corrected in the existing suite plan. Keep mutable case state separate. | Existing ceremony refusal/digest/environment checks, reanchor key/ref isolation and upgrade collision snapshot control. |
-| 2 | Session and scaffold containment helpers score 0.8063, but their standalone delivery and exception contracts differ. Keep their named homes; similarity alone does not justify a shared import. | `tests/test_session_writes_contained.py` and `tests/test_security_leaf.py`. |
+| 2 | Session and scaffold containment helpers score 0.8063, but their standalone delivery and exception contracts differ. Keep their named homes; similarity alone does not justify a shared import. The split of `session.py` (2026-12-08) compared the three installer look-alikes again and kept all three: `_read_regular_bytes` differs in contract (the installer returns `None` for a missing file and has `single_link`; the session's needs a root and raises), `_assert_fanout_contained` would need a wrapper that rebuilds the installer's message, and `_read_git_pointer` reads an untrusted target. | `tests/test_session_writes_contained.py` and `tests/test_security_leaf.py`. |
 | 3 | GitHub and GitLab label creators score 0.8481 but call different service interfaces. Keep the separately installed scripts rather than adding a common shipped dependency for similar request assembly. | `tests/test_issue_capture_bootstrap.py` exercises both scripts and delivery. |
 
 The score-1.0 `dump` pair includes a historical ceremony-script snapshot;

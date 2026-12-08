@@ -176,7 +176,7 @@ def _guard_calls_by_function() -> dict[str, set[str]]:
     out: dict[str, set[str]] = {}
     # The skill-copy reconciler now lives in the session package.
     sources = [*sorted(_PKG.glob("*.py")),
-               _PKG.parent.parent / "templates" / "skills" / "_lib" / "_session" / "skill_copies.py"]
+               repository_root(Path(__file__)) / "templates" / "skills" / "_lib" / "_session" / "skill_copies.py"]
     for py in sources:
         tree = ast.parse(py.read_text(encoding="utf-8"), filename=str(py))
         for node in ast.walk(tree):

@@ -1,7 +1,7 @@
 # Plan: Split session.py into a launcher and a package of components
 
 **Source proposal**: dev/proposals/archive/2026-12-07-claude-split-session-py.md
-**Status**: ready-to-implement
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`
@@ -110,6 +110,8 @@ Maintainer order of 2026-12-08, not in the plan above: wherever the plan compute
 - **Measured before the split.** Four `__file__` uses (git-reader loader, `_sibling_tool`, the `meter.py` refresh, the `intent.py` prune). `session-start`, `session-end` and `session-end --dry-run` output on a synthetic repository (with `tools/meter.py` and `tools/intent.py` marker scripts) is identical before and after step 2 (`diff` clean, no marker written).
 - **Names stay private.** The plan says "public names" for each moved piece. The moved code keeps its underscore names, because the tests and the facade patch them by name and a rename would edit every body. Cross-file names are bound at the end of each file, so calls that cross components resolve.
 - **Step 5.** `python_floor` and `scaffold_substrate` lose their `skill_copy_receipts.py` entries instead of repointing: the file left the engine folder those tests scan, and neither reads the session package. The retired-install row carries one digest, because all four tags that shipped the file (v0.9.0, v0.9.1, v0.10.0, v0.10.1) carry the same bytes; a script compared every tag's two copies against it. The lock record was removed by hand, as the verify_stems retirement did.
+- **Step 9.** All three pairs are dropped, with the reason in `dev/measurement/architecture_review.md` row 2. `_read_regular_bytes`: the installer's returns `None` for a missing file, takes `single_link`, needs no root and raises `ScaffoldSecurityError` at about 30 call sites; the session's needs a root, walks path components and raises `OSError`. Merging means a second mode in one function or a change at every call site. `_assert_fanout_contained`: the logic matches line for line, but the exception class and both messages differ, so the leaf would keep a wrapper that rebuilds the installer's message and load session code by path at every import, which removes no code. `_read_git_pointer`: the installer's checks an untrusted target's `.git` entry (link, reparse, `lstat` kinds, returns `None` for a directory); the session's reads the tool's own tree. The single-identity and SR6 tests are unchanged. `test_code_map` still expects `_read_regular_bytes` in three homes.
+- **Step 10.** Output of `session-start`, `session-end` and `--dry-run` on the synthetic repository was identical to the pre-split output after every step. With one function in each of the ten components made to raise, a test failed for each (the six session test files for nine of them; the skill-copy tests for `reconcile_skill_copies`). The hostile-state, installer refusal, upgrade-removal, code-map and documentation-plan test files pass (218 passed, 5 skipped), apart from the failure below. `claim_check.py`, `link_check.py` and `check_cairn.py` pass on the edited Markdown. Not run: the remaining test files of the 27 and the full suite; that needs the host, count and time shown to the Maintainer first.
 - **Already failing at the base commit.** `tests/test_session_routines.py::test_handoff_prunes_the_intent_surface` fails at `d6be0ce61` before any change here (the ledger comes back empty); it is not part of this plan.
 
 ## Plan costs
