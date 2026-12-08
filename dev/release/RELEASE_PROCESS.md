@@ -283,7 +283,7 @@ commit is on the protected branch. Do not push yet.
 
 Follow [Checks to run](#checks-to-run) on Mac, Linux and Windows using
 Python 3.13, and save each host's green verdict. If the candidate changes,
-confirm the graphs are green for it and run the security scans on
+confirm the graphs are green for it and run the security scans (step 5) on
 the commit to be signed.
 Then run the [spot check](#release-spot-check) on each host.
 
@@ -347,7 +347,8 @@ Push `master`. Then create the signed tag on the gate commit and push the tag.
 
 ### Step 8. Build and attach the ZIP
 
-Build the Cairn ZIP from the tag and attach it to the GitHub Release.
+Build the Cairn ZIP from the tag and attach it to the GitHub Release. If no
+Release exists for the tag yet, create it as a draft; step 9 publishes it.
 
 * **Build and attach the Cairn ZIP.** From the exact release worktree root,
   build the archive from the local annotated tag and the gate commit. Use
