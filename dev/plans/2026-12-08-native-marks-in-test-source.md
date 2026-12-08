@@ -158,6 +158,31 @@ Read at `d0d2b9b34` with the proposal and its Response. I ran no tests and no co
 
 **Not checked.** Any Windows or Linux collection; whether the 26 files express all rows without editing a test body (the plan's step 4 stop signal covers that); the `variants` count of at least 10; `claim_check` on the plan passes (run).
 
+## Security Review -- Claude Opus 5.5 (Internal Security Reviewer) -- 2026-12-08
+
+Read at `776422a5d` with the proposal, its Response and Decision, and the Internal plan review. I ran no tests and no collection. Measured from the committed manifest and `pyproject.toml`, through `test_graph_roster.certification_files` and `classify`: all 26 marked files run on all three hosts today; 15 of them, holding 252 of the 328 rows, are security-tier files (the 37 files `graph_release.py` treats as protected); 42 of the 130 tracked test files do not run on Windows.
+
+**[S1] A mark in a protected file passes the reviewed-skip gate, and no rule says who approves it.** `accepts_skip` accepts a marked skip at `graph_release.py` line 242, before the protected-file check at line 248. That check otherwise needs a `_REVIEWED_ROUTINE_SKIPS` row, which "the plan's Security Review must approve" (line 33). Today the native path also needs an edit to `tests/security_manifest.py`, a high-risk surface that `dev/tools/consumer.py` refuses to change. After the plan, one decorator in a security-tier test file does what a reviewed row does. Step 7's new wording of `protected-surfaces.md` line 36 covers only cutting a marked test. Plausible failure: a security test that fails on Mac and Linux gets `native("nt")`, runs only on Windows where its POSIX guard is not exercised, and certification accepts on all three hosts. Closes it: step 7 also says, on line 36, that adding a `native` mark, changing its host, or dropping or widening its `variants` in a security-tier or `SECURITY_FAMILY` file counts as a cut on the hosts it leaves, and takes the Security Review a `_REVIEWED_ROUTINE_SKIPS` row takes. A direct read settles it. This names the file review Decision 1 accepted as the guard; it adds no list.
+
+**[S2] A mark for a host that never runs the file retires the test silently.** An `nt` mark on a test in one of the 42 files Windows does not run (for example `tests/contract/test_release_members_contract.py`, or the Mac-only `release_only` groups) is accepted as an other-host skip on Mac and Linux. Windows never collects the file, so the test runs nowhere and every check passes. Step 2's "marked function with no collected node" refusal does not catch it: the node is collected, and skipped, on the Mac. The old list had the same hole behind a protected edit. Closes it: in step 2, `open_candidate()` refuses a mark whose host has no roster that runs its file (`nt` needs the file in `certification_files(host="windows")`; `posix` needs the Mac or Linux roster), from the `pyproject.toml` it already reads at line 346. Add one reader case in step 6. This refuses a mark; it does not change what the graph selects.
+
+**[S3] The planned conftest test covers only the harmless direction.** Step 6 tests "a mark pytest applies but the reader refuses". The direction that hides a test is the reverse: the reader sees a mark that pytest does not apply to the collected test. Example: a marked `def test_x` redefined later in the file without the mark, or a duplicated class name. Both share the reader's `file::qualname` key, pytest collects the second, and `conftest.py`, which skips by the reader's verdict, skips a test pytest knows as unmarked. Step 3's cross-check catches it only if it fails when the reader gives a host and `iter_markers("native")` is empty. Closes it: add that case (a marked def shadowed by an unmarked one) to the conftest test, or have the reader refuse a repeated top-level name with its own code.
+
+**The Response's four questions**
+- *Variant matcher.* Whole-string equality fails safe: a renamed, escaped or de-duplicated ID stops matching, so the test runs on the wrong host and step 2 refuses the unmatched variant. A whole-function mark also covers variants added later to the same function body; I accept that. The split order is the Internal review's finding 3.
+- *Reader against pytest.* `conftest.py` applies the skip from the reader and certification accepts it from the same reader, so the skip that happens and the skip that is accepted cannot differ. Forms the reader cannot see (a mark held in a variable, a subclass in another file, an imported test function) leave a `native` marker on an item the reader has no entry for. The cross-check fails collection there, in certification too, since `tests/conftest.py` is a required conftest (`_validate_collection`). The remaining gap is S3.
+- *`accepts_skip` trusting marks in protected files.* S1. It also answers the Internal review's question of what replaces the hash: the hash had no outside reader, so its only effect was to make the change an edit to a protected file.
+- *Function-only rule.* A new test in a marked file runs on every host until marked. No finding.
+
+**Foundations**
+1. **What already exists?** `_REVIEWED_ROUTINE_SKIPS` and its review rule are the existing gate for host skips in protected files (S1 reuses the review, not the list). `certification_files` already says which hosts run a file (S2).
+2. **Is the arc complete?** On the security side, yes with S1 to S3 and the Internal review's findings 1, 2 and 5.
+3. **Is there a simpler set of changes?** No. A list of approved marks in protected files would rebuild the manifest the Decision removes.
+
+**Briefing for the Maintainer.** S1 is one rule sentence, S2 one refusal in one function, S3 one test case. S1 decides whether a host mark in a security-tier file is reviewed like a reviewed skip row; without it, the file's ordinary review is the only check. S2 closes a hole that exists today; declining it keeps the hole with an easier way in. Decision 1 already accepted that a Consumer sweep's deletion of a marked test is caught only by review: `consumer.py` no longer sees a protected file change.
+
+**Not checked.** Any collection or run on any host; whether pytest's escaping of non-ASCII IDs touches any of the 328 rows; Linux-only parametrization.
+
 ## Plan costs
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
