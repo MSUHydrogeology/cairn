@@ -37,15 +37,9 @@ Where the platform has no `O_NOFOLLOW` (Windows), `_read_regular_bytes` compares
 the file it opened with the one it checked, by device and inode, instead of
 relying on the flag; that platform has not been run.
 
-**This module is a trust root, and that is why it is separate.**
-`_resolve_interpreter` reads a per-worktree Git-administration binding and the
-caller then *executes* the path it returns. It is a strict
-shape validator -- absoluteness, schema, symlink-freedom, the executable bit --
-and deliberately not an authenticator: it establishes nothing about Python
-identity or provenance. Git supplies the binding location through a scrubbed
-environment, and linked or reparse-point paths are refused. The named
-interpreter is still refused when git tracks it (see `_binding_untrusted`).
-Changes to its schema,
+**The trust root.** `_resolve_interpreter`, in `_session/interpreter.py`, reads a
+per-worktree Git-administration binding whose result the tool then executes;
+its limits and promises are described there. Changes to its schema,
 validation order, fallback disposition, warning visibility, or subprocess use
 take a Security Review.
 

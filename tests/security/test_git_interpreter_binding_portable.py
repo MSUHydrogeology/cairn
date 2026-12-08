@@ -265,7 +265,7 @@ def test_legacy_marker_control_and_mutant(tmp_path, monkeypatch):
                if needle in path.read_text(encoding="utf-8")]
     assert len(holders) == 1
     holders[0].write_text(holders[0].read_text(encoding="utf-8").replace(
-        needle, 'cfg = _state_dir(root) / "local-env.json"', 1), encoding="utf-8")
+        needle, 'cfg = root.joinpath("dev", ".cairn") / "local-env.json"', 1), encoding="utf-8")
     (mutant_tools / "intent.py").write_bytes(intent.read_bytes())
     mutant = _session_module(mutant_tools / "session.py")
     assert mutant._intent_whoami(root) is None

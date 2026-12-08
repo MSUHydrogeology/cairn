@@ -489,11 +489,13 @@ from .core import (  # noqa: E402
     _assert_not_linked,
     _decode_child_output,
     _encode_child_output,
-    _path_has_link_or_reparse,
-    _resolve_interpreter,
     encode_display,
 )
 from .end import _reflections_dir  # noqa: E402
+from .interpreter import (  # noqa: E402
+    _path_has_link_or_reparse,
+    _resolve_interpreter,
+)
 from .lock import HandoffLock  # noqa: E402
 from .shared import (  # noqa: E402
     LifecycleError,

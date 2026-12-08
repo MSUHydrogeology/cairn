@@ -109,13 +109,10 @@ def cmd_session_start(args: argparse.Namespace) -> int:
 
 # Names from components that import this one are bound last, so a cycle of
 # calls between components resolves once every definition exists.
-from .core import (  # noqa: E402
-    _resolve_interpreter,
-    encode_display,
-    encode_display_path,
-)
+from .core import encode_display, encode_display_path  # noqa: E402
 from .git_state import _in_flight, _in_flight_status_advisory  # noqa: E402
 from .handoff import _surface_intents  # noqa: E402
+from .interpreter import _resolve_interpreter  # noqa: E402
 from .shared import (  # noqa: E402
     LifecycleError,
     _PREFIX,

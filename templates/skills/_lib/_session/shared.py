@@ -350,4 +350,5 @@ def _state_dir(root: Path) -> Path:
 
 # Names from components that import this one are bound last, so a cycle of
 # calls between components resolves once every definition exists.
-from .core import _resolve_interpreter, encode_display  # noqa: E402
+from .core import encode_display  # noqa: E402
+from .interpreter import _resolve_interpreter  # noqa: E402
