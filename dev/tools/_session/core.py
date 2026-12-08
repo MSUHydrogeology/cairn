@@ -25,12 +25,10 @@ import os
 import re
 import secrets
 import signal
-import socket
 import stat
 import subprocess
 import sys
 import threading
-import time
 import types
 import unicodedata
 from pathlib import Path
@@ -202,12 +200,6 @@ def _encode_child_output(value: str, *, terminate: bool = False) -> str:
     if terminate and framed and not framed.endswith("\n"):
         framed += "\n"
     return framed
-
-
-#: A handoff lease is considered *expired* after this many seconds without a
-#: heartbeat refresh.  Expiry alone never reclaims a lock -- it is one of two
-#: conditions; the other is affirmative proof the holder is dead.
-_HANDOFF_LEASE_SECONDS = 900
 
 
 #: The canonical lifecycle-skills source (read directly by alias-tier
@@ -1045,183 +1037,6 @@ def _designation_marker_present(root: Path) -> bool:
     return (_state_dir(root) / "handoff-owner").exists()
 
 
-def _windows_pid_alive(pid: int) -> bool:
-    """Whether ``pid`` is a running process, asked of Windows directly.
-
-    ``os.kill(pid, 0)`` cannot answer this on Windows: signal 0 is read as
-    ``CTRL_C_EVENT``, and the call returns normally for a live and a dead pid
-    alike, so a dead holder would never be proved dead.  Windows reports a pid
-    that does not exist as error 87 (``ERROR_INVALID_PARAMETER``) from
-    ``OpenProcess``; that is the only proof of death here, plus a process that
-    has exited (an exit code other than 259, ``STILL_ACTIVE``) while some
-    handle to it stays open.  Access denied (5, so the process exists), any
-    other error and a pid Windows cannot represent read as *alive*, so
-    uncertainty never licenses a steal.
-    """
-    if not 0 < pid <= 0xFFFFFFFF:
-        return True
-    import ctypes as C
-    from ctypes import wintypes as W
-
-    try:
-        kernel = C.WinDLL("kernel32.dll", winmode=0x800, use_last_error=True)
-        kernel.OpenProcess.argtypes = [W.DWORD, W.BOOL, W.DWORD]
-        kernel.OpenProcess.restype = W.HANDLE
-        kernel.GetExitCodeProcess.argtypes = [W.HANDLE, C.POINTER(W.DWORD)]
-        kernel.GetExitCodeProcess.restype = W.BOOL
-        kernel.CloseHandle.argtypes = [W.HANDLE]
-        kernel.CloseHandle.restype = W.BOOL
-    except (AttributeError, OSError):
-        return True
-    # 0x1000 is PROCESS_QUERY_LIMITED_INFORMATION, the least access that reads
-    # the exit code.
-    handle = kernel.OpenProcess(0x1000, False, pid)
-    if not handle:
-        return C.get_last_error() != 87
-    try:
-        code = W.DWORD()
-        if not kernel.GetExitCodeProcess(handle, C.pointer(code)):
-            return True
-        return code.value == 259
-    finally:
-        kernel.CloseHandle(handle)
-
-
-def _pid_alive(pid: int) -> bool:
-    """Best-effort host-local liveness check.
-
-    On POSIX, ``os.kill(pid, 0)`` raising ``ProcessLookupError`` is the only
-    affirmative proof of death.  ``PermissionError`` (exists, not ours) and any
-    other error are treated as *alive* -- the conservative choice, so
-    uncertainty never licenses a steal.  Windows asks ``_windows_pid_alive``
-    instead.  This is host-local only: a pid from another host says nothing,
-    which is why cross-host locks are never reclaimed automatically.
-    """
-    if os.name == "nt":
-        return _windows_pid_alive(pid)
-    try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        return False
-    except (OSError, OverflowError, ValueError):
-        # PermissionError (exists, not ours) or an unrepresentable pid: treat as
-        # alive so uncertainty never licenses a steal.
-        return True
-    return True
-
-
-class HandoffLock:
-    """A fail-closed, single-owner lock for the destructive full-handoff path.
-
-    A local atomic lockfile -- the only
-    race-free mutual-exclusion primitive (an intents-log read carries a TOCTOU
-    race).  The stale-lock escape is **not age-only**: a held lock is
-    reclaimed *only* when the lease has expired **and** the holder is provably
-    dead (same host, pid gone).  Cross-host locks, live holders, and fresh
-    leases all **fail closed**; a genuinely stuck lock needs manual cleanup.
-
-    Used as a context manager so the lockfile is removed on **both clean exit
-    and unexpected exception**.
-    """
-
-    def __init__(self, root: Path, agent: str) -> None:
-        self.path = _state_dir(root) / "handoff.lock"
-        self.agent = agent
-        self._root = root
-        self._fd: Optional[int] = None
-
-    def _payload(self) -> dict:
-        now = time.time()
-        return {
-            "pid": os.getpid(),
-            "host": socket.gethostname(),
-            "agent": self.agent,
-            "acquired_at": now,
-            "heartbeat_at": now,
-        }
-
-    def acquire(self) -> "HandoffLock":
-        # a linked dev/ or dev/.cairn would put the lock (and the folder) elsewhere
-        _assert_not_linked(self.path, self._root)
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        try:
-            self._fd = os.open(
-                self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644
-            )
-        except FileExistsError:
-            self._reclaim_or_refuse()
-        os.write(self._fd, json.dumps(self._payload()).encode("utf-8"))
-        return self
-
-    def _reclaim_or_refuse(self) -> None:
-        try:
-            existing = json.loads(self.path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
-            existing = {}
-        holder_pid = existing.get("pid")
-        holder_host = existing.get("host")
-        agent = existing.get("agent", "?")
-        heartbeat = float(existing.get("heartbeat_at") or 0)
-
-        same_host = holder_host == socket.gethostname()
-        lease_expired = (time.time() - heartbeat) > _HANDOFF_LEASE_SECONDS
-        provably_dead = (
-            same_host and isinstance(holder_pid, int)
-            and not _pid_alive(holder_pid)
-        )
-
-        if provably_dead and lease_expired:
-            # The only sanctioned reclaim: proof of death AND an expired lease.
-            _warn(
-                f"reclaiming a stale handoff lock (dead pid {holder_pid}, agent "
-                f"{encode_display(str(agent))}, lease expired)."
-            )
-            try:
-                self.path.unlink()
-            except OSError:
-                pass
-            self._fd = os.open(
-                self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644
-            )
-            return
-
-        raise LifecycleError(
-            f"a full handoff is already in progress (agent "
-            f"{encode_display(str(agent))}, pid {encode_display(str(holder_pid))} on "
-            f"{encode_display(str(holder_host))}) -- refusing a concurrent handoff to "
-            "protect the single-owner roadmap-scrub invariant. If you are "
-            f"certain the holder is dead, remove {encode_display_path(self.path)} manually and retry."
-        )
-
-    def heartbeat(self) -> None:
-        """Refresh the lease so a long-running handoff is not deemed stale.
-
-        Written through the descriptor the lock opened exclusively, not through
-        the path, so a link put at the path afterwards cannot redirect it."""
-        if self._fd is not None:
-            os.lseek(self._fd, 0, os.SEEK_SET)
-            os.ftruncate(self._fd, 0)
-            os.write(self._fd, json.dumps(self._payload()).encode("utf-8"))
-
-    def release(self) -> None:
-        if self._fd is not None:
-            try:
-                os.close(self._fd)
-            finally:
-                self._fd = None
-            try:
-                self.path.unlink()
-            except OSError:
-                pass
-
-    def __enter__(self) -> "HandoffLock":
-        return self.acquire()
-
-    def __exit__(self, *exc_info) -> bool:
-        self.release()  # released on clean exit AND exception
-        return False
-
-
 def _reflection_prune_candidates(root: Path, days: int) -> List[Path]:
     """List reflections older than `days` without changing any file.
 
@@ -1760,6 +1575,7 @@ def _do_full_handoff(root: Path, args: argparse.Namespace) -> int:
 # Names from components that import this one are bound last, so a cycle of
 # calls between components resolves once every definition exists.
 from .git_state import _in_flight  # noqa: E402
+from .lock import HandoffLock  # noqa: E402
 from .shared import (  # noqa: E402
     LifecycleError,
     _CAIRN_STATE_DIR,
