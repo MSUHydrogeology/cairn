@@ -55,3 +55,20 @@ A real source folder is skipped without the user noticing (the `omissions` entry
 ## Scope delta
 
 **Scope delta**: preserved. The strategy note's docs-only remedy for finding 8 is replaced by this change; its docs paragraph is kept in a shorter form inside the same edit.
+
+## Review -- Claude Sonnet 5.5 (Reviewer) -- 2026-12-08
+
+Reviewed commit: `f435b02f8`
+
+**Tier**: light is fair: one tool and its shipped copy, no change to traversal safety or limits.
+
+I read the proposal, `_walk` and the POSIX and Windows `enumerate` code in `dev/tools/code_map.py`, `docs/code-map.md`, and confirmed the shipped copy is byte-identical today. I ran nothing.
+
+1. **Point 3's cost claim is wrong as written.** The proposal says the check "reads names already listed for the folder". In `_walk`, a subfolder's names are only listed inside `visit(child)`, after the folder has been opened (`filesystem.open_directory`, then `visit`). The parent's listing holds only the folder's own name. So the check cannot sit beside the existing `excluded_directory_names` test at the line `if name in result["scope"]["excluded_directory_names"]`. It must run at the top of `visit`, after `enumerate`, with a flag saying this is not the scan root. The folder is therefore opened and listed once before it is skipped, and the listing is checked against `MAX_ENTRIES - entries` first. Satisfier: reword point 3 to say that, and state the intended behavior (the skipped folder's children are not added to `entries`; the skipped folder counts as one).
+2. **The truncated listing can miss the marker.** POSIX `enumerate` stops after `remaining + 1` names and then sorts, so in a folder with more names than the remaining budget `.git` or `pyvenv.cfg` may not be in the list. This only matters for a huge flat folder that is also its own tree, which is unlikely, but the proposal should say the rule is "found in the listing the walker has", not "any such folder is skipped".
+3. **Say what the `.git` test matches.** `.git` is a file in a worktree or submodule and a folder in a clone. The check is by name only, so a symlink named `.git` also counts. State "an entry of that name, of any type", so the implementer does not add a type test and miss worktrees.
+4. **Skipped trees hide real source from `--changed` and `--release`.** With a submodule or vendored clone inside the root, a `--changed` path under it will report as not found, and `--release` compares less than it did. The `omissions` entry covers a reader of the JSON, but not the `--changed` message. Satisfier: have the implementer check what `--changed` says for a file under a skipped tree, and make that message point to `--root`.
+5. **Test file is known.** It is `tests/security/test_code_map.py`; the proposal's "find it by name" can be replaced with that path. It sits under `security/`, so say whether the three new cases belong there or whether a check on the existing omissions case is enough (a direct read of the walker plus one temp-tree run may settle the promise without new permanent tests).
+6. **Reading of "the root".** I agree the wider reading (the project's own tree) is the useful one and that a top-level-only default would hide `src/` and `dev/`. This is the Maintainer's question to answer, as the proposal asks.
+
+**Not checked:** the 23 s and 646 MB figures (finding 8's, from the strategy note), the Windows listing path beyond reading it, and any adopter layout other than Cairn's. A claim that adopter virtual environments would hit the 2,000,000-node limit is untested, as the proposal says.
