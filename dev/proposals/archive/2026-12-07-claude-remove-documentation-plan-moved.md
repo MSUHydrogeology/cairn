@@ -51,7 +51,7 @@ A migration step for a release that is no longer a supported starting version is
 
 ## Documentation / doctrine surface
 
-`install/UPGRADE.md` (shipped), `CHANGELOG.md`, and the install and fidelity manifests if the installed set changes. No rule file changes. Routing per [`dev/DOCUMENTATION_PLAN.md`](../DOCUMENTATION_PLAN.md).
+`install/UPGRADE.md` (shipped), `CHANGELOG.md`, and the install and fidelity manifests if the installed set changes. No rule file changes. Routing per [`dev/DOCUMENTATION_PLAN.md`](../../DOCUMENTATION_PLAN.md).
 
 ## Evidence / verification plan
 

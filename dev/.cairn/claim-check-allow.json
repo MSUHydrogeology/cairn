@@ -490,7 +490,7 @@
         "modflow_tools/review/diagnose.py"
       ]
     },
-    "dev/proposals/2026-12-07-claude-remove-documentation-plan-moved.md": {
+    "dev/proposals/archive/2026-12-07-claude-remove-documentation-plan-moved.md": {
       "paths": [
         "docs/DOCUMENTATION_PLAN.md"
       ]
