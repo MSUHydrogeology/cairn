@@ -38,33 +38,20 @@ exit with a clear error pointing at the failing subprocess; the
 maintainer can then either upgrade ``glab`` or fall back to creating
 the labels manually via the GitLab web UI's Labels page.
 
-Additive-only mode (``--additive-only``)
------------------------------------------
-
-Some projects carry legacy labels that pre-date this bootstrap.  Pass
-``--additive-only`` to suppress the delete/retire logic and only CREATE
-new labels from the manifest.  Manifest-diverged existing labels are
-still warn-and-skipped (or updated with ``--force-update``); labels
-not in the manifest are not touched.  This is the safe default for
-projects with a large pre-existing label set.
-
 Usage
 -----
 
     # Inspect what would happen (no API writes; safe):
-    python scripts/bootstrap_gitlab_labels.py --dry-run
+    python dev/tools/bootstrap_gitlab_labels.py --dry-run
 
     # Apply (creates missing labels; leaves existing alone):
-    python scripts/bootstrap_gitlab_labels.py
+    python dev/tools/bootstrap_gitlab_labels.py
 
     # Apply, including color/description updates on existing labels:
-    python scripts/bootstrap_gitlab_labels.py --force-update
+    python dev/tools/bootstrap_gitlab_labels.py --force-update
 
     # Read a different manifest (e.g., for testing):
-    python scripts/bootstrap_gitlab_labels.py --manifest /tmp/labels.yml
-
-    # Additive-only (never touch labels not in the manifest):
-    python scripts/bootstrap_gitlab_labels.py --additive-only
+    python dev/tools/bootstrap_gitlab_labels.py --manifest /tmp/labels.yml
 
 Behavior
 --------
@@ -86,13 +73,13 @@ Source
 ------
 
 Installed by the Cairn ``issue-capture`` module.  Generalizes the
-per-adopter ``scripts/bootstrap_gitlab_labels.py`` scripts; no
+per-adopter ``dev/tools/bootstrap_gitlab_labels.py`` scripts; no
 project-specific references.
 
 Promises:
 - ``main`` reads the selected labels manifest, reports planned changes in
   ``--dry-run`` mode, and creates missing GitLab labels; ``--force-update``
-  applies manifest differences and ``--additive-only`` preserves unrelated labels.
+  applies manifest differences. Labels not in the manifest are never deleted.
 - ``load_manifest``, ``_run_glab`` and label comparison helpers support those
   outcomes. The default input is ``.gitlab/labels.yml``; ``--manifest`` selects
   another path.
@@ -458,14 +445,6 @@ def main() -> None:
             "from the manifest.  Without this, drift is warn-and-skip."
         ),
     )
-    parser.add_argument(
-        "--additive-only", action="store_true",
-        help=(
-            "Only create new labels from the manifest; never delete or retire "
-            "labels not present in the manifest.  Use this when the project "
-            "carries legacy labels that should be preserved."
-        ),
-    )
     args = parser.parse_args()
 
     if not args.dry_run:
@@ -482,12 +461,6 @@ def main() -> None:
     print("Fetching existing labels from project...")
     existing = list_existing_labels(project_id)
     print(f"  {len(existing)} label(s) currently on the project.")
-
-    if args.additive_only:
-        print(
-            "  [additive-only] existing labels not in the manifest will be "
-            "left untouched."
-        )
 
     print("Reconciling manifest with existing labels...")
     n_created, n_drift, n_unchanged = reconcile(

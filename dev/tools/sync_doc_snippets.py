@@ -5,7 +5,7 @@
 """Snippet-sync -- keep doc code blocks in lockstep with their source.
 
 The ``doc-drift-prevention`` module installs this verbatim into an
-adopting repo's ``scripts/`` directory. It is the **snippet half** of a
+adopting repo's ``dev/tools/`` directory. It is the **snippet half** of a
 doc-drift gate: a fenced code block in a Markdown doc is *mirrored* from
 a named region of a runnable source file, so the snippet cannot drift
 from the thing it illustrates.
@@ -56,9 +56,9 @@ non-zero error in both modes -- never a silent pass or a partial write.
 
 Usage::
 
-    python scripts/sync_doc_snippets.py            # --check the whole tree
-    python scripts/sync_doc_snippets.py --sync      # rewrite drifted blocks
-    python scripts/sync_doc_snippets.py PATH ...     # specific docs
+    python dev/tools/sync_doc_snippets.py            # --check the whole tree
+    python dev/tools/sync_doc_snippets.py --sync      # rewrite drifted blocks
+    python dev/tools/sync_doc_snippets.py PATH ...     # specific docs
 
 Exit codes: ``0`` clean (``--check``) or written (``--sync``); ``1``
 drift (``--check``) or a path/region error; ``2`` usage error, or the

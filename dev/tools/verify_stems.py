@@ -36,12 +36,12 @@ This is the "tokens explicitly marked non-artifact" exception.
 
 Usage::
 
-    python scripts/verify_stems.py            # exit 0 clean, 1 on issues
-    python scripts/verify_stems.py --verbose  # also print each resolved stem
-    python scripts/verify_stems.py --scan dev/PLANNING.md dev/MYFILE.md
-    python scripts/verify_stems.py --root /path/to/repo
+    python dev/tools/verify_stems.py            # exit 0 clean, 1 on issues
+    python dev/tools/verify_stems.py --verbose  # also print each resolved stem
+    python dev/tools/verify_stems.py --scan dev/PLANNING.md dev/MYFILE.md
+    python dev/tools/verify_stems.py --root /path/to/repo
 
-The scaffold installs this script as ``scripts/verify_stems.py`` when the
+The scaffold installs this script as ``dev/tools/verify_stems.py`` when the
 ``claim-check`` module is selected (default-on).  It is the stem-resolution
 complement to ``claim_check.py`` (repo-path/line-bounds) and ``link_check.py``
 (markdown links): together they form a full lifecycle-hygiene gate.
@@ -190,7 +190,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--root", default=None,
-        help="repo root (default: parent of scripts/ directory)",
+        help="repo root (default: the checkout root)",
     )
     parser.add_argument(
         "--scan", nargs="+", metavar="FILE",

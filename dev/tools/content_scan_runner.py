@@ -658,7 +658,7 @@ def _print_summary(code: int, files, all_flags, new_flags, stale) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     if argv is None:
-        argv = (["--dispatcher"] if sys.argv[1:] == ["--dispatcher"] else [])
+        argv = sys.argv[1:]
     if argv == ["--dispatcher"]:
         # The dispatcher owns stdout as a machine channel. Any diagnostics
         # produced by the audit remain visible but cannot corrupt its JSON.

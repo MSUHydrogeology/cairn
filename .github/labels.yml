@@ -13,6 +13,7 @@
 - {name: 'enhancement::wish',     color: '84b6eb', description: 'Nice-to-have, not blocking.'}
 - {name: needs-triage,            color: 'fbca04', description: 'New issue, not yet triaged.'}
 - {name: triaged,                 color: '0e8a16', description: 'Reviewed; durable home assigned.'}
+- {name: foldback,                color: 'd4c5f9', description: 'Cairn-portable improvement surfaced from a deployment.'}
 - {name: 'priority::urgent',      color: 'b60205', description: 'Blocks active maintainer work.'}
 - {name: wontfix,                 color: 'cfd3d7', description: 'Not actually a gap; closed without action.'}
 - {name: meta,                    color: 'cfd3d7', description: 'Tooling smoke-test or operational issue.'}

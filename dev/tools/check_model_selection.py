@@ -30,9 +30,9 @@ considered addressed.
 
 Usage::
 
-    python scripts/check_model_selection.py
-    python scripts/check_model_selection.py --mapping dev/.cairn/my-mapping.yml
-    python scripts/check_model_selection.py --quiet  # silent on success
+    python dev/tools/check_model_selection.py
+    python dev/tools/check_model_selection.py --mapping dev/.cairn/my-mapping.yml
+    python dev/tools/check_model_selection.py --quiet  # silent on success
 
 Exit codes::
 

@@ -1,6 +1,17 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Advisory functional-prose comparison for two Git revisions (stdlib only)."""
+"""Advisory functional-prose comparison for two Git revisions (stdlib only).
+
+Promises:
+- ``main`` prints one report comparing the functional prose of two Git
+  revisions. With no base revision it compares against the merge base with the
+  default branch (``--default-branch``, else ``refs/remotes/origin/HEAD``).
+- ``main`` exits 0 only when the report is complete. It exits 2, and writes an
+  ``INCOMPLETE:`` reason to stderr, when Git is older than 2.45, the default
+  branch cannot be found, the 120-second cap is reached, or any part of the
+  report is incomplete.
+- ``main`` reads Git only through the fixed read forms of ``git_read``.
+"""
 from __future__ import annotations
 
 import argparse
@@ -568,7 +579,11 @@ def report_text_change(helper, root: str, target: str, old: str, new: str) -> st
 
 
 def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(prog="prose_diff.py")
+    parser = argparse.ArgumentParser(
+        prog="prose_diff.py",
+        description=("Compare functional prose between two Git revisions. "
+                     "Example: prose_diff.py HEAD~1 HEAD"),
+    )
     parser.add_argument("base", nargs="?")
     parser.add_argument("head", nargs="?", default="HEAD")
     parser.add_argument("--default-branch", dest="default_branch")

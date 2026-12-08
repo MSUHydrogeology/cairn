@@ -5,6 +5,14 @@
 This is a small private implementation helper. Callers supply fixed read forms
 and interpret ``ReadResult`` using their own absence/failure policy. It does
 not authenticate Git, freeze a repository, or provide a sandbox.
+
+Promises:
+- ``run_git`` runs only a read form whose first word is in ``_READ_COMMANDS``
+  and refuses the options in ``_FORBIDDEN_ARGS``; a refused form returns a
+  ``ReadResult`` with state ``failed`` and an implementation-owned reason.
+- ``run_git`` reports every outcome in its ``ReadResult`` and does not raise
+  ``GitReadError`` to its caller. A reason is never Git's stderr or repository
+  text.
 """
 from __future__ import annotations
 
