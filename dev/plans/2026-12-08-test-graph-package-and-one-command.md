@@ -76,3 +76,31 @@ The plan fits the proposal and its Responses, and the facts it states hold where
 3. **Is there a simpler set of changes?** No: keeping the plugin and the MATLAB pair in `dev/tools` for plan 2 is the right cut.
 
 Not run: any test, the scratch comparison, the digest steps, or the scratch install. Disposition: findings 1 to 6 are for the implementer to fold into the plan or the work; none changes scope.
+
+## Code review -- Claude (Code reviewer) -- 2026-12-08
+
+The code does what the plan says, and each of the six plan-review gaps is closed in it. I read commits `ada4fb786` and `b5a93ad02`, ran no test file, and ran the commands named below. One finding, and it is small. Findings:
+
+1. **A port test now writes to live module state.** In `tests/test_test_graph_port.py`, `test_a_graph_run_appends_one_line_with_the_identity_it_ran_under` used `runpy.run_path`, which gave it a private copy of the runner. It now uses `namespace = vars(store)`, the real module, and sets `totals['launched'] = True` on the real `_RUN_TOTALS` without clearing it. The test then ends. Any later test in the same process that calls `_log_run` directly sees `launched` set and writes a runs-log line it should not. `cli.main` clears the totals when a run starts, so only a direct `_log_run` call can be misled. Fix: set the key with `monkeypatch.setitem(totals, 'launched', True)`, or call `totals.clear()` at the end.
+
+**What I checked, and what it showed**
+
+- **Moved files.** I compared each moved file with `67ae74504`. Besides import lines, only these changed: usage text, `repo_root_api()` and `tool_folder()` (new in `select.py`), `_tool_package()` (new in `store.py`), and the two `main` bodies, which left. `certify.py`, `plugins.py` and `environment.py` are byte-identical. An undefined-name scan of the package and the entry finds none that this change caused.
+- **Plan-review findings.** (1) `store.py` loads the MATLAB launcher and `graph_release` by `_tool_package()`, and the launcher imports from `_graph.core`. (2a) `_release_support` looks for `graph_release.py` through `tool_folder()`, and `certify --release` in this checkout got past it to `_verify_readers`. (2b) `_bound_interpreter` stays in the entry. (3) `graph_release` imports `_graph.core.select`, and `_graph_origins` checks every loaded `_graph` module against the committed tree. (4) `cli.py` keeps both parser bodies and all exit codes; I read it against both old mains line by line and found no flag or exit code lost. (5) The entry uses the `if __package__:` branch, and every `__init__.py` is empty. (6) The reference-model copy list, `RELEASE_PROCESS.md`, `dev/measurement/README.md` and the `Guards:` lines are updated, and the changelog heading is new.
+- **Install rows.** I recomputed every digest in the six retired rows from `git cat-file blob <tag>:templates/modules/default-on/<file>`. Each row's digest and blob id match, and every distinct blob across v0.9.0 to v0.10.1 is covered. All twins under `templates/modules/default-on/` equal their `dev/tools/` copies.
+- **Scratch install** (`solo-greenfield` preset). It writes all 12 `_graph` files, including the four zero-byte `__init__.py` files, which are the first zero-byte files under `templates/`. In it, `test_graph.py --help` and the `bogus` verb work, and `certify --release` refuses with the one-line "not installed here" message. In this checkout, `--help`, `status`, `select HEAD~3 HEAD` and `roster check` run; `roster check` lists unplaced test files that belong to other plans.
+- **Callers.** `git grep` for the six old names outside plans, proposals, archives, the changelog and the retired rows finds only the generated `dev/.cairn/base/` copies, which are the upgrade baseline.
+
+**Not established, and why it is not a finding**
+
+- **Scratch comparison.** `gcmp2.out` shows the old and new `select`, `coverage`, `init`, `replay` and refusal output agree. Its `certify` and `roster list` differences (137 against 135 files) come from comparing different base trees, not from this change: these two commits add or remove no test file. `status` and `--help` for each of the nine verbs were not compared old against new, as the plan promised. I ran them on the new code only.
+- **Tests.** None run, by order. Run the nine files the plan names in the Maintainer's batch.
+- **Not run.** Linux, Windows and MATLAB.
+
+**Outside this plan.** `certify` on an empty graph calls `_older_board_note`, which is defined nowhere. It was already undefined before the move (`ada4fb786^:dev/tools/test_graph_run.py` line 4053), so this change did not cause it. It needs its own owner; I have not made a board row.
+
+**Foundations**
+
+1. **What already exists?** The `_intent/` package, its twin layout and the `verify_stems.py` retired rows are reused as planned.
+2. **Is the arc complete?** Yes for plan 1a. The plugin and the MATLAB pair stay for plan 2, and `_graph_origins` already covers a file added to the package later.
+3. **Is there a simpler set of changes?** No. The merged `main` is two moved bodies and a dispatch.
