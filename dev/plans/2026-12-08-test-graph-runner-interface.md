@@ -1,7 +1,7 @@
 # Plan: Test graph runner interface (plan 2)
 
 **Source proposal**: dev/proposals/2026-12-08-claude-language-neutral-test-graph-core.md
-**Status**: ready-to-implement
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/certifying-runs.md`, `dev/rules/protected-surfaces.md`
@@ -91,3 +91,21 @@ Not run: any test, the `ast` scan, the scratch install, the graph run.
 3. Accepted: step 1 records each moved name's core helper; runners import from core, core calls `runner_for` at run time; `cli.py` is a caller.
 4. Accepted: step 4 lists the imports and the bridge-digest string.
 5. Accepted: whitelist added; the base copy follows the lock command. Length is over the target by the dispositions; the plan body was not padded.
+
+## Moved names
+
+Moved by exact line move from `core/store.py` to `languages/python/runner.py` (each needs the core helper named; the runner imports it from `core.store`, `core.select` or `languages/python/environment.py`, and the core reaches the runner only through `runner_for` at run time):
+
+- `start_pytest`, `launch_pytest`: `_mark_expr`, `_binding`, `_is_count`, `_MAX_SEED`, `_RUN_TOTALS`, `_pytest_settings`, `_setting_args`, `_release_support` (all stay in `store.py`), `select._NAME`.
+- `fold_results`, `_admit_evidence`, `_check_code_reports`, `_check_environment_reports`, `_finished_workers`, `_lost_workers_allowed`: `_mark_expr`, `classify_file`, `test_graph_environment` (the Python environment module).
+- `_load_results`, `_valid_results`, `_plugin_module`: `_read_json`, `_refuse_duplicates`, `_refuse_constant`.
+- `_ProgressReader`, `_progress_pass` (now `ProgressReader`, `progress_pass`; `_admit_evidence` and `_plugin_module` are now `admit_evidence`, `plugin_module`): `_read_json`, `classify_file`.
+- Constants only these use: `_PLUGIN_NAME` (now the path parts of `plugin.py`), `_RESULTS_LIMIT`, `_PROGRESS_NAME`, `_PROGRESS_PAUSE`, `_WORKER_REPORT`, `_RESULT_KEYS`, `_CODE_RESULT_KEYS`, `_ENVIRONMENT_RESULT_KEYS`, `_RESULT_OPTIONS`, `_LAUNCH_REQUEST`, `_PACKAGE_ALIAS`, `_APPROVED_TEST_FILES`, `_DROPPED_VARIABLES`.
+
+Stayed in `store.py` because the core uses them for more than the pytest run: `_pytest_settings`, `_setting_args`, `pytest_hash` (the fingerprint, skip marks), `_startup_refusal` (plans the run; it asks `runner_for('pytest')` for the plug-in name), `_uses_pytest`, `_is_pytest_canary`, `_plugin_batches` (the default backend), `_measure_environment`, `_MAX_SEED`, `_RUN_TOTALS`, `_mark_expr`, `classify_file`, `_binding`, `_tool_package`, `_release_support`. The remaining `'pytest'` literals in `store.py` (checked by an `ast` scan, proved on a known positive) are skip marks, the canary plan, the default backend, settings keys and the `_startup_refusal` lookup; none is in launch, fold, collection, receipts, origin tagging, fingerprint identity or the live-progress call.
+
+## Implementation notes
+
+- The interface has two names beyond the plan's list: `native` (the runner's files carry the backend name in the release origin and its runtime in `raw['runtime']`, which the core compares after `run`) and, for the Python runner, `plugin_module`, `ProgressReader`, `admit_evidence` and `progress_pass` for the core's live saver. `collect` and `receipts` take `release` (the `graph_release` module) as their first argument so a runner never imports the release reader itself.
+- The `_START` line in the MATLAB runner needed no edit: it already adds the folder of the driver path it is given, which is now the runner's own folder.
+- Not run (temporary orders from the Maintainer): every test file, the graph run, the scratch install, `tests/check_cairn.py`. Prose gates `claim_check.py` and `link_check.py` ran on the module page and the changelog; the changelog shows one hard flag, from another plan's Pulse entry.
