@@ -18,7 +18,9 @@ known wrong result.
 <!-- cairn:endif -->
 <!-- cairn:if lifecycle in full -->
 Use the project's existing test or result check for the public promise the
-change affects. Run the fewest checks that show it works, once. If the project
+change affects. Run the fewest checks that show it works, once. Start a run
+that may outlast your tool's command time limit as a background job and wait
+for it to finish; a run cut off by a time limit has to start again. If the project
 does not have a test graph, record the outcome in the normal change record.
 The [measured offer](README.md#when-tests-take-longer-than-their-budget) explains
 when it may be worth adding a graph.
