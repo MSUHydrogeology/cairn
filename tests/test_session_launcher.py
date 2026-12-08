@@ -1,24 +1,10 @@
-"""Tests for the Cairn lifecycle CLI (session-routine skills backend).
+"""The session command end to end: session start, session end and the handoff routines.
 
-Covers:
-
-* session-start: gather of commits / tree-state / in-flight threads, plus
-  the one idempotent write it always performs (the skills fan-out
-  self-heal -- see below); the graceful fallback when no
-  handoff-marker commit exists yet.
-* session-start: optional intent.py is skipped-with-note (not a crash) when the
-  work-intent tool is not a sibling -- the default-on skill must not
-  hard-require a team-gated module.
-* session-end (reflection-only, the safe default): scaffolds the reflection
-  file at `dev/reflections/<date>-<agent>.md`; surfaces open threads.
-* `--prepare-handoff`: gathers evidence and previews pruning without invoking either
-  prune helper or changing existing reflection and intent records.
-* `--dry-run`: suppresses reflection scaffolding and writes nothing.
-* `--handoff`: keeps pruning behind the owner marker and the fail-closed lock.
-* loud-failure: running outside a git repo fails with an actionable message,
-  not a stack trace.
+Driven through the real command on scratch git projects. Component-level
+behavior is checked in the `test_session_<component>.py` files.
 
 Guards:
+- templates/skills/_lib/_session/
 - templates/skills/_lib/session.py
 - templates/modules/team-gated/intent.py
 - templates/modules/team-gated/_intent/__init__.py
@@ -28,6 +14,7 @@ Guards:
 - templates/modules/team-gated/_intent/shared.py
 
 Whole-file guard reasons:
+templates/skills/_lib/_session/ — these tests run whole commands, which load and exercise every file of the package.
 templates/skills/_lib/session.py — the tests run `session-start` and every `session-end` path (reflection, dry run, handoff, intent prune, meter refresh) through `main`, so most of the file decides an assertion.
 templates/modules/team-gated/intent.py — the intent-prune tests copy this script and run it as the prune subprocess; its loader decides whether the engine runs.
 templates/modules/team-gated/_intent/__init__.py — the copied engine package is loaded through this file.
@@ -35,14 +22,20 @@ templates/modules/team-gated/_intent/cli.py — the prune subprocess runs its `p
 templates/modules/team-gated/_intent/conflict.py — the prune command reads the claim lifetime here, which decides whether a live claim blocks the prune.
 templates/modules/team-gated/_intent/record_io.py — `prune_released_pairs`, which drops released pairs and keeps unreleased claims, is here.
 templates/modules/team-gated/_intent/shared.py — the ledger path and repository root the prune command works on come from here.
+
+Checks:
+- Session start gathers commits since the last handoff, in-flight threads and tree state, and falls back gracefully without a handoff commit.
+- Session end scaffolds a reflection, writes nothing in a dry run, and keeps pruning behind the owner marker.
+- Running outside a git repository fails with an actionable message.
 """
+
 from __future__ import annotations
 
 import argparse
 import importlib.util
 import re
+import shutil
 import subprocess
-import sys
 from pathlib import Path
 from types import ModuleType
 
@@ -50,8 +43,12 @@ import pytest
 
 from tests._repo_root import repository_root
 
+
 CAIRN_ROOT = repository_root(Path(__file__))
+
+
 MODULE_PATH = CAIRN_ROOT / "templates" / "skills" / "_lib" / "session.py"
+
 
 pytestmark = pytest.mark.skipif(
     not MODULE_PATH.exists(), reason="session kernel template not available"
@@ -74,13 +71,6 @@ def _tools_of(root: Path) -> Path:
     return root / "dev" / "tools"
 
 
-@pytest.fixture(autouse=True)
-def _tools_sit_where_an_adopter_has_them(monkeypatch):
-    """The kernel is loaded from the template folder; say its tools sit under
-    ``dev/tools``, as in an adopter, so scratch projects can hold stand-ins."""
-    monkeypatch.setattr(lifecycle, "_tool_rel", lambda: "dev/tools")
-
-
 def _install_synthetic_meter(root: Path) -> None:
     tools = _tools_of(root)
     tools.mkdir(parents=True, exist_ok=True)
@@ -90,9 +80,6 @@ def _install_synthetic_meter(root: Path) -> None:
         "\"coverage\":\"unknown\"}')\n",
         encoding="utf-8",
     )
-
-
-# --- git scratch-repo helpers ------------------------------------------------
 
 
 def _run_git(root: Path, *args: str) -> None:
@@ -126,9 +113,6 @@ def repo(tmp_path: Path) -> Path:
     _commit(root, "initial commit")
     _commit(root, "add a thing")
     return root
-
-
-# --- session-start -----------------------------------------------------------
 
 
 def test_session_start_lists_commits_since_handoff(repo, monkeypatch, capsys):
@@ -217,9 +201,6 @@ def test_session_start_skips_absent_intent_tool(repo, monkeypatch, capsys):
     assert "intent.py" in capsys.readouterr().err
 
 
-# --- session-end (reflection-only) -------------------------------------------
-
-
 def test_session_end_writes_reflection_scaffold(repo, monkeypatch, capsys):
     monkeypatch.setenv("CAIRN_AGENT", "tester")
     monkeypatch.setenv("CAIRN_SESSION", "sess01")  # deterministic <session> (#50)
@@ -293,9 +274,6 @@ def test_session_end_handoff_writes_no_reflection_scaffold(
     assert not list((repo / "dev" / "reflections").glob("*tester*.md"))
 
 
-# --- loud failure ------------------------------------------------------------
-
-
 def test_outside_git_repo_fails_actionably(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path.resolve())  # not a git repo
 
@@ -303,9 +281,6 @@ def test_outside_git_repo_fails_actionably(tmp_path, monkeypatch, capsys):
 
     assert rc == 1
     assert "not inside a git repository" in capsys.readouterr().err
-
-
-# --- reflection naming: per-session token (#50 / fold-back #46) ---------------
 
 
 def test_reflection_filename_is_session_distinct(repo, monkeypatch, capsys):
@@ -324,41 +299,6 @@ def test_reflection_filename_is_session_distinct(repo, monkeypatch, capsys):
     m1, m2 = pat.search(out1), pat.search(out2)
     assert m1 and m2, "reflection path must be <date>-<agent>-<session>.md"
     assert m1.group(1) != m2.group(1), "two runs must resolve distinct sessions"
-
-
-# --- reflection naming: <agent> tag resolves via the intent identity ----------
-
-
-# --- lifecycle-metrics v2 snapshot layer -------------------------------------
-
-#: The lifecycle_metrics template source (loaded directly, no scaffold needed).
-
-
-_SAMPLE_PROPOSAL = (
-    "# Sample proposal\n\n"
-    "**Author**: Alice (Strategy)\n"
-    "**Date opened**: 2026-05-01\n"
-    "**Status**: accepted\n\n"
-    "## Review -- Bob (External Reviewer) -- 2026-05-02\n\n"
-    "* **[P1]** a finding\n\n"
-    "## Decision -- Carol -- 2026-05-03\n\n"
-    "Accept.\n"
-)
-
-
-@pytest.fixture()
-def lm_repo(tmp_path: Path) -> Path:
-    """A minimal scratch repo with one proposal, for snapshot tests."""
-    root = tmp_path.resolve()
-    proposals = root / "dev" / "proposals"
-    proposals.mkdir(parents=True)
-    (proposals / "2026-05-01-alice-thing.md").write_text(
-        _SAMPLE_PROPOSAL, encoding="utf-8"
-    )
-    return root
-
-
-# --- session-start's self-description (first-session survivability) --------
 
 
 def _subparser_help(parser: argparse.ArgumentParser, name: str) -> str:
@@ -383,14 +323,6 @@ def test_help_texts_name_the_self_heal_write_not_read_only() -> None:
             f"{label} should name the self-heal write: {text!r}"
         )
 
-
-# ---------------------------------------------------------------------------
-# The shipped full-handoff path must actually invoke the intent prune.
-# The External review replaced the `_prune_intents(...)` call with `pass` and
-# every relied-on suite still reported 145 passed -- so a regression could
-# silently delete the feature. This test fails if the call is removed, moved
-# outside the lock, or disconnected from dry-run.
-# ---------------------------------------------------------------------------
 
 def _intent_repo(tmp_path: Path) -> Path:
     """A scratch repo with the intent tool staged and a ledger holding one old
