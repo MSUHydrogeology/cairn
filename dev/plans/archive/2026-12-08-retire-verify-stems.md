@@ -1,7 +1,7 @@
 # Plan: Retire verify_stems.py and the stem citation style
 
 **Source proposal**: dev/proposals/archive/2026-12-08-claude-retire-verify-stems.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`
@@ -111,6 +111,25 @@ The moved-layout case (`scripts/` then `dev/tools/`) is covered by the two rows,
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 10736 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| closeout | claude-opus-5-5 | high | 1 | 84905.8 | none | unknown |
+| code-review | claude-sonnet-5-5 | medium | 1 | 20910.5 | none | unknown |
+| code review | claude-opus-5-5 | high | 3 | 199025.8 | none | unknown |
+| code review | claude-sonnet-5-5 | medium | 7 | 188217.6 | none | unknown |
+| implement | claude-sonnet-5-5 | medium | 54 | 882557.5 | none | unknown |
+| implementation | claude-opus-5-5 | high | 6 | 333296.8 | none | unknown |
+| implementation | claude-sonnet-5-5 | medium | 3 | 103162.6 | none | unknown |
+| plan-review | claude-sonnet-5-5 | medium | 5 | 73417.3 | none | unknown |
+| plan review | claude-sonnet-5-5 | medium | 2 | 83796.7 | none | unknown |
+| plan review | claude-opus-5-5 | high | 2 | 90743.6 | none | unknown |
+| plan-author | claude-sonnet-5-5 | medium | 11 | 241163 | none | unknown |
+| dev&#47;proposals&#47;2026-12-08-claude-retire-verify-stems.md&#58; plan authoring | claude-opus-5-5 | high | 7 | 310476.4 | none | unknown |
+| dev&#47;proposals&#47;2026-12-08-claude-retire-verify-stems.md&#58; plan authoring | claude-sonnet-5-5 | medium | 12 | 282291.6 | none | unknown |
+| dev&#47;proposals&#47;2026-12-08-claude-retire-verify-stems.md&#58; Decision | claude-opus-5-5 | high | 2 | 103779 | none | unknown |
+| dev&#47;proposals&#47;2026-12-08-claude-retire-verify-stems.md&#58; author response | claude-opus-5-5 | high | 11 | 481882.2 | none | unknown |
+| dev&#47;proposals&#47;2026-12-08-claude-retire-verify-stems.md&#58; author response | claude-sonnet-5-5 | medium | 7 | 143168.9 | none | unknown |
+
+Commits: 7 before the archive commit (changed the plan or name it).
