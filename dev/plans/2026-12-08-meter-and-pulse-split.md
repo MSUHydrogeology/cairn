@@ -1,7 +1,7 @@
 # Plan: Rebuild the Meter as one tool in components and retire Pulse
 
 **Source proposal**: dev/proposals/archive/2026-12-07-claude-meter-and-pulse-split.md
-**Status**: awaiting-plan-review
+**Status**: revising-plan
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`
@@ -68,6 +68,27 @@ The same as the accepted proposal and its Amendment (heavy tier). Differences, n
 - Archive and session-end print the table from the ledger with no `meter.json` present.
 - Scratch upgrade removes an unedited old `pulse.py` and offers the price-file task once.
 - Prose gates: `python dev/tools/claim_check.py`, `python dev/tools/link_check.py`, `python tests/check_cairn.py`.
+
+## Plan review -- Claude (Plan reviewer) -- 2026-12-08
+
+Scope matches the accepted proposal and its Amendment (heavy tier), and the "What exists" list is accurate where I checked it: `meter.py` calls `_PULSE` and `BUILTIN_MODELS_CONFIG` as described, `archive.py` reads `meter._PULSE` and `dev/measurement/meter.json`, `upgrade.py` tests for `meter.json` (line 2817), and `dev/release/security_check.py` and `tests/test_security_check.py` carry the Pulse XML exemption. I read the code with `grep` and ran no tests. Findings (four; none changes scope):
+
+1. **Retiring `pulse.py` breaks the Meter, and the plan does not say where the shared pieces go.** `meter.py` uses `_PULSE.RATIO_VERSION_FORM` (3 places, checking ledger and aggregate version strings), `_PULSE._fraction_text` (5 places, writing token ratios) and `_PULSE.register_arguments` and `run_pulse` (the report path). Step 5 deletes `pulse.py` after `report.py` replaces `run_pulse`, but nothing names a new home for `RATIO_VERSION_FORM` and `_fraction_text`. Fix: step 1 lists every `_PULSE.` use; step 2 or 5 moves those two into a named component (`pricing.py` or `ledger.py`) before the retirement commit, and the launcher's "cannot load `pulse.py`" answer is removed in that same commit.
+2. **Closeout check (a) cannot hold after step 4 as written.** It requires receipt, report and ledger bytes identical to the "before", but step 4 removes `BUILTIN_MODELS_CONFIG`, so on the step 1 fixtures every weighted-token figure turns `unknown` unless the fixture project carries a price file. `tests/test_meter.py` also mentions the models config (5 places) and will fail the same way. Fix: step 1 saves the "before" with a fixture project whose `dev/.cairn/meter-models.json` is a copy of the built-in table, and step 4 lists the no-file case as a listed difference rather than a regression.
+3. **The retirement list misses places that name `pulse.py`.** Found by `grep`: `dev/.cairn/root-count-allow.json` line 61 (a launcher row for the Pulse sibling lookup), `tests/test_scientific_starter.py` line 41 (`USAGE_TOOLS` lists `dev/tools/pulse.py`), `config.py` line 2050 (a filter on both tool names), `dev/.cairn/cairn-lock.yml` (the lockfile row), and `.agents/skills/session-end/SKILL.md` (a second copy of the skill the plan edits). Also `tests/audit_report.py` loads `pulse.py` at import (lines 68 to 82), so its loader must go in the step 3 commit that removes `--pulse-input`, not with the step 5 retirement, or the tool fails on import in between. Fix: add these to steps 3 and 5.
+4. **Price source when this checkout has no price file is undefined.** The ledger is account-wide, but the table is read from whichever checkout runs the refresh. Plausible failure: checkout A has a file and weights held replies; checkout B has none and refreshes next; the plan says B shows `unknown`, but not whether B rewrites weights A already stored. Fix: one sentence in step 4 that a refresh without a table leaves stored weights untouched and only reports `unknown` for replies it newly reads (or the opposite, if intended), with a named test. For the Security Review: the lifted bar applies to a file a cloned project controls, so the exact-path check should compare the resolved path and refuse any linked parent, not only the final name.
+
+Length: the plan is 1,854 words against the 1,000-word target in the memory guidance; steps 3 and 5 could each lose their sub-lists to the commit bodies when you fold these in.
+
+**Foundations** (one line each):
+
+1. **What already exists?** The session split supplies the launcher, link refusals and install rows; `git_read` and `_session/contained` supply the bounded read and write; the plan reuses them and rightly drops the `record_io.read_log` swap.
+2. **Is the arc complete?** Callers (`archive.py`, `handoff.py`, `upgrade.py`), install rows, docs and the retired-install digests are named; the `_PULSE` helper home (finding 1) and the extra `pulse.py` mentions (finding 3) are the gaps.
+3. **Is there a simpler set of changes?** No for the end state. Step 7 is already marked droppable, which is the right lever if the plan must shrink.
+
+Not run: any test, the upgrade scratch check, or the Security Review (a separate pass).
+
+Disposition: findings 1 to 4 are for the plan author to fold in; the plan goes to `revising-plan`.
 
 ## Plan costs
 
