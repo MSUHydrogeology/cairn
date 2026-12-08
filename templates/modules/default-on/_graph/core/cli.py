@@ -186,7 +186,8 @@ def _store_command(args, out, err, start):
         if candidate is not None and config['root'].resolve() != candidate.root:
             raise ValueError('the graph settings belong to a different checkout')
         if args.verb == 'run':
-            store._plugin_module(config)  # a tool folder that is no module path is refused before the store is touched
+            # a tool folder that is no module path is refused before the store is touched
+            languages.runner_for('pytest').plugin_module(config)
     except (ValueError, OSError, RuntimeError) as error:
         print(f'refused: {select._safe(str(error))}', file=err)
         return 2

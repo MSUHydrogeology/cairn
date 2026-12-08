@@ -24,7 +24,6 @@ class Plugin:
     test_name: Callable[[str], bool]
     declaration_extension: str = ''
     declarations: Callable[[bytes], FileDeclarations] | None = None
-    runner_module: str = ''
 
 
 def _pytest_test(name):
@@ -101,7 +100,7 @@ def matlab_declarations(raw):
 
 PLUGINS = {
     'pytest': Plugin(_pytest_test),
-    'matlab': Plugin(_matlab_test, '.m', matlab_declarations, 'test_graph_matlab'),
+    'matlab': Plugin(_matlab_test, '.m', matlab_declarations),
 }
 
 

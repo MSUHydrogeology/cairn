@@ -7,17 +7,23 @@ Each reader is a module (``python/reader.py``, ``markdown/reader.py``) that turn
 carry declarations. The core asks ``reader_for(path)`` and never tests a file suffix itself. This module also holds
 the memo a command shares among its readers.
 
+A language that runs tests also has a runner, ``languages/<name>/runner.py``, which ``core/runner.py`` describes. The
+core asks ``runner_for(backend)`` when it runs a batch and never names a test framework itself.
+
 Promises:
 - ``reader_for`` returns the reader that handles a path, or None for a path no reader reads.
+- ``runner_for`` returns the runner of a registered test backend and refuses a backend with none.
 - ``reuse_source_analysis`` makes the readers' memoized facts live for one command and drops them after it.
 """
 
+import importlib
 from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import cache, wraps
 
 _SOURCE_ANALYSIS = ContextVar('graph_source_analysis', default=None)
 _READERS = []  # the readers, loaded on the first lookup
+_RUNNER_FOLDERS = {'pytest': 'python', 'matlab': 'matlab'}  # each test backend's language folder
 
 
 def reader_for(path):
@@ -41,6 +47,30 @@ def reader_for(path):
         if reader.handles(path):
             return reader
     return None
+
+
+def runner_for(backend):
+    """Return the runner module of a test backend, loaded when it is first asked for.
+
+    Parameters
+    ----------
+    backend : str
+        A registered test backend: ``'pytest'`` or ``'matlab'``.
+
+    Returns
+    -------
+    module
+        ``languages/<name>/runner.py``, which offers the interface ``core/runner.py`` describes.
+
+    Raises
+    ------
+    ValueError
+        If the backend has no runner.
+    """
+    folder = _RUNNER_FOLDERS.get(backend)
+    if folder is None:
+        raise ValueError('the selected runner plugin has no launcher')
+    return importlib.import_module(f'.{folder}.runner', __package__)
 
 
 @contextmanager
