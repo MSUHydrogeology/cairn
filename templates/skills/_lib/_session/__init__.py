@@ -17,6 +17,7 @@ from __future__ import annotations
 from . import core as _core
 from . import git_state as _git_state
 from . import shared as _shared
+from . import start as _start
 
-for _module in (_core, _git_state, _shared):
+for _module in (_core, _git_state, _shared, _start):
     globals().update({k: v for k, v in vars(_module).items() if not k.startswith("__")})
