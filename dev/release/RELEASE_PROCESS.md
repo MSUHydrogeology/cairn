@@ -11,7 +11,7 @@ what they found, how it was triaged — live with the cut.
 **In order.**
 
 1. Before the cut, run the [sweeps](#the-sweep-roster) by the [method](#method-for-every-sweep) until the gate condition in [The cut](#the-cut) holds.
-2. Follow [The cut](#the-cut), steps 1 to 10: bring the docs in line, finish the content commits, merge to `master`, certify on every host ([Checks to run](#checks-to-run) and the [spot check](#release-spot-check)), run the security scans, read what changed in the checks, push and sign, build the ZIP, publish the Release, record the DOI.
+2. Follow [The cut](#the-cut), steps 1 to 10: bring the docs in line, finish the content commits, merge to `master`, certify on every host ([Checks to run](#checks-to-run) and the [spot check](#release-spot-check)), run the security scans, read what changed in the checks, sign the tag, build and try the ZIP, push, publish the Release, record the DOI.
 3. [After the tag](#after-the-tag), the Consumer pass goes first on the next version's board.
 
 ## Why a sweep before every cut
@@ -278,6 +278,8 @@ and publication stay with the Maintainer.
 
 **Doc drift.** Search the README, `docs/`, the shipped modules and the templates for rule wording that changed since the last release, and bring each into line. Rewrite, do not patch, a passage that describes a retired procedure.
 
+**Cheap checks before slow ones.** For each template changed since the last release, compare its local and shipped copies byte for byte. Run the prose gates on the changed text: `python dev/tools/claim_check.py <file>`, `python dev/tools/link_check.py <file>`, `python dev/tools/sync_doc_snippets.py --check <file>` and `python tests/quality_gate.py --sub neutrality`. This step runs no graph. Finish it before step 4, the first platform graph run. The whole-tree `python tests/check_cairn.py` runs only at the cut, as in [Checks to run](#checks-to-run).
+
 ### Step 2. Finish the content commits
 
 Finish every content commit on the development branch, the version bump and
@@ -366,18 +368,22 @@ is signed.
 
 Before you push or sign, confirm that the graphs are green for the release
 inputs, that each host's [spot check](#release-spot-check) passed, and that the security scans cover the commit to be signed.
-Push `master`. Then create the signed tag on the gate commit and push the tag.
+Order matters. Create the signed tag locally first, then build and try the ZIP in step 8, and push only after that try-out passes. A failure before the push leaves nothing public.
 
 * A **signed annotated tag** naming the exact full commit id reported by the
-  security gate. That commit must be on the protected branch; then push the
-  tag.
+  security gate. That commit must be on local `master`, which step 3 already
+  merged. Create the tag without pushing it, as the Maintainer, with your
+  GitHub-verified committer email:
 
-The Maintainer runs the push with `dev/tools/push_signed_release.sh`, a reviewed copy of it from the Cairn root: `bash dev/tools/push_signed_release.sh vMAJOR.MINOR.PATCH FULL_GATE_COMMIT`. It needs an interactive terminal and pushes only the named `master` commit, then the signed tag object. It never forces a ref update.
+  ```bash
+  GIT_COMMITTER_EMAIL=<your-verified-address> git -c gpg.format=ssh -c gpg.ssh.program=ssh-keygen tag -s <tag> <full-gate-commit> -m "Cairn <tag>"
+  ```
+
+The Maintainer runs the push with `dev/tools/push_signed_release.sh`, a reviewed copy of it from the Cairn root: `bash dev/tools/push_signed_release.sh vMAJOR.MINOR.PATCH FULL_GATE_COMMIT`. It needs an interactive terminal and pushes only the named `master` commit, then the signed tag object. It reuses the verified local tag from above and never forces a ref update.
 
 ### Step 8. Build and attach the ZIP
 
-Build the Cairn ZIP from the tag and attach it to the GitHub Release. If no
-Release exists for the tag yet, create it as a draft; step 9 publishes it.
+Build the Cairn ZIP from the tag, try it, and attach that same file to the GitHub Release after the push. The build and try run in step 7's order, before any push.
 
 * **Build and attach the Cairn ZIP.** From the exact release worktree root,
   build the archive from the local annotated tag and the gate commit. Use
@@ -394,6 +400,20 @@ Release exists for the tag yet, create it as a draft; step 9 publishes it.
   and user guides. It also includes the examples, agent entry, licenses,
   citation information and changelog. It leaves out Cairn's own development
   workspace. Attach the verified ZIP and retain the local copy for the check.
+
+* **Try the ZIP before any push.** Extract the ZIP into a new, empty temporary
+  directory. From inside that extraction, run the two commands below, where
+  `<project>` is a path that does not exist yet:
+
+  ```bash
+  python install/scaffold.py --config install/profiles/scientific-starter.yml --target <project>
+  python install/verify_integrity.py --target <project>
+  ```
+
+  The second command must print OK. A failure stops the cut before any push:
+  fix the cause, rebuild the ZIP and try again. Record the try-out result in the
+  release notes. The first v0.11 cut confirms these commands and whether the
+  scaffold creates `<project>` itself.
 
 ### Step 9. Publish the Release
 
@@ -439,7 +459,9 @@ Release, and record it.
   Maintainer for it. Record it in the version-DOI comment at the foot of `CITATION.cff`, on the next development
   branch, since the tagged commit cannot change. The `doi:` field and the
   README badge hold the concept DOI, which covers all versions and does not
-  change.
+  change. Then confirm that the Zenodo record names the released version and
+  note which archive it preserves. Put the version DOI in the GitHub release
+  notes; the concept DOI stays the general citation.
 
 ## After the tag
 
