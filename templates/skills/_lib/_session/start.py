@@ -112,11 +112,11 @@ def cmd_session_start(args: argparse.Namespace) -> int:
 from .core import (  # noqa: E402
     _heal_skills_fanout,
     _resolve_interpreter,
-    _surface_intents,
     encode_display,
     encode_display_path,
 )
 from .git_state import _in_flight, _in_flight_status_advisory  # noqa: E402
+from .handoff import _surface_intents  # noqa: E402
 from .shared import (  # noqa: E402
     LifecycleError,
     _PREFIX,

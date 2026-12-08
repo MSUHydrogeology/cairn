@@ -117,6 +117,7 @@ LAYOUT_INSTALLS = (
     ('skills', 'templates/skills/_lib/session.py', 'tools/session.py', True, 'templates/skills/_lib/session.py', 'dev/tools/session.py'),
     ('skills', 'templates/skills/_lib/_session/__init__.py', 'tools/_session/__init__.py', True, 'templates/skills/_lib/_session/__init__.py', 'dev/tools/_session/__init__.py'),
     ('skills', 'templates/skills/_lib/_session/core.py', 'tools/_session/core.py', True, 'templates/skills/_lib/_session/core.py', 'dev/tools/_session/core.py'),
+    ('skills', 'templates/skills/_lib/_session/handoff.py', 'tools/_session/handoff.py', True, 'templates/skills/_lib/_session/handoff.py', 'dev/tools/_session/handoff.py'),
     ('skills', 'templates/skills/_lib/_session/lock.py', 'tools/_session/lock.py', True, 'templates/skills/_lib/_session/lock.py', 'dev/tools/_session/lock.py'),
     ('skills', 'templates/skills/_lib/_session/start.py', 'tools/_session/start.py', True, 'templates/skills/_lib/_session/start.py', 'dev/tools/_session/start.py'),
     ('skills', 'templates/skills/_lib/_session/git_state.py', 'tools/_session/git_state.py', True, 'templates/skills/_lib/_session/git_state.py', 'dev/tools/_session/git_state.py'),
