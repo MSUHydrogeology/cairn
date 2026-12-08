@@ -1,7 +1,7 @@
 # Plan: Organize the session.py tests by component
 
 **Source proposal**: dev/proposals/archive/2026-12-07-claude-split-session-tests.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`
@@ -92,6 +92,16 @@ I ran no test file. I did not use the implementer's saved record; I re-parsed th
 Checked and fine: tiers (every `security`-listed new file's tests came only from old `security`-tier files; `launcher` and `encoder` came only from integration-tier files; `test_session_start_drain_rules` untouched); `pyproject.toml` patterns name the six security files and drop the old names; no live reference to a deleted file remains outside dated history and archived plans; `pyflakes` shows no undefined name in the nine files or `session_support.py` (unused-import notes are fixture imports and carried over); the Guards lists name the component file and its `dev/tools/_session/` twin where the test reads it, and the twin comparison stays in `test_session_kernel.py`; the `shared.py`/`encoder.py` comment edits are in both copies.
 
 Not run: any test, `test_graph.py select` or `coverage --current` (I trust the implementer's report for 5(b) and 5(c)), `check_release_test_members.py`. Remaining uncertainty is runtime: fixture lookup after the `session_support` import and the autouse carry-over only show in the batch run.
+
+## Implementation closeout -- Claude (Implementer) -- 2026-12-08
+
+Code review findings: (1) no change: the reviewer's own re-parse confirms the moved tests are equal except the eight Windows-skip decorators the plan names. (2) no change now, kept by design: a `graph_accepted.txt` row for `test_session_handoff.py` or `test_session_launcher_security.py` would accept every failure in those files on Windows, far more than the eight skips; the eight tests carry `native("posix")` marks. If the Windows certification run or `check_release_test_members.py` reports an unaccepted skip for either file, add the row then.
+
+`tests/check_cairn.py` flagged citations of deleted test files in two dated records: the certification-evidence README (a 2026-11-22 run row) and the split plan (a test id at `d6be0ce61`). Both describe what existed then, so they stay as written, each with a file-level `claim-check-allow` line for that one path. The live citations in `dev/measurement/architecture_review.md` were repointed earlier.
+
+No test file was run (Maintainer order, 2026-12-08).
+
+Remaining: run `tests/test_session_interpreter.py`, `test_session_launcher_security.py`, `test_session_launcher.py`, `test_session_handoff.py`, `test_session_lock.py`, `test_session_encoder.py`, `test_session_contained.py`, `test_session_skill_copies.py` and `test_session_kernel.py` through the graph runner, then `check_release_test_members.py` on that report. Home: the test batch run after Step 3 of the split plan (Maintainer order, 2026-12-08).
 
 ## Plan costs
 

@@ -1,4 +1,5 @@
 # Certification evidence
+<!-- claim-check-allow: tests/test_session_writes_contained.py -->
 
 <!-- promises: Indexes certification evidence and tells release readers when a file result can be reused and when a fresh result is needed. -->
 

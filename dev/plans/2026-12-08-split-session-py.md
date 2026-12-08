@@ -1,4 +1,5 @@
 # Plan: Split session.py into a launcher and a package of components
+<!-- claim-check-allow: tests/test_session_routines.py* -->
 
 **Source proposal**: dev/proposals/archive/2026-12-07-claude-split-session-py.md
 **Status**: ready-to-archive
