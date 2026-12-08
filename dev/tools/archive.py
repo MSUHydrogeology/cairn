@@ -10,12 +10,12 @@ Promises:
   anything else, a file that is untracked or differs from HEAD, or an existing
   archive destination, and change nothing.
 - Set a plan's Status to ``archived`` and write its cost table: each step's
-  replies and tokens for the plan and its designated source proposal from a
-  verified Meter export, local graph test time and observed agent turnaround.
-  Keep previously measured rows when current evidence is incomplete.
-- On an explicit Meter refresh, check the entire archive batch first and
-  verify that the current checkout's own export changed. Warn for each plan
-  without current matching costs and continue using any verified saved rows.
+  replies and tokens for the plan and its designated source proposal from the
+  report the Meter builds for this checkout, local graph test time and observed
+  agent turnaround. Keep previously measured rows when current evidence is
+  incomplete.
+- On an explicit Meter refresh, check the entire archive batch first. Warn for
+  each plan without current matching costs and continue using any saved rows.
 - Record one completed dispatch against its exact saved stage. The pilot
   appends only to an ignored local file in a verified directory and rejects
   unsupported append hosts. A repeated dispatch never adds another duration.
@@ -38,7 +38,6 @@ import re
 import stat
 import subprocess
 import sys
-import time
 from collections import defaultdict
 from datetime import datetime
 from pathlib import Path, PurePosixPath
@@ -62,8 +61,6 @@ KINDS = {"plans", "proposals", "strategy"}
 DATED = re.compile(r"\d{4}-\d{2}-\d{2}-[^/]+\.md\Z")
 REGULAR = {b"100644", b"100755"}
 FILE_LIMIT = 16 * 1024 * 1024
-# Coarse OS filesystem timestamps (Linux/Windows ticks, 1 s filesystems) can trail time.time_ns().
-MTIME_SLACK_NS = 1_000_000_000
 TURNAROUND_LOG = "dev/measurement/agent-turnaround.jsonl"
 _ARCHIVE_STAGE_END = "cairn-internal/archive-stage-end"
 TURNAROUND_NOTE = ("Agent turnaround sums the observed dispatches and shows their count. "
@@ -124,85 +121,22 @@ def _status(text, path):
     raise ValueError(f"document is not ready to archive (Status: {value}): {path}")
 
 
-def _meter_checkout(root):
-    """Find the enabled Meter project that names this exact checkout."""
+def _plan_costs(root, refresh):
+    """The Meter's cost report for this checkout as `(report, note, reason)`.
+
+    The Meter picks this checkout's project from the consent file and builds the
+    report from its own ledger; with `refresh` it reads the logs first.
+    """
     try:
         meter = _sibling("meter")
     except Exception:
-        return None, None, "the meter is not installed"
-    try:
-        home = meter._fixed_user_home()
-        config = meter.load_config(home / ".cairn" / "meter.json")
-        if not config or not config["enabled"]:
-            return None, None, "Meter collection is disabled"
-        project = meter._current_report_project(config, root)
-        if project is None:
-            return None, None, "checkout is not configured for Meter"
-        return meter, project, None
-    except (meter.Unavailable, ValueError, OSError):
-        return None, None, "Meter configuration could not be verified"
-
-
-def _read_costs(root, meter, project):
-    """Read the bounded export and return the verified file identity."""
-    try:
-        export = root / "dev" / "measurement" / "meter.json"
-        raw, info, _ = git_read._checked_bytes(str(export), meter._PULSE._PULSE_MAX_REPORT_BYTES)
-        report = meter._PULSE._parse_meter_aggregate(raw)
-        if report["schema"] != "cairn-meter-project/4" or report["project_alias"] != project["alias"]:
-            return None, "saved report is for a different project or format", info
-        age = (time.time_ns() - info[4]) // 60_000_000_000
-        if age < 0:
-            return None, "saved report has an invalid modification time", info
-        note = f"Saved Meter report age {age} min. Overall coverage is unknown."
-        if "retained_recovery_partial" in report["coverage"]["reasons"]:
-            note += " Recent attribution recovery was partial."
-        if report["untied"]:
-            note += f" {report['untied']['events']} project replies have no plan assignment."
-        return report, note, info
-    except (meter.Unavailable, git_read.GitReadError, ValueError, OSError):
-        return None, "saved Meter report is absent or could not be verified", None
-
-
-def _saved_costs(root):
-    """The saved Meter report for this checkout, or the reason it is missing."""
-    meter, project, reason = _meter_checkout(root)
-    if meter is None:
-        return None, reason
-    report, note, _ = _read_costs(root, meter, project)
-    return report, note
-
-
-def _refresh_costs(root):
-    meter, project, reason = _meter_checkout(root)
-    if meter is None:
+        reason = "the meter is not installed"
         return None, reason, reason
-    saved, saved_note, before = _read_costs(root, meter, project)
-    started = time.time_ns()
     try:
-        receipt = meter._run_explicit_refresh()
+        return meter.plan_costs(root, refresh)
     except Exception:
-        receipt = {"status": "unavailable", "reason": "unavailable"}
-    _, current_project, reason = _meter_checkout(root)
-    if current_project != project:
-        reason = reason or "Meter checkout configuration changed during refresh"
+        reason = "Meter report could not be built"
         return None, reason, reason
-    report, note, after = _read_costs(root, meter, project)
-    if receipt["status"] not in {"ok", "partial"}:
-        reason = f"Meter refresh {receipt['status']} ({receipt['reason']})"
-    elif report is None:
-        reason = note
-    elif (before == after
-          or after[4] < started - MTIME_SLACK_NS
-          or (before is not None and after[4] < before[4])):
-        reason = "Meter did not write a new export for this checkout"
-    else:
-        if receipt["status"] == "partial":
-            note += f" Refresh reported partial coverage ({receipt['reason']})."
-        return report, note, None
-    if report is None and saved is not None:
-        report, note = saved, saved_note
-    return report, note, reason
 
 
 def _literal(value):
@@ -644,7 +578,7 @@ def archive(root, names, *, refresh_meter=False):
 
     Promises:
     - Verify the entire batch before an explicit Meter refresh and check it
-      again before moving files. Verify a new export for this checkout.
+      again before moving files.
     - Write matched plan and source-proposal costs by row. Preserve earlier
       measured usage if the export was not refreshed or lacks that row.
       Keep independent timing when new measurements are unavailable.
@@ -675,10 +609,12 @@ def archive(root, names, *, refresh_meter=False):
     report, note, problem = None, "", None
     has_plans = any(path.parts[1] == "plans" for path in documents)
     if has_plans:
-        if refresh_meter:
-            report, note, problem = _refresh_costs(root)
-        else:
-            report, note = _saved_costs(root)
+        report, note, problem = _plan_costs(root, refresh_meter)
+        if refresh_meter and report is None:
+            saved, saved_note, _ = _plan_costs(root, False)
+            if saved is not None:
+                report, note = saved, saved_note
+        elif not refresh_meter:
             problem = "Meter refresh was not requested for this batch" if report is not None else note
     rendered = []
     for path, target, raw, text, existing in plan:

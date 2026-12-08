@@ -75,9 +75,9 @@ def archive_runner(root, monkeypatch):
 
 def run_archive(root, monkeypatch, report=None):
     archive = archive_runner(root, monkeypatch)
-    archive.__globals__["_saved_costs"] = lambda _root: (
-        (report, "Saved Meter report age 1 min. Overall coverage is unknown.") if report
-        else (None, "Meter collection is disabled"))
+    archive.__globals__["_plan_costs"] = lambda _root, _refresh: (
+        (report, "Saved Meter ledger. Overall coverage is unknown.", None) if report
+        else (None, "Meter collection is disabled", "Meter collection is disabled"))
     return archive(root, [PLAN])
 
 
@@ -145,8 +145,8 @@ def test_a_refused_batch_does_not_refresh_meter(repo, monkeypatch):
     other = "dev/plans/2026-01-02-unready.md"
     commit_plan(repo, "ready-to-archive", {other: "**Status**: implementing\n"})
     archive = archive_runner(repo, monkeypatch)
-    monkeypatch.setitem(archive.__globals__, "_refresh_costs",
-                        lambda _root: pytest.fail("readiness must precede refresh"))
+    monkeypatch.setitem(archive.__globals__, "_plan_costs",
+                        lambda _root, _refresh: pytest.fail("readiness must precede refresh"))
     with pytest.raises(ValueError, match="not ready to archive"):
         archive(repo, [PLAN, other], refresh_meter=True)
     assert (repo / PLAN).is_file() and not (repo / ARCHIVED).exists()
@@ -158,33 +158,27 @@ def test_a_destination_created_during_refresh_refuses_the_whole_move(repo, monke
     commit_plan(repo, "ready-to-archive", {other: "**Status**: ready-to-archive\n"})
     archive = archive_runner(repo, monkeypatch)
 
-    def refresh(_root):
-        other_archive.mkdir(parents=True)
+    def refresh(_root, _refresh):
+        other_archive.mkdir(parents=True, exist_ok=True)
         return None, "synthetic report", "no fresh rows"
 
-    monkeypatch.setitem(archive.__globals__, "_refresh_costs", refresh)
+    monkeypatch.setitem(archive.__globals__, "_plan_costs", refresh)
     with pytest.raises(ValueError, match="archive destination already exists"):
         archive(repo, [PLAN, other], refresh_meter=True)
     assert (repo / PLAN).is_file() and not (repo / ARCHIVED).exists()
     assert (repo / other).is_file() and not list(other_archive.iterdir())
 
 
-def synthetic_meter(archive, repo, monkeypatch, binding, refresh):
-    pulse = SimpleNamespace(_PULSE_MAX_REPORT_BYTES=65536, _parse_meter_aggregate=json.loads)
-    meter_namespace = runpy.run_path(str(repo / "dev/tools/meter.py"), run_name="meter_checkout_test")
-    meter = SimpleNamespace(
-        _PULSE=pulse, Unavailable=ValueError, _fixed_user_home=lambda: repo,
-        load_config=lambda _path: {"enabled": True, "projects": [{"path": str(binding), "alias": "local"}]},
-        _current_report_project=meter_namespace["_current_report_project"],
-        _run_explicit_refresh=refresh,
-    )
+def synthetic_meter(archive, repo, monkeypatch, plan_costs):
+    """Stand in for the Meter launcher: archive asks it for `plan_costs` and nothing else."""
+    meter = SimpleNamespace(plan_costs=plan_costs)
     load_sibling = archive.__globals__["_sibling"]
     monkeypatch.setitem(archive.__globals__, "_sibling",
                         lambda name: meter if name == "meter" else load_sibling(name))
 
 
-@pytest.mark.parametrize("fresh", [True, False], ids=["partial", "unchanged"])
-def test_archive_merges_exact_rows_and_checks_the_refreshed_export(repo, monkeypatch, capsys, fresh):
+@pytest.mark.parametrize("fresh", [True, False], ids=["partial", "failed"])
+def test_archive_merges_exact_rows_and_uses_the_meters_own_report(repo, monkeypatch, capsys, fresh):
     source = "dev/proposals/2026-01-01-source.md"
     archived_source = "dev/proposals/archive/2026-01-01-source.md"
     other = "dev/plans/2026-01-02-other.md"
@@ -199,40 +193,37 @@ def test_archive_merges_exact_rows_and_checks_the_refreshed_export(repo, monkeyp
         PLAN: header + previous,
         other: header + "**Proposal costs**: omit\n",
     })
-    export = repo / "dev/measurement/meter.json"
-    export.parent.mkdir()
-
     def row(plan, total, *, step="same"):
         return {"plan": plan, "step": step, "model": "m", "tier": "high",
                 "events": 3, "reference_tokens": {"total": total}}
 
-    def write_report(destination, total):
-        report = {"schema": "cairn-meter-project/4", "project_alias": "local", "untied": None,
-                  "coverage": {"reasons": []}, "by_plan_step": [
-                      row(PLAN, total), row(PLAN, None, step="known pair"),
-                      row(source, 401), row(archived_source, 402), row(other, 600),
-                      row("dev/proposals/2026-01-01-other.md", 999),
-                  ]}
-        destination.write_text(json.dumps(report), encoding="utf-8")
+    def make_report(total):
+        return {"schema": "cairn-meter-project/4", "project_alias": "local", "untied": None,
+                "coverage": {"reasons": []}, "by_plan_step": [
+                    row(PLAN, total), row(PLAN, None, step="known pair"),
+                    row(source, 401), row(archived_source, 402), row(other, 600),
+                    row("dev/proposals/2026-01-01-other.md", 999),
+                ]}
 
-    write_report(export, 301)
     calls = []
 
-    def refresh():
-        calls.append(True)
-        target = repo / "other-export.json"
-        write_report(target, 302)
+    def plan_costs(_root, refresh):
+        calls.append(refresh)
+        if not refresh:
+            return make_report(301), "Saved Meter ledger. Overall coverage is unknown.", None
         if fresh:
-            target.replace(export)
-            return {"status": "partial", "reason": "catching_up"}
-        return {"status": "ok", "reason": "none"}
+            return (make_report(302),
+                    "Overall coverage is unknown. Refresh reported partial coverage (catching_up).",
+                    None)
+        reason = "Meter refresh unavailable (unavailable)"
+        return None, reason, reason
 
     archive = archive_runner(repo, monkeypatch)
-    synthetic_meter(archive, repo, monkeypatch, repo, refresh)
+    synthetic_meter(archive, repo, monkeypatch, plan_costs)
     archive(repo, [PLAN, other], refresh_meter=True)
     text = (repo / ARCHIVED).read_text(encoding="utf-8")
     warning = capsys.readouterr().err
-    assert calls == [True]
+    assert calls == ([True] if fresh else [True, False])
     usage = "3 | 302" if fresh else "2 | 200"
     assert f"| same | m | high | {usage} | 8 s | 2 s (1 run) |" in text
     assert "| kept | m | high | 7 | 700 | unknown | unknown |" in text
@@ -245,14 +236,14 @@ def test_archive_merges_exact_rows_and_checks_the_refreshed_export(repo, monkeyp
         assert "partial coverage (catching_up)" in text and warning == ""
     else:
         assert warning.count("archive: warning:") == 2
-        assert "Meter did not write a new export for this checkout" in warning
+        assert "Meter refresh unavailable (unavailable)" in warning
 
 
-def test_archive_does_not_refresh_from_an_unconfigured_checkout(repo, monkeypatch, capsys):
+def test_archive_says_why_an_unconfigured_checkout_has_no_costs(repo, monkeypatch, capsys):
     commit_plan(repo, "ready-to-archive")
     archive = archive_runner(repo, monkeypatch)
-    synthetic_meter(archive, repo, monkeypatch, repo.parent,
-                    lambda: pytest.fail("the current checkout has no Meter binding"))
+    reason = "checkout is not configured for Meter"
+    synthetic_meter(archive, repo, monkeypatch, lambda _root, _refresh: (None, reason, reason))
     archive(repo, [PLAN], refresh_meter=True)
     assert "checkout is not configured for Meter" in capsys.readouterr().err
     assert "| Plan total | unknown |" in (repo / ARCHIVED).read_text(encoding="utf-8")
