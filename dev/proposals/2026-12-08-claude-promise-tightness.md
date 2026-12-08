@@ -59,3 +59,30 @@ In `dev/agent_collaboration.md` and its shipped copy, "one parameterized check p
 ## Implementation record
 
 Light tier: this proposal is the implementation record. Edits are exact replacements in `dev/rules/testing.md`, `templates/core/dev/rules/testing.md`, `dev/agent_collaboration.md` and `templates/core/dev/agent_collaboration.md`. Checks: `claim_check.py` on each file, `link_check.py`, and the install-twin consistency check for the shipped copies if the tooling reports one. No tests run; these are prose changes.
+
+## Review -- Claude Sonnet 5.5 (Reviewer) -- 2026-12-08
+
+**Tier**: usual
+
+The proposal gives authors a stated reason not to promise or permanently test every `isinstance` check, and lets a safety-critical project opt into the opposite. The aim is sound. Every quotation of current rule text in "What the rules say today" matches the files at `0eb19b500`. The plan to edit four files by exact replacement is workable, but the findings below should be settled first.
+
+**Foundations**:
+
+1. **Should this happen as framed?** Yes, as a one-paragraph guidance with a named level. It answers the Maintainer note directly.
+2. **How does it fit the project?** It builds on the cut rules already in "Verification" and on the protected-surfaces exemption list (`dev/rules/protected-surfaces.md` line 36). The `Guards:` collision fix is a real gain.
+3. **Best alternative.** Guidance only, which the proposal considered. Findings 1 and 2 suggest the level sentence may add little over it.
+4. **What would show it wrong.** Authors read "outward" as permission to drop a boundary refusal, such as a bad file read from disk, or reviewers cannot agree what counts as "only the project's own code passes".
+
+**Does any rule weaken or disappear?** Yes, in a bounded way. Today's "refusal" and "a guard is proven by bad input" become "promised refusal", and internal guards lose any permanent test. The security exemption is kept, so the weakening is limited to non-security refusals. The proposal should say so in its Decision summary.
+
+**Findings**:
+
+1. **"Only the project's own code passes" is the deciding test and is undefined.** Most refusals fall between a function that only trusted callers use and one that reads a user file, a config or a network value. A function called only by internal code today may be called with parsed outside data after a refactor. The paragraph needs a one-clause example on each side (a config or data-file value is outward; a private helper's argument is not), or authors and reviewers will split on every case.
+2. **Strict is defined by circular wording.** "Every documented input check is a promise" depends on what is documented, and an author can avoid strict's burden by leaving a check undocumented. Say "every input check the code makes", and say who decides a project is one where unchecked input "could cause harm" (the proposal does say the Maintainer sets it; the paragraph itself should say so, since the shipped copy is what adopters read).
+3. **Security carve-out is too loosely scoped.** "Security checks and protected surfaces keep their refusal tests at either level" is correct, but "weakening security" is also listed inside the outward promise definition. Two phrases, same idea. Keep one pointer to the protected-surfaces rule (which already lists tests exempt from the cut, line 36) rather than restating it in a third place, so the lists cannot drift.
+4. **Point 5's cleanup route does not reach existing tests.** `dev/modules/consumer.md` step 3 "List test candidates" covers tests introduced since the previous pass's boundary (see the archived proposal's step 3 text), not the whole existing suite. Old internal-guard tests would never be listed. Either drop the sentence, or say existing ones stay until a plan touches them, which is what "orders no sweep" already means.
+5. **The shipped default may not fit adopters.** The shipped paragraph states "This project's promise level is **outward**." Adopters who copy the file inherit a level they never chose, and a strict-needing project has to know to edit a sentence in a rule file it may treat as Cairn's. Either leave the level line for the adopter to fill in at install, or add one line telling adopters the level is theirs to set.
+6. **Light tier is arguable for this change.** It edits operative rules that ship to adopters and, by point 2, narrows what a shipped rule asks for. The proposal sets tier "light", with no plan, which is the author's default and stands unless the Decision changes it; flagging only so the Maintainer chooses knowingly.
+7. **Implementation record is thin on twins.** It says to run the install-twin check "if the tooling reports one". Name the check or say that none exists, so the implementer has something to run. `claim_check.py` and `link_check.py` do exist in `dev/tools`.
+
+Not checked: no tool run; I read the four target files' relevant sentences and the proposal only.
