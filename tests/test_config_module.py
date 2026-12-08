@@ -37,6 +37,7 @@ _MOVED = (
     "resolve_axes", "expand_preset", "format_profile_summary", "PresetError",
     "_AXES", "_PRESETS", "_CORE_MAPPINGS", "_GITIGNORE_SEEDS",
     "_TOKEN_GATED_MODULES", "token_gated_modules",
+    "spec_applies", "ANY_FORGE",
 )
 
 

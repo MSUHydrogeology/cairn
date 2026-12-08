@@ -25,6 +25,8 @@ Config YAML format
     # installed, the scaffold copies that forge's issue-template +
     # labels.yml starter into the adopter root (non-clobber). Omit, or
     # use an unknown value, to keep the reference a manual-copy starter.
+    # The same value picks the label tool: only that forge's
+    # bootstrap_<forge>_labels.py installs (neither when it is omitted).
     forge: gitlab        # gitlab | github
 
     # Module selection
@@ -108,6 +110,8 @@ from .install import (
     model_selection_notice_lines,
     print_report,
     preflight_scientific_starter,
+    resolve_forge,
+    warn_label_tool_without_forge,
     run_module_merge_pass,
     seed_gitignore,
     write_install_lockfile,
@@ -261,8 +265,12 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     preset_name = preset_summary["preset"] if preset_summary is not None else None
     optional = select_optional_templates(resolved_axes)
+    # The forge is read once, before any module file is chosen: it decides which
+    # label tool issue-capture installs, lists and locks.
+    forge = resolve_forge(cfg.get("forge"))
     if args.manifest:
-        sys.stdout.write(format_manifest(modules, preset=preset_name, optional=optional))
+        sys.stdout.write(format_manifest(modules, preset=preset_name,
+                                         optional=optional, forge=forge))
         return 0
     if args.summary:
         if preset_summary is None:
@@ -415,7 +423,8 @@ def main(argv: list[str] | None = None) -> int:
                   file=sys.stderr)
             return 2
         try:
-            preflight_scientific_starter(target, templates_root, modules, optional)
+            preflight_scientific_starter(target, templates_root, modules, optional,
+                                         forge)
         except (OSError, ScaffoldSecurityError) as exc:
             print(f"error: scientific-starter install refused: {exc}. No starter files were written.",
                   file=sys.stderr)
@@ -572,8 +581,9 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Installing modules: "
           f"{', '.join(_display_name(name) for name in modules) or '(none)'} ...")
     module_results = install_modules(
-        templates_root, target, tokens, modules, force=args.force
+        templates_root, target, tokens, modules, force=args.force, forge=forge
     )
+    warn_label_tool_without_forge(modules, forge)
 
     # Issue-capture forge reference (fold-back #38): when issue-capture
     # installs and the profile names a forge, copy that forge's reference
@@ -581,15 +591,6 @@ def main(argv: list[str] | None = None) -> int:
     # (skip-unless --force).  Absent/unknown forge -> skipped; the
     # reference then stays a manual-copy starter under the module.
     reference_results: list[InstallResult] = []
-    forge = str(cfg.get("forge") or "").strip().lower() or None
-    if forge and forge not in _FORGE_REFERENCE_DIRS:
-        print(
-            f"  [warn] unknown forge '{forge}' (known: "
-            f"{', '.join(sorted(_FORGE_REFERENCE_DIRS))}); issue-capture "
-            f"reference not auto-copied.",
-            file=sys.stderr,
-        )
-        forge = None
     if forge and "issue-capture" in modules:
         print(f"Installing issue-capture {forge} reference ...")
         reference_results = install_issue_capture_reference(
@@ -749,6 +750,7 @@ def main(argv: list[str] | None = None) -> int:
             profile=lock_profile,
             onboarding_preset=preset_name,
             board_offers=install_board_tokens(modules, preset=preset_name) if board_written else None,
+            forge=forge,
         )
     except PresetError as exc:
         print(f"error: {exc}", file=sys.stderr)

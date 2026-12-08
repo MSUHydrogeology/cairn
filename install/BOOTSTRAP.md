@@ -265,6 +265,14 @@ modules are installed and not others.
 
 ### II-2 Scaffold
 
+First settle which forge hosts the project's issues. Ask the Maintainer, or read
+it from `git remote -v` and have them confirm it, then write `forge: github` or
+`forge: gitlab` into the profile. If you cannot tell, stop and ask. The scaffold
+reads this value to choose the label tool the `issue-capture` module installs:
+only `dev/tools/bootstrap_<forge>_labels.py` for that forge. With no `forge:`,
+neither tool installs and the scaffold warns; copy the one you need from the
+Cairn release by hand.
+
 Run the mechanical scaffold script from the Cairn repo:
 
 ```

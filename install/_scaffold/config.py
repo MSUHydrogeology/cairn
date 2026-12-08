@@ -1279,11 +1279,31 @@ class InstallSpec(NamedTuple):
     no ``{{token}}`` substitution runs over it, and it is not scanned for
     unfilled tokens / block slots (a code file's f-string braces or
     docstring would otherwise false-positive the post-scaffold report).
+
+    ``forge`` is ``"github"`` or ``"gitlab"`` for a file only that forge's
+    adopter needs; ``None`` (the default) means every adopter gets it.  See
+    :func:`spec_applies`.
     """
 
     src: str
     dst: str
     verbatim: bool = False
+    forge: str | None = None
+
+
+#: Marks "no forge filter": a caller that passes this (the default) wants every
+#: row, whatever its ``forge``.  A caller that passes ``None`` means "no forge
+#: configured", which keeps only the rows that name no forge.
+ANY_FORGE: Any = object()
+
+
+def spec_applies(spec: InstallSpec, forge: str | None) -> bool:
+    """Whether *spec* installs for the profile's *forge*.
+
+    True when the row names no forge, when *forge* is :data:`ANY_FORGE`, or when
+    the two match.  Compares with the literal ``github`` / ``gitlab`` strings
+    only; the value is never used to build a path."""
+    return spec.forge is None or forge is ANY_FORGE or spec.forge == forge
 
 
 def duplicate_destinations(
@@ -1430,12 +1450,12 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
         InstallSpec(
             "team-gated/issue-capture/bootstrap_gitlab_labels.py",
             "dev/tools/bootstrap_gitlab_labels.py",
-            verbatim=True,
+            verbatim=True, forge="gitlab",
         ),
         InstallSpec(
             "team-gated/issue-capture/bootstrap_github_labels.py",
             "dev/tools/bootstrap_github_labels.py",
-            verbatim=True,
+            verbatim=True, forge="github",
         ),
     ],
     "model-selection": [

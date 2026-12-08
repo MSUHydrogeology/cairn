@@ -102,6 +102,7 @@ from .security import (  # noqa: E402
 # security_check.py imports it from there. The dev-tree /
 # gitignore / fan-out WRITE functions stay in the engine (they consume this data).
 from .config import (  # noqa: F401  (re-exported for the facade)
+    ANY_FORGE,
     InstallSpec,
     KNOWN_TOKENS,
     PresetError,
@@ -131,6 +132,7 @@ from .config import (  # noqa: F401  (re-exported for the facade)
     reference_script_token_defaults,
     resolve_axes,
     select_optional_templates,
+    spec_applies,
     token_gated_modules,
 )
 
@@ -204,6 +206,7 @@ from .install import (  # noqa: F401  (re-exported for the facade)
     load_vendor_targets,
     print_report,
     render_compatibility_matrix,
+    resolve_forge,
     run_module_merge_pass,
     seed_gitignore,
     write_install_lockfile,

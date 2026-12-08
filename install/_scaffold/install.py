@@ -37,6 +37,7 @@ from typing import Any, Callable
 
 from .config import (
     ADOPTION_LEVELS,
+    ANY_FORGE,
     SCIENTIFIC_STARTER,
     _CORE_MAPPINGS,
     _MODULE_MAPPINGS,
@@ -47,6 +48,7 @@ from .config import (
     installed_skills,
     offers_meter,
     prose_axes,
+    spec_applies,
     strip_conditional_regions,
     succeed_retired_modules,
 )
@@ -1790,15 +1792,20 @@ def install_modules(
     *,
     dry_run: bool = False,
     force: bool = False,
+    forge: str | None = ANY_FORGE,
 ) -> list[InstallResult]:
     """Copy selected module templates into *target*.
 
     Module source paths in ``_MODULE_MAPPINGS`` are relative to
     ``templates_root / "modules"`` (i.e. ``cairn/templates/modules/``).
+    *forge* is the profile's forge (``github``, ``gitlab`` or ``None`` for
+    none configured); a row that names another forge is skipped.  The default
+    installs every row.
 
     Promises:
     - installs only selected known modules; unknown names are reported
     and skipped, and mapped destinations are checked before writing.
+    - skips a forge-specific row whose forge is not the configured one.
     """
     modules_root = templates_root / "modules"
     results: list[InstallResult] = []
@@ -1814,6 +1821,8 @@ def install_modules(
         # 1:many -- a module installs its doctrine .md and (for the two
         # default-on discipline modules) its reference script verbatim.
         for spec in _MODULE_MAPPINGS[name]:
+            if not spec_applies(spec, forge):
+                continue
             src = modules_root / spec.src
             if not src.exists():
                 print(
@@ -1836,6 +1845,45 @@ def install_modules(
 #: forge under reference/<dir>/; when a forge is named in the profile and
 #: issue-capture installs, that dir is copied into the adopter root.
 _FORGE_REFERENCE_DIRS: dict[str, str] = {"gitlab": ".gitlab", "github": ".github"}
+
+
+def resolve_forge(value: object, *, warn: bool = True) -> str | None:
+    """The profile's ``forge:`` value as ``github``, ``gitlab`` or ``None``.
+
+    Lower-cased and trimmed; an absent or empty value is ``None``.  Any other
+    value is unknown: it prints one warning (unless *warn* is false) and is
+    ``None``.  The result is only ever one of the two literals, so it is safe to
+    compare with a row's ``forge`` and never builds a path.
+
+    Promises:
+    - returns only ``github``, ``gitlab`` or ``None``.
+    """
+    forge = str(value or "").strip().lower() or None
+    if forge and forge not in _FORGE_REFERENCE_DIRS:
+        if warn:
+            print(
+                f"  [warn] unknown forge '{forge}' (known: "
+                f"{', '.join(sorted(_FORGE_REFERENCE_DIRS))}); issue-capture "
+                f"reference and label tool not installed.",
+                file=sys.stderr,
+            )
+        return None
+    return forge
+
+
+def warn_label_tool_without_forge(
+    modules: list[str], forge: str | None,
+) -> None:
+    """One warning when ``issue-capture`` installs with no usable forge: the
+    two label tools are left out until the profile names its forge."""
+    if forge is None and "issue-capture" in modules:
+        print(
+            "  [warn] no usable `forge:` in the profile (github or gitlab); "
+            "issue-capture installed without dev/tools/bootstrap_github_labels.py "
+            "and dev/tools/bootstrap_gitlab_labels.py. Set `forge:` and run "
+            "`scaffold.py upgrade` to add the matching tool.",
+            file=sys.stderr,
+        )
 
 
 def install_issue_capture_reference(
@@ -2098,6 +2146,7 @@ def install_manifest(
     modules: list[str] | None = None,
     *,
     preset: object = None,
+    forge: str | None = ANY_FORGE,
 ) -> list[tuple[str, str, bool]]:
     """The ``(source, destination, verbatim)`` set the scaffold installs.
 
@@ -2113,6 +2162,8 @@ def install_manifest(
     Promises:
     - returns the sorted source/destination/verbatim rows derived from
     installer mappings and refuses duplicate destinations.
+    - filters forge-specific rows only when a module list and a *forge* are
+    given; ``modules=None`` is always the whole published catalog.
     """
     entries: list[tuple[str, str, bool]] = [
         (src_rel, dst_rel, False) for src_rel, dst_rel in _CORE_MAPPINGS
@@ -2120,8 +2171,12 @@ def install_manifest(
     # Skills install unconditionally (like core); always in the manifest.
     entries.extend(installed_skills(preset))
     names = sorted(_MODULE_MAPPINGS) if modules is None else modules
+    if modules is None:
+        forge = ANY_FORGE
     for name in names:
         for spec in _MODULE_MAPPINGS.get(name, []):
+            if not spec_applies(spec, forge):
+                continue
             entries.append((f"modules/{spec.src}", spec.dst, spec.verbatim))
     # Destination-ownership refusal: the published
     # manifest -- and the lockfile derived from it -- must not emit two rows for
@@ -2172,6 +2227,7 @@ def trusted_upstream(cairn_root: Path) -> UpstreamSource:
 def format_manifest(
     modules: list[str] | None = None, *, preset: object = None,
     optional: list[tuple[str, str]] | None = None,
+    forge: str | None = ANY_FORGE,
 ) -> str:
     """Render the install manifest as a stable, machine-readable table:
     one ``destination<TAB>source<TAB>{verbatim|substituted}`` line per
@@ -2181,7 +2237,8 @@ def format_manifest(
         "(destination<TAB>source<TAB>verbatim|substituted)",
     ]
     entries = (install_manifest() if modules is None
-               else _lock_file_list(modules, optional or [], preset=preset))
+               else _lock_file_list(modules, optional or [], preset=preset,
+                                    forge=forge))
     for src, dst, verbatim in sorted(entries, key=lambda row: (row[1], row[0])):
         kind = "verbatim" if verbatim else "substituted"
         lines.append(f"{dst}\t{src}\t{kind}")
@@ -2326,11 +2383,14 @@ def git_provenance_warning(cairn_root: Path) -> str | None:
 
 def _lock_file_list(
     modules: list[str], optional: list[tuple[str, str]], *, preset: object = None,
+    forge: str | None = ANY_FORGE,
 ) -> list[tuple[str, str, bool]]:
     """The ``(src-rel-to-templates/, dst, verbatim)`` set a lockfile tracks:
     core + selected modules (via :func:`install_manifest`) + optional
-    templates.  De-duplicated by destination, stable order."""
-    entries = list(install_manifest(modules, preset=preset))
+    templates.  De-duplicated by destination, stable order.  *forge* defaults
+    to "do not filter" (``--init-lock`` records what is on disk); the install
+    and manifest paths pass the profile's forge."""
+    entries = list(install_manifest(modules, preset=preset, forge=forge))
     for src_rel, dst_rel in optional:
         entries.append((src_rel, dst_rel, False))
     seen: set[str] = set()
@@ -2345,6 +2405,7 @@ def _lock_file_list(
 
 def preflight_scientific_starter(
     target: Path, templates_root: Path, modules: list[str], optional: list[tuple[str, str]],
+    forge: str | None = ANY_FORGE,
 ) -> None:
     """Check destination paths for the starter's first install.
 
@@ -2376,7 +2437,7 @@ def preflight_scientific_starter(
 
     for relative in _DEV_DIRS:
         check(target / relative, directory=True)
-    entries = _lock_file_list(modules, optional, preset=SCIENTIFIC_STARTER)
+    entries = _lock_file_list(modules, optional, preset=SCIENTIFIC_STARTER, forge=forge)
     for _, destination, _ in entries:
         check(target / destination, keep=destination in _KEPT_EXISTING_DSTS | {"RULES.md"})
     for relative in (_LOCKFILE_REL, _BASE_CACHE_REL,
@@ -2404,6 +2465,7 @@ def write_install_lockfile(
     allow_secret_tokens: tuple[str, ...] = (),
     onboarding_preset: str | None = None,
     board_offers: list[str] | None = None,
+    forge: str | None = ANY_FORGE,
 ) -> dict[str, Any] | None:
     """Write ``dev/.cairn/cairn-lock.yml`` + the scoped base-template cache.
 
@@ -2503,7 +2565,8 @@ def write_install_lockfile(
 
     preset = profile.get("preset")
     render_axes = prose_axes(preset, profile.get("axes"))
-    for src_rel, dst_rel, verbatim in _lock_file_list(modules, optional, preset=preset):
+    for src_rel, dst_rel, verbatim in _lock_file_list(
+            modules, optional, preset=preset, forge=forge):
         src = templates_root / src_rel
         if not src.exists():
             continue

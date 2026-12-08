@@ -33,6 +33,13 @@ a ref from within a different source checkout and records that requested ref
 in `cairn_commit`; a tag name will not satisfy the required full-commit-prefix
 comparison.
 
+If the project has the `issue-capture` module, check `forge:` in
+`dev/.cairn/profile.yml` and set it to `github` or `gitlab` before upgrading.
+Only that forge's label tool (`dev/tools/bootstrap_<forge>_labels.py`) is added
+when it is not already tracked. A tree that already holds both tools keeps both
+and keeps updating them; the upgrade never deletes one. With no `forge:`, no
+label tool is added.
+
 If the project uses Cairn's optional Git hooks, check them before the first
 commit. [Refresh intent hooks](#refresh-intent-hooks) explains how to inspect
 and correct an old hook call. Commit the project state you intend to keep

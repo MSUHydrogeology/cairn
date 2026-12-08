@@ -183,9 +183,13 @@ _MULTI_SCRIPT_MODULES: dict[str, list[tuple[str, str]]] = {
         ("team-gated/_security_net/net.py", "dev/tools/_web_hosting_security/net.py"),
         ("team-gated/_security_net/report.py", "dev/tools/_web_hosting_security/report.py"),
     ],
-    "issue-capture": [
+    # A key "module@forge" is a module installed under that profile forge: the
+    # install writes only that forge's label tool.
+    "issue-capture@gitlab": [
         ("team-gated/issue-capture/bootstrap_gitlab_labels.py",
          "dev/tools/bootstrap_gitlab_labels.py"),
+    ],
+    "issue-capture@github": [
         ("team-gated/issue-capture/bootstrap_github_labels.py",
          "dev/tools/bootstrap_github_labels.py"),
     ],
@@ -203,12 +207,21 @@ pytestmark = pytest.mark.skipif(
 # Helpers
 # ---------------------------------------------------------------------------
 
-def _scaffold(target: Path, modules: list[str]) -> int:
-    """Scaffold *modules* into *target* via the real CLI entry point."""
+def _scaffold(target: Path, modules: list[str], forge: str | None = None) -> int:
+    """Scaffold *modules* into *target* via the real CLI entry point.
+
+    A name written ``module@forge`` installs ``module`` under that forge."""
+    names = []
+    for entry in modules:
+        name, _, entry_forge = entry.partition("@")
+        names.append(name)
+        forge = entry_forge or forge
     cfg = target / "profile.yml"
     cfg.write_text(
-        "project_name: GenTest\ntest_command: pytest\nmodules:\n"
-        + "".join(f"  - {m}\n" for m in modules)
+        "project_name: GenTest\ntest_command: pytest\n"
+        + (f"forge: {forge}\n" if forge else "")
+        + "modules:\n"
+        + "".join(f"  - {m}\n" for m in names)
     )
     return main(
         ["--config", str(cfg), "--target", str(target),
@@ -303,7 +316,7 @@ class TestMultiScriptModules:
         assert _scaffold(tmp_path, [module_name]) == 0
         lock = read_lockfile(tmp_path)
         assert lock is not None
-        assert module_name in lock["modules"]
+        assert module_name.partition("@")[0] in lock["modules"]
         expected = _MULTI_SCRIPT_MODULES[module_name]
         expected_dsts = {dst for _src, dst in expected}
         original_records = lock["files"]
@@ -327,7 +340,7 @@ class TestMultiScriptModules:
 
         updated = read_lockfile(tmp_path)
         assert updated is not None
-        assert module_name in updated["modules"]
+        assert module_name.partition("@")[0] in updated["modules"]
         records = {record["dst"]: record for record in updated["files"]}
         for src_rel, dst_rel in expected:
             source = TEMPLATES_ROOT / "modules" / src_rel

@@ -69,6 +69,7 @@ from .config import (
     prose_axes,
     reference_script_token_defaults,
     resolve_axes,
+    spec_applies,
     strip_conditional_regions,
     succeed_retired_modules,
     superseded_local_surfaces,
@@ -135,6 +136,7 @@ from .install import (
     METER_TASK_MARKER,
     _display_name,
     _lock_file_list,
+    resolve_forge,
     _reconcile_generated_blocks,
     _meter_task_block,
     _module_task_blocks,
@@ -691,6 +693,20 @@ def _has_forbidden_path_character(value: str) -> bool:
         or 0xE0100 <= ord(char) <= 0xE01EF
         for char in value
     )
+
+
+def _profile_forge(target: Path) -> str | None:
+    """The forge named in ``dev/.cairn/profile.yml``: ``github``, ``gitlab`` or
+    ``None`` when the profile, the key or a usable value is absent (or the
+    profile cannot be read).  Upgrade stays quiet about it; the install warns."""
+    profile_path = target / _PROFILE_REL
+    try:
+        _assert_safe_write(profile_path, target)
+        if not profile_path.is_file():
+            return None
+        return resolve_forge(load_config(profile_path).get("forge"), warn=False)
+    except Exception:  # noqa: BLE001 -- an unreadable profile means no forge
+        return None
 
 
 def _embedded_axes(profile: dict[str, Any] | None) -> dict[str, str]:
@@ -1295,8 +1311,14 @@ def _compute_upgrade(
     # order cannot slip through).
     _assert_mapping_ownership(lock_modules)
     # lock_dsts computed once above (hoisted for the new-core collision split).
+    # A forge-specific file (the label tools) is owed only for the profile's
+    # forge.  A row already in the lockfile keeps updating through the ordinary
+    # tracked-file path; this loop only decides what is NEW.
+    profile_forge = _profile_forge(target)
     for mod in sorted(lock_modules):
         for spec in _MODULE_MAPPINGS.get(mod, []):
+            if not spec_applies(spec, profile_forge):
+                continue
             # Canonical lockfile source key (matches install's
             # ``f"modules/{spec.src}"`` -- the lockfile namespace, NOT the
             # module-relative ``InstallSpec.src``): used for BOTH the
@@ -2998,7 +3020,10 @@ def _cmd_adopt_module(
     cache_writes: list[tuple[Path, bytes]] = []
     added: list[str] = []
     skipped: list[str] = []
+    profile_forge = _profile_forge(target)
     for spec in _MODULE_MAPPINGS[name]:
+        if not spec_applies(spec, profile_forge):
+            continue  # another forge's tool: not adopted, not reported
         src_rel = f"modules/{spec.src}"        # lockfile src convention
         dst_rel = spec.dst
         if dst_rel in lock_dsts:

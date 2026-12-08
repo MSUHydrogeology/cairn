@@ -1,7 +1,8 @@
 """Tests for the Fold 3 issue-capture label-bootstrap helpers (GitLab + GitHub).
 
 Covers:
-* Install-path: both scripts land verbatim under the ``issue-capture`` module.
+* Install-path: the script for the profile's forge lands verbatim under the
+  ``issue-capture`` module; the other forge's script does not.
 * Dry-run smoke: no API calls made; output reports what would happen.
 * Missing-token error: the script exits non-zero with a clear "set <VAR>"
   message when no credential is found.
@@ -66,20 +67,22 @@ def _load(name: str, path: Path) -> ModuleType:
 # ---------------------------------------------------------------------------
 
 class TestInstallPaths:
-    """Both bootstrap scripts are registered verbatim in _MODULE_MAPPINGS."""
+    """Both bootstrap scripts are registered verbatim in _MODULE_MAPPINGS;
+    an install writes only the one for the profile's ``forge:``."""
 
 
     def test_gitlab_script_installed_verbatim(self, tmp_path: Path) -> None:
         cfg = tmp_path / "profile.yml"
         cfg.write_text(
-            "project_name: TestLabels\ntest_command: pytest\nmodules:\n"
-            "  - issue-capture\n"
+            "project_name: TestLabels\ntest_command: pytest\nforge: gitlab\n"
+            "modules:\n  - issue-capture\n"
         )
         rc = scaffold_main(
             ["--config", str(cfg), "--target", str(tmp_path),
              "--cairn-root", str(CAIRN_ROOT), "--allow-dev"]
         )
         assert rc == 0
+        assert not (tmp_path / "dev" / "tools" / "bootstrap_github_labels.py").exists()
         installed = tmp_path / "dev" / "tools" / "bootstrap_gitlab_labels.py"
         assert installed.is_file(), "bootstrap_gitlab_labels.py not installed"
         assert installed.read_bytes() == _GITLAB_SCRIPT.read_bytes(), (
@@ -89,14 +92,15 @@ class TestInstallPaths:
     def test_github_script_installed_verbatim(self, tmp_path: Path) -> None:
         cfg = tmp_path / "profile.yml"
         cfg.write_text(
-            "project_name: TestLabels\ntest_command: pytest\nmodules:\n"
-            "  - issue-capture\n"
+            "project_name: TestLabels\ntest_command: pytest\nforge: github\n"
+            "modules:\n  - issue-capture\n"
         )
         rc = scaffold_main(
             ["--config", str(cfg), "--target", str(tmp_path),
              "--cairn-root", str(CAIRN_ROOT), "--allow-dev"]
         )
         assert rc == 0
+        assert not (tmp_path / "dev" / "tools" / "bootstrap_gitlab_labels.py").exists()
         installed = tmp_path / "dev" / "tools" / "bootstrap_github_labels.py"
         assert installed.is_file(), "bootstrap_github_labels.py not installed"
         assert installed.read_bytes() == _GITHUB_SCRIPT.read_bytes(), (
