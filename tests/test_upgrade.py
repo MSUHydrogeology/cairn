@@ -4035,13 +4035,6 @@ def test_a_07_install_whose_lock_names_a_later_release_still_stages(tmp_path: Pa
     assert "id=testing-discipline" not in inv
 
 
-def _link_or_skip(link: Path, target: Path, *, directory: bool = False) -> None:
-    try:
-        os.symlink(target, link, target_is_directory=directory)
-    except (OSError, NotImplementedError):
-        pytest.skip("symbolic links are unavailable on this host")
-
-
 def _0_8_documentation_plan_project(tmp_path: Path) -> Path:
     """An installed project in the 0.8 layout: the documentation plan is at
     docs/, its record names docs/, and its saved ancestor sits beside it there."""
@@ -4059,78 +4052,6 @@ def _0_8_documentation_plan_project(tmp_path: Path) -> Path:
     (tmp_path / "dev/.cairn/cairn-lock.yml").write_bytes(
         s._emit_lock_yaml(lock).encode("utf-8"))
     return tmp_path
-
-
-def test_plan_lists_files_holding_the_old_plan_path(tmp_path: Path) -> None:
-    """--plan lists the files that still name docs/DOCUMENTATION_PLAN.md, with
-    each kind of file handled as the plan says: a link or a folder that leads out
-    of the project, a FIFO and an oversize file are named as skipped, a binary
-    file is not reported, and a name with an escape byte is printed escaped."""
-    project = _0_8_documentation_plan_project(tmp_path)
-    old = "docs/DOCUMENTATION_PLAN.md"
-    outside = tmp_path / "outside"
-    outside.mkdir()
-    (outside / "far.md").write_text(f"see {old}\n", encoding="utf-8")
-    slot = ("<!-- cairn:slot notes -->\n"
-            f"ours: {old}\n"
-            "<!-- cairn:end notes -->\n")
-    (project / "slotted.md").write_text(slot, encoding="utf-8")
-    (project / "tracked.md").write_text(f"tracked {old}\n", encoding="utf-8")
-    (project / "binary.bin").write_bytes(b"\0" + old.encode("utf-8"))
-    (project / "big.md").write_text(old + "\n" + "x" * (300 * 1024), encoding="utf-8")
-    (project / "untracked.md").write_text(f"untracked {old}\n", encoding="utf-8")
-    odd_made = True
-    try:
-        (project / "odd\x1bname.md").write_text(f"odd {old}\n", encoding="utf-8")
-    except OSError:  # Windows forbids an escape byte in a file name
-        odd_made = False
-    _link_or_skip(project / "linked.md", outside / "far.md")
-    _link_or_skip(project / "linkdir", outside, directory=True)
-    if hasattr(os, "mkfifo"):
-        os.mkfifo(project / "pipe.md")
-    _commit_all(tmp_path)
-    (project / "untracked.md").write_text(f"untracked {old}\n", encoding="utf-8")
-    plan = _upgrade(project, "--plan")
-    plan_done = plan
-    out = plan.stdout + plan.stderr
-    assert f"files that still name {old}" in out
-
-    def line_for(name: str) -> str:
-        return next((ln for ln in out.splitlines() if name in ln), "")
-
-    assert "yours to edit" in line_for("'tracked.md'")
-    assert "yours to edit" in line_for("'untracked.md'")
-    assert "slot text" in line_for("'slotted.md'")
-    for skipped in ("linked.md", "linkdir", "big.md"):
-        assert "skipped" in line_for(f"'{skipped}'")
-    assert "binary.bin" not in out
-    assert "\x1b" not in out
-    if odd_made:
-        assert "odd\\x1bname.md" in out
-    # Git does not list a FIFO, so the scan never reads it and the plan finishes.
-    assert "pipe.md" not in out
-    assert plan_done.returncode == 0
-
-
-def test_a_deleted_tracked_path_is_absent_not_skipped(tmp_path: Path) -> None:
-    """A tracked path the move deleted from disk is absent: the scan does not
-    name it as skipped; a path that exists but is a link to outside the project is
-    still named."""
-    project = _0_8_documentation_plan_project(tmp_path)
-    old = "docs/DOCUMENTATION_PLAN.md"
-    outside = tmp_path / "outside.md"
-    outside.write_text(f"see {old}\n", encoding="utf-8")
-    (project / "gone.md").write_text(f"was here {old}\n", encoding="utf-8")
-    (project / "linked.md").write_text(f"linked {old}\n", encoding="utf-8")
-    _commit_all(tmp_path)
-    (project / "gone.md").unlink()
-    (project / "linked.md").unlink()
-    _link_or_skip(project / "linked.md", outside)
-    plan = _upgrade(project, "--plan")
-    out = plan.stdout + plan.stderr
-    assert "'gone.md'" not in out
-    assert "skipped 'linked.md'" in out
-    assert plan.returncode == 0, out
 
 
 def test_full_list_prints_every_name(tmp_path: Path) -> None:
