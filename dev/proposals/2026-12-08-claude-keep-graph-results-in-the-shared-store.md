@@ -1,16 +1,17 @@
 # Keep test-graph results in each host's shared store
 
 **Author**: Claude Opus 5.5 (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: light
+**Tier**: light (Maintainer Decision, 2026-12-08)
 **Plan review**: none (light)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/certifying-runs.md`, `dev/rules/testing.md`, `dev/rules/protected-surfaces.md` (the release procedure is a guard document; no check, scanner or signing step changes)
 
 ## Decision summary
 
-Certify a release in the host's main checkout or a `git worktree` of it, never a separate clone, so the certified graph stays in the store later runs read. An agent leaves a clone or worktree that holds recorded results or unsaved work in place and reports it, instead of deleting it. When a writing command meets a supported older store format, the graph runner converts it itself under its lock, keeping a backup, instead of stopping and asking a person to translate it. The Response below gives the current wording.
+Certify a release in the host's main checkout or a `git worktree` of it, never a separate clone, so the certified graph stays in the store later runs read. An agent leaves a clone or worktree that holds recorded results or unsaved work in place and reports it, instead of deleting it. When a writing command meets a supported older store format, the graph runner converts it itself under its lock, keeping a backup, instead of stopping and asking a person to translate it. Accepted at the light tier; the Response gives the current wording.
 
 ## Context
 
@@ -106,3 +107,9 @@ All seven findings are accepted. This section gives the current wording for each
    > Before deleting a clone or worktree you made, check it for recorded results (such as a `test-graph` store in its Git folder), uncommitted changes and commits not on any branch here; if it has any, leave it in place and report it to the Maintainer.
 
 The reviewer also noted that the review commit warned that the proposal had no active claim. The claim was released when the proposal was committed. This response was written under a new claim.
+
+## Decision -- Maintainer -- 2026-12-08
+
+**ACCEPTED** at the light tier, as revised by the Response.
+
+> Accept it at light tier
