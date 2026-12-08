@@ -1,7 +1,7 @@
 # Plan: Test graph package and one command (plan 1a)
 
 **Source proposal**: dev/proposals/2026-12-08-claude-language-neutral-test-graph-core.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/certifying-runs.md`, `dev/rules/protected-surfaces.md`
@@ -104,3 +104,15 @@ The code does what the plan says, and each of the six plan-review gaps is closed
 1. **What already exists?** The `_intent/` package, its twin layout and the `verify_stems.py` retired rows are reused as planned.
 2. **Is the arc complete?** Yes for plan 1a. The plugin and the MATLAB pair stay for plan 2, and `_graph_origins` already covers a file added to the package later.
 3. **Is there a simpler set of changes?** No. The merged `main` is two moved bodies and a dispatch.
+
+## Closeout -- 2026-12-08
+
+Built in `ada4fb786` and `b5a93ad02`; the code-review fix is in the closeout commit. Dispositions:
+
+- **Plan review findings 1 to 6:** folded into the work; the code review confirms each.
+- **Code review finding 1 (the port test left `_RUN_TOTALS` marked as launched):** fixed. The test now patches `store._RUN_TOTALS` with a private dict, so the real totals are not touched.
+- **Scratch comparison:** `gcmp2.out` ran 26 cases. Output and exit codes agree for every `select`, `coverage`, `init`, `replay` and `run` usage case. The only differences are the expected ones: `lookup` paths, usage text that now lists nine verbs, and `certify` and `roster list` counts from comparing different base trees.
+- **`status` and `--help` for each verb, old against new:** not compared. Accepted, not run. `status` is the moved store body with no edit, and `--help` text differs by design (one parser). Plan 1b's identical-output comparison covers `status` again.
+- **Tests:** none run, by order. The run joins the Maintainer's batch after Step 3 of the board; it names the nine files in "Shown working". Linux, Windows and MATLAB stay with release certification.
+- **Remaining:** `certify` on an empty graph calls `_older_board_note`, which is defined nowhere. It was undefined before this plan (`test_graph_run.py` at `67ae74504`, line 4053), so this plan did not cause it. It is a cheap defect left open here; it has no board row yet.
+- **Proposal:** stays active for plans 1b, 2 and 3.

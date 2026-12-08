@@ -2654,6 +2654,7 @@ def test_a_graph_run_appends_one_line_with_the_identity_it_ran_under(tmp_path, m
     subprocess.run(['git', 'init', '-q', str(root)], check=True, capture_output=True)
     from dev.tools._graph.core import store
     namespace = vars(store)
+    monkeypatch.setattr(store, '_RUN_TOTALS', {})  # a private copy: the real totals are not left marked as launched
     log_run, totals = namespace['_log_run'], namespace['_RUN_TOTALS']
     log_run(root, 50.0, 51.0, 4)  # pytest never started: no line, and no store folder
     assert not (root / '.git' / 'test-graph').exists()
