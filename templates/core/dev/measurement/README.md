@@ -81,15 +81,38 @@ them.
   entries plus an `other` overflow rollup), `by_plan`, `untied`,
   `before_run_tracking`, `stage_skipped_lines`, and `wait.by_plan_step`, while
   keeping capability `tier`, `by_tier` rollups, and weighted totals: its tokens priced at
-  each model maker's list weights in reference units per million tokens from
-  your external model config (`cairn-meter-models/1`). Pricing weights, tier
-  rules, and adapter field settings load from `~/.cairn/meter-models.json`
-  or an explicit `models_config`; without one, the meter uses its built-in table
-  (Cairn's own, dated 2026-12-01) and the report says so with
-  `models_config_builtin`, without marking the pulse incomplete. A configured `models_config` cannot lie inside
-  any approved `projects` or `sources` folder and never uses links or hardlinks.
-  With the built-in table, weighted tokens divided by 1,000,000 is about the
-  list price in US dollars.
+  each model maker's list prices in US dollars per million tokens from the
+  project's own price file (`dev/.cairn/meter-models.json`,
+  `cairn-meter-models/1`). Cairn ships no prices: fill the file yourself, and
+  it weights only this project's replies. The Meter reads it like the stage
+  log: no links, no hardlinks, a bounded read. With no file the report gives
+  counts and `unknown` weighted tokens (`models_config_missing`); a refused
+  file is reported as `models_config_refused`. Neither marks the pulse
+  incomplete. Reader settings for Antigravity live in the optional `tools` key
+  of the consent file `~/.cairn/meter.json`, never in a project file.
+  Weighted tokens divided by 1,000,000 is about the list price in US dollars.
+
+  The file's shape (angle brackets mark what you fill in; this is not valid JSON
+  until you do):
+
+  ```
+  {
+    "schema": "cairn-meter-models/1",
+    "ratio_version": "<a label for this price list, such as your name and date>",
+    "tiers": ["frontier", "high", "medium", "low"],
+    "models": {
+      "<model id>": {
+        "tier": "<one of the tiers>",
+        "prefixes": ["<model id>-"],
+        "fresh_input": [<numerator>, <denominator>],
+        "cache_read": [<numerator>, <denominator>],
+        "output": [<numerator>, <denominator>],
+        "cache_write_mode": "<ttl_split or unbilled>"
+      }
+    },
+    "tier_rules": [{"prefix": "<model id prefix>", "tier": "<tier>"}]
+  }
+  ```
   A weighted total is a reference figure for comparing work, never a bill; a
   table leaves out taxes, subscriptions and introductory prices. A request whose
   prompt is over a model's long-prompt limit (for instance 100,000 or 272,000

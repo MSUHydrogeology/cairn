@@ -134,11 +134,13 @@ from .lockfile import (
 from .install import (
     BOARD_POINTER,
     METER_TASK_MARKER,
+    PRICE_TASK_MARKER,
     _display_name,
     _lock_file_list,
     resolve_forge,
     _reconcile_generated_blocks,
     _meter_task_block,
+    _price_task_block,
     _module_task_blocks,
     _optional_modules_block,
     _ONBOARDING_PRESETS,
@@ -2817,6 +2819,12 @@ def _apply_board_offers(
             elif not (target / "dev" / "measurement" / "meter.json").exists():
                 blocks.append(_meter_task_block())
                 handled.add("meter")
+        if offers_meter(preset) and "meter-prices" not in ledger:
+            if PRICE_TASK_MARKER in text:
+                handled.add("meter-prices")
+            else:
+                blocks.append(_price_task_block())
+                handled.add("meter-prices")
         pending = [name for name in onboarding_optional_modules(new_modules, preset)
                    if f"offered:{name}" not in ledger]
         if pending:

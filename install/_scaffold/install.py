@@ -1349,6 +1349,20 @@ def _meter_task_block() -> str:
         f"  {METER_TASK_MARKER}")
 
 
+#: Marks the price-file task on the board, so a rerun finds it present (ticked or not).
+PRICE_TASK_MARKER = "<!-- cairn:board-offer id=meter-prices -->"
+
+
+def _price_task_block() -> str:
+    return (
+        "* [ ] **Fill in the usage meter's price file.** Cairn ships no prices. "
+        "Ask your agent to read `dev/measurement/README.md`, look up the current "
+        "list prices of the models you use, and write them to "
+        "`dev/.cairn/meter-models.json` in the format that README shows. Until "
+        "then the meter counts usage but reports weighted tokens as unknown.\n"
+        f"  {PRICE_TASK_MARKER}")
+
+
 def _optional_modules_block(names: list[str]) -> str:
     lines = [
         "* [ ] **Decide on optional modules.** Cairn has these modules this "
@@ -1378,7 +1392,8 @@ def install_board_extras(modules: list[str], *, preset: object = None) -> list[s
     Unselected modules are every module in the table not in *modules*.
     """
     unselected = onboarding_optional_modules(modules, preset)
-    blocks = [_meter_task_block()] if offers_meter(preset) else []
+    blocks = ([_meter_task_block(), _price_task_block()]
+              if offers_meter(preset) else [])
     if unselected:
         blocks.append(_optional_modules_block(unselected))
     return blocks
@@ -1388,7 +1403,7 @@ def install_board_tokens(modules: list[str], *, preset: object = None) -> list[s
     """Ledger tokens for what :func:`install_board_extras` plus the module tasks write."""
     tokens = [f"task:{name}" for name in modules if name in _MODULE_DISCOVERY]
     if offers_meter(preset):
-        tokens.append("meter")
+        tokens.extend(("meter", "meter-prices"))
     tokens.extend(f"offered:{name}" for name in onboarding_optional_modules(modules, preset))
     return tokens
 

@@ -213,14 +213,5 @@
     {"segment": "haiku", "tier": "low"},
     {"segment": "luna", "tier": "low"},
     {"segment": "hydrogen", "tier": "low"}
-  ],
-  "tools": {
-    "antigravity": {
-      "log_filename": "transcript.jsonl",
-      "cache_read_field": "cache_read_tokens",
-      "lead_factor": 10,
-      "max_bytes": 134217728,
-      "max_entries": 20000
-    }
-  }
+  ]
 }

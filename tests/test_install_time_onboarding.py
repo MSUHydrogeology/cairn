@@ -374,8 +374,9 @@ PROFILE_FILES = tuple(f"templates/onboarding/{p}.md" for p in PROFILES)
 #: Each preset gained one task, the style-guide seed.
 #: Two items more than before (2026-12-01): the usage-meter task and the
 #: optional-modules decision item.
-SEEDED_TASKS = {"solo-greenfield": 9, "collaborative-team": 13,
-                "high-rigor-legacy": 14}
+#: One more (2026-12-08): the usage-meter price-file task.
+SEEDED_TASKS = {"solo-greenfield": 10, "collaborative-team": 14,
+                "high-rigor-legacy": 15}
 SLOT_OPEN = "<!-- cairn:slot onboarding-tasks -->"
 SLOT_END = "<!-- cairn:end onboarding-tasks -->"
 MULTI_TYPE = "concurrent-multi-type"

@@ -44,8 +44,9 @@ When a plan is archived, `archive.py` writes its cost table:
   with the model and its tier.
 * **Replies and weighted tokens.** Tokens are weighted by each model's price, so
   weighted tokens divided by 1,000,000 is about the list price in US dollars.
-  The weights are built in; a file of your own at `~/.cairn/meter-models.json`
-  replaces them.
+  Cairn ships no prices: you fill the project's price file,
+  `dev/.cairn/meter-models.json`, and your agent can do it from a board task.
+  Without it the table shows counts and `unknown` weighted tokens.
 * **Test time**, the time the step's test-graph runs took.
 * **Commits**, the number of commits that changed the plan or name it.
 

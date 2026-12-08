@@ -226,16 +226,6 @@ def _is_path_within(path_text, root_text):
     return candidate.is_relative_to(root)
 
 
-def _is_real_path_within(path_text, root_text):
-    candidate = Path(str(path_text))
-    real_target = os.path.realpath(str(candidate))
-    real_parent = os.path.realpath(str(candidate.parent))
-    real_root = os.path.realpath(str(root_text))
-    return (_is_path_within(real_target, real_root)
-            or _is_path_within(os.path.join(real_parent, candidate.name), real_root)
-            or _is_path_within(real_parent, real_root))
-
-
 MAX_WORKDIR_MAPS = 64
 
 
@@ -266,6 +256,57 @@ def _validate_workdir_maps(value, sources, project_aliases, project_paths):
     return maps
 
 
+def _validate_reader_settings(raw_tools):
+    """Check the optional reader settings of the consent file; defaults apply to what is absent."""
+    ag_defaults = {
+        "log_filename": "transcript.jsonl",
+        "cache_read_field": None,
+        "lead_factor": ATTRIBUTION_LEAD_FACTOR,
+        "max_bytes": MAX_ATTRIBUTION_BYTES,
+        "max_entries": MAX_ATTRIBUTION_ENTRIES,
+    }
+    if raw_tools is not None:
+        if type(raw_tools) is not dict or set(raw_tools) - {"antigravity"}:  # vendor-ok: source adapter settings
+            raise ValueError
+        if "antigravity" in raw_tools:  # vendor-ok: source adapter settings
+            ag = raw_tools["antigravity"]
+            allowed_ag = {"log_filename", "cache_read_field", "lead_factor",
+                          "max_bytes", "max_entries"}
+            if type(ag) is not dict or set(ag) - allowed_ag:
+                raise ValueError
+            if "log_filename" in ag:
+                filename = ag["log_filename"]
+                if (not isinstance(filename, str)
+                        or not _LOG_FILENAME_RE.fullmatch(filename)):
+                    raise ValueError
+                _windows_component(filename)
+                ag_defaults["log_filename"] = filename
+            if "cache_read_field" in ag:
+                field = ag["cache_read_field"]
+                if field is not None:
+                    if (not isinstance(field, str)
+                            or not _CACHE_READ_FIELD_RE.fullmatch(field)
+                            or field in _ANTIGRAVITY_EXCLUDED_FIELDS):
+                        raise ValueError
+                ag_defaults["cache_read_field"] = field
+            if "lead_factor" in ag:
+                lf = ag["lead_factor"]
+                if type(lf) is not int or lf < 2 or lf > 1_000:
+                    raise ValueError
+                ag_defaults["lead_factor"] = lf
+            if "max_bytes" in ag:
+                mb = ag["max_bytes"]
+                if type(mb) is not int or mb < 1 or mb > MAX_ATTRIBUTION_BYTES:
+                    raise ValueError
+                ag_defaults["max_bytes"] = mb
+            if "max_entries" in ag:
+                me = ag["max_entries"]
+                if type(me) is not int or me < 1 or me > MAX_ATTRIBUTION_ENTRIES:
+                    raise ValueError
+                ag_defaults["max_entries"] = me
+    return {"antigravity": ag_defaults}  # vendor-ok: source adapter settings
+
+
 def validate_config_bytes(raw):
     """Validate only the closed local opt-in schema; never imply collection."""
     try:
@@ -275,7 +316,7 @@ def validate_config_bytes(raw):
                            parse_constant=_reject_constant)
         required = {"version", "enabled", "sources", "projects"}
         if (not isinstance(value, dict) or not required <= set(value)
-                or set(value) - required - {"requested_accounts", "models_config", "workdir_maps"}):
+                or set(value) - required - {"requested_accounts", "models_config", "workdir_maps", "tools"}):
             raise ValueError
         if type(value["version"]) is not int or value["version"] != CONFIG_VERSION:
             raise ValueError
@@ -318,7 +359,8 @@ def validate_config_bytes(raw):
             accounts[_safe_alias(alias)] = _safe_text(account, limit=256)
         result = {"version": CONFIG_VERSION, "enabled": value["enabled"],
                   "sources": sources, "projects": projects,
-                  "requested_accounts": accounts}
+                  "requested_accounts": accounts,
+                  "tools": _validate_reader_settings(value.get("tools"))}
         if "workdir_maps" in value:
             result["workdir_maps"] = _validate_workdir_maps(
                 value["workdir_maps"], sources, project_aliases, project_paths)
@@ -491,7 +533,7 @@ def validate_models_config_bytes(raw):
         value = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object,
                            parse_constant=_reject_constant)
         required = {"schema", "ratio_version", "models"}
-        optional = {"tiers", "tier_rules", "tools"}
+        optional = {"tiers", "tier_rules"}
         if (type(value) is not dict or not required <= set(value)
                 or set(value) - required - optional):
             raise ValueError
@@ -615,60 +657,12 @@ def validate_models_config_bytes(raw):
                 else:
                     raise ValueError
             _check_non_overlapping_prefixes(rule_prefixes)
-        ag_defaults = {
-            "log_filename": "transcript.jsonl",
-            "cache_read_field": None,
-            "lead_factor": ATTRIBUTION_LEAD_FACTOR,
-            "max_bytes": MAX_ATTRIBUTION_BYTES,
-            "max_entries": MAX_ATTRIBUTION_ENTRIES,
-        }
-        if "tools" in value:
-            raw_tools = value["tools"]
-            if type(raw_tools) is not dict or set(raw_tools) - {"antigravity"}:  # vendor-ok: source adapter settings
-                raise ValueError
-            if "antigravity" in raw_tools:  # vendor-ok: source adapter settings
-                ag = raw_tools["antigravity"]
-                allowed_ag = {"log_filename", "cache_read_field", "lead_factor",
-                              "max_bytes", "max_entries"}
-                if type(ag) is not dict or set(ag) - allowed_ag:
-                    raise ValueError
-                if "log_filename" in ag:
-                    filename = ag["log_filename"]
-                    if (not isinstance(filename, str)
-                            or not _LOG_FILENAME_RE.fullmatch(filename)):
-                        raise ValueError
-                    _windows_component(filename)
-                    ag_defaults["log_filename"] = filename
-                if "cache_read_field" in ag:
-                    field = ag["cache_read_field"]
-                    if field is not None:
-                        if (not isinstance(field, str)
-                                or not _CACHE_READ_FIELD_RE.fullmatch(field)
-                                or field in _ANTIGRAVITY_EXCLUDED_FIELDS):
-                            raise ValueError
-                    ag_defaults["cache_read_field"] = field
-                if "lead_factor" in ag:
-                    lf = ag["lead_factor"]
-                    if type(lf) is not int or lf < 2 or lf > 1_000:
-                        raise ValueError
-                    ag_defaults["lead_factor"] = lf
-                if "max_bytes" in ag:
-                    mb = ag["max_bytes"]
-                    if type(mb) is not int or mb < 1 or mb > MAX_ATTRIBUTION_BYTES:
-                        raise ValueError
-                    ag_defaults["max_bytes"] = mb
-                if "max_entries" in ag:
-                    me = ag["max_entries"]
-                    if type(me) is not int or me < 1 or me > MAX_ATTRIBUTION_ENTRIES:
-                        raise ValueError
-                    ag_defaults["max_entries"] = me
         return {
             "schema": MODELS_CONFIG_SCHEMA,
             "ratio_version": ratio_version,
             "tiers": tiers,
             "models": models,
             "tier_rules": tier_rules,
-            "tools": {"antigravity": ag_defaults},  # vendor-ok: source adapter settings
         }
     except Unavailable:
         raise Unavailable("config_invalid") from None
@@ -677,259 +671,64 @@ def validate_models_config_bytes(raw):
         raise Unavailable("config_invalid") from None
 
 
-#: The built-in model weights: the JSON text of Cairn's own
-#: `dev/.cairn/meter-models.json` at commit 152f6de0.  They apply when the account
-#: has no `~/.cairn/meter-models.json`; an account file (or `models_config`) wins.
-BUILTIN_MODELS_CONFIG = b"""{
-  "schema": "cairn-meter-models/1",
-  "ratio_version": "cairn-api-token-index/2026-12-01",
-  "tiers": ["frontier", "high", "medium", "low"],
-  "models": {
-    "claude-fable-5-2": {
-      "tier": "frontier",
-      "prefixes": ["claude-fable-5-2-"],
-      "fresh_input": [8, 1],
-      "cache_read": [1, 5],
-      "output": [40, 1],
-      "cache_write_mode": "ttl_split",
-      "cache_write_5m": [10, 1],
-      "cache_write_1h": [16, 1]
-    },
-    "claude-opus-5-5": {
-      "tier": "high",
-      "prefixes": ["claude-opus-5-5-"],
-      "fresh_input": [4, 1],
-      "cache_read": [1, 5],
-      "output": [20, 1],
-      "cache_write_mode": "ttl_split",
-      "cache_write_5m": [5, 1],
-      "cache_write_1h": [8, 1]
-    },
-    "claude-sonnet-4-6": {
-      "tier": "medium",
-      "prefixes": ["claude-sonnet-4-6-"],
-      "fresh_input": [3, 1],
-      "cache_read": [3, 10],
-      "output": [15, 1],
-      "cache_write_mode": "ttl_split",
-      "cache_write_5m": [15, 4],
-      "cache_write_1h": [6, 1]
-    },
-    "claude-sonnet-5-5": {
-      "tier": "medium",
-      "prefixes": ["claude-sonnet-5-5-"],
-      "fresh_input": [2, 1],
-      "cache_read": [1, 10],
-      "output": [10, 1],
-      "cache_write_mode": "ttl_split",
-      "cache_write_5m": [5, 2],
-      "cache_write_1h": [4, 1]
-    },
-    "claude-haiku-4-5-20251001": {
-      "tier": "low",
-      "fresh_input": [1, 1],
-      "cache_read": [1, 10],
-      "output": [5, 1],
-      "cache_write_mode": "ttl_split",
-      "cache_write_5m": [5, 4],
-      "cache_write_1h": [2, 1]
-    },
-    "claude-haiku-5-5": {
-      "tier": "low",
-      "prefixes": ["claude-haiku-5-5-"],
-      "fresh_input": [1, 10],
-      "cache_read": [1, 100],
-      "output": [1, 2],
-      "cache_write_mode": "ttl_split",
-      "cache_write_5m": [1, 8],
-      "cache_write_1h": [1, 5],
-      "long_prompt": {
-        "over_tokens": 100000,
-        "fresh_input": [1, 2],
-        "cache_read": [1, 20],
-        "output": [5, 2],
-        "cache_write_5m": [5, 8],
-        "cache_write_1h": [1, 1]
-      }
-    },
-    "gpt-5.3-codex": {
-      "tier": "high",
-      "fresh_input": [7, 4],
-      "cache_read": [7, 40],
-      "output": [14, 1],
-      "cache_write_mode": "unbilled"
-    },
-    "gpt-6.2-sol": {
-      "tier": "high",
-      "fresh_input": [2, 1],
-      "cache_read": [1, 10],
-      "output": [10, 1],
-      "cache_write_mode": "unbilled",
-      "long_prompt": {
-        "over_tokens": 272000,
-        "fresh_input": [4, 1],
-        "cache_read": [1, 5],
-        "output": [15, 1]
-      }
-    },
-    "gpt-6.1-sol": {
-      "tier": "high",
-      "fresh_input": [2, 1],
-      "cache_read": [1, 10],
-      "output": [10, 1],
-      "cache_write_mode": "unbilled",
-      "long_prompt": {
-        "over_tokens": 272000,
-        "fresh_input": [4, 1],
-        "cache_read": [1, 5],
-        "output": [15, 1]
-      }
-    },
-    "gpt-6-sol": {
-      "tier": "high",
-      "fresh_input": [2, 1],
-      "cache_read": [1, 5],
-      "output": [10, 1],
-      "cache_write_mode": "unbilled",
-      "long_prompt": {
-        "over_tokens": 272000,
-        "fresh_input": [4, 1],
-        "cache_read": [2, 5],
-        "output": [15, 1]
-      }
-    },
-    "gpt-6.1-terra": {
-      "tier": "medium",
-      "fresh_input": [1, 1],
-      "cache_read": [1, 20],
-      "output": [5, 1],
-      "cache_write_mode": "unbilled",
-      "long_prompt": {
-        "over_tokens": 272000,
-        "fresh_input": [2, 1],
-        "cache_read": [1, 10],
-        "output": [15, 2]
-      }
-    },
-    "gpt-6-luna": {
-      "tier": "low",
-      "fresh_input": [1, 10],
-      "cache_read": [1, 100],
-      "output": [1, 2],
-      "cache_write_mode": "unbilled",
-      "long_prompt": {
-        "over_tokens": 272000,
-        "fresh_input": [1, 5],
-        "cache_read": [1, 50],
-        "output": [3, 4]
-      }
-    },
-    "gemini-4-argon": {
-      "tier": "high",
-      "prefixes": ["gemini-4-argon-"],
-      "fresh_input": [4, 1],
-      "cache_read": [1, 5],
-      "output": [20, 1],
-      "cache_write_mode": "unbilled"
-    },
-    "gemini-4-neon": {
-      "tier": "medium",
-      "prefixes": ["gemini-4-neon-"],
-      "fresh_input": [3, 1],
-      "cache_read": [3, 20],
-      "output": [15, 1],
-      "cache_write_mode": "unbilled"
-    },
-    "gemini-4-hydrogen": {
-      "tier": "low",
-      "prefixes": ["gemini-4-hydrogen-"],
-      "fresh_input": [3, 2],
-      "cache_read": [3, 40],
-      "output": [15, 2],
-      "cache_write_mode": "unbilled"
-    },
-    "gpt-6.2-astra": {
-      "tier": "frontier",
-      "fresh_input": [8, 1],
-      "cache_read": [2, 5],
-      "output": [40, 1],
-      "cache_write_mode": "unbilled",
-      "long_prompt": {
-        "over_tokens": 272000,
-        "fresh_input": [16, 1],
-        "cache_read": [4, 5],
-        "output": [60, 1]
-      }
-    },
-    "gemini-4-carbon": {
-      "tier": "frontier",
-      "prefixes": ["gemini-4-carbon-"],
-      "fresh_input": [4, 1],
-      "cache_read": [1, 5],
-      "output": [20, 1],
-      "cache_write_mode": "unbilled"
-    },
-    "gemini-3.8-flash": {
-      "tier": "low",
-      "prefixes": ["gemini-3.8-flash-"],
-      "fresh_input": [3, 4],
-      "cache_read": [3, 40],
-      "output": [15, 4],
-      "cache_write_mode": "unbilled"
-    }
-  },
-  "tier_rules": [
-    {"prefix": "claude-fable-", "tier": "frontier"},
-    {"prefix": "claude-opus-", "tier": "high"},
-    {"prefix": "claude-sonnet-", "tier": "medium"},
-    {"prefix": "claude-haiku-", "tier": "low"},
-    {"segment": "fable", "tier": "frontier"},
-    {"segment": "astra", "tier": "frontier"},
-    {"segment": "carbon", "tier": "frontier"},
-    {"segment": "opus", "tier": "high"},
-    {"segment": "sol", "tier": "high"},
-    {"segment": "argon", "tier": "high"},
-    {"segment": "sonnet", "tier": "medium"},
-    {"segment": "terra", "tier": "medium"},
-    {"segment": "neon", "tier": "medium"},
-    {"segment": "haiku", "tier": "low"},
-    {"segment": "luna", "tier": "low"},
-    {"segment": "hydrogen", "tier": "low"}
-  ],
-  "tools": {
-    "antigravity": {
-      "log_filename": "transcript.jsonl",
-      "cache_read_field": "cache_read_tokens",
-      "lead_factor": 10,
-      "max_bytes": 134217728,
-      "max_entries": 20000
-    }
-  }
-}
-"""
+def _read_project_models(project):
+    """Read one project's own price file, `dev/.cairn/meter-models.json`, never through a link.
+
+    Returns `(weights, status)`: status is `"ok"`, `"absent"` (no file) or `"refused"`
+    (a link at the project folder, `dev`, `dev/.cairn` or the file, a path that does
+    not resolve to itself, an oversized, linked-twice, invalid file or one that
+    sets how logs are read). A refused file is never reported as absent.
+    """
+    root = Path(project["path"])
+    dev = root / "dev"
+    folder = dev / ".cairn"
+    target = folder / "meter-models.json"
+    try:
+        for item in (root, dev, folder):
+            try:
+                info = os.lstat(item)
+            except FileNotFoundError:
+                return None, "absent"
+            if _is_link(info) or not stat.S_ISDIR(info.st_mode):
+                return None, "refused"
+        try:
+            info = os.lstat(target)
+        except FileNotFoundError:
+            return None, "absent"
+        if _is_link(info):
+            return None, "refused"
+        expected = os.path.join(os.path.realpath(root), "dev", ".cairn", "meter-models.json")
+        if os.path.normcase(os.path.realpath(target)) != os.path.normcase(expected):
+            return None, "refused"
+        raw = _read_account_json(target, MAX_CONFIG_BYTES, missing_ok=True,
+                                 reason="config_invalid")
+        if raw is None:
+            return None, "absent"
+        return validate_models_config_bytes(raw), "ok"
+    except (Unavailable, OSError, ValueError):
+        return None, "refused"
 
 
-def load_models_config(home, config):
-    """Return `(weights, source)`: the account file's, else the built-in table.
+def load_project_models(config):
+    """Return `(weights_by_alias, status_by_alias)` for every consented project.
 
     Promises:
-    - An account file or explicit `models_config` wins; source is `"account"`.
-    - With no account file and no explicit path, the built-in table applies
-      through the same validator; source is `"builtin"`.
-    - An invalid, linked or contained file fails closed.
+    - Each project's weights come only from that project's own file, found by
+      its consent path; no other file, account file or built-in table applies.
+    - A project with no file or a refused file has `None` weights: its usage is
+      counted and its weighted tokens are `unknown`, never zero.
     """
-    explicit = config.get("models_config")
-    target = (explicit if explicit is not None
-              else str(Path(home) / ".cairn" / "meter-models.json"))
-    for root in (*(item["root"] for item in config["sources"]),
-                 *(item["path"] for item in config["projects"])):
-        if _is_path_within(target, root) or _is_real_path_within(target, root):
-            raise Unavailable("config_invalid")
-    raw = _read_account_json(target, MAX_CONFIG_BYTES,
-                             missing_ok=(explicit is None), reason="config_invalid")
-    if raw is None:
-        return validate_models_config_bytes(BUILTIN_MODELS_CONFIG), "builtin"
-    return validate_models_config_bytes(raw), "account"
+    weights, status = {}, {}
+    for project in config["projects"]:
+        weights[project["alias"]], status[project["alias"]] = _read_project_models(project)
+    return weights, status
+
+
+def _models_for(book, project_alias):
+    """The weights that price `project_alias`, or None (counts only)."""
+    if not book or project_alias is None:
+        return None
+    return book.get(project_alias)
 
 
 def _enumerate_jsonl(root):
@@ -2885,10 +2684,8 @@ def _merge_events(retained, incoming):
     return [by_key[key] for key in sorted(by_key)]
 
 
-def _recompute_aggregates(events, config, models_config=None, stages=()):
+def _recompute_aggregates(events, config, models=None, stages=()):
     tool_by_alias = {source["alias"]: source["tool"] for source in config["sources"]}
-    current_ratio_version = (None if models_config is None
-                             else models_config["ratio_version"])
     stage_index = _build_stage_index(stages)
     groups = {}
     for event in events:
@@ -2912,7 +2709,7 @@ def _recompute_aggregates(events, config, models_config=None, stages=()):
         group["events"].append(event)
         if tie_status == "tied" and instant_dt is not None:
             group["instants"].append(instant_dt)
-        if _has_unknown_kind(event, models_config):
+        if _has_unknown_kind(event, _models_for(models, project)):
             group["unknown"] += 1
     result = []
     for (project, day, tie_status, plan, step, tool, model, model_provenance, effective_model), group in sorted(
@@ -2922,7 +2719,10 @@ def _recompute_aggregates(events, config, models_config=None, stages=()):
         for name in _EVENT_KIND_NAMES:
             values = [event["kinds"][name] for event in group["events"]]
             kinds[name] = None if any(value is None for value in values) else sum(values)
-        weighted = [_weighted_reference_tokens(event, models_config)
+        project_models = _models_for(models, project)
+        current_ratio_version = (None if project_models is None
+                                 else project_models["ratio_version"])
+        weighted = [_weighted_reference_tokens(event, project_models)
                     for event in group["events"]]
         reference = {}
         for name in (*_EVENT_KIND_NAMES, "total"):
@@ -3001,12 +2801,15 @@ def _add_rows(left, right, current_ratio_version=None):
     }
 
 
-def _merge_rows(rows, current_ratio_version=None):
+def _merge_rows(rows, models=None):
     """Rows of equal key added into one; sorted like `aggregates`."""
     by_key = {}
     for item in rows:
         key = _aggregate_key(item)
-        by_key[key] = (_add_rows(by_key[key], item, current_ratio_version)
+        project_models = _models_for(models, item["project_alias"])
+        by_key[key] = (_add_rows(by_key[key], item,
+                                 None if project_models is None
+                                 else project_models["ratio_version"])
                        if key in by_key else item)
     return sorted(by_key.values(), key=_aggregate_sort_key)
 
@@ -3048,7 +2851,7 @@ def _fold_horizon_day(events, saved, now, catching_up):
     return horizon
 
 
-def _fold_events(events, daily, config, saved, now, catching_up, models_config=None, stages=()):
+def _fold_events(events, daily, config, saved, now, catching_up, models=None, stages=()):
     """Fold events of a known day before the horizon into the daily rows.
 
     Returns the events that stay, the daily rows and the saved horizon text. An event
@@ -3060,13 +2863,11 @@ def _fold_events(events, daily, config, saved, now, catching_up, models_config=N
     old = [event for event in events
            if (day := _event_day(event)) is not None and day < horizon]
     if old:
-        current_ratio_version = (None if models_config is None
-                                 else models_config["ratio_version"])
         gone = {event["event_key"] for event in old}
         events = [event for event in events if event["event_key"] not in gone]
         daily = _merge_rows(
-            [*daily, *_recompute_aggregates(old, config, models_config, stages=stages)],
-            current_ratio_version)
+            [*daily, *_recompute_aggregates(old, config, models, stages=stages)],
+            models)
     return events, daily, horizon.isoformat()
 
 
@@ -3717,10 +3518,9 @@ def _read_fork_parents(source, config, files, previous, source_batches, spent):
 
 
 def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=None,
-                           agent_runs=None, models_config=None, stages=(), recovery=None,
+                           agent_runs=None, stages=(), recovery=None,
                            retained=()):
-    ag_cfg = ((models_config or {}).get("tools", {}).get("antigravity", {})  # vendor-ok: source adapter settings
-              if isinstance(models_config, dict) else {})
+    ag_cfg = config["tools"]["antigravity"]  # vendor-ok: source adapter settings
     ag_log_filename = ag_cfg.get("log_filename", "transcript.jsonl")
     ag_cache_read_field = ag_cfg.get("cache_read_field")
     ag_lead_factor = ag_cfg.get("lead_factor", ATTRIBUTION_LEAD_FACTOR)
@@ -4080,7 +3880,7 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
 def _new_ledger(prior, config, incoming_events, cursors, incoming_stages,
                 project_remotes, capture_status, scan_reasons, verified_forks,
                 fork_conflicts, starts=None, now=None, agent_runs=None,
-                models_config=None, stage_skipped_lines=None, models_builtin=False):
+                models=None, stage_skipped_lines=None, models_status=None):
     starts = prior["starts"] if starts is None else starts
     now = _now_utc() if now is None else now
     if agent_runs is None:
@@ -4127,9 +3927,7 @@ def _new_ledger(prior, config, incoming_events, cursors, incoming_stages,
                 item["first_at"] = None
                 item["last_at"] = None
         daily.append(item)
-    current_ratio_version = (None if models_config is None
-                             else models_config["ratio_version"])
-    daily = _merge_rows(daily, current_ratio_version)
+    daily = _merge_rows(daily, models)
     stages = _merge_stage_history(
         prior["stages"], incoming_stages, valid_aliases, changed_aliases,
     )
@@ -4161,17 +3959,18 @@ def _new_ledger(prior, config, incoming_events, cursors, incoming_stages,
         _merge_retained_event(event, _copy_event(event))
     events, daily, fold_horizon = _fold_events(
         events, daily, config, prior["fold_horizon"], now, "catching_up" in scan_reasons,
-        models_config=models_config, stages=stages)
+        models=models, stages=stages)
     if len(events) > MAX_RETAINED_EVENTS:
         raise Unavailable("source_budget_exceeded")
     lineages = _drop_folded_lineages(lineages, events)
-    aggregates = sorted([*_recompute_aggregates(events, config, models_config, stages=stages), *daily],
+    aggregates = sorted([*_recompute_aggregates(events, config, models, stages=stages), *daily],
                         key=_aggregate_sort_key)
     reasons = set(scan_reasons)
-    if models_config is None:
+    states = set((models_status or {}).values())
+    if "absent" in states or not config["projects"]:
         reasons.add("models_config_missing")
-    if models_builtin:
-        reasons.add("models_config_builtin")
+    if "refused" in states:
+        reasons.add("models_config_refused")
     if runs["summaries"] or runs["unclassified"] > 0:
         reasons.add("agent_runs_incomplete")
     if any(row["project_alias"] is None and row["tool"] == "antigravity"  # vendor-ok: tokens that may be any project's
@@ -4182,11 +3981,10 @@ def _new_ledger(prior, config, incoming_events, cursors, incoming_stages,
     reasons.update(status for status in capture_status if status != "captured")
     if fork_conflicts or any(item["state"] == "conflicting" for item in lineages):
         reasons.add("conflicting_binding")
-    ratio_index = (None if models_config is None
-                   else json.loads(json.dumps(models_config, sort_keys=True)))
     return {
         "schema": LEDGER_SCHEMA, "reader_version": READER_VERSION,
-        "ratio_version": current_ratio_version, "ratio_index": ratio_index,
+        # Each project is priced by its own file, so the ledger keeps no table.
+        "ratio_version": None, "ratio_index": None,
         # The old ledger field stays readable. New refreshes keep no provider
         # command timing; usage checkpoints move with the atomic replacement.
         "events": events, "waits": [], "stages": stages,
@@ -4262,7 +4060,7 @@ def _refresh_ledger(home, *, report_current_directory=None, recover_recent=False
             return {"status": "disabled", "reason": "config_missing"}
         if not config["enabled"]:
             return {"status": "disabled", "reason": "disabled"}
-        models_config, models_source = load_models_config(home, config)
+        models, models_status = load_project_models(config)
         report_project = (_current_report_project(config, report_current_directory)
                           if report_current_directory is not None else None)
         area = _meter_area(home)
@@ -4287,7 +4085,7 @@ def _refresh_ledger(home, *, report_current_directory=None, recover_recent=False
          starts) = _scan_approved_sources(
             config, prior["cursors"], starts=prior["starts"], now=now,
             fold_horizon=prior["fold_horizon"], agent_runs=runs,
-            models_config=models_config, stages=scan_stages, recovery=recovery, retained=prior["events"])
+            stages=scan_stages, recovery=recovery, retained=prior["events"])
         if recovery is not None:
             prior, incomplete = _recover_retained(prior, recovery, scan_stages, changed_remotes)
             if incomplete:
@@ -4298,14 +4096,14 @@ def _refresh_ledger(home, *, report_current_directory=None, recover_recent=False
                                 incoming_stages, project_remotes,
                                 capture_status, scan_reasons, verified_forks,
                                 fork_conflicts, starts=starts, now=now, agent_runs=runs,
-                                models_config=models_config,
+                                models=models,
                                 stage_skipped_lines=stage_skipped_by_alias,
-                                models_builtin=(models_source == "builtin"))
+                                models_status=models_status)
         result = _atomic_replace_ledger(area, candidate)
         current_aggregate = None
         for project in sorted(config["projects"], key=lambda item: item["alias"]):
             try:
-                state = _write_summary(project, candidate, config, models_config)
+                state = _write_summary(project, candidate, config, _models_for(models, project["alias"]))
             except Unavailable as exc:
                 return {"status": "unavailable", "reason": exc.reason,
                         "coverage": "unknown"}
@@ -4315,7 +4113,7 @@ def _refresh_ledger(home, *, report_current_directory=None, recover_recent=False
             if report_project is not None and project["alias"] == report_project["alias"]:
                 current_aggregate = _project_export_bytes(candidate, config,
                                                           project["alias"],
-                                                          models_config)
+                                                          _models_for(models, project["alias"]))
         partial_reason = next((name for name in ("catching_up", "source_too_large",
                                                  "retained_recovery_partial")
                                if name in candidate["coverage"]["reasons"]
@@ -5990,7 +5788,7 @@ def plan_costs(root, refresh):
             if receipt["status"] == "partial":
                 note += f" Refresh reported partial coverage ({receipt['reason']})."
         else:
-            models_config, _source = load_models_config(home, config)
+            models, _status = load_project_models(config)
             ledger_path = _meter_area(home) / LEDGER_NAME
             if not ledger_path.exists():
                 reason = "the Meter has no usage ledger yet"
@@ -5998,7 +5796,7 @@ def plan_costs(root, refresh):
             ledger = _load_ledger(_read_limited(ledger_path, MAX_LEDGER_BYTES, "ledger_invalid"),
                                   _now_utc())
             report = json.loads(_project_export_bytes(ledger, config, project["alias"],
-                                                      models_config))
+                                                      _models_for(models, project["alias"])))
             note = "Saved Meter ledger. Overall coverage is unknown."
         if "retained_recovery_partial" in report["coverage"]["reasons"]:
             note += " Recent attribution recovery was partial."

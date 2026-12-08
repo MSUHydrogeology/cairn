@@ -47,7 +47,7 @@ _PULSE_BENIGN_REASONS = frozenset({
     "timing_identity_unknown", "project_remote_mismatch", "no_supported_usage",
     "fork_parent_unavailable", "capture_gap", "attribution_unavailable",
     "conflicting_binding", "global_completeness_unknown",
-    "models_config_missing", "models_config_builtin",
+    "models_config_missing",
     "resume_failed_file_replaced", "resume_failed_cursor_past_end",
     "resume_failed_not_line_boundary", "resume_failed_digest_mismatch",
 })

@@ -53,6 +53,7 @@ class TestInstallItems:
         assert METER_TASK_MARKER in text
         assert "--adopt-module test-graph" in text
         assert "--adopt-module claim-check" not in text
+        assert "meter-prices" in text
 
     def test_ledger_names_the_meter_and_every_unselected_module(self) -> None:
         tokens = install_board_tokens(["claim-check"])

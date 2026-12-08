@@ -73,7 +73,14 @@ class Setup:
                                   for name, folder in self.roots.items()],
                       "projects": [{"alias": "sample", "path": str(self.project), "remote": REMOTE}]}
             self.write_private(self.home / ".cairn/meter.json", json.dumps(config).encode())
-        self.write_private(self.home / ".cairn/meter-models.json", MODELS.read_bytes())
+        self.put_prices(self.project)
+
+    @staticmethod
+    def put_prices(project, data=None):
+        """The project's own price file, as the adopting agent fills it."""
+        (project / "dev/.cairn").mkdir(parents=True, exist_ok=True)
+        (project / "dev/.cairn/meter-models.json").write_bytes(
+            MODELS.read_bytes() if data is None else data)
 
     @staticmethod
     def write_private(path, data):
@@ -326,14 +333,92 @@ def test_a_disabled_consent_file_reads_nothing_and_reports_disabled(tmp_path, mo
     assert not (setup.home / ".cairn/meter").exists()
 
 
-def test_without_an_account_weights_file_the_built_in_table_applies_and_is_named(
+def _ratio(setup, monkeypatch, capsys):
+    setup.stage(run_key("claude", "session", CLAUDE_SESSION), "C2")
+    return refresh_after_work(setup, monkeypatch, capsys, "claude")
+
+
+def test_a_project_with_a_price_file_is_weighted_by_it(tmp_path, monkeypatch, capsys):
+    export = _ratio(Setup(tmp_path), monkeypatch, capsys)
+    assert export["ratio_version"] == json.loads(MODELS.read_bytes())["ratio_version"]
+
+
+def test_a_project_without_a_price_file_is_counted_and_never_weighted_as_zero(
         tmp_path, monkeypatch, capsys):
     setup = Setup(tmp_path)
-    (setup.home / ".cairn/meter-models.json").unlink()
-    setup.stage(run_key("claude", "session", CLAUDE_SESSION), "C2")
-    export = refresh_after_work(setup, monkeypatch, capsys, "claude")
+    (setup.project / "dev/.cairn/meter-models.json").unlink()
+    export = _ratio(setup, monkeypatch, capsys)
+    assert export["ratio_version"] is None
+    assert export["by_plan_step"][0]["events"] == 1
+    assert export["by_plan_step"][0]["reference_tokens"]["total"] is None
+    assert "models_config_missing" in export["coverage"]["reasons"]
+
+
+def test_the_account_price_file_and_the_consent_key_are_ignored(tmp_path, monkeypatch, capsys):
+    setup = Setup(tmp_path)
+    (setup.project / "dev/.cairn/meter-models.json").unlink()
+    setup.write_private(setup.home / ".cairn/meter-models.json", MODELS.read_bytes())
+    export = _ratio(setup, monkeypatch, capsys)
+    assert export["ratio_version"] is None
+
+
+@pytest.mark.parametrize("how", ["link", "linked-folder", "tools", "invalid", "oversized"])
+def test_a_refused_price_file_is_reported_refused_not_absent(
+        tmp_path, monkeypatch, capsys, how):
+    setup = Setup(tmp_path)
+    target = setup.project / "dev/.cairn/meter-models.json"
+    good = json.loads(MODELS.read_bytes())
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    if how == "link":
+        (elsewhere / "prices.json").write_bytes(MODELS.read_bytes())
+        target.unlink()
+        os.symlink(elsewhere / "prices.json", target)
+    elif how == "linked-folder":
+        (elsewhere / "meter-models.json").write_bytes(MODELS.read_bytes())
+        shutil.rmtree(setup.project / "dev/.cairn")
+        os.symlink(elsewhere, setup.project / "dev/.cairn")
+    elif how == "tools":
+        good["tools"] = {"antigravity": {"cache_read_field": "cache_read_tokens"}}
+        target.write_text(json.dumps(good), encoding="utf-8")
+    elif how == "invalid":
+        target.write_text("{", encoding="utf-8")
+    else:
+        target.write_bytes(b" " * (256 * 1024 + 1))
+    export = _ratio(setup, monkeypatch, capsys)
+    assert export["ratio_version"] is None
+    assert "models_config_refused" in export["coverage"]["reasons"]
+    assert "models_config_missing" not in export["coverage"]["reasons"]
+
+
+def test_each_project_is_priced_by_its_own_file_and_one_without_stays_unpriced(
+        tmp_path, monkeypatch, capsys):
+    setup = Setup(tmp_path)
+    second = tmp_path / "second-project"
+    for folder in (".git", "dev/measurement"):
+        (second / folder).mkdir(parents=True)
+    (second / ".git/config").write_text('[remote "origin"]\n\turl = %s\n' % REMOTE, encoding="utf-8")
+    (second / "dev/intents.jsonl").write_bytes(b"")
+    config = json.loads((setup.home / ".cairn/meter.json").read_text(encoding="utf-8"))
+    config["projects"].append({"alias": "second", "path": str(second), "remote": REMOTE})
+    setup.write_private(setup.home / ".cairn/meter.json", json.dumps(config).encode())
+    export = _ratio(setup, monkeypatch, capsys)
     assert export["ratio_version"] == json.loads(MODELS.read_bytes())["ratio_version"]
-    assert any("builtin" in reason for reason in export["coverage"]["reasons"])
+    ledger = json.loads((setup.home / ".cairn/meter/ledger.json").read_text(encoding="utf-8"))
+    assert ledger["ratio_version"] is None and ledger["ratio_index"] is None
+    assert "models_config_missing" in ledger["coverage"]["reasons"]
+
+
+def test_reader_settings_come_from_the_consent_file_with_defaults_otherwise():
+    namespace = runpy.run_path(str(METER), run_name="meter_cfg_test")
+    validate = namespace["validate_config_bytes"]
+    base = {"version": 1, "enabled": True, "sources": [], "projects": []}
+    assert validate(json.dumps(base).encode())["tools"]["antigravity"]["cache_read_field"] is None
+    base["tools"] = {"antigravity": {"cache_read_field": "cache_read_tokens"}}
+    assert validate(json.dumps(base).encode())["tools"]["antigravity"]["cache_read_field"] == "cache_read_tokens"
+    base["tools"] = {"antigravity": {"cache_read_field": "usage"}}
+    with pytest.raises(namespace["Unavailable"]):
+        validate(json.dumps(base).encode())
 
 
 def _delegated_record(started_at):

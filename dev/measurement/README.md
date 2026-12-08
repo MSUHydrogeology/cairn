@@ -156,14 +156,38 @@ them.
   `before_run_tracking`, `stage_skipped_lines`, and `wait.by_plan_step`, and
   keeps capability `tier`, `by_tier` rollups, and weighted totals: its tokens priced at
   the model maker's public list prices, in US dollars per million tokens, from
-  Cairn's external model table (`dev/.cairn/meter-models.json`, schema
-  `cairn-meter-models/1`, dated 2026-11-22). Pricing weights, tier rules, and
-  adapter field settings load from `~/.cairn/meter-models.json` or an
-  explicit `models_config`; without one, the meter uses its built-in table
-  (Cairn's own, dated 2026-12-01) and the report says so with
-  `models_config_builtin`, without marking the pulse incomplete. A configured `models_config` cannot lie inside
-  any approved `projects` or `sources` folder and never uses links or hardlinks.
-  Weighted tokens divided by 1,000,000 is about the list price in US dollars.
+  the project's own price file (`dev/.cairn/meter-models.json`, schema
+  `cairn-meter-models/1`). Cairn ships no prices: each project fills its own
+  file, and a project's file weights only that project's replies. The Meter
+  reads it like the stage log: no links, no hardlinks, a bounded read. A
+  project with no file gets counts and `unknown` weighted tokens, reported as
+  `models_config_missing`; a refused file (a link, a `tools` block, bad shape
+  or too large) is reported as `models_config_refused`. Neither marks the
+  pulse incomplete. Reader settings for Antigravity live in the optional
+  `tools` key of the consent file `~/.cairn/meter.json`, never in a project
+  file. Weighted tokens divided by 1,000,000 is about the list price in US dollars.
+
+  The file's shape (angle brackets mark what you fill in; this is not valid JSON
+  until you do):
+
+  ```
+  {
+    "schema": "cairn-meter-models/1",
+    "ratio_version": "<a label for this price list, such as your name and date>",
+    "tiers": ["frontier", "high", "medium", "low"],
+    "models": {
+      "<model id>": {
+        "tier": "<one of the tiers>",
+        "prefixes": ["<model id>-"],
+        "fresh_input": [<numerator>, <denominator>],
+        "cache_read": [<numerator>, <denominator>],
+        "output": [<numerator>, <denominator>],
+        "cache_write_mode": "<ttl_split or unbilled>"
+      }
+    },
+    "tier_rules": [{"prefix": "<model id prefix>", "tier": "<tier>"}]
+  }
+  ```
   A weighted total is a reference figure for comparing work, never a bill; the
   table leaves out taxes, subscriptions and introductory prices (Gemini 4 Argon's,
   which ends 2026-11-30, is not used). A request whose prompt is over a model's
