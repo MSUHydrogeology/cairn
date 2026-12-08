@@ -1,7 +1,7 @@
 # Plan: Organize the session.py tests by component
 
 **Source proposal**: dev/proposals/archive/2026-12-07-claude-split-session-tests.md
-**Status**: awaiting-plan-review
+**Status**: revising-plan
 **Plan review**: required(Internal)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`
@@ -47,6 +47,25 @@ The same as the accepted proposal and its Decision (standard tier, full regroup)
 - Step 5(c): no new missing-guard row.
 - Step 5(e): the moved files pass in the recorded run, or fail only where `test_handoff_prunes_the_intent_surface` already did.
 - Prose gates on edited Markdown: `python dev/tools/claim_check.py`, `python dev/tools/link_check.py`, `python tests/check_cairn.py`.
+
+## Plan review -- Claude (Plan reviewer) -- 2026-12-08
+
+Scope matches the accepted proposal (standard tier, full regroup), and the scope list is right. I re-measured: the nine `tests/test_session_*.py` files hold 131 tests (20, 24, 19, 3, 9, 18, 17, 1, 20), `test_git_interpreter_binding_portable.py` holds 11, `test_skills_self_heal.py` has 10 `test_session_start*` tests, `_session/` has ten component files, `tests/session_support.py` does not exist, and `native` marks sit in the two files the plan names. I ran no tests. Findings (four, none changes scope):
+
+1. **The `pyproject.toml` roster tiers can lose a protection, and the plan does not say so.** The `security` tier lists `test_session_writes_contained`, `test_session_binding_*` and `test_session_failsafe` by name (lines 102 to 108); `test_session_start_drain_rules` sits in the `contract` tier (line 71); `test_session_*` is in the `integration` tier (line 186). A new `test_session_<component>.py` that holds tests from a security-tier file but is not listed in `security` silently runs as integration. Step 2 says only that the names "follow". Fix: add a tier column to the step 1 table; a new file takes a tier only if all its tests came from files of that one tier (otherwise split it, or record the Maintainer's call); step 5(a) also checks that each moved test's tier is the one it had.
+2. **Step 4 misses a second citation and gives the wrong copy folder.** `test_session_kernel.py` is cited in `templates/skills/_lib/_session/shared.py:66` (its comment already names a stale old test path) and in `_session/encoder.py:45`, in both the template and `dev/tools/_session/` copies. The template copy is under `templates/skills/_lib/_session/`, not `team-gated`. Fix: name both files and both copies in step 4, edited by exact replacement in one commit, with the twin byte comparison still passing.
+3. **Step 5(c) has no baseline.** `test_graph.py coverage --current` already prints rows today (for example `guard-coverage templates/skills/_lib/session.py:main broader-folder-guard`), so "no new missing guard reason" cannot be judged at the end alone. Fix: step 1 saves this output outside the repo, and 5(c) compares against it.
+4. **Step 5(d) can be answered now.** `dev/release/check_release_test_members.py` reads `native` marks by `ast` and never runs tests, but it compares them with a fresh pytest JUnit report, which only the step 5(e) run produces. Fix: run it after 5(e) on that report, or skip it and say so. Also name the one file that keeps the twin byte comparison (step 3 says only "one file").
+
+**Foundations** (one line each):
+
+1. **What already exists?** The plan reuses `tests/_session_tree.py`, `conftest.py`, the `SECURITY_FAMILY` list and `native` marks; a new `session_support.py` is added only on a measured shared need, which is the right test.
+2. **Is the arc complete?** Guards, `graph_accepted.txt`, `pyproject.toml` names, docs and code comments are named; the roster tiers (finding 1) and the `encoder.py` citation (finding 2) are the gaps.
+3. **Is there a simpler set of changes?** No; the one-commit-per-file move with an `ast` before-and-after match is already the cheapest way to prove nothing changed.
+
+Not run: any test, `test_graph.py select`, or the release member check; these are the plan's own checks.
+
+Disposition: findings 1 to 4 are for the plan author to fold in; the plan goes to `revising-plan`.
 
 ## Plan costs
 
