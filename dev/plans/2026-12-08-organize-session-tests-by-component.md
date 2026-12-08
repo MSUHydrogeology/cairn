@@ -82,6 +82,17 @@ Measured with `ast` before and after (record kept outside the repo). Collected t
 - Step 5(b) done: a one-line edit in each of the ten `_session/` component files selects that component's test file (where it has one) plus `test_session_launcher.py` and `test_session_launcher_security.py`, never every file.
 - Not run, by order: every test file. Step 5(d) waits for the step 5(e) report (review finding 4). Files for the batch run: the eight new files, `tests/test_session_kernel.py`, and `tests/session_support.py` through them.
 
+## Code review -- Claude (Code reviewer) -- 2026-12-08
+
+I ran no test file. I did not use the implementer's saved record; I re-parsed the old files at `f9dc0c872^` and the new files at `3b7dd6584` with `ast` (functions, methods and fixtures, source text compared after `ast.unparse`). Findings (two, neither blocks the batch run):
+
+1. **Moved tests are equal, except for one deliberate change.** 177 named units before, 177 after; every `test_*` body and decorator list is identical except eight tests from the old gate file, which gain `@pytest.mark.skipif(os.name == 'nt', ...)` as the plan's "Shape as built" says (five in `test_session_handoff.py`, three in `test_session_launcher_security.py`). The per-test `native` marks are unchanged. Helpers that were merged (`_load`, `_git`, `_bind`, `_repo`, `_binding_path`, `_fresh_warning_state`) differ only in the ways the plan states, plus `_binding_path` in `test_session_launcher_security.py` now being the failsafe version while the kernel's copy (unused after the encoder move) was dropped. `lm_repo` dropped as stated. What could now pass that failed before: nothing found; the skips match the old module-level skip for exactly those tests.
+2. **Windows skips of the eight gate-origin tests have no `graph_accepted.txt` row, and nothing here shows whether they need one.** The old `win32` rows covered whole files; the new row covers only `test_session_interpreter.py`. The eight tests now skip on `win32` inside `test_session_handoff.py` and `test_session_launcher_security.py`, with `native("posix")` marks. If the release's accepted-skip check reads `graph_accepted.txt` rather than the `native` mark, those two files report an unaccepted skip on Windows. Closes it: the Windows certification run, or `check_release_test_members.py` after Step 5(e), which I did not run; if it complains, add one row per file.
+
+Checked and fine: tiers (every `security`-listed new file's tests came only from old `security`-tier files; `launcher` and `encoder` came only from integration-tier files; `test_session_start_drain_rules` untouched); `pyproject.toml` patterns name the six security files and drop the old names; no live reference to a deleted file remains outside dated history and archived plans; `pyflakes` shows no undefined name in the nine files or `session_support.py` (unused-import notes are fixture imports and carried over); the Guards lists name the component file and its `dev/tools/_session/` twin where the test reads it, and the twin comparison stays in `test_session_kernel.py`; the `shared.py`/`encoder.py` comment edits are in both copies.
+
+Not run: any test, `test_graph.py select` or `coverage --current` (I trust the implementer's report for 5(b) and 5(c)), `check_release_test_members.py`. Remaining uncertainty is runtime: fixture lookup after the `session_support` import and the autouse carry-over only show in the batch run.
+
 ## Plan costs
 
 <!-- The archive command fills this table from saved measurements. -->
