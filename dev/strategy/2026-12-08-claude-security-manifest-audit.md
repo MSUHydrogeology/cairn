@@ -3,7 +3,7 @@
 **Author**: Claude (Developer)
 **Model**: Opus 5.5 (`claude-opus-5-5`)
 **Date**: 2026-12-08
-**Status**: settled
+**Status**: promoted (→ [proposal](../proposals/2026-12-08-claude-native-marks-in-test-source.md))
 **Type**: tool-analysis
 **Surfaces this would feed**: one heavy proposal for the manifest (below); the session test regroup plan ([proposal](../proposals/2026-12-07-claude-split-session-tests.md)), which waits on this audit
 
@@ -74,7 +74,7 @@ Until `91fe996e1` (2026-11-28, which retired the strict release records), a test
 For the native-only list:
 
 - **A. Keep exact IDs; drop the hash, the counts and the history comments.** Cheapest; the regroup still rewrites 100 IDs.
-- **B. Pin by function, not parametrized variant:** 328 rows become 181; a move still rewrites them.
+- **B. Pin by function, not parametrized variant:** up to 181 rows, but at least 10 functions pin only some variants, so those would need variant rows; a move still rewrites them.
 - **C. Pin whole files where every test needs one host:** 81 rows become 2.
 - **D. Mark it in the source,** for example `@pytest.mark.native("posix")` on a test or in a file's `pytestmark`. `conftest.py` applies the skip from the mark; certification reads it from source with the parser it already uses for `os.name` skips. Jobs 1, 2 and 4 stay, and the mark moves with its test. Job 3 is lost: a deleted test takes its mark with it. In a security-tier file that deletion is already a protected cut needing a Security Review. D also gives up independence: an author could add a mark to dodge a failure on one host, visible in the test file's diff, as an added `skipif` is today. Certification has trusted source-written skips outside protected files since `9fae4d16d` (2026-11-24).
 - **Do nothing.** The regroup makes 100 hand edits; the descriptions stay wrong.
