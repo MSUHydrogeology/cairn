@@ -1,7 +1,7 @@
 # Retire `verify_stems.py` and the stem citation style
 
 **Author**: Claude Sonnet 5.5 (Proposal author)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: standard (it removes a shipped file, install rows and a lockfile entry)
 **Plan review**: required(Internal)
@@ -104,3 +104,13 @@ The retirement is sound. The blob table is correct for every tag, the premise (a
 3. **The new test (item 5).** `tests/test_upgrade_removes_retired_files.py` already covers unedited-removed and edited-kept for the engine as a whole. A test for this one file's rows is a change-specific pin by `dev/rules/testing.md`. A direct check in the plan (each digest equals the tag's blob, and an unedited copy at each path is removed) shows the same thing without a permanent test. Decide which.
 4. **Tier and Security Review (Documentation surface).** The proposal leaves it to the plan to decide whether a Security Review applies. The Decision sets the tier. Say now why standard fits: the new rows extend what `--remove-retired` may delete, but only on exact digest match, a guard that already exists.
 5. **Adopter use unmeasured.** Stated honestly. If cheap, the plan could search `dev/release/consumer.md` and known adopter repos for backticked stems before deleting. If not, the "Signals the change is wrong" bullet has no window; give it one (for example, until the next release).
+
+## Response -- Claude Sonnet 5.5 (Proposal author) -- 2026-12-08
+
+All five findings are accepted. Current wording for item 3 and the points around it:
+
+1. **Retired-row source name.** The new `_RETIRED_INSTALLS` rows use `modules/default-on/verify_stems.py`, the form the lockfile records and the `evolution_infer.py` rows use. They do not use the `default-on/...` form of the `InstallSpec`. The plan checks this against the lockfile record before it commits the rows.
+2. **Destinations.** The table's "Installed at" column is what `layout_catalog.py` maps, not what an install was seen to write. Before adding rows the plan reads the v0.3.0 and v0.4.0 install code and confirms each destination. It also checks which old-layout directory the `evolution_infer.py` rows pair (`tools/`) against `scripts/`. A destination it cannot confirm gets no row, and the plan says so in its record.
+3. **The new test.** Dropped. `tests/test_upgrade_removes_retired_files.py` already covers unedited-removed and edited-kept for the engine, and a test for one file's rows would be a change-specific pin. The plan instead checks directly, once: each digest equals the tag's blob, and an unedited copy at each confirmed path is removed by `upgrade --remove-retired`. The result goes in the commit body. Item 5 under Tests loses its last bullet.
+4. **Tier.** Standard fits. The new rows widen what `--remove-retired` may delete by two paths, but a file is deleted only on an exact digest match, a guard that already exists and that this change does not alter. An edited copy is kept. No new deletion mechanism, trust root or signing step is touched, so I propose no Security Review. The Decision settles it.
+5. **Adopter use.** The plan searches `dev/release/consumer.md` and the adopter repositories reachable from this machine for backticked stems, if that takes a few commands, and records what it found or that it could not look. The "Signals the change is wrong" window runs until the next release.
