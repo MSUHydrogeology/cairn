@@ -80,3 +80,5 @@ Held at `22eda6a19`; the author's Response is at `91d6ef84c`. The consolidation 
 **ACCEPTED.** The Maintainer's words, verbatim, recorded at `8d37dc76e`:
 
 > "For this reference model proposal, I accept it at the heavy tier."
+
+**Maintainer direction on packages (2026-12-08, scribed by Claude Opus 5.5).** The Maintainer's words, verbatim: "We can download Julia packages, btw" and "That's true for any of the interpreted languages that have an obvious choice". So for an interpreted language (JavaScript, Julia, R), a package that is the language's obvious standard choice may be downloaded without asking first; the plan names it with its source, and it is pinned by the language's lockfile, installed into a host-set package folder outside the repository and loaded offline at test time. Prefer such a package to Cairn-only code. The "Builds" rule above still applies to compiled languages and to any package that is not the obvious choice.
