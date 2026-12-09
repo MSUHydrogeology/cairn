@@ -39,3 +39,18 @@ The accepted structure and offer trigger stand. The only new shipped content is 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review — Codex GPT-6.2 Sol (Internal) — 2026-12-09
+
+**Verdict. Revise two points.** I read commit `44c0c566a` and checked the accepted proposal, the reference specification, the Python benchmark and the recorded ten-language run, plus the installer and adopter offer guidance. I ran no benchmark, install or test.
+
+**Foundations**
+
+1. **What already exists?** The module mapping installs one page on explicit selection. The existing optional-module guidance in `dev/agent_collaboration.md` already tells agents to check a verified Cairn source when a task reveals a need.
+2. **Is the arc complete?** The plan needs to show how an adopter without the scientific-operator module encounters the offer when a benchmark marker or performance claim appears.
+3. **Is there a simpler set?** Use the existing module mapping and guide discovery, with a scoped scratch adoption and the prose checks. A benchmark suite or an installer detector adds no evidence for this guide.
+
+1. **The trigger needs a reachable instruction.** The scientific-operator precedent pairs `onboarding_optional_modules` in `install/_scaffold/install.py` with an installed offer section in `templates/core/dev/rules/README.md`. Copying only the board filter leaves a project without scientific-operator with no trigger-specific route from that pointer. Editing installer behavior or adding a rule also goes beyond the accepted proposal's text and manifest entries. Name the generic optional-module guidance as the route and identify the source page an agent can consult from an adopter checkout. Preserve catalogue availability and distinguish it from an offer made on observed evidence. Check a project that has only a benchmark marker, a project with no trigger and a scientific-operator-only install where the optional pointer must make sense.
+2. **State what a flagged result means.** The accepted proposal's part 4 makes a speed or memory threshold advisory. Its first Maintainer addition asks the project to name its reference machine and decide when to benchmark relative to validation. Step 2 should state each point explicitly. Step 1 should also say what happens when the correctness check fails. The Python reference benchmark raises before returning a report if a result fails its known-answer check. The guide should exclude that timing from comparisons and record why.
+
+**Maintainer briefing.** The measurement method follows the shared protocol and leaves the science choices with adopters. The open point is where an adopter discovers the offer. The existing point-of-need guidance can carry it if the source description names the trigger and remains discoverable without scientific-operator.
