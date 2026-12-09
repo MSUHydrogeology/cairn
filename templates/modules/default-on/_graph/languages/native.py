@@ -256,14 +256,16 @@ def refuse_collect():
     raise ValueError('release collection is available for MATLAB only')
 
 
-def run_child(argv, env, cwd, limits, *, stdin=b'', report=False):
+def run_child(argv, env, cwd, limits, *, stdin=b'', report=False, watch=None, echo=None):
     """Run one child to its end and return ``(exit code, output bytes, report bytes)``.
 
     ``limits`` holds ``seconds`` and ``output`` (the byte cap of stdout and stderr together; the report has its own
     cap, ``REPORT_LIMIT``). The child starts a process group of its own; time, size or a refusal kills the whole
     group. ``stdin`` is its input. With ``report`` the child inherits one extra descriptor opened for writing and
-    finds its number in ``CAIRN_REPORT_FD``; the bytes written to it come back. Raises ``ValueError`` on a timeout,
-    an oversized output or a program that cannot start.
+    finds its number in ``CAIRN_REPORT_FD``; the bytes written to it come back. ``watch`` is called about every two
+    seconds while the child runs and once after it ends; ``echo`` (a binary stream) gets the child's output as it
+    arrives, so a caller can keep a live display. Raises ``ValueError`` on a timeout, an oversized output or a
+    program that cannot start.
     """
     deadline = time.monotonic() + limits['seconds']
     with tempfile.TemporaryFile() as feed, tempfile.TemporaryFile() as output, tempfile.TemporaryFile() as sink:
@@ -287,8 +289,23 @@ def run_child(argv, env, cwd, limits, *, stdin=b'', report=False):
                 pass
             process.wait()
 
+        shown, watched = 0, time.monotonic()
+
+        def show():
+            nonlocal shown
+            if echo is not None:
+                size = os.fstat(output.fileno()).st_size
+                if size > shown:
+                    echo.write(os.pread(output.fileno(), size - shown, shown))
+                    echo.flush()
+                    shown = size
+
         try:
             while process.poll() is None:
+                show()
+                if watch is not None and time.monotonic() - watched >= 2.0:
+                    watch()
+                    watched = time.monotonic()
                 if time.monotonic() > deadline:
                     stop()
                     raise ValueError('a native program ran past its time limit')
@@ -301,6 +318,9 @@ def run_child(argv, env, cwd, limits, *, stdin=b'', report=False):
                 time.sleep(0.02)
         finally:
             stop()  # a straggler in the group never outlives the run
+        show()
+        if watch is not None:
+            watch()
         if os.fstat(output.fileno()).st_size > limits['output']:
             raise ValueError('a native program wrote more output than its limit')
         output.seek(0)

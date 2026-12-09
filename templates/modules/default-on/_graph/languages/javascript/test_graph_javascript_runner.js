@@ -3,7 +3,10 @@
 // Promises:
 // - Run exactly the requested test files through node:test in this one process and
 //   report every case that was planned and what became of it.
-// - Report skipped and todo cases as incomplete, never as passed.
+// - Report skipped and todo cases as incomplete, never as passed, and number a repeated case name so a later
+//   failure is never hidden behind an earlier pass.
+// - The planned list is the cases that reported, so a case that never reports is absent (a hang or abort ends
+//   the run with no closing line, and a file with no events at all counts failed).
 // - Report the runtime's own path and version, and refuse a request that names
 //   another driver or a test file that loads from a path other than the requested one.
 // The request arrives on standard input and the report leaves on the descriptor
@@ -45,7 +48,7 @@ async function main() {
   const requested = new Map(request.files.map((file) => [file.absolute, file.path]));
   const files = new Map();
   const entry = (absolute) => {
-    if (!files.has(absolute)) files.set(absolute, { planned: [], rows: new Map() });
+    if (!files.has(absolute)) files.set(absolute, { planned: [], rows: new Map(), counts: new Map() });
     return files.get(absolute);
   };
 
@@ -72,10 +75,11 @@ async function main() {
       let outcome = event.type === 'test:pass' ? 'passed' : 'failed';
       if (data.skip || data.todo) outcome = 'incomplete';
       if (suite && outcome === 'passed') continue; // a passing suite is its cases
-      if (!target.rows.has(name)) {
-        target.planned.push(name);
-        target.rows.set(name, { outcome, seconds });
-      }
+      const seen = (target.counts.get(name) || 0) + 1;  // a repeated name gets "name (2)", so no result is lost
+      target.counts.set(name, seen);
+      const unique = seen === 1 ? name : `${name} (${seen})`;
+      target.planned.push(unique);
+      target.rows.set(unique, { outcome, seconds });
     }
   }
   if (foreign) {

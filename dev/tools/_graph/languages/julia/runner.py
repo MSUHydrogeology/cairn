@@ -72,7 +72,7 @@ def manifest_entries(manifest):
 def check_manifest(root, folder, manifest, stdlib):
     """Check a parsed manifest and return its pins.
 
-    A package inside the standard library needs no tree hash. Any other package needs a ``git-tree-sha1`` and may
+    A package inside the standard library (by name, with no ``repo-url``) needs no tree hash. Any other package needs a ``git-tree-sha1`` and may
     not name a ``path`` outside the checkout; a ``path`` inside it is the checkout's own code.
     """
     found = []
@@ -83,7 +83,7 @@ def check_manifest(root, folder, manifest, stdlib):
             if not where.is_relative_to(Path(root).resolve()):
                 raise ValueError(f'manifest package {name} has a path outside the checkout')
             continue
-        if 'git-tree-sha1' not in entry and (Path(stdlib) / name).is_dir():
+        if 'git-tree-sha1' not in entry and 'repo-url' not in entry and (Path(stdlib) / name).is_dir():
             continue
         found.append((name, str(entry.get('version', '')) or 'unversioned', entry.get('git-tree-sha1')))
     return shared.check_pins(found)

@@ -6,6 +6,7 @@ Guards:
 from __future__ import annotations
 
 import importlib
+import io
 import sys
 import textwrap
 from pathlib import Path
@@ -410,7 +411,7 @@ def test_julia_manifest_rules(tmp_path):
                        "Mine": [{"path": "."}]}, "manifest_format": "2.1"}
     pins = julia.check_manifest(root, "pkg", pinned, stdlib)
     assert [name for name, _, _ in pins] == ["JSON"]
-    for entry in ({"JSON": [{"version": "1.0.0"}]}, {"Evil": [{"path": "../../elsewhere"}]},
+    for entry in ({"JSON": [{"version": "1.0.0"}]}, {"Dates": [{"repo-url": "https://example.invalid/x.git"}]}, {"Evil": [{"path": "../../elsewhere"}]},
                   {"Evil": [{"path": str(tmp_path / "elsewhere")}]}):
         with pytest.raises(ValueError):
             julia.check_manifest(root, "pkg", {"deps": entry, "manifest_format": "2.1"}, stdlib)
@@ -444,3 +445,40 @@ def test_javascript_runner_refuses_other_node_majors(tmp_path, monkeypatch):
     with pytest.raises(ValueError):
         node.identity(tmp_path, config={"plugins": {"javascript": {"setup": "setup.js"}}})
 
+
+def test_javascript_driver_keeps_a_failure_behind_a_repeated_name(tmp_path):
+    import os
+    import shutil
+    import subprocess
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node is not installed")
+    driver = Path(layer.__file__).parent / "javascript" / "test_graph_javascript_runner.js"
+    case = tmp_path / "same.test.js"
+    case.write_text("import test from 'node:test';\ntest('same', () => {});\n"
+                    "test('same', () => { throw new Error('later failure'); });\n")
+    lines = layer.request_lines(COMMIT, tmp_path, driver, tmp_path / "setup.js", [("same.test.js", case)])
+    read, write = os.pipe()
+    child = subprocess.run([node, str(driver)], input=lines, capture_output=True, pass_fds=(write,),
+                           env={**os.environ, "CAIRN_REPORT_FD": str(write)}, check=False)
+    os.close(write)
+    report = os.read(read, 1 << 20).decode()
+    os.close(read)
+    assert child.returncode == 0, child.stderr.decode()
+    outcomes = {row[2]: row[3] for row in (line.split("\t") for line in report.splitlines()) if row[0] == "case"}
+    assert outcomes == {"same": "passed", "same (2)": "failed"}
+
+
+def test_run_child_reports_progress_and_echoes_output(tmp_path):
+    seen, echoed = [], io.BytesIO()
+    code, output, _ = layer.run_child([sys.executable, "-c", "print('hello')"], {}, tmp_path,
+                                      {"seconds": 30, "output": 1 << 20}, watch=lambda: seen.append(1), echo=echoed)
+    assert code == 0 and output == b"hello\n" and echoed.getvalue() == b"hello\n" and seen
+
+
+def test_python_identity_hashes_its_runner_and_the_layer():
+    from dev.tools._graph.core import select
+    root = Path(layer.__file__).resolve().parents[4]
+    python = importlib.import_module("dev.tools._graph.languages.python.runner")
+    found = python.identity(root, config=select.load_config(root / "dev/tools"))
+    assert set(found) == {"native_sha256", "bridge_sha256"}

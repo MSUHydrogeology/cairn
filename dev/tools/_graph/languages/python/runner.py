@@ -2,13 +2,13 @@
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 """Run, read and release-collect the Python tests through pytest (the ``pytest`` backend).
 
-This is the Python side of the interface ``core/runner.py`` describes. ``identity`` is ``None``: Python evidence
-carries no runner identity. The pytest child loads ``plugin.py`` beside this module as
+This is the Python side of the interface ``core/runner.py`` describes. ``identity`` hashes this file and the
+shared layer. The pytest child loads ``plugin.py`` beside this module as
 ``<tool folder>._graph.languages.python.plugin``, and a result is admitted only when that file is this root's own.
 
 Promises:
 - ``start_pytest`` is the only place that starts pytest, with a fixed argument list, the configured settings and
-  a scrubbed environment.
+  a scrubbed environment, launched through the shared bounded child (six hours, 256 MiB of output, process-group kill).
 - ``fold`` records a file only when the plug-in's results show the run was whole, unfiltered and from this root.
 - ``collect`` and ``receipts`` admit release evidence only from the candidate's own plug-in and code roots.
 """
@@ -28,8 +28,10 @@ from ...core import select, store
 from ...core.store import (
     _MAX_SEED, _RUN_TOTALS, _binding, _is_count, _mark_expr, _pytest_settings, _read_json, _refuse_constant,
     _refuse_duplicates, _setting_args, classify_file)
+from .. import native as shared
 from . import environment as test_graph_environment
 
+_BRIDGE_PATH = '_graph/languages/python/runner.py'  # this file, below the tool folder
 native = False  # the files carry no backend tag
 live_progress = True  # the plug-in reports each file as it finishes
 
@@ -38,7 +40,8 @@ live_progress = True  # the plug-in reports each file as it finishes
 _PLUGIN_PARTS = ('_graph', 'languages', 'python', 'plugin')  # the plug-in's module path below the tool folder
 _RESULTS_LIMIT = 64 * 1024 * 1024
 _PROGRESS_NAME = 'progress.jsonl'  # the plug-in's per-file lines, in the run's temporary folder
-_PROGRESS_PAUSE = 2.0  # seconds between reads of the progress folder while pytest runs
+_SECONDS = 6 * 3600  # the time limit of one pytest run: no real suite takes six hours
+_OUTPUT = 256 << 20  # the cap on pytest's own terminal output, in bytes
 _WORKER_REPORT = re.compile(r'worker-gw[0-9]{1,2}\.json')
 _RESULT_KEYS = {
     'plugin', 'packageFile', 'workerFiles', 'workersMissing', 'workerCollections', 'workerPlugins',
@@ -124,29 +127,18 @@ def _plugin_file(root, config):
 def launch_pytest(argv, *, cwd, env, watch=None, **options):
     """Launch the fixed Python/pytest entry point with the caller's bound inputs.
 
-    With ``watch``, call it every ``_PROGRESS_PAUSE`` seconds while pytest runs and once after it exits.
-    An exception (an interrupt included) stops pytest before it propagates.
+    The shared bounded child runs it: a time limit (``_SECONDS``), an output cap (``_OUTPUT``) and a kill of the whole
+    process group. Pytest's output (both streams, merged) still reaches the terminal's error stream as it is written. With ``watch``, call it about every
+    two seconds while pytest runs and once after it exits. An exception (an interrupt included) stops pytest before it
+    propagates.
     """
     prefixes = ([sys.executable, '-m', 'pytest'], [sys.executable, '-B', '-m', 'pytest'])
     if not any(argv[:len(prefix)] == prefix for prefix in prefixes) or 'shell' in options:
         raise ValueError('the launch needs the active interpreter and pytest module')
     _RUN_TOTALS['launched'] = True
-    if watch is None:
-        return subprocess.run(argv, cwd=cwd, env=env, **options)
-    options.pop('check', None)
-    with subprocess.Popen(argv, cwd=cwd, env=env, **options) as process:
-        try:
-            while True:
-                try:
-                    process.wait(timeout=_PROGRESS_PAUSE)
-                    break
-                except subprocess.TimeoutExpired:
-                    watch()
-        except BaseException:
-            process.kill()
-            raise
-    watch()
-    return subprocess.CompletedProcess(argv, process.returncode)
+    code, _, _ = shared.run_child(argv, env, cwd, {'seconds': _SECONDS, 'output': _OUTPUT}, watch=watch,
+                                  echo=sys.stderr.buffer if hasattr(sys.stderr, 'buffer') else None)
+    return subprocess.CompletedProcess(argv, code)
 
 
 def start_pytest(root, paths, workers=None, markExpr=None, *, config, certificate=False, collect_only=False,
@@ -584,8 +576,8 @@ def progress_pass(line, paths, evidence, workers):
 
 
 def identity(root, *, config):
-    """Return None: Python evidence carries no runner identity."""
-    return None
+    """Return the hashes of this runner and the shared layer, so a changed launch rereads the canaries."""
+    return shared.source_hashes(root, config, bridge=_BRIDGE_PATH)
 
 
 def run(root, paths, *, config, collect_only=False, workers=None, mark=None, **options):

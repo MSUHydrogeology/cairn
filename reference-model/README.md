@@ -34,16 +34,16 @@ revisions. Use one language name per invocation: `python`, `matlab`, `javascript
   git -C "$cairn" archive "$model_revision" reference-model/SPEC.md reference-model/cases |
     tar -xf - --strip-components 1 -C "$project"
   git -C "$cairn" archive "$graph_revision" \
-    dev/tools/test_graph.py dev/tools/_graph \
+    dev/tools/test_graph.py dev/tools/_graph dev/tools/_session \
     dev/tools/test_coupling.py dev/tools/repo_root.py |
     tar -xf - -C "$project"
-  git -C "$project" add -- README.md SPEC.md cases src tests benchmarks dev/tools
-  if test -f "$project/pyproject.toml"; then
-    git -C "$project" add -- pyproject.toml
-  fi
-  if test -f "$project/setup_groundwater.m"; then
-    git -C "$project" add -- setup_groundwater.m
-  fi
+  printf '# Reference run repository for %s\n' "$language" > "$project/AGENTS.md"
+  for path in AGENTS.md README.md SPEC.md cases src tests test benchmarks dev/tools pyproject.toml \
+    setup_groundwater.m setup_groundwater.js setup_groundwater.jl package.json Project.toml Manifest.toml; do
+    if test -e "$project/$path"; then
+      git -C "$project" add -- "$path"
+    fi
+  done
   git -C "$project" commit -m "Reference model $model_revision with graph tools $graph_revision"
 )
 ```

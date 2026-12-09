@@ -64,7 +64,9 @@ def validate_report(raw, request, bound, runtime):
 
     Promises:
     - Refuse a report of another commit, runtime, file or case, and a cut-short or malformed one.
-    - A planned case with no row, and a requested file with no result, are failed, never passed.
+    - A planned case with no row, and a requested file with no result, are failed, never passed. The driver plans
+      only the cases that report, so a case that never reports is absent from the file's rows; a hang or abort ends the
+      run with no closing line and records nothing, and a file with no events at all counts failed.
     """
     report = shared.parse_lines(raw)
     return shared.validate_report(report, request, {'path': runtime['path'], 'version': runtime['version']},

@@ -1,12 +1,12 @@
 # Plan: Reference model in JavaScript and Julia, with a graph plugin each (plan b)
 
 **Source proposal**: dev/proposals/2026-12-07-claude-reference-model-in-eight-more-languages.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/certifying-runs.md`, `dev/rules/conventions.md`
 
-The proposal stays active: plans (c) Rust and R and (d) C, C++, Fortran and Java follow. Heavy tier (Decision 2026-12-07), because node and julia run tracked project code on the host. The Maintainer's package direction (2026-12-08, recorded in the proposal) applies: an interpreted language's obvious standard package may be downloaded without a further ask. This plan starts after `dev/plans/2026-12-08-shared-helpers-group-1.md` step 4 (shared reads) is committed; step 1 re-reads what is then at the head. Plans (c) Rust and R and (d) C, C++, Fortran and Java reuse step 1's shared layer unchanged, so `native.py` changes once and MATLAB reruns once. Files `core/select.py` and `core/store.py` carry another session's uncommitted edits; check claims before editing any.
+The proposal stays active: plans (c) Rust and R and (d) C, C++, Fortran and Java follow. Heavy tier (Decision 2026-12-07), because node and julia run tracked project code on the host. The Maintainer's package direction (2026-12-08, recorded in the proposal) applies: an interpreted language's obvious standard package may be downloaded without a further ask. This plan starts after `dev/plans/2026-12-08-shared-helpers-group-1.md` step 4 (shared reads) is committed; step 1 re-reads what is then at the head. Plans (c) Rust and R and (d) C, C++, Fortran and Java reuse step 1's shared layer unchanged, so `native.py` changes once; a changed runner identity reruns the canaries, not every saved file. Files `core/select.py` and `core/store.py` carry another session's uncommitted edits; check claims before editing any.
 
 Proposed paths:
 - dev/tools/_graph/languages/native.py
@@ -44,7 +44,7 @@ One commit per step. Order: 1, 2, then 3 and 4, then 5. Each commit refreshes th
 
 **Sharing rule (Maintainer, 2026-12-08: "find as many places as possible to share code").** A language-neutral job lives once in `native.py` or `scan.py`; a runner holds only its toolchain names, command line, lock format, driver and report reader.
 
-1. **The whole shared native layer, built once.** Move the MATLAB runner's language-neutral code into `languages/native.py` and add what plans (c) and (d) need, under these names, so `native.py` changes once and MATLAB reruns once (the licensed batch needs no further yes):
+1. **The whole shared native layer, built once.** Move the MATLAB runner's language-neutral code into `languages/native.py` and add what plans (c) and (d) need, under these names, so `native.py` changes once and a changed runner identity makes the graph rerun each affected plugin's canaries before it admits the new environment; saved per-file results stay current (the licensed batch needs no further yes). Release certification still binds `native_sha256`:
    - `toolchain(env_name, default, version_args)`: find the program from host settings, never repository settings; refuse one inside the checkout; hash the resolved binary and its version output. MATLAB's lookup moves onto it.
    - `host_folder(env_name)`: a host-set package folder or depot; absolute, existing, outside the checkout, no `:` in it or in the checkout path (an empty path-list entry expands to the user's defaults).
    - `check_pins(found, allowed=None)`: over `(name, version, checksum)` tuples each language parses from its own lock; refuses an entry with no checksum, and, when `allowed` is given, any package outside it. The shipped runners pass no `allowed`.
@@ -73,7 +73,7 @@ Plan (b) of the proposal. Differences from it, each named above: the shared modu
 - **Independent scientific check (accepted scope).** Each copy's tests use the specification's exact series and two-zone slopes and the water balance; the verifier breaks each solver two ways (halved cell width, reversed flow sign) and shows the tests fail.
 - Cross-language check: each copy's `heads.csv` and `budget.csv` for the demo against the Python copy's (same rows and header, steps exact, heads within 1e-9 m, rates within 1e-8 m²/day).
 - Native tests pass in each copy; the verifier's graph runs on two unrelated guarded files, a case edit that selects only the `series` file and makes it stale, and a revert that returns it to current.
-- `python -B tests/verify_reference_graph.py python matlab javascript julia` on the Mac (the MATLAB rerun is part of it); `tests/test_native_runners.py`, `tests/test_test_graph_port.py`, `tests/test_reference_model_graph.py`, `tests/test_scaffold.py` and the coverage check, each by file; ten files or fewer, otherwise host, list and time to the Maintainer first.
+- `python -B tests/verify_reference_graph.py python matlab javascript julia` on the Mac (the MATLAB verifier batch is part of it); `tests/test_native_runners.py`, `tests/test_test_graph_port.py`, `tests/test_reference_model_graph.py`, `tests/test_scaffold.py` and the coverage check, each by file; ten files or fewer, otherwise host, list and time to the Maintainer first.
 - Prose gates on edited Markdown: `claim_check.py`, `link_check.py`, `tests/check_cairn.py`.
 - Not run: Linux and Windows (the new plugins refuse them), release certification.
 
@@ -169,17 +169,27 @@ Closes F1 by a driver change and a run; F2(b) by editing the recipe; F2(a) and F
 
 **Not checked:** a real graph run of either language, the verifier's break-the-solver checks, Julia's runtime behaviour, the readers and `scan.py`, Linux and Windows, the lock rows, the twins by byte comparison (the diff stat shows each twin with identical line counts).
 
+## Response to Code review -- Claude Sonnet 5.5 (Implementer) -- 2026-12-08
+
+- **F1: fixed.** The JavaScript driver numbers a repeated case name as the Julia driver does ("name", "name (2)"), so a later failure is never hidden. Test: `test_javascript_driver_keeps_a_failure_behind_a_repeated_name` runs the driver on a two-case file (pass, then fail) and expects `same` passed and `same (2)` failed.
+- **F2(a): text corrected, rule kept.** The admission rule stays (canaries rerun on a changed runner identity). Step 1 and the closeout now say exactly that and that release certification still binds `native_sha256`. The coordinator's by-hand MATLAB rerun (5 of 5 green) is recorded in the closeout.
+- **F2(b): fixed.** The run-repository recipe in `reference-model/README.md` now copies `dev/tools/_session`, writes an `AGENTS.md` root marker and adds each language's own files (`test`, `package.json`, `Project.toml`, `Manifest.toml` and the `setup_groundwater.*` file) by an existence loop. I ran the recipe for JavaScript and Julia in a temporary folder; each graph `run --files` of its public test was accepted.
+- **F3: done.** Python's pytest launch goes through `run_child`: a time limit of six hours (`_SECONDS`, no real suite takes it), an output cap of 256 MiB (`_OUTPUT`) and a process-group kill. `run_child` gained `watch` (live progress) and `echo` (pytest's output still reaches the terminal, on the error stream, as it is written). Python keeps its own environment, origin check and interpreter. Its `identity` now hashes `runner.py` and `native.py`, so a changed Python runner reruns the Python canaries once.
+- **F4(a): fixed.** The JavaScript runner and driver docstrings now say the plan lists only cases that report; a hang or abort records nothing, and a file with no events fails.
+- **F4(b): fixed.** The Julia manifest check exempts a standard-library name only when the entry also has no `repo-url`; otherwise it needs a tree hash. Test row added.
+
 ## Implementation closeout -- Claude Sonnet 5.5 (Implementer) -- 2026-12-08
 
 Built as planned; commits e80570832 (step 1) through 779239d67. Differences and facts a reader needs:
 
 - **Report descriptor.** The report leaves on a descriptor named by `CAIRN_REPORT_FD`, not a fixed descriptor 3, so each child can choose its own number.
 - **Casefolded refusals.** `refuse_files` compares casefolded names, with a planted case-variant test. This came from plan (c)'s Security Review (S2), not from this plan's own review.
-- **Python and MATLAB onto the shared layer.** MATLAB's runner now uses `native.py`, and `graph_release._matlab_provenance` also checks `native_sha256`. Python's runner has no overlap worth moving: it runs pytest in `sys.executable` with the inherited environment and live progress, and its identity is None. Interpreter resolution stays group 2 of the shared-helpers proposal. The Python runner and `environment.py` are unchanged.
+- **Python and MATLAB onto the shared layer.** MATLAB's runner uses `native.py`, and `graph_release._matlab_provenance` also checks `native_sha256`. Python's pytest launch now goes through `run_child` (see the Response to F3); its environment, origin check, live progress and `sys.executable` stay its own, and interpreter resolution stays group 2 of the shared-helpers proposal.
+- **What a changed runner identity does.** The identity is bound into the environment fingerprint, not into per-file results. A changed identity makes the graph rerun the plugin's canaries; when they pass, the new environment is admitted and saved file results stay current. It does not rerun every saved file. Release certification still binds `native_sha256`. Verified by hand: the coordinator reran all five MATLAB files under the new runner on the Mac (run repository `~/Modeling/cairn-reference-runs/matlab` at commit 6ce07a6, graph tools from 6748e82af, `test_graph.py run --spot 5 --maintainer-approved 5`): 5 of 5 passed, 0 reused; the canary had already passed under `--new-environment`.
 - **Julia.** `Project.toml` lists JSON.jl; the committed `Manifest.toml` pins it and its dependencies. The one-time install downloaded about 110 MB into `~/Modeling/cairn-reference-runs/julia-depot` (registry 8 MB, packages 3 MB, compile caches 99 MB). Julia 1.13 gives a module made by `Module(name, true)` no `include`, so the driver defines one.
 - **Break-the-solver check** (halved cell width, reversed recharge sign) is in `tests/verify_reference_graph.py` for JavaScript and Julia only; the two older copies were not given it. The Julia manifest list (JSON.jl and what it needs) lives there too.
 - **Lock.** Rows advanced for the five tracked files this plan changed. The new files have no lock row, as `upgrade --finalize` refuses untracked paths.
-- **Checked:** `tests/test_native_runners.py` (34), `test_test_graph_port.py` and `test_scaffold.py` (run by file), the verifier for python, matlab, javascript and julia, the demo CSVs of JavaScript and Julia against Python (heads and budget within the stated tolerances), and the prose gates. Not run: Linux and Windows, release certification, the run repository `~/Modeling/cairn-reference-runs/matlab` (its tools are not refreshed), and `tests/test_reference_model_graph.py`.
+- **Checked:** `tests/test_native_runners.py` (43 after the review fixes), `test_test_graph_port.py` and `test_scaffold.py` (run by file), the verifier for python, matlab, javascript and julia, the demo CSVs of JavaScript and Julia against Python (heads and budget within the stated tolerances), and the prose gates. Not run: Linux and Windows, release certification, the run repository `~/Modeling/cairn-reference-runs/matlab` (its tools are not refreshed), and `tests/test_reference_model_graph.py`.
 
 ## Plan costs
 
