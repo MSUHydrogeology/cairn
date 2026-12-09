@@ -75,6 +75,7 @@ _REPO_ROOT = Path(runpy.run_path(str(_ROOT_HELPER))["repo_root"]())
 #: simply has no column in the plain terminal table.
 _FIELDS: Tuple[str, ...] = (
     "Status",
+    "Review",
     "Plan review",
     "Opened",
     "Source proposal",
@@ -194,6 +195,10 @@ def _next_review_state(text: str, stage: str) -> Tuple[int, int]:
     ordinary = 0
     security = 0
     for heading, body in _next_sections(text):
+        if stage == "proposal" and not (
+                heading.startswith("Review --")
+                or heading.startswith("Security Review --")):
+            continue
         if stage == "plan" and not (
                 heading.startswith("Plan review --")
                 or heading.startswith("Plan Security Review --")):
@@ -210,13 +215,6 @@ def _next_review_state(text: str, stage: str) -> Tuple[int, int]:
     if ordinary > 1 or security > 1:
         raise _NextStop("duplicate review authority")
     return ordinary, security
-
-
-def _proposal_reviewed(text: str) -> bool:
-    """A proposal needs one review. An old proposal's second (Security) review
-    section, or its `**Review**:` line, is tolerated and ignored."""
-    return any(heading.startswith(("Review --", "Security Review --"))
-               for heading, _ in _next_sections(text))
 
 
 def _next_is_security_review(heading: str, body: str) -> bool:
@@ -266,8 +264,11 @@ def _required_reviews(fields: Dict[str, str], key: str) -> Tuple[bool, bool]:
     value = fields.get(key, "")
     if not value:
         raise _NextStop("review obligation is missing")
-    pattern = (r"\s*required\s*\(\s*internal\s*"
-               r"(?:\+\s*(internal\s+security\s+review)\s*)?\)\s*")
+    if key == "Review":
+        pattern = r"\s*usual\s*(?:\+\s*(security\s+review)\s*)?"
+    else:
+        pattern = (r"\s*required\s*\(\s*internal\s*"
+                   r"(?:\+\s*(internal\s+security\s+review)\s*)?\)\s*")
     match = re.fullmatch(pattern, value, re.IGNORECASE)
     if match is None:
         raise _NextStop("review obligation is unrecognized")
@@ -405,23 +406,30 @@ def _next_for_artifact(root: Path, kind: str, path: Path, text: str,
     if kind == "plan":
         _next_plan_fence(text)
     if kind == "proposal":
-        reviewed = _proposal_reviewed(text)
+        need_ordinary, need_security = _required_reviews(fields, "Review")
+        ordinary, security = _next_review_state(text, "proposal")
+        if ordinary > int(need_ordinary) or security > int(need_security):
+            raise _NextStop("proposal review evidence conflicts")
         if status == "awaiting-review":
-            if not reviewed:
+            if not ordinary:
                 return "reviewer", "medium", "review", "proposal"
+            if need_security and not security:
+                return "Security reviewer", "high", "Security Review", "proposal"
             raise _NextStop("reviewed proposal has an inconsistent status")
         if status == "revising":
-            if not reviewed:
-                raise _NextStop("revising proposal lacks review evidence")
+            if not ordinary:
+                raise _NextStop("revising proposal lacks ordinary review evidence")
+            if need_security and not security:
+                return "Security reviewer", "high", "Security Review", "proposal"
             return "author", "medium", "respond or revise", "proposal"
         if status == "awaiting-decision":
-            if not reviewed:
+            if not ordinary or need_security and not security:
                 raise _NextStop("proposal is missing required review evidence")
             raise _NextStop("Maintainer Decision required")
         if status in {"rejected", "superseded"}:
             return None
         if status == "accepted":
-            if not reviewed:
+            if not ordinary or need_security and not security:
                 raise _NextStop("accepted proposal lacks required review evidence")
             tier = _next_decision(text)
             if tier == "heavy":
@@ -467,7 +475,15 @@ def _next_for_artifact(root: Path, kind: str, path: Path, text: str,
     if proposal_fields.get("Status") != "accepted":
         raise _NextStop("plan source proposal is not accepted")
     tier = _next_decision(proposal_text)
-    if not _proposal_reviewed(proposal_text):
+    source_need_ordinary, source_need_security = _required_reviews(
+        proposal_fields, "Review")
+    source_ordinary, source_security = _next_review_state(
+        proposal_text, "proposal")
+    if (source_ordinary > int(source_need_ordinary)
+            or source_security > int(source_need_security)):
+        raise _NextStop("source proposal review evidence conflicts with its obligation")
+    if (source_need_ordinary and not source_ordinary
+            or source_need_security and not source_security):
         raise _NextStop("source proposal lacks required review evidence")
     plan_review_move = _next_review_move(
         text, fields, "Plan review", "plan", require_security=tier == "heavy")
@@ -1140,6 +1156,7 @@ def _json_document(root: Path, include_archive: bool) -> Dict[str, object]:
             "title": _title(text),
             "in_brief": brief,
             "status": fields.get("Status"),
+            "review": fields.get("Review"),
             "plan_review": fields.get("Plan review"),
             "opened": fields.get("Opened"),
             "source_proposal": fields.get("Source proposal"),

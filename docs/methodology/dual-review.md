@@ -19,7 +19,7 @@ Each stage sets its questions and the templates carry them: a proposal review as
 
 | Stage | Questions | Reviews |
 |---|---|---|
-| Proposal | Should this happen as framed? How does it fit the project? What is the best alternative, doing nothing included? What would show it wrong? | One usual review. |
+| Proposal | Should this happen as framed? How does it fit the project? What is the best alternative, doing nothing included? What would show it wrong? | One usual review. Heavy work adds one Security Review here only when no plan follows. |
 | Plan | What already exists? Is the arc complete? Is there a simpler set of changes? The Decision settled the premise; a plan review does not reopen it. | One usual review. Heavy work adds one Security Review here. |
 | Code | Does it really do what it claims? Try to break it, in order to fix it. State what was checked directly and what came of it. | One usual review. No Security Review unless the Maintainer authorizes one. |
 

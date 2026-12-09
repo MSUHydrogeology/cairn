@@ -52,6 +52,7 @@ line.
 
 **Author**: {{agent or human}}
 **Status**: awaiting-review
+**Review**: {{usual | usual + Security Review}}
 **Proposed tier**: {{light | standard | heavy}}
 **Plan review**: {{required(Internal) | required(Internal + Internal Security Review)}}
 **Opened**: {{YYYY-MM-DD}}
