@@ -104,7 +104,7 @@ class TestInstallManifest:
         # preflight fails the install closed before any write.
         cfg.write_text(
             "project_name: ManifestTest\ntest_command: pytest\n"
-            "python_package: manifest_pkg\nmodules:\n"
+            "python_package: manifest_pkg\nforge: github\nmodules:\n"
             + "".join(f"  - {m}\n" for m in all_modules)
         )
         rc = main([
@@ -112,7 +112,7 @@ class TestInstallManifest:
             "--cairn-root", str(CAIRN_ROOT), "--allow-dev",
         ])
         assert rc == 0
-        for _src, dst, _v in install_manifest(all_modules):
+        for _src, dst, _v in install_manifest(all_modules, forge="github"):
             assert (tmp_path / dst).is_file(), (
                 f"manifest lists {dst} but the scaffold did not write it"
             )

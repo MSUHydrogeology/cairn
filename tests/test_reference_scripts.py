@@ -332,6 +332,9 @@ class TestMultiScriptModules:
         lock_path.write_text(_emit_lock_yaml(lock), encoding="utf-8")
         for dst in expected_dsts:
             (tmp_path / dst).unlink()
+        # An upgrade reads the forge from the adopter's committed profile, not the install-time config.
+        (tmp_path / "dev" / ".cairn" / "profile.yml").write_text(
+            (tmp_path / "profile.yml").read_text(), encoding="utf-8")
 
         upgrade = ["upgrade", "--target", str(tmp_path),
                    "--cairn-root", str(CAIRN_ROOT)]

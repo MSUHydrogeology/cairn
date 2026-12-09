@@ -56,6 +56,8 @@ The code works in every scripted flow named in the commit body. No test file was
 
 Remaining: run `tests/test_forge_label_tool.py`, `tests/test_issue_capture_bootstrap.py`, `tests/test_reference_scripts.py`, `tests/test_config_module.py` and `python tests/check_cairn.py`. Home: the test batch run after Step 3 (Maintainer order, 2026-12-08).
 
+Batch-run fixes (2026-12-08): the fixtures of three test files named no forge, so the install correctly wrote neither label tool. `tests/test_issue_capture_bootstrap.py` now puts `forge:` in its profile (gitlab for `glab`, github for `gh`); `tests/test_manifest.py` sets `forge: github` and asks `install_manifest(..., forge="github")`; `tests/test_reference_scripts.py::test_upgrade_adds_missing_files_for_selected_module` copies the profile to `dev/.cairn/profile.yml`, where the upgrade reads the forge. No change to the install code. The new test file's roster tier is recorded with the tiers commit.
+
 ## Plan costs
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |

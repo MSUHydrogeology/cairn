@@ -278,7 +278,8 @@ def test_label_script_without_credential_exits_2_naming_the_token_variable(
     CLI beyond the auth probe."""
     cfg = tmp_path / "profile.yml"
     cfg.write_text(
-        "project_name: TestLabels\ntest_command: pytest\nmodules:\n"
+        "project_name: TestLabels\ntest_command: pytest\n"
+        f"forge: {'gitlab' if cli == 'glab' else 'github'}\nmodules:\n"
         "  - issue-capture\n", encoding="utf-8",
     )
     assert scaffold_main(
