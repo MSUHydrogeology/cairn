@@ -103,3 +103,10 @@ Evidence limits: I did not check how many existing private functions already vio
 **ACCEPTED.** The Maintainer's words, verbatim, answering "Do you accept the proposal as written?" at 371b8c36b:
 
 > "Yes, I do"
+
+## Implementation -- Claude Opus 5.5 (Developer) -- 2026-12-09
+
+- `bd8265427`: the bullet in `dev/rules/conventions.md` > "Code style" and the question in both plan templates' "Code review" sections, as worded above. Each sentence was read in place.
+- `016b657ea`: the lock row for `dev/plans/_template.md`.
+- `python tests/check_cairn.py`: one issue, a stale declaration in `dev/plans/2026-12-09-benchmarking-guide.md`, which this change did not touch.
+- The rename sweep of existing private names is separate work, as the proposal says.
