@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Cairn runs the Consumer (its pass that cuts redundant tests and rules) on modflow_tools (the Maintainer's choice), as its own item in step 7 of v0.11, apart from Cairn's own Consumer pass, as the entire Consumer pass over the project's whole inventory (not a sample), records effort and safeguards against the record's two open questions, and then asks the Maintainer whether to offer it to adopters or keep it local. Nothing ships or changes in this proposal; the outcome is a record entry and a recommendation.
+Cairn runs the Consumer (its pass that cuts redundant tests and rules) on modflow_tools (the Maintainer's choice), as its own item in step 8 of v0.11, apart from Cairn's own Consumer pass, as the entire Consumer pass over the project's whole inventory (not a sample), records effort and safeguards against the record's two open questions, and then asks the Maintainer whether to offer it to adopters or keep it local. Nothing ships or changes in this proposal; the outcome is a record entry and a recommendation.
 
 ## Context
 
@@ -114,3 +114,23 @@ This settles:
 - The reading of "It should be the entire Consumer" is confirmed: the run on modflow_tools is the whole Consumer pass over the project's inventory, not a four-candidate sample. The Maintainer's words are the confirmation the coordinator asked for.
 - The proposal is accepted as amended, at its proposed light tier, as it now stands.
 - The run itself is not approved by this Decision. Before it starts, the host, the file count and the time estimate need the Maintainer's yes, as the proposal's approval section says.
+
+## Run approval -- Maintainer (recorded by Claude Fable 5.2, Strategy) -- 2026-12-09
+
+The numbers put to the Maintainer in chat, and the answer, verbatim.
+
+- **Host**: "This Mac".
+- **Files**: "Up to the 281 test files modflow_tools' test graph knows (294 by file name)".
+- **Test time**: "Up to about 1 hour. The last whole run there took 58 minutes for 258 files on 2026-12-04. I expect less, because the pass reuses saved results and reruns only what it cuts."
+- **The question**: "Shall I start both, with the Consumer run on those numbers?" ("both" is this run and the layout-page trial.)
+- **The Maintainer**: "Yes!"
+
+Told to the Maintainer before the yes, from counts I took that day on the project's checkout:
+
+- The project is on Cairn 0.10.1 and has neither the Consumer module nor its checker, so the pass runs from Cairn's copy of the module. I had not tried the checker on that project's layout.
+- The pass makes its cuts on a new branch in a second working folder (a Git worktree) of the project. Nothing merges; that stays the Maintainer's decision for that project.
+- About 3,700 test functions predate the boundary tag, by a name search at that tag, against 2,424 in Cairn's first pass. 149 archived plan files exist at the newest tag, which is 1,941 commits back.
+- The checkout had 31 uncommitted paths, none a test file, and 6 open plans.
+- No Consumer pass has a recorded token or time figure, so agent time is unmeasured.
+
+The yes covers a run within those three numbers. A run that would go past any of them stops and returns to the Maintainer. I ran no test and no pytest collection for these counts.
