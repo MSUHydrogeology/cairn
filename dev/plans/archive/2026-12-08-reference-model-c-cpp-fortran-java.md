@@ -1,12 +1,12 @@
 # Plan: Reference model in C, C++, Fortran and Java, with a graph plugin each (plan d)
 
 **Source proposal**: dev/proposals/2026-12-07-claude-reference-model-in-eight-more-languages.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/certifying-runs.md`, `dev/rules/conventions.md`
 
-The proposal stays active. Heavy tier (Decision 2026-12-07): compilers and the JVM run tracked project code on the host. This plan builds on plan (b), `dev/plans/2026-12-08-reference-model-javascript-julia.md`, whose step 1 builds the whole shared native layer. It starts after (b) steps 1 and 2 are committed; step 1 re-reads the head, and a name below that differs there is the head's name. Plan (c), `dev/plans/2026-12-08-reference-model-rust-r.md`, builds on the same layer and shares nothing else with this plan; whichever of (c) and (d) commits first, the other re-reads the registry, config, README and verifier files it also edits and checks claims before editing any. The Maintainer's word, 2026-12-08: "find as many places as possible to share code". So this plan adds one thing to (b)'s layer, the compiled build step, and what each language still needs.
+The proposal stays active. Heavy tier (Decision 2026-12-07): compilers and the JVM run tracked project code on the host. This plan builds on plan (b), `dev/plans/archive/2026-12-08-reference-model-javascript-julia.md`, whose step 1 builds the whole shared native layer. It starts after (b) steps 1 and 2 are committed; step 1 re-reads the head, and a name below that differs there is the head's name. Plan (c), `dev/plans/archive/2026-12-08-reference-model-rust-r.md`, builds on the same layer and shares nothing else with this plan; whichever of (c) and (d) commits first, the other re-reads the registry, config, README and verifier files it also edits and checks claims before editing any. The Maintainer's word, 2026-12-08: "find as many places as possible to share code". So this plan adds one thing to (b)'s layer, the compiled build step, and what each language still needs.
 
 Proposed paths:
 - dev/tools/_graph/languages/build.py
@@ -176,8 +176,32 @@ Steps 1 to 6 are committed (47cfe57bf, 5a68d171d, 2206cad6b, ecdf4dca5, a3c8f519
 
 ## Plan costs
 
+Overall coverage is unknown. Recent attribution recovery was partial. 11337 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| roster placement fix | claude-opus-5-5 | high | 5 | 396381 | 147.8 s | unknown |
+| fix code review findings | claude-opus-5-5 | high | 71 | 4385761 | none | unknown |
+| code review fixes | claude-sonnet-5-5 | medium | 25 | 928219 | none | unknown |
+| 1 | claude-sonnet-5-5 | medium | 47 | 1622302.3 | none | unknown |
+| code review | claude-opus-5-5 | high | 3 | 253408.8 | none | unknown |
+| code review | claude-sonnet-5-5 | medium | 38 | 948733 | none | unknown |
+| step 1 | claude-sonnet-5-5 | medium | 101 | 5635010.9 | none | unknown |
+| implement | claude-opus-5-5 | high | 4 | 338614.2 | none | unknown |
+| implement | claude-sonnet-5-5 | medium | 54 | 1516592.6 | none | unknown |
+| security review | claude-opus-5-5 | high | 18 | 1191907.4 | none | unknown |
+| plan-authoring | claude-sonnet-5-5 | medium | 22 | 857906 | none | unknown |
+| security-review | claude-opus-5-5 | high | 28 | 1829870.4 | none | unknown |
+| plan revision | claude-opus-5-5 | high | 7 | 530227.8 | none | unknown |
+| plan revision | claude-sonnet-5-5 | medium | 16 | 486882.4 | none | unknown |
+| plan review | claude-opus-5-5 | high | 6 | 456325 | none | unknown |
+| plan review | claude-sonnet-5-5 | medium | 21 | 603284.2 | none | unknown |
+| dev&#47;proposals&#47;2026-12-07-claude-reference-model-in-eight-more-languages.md&#58; write plans &#40;c&#41; and &#40;d&#41; | claude-opus-5-5 | high | 16 | 1126491.2 | none | unknown |
+| dev&#47;proposals&#47;2026-12-07-claude-reference-model-in-eight-more-languages.md&#58; write plans &#40;c&#41; and &#40;d&#41; | claude-sonnet-5-5 | medium | 16 | 685568.3 | none | unknown |
+| dev&#47;proposals&#47;2026-12-07-claude-reference-model-in-eight-more-languages.md&#58; record Maintainer direction on packages | claude-opus-5-5 | high | 3 | 186577.4 | none | unknown |
+| dev&#47;proposals&#47;2026-12-07-claude-reference-model-in-eight-more-languages.md&#58; write plan &#40;b&#41; | claude-opus-5-5 | high | 8 | 441414.8 | none | unknown |
+| dev&#47;proposals&#47;2026-12-07-claude-reference-model-in-eight-more-languages.md&#58; write plan &#40;b&#41; | claude-sonnet-5-5 | medium | 22 | 699132.5 | none | unknown |
+
+Commits: 11 before the archive commit (changed the plan or name it).
 
 Step 7 verifier run (coordinator, 2026-12-09, Maintainer's yes in chat): in a clean detached worktree at `09f5daabd`, on darwin, `tests/verify_reference_graph.py c cpp fortran java` printed "2 recorded files, case selection and reuse passed" for c, cpp and fortran. Java first stopped with "the program CAIRN_JAVA names must be a plain executable file", because the coordinator had set `CAIRN_JAVA` to the Java home folder. Rerun with `CAIRN_JAVA` set to that folder's `bin/java`, `verify_reference_graph.py java` printed the same pass line.

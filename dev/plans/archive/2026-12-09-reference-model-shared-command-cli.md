@@ -1,7 +1,7 @@
 # Plan: One command file and one small CLI for the reference copies (plan e)
 
 **Source proposal**: dev/proposals/2026-12-07-claude-reference-model-in-eight-more-languages.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`
@@ -123,6 +123,30 @@ Prose of the READMEs matches `commands.json`; no other finding.
 
 ## Plan costs
 
+Overall coverage is unknown. Recent attribution recovery was partial. 11337 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| 5 code review fixes | claude-sonnet-5-5 | medium | 17 | 603118.5 | none | unknown |
+| fix code review findings | claude-opus-5-5 | high | 6 | 478180 | none | unknown |
+| 4 closeout | claude-sonnet-5-5 | medium | 5 | 653166 | none | unknown |
+| 3 Verifier | claude-sonnet-5-5 | medium | 16 | 480162.2 | none | unknown |
+| 2 READMEs | claude-sonnet-5-5 | medium | 9 | 449707.5 | none | unknown |
+| 1 command file and CLI | claude-sonnet-5-5 | medium | 39 | 1308174.2 | none | unknown |
+| implement | claude-opus-5-5 | high | 7 | 467943.8 | none | unknown |
+| implement | claude-sonnet-5-5 | medium | 19 | 706195.8 | none | unknown |
+| revise plan | claude-opus-5-5 | high | 7 | 475611 | none | unknown |
+| plan-authoring | claude-sonnet-5-5 | medium | 17 | 593701.6 | none | unknown |
+| security review | claude-opus-5-5 | high | 36 | 2295515.4 | none | unknown |
+| plan-security-review | claude-opus-5-5 | high | 7 | 334652.8 | none | unknown |
+| plan review | claude-sonnet-5-5 | medium | 4 | 72631.2 | none | unknown |
+| security review | claude-sonnet-5-5 | medium | 6 | 170717.4 | none | unknown |
+| write plan | claude-opus-5-5 | high | 7 | 429961.2 | none | unknown |
+| write plan | claude-sonnet-5-5 | medium | 10 | 314980.5 | none | unknown |
+| dev&#47;proposals&#47;2026-12-07-claude-reference-model-in-eight-more-languages.md&#58; write plans &#40;c&#41; and &#40;d&#41; | claude-opus-5-5 | high | 16 | 1126491.2 | none | unknown |
+| dev&#47;proposals&#47;2026-12-07-claude-reference-model-in-eight-more-languages.md&#58; write plans &#40;c&#41; and &#40;d&#41; | claude-sonnet-5-5 | medium | 16 | 685568.3 | none | unknown |
+| dev&#47;proposals&#47;2026-12-07-claude-reference-model-in-eight-more-languages.md&#58; record Maintainer direction on packages | claude-opus-5-5 | high | 3 | 186577.4 | none | unknown |
+| dev&#47;proposals&#47;2026-12-07-claude-reference-model-in-eight-more-languages.md&#58; write plan &#40;b&#41; | claude-opus-5-5 | high | 8 | 441414.8 | none | unknown |
+| dev&#47;proposals&#47;2026-12-07-claude-reference-model-in-eight-more-languages.md&#58; write plan &#40;b&#41; | claude-sonnet-5-5 | medium | 22 | 699132.5 | none | unknown |
+
+Commits: 11 before the archive commit (changed the plan or name it).

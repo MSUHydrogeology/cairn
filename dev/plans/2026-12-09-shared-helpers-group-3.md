@@ -6,7 +6,7 @@
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`
 
-Heavy tier (Decision 2026-12-08; leftovers folded in by the Maintainer's direction of 2026-12-09). It follows group 2 (`dev/plans/2026-12-09-shared-helpers-group-2.md`), which adds `contained.open_regular` and the kernel loader in `_intent/shared.py`. **Rule for this plan:** a behaviour change not on its list below is a regression; today's behaviour stays. **Order.** Plan (f) (`dev/plans/2026-12-09-interpreted-runners-on-one-table.md`) rewrites the graph's language runners and moves Cairn's VM handling out of the shipped graph. Any move into `python/runner.py`, `matlab/runner.py`, `python/plugin.py` or `core/store.py` is implemented after plan (f) lands, against its result (step 8). Check the intent log for claims before each edit.
+Heavy tier (Decision 2026-12-08; leftovers folded in by the Maintainer's direction of 2026-12-09). It follows group 2 (`dev/plans/2026-12-09-shared-helpers-group-2.md`), which adds `contained.open_regular` and the kernel loader in `_intent/shared.py`. **Rule for this plan:** a behaviour change not on its list below is a regression; today's behaviour stays. **Order.** Plan (f) (`dev/plans/archive/2026-12-09-interpreted-runners-on-one-table.md`) rewrites the graph's language runners and moves Cairn's VM handling out of the shipped graph. Any move into `python/runner.py`, `matlab/runner.py`, `python/plugin.py` or `core/store.py` is implemented after plan (f) lands, against its result (step 8). Check the intent log for claims before each edit.
 
 ## Build summary
 

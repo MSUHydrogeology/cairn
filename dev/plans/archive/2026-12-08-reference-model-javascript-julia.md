@@ -1,7 +1,7 @@
 # Plan: Reference model in JavaScript and Julia, with a graph plugin each (plan b)
 
 **Source proposal**: dev/proposals/2026-12-07-claude-reference-model-in-eight-more-languages.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/certifying-runs.md`, `dev/rules/conventions.md`
@@ -35,7 +35,7 @@ Read at `eac0f3635`, the plan reviews and the Security Review; no test run. Tool
 - **Config.** A plugin table holds exactly `tests`, `setup` and `canaries`; `select._validate_plugins` (~2494) requires `setup` to end in the plugin's source suffix and line ~1663 guards every test with it. So `setup` is a small source file, as MATLAB's, and `select.py` needs no change. `graph_release.py` is MATLAB-only and reads Cairn's own `tests/`.
 - **Release hashes.** `graph_release._matlab_provenance` checks `bridge_sha256` and `driver_sha256` against committed bytes; the runner's `identity` hashes only those two files.
 - **MATLAB reader.** `languages/matlab/reader.py` (760 lines) holds a header parse that is language-neutral apart from the comment marker, and a block scanner that is MATLAB-specific.
-- **Later plans.** Plan (c) (`dev/plans/2026-12-08-reference-model-rust-r.md`) lists the shared jobs it needs; plan (d) (`dev/plans/2026-12-08-reference-model-c-cpp-fortran-java.md`) needs the report format and validator. Both reviews found them missing here.
+- **Later plans.** Plan (c) (`dev/plans/archive/2026-12-08-reference-model-rust-r.md`) lists the shared jobs it needs; plan (d) (`dev/plans/archive/2026-12-08-reference-model-c-cpp-fortran-java.md`) needs the report format and validator. Both reviews found them missing here.
 - **Toolchains.** Julia 1.13.4: standard library has `Test` and `Pkg`, no JSON. Node v26.14.0: `node:test` works; under `--permission`, `run()` per-file children are refused but `run({isolation: 'none'})` passes; a skipped case arrives as `test:pass` with `skip` true. `JULIA_LOAD_PATH` without `@stdlib` breaks `using Test`. Julia prefers `Manifest-v*.toml`, `JuliaManifest.toml` and `JuliaProject.toml` to `Manifest.toml`, runs a depot's `config/startup.jl` and writes compiled caches into the first depot (Security Review probes).
 
 ## The work
@@ -211,6 +211,32 @@ Everything else I compared matches: all old Python checks I looked for are prese
 
 ## Plan costs
 
+Overall coverage is unknown. Recent attribution recovery was partial. 11337 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| 8 | claude-sonnet-5-5 | medium | 64 | 2452875.8 | none | unknown |
+| code review of step 8 | claude-opus-5-5 | high | 4 | 270512 | none | unknown |
+| code review of step 8 | claude-sonnet-5-5 | medium | 13 | 315392.3 | none | unknown |
+| 4 | claude-sonnet-5-5 | medium | 94 | 2996765.3 | none | unknown |
+| fix code review findings | claude-opus-5-5 | high | 10 | 792862 | none | unknown |
+| code review | claude-sonnet-5-5 | medium | 6 | 126893.3 | none | unknown |
+| 3 | claude-sonnet-5-5 | medium | 19 | 1175834.9 | none | unknown |
+| 2 | claude-sonnet-5-5 | medium | 30 | 1610713.4 | none | unknown |
+| 1 | claude-sonnet-5-5 | medium | 44 | 1647561.4 | none | unknown |
+| plan revision after Security Review | claude-opus-5-5 | high | 3 | 222017.4 | none | unknown |
+| revise plan b 2 | claude-sonnet-5-5 | medium | 3 | 160021.9 | none | unknown |
+| revise plan b | claude-sonnet-5-5 | medium | 7 | 549159.8 | none | unknown |
+| plan security review | claude-opus-5-5 | high | 9 | 503059.4 | none | unknown |
+| security review | claude-opus-5-5 | high | 11 | 641753.8 | none | unknown |
+| plan revision | claude-opus-5-5 | high | 9 | 501221 | none | unknown |
+| write plan b | claude-sonnet-5-5 | medium | 3 | 149699.3 | none | unknown |
+| plan review | claude-sonnet-5-5 | medium | 17 | 399823.1 | none | unknown |
+| plan review | claude-opus-5-5 | high | 6 | 339101.6 | none | unknown |
+| dev&#47;proposals&#47;2026-12-07-claude-reference-model-in-eight-more-languages.md&#58; write plans &#40;c&#41; and &#40;d&#41; | claude-opus-5-5 | high | 16 | 1126491.2 | none | unknown |
+| dev&#47;proposals&#47;2026-12-07-claude-reference-model-in-eight-more-languages.md&#58; write plans &#40;c&#41; and &#40;d&#41; | claude-sonnet-5-5 | medium | 16 | 685568.3 | none | unknown |
+| dev&#47;proposals&#47;2026-12-07-claude-reference-model-in-eight-more-languages.md&#58; record Maintainer direction on packages | claude-opus-5-5 | high | 3 | 186577.4 | none | unknown |
+| dev&#47;proposals&#47;2026-12-07-claude-reference-model-in-eight-more-languages.md&#58; write plan &#40;b&#41; | claude-opus-5-5 | high | 8 | 441414.8 | none | unknown |
+| dev&#47;proposals&#47;2026-12-07-claude-reference-model-in-eight-more-languages.md&#58; write plan &#40;b&#41; | claude-sonnet-5-5 | medium | 22 | 699132.5 | none | unknown |
+
+Commits: 17 before the archive commit (changed the plan or name it).

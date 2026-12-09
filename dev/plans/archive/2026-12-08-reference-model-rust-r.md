@@ -1,12 +1,12 @@
 # Plan: Reference model in Rust and R, with a graph plugin each (plan c)
 
 **Source proposal**: dev/proposals/2026-12-07-claude-reference-model-in-eight-more-languages.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/certifying-runs.md`, `dev/rules/conventions.md`
 
-The proposal stays active: plan (d) C, C++, Fortran and Java follows. Heavy tier (Decision 2026-12-07), because `cargo` and `Rscript` run tracked project code on the host. This plan uses the shared native layer that plan (b) (`dev/plans/2026-12-08-reference-model-javascript-julia.md`, ready-to-implement) builds in its step 1, under (b)'s names, and starts after (b) steps 1 and 2 are committed; `native.py` is not changed here, so MATLAB evidence does not rerun a second time. The Maintainer's package direction (2026-12-08) covers R, and for Rust he said in chat the same day: "You may proceed with Rust downloads as needed". So each language's obvious standard package may be downloaded without a further ask, is pinned by a committed lock, installed once into a host-set folder outside the repository and used offline at test time.
+The proposal stays active: plan (d) C, C++, Fortran and Java follows. Heavy tier (Decision 2026-12-07), because `cargo` and `Rscript` run tracked project code on the host. This plan uses the shared native layer that plan (b) (`dev/plans/archive/2026-12-08-reference-model-javascript-julia.md`, ready-to-implement) builds in its step 1, under (b)'s names, and starts after (b) steps 1 and 2 are committed; `native.py` is not changed here, so MATLAB evidence does not rerun a second time. The Maintainer's package direction (2026-12-08) covers R, and for Rust he said in chat the same day: "You may proceed with Rust downloads as needed". So each language's obvious standard package may be downloaded without a further ask, is pinned by a committed lock, installed once into a host-set folder outside the repository and used offline at test time.
 
 Proposed paths:
 - dev/tools/_graph/languages/rust/__init__.py
@@ -64,7 +64,7 @@ Plan (c) of the proposal. Differences from it: the shared module is `languages/n
 
 ## Plan review -- Claude (Plan reviewer) -- 2026-12-08
 
-I read this plan in full, plan (b) (`dev/plans/2026-12-08-reference-model-javascript-julia.md`, status `revising-plan`), `core/plugins.py` and the proposal's 2026-12-08 direction lines. I ran no test file. I measured three things on the Mac: `cargo` and `rustc` are 1.100.1 and `~/.cargo` does not exist; `testthat` 3.2.3 and `jsonlite` 2.0.0 are in R's system library and nowhere else; `Rscript --vanilla` shows only that system library on its search path. I did not measure the crate list, crate sizes, or whether any crate has a build script (no network call; the crates are not fetched). Findings (six); 1 to 3 change the work, 4 to 6 are small.
+I read this plan in full, plan (b) (`dev/plans/archive/2026-12-08-reference-model-javascript-julia.md`, status `revising-plan`), `core/plugins.py` and the proposal's 2026-12-08 direction lines. I ran no test file. I measured three things on the Mac: `cargo` and `rustc` are 1.100.1 and `~/.cargo` does not exist; `testthat` 3.2.3 and `jsonlite` 2.0.0 are in R's system library and nowhere else; `Rscript --vanilla` shows only that system library on its search path. I did not measure the crate list, crate sizes, or whether any crate has a build script (no network call; the crates are not fetched). Findings (six); 1 to 3 change the work, 4 to 6 are small.
 
 1. **The shared helpers do not exist in plan (b), so this plan would rewrite (b)'s finished work.** The table names `toolchain`, `host_folder`, `check_pins`, `refuse_files`, `run_child`, `validate_report` and `check_origins`; plan (b) names none of them (its step 1 moves only MATLAB's launcher parts). Step 1 here would add them, then move JavaScript, Julia and MATLAB onto them, edit their twins, change `native_sha256` a second time and rerun MATLAB evidence a second time. That is the "second copy then merge" cost the Maintainer's "find as many places as possible to share code" is meant to avoid, and (b) is not yet implemented. Satisfier: revise plan (b) step 1 to build the table's helpers once, with JavaScript, Julia and MATLAB on them from the start, and have this plan's step 1 shrink to "re-read the head; add only what Rust or R needs that is still missing". If the Maintainer prefers the order as written, say so in the Scope check and accept the second `native_sha256` change.
 
@@ -172,8 +172,29 @@ Built as planned; commits 74132e180 (step 1), 7d0115c59 (step 2, R), f79836c3 (s
 
 ## Plan costs
 
+Overall coverage is unknown. Recent attribution recovery was partial. 11337 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| fix code review findings | claude-opus-5-5 | high | 6 | 500661 | none | unknown |
+| 3 Rust | claude-sonnet-5-5 | medium | 78 | 2790133.2 | none | unknown |
+| code review | claude-sonnet-5-5 | medium | 3 | 78491.6 | none | unknown |
+| 2 R | claude-sonnet-5-5 | medium | 31 | 1614935.8 | none | unknown |
+| 1 Registry and readers | claude-sonnet-5-5 | medium | 39 | 1382417.2 | none | unknown |
+| implement | claude-opus-5-5 | high | 15 | 1164560.2 | none | unknown |
+| implement | claude-sonnet-5-5 | medium | 30 | 865507.8 | none | unknown |
+| revise-security | claude-sonnet-5-5 | medium | 4 | 77519.6 | none | unknown |
+| revise-plan | claude-sonnet-5-5 | medium | 5 | 396862.4 | none | unknown |
+| plan-security-review | claude-opus-5-5 | high | 12 | 498079.6 | none | unknown |
+| security review | claude-opus-5-5 | high | 8 | 500547.6 | none | unknown |
+| write-plan | claude-sonnet-5-5 | medium | 12 | 292224.7 | none | unknown |
+| plan-review | claude-sonnet-5-5 | medium | 4 | 92331.2 | none | unknown |
+| dev&#47;proposals&#47;2026-12-07-claude-reference-model-in-eight-more-languages.md&#58; write plans &#40;c&#41; and &#40;d&#41; | claude-opus-5-5 | high | 16 | 1126491.2 | none | unknown |
+| dev&#47;proposals&#47;2026-12-07-claude-reference-model-in-eight-more-languages.md&#58; write plans &#40;c&#41; and &#40;d&#41; | claude-sonnet-5-5 | medium | 16 | 685568.3 | none | unknown |
+| dev&#47;proposals&#47;2026-12-07-claude-reference-model-in-eight-more-languages.md&#58; record Maintainer direction on packages | claude-opus-5-5 | high | 3 | 186577.4 | none | unknown |
+| dev&#47;proposals&#47;2026-12-07-claude-reference-model-in-eight-more-languages.md&#58; write plan &#40;b&#41; | claude-opus-5-5 | high | 8 | 441414.8 | none | unknown |
+| dev&#47;proposals&#47;2026-12-07-claude-reference-model-in-eight-more-languages.md&#58; write plan &#40;b&#41; | claude-sonnet-5-5 | medium | 22 | 699132.5 | none | unknown |
+
+Commits: 11 before the archive commit (changed the plan or name it).
 
 Independent Rust check (coordinator, 2026-12-08): in a clean detached worktree at `ad9280f57`, with `CAIRN_CARGO_HOME` set to `~/Modeling/cairn-reference-runs/cargo-home`, `tests/verify_reference_graph.py rust` printed "rust: 2 recorded files, case selection and reuse passed".

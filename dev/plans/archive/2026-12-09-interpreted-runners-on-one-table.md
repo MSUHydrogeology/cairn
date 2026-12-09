@@ -1,7 +1,7 @@
 # Plan: Interpreted-language runners on one table (plan f)
 
 **Source proposal**: dev/proposals/2026-12-07-claude-reference-model-in-eight-more-languages.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`
@@ -215,6 +215,38 @@ Remaining: the quality-gate redundancy and order-independence checks were not ru
 
 ## Plan costs
 
+Overall coverage is unknown. Recent attribution recovery was partial. 11337 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| code-review | claude-sonnet-5-5 | medium | 17 | 1248250.5 | none | unknown |
+| code-review-2 | claude-opus-5-5 | high | 13 | 716853.6 | none | unknown |
+| code review 2 | claude-opus-5-5 | high | 1 | 54383.2 | none | unknown |
+| 1-8 implementation | claude-sonnet-5-5 | medium | 126 | 5593872.7 | none | unknown |
+| revise code | claude-opus-5-5 | high | 4 | 236699.4 | none | unknown |
+| code review | claude-opus-5-5 | high | 1 | 82919.2 | none | unknown |
+| implement | claude-opus-5-5 | high | 5 | 490859.2 | none | unknown |
+| implement | claude-sonnet-5-5 | medium | 19 | 611433.8 | none | unknown |
+| revise plan 2 | claude-sonnet-5-5 | medium | 26 | 653961.6 | none | unknown |
+| revise plan 2 | claude-opus-5-5 | high | 26 | 1587122.6 | none | unknown |
+| plan revision 3 | claude-sonnet-5-5 | medium | 3 | 125368.2 | none | unknown |
+| plan revision 2 | claude-sonnet-5-5 | medium | 6 | 599218.4 | none | unknown |
+| security-review-2 | claude-opus-5-5 | high | 6 | 291682.8 | none | unknown |
+| plan-review-2 | claude-sonnet-5-5 | medium | 3 | 68943.2 | none | unknown |
+| security review 2 | claude-opus-5-5 | high | 6 | 527771.4 | none | unknown |
+| security review 2 | claude-sonnet-5-5 | medium | 4 | 155813.4 | none | unknown |
+| revise plan | claude-opus-5-5 | high | 16 | 1274839 | 60.9 s | unknown |
+| plan revision | claude-sonnet-5-5 | medium | 10 | 630019.5 | none | unknown |
+| plan authoring | claude-sonnet-5-5 | medium | 11 | 606236.4 | none | unknown |
+| plan review | claude-sonnet-5-5 | medium | 6 | 96728.1 | none | unknown |
+| security review | claude-opus-5-5 | high | 12 | 725164.2 | none | unknown |
+| security review | claude-sonnet-5-5 | medium | 6 | 151386 | none | unknown |
+| write plan | claude-opus-5-5 | high | 8 | 539524.4 | none | unknown |
+| write plan | claude-sonnet-5-5 | medium | 12 | 392940.1 | none | unknown |
+| dev&#47;proposals&#47;2026-12-07-claude-reference-model-in-eight-more-languages.md&#58; write plans &#40;c&#41; and &#40;d&#41; | claude-opus-5-5 | high | 16 | 1126491.2 | none | unknown |
+| dev&#47;proposals&#47;2026-12-07-claude-reference-model-in-eight-more-languages.md&#58; write plans &#40;c&#41; and &#40;d&#41; | claude-sonnet-5-5 | medium | 16 | 685568.3 | none | unknown |
+| dev&#47;proposals&#47;2026-12-07-claude-reference-model-in-eight-more-languages.md&#58; record Maintainer direction on packages | claude-opus-5-5 | high | 3 | 186577.4 | none | unknown |
+| dev&#47;proposals&#47;2026-12-07-claude-reference-model-in-eight-more-languages.md&#58; write plan &#40;b&#41; | claude-opus-5-5 | high | 8 | 441414.8 | none | unknown |
+| dev&#47;proposals&#47;2026-12-07-claude-reference-model-in-eight-more-languages.md&#58; write plan &#40;b&#41; | claude-sonnet-5-5 | medium | 22 | 699132.5 | none | unknown |
+
+Commits: 17 before the archive commit (changed the plan or name it).

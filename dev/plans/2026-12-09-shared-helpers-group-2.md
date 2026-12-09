@@ -6,7 +6,7 @@
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`
 
-Heavy tier (Decision 2026-12-08, with the Maintainer's direction of 2026-12-09 to fold group 1's leftovers into groups 2 and 3). Group 1 is done (`dev/plans/2026-12-08-shared-helpers-group-1.md`). **Rule for this plan:** a behaviour change not on its list below is a regression; today's behaviour stays. **Order.** Plan (f) (`dev/plans/2026-12-09-interpreted-runners-on-one-table.md`) rewrites the graph's language runners and moves Cairn's VM handling out of the shipped graph. Edits to `core/store.py` and to the R, Julia and Rust runners and `languages/native.py` (step 3) are made after plan (f) lands, against its result. Check the intent log for claims before each edit.
+Heavy tier (Decision 2026-12-08, with the Maintainer's direction of 2026-12-09 to fold group 1's leftovers into groups 2 and 3). Group 1 is done (`dev/plans/2026-12-08-shared-helpers-group-1.md`). **Rule for this plan:** a behaviour change not on its list below is a regression; today's behaviour stays. **Order.** Plan (f) (`dev/plans/archive/2026-12-09-interpreted-runners-on-one-table.md`) rewrites the graph's language runners and moves Cairn's VM handling out of the shipped graph. Edits to `core/store.py` and to the R, Julia and Rust runners and `languages/native.py` (step 3) are made after plan (f) lands, against its result. Check the intent log for claims before each edit.
 
 ## Build summary
 

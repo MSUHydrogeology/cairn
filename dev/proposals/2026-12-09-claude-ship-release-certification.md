@@ -49,7 +49,7 @@ I have not measured the split by line; the plan does.
 5. **The advertised option stops leading nowhere.** `_release_support` and its refusal line go; the usage text stays accurate because the option now works. If the Maintainer wants the dead end closed sooner, a one-line usage edit can land first, but it touches `store.py` and `cli.py`, which plan (f) is editing.
 6. **Documentation.** The "Cairn's own parts" section of the template's `test-graph.md` and its Cairn-side twin are rewritten to say what ships and what the extension is for.
 
-**Order.** Plan (f) (`dev/plans/2026-12-09-interpreted-runners-on-one-table.md`) and shared-helpers group 2 (`dev/plans/2026-12-09-shared-helpers-group-2.md`) both edit `graph_release.py` and come first (MATLAB's key set; `git_read` call sites). Work here starts after both release their claims, and starts from the file as they leave it.
+**Order.** Plan (f) (`dev/plans/archive/2026-12-09-interpreted-runners-on-one-table.md`) and shared-helpers group 2 (`dev/plans/2026-12-09-shared-helpers-group-2.md`) both edit `graph_release.py` and come first (MATLAB's key set; `git_read` call sites). Work here starts after both release their claims, and starts from the file as they leave it.
 
 **What it affects.** `store.py`, `cli.py`, `runner.py` and `languages/native.py` and the Python runner (their docstrings and the calls into `graph_release`), the `templates/` twins, `InstallSpec` lines in `install/_scaffold/config.py`, `tests/contract/test_test_graph_roster.py` (it imports `graph_release._import_roster`), `tests/test_native_runners.py`, and the scrubbed-name list plan (f) edits.
 
@@ -119,7 +119,7 @@ Record: findings are for the author to fold into the body; no verdict.
 
 **Tier**: heavy
 
-**ACCEPTED** as revised at `8ca92dbd3`, as one plan with `Plan review: required(Internal + Internal Security Review)`. The heavy tier's one Security Review is held at the plan stage, and its main target is what a loaded extension can do (R1). The plan follows plan (f) (`dev/plans/2026-12-09-interpreted-runners-on-one-table.md`) and shared-helpers group 2, which both edit `graph_release.py`. The Maintainer's words, verbatim:
+**ACCEPTED** as revised at `8ca92dbd3`, as one plan with `Plan review: required(Internal + Internal Security Review)`. The heavy tier's one Security Review is held at the plan stage, and its main target is what a loaded extension can do (R1). The plan follows plan (f) (`dev/plans/archive/2026-12-09-interpreted-runners-on-one-table.md`) and shared-helpers group 2, which both edit `graph_release.py`. The Maintainer's words, verbatim:
 
 > "Yes, accept it as written"
 
