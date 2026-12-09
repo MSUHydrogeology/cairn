@@ -17,7 +17,7 @@ Guards:
 - dev/tools/_graph/languages/python/environment.py
 - dev/tools/_graph/core/certify.py
 - dev/tools/_graph/core/plugins.py
-- dev.tools._graph.languages.matlab.runner.validate_report
+- dev/tools/_graph/languages/interpreted.py
 - dev/tools/graph_release.py
 
 Whole-file guard reasons:
@@ -32,6 +32,7 @@ dev/tools/_graph/languages/matlab/reader.py — the fixture copies the MATLAB re
 dev/tools/_graph/core/store.py — the fixture copies the store and runner and calls them directly.
 dev/tools/_graph/languages/python/plugin.py — the fixture loads the plugin for launch and worker evidence.
 dev/tools/_graph/languages/python/runner.py — the fixture starts pytest through the runner and folds its results.
+dev/tools/_graph/languages/interpreted.py — the table every native runner's report check and the fixture's MATLAB run come through.
 dev/tools/_graph/core/runner.py — the runner interface the fixture's two runners follow.
 dev/tools/_graph/core/coverage.py — the fixture copies the coverage report implementation.
 dev/tools/_graph/languages/python/environment.py — the fixture copies the environment admission code.

@@ -42,7 +42,7 @@ store = importlib.import_module("dev.tools._graph.core.store")
 select = importlib.import_module("dev.tools._graph.core.select")
 
 COMMIT = "a" * 40
-ROWS = interpreted.rows()
+ROWS = {name: row for name, row in interpreted.rows().items() if name != "python"}
 FOLDER = Path("/scratch/one")
 CHECKOUT = Path("/checkout")
 CONFIG = {"plugins": {"julia": {"setup": "julia/setup.jl"}, "r": {"setup": "r/setup.R"}},
@@ -711,3 +711,43 @@ def test_the_pytest_guard_refuses_a_second_base_and_an_addopts_override(monkeypa
                         (["--basetemp", str(base)], {"basetemp": str(tmp_path / "other")})):
         with pytest.raises(pytest.UsageError):
             vm_launcher.check_basetemp(SimpleNamespace(**{**vars(options), **extra}), args)
+
+
+# ---------------------------------------------------------------------------
+# Python is a row: the shared identity and checks, its own execute
+# ---------------------------------------------------------------------------
+
+
+def test_python_is_a_row_with_the_shared_identity_and_its_own_run():
+    python = importlib.import_module("dev.tools._graph.languages.python.runner")
+    assert interpreted.rows()["python"] is python.ROW
+    config = {"toolFolder": "dev/tools"}
+    found = python.identity(ROOT, config=config)
+    assert set(found) == {"native_sha256", "bridge_sha256", "interpreted_sha256"}
+    seen = {}
+
+    def execute(root, paths, config, options):
+        seen.update(root=root, paths=paths, options=options)
+        return 0, {"plugin": "x"}
+
+    row = dataclasses.replace(python.ROW, execute=execute)
+    assert interpreted.run(row, ROOT, ["tests/a.py"], config=config, workers=3, mark="m") == (0, {"plugin": "x"})
+    assert seen["paths"] == ("tests/a.py",)
+    assert seen["options"]["workers"] == 3 and seen["options"]["mark"] == "m" and seen["options"]["collect_only"] is False
+
+
+def test_a_row_run_whole_gives_no_pass_when_its_identity_changes_during_the_run(monkeypatch):
+    python = importlib.import_module("dev.tools._graph.languages.python.runner")
+    config = {"toolFolder": "dev/tools"}
+    states = iter([{"a": "1"}, {"a": "2"}])
+    monkeypatch.setattr(interpreted, "identity", lambda row, root, *, config: next(states))
+    row = dataclasses.replace(python.ROW, execute=lambda *args: (0, {}))
+    with pytest.raises(ValueError, match="changed during execution"):
+        interpreted.run(row, ROOT, ["tests/a.py"], config=config)
+
+
+def test_a_launcher_with_the_release_spot_check_is_refused_not_dropped():
+    cli = importlib.import_module("dev.tools._graph.core.cli")
+    out, err = io.StringIO(), io.StringIO()
+    assert cli.main(["run", "--release-spot-check", "--launcher", "cairn-vm"], out, err) == 2
+    assert "usage: --release-spot-check" in err.getvalue()

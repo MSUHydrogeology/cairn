@@ -27,6 +27,7 @@ from ...core import select, store
 from ...core.store import (
     _MAX_SEED, _RUN_TOTALS, _binding, _is_count, _mark_expr, _read_json, _refuse_constant,
     _refuse_duplicates, classify_file)
+from .. import interpreted
 from .. import native as shared
 from . import environment as test_graph_environment
 
@@ -559,14 +560,25 @@ def progress_pass(line, paths, evidence, workers):
     return path, result
 
 
+def _execute(root, paths, config, options):
+    """Start pytest once on ``paths`` (the row's own run: pytest selects and reports for itself)."""
+    return start_pytest(root, list(paths), options.pop('workers'), options.pop('mark', None), config=config,
+                        collect_only=options.pop('collect_only'), **options)
+
+
+ROW = interpreted.Row('python', 'pytest', None, None, None, _BRIDGE_PATH, None, None, refuse_host=False,
+                      refuse_collect=False, execute=_execute)
+
+
 def identity(root, *, config):
-    """Return the hashes of this runner and the shared layer, so a changed launch rereads the canaries."""
-    return shared.source_hashes(root, config, bridge=_BRIDGE_PATH)
+    """Return the hashes of this runner and the shared layers, so a changed launch rereads the canaries."""
+    return interpreted.identity(ROW, root, config=config)
 
 
 def run(root, paths, *, config, collect_only=False, workers=None, mark=None, **options):
     """Start pytest once on ``paths``; return ``(exit status, parsed results or None)``."""
-    return start_pytest(root, paths, workers, mark, config=config, collect_only=collect_only, **options)
+    return interpreted.run(ROW, root, paths, config=config, collect_only=collect_only, workers=workers, mark=mark,
+                           **options)
 
 
 def fold(root, paths, status, raw, *, config, workers=None, mark=None, **options):

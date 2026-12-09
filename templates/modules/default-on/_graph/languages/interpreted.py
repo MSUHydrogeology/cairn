@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
-"""The one launch routine for the interpreted native languages: JavaScript, Julia, R, Rust and MATLAB.
+"""The one table of the interpreted languages: JavaScript, Julia, R, Rust, MATLAB and Python.
 
 ``languages/<name>/runner.py`` for each is a ``Row`` (the tool's environment name, default, probe and version rule,
 the fixed driver, the files it refuses, its limits and the few hooks only that language needs) bound to ``interface``
@@ -12,6 +12,12 @@ progress and parallel files.
 Like pytest and MATLAB, a runner built here runs the branch's tracked code with your rights. The child's limits
 (Node's ``--permission`` flags, Julia's depot and load path, R's ``--vanilla``, cargo's offline settings) are the rows'
 own and stop honest mistakes; they do not hold against malicious code.
+
+Python is a row too, with the one difference that is technical: pytest is a single process whose plug-in selects the
+tests (``-m``, keyword, deselect, ``--lf``, the shuffle seed, xdist's distribution) and writes pytest's own results, so
+it has no program setting, no fixed driver, no setup file, no per-file child and no request-bound report. Its row
+(``driver`` is None) gets the shared identity (this file's hash included), the host and runtime-unchanged checks, and
+its own ``execute``; its plug-in, results checks, progress, ``-n`` and release collection stay in ``python/``.
 
 Promises:
 - Find each program from host settings only (``native.toolchain``) and bind its hashes, the row's facts and this
@@ -35,7 +41,7 @@ import threading
 from . import native as shared
 
 INTERPRETED_PATH = '_graph/languages/interpreted.py'  # this file, below the tool folder
-NAMES = ('javascript', 'julia', 'r', 'rust', 'matlab')
+NAMES = ('javascript', 'julia', 'r', 'rust', 'matlab', 'python')
 PROGRESS_NAME = 'progress.jsonl'  # the per-file lines, in the run's progress folder
 _LIMITS = {'seconds': 3600, 'output': 16 << 20}
 
@@ -110,12 +116,15 @@ def identity(row, root, *, config):
     if row.refuse_host:
         shared.refuse_host()
     root = Path(root).resolve()
-    program = shared.toolchain(row.env, row.default, row.probe, root=root, plain=row.plain, check=row.check)
-    if row.version is not None and not row.version.fullmatch(program['version']):
-        raise ValueError(row.needs)
-    facts = row.identity_facts(root, config, program)
-    return {**facts, **shared.source_hashes(root, config, bridge=row.bridge, driver=row.driver,
-                                            interpreted=INTERPRETED_PATH)}
+    if row.env is None:  # pytest runs under the graph's own interpreter: no program to find
+        facts = {}
+    else:
+        program = shared.toolchain(row.env, row.default, row.probe, root=root, plain=row.plain, check=row.check)
+        if row.version is not None and not row.version.fullmatch(program['version']):
+            raise ValueError(row.needs)
+        facts = row.identity_facts(root, config, program)
+    files = {'bridge': row.bridge, **({} if row.driver is None else {'driver': row.driver})}
+    return {**facts, **shared.source_hashes(root, config, interpreted=INTERPRETED_PATH, **files)}
 
 
 def _report(row, raw, request):
@@ -177,13 +186,33 @@ def _note(folder, evidence):
                                      'outcomes': outcomes, 'seconds': seconds}).encode('utf-8') + b'\n')
 
 
+def _whole(row, root, paths, config, collect_only, workers, progress, options):
+    """Run a row whose tool selects and reports for itself: measure the identity, run it once, measure it again."""
+    if row.refuse_host:
+        shared.refuse_host()
+    if collect_only and row.refuse_collect:
+        shared.refuse_collect()
+    root = Path(root).resolve()
+    if row.precheck is not None:
+        row.precheck(root)
+    runtime = identity(row, root, config=config)
+    result = row.execute(root, tuple(paths), config, {**options, 'collect_only': collect_only, 'workers': workers,
+                                                      'progress': progress})
+    if identity(row, root, config=config) != runtime:
+        raise ValueError('the runner changed during execution')
+    return result
+
+
 def run(row, root, paths, *, config, collect_only=False, workers=None, progress=None, approved=None, **options):
     """Run exact tracked test files of one row; return ``(status, verified evidence)``.
 
+    A row with no ``driver`` (Python) is run once by its own ``execute(root, paths, config, options)``.
     One child runs each file (all files, for a ``one_child`` row); with ``workers``, up to that many run at once.
     ``progress`` (the core's per-file saver) is called after each file passes every check, and only when the core
     passed the ``approved`` runtime binding and the measured runtime has it.
     """
+    if row.driver is None:
+        return _whole(row, root, paths, config, collect_only, workers, progress, options)
     launch = shared.begin(row.plugin, root, paths, config, lambda path, *, config: identity(row, path, config=config),
                           bridge=row.bridge, driver=row.driver, collect_only=collect_only,
                           check_host=row.refuse_host, no_collect=row.refuse_collect, precheck=row.precheck)
@@ -340,5 +369,5 @@ def interface(row):
 
 
 def rows():
-    """Return ``{plugin: Row}`` for the five rows (each runner module holds its own as ``ROW``)."""
+    """Return ``{plugin: Row}`` for the six rows (each runner module holds its own as ``ROW``)."""
     return {name: importlib.import_module(f'.{name}.runner', __package__).ROW for name in NAMES}

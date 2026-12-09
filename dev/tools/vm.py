@@ -14,6 +14,9 @@ The hosts are this machine's, so they live in ``~/.cairn/vms.json`` (or the file
                  "python": "C:\\\\ProgramData\\\\miniconda3\\\\envs\\\\cairn\\\\python.exe",
                  "path_prefix": "C:\\\\Program Files\\\\Git\\\\usr\\\\bin", "workers": 2}}
 
+The optional key ``"launcher": true`` marks the host ``vm_launcher.py`` sends ``test_graph.py run --launcher`` commands
+to; without it that tool uses the only host and refuses when there are several.
+
 Usage::
 
     python dev/tools/vm.py sync linux

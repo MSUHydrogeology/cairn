@@ -574,7 +574,7 @@ def test_python_identity_hashes_its_runner_and_the_layer():
     root = repository_root(Path(__file__))
     python = importlib.import_module("dev.tools._graph.languages.python.runner")
     found = python.identity(root, config=select.load_config(root / "dev/tools"))
-    assert set(found) == {"native_sha256", "bridge_sha256"}
+    assert set(found) == {"native_sha256", "bridge_sha256", "interpreted_sha256"}
 
 
 # ---------------------------------------------------------------------------

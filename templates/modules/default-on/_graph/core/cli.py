@@ -194,7 +194,8 @@ def _store_command(args, out, err, start):
     release_spot = getattr(args, 'release_spot_check', False)
     if release_spot and (args.retry or args.preview or args.resume or args.maintainer_approved is not None
                          or args.workers is not None or args.spot is not None
-                         or args.certification or args.collect_roster or args.cross_platform):
+                         or args.certification or args.collect_roster or args.cross_platform
+                         or args.launcher is not None):
         print('usage: --release-spot-check may only be combined with --seed', file=err)
         return 2
     candidate = None
