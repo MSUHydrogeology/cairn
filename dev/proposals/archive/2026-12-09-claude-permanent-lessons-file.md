@@ -42,7 +42,7 @@ Terms. A **reflection** is the private, untracked note each agent writes at sess
 
 What exists today, read at `6eac508b3`:
 
-- Cairn's own Goodnight rule (`dev/rules/custom_session_routines.md`, "Designated handoff owner") tells the owner to read every outstanding reflection and add each useful lesson to the takeaways note of 2026-12-05 in `dev/strategy/` (moved by this proposal to `dev/rules/agent_observations.md`). The [read-reflections proposal](archive/2026-12-07-codex-read-reflections-before-pruning.md) put it there.
+- Cairn's own Goodnight rule (`dev/rules/custom_session_routines.md`, "Designated handoff owner") tells the owner to read every outstanding reflection and add each useful lesson to the takeaways note of 2026-12-05 in `dev/strategy/` (moved by this proposal to `dev/rules/agent_observations.md`). The [read-reflections proposal](2026-12-07-codex-read-reflections-before-pruning.md) put it there.
 - The session-end skill does not state the step. Its handoff list names the reflection, the roadmap scrub, the next-session note and the handoff commit. The owner reaches the step only through "Run any project-specific close-out steps".
 - An adopter gets no Goodnight rule and no lessons file. Its collaboration guide says a project that keeps a strategy note for reflection lessons "can" have its owner paraphrase lessons there. The published method says the same (`docs/methodology/session-routines.md` line 364, `docs/methodology/rationale.md` line 488).
 - The takeaways note is a dated strategy note named for its author. No other project would have a file of that name, so no shipped text can point to it.
