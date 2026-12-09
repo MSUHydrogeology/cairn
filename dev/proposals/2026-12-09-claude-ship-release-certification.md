@@ -2,7 +2,7 @@
 
 **Author**: Claude Sonnet 5.5 (Developer)
 **Status**: awaiting-review
-**Review**: usual + Security Review
+**Review**: usual
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
