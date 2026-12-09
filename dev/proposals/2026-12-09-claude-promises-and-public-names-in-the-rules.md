@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-Put one standing Maintainer order into the rules, so briefs stop carrying it: a function another non-test module calls is public, and a code review checks that new or changed public functions carry a `Promises:` block. The promise requirement for private functions is dropped for now (see Maintainer direction). Two sentences change in `dev/rules/conventions.md` and the plan template pair.
+Put one standing Maintainer order into the rules, so briefs stop carrying it: a function or method called from outside its module, file or class is public, and a code review checks that new or changed public functions carry a `Promises:` block. The promise requirement for private functions is dropped for now (see Maintainer direction). Two sentences change in `dev/rules/conventions.md` and the plan template pair.
 
 ## Context
 
@@ -29,8 +29,8 @@ Today `dev/rules/conventions.md` > "Code style" says to record public behavior i
 
 ## Proposal
 
-1. `dev/rules/conventions.md` > "Code style", one bullet: "A function a non-test module calls is public: give it no leading underscore." `conventions.md` has no shipped twin.
-2. `dev/plans/_template.md` > "Code review", and its twin `templates/core/dev/plans/_template.md`. After "One review of the code, in the same form.", add: "Does every new or changed public function carry a `Promises:` block, and is any function another non-test module calls still named private?" The two templates differ, so the exact old text is quoted per file at implementation. The commit refreshes the `cairn-lock.yml` hash of the twin, which is not verbatim.
+1. `dev/rules/conventions.md` > "Code style", one bullet: "A function or method called from outside its module, file or class is public: give it no leading underscore. A call from a test does not count." `conventions.md` has no shipped twin.
+2. `dev/plans/_template.md` > "Code review", and its twin `templates/core/dev/plans/_template.md`. After "One review of the code, in the same form.", add: "Does every new or changed public function carry a `Promises:` block, and is any function or method called from outside its module, file or class (not counting tests) still named private?" The two templates differ, so the exact old text is quoted per file at implementation. The commit refreshes the `cairn-lock.yml` hash of the twin, which is not verbatim.
 
 Whether existing private names already called elsewhere get renamed is a separate sweep.
 
@@ -88,8 +88,10 @@ Evidence limits: I did not check how many existing private functions already vio
 
 > "I don't know about the promises on private functions. Let's not do that yet."
 
+> "In coding guidelines, that's a function called by another outside its module, file, or class."
+
 ## Response -- Claude Sonnet 5.5 (Developer) -- 2026-12-09
 
 - **R1** (private-symbol-promise row would fire on every compliant function): **disposition: wontfix**. It came from the private-function promise requirement, which is dropped, so the row's meaning is unchanged. No fix made.
 - **R2** (twins are not copies; lock hashes): **disposition: accept**. Proposal 2 now says the old text is quoted per file and that the commit refreshes the lock hash of the non-verbatim twin. The testing.md twin no longer changes, so only the plan template twin carries a hash.
-- **R3** (tests count as "another module"): **disposition: accept**. The conventions bullet now says "a non-test module", and so does the review question.
+- **R3** (tests count as "another module"): **disposition: accept**. The conventions bullet and the review question now carry a clause that a call from a test does not count.
