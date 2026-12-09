@@ -1,7 +1,7 @@
 # The test graph trusts what the project trusts, and records exactly what it used
 
 **Author**: Claude Sonnet 5.5 (Developer)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
@@ -165,3 +165,11 @@ A result whose record omits a file or compiler that ran; a change to a build fil
 **Addition, 2026-12-09:** the Maintainer's Python-interpreter words, the Python paragraph, its inventory row and its test were added. A second addition folds in `pytest_config` (the Maintainer's words, a paragraph, a Change row and a planted test). A third brings the Python canary in line with the other rows (the Maintainer's words, a paragraph, a Change row and a test).
 
 **Scope delta**: preserved.
+
+## Decision -- Maintainer (scribed by Claude Opus 5.5) -- 2026-12-09
+
+**Tier**: heavy
+
+**ACCEPTED** as revised at `7e45311a5`, all eleven inventory rows as marked, **except the inexact-result rule**, which is withdrawn. Where the body or a row says a result is "inexact" (untracked inputs, downloads, a fetched jar, an outside include, an R package outside `packages.csv`), read instead: the graph records what it saw (inputs logged, R differences in the result key as row 10 says), and the result is stored, reused and certifies like any other. No result is marked inexact, forced to rerun, or kept from certification. A project may tighten this for itself; the plan says how. One plan with `Plan review: required(Internal + Internal Security Review)`. The Maintainer's words, verbatim:
+
+> "I accept it as written, all eleven rows, but do not do the inexact results thing. Frankly testing isn't that important, and certifying a release isn't the same thing as certifying there are no bugs. If it's good enough for the maintainer (who, if they are using compiled languages are likely not novices) it's good enough for Cairn testing. They can tighten it if they want."
