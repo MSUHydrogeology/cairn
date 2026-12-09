@@ -142,3 +142,15 @@ The pass's runner (Claude Sonnet 5.5) stopped at step 1 and reported, from readi
 My decision, as coordinator: the pass goes on. Checks 2 and 3 are made by direct comparison of the two trees and collections and by the independent reviewer's own read, and the record says the checker could not run and why. It rests on this proposal's accepted sentence, "The checks that do not apply outside a Python test suite are stated in the record", and on what the Maintainer was told before the run approval. No Cairn file is copied into the project and no stand-in manifest or tier is made, because a stand-in would guard nothing of the project's own. No safeguard and no line of the module or checker changes. The module's "stop if a required check is unavailable" is not followed for these two checks on this run; the Maintainer may reopen that.
 
 This is already a finding for the offer question: the checker reads Cairn's own layout, so an adopter cannot run it as built.
+
+## Outcome -- Maintainer (recorded by Claude Fable 5.2, Strategy) -- 2026-12-09
+
+The pass ran and its result is in the [Consumer record](../measurement/consumer.md#adopter-pass-on-modflow_tools), with my recommendation to keep the Consumer local. The Maintainer, in chat, verbatim:
+
+> Okay, I accept your recommendation to keep the Consumer local. I would like you to write a proposal to strengthen it, which we would implement now and then test in Cairn in v0.12 -- and again in another adopter's repo (maybe LHM). Also, the proposal should include the fixes needed to actually run there.
+
+And, a moment later: "Make that part of Step 8".
+
+This settles this proposal's question: the Consumer stays local. The second and third sentences are direction for a new proposal, not a Decision on it; that proposal gets its own review and Decision.
+
+The pass's hand-back in the project is done, by the runner's report: the one rule cut the Maintainer accepted for that project is made, the evidence files are copied to the project's ignored measurement folder, and the worktree is removed. The pass branch remains, unmerged. Still open under this proposal: the independent reviewer's read of that one rule line. The proposal is archived when that is done.

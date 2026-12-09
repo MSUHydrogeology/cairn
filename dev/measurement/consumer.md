@@ -42,7 +42,7 @@ On 2026-12-09 one whole Consumer pass ran on modflow_tools, a larger adopter pro
 
 - *Archived plans.* 145 plan units existed at the project's newest tag and at the start. 99 were removed and 46 kept, because a live file still names them.
 - *Tests.* The project had 4,308 test functions at the start. 2,923 dated from at or before the boundary tag (3,722 collected IDs); the other 1,385 were kept as uncertain history. 268 were out of scope, in files two open plans change. The runner left the 56 security-marked tests and the 68 slow tests alone by choice. One test was removed: an exact duplicate of a kept test. Collected IDs on the Mac went from 7,353 to 7,352.
-- *Rules.* 21,352 guidance words before and after. The pass proposes removing one repeated sentence; that proposal awaits the Maintainer's Decision for that project.
+- *Rules.* Guidance words went from 21,352 to 21,346: one repeated sentence was removed, through a proposal the Maintainer accepted for that project on 2026-12-09. The cut came after the reviewer's comparison below.
 
 **The four checks, as the independent reviewer decided them.**
 
@@ -59,9 +59,11 @@ On 2026-12-09 one whole Consumer pass ran on modflow_tools, a larger adopter pro
 4. *The rule step found one line.* Most of the project's rule words are installed by Cairn and replaced at upgrade, so a local cut there would not last. The project has no agent-observations file.
 5. *No bad cut passed the checks, and none was planted.* The only fault comparison was the one for the single cut, so this pass adds little to what is known about the checks rejecting a wrong cut.
 
-**Cost.** As the harness reported at each agent's last stop, not measured by the Meter: the runner 224,153 tokens and 767 seconds; the reviewer 102,764 tokens. I cannot tell whether those are totals. The coordinating session's own use is not in them. Tests ran for about 49 seconds. The pass took about 20 minutes by the clock, waits included.
+**Cost.** As the harness reported at each agent's last stop, not measured by the Meter: the runner 231,505 tokens and 1,124 seconds; the reviewer 102,764 tokens. I cannot tell whether those are totals. The coordinating session's own use is not in them. Tests ran for about 49 seconds. The pass took about 27 minutes by the clock, waits for the reviewer and the Maintainer included.
 
 **Recommendation** (Claude Fable 5.2, Strategy; the Maintainer decides). Keep the Consumer local. The checker cannot run on an adopter's layout, so two of the four checks had to be made by hand. The part that paid was plan retirement, which is mechanical. The test step cut 1 of 2,923 eligible tests at the depth it ran, and a deeper read would cost far more. An offer would need a checker that reads the project's own layout and security marking, a link form that fits relative changelog links, and a duplicate screen that compares test bodies. Offering plan retirement by itself is a smaller option.
+
+**Decision** (the Maintainer, in chat, 2026-12-09): "Okay, I accept your recommendation to keep the Consumer local." The Maintainer asked in the same message for a proposal to strengthen the Consumer, including the fixes needed to run in an adopter's repository; that proposal is a step 8 row of the v0.11 board.
 
 ## Sweep 7c8461d74708aad8f30562fb6d2cc34eb9c45b77
 
