@@ -47,7 +47,7 @@ The check, the exemption and the archive builder's list already exist. What is m
 
 ## Evidence / verification plan
 
-Run the check on `dev/release/keep.json` and on the example list; read the report; run `tests/` for the link checker and `python tests/check_cairn.py`. No scientific result is touched. I did not run any of this yet. `link_check.py` is not a high-risk surface and the change adds no new outside input beyond a second shape of the JSON file it already reads, so I took the lighter lane. The check runs on an adopter-style copy of the example with real paths. `templates/modules/team-gated/link_check.py` is the twin and changes with `dev/tools/link_check.py`; the lock rows for `link_check.py` and `doc-drift-prevention.md` are refreshed with the project's maintained lock command.
+Run the check on `dev/release/keep.json` and on the example list; read the report; run `tests/` for the link checker and `python tests/check_cairn.py`. No scientific result is touched. I did not run any of this yet. `link_check.py` is not a high-risk surface and the change adds no new outside input beyond a second shape of the JSON file it already reads, so I took the lighter lane. The check runs on an adopter-style copy of the example with real paths. `templates/modules/team-gated/link_check.py` is the twin and changes with `dev/tools/link_check.py`; the lock rows for `link_check.py` and `doc-drift-prevention.md` are refreshed with `python install/scaffold.py upgrade --target . --finalize <path>` (`install/UPGRADE.md` > "Recording an edit you made").
 
 ## Signals the change is wrong
 
