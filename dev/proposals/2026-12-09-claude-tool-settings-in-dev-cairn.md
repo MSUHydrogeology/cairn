@@ -1,7 +1,7 @@
 # Move the five project-settings files from `dev/tools/` to `dev/.cairn/`
 
 **Author**: Claude Sonnet 5.5 (Developer)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-Move the five settings files that sit among the tools (`content_scan_allowlist.txt`, `content_scan_residuals.txt`, `content_scan_roots.txt`, `prose_roots.txt`, `portable_security_policy.json`) from `dev/tools/` to `dev/.cairn/`, where Cairn keeps its other project settings. Update every reader, the template twins, the installer and the tests, and add an upgrade step that moves the files for v0.9.1 adopters, with no fallback to the old place. Cairn's own `dev/release/portable_security_policy.json` stays where it is.
+Move the five settings files that sit among the tools (`content_scan_allowlist.txt`, `content_scan_residuals.txt`, `content_scan_roots.txt`, `prose_roots.txt`, `portable_security_policy.json`) from `dev/tools/` to `dev/.cairn/`, where Cairn keeps its other project settings. Update every reader, the template twins, the installer and the tests, and extend the existing layout moves so adopters end in `dev/.cairn/`, with no fallback to the old place in the working tree. Cairn's own `dev/release/portable_security_policy.json` stays where it is.
 
 Proposed paths: `dev/.cairn/content_scan_allowlist.txt`, `dev/.cairn/content_scan_residuals.txt`, `dev/.cairn/content_scan_roots.txt`, `dev/.cairn/prose_roots.txt`, `dev/.cairn/portable_security_policy.json`.
 
@@ -28,11 +28,11 @@ Standing direction: restructure now while adopters are few, with no compatibilit
 ## Proposal
 
 1. **Step 1, list every reader.** Search the tree for each of the five names and write down each reader, twin, module page, test and doc that names one. Nothing later is sized until this list exists.
-2. **Step 2, move and repoint.** `git mv` the five files to `dev/.cairn/` and the five template sources to the matching template location. Change each reader and its twin to the new path, change the install entries and layout catalog, and fix the module pages and docs that name the old path. A reader that cannot find a file at the new path fails as it does today for a missing file; there is no search of the old path.
-3. **Step 3, the upgrade step.** Add one move step to `install/_scaffold/upgrade.py` that moves each of the five from `dev/tools/` to `dev/.cairn/` for an adopter on v0.9.1 or v0.10.1, and keeps the adopter's edits (the file is moved, not replaced). If both places hold a file, the step stops and names both; it does not choose. It writes the lock entry at the new path and removes the old one.
-4. **Step 4, the two policies.** `dev/release/portable_security_policy.json` is Cairn's own release policy and stays. Measured difference: the adopter policy (`dev/tools/`) has an empty `fingerprints` list; Cairn's has 30 or so entries naming findings in Cairn's own history, which an adopter must not inherit. The two are different files with the same name; the module page says which is which.
+2. **Step 2, move and repoint.** `git mv` the five files to `dev/.cairn/` and the five template sources to the matching template location. Change each reader and its twin through one shared helper that finds `dev/.cairn/` from the tool's folder (in an adopter layout it is not a sibling), not ten hand-written path joins. Change the install entries, the layout catalog and `_is_project_sweep_policy` in `upgrade.py` (used at lines 1029 and 4448; it keeps an adopter's edited sweep policy, so a missed path would silently stop that). `run_security_verification.py` and `run_security_audit.py` build these paths as `_TOOL_PREFIX + name`; both lists change to a `dev/.cairn/` prefix, not a string swap. Fix the module pages and docs that name the old path. "No fallback" means the working tree: a missing file at the new path fails as a missing file does today. `prose_diff.py` reads these files out of earlier commits, so its list of historical places names all three (`scripts/`, `dev/tools/`, `dev/.cairn/`) and old trees still read.
+3. **Step 3, reuse the layout moves.** No new move step. `upgrade.py` builds `_LAYOUT_MOVES` from the rows in `layout_catalog.py`, and six rows already cover these files (old `scripts/<name>`, new `dev/tools/<name>`). Change those rows' new place to `dev/.cairn/<name>` and add the `dev/tools/<name>` old place, so both old places end in `dev/.cairn/`: a 0.7 adopter goes straight there, a v0.9.1 or v0.10.1 adopter moves one hop, and edits are kept as the rows already do. The stop when both old and new hold a file is a consistency check against a bad merge, not a security boundary.
+4. **Step 4, the two policies.** `dev/release/portable_security_policy.json` is Cairn's own release policy and stays. Measured difference: the adopter policy (`dev/tools/`) has an empty `fingerprints` list; Cairn's has 26 entries naming findings in Cairn's own history, which an adopter must not inherit. The two are different files with the same name; the module page says which is which.
 
-Touches: the content scanner, the prose tools and the portable sweep reader, which are protected surfaces (the sweep policy is a named trust root, so the plan carries an Internal Security Review of Step 2 only for that file). Cost to keep: none beyond today; the files stay the same size. What could go wrong: a reader missed in Step 1 silently reads nothing; the tests must make each reader fail loudly when its file is absent.
+Touches: the content scanner, the prose tools and the portable sweep reader, which are protected surfaces. The move changes where these settings are read, not what the tools accept, so standard tier fits and no Security Review is proposed. Cost to keep: none beyond today; the files stay the same size. What could go wrong: a reader missed in Step 1 silently reads nothing; the tests must make each reader fail loudly when its file is absent.
 
 ## Rationale
 
@@ -52,11 +52,11 @@ Settings and code are separated everywhere else in Cairn; these five are the exc
 
 Measured so far: the file list above, the five files' presence in the v0.9.1 and v0.10.1 install maps, and the fingerprint difference between the two policies (from `diff` of the two JSON files). Not run: any test.
 
-Plan checks: the engine tests for the content scan, prose tools, sweeps and security stack, edited to the new paths; an upgrade test that starts from a v0.9.1 and a v0.10.1 layout with an edited file and shows the edit arrives at the new path, the old path is gone and the lock is updated; a test that a missing file at the new path fails loudly. No new tests for prose. No scientific result is touched.
+Plan checks: the engine tests for the content scan, prose tools, sweeps and security stack, edited to the new paths; layout-move tests from a 0.7, a v0.9.1 and a v0.10.1 layout with an edited file, showing the edit arrives at the new path, the old path is gone and the lock is updated; a test that a missing file at the new path fails loudly, beside a known-positive case per reader (file present at the new path is read), so a reader cannot fail loudly for the wrong reason; a `prose_diff.py` case reading a pre-move tree. No new tests for prose. No scientific result is touched.
 
 ## Signals the change is wrong
 
-An adopter's scan or sweep reads an empty setting after upgrade; the upgrade step meets both places filled in an ordinary v0.9.1 or v0.10.1 install; a reader is found after the move that still names the old path.
+An adopter's scan or sweep reads an empty setting after upgrade; the layout move meets both places filled in an ordinary v0.9.1 or v0.10.1 install; a reader is found after the move that still names the old path.
 
 ## Scope delta
 
