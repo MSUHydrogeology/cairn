@@ -1,7 +1,7 @@
 # Drop the proposal `**Review**:` line
 
 **Author**: Claude Sonnet 5.5 (Developer)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: light
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/conventions.md`
@@ -14,14 +14,14 @@ Remove the `**Review**:` header line from both proposal templates, and make the 
 
 The Maintainer, 2026-12-09, verbatim: "Is a "heavy proposal with no plan" even really a thing?", "That feels like a contradiction in terms" and "Seems like we just drop the Review line entirely, right? I agree with the others".
 
-Light has no plan; standard and heavy always have one (`dev/agent_collaboration.md`, line 274). So the clause "or on the proposal when no plan follows" never applies, and the line's only other value, `usual`, is the same for every proposal. The line records nothing the tier and the plan's `**Plan review**:` line do not. One proposal has already needed a scribe's correction because the line and the tier disagreed (2026-12-08 shared helpers).
+Light has no plan; standard and heavy always have one (`dev/agent_collaboration.md`, line 24, "when standard/heavy triage requires one; light has no plan"; and the board test `test_next_keeps_heavy_work_without_plan_stopped`). So the clause "or on the proposal when no plan follows" never applies, and the line's only other value, `usual`, is the same for every proposal. The line records nothing the tier and the plan's `**Plan review**:` line do not. One proposal has already needed a scribe's correction because the line and the tier disagreed (2026-12-08 shared helpers).
 
 ## Proposal
 
 * Drop `**Review**:` from `dev/proposals/_template.md` and `templates/core/dev/proposals/_template.md`.
 * Drop "or on the proposal when no plan follows" from `dev/agent_collaboration.md` (line 274), its twin `templates/core/dev/agent_collaboration.md`, and "only when no plan follows" from `docs/methodology/dual-review.md` (line 22).
-* `dev/tools/board.py` and its twin `templates/skills/_lib/board.py` stop reading the line: no `Review` column, no `review` key in `--json`, and a proposal needs exactly one review section and no proposal-stage Security Review. A proposal that still carries the line, or a Security Review section, active or archived, is read as before and never breaks the board. `docs/build-a-board-view.md`, the two session-start skill texts and `docs/methodology/session-routines.md` lose their mention of the line. `tests/test_board.py` is updated, with one test that a legacy line and section still route.
-* Left alone: the "Security Review trigger" sentence in the template's triage slot. It names what makes a change heavy, which still matters at the plan stage. Existing proposals keep their lines; none is edited.
+* `dev/tools/board.py` and its twin `templates/skills/_lib/board.py` stop reading the line: no `Review` column, no `review` key in `--json`, and a proposal needs one `Review --` section, and only that heading counts as the review (a `Security Review --` section never stands in for it). A proposal that still carries the line or a Security Review section, active or archived, never breaks the board; extra review sections no longer stop it. `docs/build-a-board-view.md`, the two session-start skill texts and `docs/methodology/session-routines.md` lose their mention of the line. `tests/test_board.py` is updated, with tests that a legacy line plus a Security Review section still routes at `awaiting-review`, `accepted` and plan routing, and that a proposal with only a `Security Review --` section still routes to the reviewer.
+* Left alone: the "Security Review trigger" sentence in the template's triage slot. It names what makes a change heavy, which still matters at the plan stage. Existing proposals keep their lines; none is edited. The two shipped examples (`examples/minimal/dev/proposals/archive/0001-add-name-argument.md` and `examples/scientific-minimal/dev/proposals/archive/0001-add-mass-balance-invariant-test.md`) have the line removed, so they match the new template.
 
 Cost: this change removes about 40 lines net. The one adopter-visible break is the removed `review` JSON key, for a consumer of `board.py --json` that read it (the `cairn-board/1` schema name is unchanged).
 
@@ -35,11 +35,11 @@ Keep the line and fix the wording: leaves a field with one real value. Do nothin
 
 ## Documentation / doctrine surface
 
-`dev/agent_collaboration.md` and its template twin, `docs/methodology/dual-review.md`, both proposal templates, `docs/build-a-board-view.md`, `docs/methodology/session-routines.md`, and the two session-start skill texts. Prose edits are exact replacements. Does any rule weaken or disappear? The heavy tier's Security Review at the plan stage is unchanged; only a clause that could not apply is removed.
+`dev/agent_collaboration.md` and its template twin, `docs/methodology/dual-review.md`, both proposal templates, `docs/build-a-board-view.md`, `docs/methodology/session-routines.md`, the two session-start skill texts, and the two shipped examples. The board no longer routes a Security Review on a proposal; one the Maintainer asks for is asked for in chat, as the Review rules already allow. Prose edits are exact replacements. Does any rule weaken or disappear? The heavy tier's Security Review at the plan stage is unchanged; only a clause that could not apply is removed.
 
 ## Evidence / verification plan
 
-Done so far: `tests/test_board.py` and `tests/test_replacement_tools.py` pass (60 tests); `python tests/check_cairn.py` reports no issues. Not run: the full suite, and the installed-template (twin) sync checks.
+The edits were undone before review (`2db9ee60f`), so nothing here is measured on the current tree. When the edits are redone after the Decision, rerun `tests/test_board.py` and the twin-sync check and say so at closeout. Not run: the full suite.
 
 ## Signals the change is wrong
 
@@ -78,3 +78,7 @@ Foundations:
 4. **What would show it wrong.** A real heavy proposal that must be Security-reviewed before it has a plan, or an adopter whose tooling reads `review` from `--json`. I found neither.
 
 Does any rule weaken or disappear? No required check does. See R3 for the one routing option that does.
+
+## Response -- Claude Sonnet 5.5 (Developer) -- 2026-12-09
+
+All six accepted as ruled by the coordinator. R1: the Context cites line 24 and the heavy-without-plan board test. R2: only `Review --` headings count; a test covers a proposal with only a Security Review section. R3: a sentence in the doctrine surface says a further proposal Security Review is one the Maintainer asks for in chat. R4: the legacy-line test covers `awaiting-review`, `accepted` and plan routing, and the Proposal says extra review sections no longer stop the board. R5: both examples are edited to match. R6: the evidence line now says the checks are rerun after the edits are redone.
