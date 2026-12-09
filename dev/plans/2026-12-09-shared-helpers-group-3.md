@@ -1,7 +1,7 @@
 # Plan: Shared helpers, group 3 (exact_replace, hook installer, code map, Meter walks, graph link checks)
 
 **Source proposal**: dev/proposals/2026-12-08-claude-one-set-of-shared-helpers.md
-**Status**: awaiting-code-review
+**Status**: revising-code
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`
@@ -329,3 +329,37 @@ Status is `awaiting-code-review`. **Commits (in landing order).** Step 2 `bc13ad
 **Behaviour changes the upgrade note lists** are the plan's twelve; the note is in `CHANGELOG.md` (`a53120a7d`). One more is named there under 4: a link check now walks from the filesystem root down, so a link high on a path is named before an unreadable name below it (two tests that bound an interpreter under `/tmp`, a link on macOS, now use the resolved test folder). `exact_replace`'s folder-swap case does not assert that the moved folder holds no leftover temporary file: after the swap, path-based cleanup cannot reach it.
 
 **Process slips.** Early in steps 2 to 4 I edited some files before claiming them, and I declared stages out of order (step 6 before step 5). The first baseline runs overlapped and one hung; I redid them from a clean worktree. The first graph-port run used Python 3.12, which the graph refuses (one `F` that was not a code failure); the final run used 3.13.
+
+## Code review -- Claude Sonnet 5.5 (Internal) -- 2026-12-09
+
+Verdict: **REVISE**, two small findings; the code itself I could not break. Read at `9c3a09cfd` (the closeout is `467628d4a`). I read the new test code in the twelve plan commits, the code under test in `handoff.py`, `_intent/shared.py`, `matlab/runner.py` and `_intent/hooks.py`, and tests/test_package_loader.py. I ran seven test files in a clean detached worktree at the tip: `test_session_contained`, `test_intents`, `test_prose_tools`, `test_code_map`, `test_session_handoff`, `test_board`, `test_native_runners`: 326 passed, 5 skipped. I did not run the graph batch, Windows or Linux, or the timing figures; I took them from the closeout.
+
+**What I tried to break.** For the tests named below I removed the code they claim to guard and re-ran them (a mutation: delete the check, see whether the test notices). Results:
+- Removing `follow_links=True` at `matlab/runner.py` 75: `test_the_matlab_install_facts_follow_a_linked_version_file` fails. It guards.
+- Removing `path_has_link` from `handoff._meter_refresh_before_prune` and from `_prune_intents`: both new tests still pass (finding 1).
+
+**Orders from the Maintainer: new tests that do not guard a promise a bug would make us miss.** About 364 test lines were added across these commits. I judged each new test by one question: what bug would it catch that nothing else would?
+
+Do not guard (cut or replace):
+1. `tests/test_session_handoff.py::test_a_linked_meter_tool_is_not_run_before_the_prune` (about 12 lines). The `os.lstat` plus `S_ISREG` test beside the link check already refuses a linked file, so the test passes with the link check deleted (shown above). Same for 2.
+2. `tests/test_session_handoff.py::test_a_linked_dot_git_skips_the_intent_prune` (about 10 lines). `S_ISDIR(os.lstat(.git))` is false for a link, so the link check is never what refuses. Passes with the link check deleted.
+
+Guard only a narrow or weak slice (keep, with the change named):
+3. `tests/test_intents.py::test_prune_refuses_by_name_without_a_usable_session_kernel` (14 lines, two cases). It asserts only that no traceback prints. It would pass if prune did nothing, or did the wrong thing, without a message. Add one assertion that the log file is unchanged and the output names `_session`, or drop it; the hook-commands test beside it already covers the shared `_kernel()` error.
+4. The `linked` halves of the four "refuses by name without a usable session kernel" tests (`test_prose_tools`, `test_intents` hook and prune, `test_code_map`; four cases of about 5 lines). A missing and a linked `_session/` raise the same `RuntimeError` from `load_package`, and `tests/test_package_loader.py::test_a_missing_linked_or_misplaced_package_is_refused_and_never_runs` (line 81) already tests the loader for both. What each caller must prove is that it handles that one error, which the `missing` case proves. The `linked` halves add no bug a `missing` half would miss. (The one in `test_list_and_the_hook_still_answer_when_the_session_folder_is_linked` is different and stays: it guards the import-time fallback.)
+5. `tests/test_session_contained.py::test_open_directory_reads_and_replaces_by_name_inside_the_handle` (12 lines). A happy path. The hook refresh test and the code map tests walk the same two calls, and the only distinct line (no leftover file in the folder) is also asserted by `test_a_name_inside_an_open_folder_that_is_linked_is_refused_and_a_raising_recheck_leaves_the_old_file`. Marginal; drop if the Maintainer wants the count down.
+6. `tests/test_test_graph_port.py::test_a_worker_writes_its_report_through_the_session_kernel_and_refuses_a_missing_or_linked_tool_folder`: its first four lines (a write leaves no `.cairn-write-*` file) repeat the helper's own tests. The missing and linked folder halves are the plugin's own promise and stay.
+
+Everything else in the commits guards a promise a bug would hide, by the plan's own list or by my reading: the three planted races (`exact_replace` same inode and folder swap, hook changed in place, prune append and link at the log); the `read_hooks_path` form refused by `run_git` and answered with the user's global setting; `is_link` and `path_has_link` missing, below-root and no-root cases; `open_directory` refusing a link unless asked; the board and Meter root tests (behaviour change 8); the linked-input, linked-report and linked-`VersionInfo.xml` cases (behaviour change 11, checked by mutation above); `NotADirectoryError`; the hook refresh test (refresh had no test before, and it also checks the hook stays executable); `test_next_refuses_a_linked_requested_root`; `test_list_and_the_hook_still_answer_...`. The renames of `.cairn-replace-*.tmp` globs and the `_internal` rewrites in `test_code_map.py` change no promise.
+
+**Findings.**
+
+1. **Two handoff tests pass with the code they cover deleted.** Evidence: I replaced `path_has_link(meter_tool)` and `not path_has_link(dotgit)` with constants in a scratch worktree; `pytest tests/test_session_handoff.py -k "linked_meter_tool_is_not_run or linked_dot_git_skips"` gave 2 passed. Behaviour change 3's planted case for `handoff.py` is therefore not shown. Closes it: replace each with a case only the link check can refuse: a link in a folder above the file (for the Meter tool, `dev/tools` as a link, which `lstat` on the leaf follows; for `.git`, a project root reached through a link, since `path_has_link` with no root walks the whole path), then repeat the mutation once and record that the new test fails. Or delete both and amend the plan's "planted case for `handoff.py`" to say the leaf `lstat` check refuses a linked leaf and no test covers the link check there (a scope-cut that the Maintainer allows).
+2. **Weak prune case.** Item 3 above. Closes it: one assertion, or delete the test.
+
+**Smaller (observations, no change asked).**
+- Step 1's saved before-and-after comparisons (hook status, code map output, Meter receipts) were not made; the closeout says so. The plan's "Shown working" still opens "Step 1 outputs equal after". Closes it: change that sentence to say the planted cases and the test files carry the claim, which is true and what the closeout says.
+- Items 4 to 6 above are cost, not risk; the Maintainer may leave them.
+- The closeout's own admission stands: `tests/test_test_graph_port.py` is red on one VM test that comes from another commit (`f52f7ca0b`), not this plan.
+
+**Not checked.** The line counts (-307 and -273): I did not recount them. Windows paths. The no-`dir_fd` path forms. The graph batch (111 files). Whether the other 40 or so new test lines (the Meter and board root tests) fail when `root` handling is wrong; I judged them by reading, not by mutation.
