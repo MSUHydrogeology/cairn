@@ -56,3 +56,26 @@ A test or the dispatcher fails to find a tool by its new name; an upgraded adopt
 ## Scope delta
 
 **Scope delta**: preserved
+
+## Review -- Claude Sonnet 5.5 (Developer, Internal reviewer) -- 2026-12-09
+
+**Tier**: light stands. A rename changes no behavior, so the proposal does not meet the heavy test in "Review rules" (it alters nothing a high-risk surface does or accepts). Two statements need correcting first; neither changes the tier.
+
+Read at `f64213ff6`. I read the proposal, `install/_scaffold/layout_catalog.py` rows 96-103, `_LAYOUT_MOVES` in `install/_scaffold/upgrade.py`, `dev/release/security_check.py` near line 920, and the `dev/.cairn/` allow-lists. I ran no tests and no `git grep` count of my own beyond a rough one (108 files name the three tools including archives; I did not isolate the live 55). Findings only.
+
+**[R1] A release gate names the sweep runner and is missing from the list.** `dev/release/security_check.py` line 920 sets `_SWEEP_RUNNER_PATH = "dev/tools/run_portable_security_sweeps.py"` and compares that file to a committed blob id (lines 958-970). `dev/release/gitleaks-version-support.md` also uses the old path in its commands. The proposal lists tests, config, module pages and allow-lists but not `dev/release/`. Closes it: add `dev/release/security_check.py` and `dev/release/gitleaks-version-support.md` to the replacement list, and run that gate's own test after the edit. Without this the release check looks for a file that no longer exists.
+
+**[R2] "No digest changes" is true only of the registry.** Each renamed file names at least one of the three (the sweep runner names itself; the dispatcher and audit name each other), so its bytes change by the name strings. That changes its lock hash, the blob id `security_check.py` compares, and the path-keyed entries in `dev/.cairn/scanner-check-allow.json` (`source` rows for `run_security_audit.py`), `claim-check-allow.json` and `root-count-allow.json`. Closes it: reword item 3 to "no registry entry or child digest changes; the three files' own lock hashes and allow-list paths change by the rename", and say the lock is regenerated, not hand-edited.
+
+**[R3] Say that `dev/.cairn/base/` keeps old names.** `dev/.cairn/base/dev/modules/portable-security-sweeps.md` is the stored merge base from an earlier release and names `scripts/run_portable_security_sweeps.py`. It should not be edited (it is what the adopter's old copy matched). The proposal's "the old name must match nothing outside the archives" check would flag it; name it as a second exception so the implementer does not "fix" it.
+
+**[R4] Minor.** The upgrade mechanism is sound: multi-hop rows already exist for `content_scan_allowlist.txt` (rows `scripts/` then `dev/tools/` to `dev/.cairn/`), so the two-hop plan for these three files has precedent. The test in the plan should cover the 0.7 path and the 0.10.1 path, since they are different rows. Overlap: `install/_scaffold/config.py` and `layout_catalog.py` are already modified in the working tree by another writer, so the Order rule in item 4 is real; claim those files at implementation, not before.
+
+Foundations:
+
+1. **Should this happen as framed?** Yes. A shorter name costs one mechanical pass, and the standing direction favors doing it now.
+2. **How does it fit the project?** Fits; the no-shim choice matches the restructure-early direction.
+3. **Best alternative.** Do it as framed, after the two plans in item 4, with R1-R3 added to the checklist.
+4. **What would show it wrong.** `security_check.py` or the dispatcher cannot find a tool by its new name, or an upgraded 0.10.1 tree keeps the old copy.
+
+**Verdict**: ACCEPT at light, with R1-R3 folded into the replacement list and the grep check.
