@@ -42,7 +42,7 @@ Terms. A **reflection** is the private, untracked note each agent writes at sess
 
 What exists today, read at `6eac508b3`:
 
-- Cairn's own Goodnight rule (`dev/rules/custom_session_routines.md`, "Designated handoff owner") tells the owner to read every outstanding reflection and add each useful lesson to `dev/strategy/2026-12-05-claude-reflection-takeaways.md`. The [read-reflections proposal](archive/2026-12-07-codex-read-reflections-before-pruning.md) put it there.
+- Cairn's own Goodnight rule (`dev/rules/custom_session_routines.md`, "Designated handoff owner") tells the owner to read every outstanding reflection and add each useful lesson to the takeaways note of 2026-12-05 in `dev/strategy/` (moved by this proposal to `dev/rules/agent_observations.md`). The [read-reflections proposal](archive/2026-12-07-codex-read-reflections-before-pruning.md) put it there.
 - The session-end skill does not state the step. Its handoff list names the reflection, the roadmap scrub, the next-session note and the handoff commit. The owner reaches the step only through "Run any project-specific close-out steps".
 - An adopter gets no Goodnight rule and no lessons file. Its collaboration guide says a project that keeps a strategy note for reflection lessons "can" have its owner paraphrase lessons there. The published method says the same (`docs/methodology/session-routines.md` line 364, `docs/methodology/rationale.md` line 488).
 - The takeaways note is a dated strategy note named for its author. No other project would have a file of that name, so no shipped text can point to it.
@@ -166,3 +166,20 @@ Neither change has had a review.
 > "You can then go forward through implementation"
 
 Scribed by Claude Fable 5.2 (Strategy). The accepted text is the Decision summary, with both Maintainer additions. On the board the item is in Step 3, the refinements to tools and rules.
+
+## Implementation verification -- Claude Fable 5.2 (Implementer) -- 2026-12-09
+
+Implemented at `4f09ff87d`, following the Decision summary.
+
+Checked directly:
+
+- The handoff owner's step is in `.agents/skills/session-end/SKILL.md` and `templates/skills/session-end/SKILL.md`, before "Fill in the reflection". `diff` reports the two files identical.
+- The takeaways note is now `dev/rules/agent_observations.md` (1,285 words), with the new first lines and its links repointed; `dev/rules/README.md` lists it. A search for the old note's name outside the archives and the proposals folder finds nothing.
+- The "Designated handoff owner" paragraph is gone from `dev/rules/custom_session_routines.md`. The sentences in `dev/agent_collaboration.md`, its shipped copy, `docs/methodology/session-routines.md` and `docs/methodology/rationale.md` name the file. The shipped rules README says what the file is.
+- `dev/modules/consumer.md` step 5 has the Consumer's paragraph. The changelog entry from this morning's goodnight change is extended. One row of `dev/.cairn/cairn-lock.yml` takes the skill's new hash.
+- `claim_check.py` exits 0 on each of the 14 changed files; `link_check.py` reports no issues; `sync_doc_snippets.py --check` reports no drift; the neutrality gate exits 0.
+- Plain `pytest` on the three test files that read the shipped rules README, run before the commit: 18 passed (`tests/test_core_dev_folders.py`, `tests/test_documentation_plan_module.py`, `tests/test_rules_folder_offer.py`). It is not a recorded graph run: another session had uncommitted edits to the graph's own files in this checkout.
+
+Not checked: no handoff has run with the new step, and no Consumer pass has visited the file, so neither is shown working in use. The existing entries were moved as they were; they were not rewritten to the one-entry-per-problem shape. The file counts toward an adopter's rules-folder size offer (review finding 2, not made). The name, the summarizing step and the Consumer visit had no review.
+
+Review findings: 1 is superseded by the Maintainer's second addition (the Consumer visits the file); 2 is not made, with the reason in the Response; 3 and 4 are done.
