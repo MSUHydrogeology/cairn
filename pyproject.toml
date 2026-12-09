@@ -205,6 +205,7 @@ patterns = [
     "test_rules_folder_offer",
     "test_reference_scripts",
     "test_reference_model_graph",
+    "test_reference_cli",
     "test_fork_advisory",
     "test_deleted_tracked_markdown",
     "test_practice_modules",

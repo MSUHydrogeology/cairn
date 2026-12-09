@@ -32,6 +32,8 @@ spec.loader.exec_module(cli)
 
 layer = importlib.import_module("dev.tools._graph.languages.native")
 
+pytestmark = pytest.mark.skipif(sys.platform != "darwin", reason="the reference CLI runs on the Mac only")
+
 TOOL_HOSTS = {"CAIRN_CC": "cc", "CAIRN_CXX": "c++", "CAIRN_FC": "gfortran", "CAIRN_NODE": "node", "CAIRN_JULIA": "julia",
               "CAIRN_R": "Rscript", "CAIRN_CARGO": "cargo", "CAIRN_RUSTC": "rustc"}
 
