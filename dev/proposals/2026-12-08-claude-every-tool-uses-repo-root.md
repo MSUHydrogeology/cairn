@@ -114,7 +114,7 @@ Per Maintainer order, no test was run; the tests below are queued for the batch 
 7. (a) A team-gated copy uses the `_lib` copy; a `dev/tools` copy its own neighbor. (b) The byte-identical twin check is `test_checkout_copies_are_byte_identical`. (c) Tools that already use the idiom: `board.py`, `claim_check.py`, both `bootstrap_*_labels.py`, `test_coupling.py`, `test_graph_roster.py`, `run_security_audit.py`; seven more added here.
 8. Not verified until the batch run: a `repo_root.py` copied out of its folder, and the team-gated place in `test_repo_root.py` (no new case written).
 
-**Remaining.** `_intent/hooks.py` still tests an old `tools/intent.py` path when it detects hooks installed before 0.8. The `_intent` package gets its tool folder as the package folder's parent; that is one counted step, not a name test.
+**Remaining.** None. `_intent/hooks.py` no longer tests the pre-0.8 `tools/intent.py` path or the `-m tools.intent` form (`_old_block_matches` keeps only the v0.9.0 `board.py --next` form at the current launcher path), in both `dev/tools/_intent/` and `templates/modules/team-gated/_intent/`, as the Decision's dropped fallback covers. Tests are queued for the batch run.
 
 **Not converted, by coordinator order.** `meter.py`, `pulse.py` and their template copies are untouched here; the Meter rebuild plan (`dev/plans/2026-12-08-meter-and-pulse-split.md`) carries them onto `tool_dir()` and retires `pulse.py`.
 

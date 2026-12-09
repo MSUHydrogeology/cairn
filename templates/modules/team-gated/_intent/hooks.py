@@ -25,7 +25,7 @@ import stat
 import subprocess
 import sys
 from contextlib import contextmanager
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 from typing import List, NamedTuple, Optional, Tuple
 
 from .conflict import (
@@ -512,27 +512,14 @@ def _render_hook(name, python_exe, intent_path):
 
 def _old_block_matches(name, block, interpreter, markers):
     """Compare finite old forms without giving hook text execution authority."""
-    paths = (_REPO_ROOT / "tools" / "intent.py", Path("tools/intent.py"),
-             PurePosixPath("tools/intent.py"))
     if name == "post-commit":
         # v0.9.0 also ran `board.py --next` after the auto-release line.
+        path = _intent_tool_path()
         quoted = shlex.quote(interpreter)
-        for path in (_intent_tool_path(), *paths):
-            board = shlex.quote(str(path.parent / "board.py"))
-            with_next = (f"{markers[0]}\n{quoted} {shlex.quote(str(path))} _auto_release || true\n"
-                         f"{quoted} {board} --next || true\n{markers[1]}")
-            if block == with_next:
-                return True
-    for path in paths:
-        script = _render_hook(name, interpreter, path)
-        prefix = f"{shlex.quote(interpreter)} {shlex.quote(str(path))} "
-        module = script.replace(prefix, f"{shlex.quote(interpreter)} -m tools.intent ", 1)
-        if block in (script, module):
-            return True
-        if name == "post-commit":
-            if any(block == f"{markers[0]}\n{form.splitlines()[1]}\n{markers[1]}"
-                   for form in (script, module)):
-                return True
+        board = shlex.quote(str(path.parent / "board.py"))
+        with_next = (f"{markers[0]}\n{quoted} {shlex.quote(str(path))} _auto_release || true\n"
+                     f"{quoted} {board} --next || true\n{markers[1]}")
+        return block == with_next
     return False
 
 
