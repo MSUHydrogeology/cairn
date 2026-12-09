@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Check the reference translations through the installed graph (Julia when CAIRN_JULIA_DEPOT is set).
+"""Check the reference translations through the installed graph (R when Rscript exists, Julia when CAIRN_JULIA_DEPOT and Rust when CAIRN_CARGO_HOME is set).
 
 Guards:
 - tests/verify_reference_graph.py
@@ -8,6 +8,8 @@ Guards:
 - dev/tools/_graph/languages/matlab/test_graph_matlab_runner.m
 - dev/tools/_graph/languages/javascript/runner.py
 - dev/tools/_graph/languages/julia/runner.py
+- dev/tools/_graph/languages/r/runner.py
+- dev/tools/_graph/languages/rust/runner.py
 
 Whole-file guard reasons:
 tests/verify_reference_graph.py — the public verifier builds independent
@@ -20,10 +22,13 @@ dev/tools/_graph/languages/matlab/test_graph_matlab_runner.m — the installed d
   the selected MATLAB test files through MATLAB's test API.
 dev/tools/_graph/languages/javascript/runner.py — the Node graph run binds the runtime and records file results.
 dev/tools/_graph/languages/julia/runner.py — the Julia graph run binds the runtime and manifest and records results.
+dev/tools/_graph/languages/r/runner.py — the R graph run binds the runtime and the package list and records results.
+dev/tools/_graph/languages/rust/runner.py — the cargo graph run binds the toolchain, manifest and lock and records results.
 """
 
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 
@@ -36,6 +41,8 @@ from tests._repo_root import repository_root
 def test_reference_model_recorded_graph_pass():
     root = repository_root(Path(__file__))
     languages = ["python", "matlab", "javascript"] + (["julia"] if os.environ.get("CAIRN_JULIA_DEPOT") else [])
+    languages += (["r"] if shutil.which("Rscript") or Path("/usr/local/bin/Rscript").exists() else [])
+    languages += (["rust"] if os.environ.get("CAIRN_CARGO_HOME") else [])
     result = subprocess.run(
         [sys.executable, "-B", "tests/verify_reference_graph.py", *languages],
         cwd=root, capture_output=True, text=True, timeout=1800,

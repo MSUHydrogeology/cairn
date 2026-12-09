@@ -33,7 +33,7 @@ These findings do not change test selection or certification.
   package would hide it.
 
 A project can remove the module with `modules_remove: [test-graph]` in its profile.
-The module ships the registered Python, MATLAB, JavaScript and Julia runners together. Graph
+The module ships the registered Python, MATLAB, JavaScript, Julia, R and Rust runners together. Graph
 settings activate the native runners a project uses.
 
 ## Start
@@ -170,14 +170,15 @@ The existing graph commands apply to MATLAB and to mixed selections. The
 approved count covers their combined scope, including applicable canaries.
 `-n` controls pytest workers. The MATLAB path has been exercised on the Mac.
 
-## JavaScript and Julia tests
+## JavaScript, Julia, R and Rust tests
 
-JavaScript (`node:test`, files named `*.test.js`) and Julia (`Test`, files named `test_*.jl`) run on the
+JavaScript (`node:test`, files named `*.test.js`), Julia (`Test`, files named `test_*.jl`), R (`testthat`, files
+named `test-*.R`) and Rust (`cargo test`, files named `tests/test_*.rs`) run on the
 Mac only. Add the plugin table the way MATLAB's is added, for example `init --plugin javascript --setup
 setup_groundwater.js --canary tests/public.test.js`. The setup file is a small source file that the tests
 include or import, and it guards every test. Both languages use the MATLAB reader's header form: a
 `Promises:` comment block on the file that owns the behavior and a `Guards:` list on the test, with `//`
-comments in JavaScript and `#` comments in Julia. Definitions count only at the top level, and a guard on one
+comments in JavaScript and `#` comments in Julia and R. Definitions count only at the top level, and a guard on one
 reruns on any edit to the whole definition, so a method belongs to its class. That selects more tests,
 never fewer.
 
@@ -195,7 +196,15 @@ process, so one file's global state can reach another's and a hang ends the run.
 These plugins, like pytest and MATLAB, run the branch's code with your rights. The JavaScript flags
 (`node --permission`: reads limited to the checkout and one temporary folder, writes to that folder only, no
 network, child process or worker) stop honest mistakes and do not hold against malicious code. Julia has no such
-limit; its run protects only the packages it loads. Release collection is MATLAB-only for now.
+limit; its run protects only the packages it loads.
+
+R runs `Rscript --vanilla` with no profile and no user library, sources the setup file for each test file, and gives
+no pass unless the packages that loaded are exactly those `packages.csv` lists, from R's own library, with the recorded
+checksum (`CAIRN_R` names `Rscript`). R has no read limit and no network block. Rust builds offline from `Cargo.lock`:
+the run refuses `.cargo`, `build.rs`, `[patch]`, path and git dependencies, `harness = false` and a lock that differs
+from the crates cargo resolves (`CAIRN_CARGO`, `CAIRN_RUSTC`, and `CAIRN_CARGO_HOME`, a folder you fetched the crates
+into). The locked crates' build scripts and the compiled tests run unsandboxed with your rights, and cargo checks a
+crate's checksum when it unpacks it, so that folder is trusted as Julia's depot is. Release collection is MATLAB-only for now.
 
 ## Cairn's own parts
 

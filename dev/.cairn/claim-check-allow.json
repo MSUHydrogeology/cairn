@@ -541,12 +541,6 @@
         "dev/tools/test_graph_native.py"
       ]
     },
-    "dev/plans/2026-12-08-reference-model-rust-r.md": {
-      "paths": [
-        "reference-model/r/",
-        "reference-model/rust/"
-      ]
-    },
     "dev/plans/2026-12-08-reference-model-c-cpp-fortran-java.md": {
       "paths": [
         "dev/tools/_graph/languages/harness",

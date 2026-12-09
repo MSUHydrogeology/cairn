@@ -1,11 +1,12 @@
 # Groundwater reference projects
 
 This folder is an internal Cairn test bed for one-dimensional confined
-groundwater flow. It has four native versions backed by one [specification](SPEC.md)
+groundwater flow. It has six native versions backed by one [specification](SPEC.md)
 and one `cases/` directory. The [Python](python/README.md), [MATLAB](matlab/README.md),
-[JavaScript](javascript/README.md) and [Julia](julia/README.md) guides give their own solve, plot, test
-and benchmark commands. The graph runs the JavaScript and Julia tests on the Mac only; `CAIRN_NODE`,
-`CAIRN_JULIA` and `CAIRN_JULIA_DEPOT` name the host's Node, Julia and Julia package folder.
+[JavaScript](javascript/README.md), [Julia](julia/README.md), [R](r/README.md) and [Rust](rust/README.md) guides give their own solve, plot, test
+and benchmark commands. The graph runs the JavaScript, Julia, R and Rust tests on the Mac only; `CAIRN_NODE`,
+`CAIRN_JULIA`, `CAIRN_JULIA_DEPOT`, `CAIRN_R`, `CAIRN_CARGO`, `CAIRN_RUSTC` and `CAIRN_CARGO_HOME` name the host's Node,
+Julia, Julia package folder, Rscript, cargo, rustc and cargo crate folder.
 
 ## Prepare a run repository
 
@@ -71,7 +72,7 @@ Record the source and tool revisions, runtime versions, commands and native
 case counts with a verification run. Record each benchmark against its own
 runtime's measurements. Both exports use the installed graph from their own
 repository. On a licensed Mac, run the reusable check from the Cairn checkout
-with `python -B tests/verify_reference_graph.py python matlab javascript julia` (set `CAIRN_JULIA_DEPOT` for
-Julia). It builds independent temporary repositories from the direct translations and checks
-that a tracked case edit invalidates only its guarding test file; for JavaScript and Julia it also breaks
+with `python -B tests/verify_reference_graph.py python matlab javascript julia r rust` (set `CAIRN_JULIA_DEPOT` for
+Julia and `CAIRN_CARGO_HOME` for Rust). It builds independent temporary repositories from the direct translations and checks
+that a tracked case edit invalidates only its guarding test file; for JavaScript, Julia, R and Rust it also breaks
 the solver two ways (halved cell width, reversed recharge sign) and requires the affected tests to fail.

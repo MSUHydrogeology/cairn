@@ -1,7 +1,7 @@
 # Plan: Reference model in Rust and R, with a graph plugin each (plan c)
 
 **Source proposal**: dev/proposals/2026-12-07-claude-reference-model-in-eight-more-languages.md
-**Status**: ready-to-implement
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/certifying-runs.md`, `dev/rules/conventions.md`
@@ -138,7 +138,16 @@ The body above is consolidated; each finding's disposition:
 
 ## Code review -- <reviewer> -- <YYYY-MM-DD>
 
-## Implementation closeout -- <agent> -- <YYYY-MM-DD>
+## Implementation closeout -- Claude Sonnet 5.5 (Implementer) -- 2026-12-08
+
+Built as planned; commits 74132e180 (step 1), 7d0115c59 (step 2, R), f79836c3 (step 3, Rust) and the step 4 commit. Differences and facts a reader needs:
+
+- **Rust lock is larger than the plan listed.** `Cargo.lock` holds 11 crates (960 KB of `.crate` files, about 9.6 MB in the host folder, under the 50 MB line). Beyond `itoa`, `memchr`, `serde_core`, `zmij` it lists `serde`, `serde_derive`, `syn`, `quote`, `proc-macro2` and `unicode-ident`, which `cargo tree` shows are not built. The verifier's allowlist names all 11. Build scripts exist in `proc-macro2`, `quote`, `serde`, `serde_core`, `serde_json` and `zmij`; the three that are compiled (`serde_core`, `serde_json`, `zmij`) run under the runner's allowlisted environment.
+- **Rust has no driver file.** Cargo's own harness is the driver; the runner takes `--list` as the plan and checks the `running N tests`, case and final `test result` lines against it. `CARGO_TARGET_DIR` is a private temporary folder, and sources the build scripts generate there (`serde_core`'s `private.rs`) are allowed by `check_sources`; every other source must lie in the checkout or in the host folder's unpacked crates.
+- **R reads JSON with `jsonlite::read_json`**, the same reader as `fromJSON(simplifyVector = FALSE)`. R's `as.numeric` is not correctly rounded for long text, so the CSV writer prints 15 digits when R's own reader gives the value back and 17 otherwise; the output is bit-identical to Python's on the demo and the R tests use 1e-14 tolerances.
+- **`packages.csv` pins 24 packages**, the union of a green and a red run. The driver preloads the whole pinned set through request `load` lines, so a failing test file loads the same packages as a passing one.
+- **R origin limit.** The driver walks the functions the setup file defines; a function a test file defines in its own child environment is not walked.
+- **Not run.** `tests/test_reference_model_graph.py` (it runs the MATLAB, JavaScript and Python verifications together, more than ten files); the R and Rust verifications it adds were run separately with `tests/verify_reference_graph.py r` and `rust`, both passing. The coverage script reported only its existing skips. `check_cairn.py` is clean except `dev/measurement/README.md:100` (not this plan's). I fixed `tests/test_native_runners.py:481`, a `parents[4]` call from plan (b) that `check_cairn.py` rejects.
 
 ## Plan costs
 
