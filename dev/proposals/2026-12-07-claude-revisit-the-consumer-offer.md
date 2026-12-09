@@ -14,13 +14,13 @@ Cairn runs the Consumer (its pass that cuts redundant tests and rules) on modflo
 
 ## Context
 
-The record at [`dev/release/consumer.md`](../measurement/consumer.md#scientific-fixture-trial) says, after the 2026-12-04 trial in the public water-budget example: "Keep the Consumer local for now." The trial was small: two models, two matched pairs; one pair differed and the other tied; "the trial provides no comparable token or time measurement"; and the live pass and fixture show the checks "can reject a bad cut" but give "limited evidence about the effort and safeguards in a larger adopter workflow." The Consumer's safeguards are a high-risk surface; the module states who may change them. The v0.10.1 board also queues the post-tag pass, which is a separate row (step 0).
+The record at [`dev/measurement/consumer.md`](../measurement/consumer.md#scientific-fixture-trial) says, after the 2026-12-04 trial in the public water-budget example: "Keep the Consumer local for now." The trial was small: two models, two matched pairs; one pair differed and the other tied; "the trial provides no comparable token or time measurement"; and the live pass and fixture show the checks "can reject a bad cut" but give "limited evidence about the effort and safeguards in a larger adopter workflow." The Consumer's safeguards are a high-risk surface; the module states who may change them. The v0.10.1 board also queues the post-tag pass, which is a separate row (step 0).
 
 ## Proposal
 
 1. **Pick a workflow** with the Maintainer: a larger adopter (LHM or modflow_tools), with a reachable test or rule inventory. The adopter owner agrees first; adopter data stays private, so only counts and findings go in the record.
 2. **Run it** under the Consumer module's own procedure with the same four checks (the module's checks may not all apply outside a Python test suite; the record says which did). Sample: four candidates at one model tier, two with the draft checklist and two without, on the one workflow. This is another small trial and is labelled so; it moves the recommendation only if the checklist pair differs from the no-checklist pair in cuts a reviewer would restore by at least two, or if any bad cut passes the checks. Measure what the first trial did not: tokens and wall time per candidate, and cuts proposed, refused, held and restored.
-3. **Record** the result under a new heading in `dev/release/consumer.md`, in prose as the first trial's was (the existing table has no columns for tokens, time or cut counts), and keep collected inventories and run output local, as the record already requires.
+3. **Record** the result under a new heading in `dev/measurement/consumer.md`, in prose as the first trial's was (the existing table has no columns for tokens, time or cut counts), and keep collected inventories and run output local, as the record already requires.
 4. **Conclude** with a recommendation (offer, offer with changes, or keep local) and the evidence for it. The Maintainer decides.
 
 No safeguard is edited, loosened or bypassed. The adopter owner agrees first, and the host, file list and time need the Maintainer's yes before the run starts; this proposal does not give that yes. At the cost ceiling the run stops and the partial result is recorded as partial. Any test command the Consumer's checks run goes through the graph runner, recorded; the model sessions themselves are not tests.
@@ -39,7 +39,7 @@ The first trial could not support an offer or a refusal beyond "local for now". 
 
 ## Documentation / doctrine surface
 
-`dev/release/consumer.md` gains a section. No module, rule or shipped file changes.
+`dev/measurement/consumer.md` gains a section. No module, rule or shipped file changes.
 
 ## Evidence / verification plan
 
@@ -63,7 +63,7 @@ Reviewed commit: `bf1293ff9`
 
 **Tier**: light is fair: one record section, no file shipped, no safeguard changed.
 
-I read the proposal, `dev/release/consumer.md` (the trial section and its Recommendation) and `dev/PLANNING.md` rows 0 and 5. I ran no tools. The quotes from the record match it.
+I read the proposal, `dev/measurement/consumer.md` (the trial section and its Recommendation) and `dev/PLANNING.md` rows 0 and 5. I ran no tools. The quotes from the record match it.
 
 1. **The design repeats the trial's weakness.** The first trial had two models and two matched pairs and could not separate the checklist's effect. This proposal does not say how many candidates, workflows or repeats it needs, nor what difference would count. Satisfier: state the sample (for example, N candidates, one model tier, with and without the checklist) and the result that would move the recommendation, or label the result another small trial.
 2. **"In the existing table and format" does not fit.** The record's table has columns for test functions, words, gate minutes and removals; tokens, wall time per candidate and cuts proposed, refused and held have no column. Satisfier: say the new numbers go in prose under the new heading, as the first trial's did.
