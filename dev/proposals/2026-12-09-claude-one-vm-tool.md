@@ -1,7 +1,7 @@
 # One VM tool: merge `vm_launcher.py` into `vm.py`
 
 **Author**: Claude
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: light
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
@@ -22,11 +22,11 @@ The graph (`dev/modules/test-graph.md`) refuses a launcher inside its own workin
 ## Proposal
 
 1. `vm.py` takes over the launcher's commands: `identity`, `run COMMIT -- ARGUMENT ...`, the worktree check (HEAD equals COMMIT, no change, before and after), the process-group stop, and the pytest guard. The `"launcher": true` host key stays and moves into `vm.py`'s header.
-2. `vm_launcher.py` is deleted. The host setting `CAIRN_LAUNCHER_CAIRN_VM` names a copy of `vm.py` kept outside the checkout. The copy is a single self-contained file, so it needs nothing beside it, and its SHA-256 is still read before and after a run. The guard that makes direct pytest on a VM use one private base moves with it.
-3. **One way to run the graph on a VM: `test_graph.py run --launcher cairn-vm`.** Reason: it runs an exact commit in a private worktree and fails unless that worktree is unchanged, so no sync, no VM checkout state and no mismatch between what was approved and what ran; the core also records which launcher file ran. `vm.py graph` runs whatever the VM checkout holds after a sync. `vm.py graph` and its tests go; `sync`, `run`, `check` and `clean` stay for work that is not the graph. The preview and the approved file count are the graph's own `run` arguments, which the launcher forwards; the plan checks they reach the VM unchanged before `graph` is removed, and keeps `graph` if they do not.
-4. Records: `dev/modules/test-graph.md` and its shipped copy `templates/modules/default-on/test-graph.md` (line about Cairn's own launcher), `dev/rules/development-environment.md` (the `vm.py graph` sentences), `dev/PLANNING.md` (the first-real-run row names `vm.py`), `tests/check_cairn.py` and `tests/test_notice_install.py` (file lists), `tests/test_vm_tool.py` (the guard copy), and a CHANGELOG line.
+2. `vm_launcher.py` is deleted. The host setting `CAIRN_LAUNCHER_CAIRN_VM` names a copy of `vm.py` kept outside the checkout. The copy is a single self-contained file, so it needs nothing beside it, and its SHA-256 is still read before and after a run. The guard that makes direct pytest on a VM use one private base moves with it. `vm.py run` today passes the guard to pytest by module name (`-p dev.tools.vm_launcher`); it will pass `dev.tools.vm`, so pytest imports `vm.py` as a plugin. That import must do nothing beyond definitions (the file has no import-time side effects now, and the plan keeps it so). The remote half runs from the VM's checkout (`dev/tools/vm.py _run_here`), so `vm.py sync` comes before the first launcher run.
+3. **One way to run the graph on a VM: `test_graph.py run --launcher cairn-vm`.** Reason: it runs an exact commit in a private worktree and fails unless that worktree is unchanged, so no sync, no VM checkout state and no mismatch between what was approved and what ran; the core also records which launcher file ran. `vm.py graph` runs whatever the VM checkout holds after a sync. `vm.py graph` and its tests go; `sync`, `run`, `check` and `clean` stay for work that is not the graph. The preview, the approved file count, the host's `workers` (`-n`) and `--retry` are the graph's own `run` arguments or host settings, which the launcher forwards; the plan checks all four reach the VM unchanged before `graph` is removed, and keeps `graph` unless all four do.
+4. Records: `dev/modules/test-graph.md` and its shipped copy `templates/modules/default-on/test-graph.md` (line about Cairn's own launcher), `dev/rules/development-environment.md` (the `vm.py graph` sentences), `dev/PLANNING.md` (the first-real-run row names `vm.py`), `tests/check_cairn.py` and `tests/test_notice_install.py` (file lists), `tests/test_vm_tool.py` (the guard copy), `tests/test_interpreted_rows.py` (it imports `dev.tools.vm_launcher`), `tests/quality_gate_unused_def_whitelist.py` (the `pytest_load_initial_conftests` entry, which must follow the function to `vm.py`), and a CHANGELOG line.
 
-Costs: one larger file (about 650 lines after removing the shared header and loaders). Risk: the copy outside the checkout now has more code than a launcher needs, but it has no more power than before, since both already used the same ssh route. Ongoing burden falls: one file, one header, one hash.
+Costs: one larger file (an estimate: roughly 650 lines once the shared header and loaders merge; not measured). Risk: the copy outside the checkout now has more code than a launcher needs, but it has no more power than before, since both already used the same ssh route. Ongoing burden falls: one file, one header, one hash. The launcher identity (the file's SHA-256) now changes with every `vm.py` edit, so the outside copy is refreshed after each one.
 
 ## Rationale
 
@@ -42,7 +42,7 @@ Development tooling and its records only (`dev/` layer, plus the shipped module 
 
 ## Evidence / verification plan
 
-Measured: line counts above (`wc -l`); references found by `grep -rl` for `vm_launcher|vm.py`. Light work, no scientific result. Checks at implementation: the scoped `tests/test_vm_tool.py` and `tests/test_notice_install.py`, `python tests/check_cairn.py`, and the first real VM run (the board row), which this proposal precedes. Not run: the full suite, any VM run.
+Measured: line counts above (`wc -l`); references found by `grep -rl` for `vm_launcher|vm.py`. Light work, no scientific result. Checks at implementation: the scoped `tests/test_vm_tool.py`, `tests/test_interpreted_rows.py` and `tests/test_notice_install.py`, the unused-definition quality gate (the whitelist entry), `python tests/check_cairn.py`, and the first real VM run (the board row), which this proposal precedes. Not run: the full suite, any VM run.
 
 ## Signals the change is wrong
 
