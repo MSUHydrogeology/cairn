@@ -1,12 +1,12 @@
 # Plan: Interpreted-language runners on one table (plan f)
 
 **Source proposal**: dev/proposals/2026-12-07-claude-reference-model-in-eight-more-languages.md
-**Status**: revising-plan
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`
 
-The proposal stays active until it is archived; heavy tier (Decision 2026-12-07). Implementation starts after plan (e)'s implementer releases its claims. Under the proposal's recorded direction "find as many places as possible to share code".
+The proposal stays active until it is archived; heavy tier (Decision 2026-12-07). Implementation starts after plan (e)'s implementer releases its claims. The proposal's directions: "find as many places as possible to share code", and on 2026-12-09, verbatim: "I don't think the languages runners should be different at all unless technical differences between languages require it. Parity. Python doesn't get special treatment for the reference models".
 
 Proposed paths:
 - `dev/tools/_graph/languages/interpreted.py`
@@ -15,48 +15,49 @@ Proposed paths:
 
 ## Build summary
 
-JavaScript, Julia, R, Rust and MATLAB each describe their host program and report check in one row of a table, and one shared launch routine does the rest, the way `build.py` serves C, C++, Fortran and Java.
+All six graph runners (JavaScript, Julia, R, Rust, MATLAB and Python) become rows of one table behind one shared interface, and a runner keeps its own code only where a technical difference between the languages requires it.
 
 ## What exists
 
-Read at `df7bbff6a`; no run. The five runners total 1,234 lines (JavaScript 137, Julia 223, R 238, Rust 358, MATLAB 278). By function size, these parts are the same or nearly so across them:
+Read at `df7bbff6a`, then the reviews; no run. The runners are JavaScript 137 lines, Julia 223, R 238, Rust 358, MATLAB 278 and Python 608. `build.py` already serves C, C++, Fortran and Java with a table (`ROWS`, `interface`) over `native.py`'s launch code. In JavaScript, Julia and R, the opening and closing of `run`, `_run_native`, the `validate_report` wrapper, `fold`/`collect`/`receipts`, the module flags and `_folder`/`_join` are the same or nearly so; Rust and MATLAB repeat the opening and closing too.
 
-- `run` opening and closing steps (refuse the host, `check_scope`, `acquisition`, the file loop, `request`, `bound`, `validate_report`, `check_after`, `failed`): 35, 42 and 37 lines in JavaScript, Julia and R, about half of Rust's 68, and about half of MATLAB's 32 with `_request`.
-- `_run_native` (JavaScript 10, Julia 13, R 9) and the thin `validate_report` wrappers (12, 10, 11).
-- `fold`, `collect`, `receipts` (three lines each, five times), the module flags `native` and `live_progress`, and `_folder` and `_join` (Julia, R, Rust).
-
-What stays each language's own: Julia's manifest rules, R's package list and origin check, Rust's cargo metadata and text parsers, MATLAB's JSON report and bindings, JavaScript's `package.json` hash. `build.py` already holds the table pattern (`ROWS`, `interface`) and `native.py` the launch code, so this adds no new idea.
-
-**Python stays out.** Its 608-line runner reads pytest result files, tracks workers and reports live progress (`native = False`); it calls only `run_child` and `source_hashes` from the shared layer, and no table row describes it. That is the evidence; the Maintainer can override it.
-
-**Your question, "Does having this new CLI allow the plugins to be simplified and standardized?"** Not directly. The CLI runs the copies' commands; the graph's runners stay independent of `commands.json` (proposal, 2026-12-09). What both do share is host-program lookup. Plan (e) has the CLI import tool defaults "from `build.py` or each runner", which means five separate lookups. One row per language, read by the runner and the CLI, closes that gap; that is step 5.
+**The CLI question** ("Does having this new CLI allow the plugins to be simplified and standardized?"): not directly, since the runners stay independent of `commands.json`. What both share is host-program lookup. One row per language, read by the runner and the CLI, replaces the CLI's own probes (step 6).
 
 ## The work
 
-One commit per step; prose by exact replacement.
+One commit per step; prose by exact replacement. Each runner keeps its public module names (`identity`, `run`, `validate_report`, `fold`, `collect`, `receipts`, and its rule functions), built by the table as `c/runner.py` does, so the tests need import edits only.
 
-1. **Shared launch in `native.py`.** Move `interface` out of `build.py`. Add `folder`/`join` for the setup folder, and `begin` and `finish` for the common opening and closing of a run (the list above); `build.run` calls them too. Its own change is the first proof that the pieces fit.
-2. **`dev/tools/_graph/languages/interpreted.py`: the table and one `run`.** A frozen `Row` holds: tool environment name, default path, probe arguments, the version rule, driver path, refused tracked files, refusal messages, the child's argument list and extra environment, and the limits. Three optional hooks hold what is truly the language's own: `facts` (read at identity: Julia's manifest, R's package list, JavaScript's `package.json`), `plan` (extra verified files and request lines, refusals before the run) and `after` (checks on the report: R's loaded packages). JavaScript, Julia and R become a row and their hooks; their rule functions (`check_manifest`, `read_locked`, `check_loaded` and the rest) stay in their runner files, where `tests/test_native_runners.py` imports them.
-3. **Rust and MATLAB** keep their own body and call `begin`, `finish` and `interface`. Rust's cargo run, its parsers and its offline environment stay; MATLAB's request, JSON report and `collect`/`receipts` stay. Their toolchain lookups become rows read the same way.
-4. **Identity.** `interpreted.py` joins each language's identity as `build.py` does (`source_hashes`, the `acquisition` byte check, the verified set), so a change to it cannot leave passing evidence standing. Every recorded run for these five languages is stale and is re-run on the Mac (step 6). Twins: `templates/modules/default-on/_graph/languages/interpreted.py` and the copies there of `native.py`, `build.py` and the five runners, and the `InstallSpec` lines in `install/_scaffold/config.py`.
-5. **The CLI reads the rows**, once plan (e) has landed: `reference-model/reference_cli.py` takes its `{node}`, `{julia}`, `{rscript}`, `{cargo}`, `{rustc}` and `{matlab}` lookups from the rows, not from the runners. The graph's own code still never reads `commands.json`.
-6. **Count.** Record the five runners' line count, the new module's and `native.py`'s change, before and after.
+1. **`native.py`:** `interface` moves here from `build.py`; add `folder`/`join`, and `begin` and `finish` for the common opening and closing. `build.run` uses them.
+2. **`dev/tools/_graph/languages/interpreted.py`: `Row` and one `run`.** A frozen `Row` has the tool's environment name, default, probe and version rule; driver path; refused files; refusal messages; limits; the options `refuse_host` and `refuse_collect` (both default to refusing); and these calls, in order:
+   - `precheck(root)`: before `identity`; Julia's `:` refusal.
+   - `identity_facts(root, config, program)`: inside `identity`, after the probe; JavaScript's `package.json` hash, R's package list.
+   - `plan(root, config, tracked, runtime, paths) -> (verified, extra_lines)`: after `acquisition`; Julia's manifest and package line, R's test-folder refusal.
+   - `child(runtime, folder, root, config) -> (argv, env)`: the default `execute`'s one child with the request on stdin.
+   - `filter(raw) -> (lines, removed)`: before `parse_lines`, which stays strict; R's `split_report`. Default: no change.
+   - `after(root, tracked, runtime, removed)`: after `validate_report`, before `check_after`; R's `check_loaded`.
+   - `execute(launch)` and `shape(raw, request)`, only for the kept differences below.
+3. **The runners:** JavaScript, Julia and R are a row and their hooks. Rust, MATLAB and Python are rows with the kept differences.
+4. **Kept differences** (each cannot be a field, because it changes how many children run, what the report is or who admits it):
+   - **Rust, cargo.** Three cargo calls per file (metadata, list, run), each depending on the last; text parsers for `test ... ok` lines; a check of the compiled sources in cargo's dependency-info files. Kept in Rust's `execute`: `check_metadata`, `parse_list`, `parse_run`, `dependency_sources`, the manifest and lock rules. Report shape, check and identity are the shared ones.
+   - **MATLAB.** A JSON report and a request file (not lines on stdin); identity from `VersionInfo.xml` with macOS, Linux and Windows architectures; real `collect` and `receipts` for release. Kept in its `execute` and `shape`. It sets `refuse_host` and `refuse_collect` off.
+   - **Python, pytest.** Workers, result files, live progress with output echo (`live_progress = True`, `native = False`); the runner runs Cairn's own test suite and reads the working tree, which `begin` (a committed checkout) cannot express; the interpreter is `sys.executable`. Its acceptance checks `_valid_results`, `_check_code_reports`, `_check_environment_reports` and `admit_evidence`, with `fold_results`, `collect` and `receipts`, stay Python's own and their tests change only in imports. It takes the interface, the flags and `source_hashes`; it sets both refusals off. A reviewer confirms that nothing else of Python fits `begin`.
+5. **Release and identity.** `interpreted.py` joins each row's identity like `build.py` (`source_hashes`, the `acquisition` byte check). For MATLAB, `graph_release.py` `_matlab_provenance` requires an exact key set: add `interpreted_sha256` to `_MATLAB_HASHES` and compare it to the committed file, as `native_sha256` is. The release-path test in `tests/test_native_runners.py` gains a case that accepts the committed set and refuses a missing or foreign `interpreted_sha256`. Whether release code names Python's keys is read at implementation. Twins: `templates/modules/default-on/_graph/languages/interpreted.py` and the copies beside it and the `InstallSpec` lines in `install/_scaffold/config.py`. A changed runner fingerprint reruns only the canaries and saved per-file results stay current (plan (b) F2(a)); what goes stale is the test files that import the edited code, and the graph's preview gives that count for the final run.
+6. **The CLI** (after plan (e) lands): `reference-model/reference_cli.py` resolves each tool through the row's environment name, default and probe, including MATLAB, which today goes through `matlab._default_launcher`. A changed probe changes the recorded version text; the closeout says so.
+7. **Count.** The closeout records the measured before-and-after line count, whatever it is. Expected size is unmeasured; the gain is one place to fix a launch defect.
 
-**Expected size, unmeasured.** The coordinator estimated 500 to 700 of the 1,234 lines. From the function sizes above I expect the runners to drop by about 250 to 300, and the shared code to add back about 120 and take about 30 from `build.py`, so a net 100 to 200. I cannot support 500 to 700; the count in step 6 decides. The gain is mainly one place to fix a launch defect.
-
-Doctrine surface: `templates/modules/default-on/test-graph.md` gains one sentence naming the table. No `AGENTS.md`, rule or changelog change.
+Doctrine surface: `templates/modules/default-on/test-graph.md` gains one sentence naming the table; no `AGENTS.md`, rule or changelog change.
 
 ## Scope check
 
-Plan (f) of the proposal, on the Maintainer's words "Yes, write plan (f)", with the proposal's "find as many places as possible to share code" and "Python and MATLAB should use that toolchain as well, and any other languages". Python is left out on the evidence above.
+Plan (f), on "Yes, write plan (f)", "Python and MATLAB should use that toolchain as well, and any other languages" and the parity direction above. This replaces the first version, which left out Python and kept Rust's and MATLAB's bodies.
 
 ## Shown working
 
-- Behavior is unchanged: `tests/test_native_runners.py` (37 tests), `tests/test_compiled_runners.py`, `tests/test_reference_model_graph.py` and `tests/test_test_graph_port.py` pass, by file, with only import lines edited.
-- New `tests/test_interpreted_rows.py`: each row refuses a tool named by project settings or inside the checkout; a foreign or malformed report yields no pass in each language; a changed `interpreted.py` changes every row's identity; the row table and the CLI's lookups agree. A planted defect in the shared `begin` (a skipped `check_scope`) must fail it for all five.
-- The recorded Mac run is the real check: the five reference copies' graph tests (five files each, 25 files, over ten) before and after, with the same case counts and passes. Host, file list and time go to the Maintainer first, as the proposal requires for runs over ten files; the MATLAB batch is part of it. Runs go through the graph runner (`dev/rules/testing.md`).
-- Prose gates `claim_check.py`, `link_check.py` and `tests/check_cairn.py` for this document.
-- Not run: Linux and Windows (refused), release certification.
+- `tests/test_native_runners.py`, `tests/test_compiled_runners.py`, `tests/test_reference_model_graph.py` and `tests/test_test_graph_port.py` pass, by file, with import edits only.
+- New `tests/test_interpreted_rows.py`, per row: a tool from project settings or inside the checkout is refused; a foreign or malformed report gives no pass (including an R `package` line sent to the JavaScript row); a changed `interpreted.py` changes the identity; and one case records the argument list and environment `run_child` receives and compares them with the runner's Promises (Node's `--permission` flags, Julia's depot and load path, R's `--vanilla`, cargo's offline settings, pytest's fixed list). Skipping `check_scope` in `begin` must fail it for every row.
+- The recorded Mac run is the real check: the reference copies' graph tests before and after, same cases and passes. Host, list and time go to the Maintainer first (over ten files).
+- Prose gates `claim_check.py`, `link_check.py`, `tests/check_cairn.py`.
+- Not run: Linux and Windows. MATLAB and Python run there and were not run there; the other rows refuse; release certification.
 
 ## Plan review -- Claude (Internal plan reviewer) -- 2026-12-09
 
@@ -95,6 +96,10 @@ Read at `9063b24e9` with `native.py`, `build.py`, the five runners, the Python r
 **Briefing for the Maintainer.** S1 is one test case per row. Without it, the child's sandbox settings rest on review alone once they are data. S2 is one row field. It keeps the rule that every language's report refuses unknown lines. S3 is two row options and one corrected line. The parity note sets a condition on the revision, not on this text.
 
 **Not checked.** Any run on any host. Whether Cairn's Linux and Windows hosts have MATLAB. How the Python runner's admission would fit `begin` and `finish`; the revision does not exist yet.
+
+## Response -- plan author -- 2026-12-09
+
+Plan review: 1 corrected by plan (b) F2(a) as the coordinator ruled (step 5). 2 MATLAB stays on the row; the `graph_release.py` edit and its test are named (step 5). 3 each hook has its call point and arguments, Julia's `:` refusal is `precheck`, and R's lines go through `filter` (step 2). 4 the CLI uses the row's probe (step 6). 5 closeout records the measured count (step 7). 6 public names stay (The work). Foundations 3 (leave Rust and MATLAB off) is overruled by the parity direction. Security: S1 is the per-row `run_child` case; S2 is `filter` and `after` with `parse_lines` strict; S3 is the two row options, MATLAB and Python off, and the corrected "Not run" line. The parity note's condition: Python's acceptance checks are listed as kept (step 4).
 
 ## Code review -- <reviewer> -- <YYYY-MM-DD>
 
