@@ -134,7 +134,7 @@ def local_vm(tmp_path, monkeypatch):
     checkout = tmp_path / "checkout"
     tools = checkout / "dev/tools"
     tools.mkdir(parents=True)
-    shutil.copytree(Path(vm.__file__).with_name("_graph"), tools / "_graph", ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copy(Path(vm.__file__).with_name("vm_launcher.py"), tools / "vm_launcher.py")  # the guard pytest loads
     scratch = tmp_path / "scratch"
     scratch.mkdir()
     monkeypatch.chdir(checkout)

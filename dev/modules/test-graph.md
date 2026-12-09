@@ -190,13 +190,34 @@ non-standard package needs a tree hash, a `path` entry must stay inside the chec
 `JuliaProject.toml`, `JuliaManifest.toml`, versioned manifest or preferences file in that folder refuses the run.
 Julia does not re-hash a package tree when it loads it, so the depot's packages are trusted the way the MATLAB
 installation is; Pkg checks tree hashes at install. Skipped, todo and broken tests count as incomplete, never
-passed, and a requested file with no result counts as failed. JavaScript puts all requested files in one Node
-process, so one file's global state can reach another's and a hang ends the run.
+passed, and a requested file with no result counts as failed. JavaScript, Julia and R start one child process per
+requested file, each with its own scratch folder, so one file's global state cannot reach another's; `-n N` runs up to
+N of them at once, and each file is saved green as it finishes, only after its own report and checks pass. Rust and
+MATLAB keep one run for every file (cargo builds each crate once; MATLAB starts slowly) and save at the end.
+
+The five interpreted runners (JavaScript, Julia, R, Rust and MATLAB) are rows of one table
+(`languages/interpreted.py`): each row names its program setting, default, version probe, fixed driver, refused files and
+limits, and keeps only the checks its language needs. Parity is the rule: a feature that one language has, every row has,
+unless the tool itself differs.
 
 These plugins, like pytest and MATLAB, run the branch's code with your rights. The JavaScript flags
 (`node --permission`: reads limited to the checkout and one temporary folder, writes to that folder only, no
 network, child process or worker) stop honest mistakes and do not hold against malicious code. Julia has no such
 limit; its run protects only the packages it loads.
+
+## Running the whole graph on another host
+
+`test_graph.py run --launcher NAME ...` hands the whole `run` command and the exact commit to a launcher, a program
+you chose for a remote shell, a container or a test VM. The graph then runs there, with that host's own store, roster,
+refusals and certification; this machine saves nothing from it, and `status`, `certify` and `releasable` read only
+results this host's own graph made. Local is the default. The names a run may pick are the list `launchers = [...]` in
+`[tool.test_graph]`; the host setting `CAIRN_LAUNCHER_<NAME>` (capitals, `-` as `_`) names the file, an absolute plain
+executable file outside the checkout. The launcher answers `identity` with its name, its host and the SHA-256 of its own
+file, and `run COMMIT -- ARGUMENT ...` runs the command. It receives only the scrubbed environment the runners use.
+Its hash is read before its first run and again after, and what it returns (an exit code and text) is outside input.
+Cairn's own launcher, `dev/tools/vm_launcher.py`, sends the commit to a test VM through `vm.py`'s encoded command route,
+fails unless the VM's private worktree is that commit with no change before and after, and ends the command there when
+this side ends.
 
 R runs `Rscript --vanilla` with no profile and no user library, sources the setup file for each test file, and gives
 no pass unless the packages that loaded are exactly those `packages.csv` lists, from R's own library, with the recorded

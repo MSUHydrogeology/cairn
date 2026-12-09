@@ -37,8 +37,6 @@ Promises:
 - With a progress folder, a test file's line is written once, only after every
   collected test of that file has a final outcome; a write that fails stops
   the progress lines and never fails the run.
-- A managed VM launch checks the requested temporary base before setup and
-  checks that each local worker uses its own child of that base.
 - When the runner names a package whose import name differs from its folder,
   that one name resolves to the folder in the checkout under test, ahead of any
   installed copy; nothing is imported by the plug-in itself.
@@ -86,7 +84,6 @@ def _install_package_alias():
 
 
 _install_package_alias()
-_VM_BASETEMP = 'CAIRN_VM_PYTEST_BASETEMP'
 _PROGRESS_NAME = 'progress.jsonl'
 
 
@@ -148,42 +145,10 @@ def _check_controller_topology(options, requested, *, bound):
         raise pytest.UsageError('pytest worker mode did not match the graph request')
 
 
-def _check_vm_basetemp(options, args):
-    expected = os.environ.get(_VM_BASETEMP)
-    if expected is None:
-        return
-    path = Path(expected)
-    flags = args[:args.index('--')] if '--' in args else args
-    bases = sum(arg == '--basetemp' or arg.startswith('--basetemp=') for arg in flags)
-    overrides = getattr(options, 'override_ini', None) or ()
-    if (bases != 1 or any(item.partition('=')[0].strip() == 'addopts' for item in overrides)
-            or not path.is_absolute() or path.resolve() != path
-            or not options.basetemp or Path(options.basetemp) != path
-            or getattr(options, 'tx', None) or getattr(options, 'px', None)):
-        raise pytest.UsageError('managed VM pytest requires its single private temporary base')
-
-
-class _DirectTempGuard:
-    @pytest.hookimpl(wrapper=True, tryfirst=True)
-    def pytest_load_initial_conftests(self, early_config, args):
-        _check_vm_basetemp(early_config.known_args_namespace, args)
-        if not early_config.pluginmanager.hasplugin(__name__):
-            raise pytest.UsageError('managed VM pytest requires the temporary-base plugin')
-        return (yield)
-
-
-def _managed_pytest_main():
-    """Start direct managed pytest with a guard that cannot be removed by a plugin-name option."""
-    if not os.environ.get(_VM_BASETEMP):
-        raise SystemExit('managed VM pytest has no temporary base')
-    raise SystemExit(pytest.main(sys.argv[1:], plugins=[_DirectTempGuard(), sys.modules[__name__]]))
-
-
 @pytest.hookimpl(wrapper=True, tryfirst=True)
 def pytest_load_initial_conftests(early_config, args):
     """Check file arguments and requested topology before importing setup."""
     options = early_config.known_args_namespace
-    _check_vm_basetemp(options, args)
     workers = _check_launch_targets(options.file_or_dir, options)
     if workers is not None and not hasattr(early_config, 'workerinput'):
         _check_controller_topology(options, workers, bound=True)
@@ -205,11 +170,6 @@ def pytest_cmdline_main(config):
 
 def pytest_configure(config):
     """Start collecting, in the controller only."""
-    expected = os.environ.get(_VM_BASETEMP)
-    if expected is not None and hasattr(config, 'workerinput'):
-        workerBase = Path(expected) / ('popen-' + config.workerinput['workerid'])
-        if not config.option.basetemp or Path(config.option.basetemp) != workerBase:
-            raise pytest.UsageError('managed VM pytest worker has a different temporary base')
     if hasattr(config, 'workerinput') or not config.getoption('graph_results'):
         return
     _ACTIVE['state'] = {

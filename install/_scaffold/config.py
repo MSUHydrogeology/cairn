@@ -1628,6 +1628,8 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
                     "dev/tools/_graph/core/certify.py", verbatim=True),
         InstallSpec("default-on/_graph/core/cli.py",
                     "dev/tools/_graph/core/cli.py", verbatim=True),
+        InstallSpec("default-on/_graph/core/launcher.py",
+                    "dev/tools/_graph/core/launcher.py", verbatim=True),
         InstallSpec("default-on/_graph/core/coverage.py",
                     "dev/tools/_graph/core/coverage.py", verbatim=True),
         InstallSpec("default-on/_graph/core/facts.py",

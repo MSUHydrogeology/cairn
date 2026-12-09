@@ -316,7 +316,7 @@ def _run_here(payload: str) -> int:
         if not isinstance(request, list) or len(request) != 2:
             raise ValueError("invalid VM run request")
         route, words = request
-        if route not in ("run", "graph") or not isinstance(words, list) or not words:
+        if route not in ("run", "graph", "launch") or not isinstance(words, list) or not words:
             raise ValueError("invalid VM run request")
         if not all(isinstance(word, str) and "\0" not in word for word in words):
             raise ValueError("invalid VM command arguments")
@@ -331,19 +331,23 @@ def _run_here(payload: str) -> int:
         return 2
     try:
         env = dict(os.environ, TMPDIR=str(root), TEMP=str(root), TMP=str(root))
-        for key in ("CAIRN_VM_GRAPH_TEMP", "CAIRN_VM_PYTEST_BASETEMP", "CAIRN_GRAPH_LAUNCH_REQUEST",
+        for key in ("CAIRN_VM_PYTEST_BASETEMP", "CAIRN_GRAPH_LAUNCH_REQUEST",
                     "CAIRN_APPROVED_TEST_FILES", "CAIRN_FULL_SUITE", "CAIRN_RELEASE_GATE_ACTIVE"):
             env.pop(key, None)
         direct = _configured_pytest(words) if route == "run" else None
-        if route == "graph":
-            env["CAIRN_VM_GRAPH_TEMP"] = str(root)
-        elif direct is not None:
+        if route == "launch":
+            try:
+                from . import vm_launcher
+            except ImportError:  # run as a script: this file's folder is the first path entry
+                import vm_launcher
+            return vm_launcher.launch_here(words, root, env=env)
+        if direct is not None:
             base = str(root / "pytest")
             env["CAIRN_VM_PYTEST_BASETEMP"] = base
-            plugin = "dev.tools._graph.languages.python.plugin"
-            words = [*words[:direct], "-c", f"from {plugin} import _managed_pytest_main; _managed_pytest_main()",
+            plugin = "dev.tools.vm_launcher"
+            words = [*words[:direct], "-c", f"from {plugin} import managed_pytest_main; managed_pytest_main()",
                      "-p", plugin, "--basetemp", base, *words[direct + 2:]]
-        else:
+        elif route == "run":
             print("vm: private default scratch only. For enforced pytest isolation use graph "
                   "or run the configured Python directly with -m pytest.", file=sys.stderr, flush=True)
         return subprocess.run(words, env=env, check=False).returncode

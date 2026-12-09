@@ -45,6 +45,10 @@ def standard(program):
     return {key: program[key] for key in ('path', 'version', 'sha256', 'version_sha256')}
 
 
+def _facts(root, config, program):
+    return standard(program)
+
+
 def _keep(raw):
     return raw, None
 
@@ -54,7 +58,7 @@ class Row:
     """One language: where its program comes from, its fixed driver, what it refuses and the hooks it needs.
 
     The hooks are called in this order, each at the point shown: ``precheck(root)`` before anything is measured;
-    ``identity_facts(root, config, program)`` (the identity fields; ``standard`` by default);
+    ``identity_facts(root, config, program)`` (the identity fields; ``standard(program)`` by default);
     ``plan(root, config, tracked, runtime, paths)`` giving ``(names to verify, extra request lines)``;
     ``child(runtime, folder, root, config, driver)`` giving ``(argv, env)``; ``filter(raw)`` giving
     ``(lines, removed)`` before the strict parse; ``after(root, config, tracked, runtime, removed)``; and, for the kept
@@ -81,7 +85,7 @@ class Row:
     refuse_collect: bool = True  # refuse release collection
     one_child: bool = False  # one child for every file (start-up or builds are costly)
     precheck: object = None
-    identity_facts: object = standard
+    identity_facts: object = _facts
     plan: object = None
     child: object = None
     filter: object = _keep

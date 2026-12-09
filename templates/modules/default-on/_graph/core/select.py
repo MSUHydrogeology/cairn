@@ -2402,7 +2402,7 @@ _CONFIG_LIST = 32
 _CONFIG_KINDS = {'package': 'walked', 'tests': 'walked', 'code': 'code', 'plain': 'plain',
                  'listed': 'listed', 'declared': 'declared'}
 _OPTIONAL_CONFIG_KEYS = {'watched_distributions', 'unread_folders', 'unread_files', 'text_guards', 'pythonpath',
-                         'plugins'}
+                         'plugins', 'launchers'}
 _CONFIG_KEYS = {
     'roots': list, 'root_files': list, 'reexport_module': str, 'dispatch_file': str, 'dispatch_prefix': str,
     'skip_marker': str, 'skip_folder': str, 'skip_plugin': str, 'guard_marker': str,
@@ -2412,7 +2412,7 @@ _CONFIG_KEYS = {
 # Table keys that only steer what the selector reads or which files a canary runs. They cannot change a
 # test's result, so the environment fingerprint's settings hash leaves them out.
 _CLERICAL_KEYS = frozenset({'unread_folders', 'unread_files', 'canary_folders', 'broad_folders', 'text_guards',
-                            'root_files', 'home_files'})
+                            'root_files', 'home_files', 'launchers'})
 _NAME = r'[A-Za-z_][A-Za-z0-9_]{0,99}'
 _PROGRAM_NAME = r'[A-Za-z0-9][A-Za-z0-9._-]{0,39}'
 _FOLDER_PART = r'[A-Za-z0-9_][A-Za-z0-9._-]*'
@@ -2532,6 +2532,14 @@ def _validate_table(table):
     for value in watched:
         _config_text(value, key, r'[a-z][a-z0-9_]*')
     if len(set(watched)) != len(watched):
+        raise ValueError(f'{key}: names must be unique')
+    key = 'launchers'
+    launchers = table.get(key, [])
+    if not isinstance(launchers, list) or len(launchers) > _CONFIG_LIST:
+        raise ValueError(f'{key}: must be a list of at most {_CONFIG_LIST} names')
+    for value in launchers:
+        _config_text(value, key, r'[A-Za-z0-9][A-Za-z0-9-]*')
+    if len(set(launchers)) != len(launchers):
         raise ValueError(f'{key}: names must be unique')
     key = 'unread_folders'
     unread = table.get(key, [])

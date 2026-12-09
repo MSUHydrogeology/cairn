@@ -1768,6 +1768,8 @@ def _scope_plugins(config, paths):
 def _launch_plugin(backend, root, paths, workers=None, mark=None, *, config, fingerprint=None, **options):
     """Launch a registered framework with its own execution and evidence transport."""
     runner = runner_for(backend)
+    if runner.native and fingerprint is not None:  # a runner that reports live checks its runtime against this first
+        options['approved'] = _fingerprint_programs(fingerprint).get(_runner_identity_key(backend))
     status, raw = runner.run(root, paths, config=config, workers=workers, mark=mark, **options)
     if runner.native:
         _RUN_TOTALS['launched'] = True
@@ -2820,13 +2822,7 @@ def _run_binding_refusal(root, ids, fingerprint, config, *, named=None, launched
 @contextlib.contextmanager
 def _ordinary_checkout(root, head, plan, config, err):
     """Keep one private worktree for the invocation and remove only that worktree."""
-    managed = os.environ.get('CAIRN_VM_GRAPH_TEMP')
-    if managed is None:
-        temporary = tempfile.TemporaryDirectory(prefix='test-graph-checkout-')
-    else:
-        # The VM wrapper owns physical cleanup of the invocation folder.
-        temporary = contextlib.nullcontext(tempfile.mkdtemp(prefix='test-graph-checkout-', dir=managed))
-    with temporary as folder:
+    with tempfile.TemporaryDirectory(prefix='test-graph-checkout-') as folder:  # under the process's TMPDIR
         folder = Path(folder).resolve()
         folderStat = folder.lstat()
         checkout = folder / 'checkout'

@@ -17,7 +17,6 @@ import json
 import math
 import os
 import re
-import shlex
 import shutil
 import subprocess
 import sys
@@ -26,8 +25,8 @@ from pathlib import Path
 
 from ...core import select, store
 from ...core.store import (
-    _MAX_SEED, _RUN_TOTALS, _binding, _is_count, _mark_expr, _pytest_settings, _read_json, _refuse_constant,
-    _refuse_duplicates, _setting_args, classify_file)
+    _MAX_SEED, _RUN_TOTALS, _binding, _is_count, _mark_expr, _read_json, _refuse_constant,
+    _refuse_duplicates, classify_file)
 from .. import native as shared
 from . import environment as test_graph_environment
 
@@ -187,17 +186,7 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, certificat
     markExpr = _mark_expr(config) if markExpr is None else markExpr
     if markExpr not in allowed:
         raise ValueError('-m text is not one the table allows')
-    managed = os.environ.get('CAIRN_VM_GRAPH_TEMP') if not certificate else None
-    if managed is not None:
-        folder = Path(managed)
-        if (not folder.is_absolute() or not folder.is_dir() or folder.resolve() != folder
-                or folder.is_symlink() or folder.is_junction()):
-            raise ValueError('managed VM pytest requires a regular invocation folder')
-        inherited = shlex.split(os.environ.get('PYTEST_ADDOPTS', ''))
-        configured = _setting_args(_pytest_settings(root / config['pytest_config']), 'addopts')
-        if any(arg == '--basetemp' or arg.startswith('--basetemp=') for arg in inherited + configured):
-            raise ValueError('managed VM pytest requires its single private temporary base')
-    pathTemp = Path(tempfile.mkdtemp(prefix='test-graph-', dir=managed))
+    pathTemp = Path(tempfile.mkdtemp(prefix='test-graph-'))  # under the process's TMPDIR
     pathResults = pathTemp / 'results.json'
     originArgs = (['--graph-package', config['packageName']] if config['packagePrefix'] else [
         arg for name in config['codeRootNames'] for arg in ('--graph-code-root', name)])
@@ -220,8 +209,6 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, certificat
     if not certificate:
         args += [arg for name in config.get('watched_distributions', ())
                  for arg in ('--graph-watched-distribution', name)]
-    if managed is not None:
-        args += ['--basetemp', str(pathTemp / 'pytest')]
     watch = None
     if progress is not None:
         if certificate:
@@ -241,7 +228,7 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, certificat
             env['CAIRN_FULL_SUITE'] = '1'
     else:
         dropped = (*_DROPPED_VARIABLES, _APPROVED_TEST_FILES, 'CAIRN_FULL_SUITE',
-                   'CAIRN_RELEASE_GATE_ACTIVE', 'CAIRN_VM_GRAPH_TEMP', 'CAIRN_VM_PYTEST_BASETEMP')
+                   'CAIRN_RELEASE_GATE_ACTIVE')
         env = {key: value for key, value in os.environ.items() if key not in dropped}
         inherited = env.get('PYTHONPATH')
         env['PYTHONPATH'] = os.pathsep.join(
@@ -249,8 +236,6 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, certificat
              *([inherited] if inherited else [])])
         if approved_scope:
             env[_APPROVED_TEST_FILES] = json.dumps([sys.platform, sorted(paths)])
-        if managed is not None:
-            env['CAIRN_VM_PYTEST_BASETEMP'] = str(pathTemp / 'pytest')
     env[_LAUNCH_REQUEST] = json.dumps((_binding(paths), workers, str(_plugin_file(root, config).resolve())))
     env.pop(_PACKAGE_ALIAS, None)
     folderPackage = config['packagePrefix'][:-1]
@@ -260,8 +245,7 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, certificat
         done = launch_pytest(args, cwd=str(root), env=env, check=False, stdin=subprocess.DEVNULL, watch=watch)
         return done.returncode, _load_results(pathResults)
     finally:
-        if managed is None:
-            shutil.rmtree(pathTemp, ignore_errors=True)
+        shutil.rmtree(pathTemp, ignore_errors=True)
 
 
 def _finished_workers(results):

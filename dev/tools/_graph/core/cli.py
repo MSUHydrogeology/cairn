@@ -30,7 +30,7 @@ import time
 from contextlib import nullcontext
 from pathlib import Path
 
-from . import plugins as test_graph_plugins, select
+from . import launcher, plugins as test_graph_plugins, select
 from .. import languages
 from . import store
 
@@ -87,6 +87,9 @@ def _build_parser():
     parserRun.add_argument('--collect-roster', action='store_true', help='collect the exact release roster')
     parserRun.add_argument('--cross-platform', action='store_true',
                            help='filter the requested files and canaries to this host’s test roster')
+    parserRun.add_argument('--launcher', metavar='NAME', default=None,
+                           help='run the whole graph through the named launcher (listed in [tool.test_graph] '
+                                'launchers, named by the host setting CAIRN_LAUNCHER_<NAME>); nothing is saved here')
     parserRun.add_argument('--new-environment', action='store_true',
                            help='run although the environment differs from the accepted one; the canary runs first')
     return parser
@@ -170,6 +173,22 @@ def _selector_command(args, out, err, start):
             return 2
 
 
+def _through_launcher(args, root, config, out, err):
+    """Hand the whole ``run`` command and the commit it was run at to the launcher; save nothing here."""
+    if args.certification or args.collect_roster or args.cross_platform:
+        print('usage: --launcher excludes --certification, --collect-roster and --cross-platform; '
+              'certification reads only this host\'s own graph', file=err)
+        return 2
+    try:
+        commit = select._verify_revision(root, 'HEAD', local=True)
+        if commit is None:
+            raise ValueError('commit the test inputs before running the graph through a launcher')
+        return launcher.run(args.launcher, root, config, commit, launcher.forwarded(args), out, err)
+    except (OSError, RuntimeError, ValueError) as error:
+        print(f'refused: {select._safe(str(error))}', file=err)
+        return 2
+
+
 def _store_command(args, out, err, start):
     """Run a store or runner verb (``status``, ``run``, ``certify``, ``roster``)."""
     release_spot = getattr(args, 'release_spot_check', False)
@@ -244,6 +263,8 @@ def _store_command(args, out, err, start):
         if args.seed is not None and not (args.spot is not None and 0 <= args.seed < store._MAX_SEED):
             print(f'usage: --seed goes with --spot and is from 0 to {store._MAX_SEED - 1}', file=err)
             return 2
+        if args.launcher is not None:
+            return _through_launcher(args, root, config, out, err)
         store._RUN_TOTALS.clear()
         started, exit_status = time.time(), 2
         try:

@@ -394,7 +394,7 @@ def test_two_worker_run_requires_complete_worker_collections_and_records_outcome
     assert "failed" in status and "skipped" in status
 
 
-def test_managed_vm_graph_checks_worker_base_and_records_results(graph_root, monkeypatch):
+def test_vm_graph_keeps_every_temporary_folder_in_the_private_root_and_records_results(graph_root, monkeypatch):
     pytest.importorskip("xdist")
     from dev.tools import vm
 
@@ -405,9 +405,7 @@ def test_managed_vm_graph_checks_worker_base_and_records_results(graph_root, mon
         (graph_root / TARGET).write_text(
             'import os\nfrom pathlib import Path\n'
             'def test_base(tmp_path):\n'
-            '    base = Path(os.environ["CAIRN_VM_PYTEST_BASETEMP"])\n'
-            '    assert tmp_path.is_relative_to(base)\n'
-            '    assert tmp_path.relative_to(base).parts[0].startswith("popen-gw")\n',
+            '    assert tmp_path.is_relative_to(Path(os.environ["TMPDIR"]))\n',
             encoding="utf-8")
         _commit_fixture(graph_root, TARGET)
         words = [sys.executable, "dev/tools/test_graph.py", "run", "-n", "2", "--files", CANARY, TARGET]
@@ -418,28 +416,23 @@ def test_managed_vm_graph_checks_worker_base_and_records_results(graph_root, mon
     assert "test_target.py:" not in status
 
 
-def test_managed_graph_leaves_a_replaced_pytest_child_to_the_vm_owner(graph_root, monkeypatch):
-    from dev.tools._graph.core import select, store as runner
+def test_pytest_start_makes_its_folder_under_the_process_temp_and_removes_it(graph_root, monkeypatch, tmp_path):
+    from dev.tools._graph.core import select
     from dev.tools._graph.languages.python import runner as python_runner
 
-    folder = (graph_root / "vm-temp").resolve()
-    folder.mkdir()
-    monkeypatch.setenv("CAIRN_VM_GRAPH_TEMP", str(folder))
+    private = tmp_path / "private"
+    private.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(private))
     config = select.load_config(graph_root / "dev/tools")
-    replacements = []
+    seen = []
 
     def launch(args, **kwargs):
-        child = Path(args[args.index("--graph-results") + 1]).parent
-        child.rename(folder / "original")
-        child.mkdir()
-        marker = child / "replacement"
-        marker.touch()
-        replacements.append(marker)
+        seen.append(Path(args[args.index("--graph-results") + 1]).parent)
         return subprocess.CompletedProcess(args, 4)
 
     monkeypatch.setattr(python_runner, "launch_pytest", launch)
     assert python_runner.start_pytest(graph_root, [TARGET], config=config) == (4, None)
-    assert len(replacements) == 1 and replacements[0].is_file()
+    assert len(seen) == 1 and seen[0].parent == private and not list(private.iterdir())
 
 
 def test_serial_graph_refuses_configured_workers_before_running_cases(graph_root, monkeypatch):

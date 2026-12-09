@@ -1,4 +1,5 @@
 [tool.test_graph]
+launchers = ["cairn-vm"]
 roots = [
     {path = "tests", kind = "tests"},
     {path = "dev", kind = "code"},

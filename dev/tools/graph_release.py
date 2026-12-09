@@ -164,7 +164,7 @@ def _pytest_sources() -> dict:
 def execution_environment(root: Path) -> dict[str, str]:
     """Return the effective release child environment shared by launch and evidence."""
     excluded = {'PWD', 'OLDPWD', 'SHLVL', '_', 'CAIRN_RELEASE_GATE_ACTIVE', 'CAIRN_FULL_SUITE',
-                'CAIRN_APPROVED_TEST_FILES', 'CAIRN_VM_GRAPH_TEMP', 'CAIRN_VM_PYTEST_BASETEMP'}
+                'CAIRN_APPROVED_TEST_FILES'}
     env = {key: value for key, value in os.environ.items() if key.upper() not in excluded
            and not key.upper().startswith(('PYTEST_', 'PYTHON', 'CAIRN_NATIVE_RUN_'))}
     env.update(PYTHONDONTWRITEBYTECODE='1', PYTHONPATH=str(root), PYTHONNOUSERSITE='1')
