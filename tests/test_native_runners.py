@@ -679,7 +679,7 @@ def test_r_packages_load_only_from_the_place_packages_csv_names(tmp_path):
     root = tmp_path / "checkout"
     root.mkdir()
     loaded = [("jsonlite", "2.0.0", str(host / "jsonlite")), ("stats", "4.4.3", str(library / "stats"))]
-    r.check_places(library, host, places)
+    r.check_places(host, places)
     r.check_loaded(root, {}, library, loaded, [], locked, places, host)
 
     swapped = [("jsonlite", "2.0.0", str(library / "stats")), loaded[1]]  # a listed host package from R's own folder
@@ -690,11 +690,9 @@ def test_r_packages_load_only_from_the_place_packages_csv_names(tmp_path):
     (host / "stats" / "Meta" / "package.rds").write_bytes(b"s")
     with pytest.raises(ValueError, match="outside its place"):
         r.check_loaded(root, {}, library, [loaded[0], ("stats", "4.4.3", str(host / "stats"))], [], locked, places, host)
-    with pytest.raises(ValueError, match="in both"):
-        r.check_places(library, host, places)
     shutil.rmtree(host / "stats")
     with pytest.raises(ValueError, match="unset"):
-        r.check_places(library, None, places)
+        r.check_places(None, places)
     with pytest.raises(ValueError):
         r.check_loaded(root, {}, library, loaded, [], locked, places, None)
     with pytest.raises(ValueError, match="place"):

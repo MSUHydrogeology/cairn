@@ -211,7 +211,7 @@ R runs `Rscript --vanilla` with no profile and no user library, sources the setu
 no pass unless the packages that loaded are exactly those `packages.csv` lists, each from the place it names (R's own
 library, or with the optional `place` column set to `host`, the one folder `CAIRN_R_LIBRARY` names), with the recorded
 checksum for R's own packages and the recorded version for a host package (`CAIRN_R` names `Rscript`). The host folder
-must be absolute, existing, outside the checkout and free of `:`; a package present in both folders is refused. That is a
+must be absolute, existing, outside the checkout and free of `:`. That is a
 version and location check, not a signed pin: code under test runs with the owner's rights and can change an installed
 package's code unseen, in R's own library (which an administrator can change) and in the host folder. R has no read limit and no network block. The R origin check covers only functions the setup file defines; a function a test file defines in its own environment is not walked. Rust builds offline from `Cargo.lock`:
 the run refuses `.cargo`, `build.rs`, `[patch]`, path and git dependencies, `harness = false` and a lock that differs

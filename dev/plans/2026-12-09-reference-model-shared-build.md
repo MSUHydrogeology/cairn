@@ -8,10 +8,6 @@
 
 The proposal stays active until this plan is archived; heavy tier (Decision 2026-12-07). Implementation starts after plan (g) closes and releases its claims on `reference-model/reference_cli.py` and the copies' READMEs.
 
-Proposed paths:
-- `reference-model/build_engine.py`
-- `tests/test_reference_build.py`
-
 ## Build summary
 
 Every reference copy's environment setup and compile become one shared build engine reading one small spec file per language, so no README carries setup steps and the build is the only place anything downloads.
@@ -127,3 +123,7 @@ The Maintainer chose path (a) for R ("Path (a) for R."), with the user-writable 
 Internal review: 1 done (tarballs by hash, `repos = NULL`, `packages.csv` pins tarball hash and version; stamp only on a match). 2 done (place per package, both-folders refusal, planted `stats` test, `host_folder`, header sentence). 3 done (network wording, injectable fetch). 4 done (host `python` lookup; README sentence goes). 5 done (committed tree; stamp claim). 6 done (pass test). 7 done: (a) `{store}` from the fixed folder, (b) R runner before R spec, (c) `provides` replaces `_GSON`.
 
 Security Review: 1 done (as 1 above). 2 done (accepted risk recorded; `host_folder`; planted case; identity records the folder). 3 done (twin runner and module page named). 4 done (fixed store, relative paths, missing input refuses, names from the spec). 5 done (re-hash at hand-out, `CAIRN_GSON` to `test`, limits, temporary name and rename, no redirect off HTTPS). 6 done (offline outside `setup`, no `--upgrade-deps`). 7 done (`--all test --new-environment` refused). The residual venv `.pth` risk is within the existing model and unchanged.
+
+## Deviations (for code review)
+
+- **Both-folders refusal dropped (2026-12-09, coordinator ruling by the rules).** Step 2 and the test list said a package present in both R's own library and the host folder is refused. The runner no longer refuses it. It still refuses a package that loads from other than its listed place, and a `host` package when `CAIRN_R_LIBRARY` is unset; `R_LIBS_USER` comes ahead of R's own library, so a host copy that shadows a listed `library` package loads from the wrong place and is refused, while an unshadowed copy in R's own library does no harm. Authority: the accepted proposal `dev/proposals/2026-12-09-claude-graph-trusts-what-the-project-trusts.md`, Decision 7b3545ceb (refuse only what lies outside the project's trust, and record what was used). The both-folders test is removed; the wrong-place test (a copy of R's own `stats` in the host folder) stays. Nothing is removed from R's own library on the Mac.

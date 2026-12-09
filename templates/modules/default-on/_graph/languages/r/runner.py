@@ -29,7 +29,8 @@ Promises:
 - Give no pass unless the loaded packages equal ``packages.csv``, each lies in the place ``packages.csv`` names for it
   (R's own library unless it says ``host``), and every function the setup file defined was read from a tracked file
   inside the checkout.
-- Refuse a package that sits in both folders, and a ``host`` package when the setting is unset.
+- Refuse a ``host`` package when the setting is unset. A copy in R's own library that the host folder's copy shadows is
+  not refused: what loaded is checked, not what else is installed.
 - Return evidence only for the requested files, cases and verified runtime, setup, package list and driver.
 """
 
@@ -118,14 +119,11 @@ def split_report(raw):
     return '\n'.join(kept) + '\n', packages, origins
 
 
-def check_places(library, host, places):
-    """Refuse a listed package that sits in both folders, and a ``host`` package when there is no host folder."""
-    library = Path(library).resolve()
+def check_places(host, places):
+    """Refuse a ``host`` package when there is no host folder."""
     for name, place in places.items():
         if place == 'host' and host is None:
             raise ValueError(f'packages.csv puts {name} in the host folder, but {HOST_LIBRARY} is unset')
-        if host is not None and (library / name).exists() and (Path(host) / name).exists():
-            raise ValueError(f'the R package {name} is in both R\'s own library and the host folder')
 
 
 def _home(name, places, library, host):
@@ -188,7 +186,7 @@ def _facts(root, config, program):
     _, packages = shared.committed_file(root, shared.head_tracked(root), _packages_name(config))
     places = read_places(packages)
     host = str(shared.host_folder(HOST_LIBRARY, root)) if HOST_LIBRARY in os.environ else None
-    check_places(library, host, places)
+    check_places(host, places)
     installed = hashlib.sha256()
     for name, listed, _ in read_locked(packages):  # an upgrade of a listed package changes the identity
         where = _home(name, places, Path(library), host)  # read from the place it will load from
