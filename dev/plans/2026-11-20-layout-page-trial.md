@@ -1,7 +1,7 @@
 # Plan: trial of the code layout page on modflow_tools
 
 **Source proposal**: `dev/proposals/archive/2026-11-20-claude-code-layout-page.md`
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Opened**: 2026-11-20
 **Rules that apply**: dev/rules/working-agreements.md, dev/rules/conventions.md
@@ -184,3 +184,22 @@ The Maintainer, in chat: "Park the layout trial for v0.10." C2 and C3 could not 
 ## Resumed -- Claude Fable 5.2 (Strategy, running the session) -- 2026-12-09
 
 The Maintainer, in chat, asked whether to run the two step 8 rows of the v0.11 board. I answered that this trial restarts from C1, because the November draft, tasks and key are gone, and that I would redo the draft as this plan says, by reading the code. I asked: "Shall I start both, with the Consumer run on those numbers?" The Maintainer: "Yes!" C1 restarts today with a new copy, draft, tasks and key; the 2026-11-20 C1 record above describes files that no longer exist.
+
+## Implementation record, C1 to C3 (restart) -- Claude Fable 5.2 (Strategy, running the session) -- 2026-12-09
+
+C1, C2 and C3 are done. The pair shows no difference: neither agent wrote a copy of a shared tool. The task did not test the page, for the reason given under "Result". This record holds numbers and general words only.
+
+- **Copy.** Made from the project's committed files; the commit is recorded in the trial folder only. 1,482 files were exported and 674 kept. Removed, as in November: everything under the project's planning folder, the agent rule files and agent skill folder at its root, and every path whose name says architecture. That project's Git reports the trial folder as ignored (`git check-ignore`, exit 0). A search of the copy for a path naming architecture finds none. Six kept files still mention the account's file name; I did not read them to see whether they restate it.
+- **Draft** (Claude Opus 5.5, high tier, reading only the copy): 898 words; 22 folders, 20 state classes, 20 central tools; the counting script finds no line outside the format. The limits cut 11 entries, listed beside the draft. The agent reported that it found the test for 18 tools by reading it, for 1 by a name search only, and for 1 not at all.
+- **Tasks** (Claude Sonnet 5.5, medium tier, reading only the copy): three tasks, 261 words, and a key kept apart for the session. The draft did not exist when the tasks were written: the task files were written 89 seconds before the draft, by file times. The tools behind the three tasks are called by 5, 7 and 7 other files, by a word search. The agent reported that all three tools sit in one module, and that task 1 also asks for a small addition. One instruction of mine beyond the plan's words: the task text may not name the tool or say where it lives.
+- **Check against the hand-kept account** (Claude Sonnet 5.5, reading only the draft and a copy of the account): counts for all three lists are written. They stay in the trial folder until the release-cut check, because the Maintainer does not see them before he corrects the page.
+- **C2.** Task 2 was chosen: it is the first whose shared tool is on the draft. The tools behind tasks 1 and 3 are neither on the draft nor among the entries the limits cut.
+- **C3, the pair.** Two Claude Sonnet 5.5 agents got the same task file (identical bytes, 91 words) in separate throwaway repositories. Their instructions differed by one sentence, which named the page. The page went to one repository by a random draw. Both completed the task. Each changed one file, the same one: 10 lines added and none removed with the page, 10 added and 1 removed without. Neither patch names the page's file.
+- **Counts** (Claude Sonnet 5.5, given the two patches under random labels and the tool promises, not the page or the key): new copies 0 and 0; calls to existing listed tools 0 and 0; all new functions 0 and 0. Its guess of which patch had the page was wrong, and it called its confidence low. My own recount, by searching each patch for an added function or class line: 0 and 0.
+- **Result.** Two zero counts: no difference observed, as "Counts" defines it. My reading of why: both agents did the task by changing the shared tool itself, so neither had a reason to write a copy. This pair therefore says nothing about whether the page prevents copies. A task that is naturally done by calling a shared tool from new code would test that; the task agent's instruction ("partly done by an existing central tool") allowed either kind.
+- **Files.** The two throwaway repositories and the copy are deleted. The trial folder holds 11 files: the draft, the entries cut, the tasks, the key, the account counts, the two patches, the counter's counts, the pair's assignment, the counting script and the copied commit.
+- **Cost, as the harness reported:** draft 133,451 tokens, 135 seconds; tasks 71,549, 38 seconds; account check 71,188, 26 seconds; run with the page 56,349, 11 seconds; run without 67,618, 16 seconds; counter 54,137, 11 seconds.
+
+Not done: nobody has checked the draft against the code. That is the release-cut correction check. No test was run, as the plan says.
+
+**Elapsed**: about 5 minutes from the copy to the counter's report, by the clock. **Tokens**: 454,292 in six agent runs; the coordinating session's own use is not visible to it.
