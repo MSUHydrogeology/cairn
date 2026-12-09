@@ -564,3 +564,61 @@ def test_settings_files_move_to_dev_cairn_from_either_old_place(tmp_path, capsys
         assert not (target / old_place / name).exists()
         assert records[f"dev/.cairn/{name}"]["hash"] == _digest(edited[name])
         assert f"{old_place}/{name}" not in records
+
+
+RENAMED_TOOLS = (("portable-security-sweeps", "team-gated", "portable_security_sweeps"),
+                 ("python-security", "team-gated", "security_audit"),
+                 ("security-verification", "default-on", "security_verification"))
+
+
+@pytest.mark.parametrize("old_place", ("scripts", "dev/tools"))
+def test_security_tools_lose_the_run_prefix_from_either_old_place(tmp_path, capsys, old_place):
+    """A 0.7 adopter (scripts/run_*.py) and a 0.9.1 or 0.10.1 adopter
+    (dev/tools/run_*.py) each keep an edit to a security tool when it moves to
+    dev/tools/<name>.py in one hop, and no copy stays at the old name."""
+    source, target = tmp_path / "source", tmp_path / "target"
+    for root in (source, target):
+        root.mkdir()
+        _git(root, "init", "-q")
+    original = {n: f"# original {n}\n".encode() for _, _, n in RENAMED_TOOLS}
+    latest = {n: f"# latest {n}\n".encode() for _, _, n in RENAMED_TOOLS}
+    edited = {n: f"# edited {n}\n".encode() for _, _, n in RENAMED_TOOLS}
+    revisions = {}
+    for label in ("old", "new"):
+        modules = {}
+        for module, folder, name in RENAMED_TOOLS:
+            old_file = f"templates/modules/{folder}/run_{name}.py"
+            new_file = f"templates/modules/{folder}/{name}.py"
+            file, place, contents = ((old_file, f"{old_place}/run_{name}.py", original)
+                                     if label == "old" else (new_file, f"dev/tools/{name}.py", latest))
+            (source / (new_file if label == "old" else old_file)).unlink(missing_ok=True)
+            _put(source, file, contents[name])
+            modules.setdefault(module, []).append(
+                f"InstallSpec('{folder}/{Path(file).name}', '{place}', verbatim=True)")
+        body = ", ".join(f"{k!r}: [{', '.join(v)}]" for k, v in modules.items())
+        _put(source, "install/_scaffold/config.py", (
+            "_CORE_MAPPINGS: tuple = ()\n_SKILLS_MAPPINGS: tuple = ()\n"
+            f"_MODULE_MAPPINGS: dict = {{{body}}}\n").encode("utf-8"))
+        revisions[label] = _commit(source, f"security tools, {label} names")
+    lock = {"schema": 1, "cairn_commit": revisions["old"],
+            "modules": sorted(m for m, _, _ in RENAMED_TOOLS),
+            "profile": {"preset": "solo-greenfield"}, "files": []}
+    for _, folder, name in RENAMED_TOOLS:
+        path = f"{old_place}/run_{name}.py"
+        _put(target, path, edited[name])
+        lock["files"].append({"src": f"modules/{folder}/run_{name}.py", "dst": path,
+                              "verbatim": True, "base_hash": _digest(original[name]),
+                              "hash": _digest(edited[name])})
+    _put(target, LOCK, json.dumps(lock).encode("utf-8"))
+    _commit(target, "pre-rename project")
+    args = ("--cairn-root", str(source), "--target", str(target))
+    assert scaffold.main(["upgrade", *args, "--stage", "--to", "HEAD"]) == 0
+    digest = _receipt(capsys)
+    assert scaffold.main(["upgrade", *args, "--apply", "--migration-receipt", digest,
+                          "--to", "HEAD"]) == 0
+    records = {row["dst"]: row for row in scaffold.read_lockfile(target)["files"]}
+    for _, _, name in RENAMED_TOOLS:
+        assert (target / "dev/tools" / f"{name}.py").read_bytes() == edited[name]
+        assert not (target / old_place / f"run_{name}.py").exists()
+        assert records[f"dev/tools/{name}.py"]["hash"] == _digest(edited[name])
+        assert f"{old_place}/run_{name}.py" not in records

@@ -88,3 +88,23 @@ Foundations:
 
 > "Yes, I accept it as written"
 
+
+## Implementation verification -- Claude Sonnet 5.5 (Developer) -- 2026-12-09
+
+**Result.** Built as accepted. The four `git mv` renames (the three tools and the sweeps twin) were swept into another agent's commit `bc641e8e2` from the shared index and landed as pure renames with no content change. Commit `77b9e5695` replaces the names in 43 live files and adds the second-hop layout rows. The lock rows, the new upgrade test, the CHANGELOG entry and this section are in the commits after it.
+
+**Measured.**
+- `git grep` for the three old names, outside the archives and `dev/.cairn/base/`: what is left is this proposal, the CHANGELOG entry, `dev/measurement/consumer.md` and `dev/release/evidence/*` (dated records), the old-name columns of the six `layout_catalog.py` rows (they must name the old copies), and test function and import labels such as `run_security_audit_boundary` in three test files, which are not file names.
+- `install/verify_integrity.py --target .`: OK, 104 records. Before the refresh it reported 6 violations: five hash mismatches and the missing old sweeps path.
+- Tests run on this Mac: `test_security_verification`, `test_portable_security_sweeps`, `test_security_stack`, `test_module_merge`, `test_upgrade`, `test_security_check`, `test_module_merge_lockfile`, `test_default_security_stance`, `test_security_audit_threshold`, `test_lockfile_provenance`, `test_upgrade_layout_migration -k run_prefix`. All pass. `test_upgrade` took 17 minutes. The first run stopped at one failure, the stale lock hash for `dev/modules/portable-security-sweeps.md`, before the lock refresh.
+- New test `test_security_tools_lose_the_run_prefix_from_either_old_place` (in `tests/test_upgrade_layout_migration.py`) runs the 0.7 row (`scripts/`) and the 0.10.1 row (`dev/tools/`). Each keeps an edit, ends at `dev/tools/<new name>.py`, and leaves nothing at the old name. With the `dev/tools/` row for the audit removed, the `dev/tools/` case fails and the `scripts/` case still passes.
+- `claim_check.py` returned 0 on every changed Markdown file and on `CHANGELOG.md`. `tests/check_cairn.py` flags this proposal's accepted body (line 30) for the old template path; the body is left as accepted. Its other findings (the `_graph` proposal, an unused allow-list link) are not from this change.
+
+**Differences from the proposal.**
+- Beyond the listed files, the names were also replaced in the two `content_scan.py` copies and `_security_net/report.py` (docstrings only), `python-security.md`, `install/DEPENDENCY_BUDGET.md`, `install/_scaffold/cli.py`, the two live proposals that cite the tools, `dev/proposals/_template.md` and two live strategy notes, on the Maintainer's yes in chat. Content was not touched beyond the name strings.
+- `dev/modules/security-verification.md` gained its dispatcher's installed path in `claim-check-allow.json`, because Cairn's own tree has no copy of that tool and the old name was already flagged the same way.
+- The `layout_catalog.py` old-source column keeps the `run_` template names; only the new-source and new-destination columns changed. The upgrade verifies old rows against the old release's installer, which used those names.
+- `dev/measurement/consumer.md` line 213 was reworded to name the tool and `bc641e8e2` instead of the old path. Lines 14 and 142 and `dev/release/evidence/*` stay as written.
+- The sweeps lock row was moved by editing its `dst` and `src` text (it is a rename, which `--finalize` does not do), then the five changed locked files were refreshed with scoped `upgrade --finalize`.
+
+**Not checked.** Byte check of the four renamed tools against their copies before the rename (`bc641e8e2~1`): each is identical once the three old names are replaced in the old text; the only differing lines are 1 to 3 name strings per file (a comment, an argparse `prog`, one `_TOOL_PREFIX` string). I did not run the whole test suite, the Linux or Windows runs, or `test_scientific_starter`, `test_security_finding_confidentiality` and `test_default_security_stance` on their own beyond the list above.
