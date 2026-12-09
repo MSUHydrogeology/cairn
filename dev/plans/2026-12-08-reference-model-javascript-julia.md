@@ -1,7 +1,7 @@
 # Plan: Reference model in JavaScript and Julia, with a graph plugin each (plan b)
 
 **Source proposal**: dev/proposals/2026-12-07-claude-reference-model-in-eight-more-languages.md
-**Status**: awaiting-code-review
+**Status**: revising-code
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/certifying-runs.md`, `dev/rules/conventions.md`
@@ -178,6 +178,10 @@ Closes F1 by a driver change and a run; F2(b) by editing the recipe; F2(a) and F
 - **F3: done.** Python's pytest launch goes through `run_child`: a time limit of six hours (`_SECONDS`, no real suite takes it), an output cap of 256 MiB (`_OUTPUT`) and a process-group kill. `run_child` gained `watch` (live progress) and `echo` (pytest's output still reaches the terminal, on the error stream, as it is written). Python keeps its own environment, origin check and interpreter. Its `identity` now hashes `runner.py` and `native.py`, so a changed Python runner reruns the Python canaries once.
 - **F4(a): fixed.** The JavaScript runner and driver docstrings now say the plan lists only cases that report; a hang or abort records nothing, and a file with no events fails.
 - **F4(b): fixed.** The Julia manifest check exempts a standard-library name only when the entry also has no `repo-url`; otherwise it needs a tree hash. Test row added.
+
+## Response to Code review of step 8 -- Claude Sonnet 5.5 (Implementer) -- 2026-12-09
+
+- **F1: fixed under the Coordinator's rulings.** (a) The other eight copies gained both checks. Each series case compares `x_m` with the exact cell centres (0.25 + 0.5 i), and MATLAB's series case now does too. Each invalid-cases case runs the language's own public run entry on the overflow case and checks that no output folder appears. Reached directly: Rust runs the built binary (`CARGO_BIN_EXE_groundwater`), R calls `groundwater_main`. Reached through a new function that the command-line program now calls: JavaScript `src/command.js` `execute`, Julia `execute` in the module, C `gw_execute`, C++ `gw::execute`, Fortran `execute` in `groundwater_output`, Java `Output.execute`. No copy fell back to checking only the write function. (b) SPEC.md does not ask for an early-steps plot, so MATLAB's three-line early plot is removed from `testDemoPlot`; all ten copies draw the demo plot the same way. Checked: `verify_reference_graph.py` for javascript, julia, r, rust, c, cpp, fortran, java and matlab (each once), the 13 MATLAB tests and the 14 Python tests.
 
 ## Implementation closeout -- Claude Sonnet 5.5 (Implementer) -- 2026-12-08
 
