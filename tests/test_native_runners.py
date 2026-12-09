@@ -336,6 +336,87 @@ READERS = {
         "names": {"first", "second", "`third`"}, "comment": "# a new comment line\n",
         "edit": ("x / 2", "x / 3"), "owner": "first", "broken": "f <- function() {\n",
     },
+    "c": {
+        "module": "dev.tools._graph.languages.c.reader", "suffix": ".c",
+        "test": "tests/test_a.c", "plain": "src/helper.c", "setup": "setup_groundwater.c",
+        "source": """\
+            // Promises:
+            // - Solves the thing.
+            // Guards:
+            // - src/groundwater.c
+            #include "support.h"
+            #define TWICE(x) \\
+                ((x) * 2)
+            static double first(double x) {
+              return x / 2; /* half */
+            }
+            struct second { const char *s; };
+            const char *third(void) { return "}"; }
+            """,
+        "names": {"first", "second", "third"}, "comment": "// a new comment line\n",
+        "edit": ("x / 2", "x / 3"), "owner": "first", "broken": "int f(void) {\n",
+    },
+    "cpp": {
+        "module": "dev.tools._graph.languages.cpp.reader", "suffix": ".cpp",
+        "test": "tests/test_a.cpp", "plain": "src/helper.cpp", "setup": "setup_groundwater.cpp",
+        "source": """\
+            // Promises:
+            // - Solves the thing.
+            // Guards:
+            // - src/groundwater.cpp
+            #include "support.h"
+            static double first(double x) {
+              return x / 2; /* half */
+            }
+            class Second { public: int method() { return 1; } };
+            const char *third() { return "}"; }
+            """,
+        "names": {"first", "Second", "third"}, "comment": "// a new comment line\n",
+        "edit": ("x / 2", "x / 3"), "owner": "first", "broken": "int f() {\n",
+    },
+    "fortran": {
+        "module": "dev.tools._graph.languages.fortran.reader", "suffix": ".f90",
+        "test": "tests/test_a.f90", "plain": "src/helper.f90", "setup": "setup_groundwater.f90",
+        "source": """\
+            ! Promises:
+            ! - Solves the thing.
+            ! Guards:
+            ! - src/groundwater.f90
+            module first
+              implicit none
+            contains
+              real function half(x)
+                real, intent(in) :: x
+                half = x / 2   ! half
+              end function
+            end module first
+            program Second
+              use first
+              print *, 'end module'
+            end program Second
+            """,
+        "names": {"first", "second"}, "comment": "! a new comment line\n",
+        "edit": ("x / 2", "x / 3"), "owner": "first", "broken": "module broken\n  implicit none\n",
+    },
+    "java": {
+        "module": "dev.tools._graph.languages.java.reader", "suffix": ".java",
+        "test": "tests/ATest.java", "plain": "src/Helper.java", "setup": "SetupGroundwater.java",
+        "source": """\
+            // Promises:
+            // - Solves the thing.
+            // Guards:
+            // - src/Groundwater.java
+            import org.junit.jupiter.api.Test;
+            class First {
+              double half(double x) {
+                return x / 2; /* half */
+              }
+            }
+            public final class Second { String third() { return "}"; } }
+            """,
+        "names": {"First", "Second"}, "comment": "// a new comment line\n",
+        "edit": ("x / 2", "x / 3"), "owner": "First", "broken": "class Broken {\n",
+    },
 }
 
 
@@ -376,7 +457,8 @@ def test_reader_refuses_unreadable_files(language):
     assert reader.summarize(row["plain"], row["broken"].encode(), {}) is None
     assert reader.definition_digests(row["broken"].encode(), promises=False)[0]
     assert reader.file_digest(row["plain"], row["broken"].encode(), "blob") == "blob"
-    bad_header = b"# Guards:\n# - not a path\n" if language in ("julia", "r") else b"// Guards:\n// - not a path\n"
+    mark = {"julia": "#", "r": "#", "fortran": "!"}.get(language, "//")
+    bad_header = f"{mark} Guards:\n{mark} - not a path\n".encode()
     assert reader.summarize(row["test"], bad_header, {}, isTest=True)["guardIssues"]
     assert reader.summarize(row["plain"], bad_header, {}) is None
 
@@ -387,16 +469,25 @@ def test_plugin_names():
              "javascript": ("series.test.js", "setup_groundwater.js", "test.js", "series.test.mjs"),
              "julia": ("test_series.jl", "setup_groundwater.jl", "series_test.jl", "test_series.py"),
              "rust": ("test_series.rs", "setup_groundwater.rs", "series_test.rs", "test_series.py"),
-             "r": ("test-series.R", "setup_groundwater.R", "series-test.R", "test_series.R")}
+             "r": ("test-series.R", "setup_groundwater.R", "series-test.R", "test_series.R"),
+             "c": ("test_series.c", "setup_groundwater.c", "series_test.c", "test_series.h"),
+             "cpp": ("test_series.cpp", "setup_groundwater.cpp", "series_test.cpp", "test_series.hpp"),
+             "fortran": ("test_series.f90", "setup_groundwater.f90", "series_test.f90", "test_series.F90"),
+             "java": ("SeriesTest.java", "SetupGroundwater.java", "Series.java", "series.java")}
     expected = {"matlab": (True, True, False, False), "javascript": (True, False, False, False),
                 "julia": (True, False, False, False), "rust": (True, False, False, False),
-                "r": (True, False, False, False)}
+                "r": (True, False, False, False), "c": (True, False, False, False),
+                "cpp": (True, False, False, False), "fortran": (True, False, False, False),
+                "java": (True, False, False, False)}
     for name, files in cases.items():
         assert tuple(plugins.PLUGINS[name].test_name(file) for file in files) == expected[name]
     assert plugins.PLUGINS["javascript"].declaration_extension == ".js"
     assert plugins.PLUGINS["julia"].declaration_extension == ".jl"
     assert plugins.PLUGINS["rust"].declaration_extension == ".rs"
     assert plugins.PLUGINS["r"].declaration_extension == ".R"
+    assert plugins.PLUGINS["c"].declaration_extension == ".c"
+    assert plugins.PLUGINS["fortran"].declaration_extension == ".f90"
+    assert plugins.PLUGINS["java"].declaration_extension == ".java"
 
 
 def _julia():

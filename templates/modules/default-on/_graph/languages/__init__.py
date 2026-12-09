@@ -5,9 +5,9 @@
 Each reader is a module (``python/reader.py``, ``matlab/reader.py``, ``markdown/reader.py``) that turns a file into the
 facts ``core/facts.py`` describes. It sets ``ROLE`` to ``'code'`` for source files or ``'document'`` for prose files
 that carry declarations. The core asks ``reader_for(path)`` and never tests a file suffix itself. A reader that is
-configured per project (MATLAB, JavaScript, Julia, Rust, R) also sets ``PLUGIN`` to its plugin name; ``reader_for`` stays
+configured per project (MATLAB, JavaScript, Julia, Rust, R, C, C++, Fortran, Java) also sets ``PLUGIN`` to its plugin name; ``reader_for`` stays
 configuration-free and the core skips such a reader unless ``config['plugins']`` holds that name, so a ``.m``, ``.js``,
-``.jl``, ``.rs`` or ``.R`` file in a project without the plugin stays data. The native readers are rows of the table in ``scan.py``. This module also holds the memo a command shares among its readers.
+``.jl``, ``.rs``, ``.R``, ``.c``, ``.cpp``, ``.f90`` or ``.java`` file in a project without the plugin stays data. The native readers are rows of the table in ``scan.py``. This module also holds the memo a command shares among its readers.
 
 A language that runs tests also has a runner, ``languages/<name>/runner.py``, which ``core/runner.py`` describes. The
 core asks ``runner_for(backend)`` when it runs a batch and never names a test framework itself.
@@ -26,7 +26,7 @@ from functools import cache, wraps
 _SOURCE_ANALYSIS = ContextVar('graph_source_analysis', default=None)
 _READERS = []  # the readers, loaded on the first lookup
 _RUNNER_FOLDERS = {'pytest': 'python', 'matlab': 'matlab', 'javascript': 'javascript', 'julia': 'julia',
-                   'rust': 'rust', 'r': 'r'}  # each test backend's language folder
+                   'rust': 'rust', 'r': 'r', 'c': 'c', 'cpp': 'cpp', 'fortran': 'fortran', 'java': 'java'}  # each test backend's language folder
 
 
 def reader_for(path):
@@ -40,18 +40,22 @@ def reader_for(path):
     Returns
     -------
     module or None
-        The Python reader for a ``.py`` path, the MATLAB, JavaScript, Julia, Rust or R reader for a ``.m``, ``.js``,
-        ``.jl``, ``.rs`` or ``.R`` path (a project reads it only with that plugin), the Markdown reader for a ``.md`` or ``.ipynb`` path, else None.
+        The Python reader for a ``.py`` path, the MATLAB, JavaScript, Julia, Rust, R, C, C++, Fortran or Java reader
+        for a ``.m``, ``.js``, ``.jl``, ``.rs``, ``.R``, ``.c``, ``.cpp``, ``.f90`` or ``.java`` path (a project reads it only with that plugin), the Markdown reader for a ``.md`` or ``.ipynb`` path, else None.
     """
     if not _READERS:
-        from .javascript import reader as javascript  # noqa: PLC0415 (the readers import this module)
+        from .c import reader as c  # noqa: PLC0415 (the readers import this module)
+        from .cpp import reader as cpp  # noqa: PLC0415
+        from .fortran import reader as fortran  # noqa: PLC0415
+        from .java import reader as java  # noqa: PLC0415
+        from .javascript import reader as javascript  # noqa: PLC0415
         from .julia import reader as julia  # noqa: PLC0415
         from .markdown import reader as markdown  # noqa: PLC0415
         from .r import reader as r  # noqa: PLC0415
         from .matlab import reader as matlab  # noqa: PLC0415
         from .python import reader as python  # noqa: PLC0415
         from .rust import reader as rust  # noqa: PLC0415
-        _READERS.extend((python, matlab, javascript, julia, rust, r, markdown))
+        _READERS.extend((python, matlab, javascript, julia, rust, r, c, cpp, fortran, java, markdown))
     for reader in _READERS:
         if reader.handles(path):
             return reader
@@ -64,7 +68,7 @@ def runner_for(backend):
     Parameters
     ----------
     backend : str
-        A registered test backend: ``'pytest'``, ``'matlab'``, ``'javascript'``, ``'julia'``, ``'rust'`` or ``'r'``.
+        A registered test backend: ``'pytest'``, ``'matlab'``, ``'javascript'``, ``'julia'``, ``'rust'``, ``'r'``, ``'c'``, ``'cpp'``, ``'fortran'`` or ``'java'``.
 
     Returns
     -------

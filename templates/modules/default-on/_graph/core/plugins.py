@@ -43,6 +43,10 @@ PLUGINS = {
     'julia': Plugin(_native_test('.jl', begins='test_'), '.jl'),
     'rust': Plugin(_native_test('.rs', begins='test_'), '.rs'),
     'r': Plugin(_native_test('.R', begins='test-'), '.R'),
+    'c': Plugin(_native_test('.c', begins='test_'), '.c'),
+    'cpp': Plugin(_native_test('.cpp', begins='test_'), '.cpp'),
+    'fortran': Plugin(_native_test('.f90', begins='test_'), '.f90'),
+    'java': Plugin(_native_test('.java', ends='test'), '.java'),
 }
 
 

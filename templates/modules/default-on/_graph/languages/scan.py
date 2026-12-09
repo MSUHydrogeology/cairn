@@ -403,7 +403,12 @@ class Language:
     ``starts`` are ``(pattern, kind)`` pairs matched on a top-level line; the pattern's ``name`` group names the
     definition, and the kind ``'impl'`` names it by the type the ``impl`` line is for. ``leading`` matches the
     top-level lines (Rust attributes) that belong to the definition below them. ``skip`` matches the lines a header
-    may follow (``import`` and ``module`` lines).
+    may follow (``import`` and ``module`` lines). ``directive`` is the mark of a preprocessor line (C and C++ ``#``):
+    such a line, and its ``\\`` continuations, is kept as code but is not scanned, so a macro body need not balance.
+    ``fold`` says the language ignores case (Fortran): the patterns and names are matched in lower case. ``unit_end``
+    is set for a language whose top level is program units closed by an ``end`` statement (Fortran, with ``&``
+    continuation lines): a unit opens at a line a ``starts`` pattern matches and closes at a line ``unit_end`` matches,
+    and units nest.
     """
 
     plugin: str
@@ -422,6 +427,9 @@ class Language:
     starts: tuple = ()
     leading: re.Pattern = None
     skip: re.Pattern = None
+    directive: str = ''
+    fold: bool = False
+    unit_end: re.Pattern = None
 
 
 _WORD = re.compile(r'[A-Za-z_$][\w$]*(?:!(?!=))?')
@@ -464,8 +472,15 @@ def _strip(text, language):
     state = None  # None, ('comment', depth), ('string', quote, triple)
     previous = ''  # the last significant character of the code so far
     last_word = ''
+    continued = False  # inside a preprocessor line that ends with a backslash
     for raw in lines:
         top.append(state is None and brackets == 0 and blocks == 0)
+        if language.directive and state is None and (continued or raw.lstrip().startswith(language.directive)):
+            top[-1] = top[-1] and not continued
+            continued = raw.rstrip().endswith('\\')
+            line = raw.split(language.comment)[0].strip()
+            code.append(line or None)
+            continue
         out = []
         i, n = 0, len(raw)
         while i < n:
@@ -563,6 +578,8 @@ def _strip(text, language):
                     continue
             if c.isalpha() or c in '_$':
                 word = _WORD.match(raw, i)[0]
+                if language.comment.startswith('!') and word.endswith('!'):
+                    word = word[:-1]  # Fortran's comment mark is no part of a name
                 attached = i > 0 and raw[i - 1] in '.:@$'  # a field, a symbol or a macro, never a keyword
                 opening = _raw_open(raw, i + len(word), word, language.raw) if language.raw and not attached else None
                 if opening:
@@ -648,30 +665,56 @@ def _impl_name(code, number):
 
 def table_parser(language):
     """Return ``parse(raw)`` for a language table: a memoized function giving a ``Parsed`` or None."""
-    starts = [(re.compile(pattern), kind) for pattern, kind in language.starts]
+    flags = re.IGNORECASE if language.fold else 0
+    starts = [(re.compile(pattern, flags), kind) for pattern, kind in language.starts]
 
     @_source_fact
     def parse(raw):
         try:
             text = decode(raw)
             code, top = _strip(text, language)
+            if language.unit_end is not None:
+                top = _unit_top(code, starts, language)
             lines = text.split('\n')
             found, issues = sections(header_comments(lines, language.comment, language.skip))
             begins = _begins(language, starts, code, top)
         except (ValueError, IndexError, RecursionError, MemoryError):
             return None
-        names = {name for line in code if line for name in _IDENT.findall(line)}
+        lower = str.lower if language.fold else str
+        names = {lower(name) for line in code if line for name in _IDENT.findall(line)}
         definitions, covered = [], set()
         for index, (first, name, kind) in enumerate(begins):
             last = begins[index + 1][0] - 1 if index + 1 < len(begins) else len(code)
             span = frozenset(range(first, last + 1))
             covered |= span
-            uses = frozenset(word for number in span if code[number - 1] for word in _IDENT.findall(code[number - 1]))
+            uses = frozenset(lower(word) for number in span if code[number - 1] for word in _IDENT.findall(code[number - 1]))
             definitions.append(Definition(name, kind, True, span, span, None, uses))
         rest = frozenset(number for number, line in enumerate(code, 1) if line is not None) - covered
         return Parsed(code, definitions, found, issues, names, rest)
 
     return parse
+
+
+def _unit_top(code, starts, language):
+    """Return which lines start a statement outside every program unit (Fortran: a unit opens at a ``starts`` line
+    and closes at a ``unit_end`` line, and units nest; a line that ends with ``&`` continues)."""
+    top, depth, continued = [], 0, False
+    for line in code:
+        if line is None:
+            top.append(depth == 0 and not continued)
+            continue
+        top.append(depth == 0 and not continued)
+        if not continued:
+            if language.unit_end.match(line):
+                depth -= 1
+                if depth < 0:
+                    raise Refused('an end with no program unit')
+            elif any(pattern.match(line) for pattern, _ in starts):
+                depth += 1
+        continued = line.endswith('&')
+    if depth:
+        raise Refused('a program unit with no end')
+    return top
 
 
 def _begins(language, starts, code, top):
@@ -687,6 +730,7 @@ def _begins(language, starts, code, top):
             match = pattern.match(code[number - 1])
             if match:
                 name = _impl_name(code, number) if kind == 'impl' else match['name']
+                name = name.lower() if language.fold else name
                 while position and language.leading and language.leading.match(code[statements[position - 1] - 1]):
                     position -= 1
                 begins.append((statements[position], name, 'class' if kind == 'impl' else kind))
