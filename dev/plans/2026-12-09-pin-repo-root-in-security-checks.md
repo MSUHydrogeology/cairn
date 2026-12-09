@@ -1,7 +1,7 @@
 # Plan: Pin `repo_root.py` in the security checks
 
 **Source proposal**: dev/proposals/archive/2026-12-09-claude-pin-repo-root-in-security-checks.md
-**Status**: ready-to-implement
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`, `dev/rules/conventions.md`
@@ -59,6 +59,21 @@ Same as the proposal (scope delta: none). One reading for the reviewer: the prop
 ## Dispositions (plan author, 2026-12-09)
 
 No re-review follows. Plan review (`339d99e62`): 1 fixed (step 6 now says no lock row changes and runs `verify_integrity.py`); 2 fixed (step 5 rewrites the row to the audit-only residual and does not close it); 3 fixed (separate control dropped; `control-content` named); 4 fixed (steps 3 and 4 append a comment line); 5 fixed (one clause in step 1; the `git_read.py` branch is not copied). Security Review: S1 fixed (step 2 uses the `python-security` row); S2 fixed (step 4 records `child_launched: false`; the marker assertion is kept); S3 fixed (Build summary, step 2 and step 5 say a missing helper stops the audit at import); S4 recorded as a register row only (step 5); the code fix is the Maintainer's call.
+
+## Implementation closeout -- Claude Sonnet 5.5 -- 2026-12-09
+
+It works. The dispatcher refuses to launch the content scan when `repo_root.py` is edited, unrecorded or linked, the audit's preflight reports DEGRADED for an edited one, and the content scan now compiles `git_read.py` from the bytes it reads instead of loading a cached `.pyc`.
+
+- **Step 1 to 3 (dispatcher, audit, tests).** One line each in `security_verification.py` and `security_audit.py` (the `python-security` row). Three dispatcher cases (edited, unrecorded, linked) and one audit preflight case; `tampered_binding` cases 19 passed, preflight cases 5 passed. A sibling session's commit `d0c748a79` swept my two template lines in with its own files; the content is as planned.
+- **Step 4 (planted edit, scratch installs, by hand).** Dispatcher install, clean: exit 0, `child_launched: true`. After appending `# planted` to `dev/tools/repo_root.py`: exit 20, `content-security` leg `"child_launched": false`, detail "runner apparatus 'dev/tools/repo_root.py' digest mismatch (tamper / drift)". Audit install (content-security, python-security, security-verification), same append: exit 20 from the preflight, "apparatus file 'dev/tools/repo_root.py' does not match its lockfile hash ... refusing to self-audit". The clean audit also exits 20, from `pip-audit` being absent with egress off, not from this change.
+- **Step 7 (added scope, S4).** `content_scan.py` and its twin (byte-identical) read the file and `compile` those bytes; they cannot import the dispatcher's class, so the same steps run in place. One test in `tests/test_content_scan.py` plants an unchecked-hash `.pyc`: it does not run and the real source loads. A scratch probe showed the old loader did run the planted code. `tests/test_content_scan.py`: 178 passed. The `dev/tools/content_scan.py` lock row was refreshed with `upgrade --finalize dev/tools/content_scan.py` (`c78ba27e5`, that row only; another session's uncommitted rows for `cli.py`, `reader.py` and `test_graph.py` were left in the working file). `install/verify_integrity.py --target .` reports OK (104 recorded files).
+- **Step 5 (prose).** The `repo_root.py` register row is now the audit-only residual; the S4 row is added as closed (`a6092b41`). `dev/modules/content-security.md` and `dev/modules/security-verification.md` list no roster, so they are unchanged. Board row not touched (Codex holds `dev/PLANNING.md`). `tests/check_cairn.py` reports one unrelated issue in `dev/plans/2026-12-09-benchmarking-guide.md`.
+- **Promises.** No public function was added or changed; `_load_verified_git_read` is private and called only inside `content_scan.py`.
+- **Not run.** The full certification; Windows and Linux; the other tools that load `git_read.py` by path (`link_check.py`, `sync_doc_snippets.py`, `portable_security_sweeps.py`, `measurements.py`) have the same cached-copy gap and are outside this plan.
+
+Remaining: add the `CHANGELOG.md` line (repo_root.py pin with the audit-only split, and the S4 fix). Home: Codex holds a live claim on `CHANGELOG.md` (`codex-4eae75e9-20261209T184852-426821`); add it when that claim releases.
+Remaining: update the `dev/PLANNING.md` board row. Home: the Maintainer's word "A Codex session holds dev/PLANNING.md, so leave the board to me."
+Remaining: the sibling loaders of `git_read.py` by path (`link_check.py`, `sync_doc_snippets.py`, `portable_security_sweeps.py`, `measurements.py`) still read the bytecode cache. Home: a register row or proposal, the Maintainer's call.
 
 ## Plan costs
 
