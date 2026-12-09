@@ -1,7 +1,7 @@
 # Plan: Reference model in C, C++, Fortran and Java, with a graph plugin each (plan d)
 
 **Source proposal**: dev/proposals/2026-12-07-claude-reference-model-in-eight-more-languages.md
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/certifying-runs.md`, `dev/rules/conventions.md`
@@ -179,3 +179,5 @@ Steps 1 to 6 are committed (47cfe57bf, 5a68d171d, 2206cad6b, ecdf4dca5, a3c8f519
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+
+Step 7 verifier run (coordinator, 2026-12-09, Maintainer's yes in chat): in a clean detached worktree at `09f5daabd`, on darwin, `tests/verify_reference_graph.py c cpp fortran java` printed "2 recorded files, case selection and reuse passed" for c, cpp and fortran. Java first stopped with "the program CAIRN_JAVA names must be a plain executable file", because the coordinator had set `CAIRN_JAVA` to the Java home folder. Rerun with `CAIRN_JAVA` set to that folder's `bin/java`, `verify_reference_graph.py java` printed the same pass line.
