@@ -14,7 +14,6 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 
 - **Waiting on Maintainer**: Turn on the security settings for Cairn's repository on GitHub (step 1 of the accepted host security proposal).
 - **Waiting on Maintainer**: Two one-time checks from the release-preflight note: is GitHub's release immutability on for Cairn, and does Zenodo's v0.10.1 record preserve the release ZIP?
-- **Waiting on Maintainer**: A yes on host, file count and time for the Consumer run on modflow_tools (Step 8 row).
 
 ## v0.11
 
@@ -69,8 +68,8 @@ Focus (Maintainer, 2026-12-07): make sure everything Cairn has built is well bui
 | 5 | Benchmarking guide: how well does the code perform? | accepted; its plan is next | [proposal](proposals/2026-12-07-claude-benchmarking-guide.md) · [design note](strategy/2026-12-07-claude-benchmarking-and-validation.md) |
 | 6 | Validation guide: does the code meet its scientific objectives? | accepted; its plan is next | [proposal](proposals/2026-12-07-claude-validation-guide.md) · [design note](strategy/2026-12-07-claude-benchmarking-and-validation.md) · [#19](https://github.com/MSUHydrogeology/cairn/issues/19) |
 | 7 | Host security tools as a second layer beside Cairn's own checks | accepted; its plan is next; the Maintainer turns the settings on and reads the alerts | [proposal](proposals/2026-12-07-claude-host-security-layer.md) · [strategy note](strategy/2026-12-04-claude-host-security-tools.md) |
-| 8 | Run the Consumer on modflow_tools, then decide whether to offer it | accepted at light tier; the run waits on the Maintainer (see Waiting on you) | [proposal](proposals/2026-12-07-claude-revisit-the-consumer-offer.md) · [v0.10 trial](measurement/consumer.md#scientific-fixture-trial) |
-| 8 | Adopter layout-page trial | ready to implement | [trial](plans/2026-11-20-layout-page-trial.md) |
+| 8 | Run the Consumer on modflow_tools, then decide whether to offer it | accepted at light tier; the Maintainer approved the run on 2026-12-09 (`56b75d95c`); the pass is running | [proposal](proposals/2026-12-07-claude-revisit-the-consumer-offer.md) · [v0.10 trial](measurement/consumer.md#scientific-fixture-trial) |
+| 8 | Adopter layout-page trial | implementing; C1 restarted 2026-12-09 with a new draft and tasks | [trial](plans/2026-11-20-layout-page-trial.md) |
 
 ## v0.12
 
