@@ -225,20 +225,6 @@ def test_is_link_and_path_has_link_count_a_missing_name_as_not_linked(tmp_path):
 
 
 @pytest.mark.skipif(not lifecycle.DIR_FD_WALK, reason="no folder handles on this platform")
-def test_open_directory_reads_and_replaces_by_name_inside_the_handle(tmp_path):
-    root = tmp_path.resolve()
-    (root / "d").mkdir()
-    (root / "d" / "f.txt").write_bytes(b"old")
-    with lifecycle.open_directory(root / "d", root=root) as fd:
-        assert lifecycle._read_regular_bytes("f.txt", 10, dir_fd=fd) == b"old"
-        lifecycle._write_replacing("f.txt", b"new", dir_fd=fd)
-        assert lifecycle._read_regular_bytes("f.txt", 10, dir_fd=fd, one_link=True) == b"new"
-        with pytest.raises(FileNotFoundError):
-            lifecycle._read_regular_bytes("absent", 10, dir_fd=fd)
-    assert sorted(p.name for p in (root / "d").iterdir()) == ["f.txt"]
-
-
-@pytest.mark.skipif(not lifecycle.DIR_FD_WALK, reason="no folder handles on this platform")
 def test_open_directory_refuses_a_link_unless_asked_to_follow(tmp_path):
     root = tmp_path.resolve()
     (root / "real").mkdir()

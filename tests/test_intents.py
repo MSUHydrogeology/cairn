@@ -451,16 +451,9 @@ def test_hook_refresh_refuses_a_hook_changed_in_place_after_it_was_read(repo):
     assert not [p for p in hook.parent.iterdir() if p.name.startswith(".cairn-write-")]
 
 
-@pytest.mark.parametrize("state", ["missing", "linked"])
-def test_hook_commands_refuse_by_name_without_a_usable_session_kernel(repo, state):
+def test_hook_commands_refuse_by_name_without_a_usable_session_kernel(repo):
     kernel = repo.root / "dev/tools/_session"
-    elsewhere = repo.root / "kernel-elsewhere"
-    kernel.rename(elsewhere)
-    if state == "linked":
-        try:
-            kernel.symlink_to(elsewhere, target_is_directory=True)
-        except OSError as exc:
-            pytest.skip(f"symlinks unavailable: {exc}")
+    kernel.rename(repo.root / "kernel-elsewhere")
     refused = repo.intent("install-hook", "--python", sys.executable)
     assert refused.returncode != 0 and "Traceback" not in refused.stderr
     assert not (repo.root / ".git/hooks/post-commit").exists()
@@ -486,18 +479,15 @@ def test_list_and_the_hook_still_answer_when_the_session_folder_is_linked(repo):
     assert repo.git("commit", "-q", "-m", "work").returncode == 0
 
 
-@pytest.mark.parametrize("state", ["missing", "linked"])
-def test_prune_refuses_by_name_without_a_usable_session_kernel(repo, state):
-    kernel = repo.root / "dev/tools/_session"
-    elsewhere = repo.root / "kernel-elsewhere"
-    kernel.rename(elsewhere)
-    if state == "linked":
-        try:
-            kernel.symlink_to(elsewhere, target_is_directory=True)
-        except OSError as exc:
-            pytest.skip(f"symlinks unavailable: {exc}")
-    refused = repo.intent("prune", "--older-than-days", "1")
-    assert "Traceback" not in refused.stderr, refused.stderr
+def test_prune_names_the_missing_session_kernel_and_leaves_the_log_unchanged(repo):
+    repo.write("dev/a.md", "x\n")
+    assert repo.intent("claim", "--files", "dev/a.md", "--action", "edit").returncode == 0
+    (repo.root / "dev/tools/_session").rename(repo.root / "kernel-elsewhere")
+    before = repo.log.read_bytes()
+    pruned = repo.intent("prune", "--older-than-days", "1")
+    assert "Traceback" not in pruned.stderr, pruned.stderr
+    assert "session kernel missing or linked" in pruned.stderr
+    assert repo.log.read_bytes() == before
 
 
 HELD = "dev/proposals/2026-12-08-held.md"

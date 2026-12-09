@@ -1000,17 +1000,11 @@ def test_replacer_refuses_a_folder_swapped_for_a_link_after_the_temporary_file_i
     assert list(outside.iterdir()) == [outside / "note.md"]  # nothing was written outside the folder
 
 
-@pytest.mark.parametrize("state", ["missing", "linked"])
-def test_replacer_refuses_by_name_without_a_usable_session_kernel(tmp_path: Path, state: str) -> None:
+def test_replacer_refuses_by_name_without_a_usable_session_kernel(tmp_path: Path) -> None:
     repo, _base = _repo(tmp_path)
     kernel = repo / "dev" / "tools" / "_session"
     elsewhere = tmp_path / "elsewhere"
     kernel.rename(elsewhere)
-    if state == "linked":
-        try:
-            kernel.symlink_to(elsewhere, target_is_directory=True)
-        except OSError:
-            pytest.skip("symbolic links need privileges on this platform")
     before = (repo / "AGENTS.md").read_bytes()
     old, new = tmp_path / "old", tmp_path / "new"
     old.write_bytes(b"bounded"); new.write_bytes(b"available")

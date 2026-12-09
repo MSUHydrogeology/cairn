@@ -1,7 +1,7 @@
 # Plan: Shared helpers, group 3 (exact_replace, hook installer, code map, Meter walks, graph link checks)
 
 **Source proposal**: dev/proposals/2026-12-08-claude-one-set-of-shared-helpers.md
-**Status**: revising-code
+**Status**: awaiting-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`
@@ -97,7 +97,7 @@ The proposal's group 3 and the Maintainer's 2026-12-09 list. Additions for the r
 
 ## Shown working
 
-Step 1 outputs equal after, except the listed behaviour changes. Tests: `tests/test_session_contained.py`, `tests/security/test_prose_tools.py`, `tests/security/test_code_map.py`, `tests/security/test_git_read.py`, `tests/security/test_git_read_routes.py`, `tests/test_intents.py`, `tests/test_meter.py`, `tests/test_meter_split.py`, `tests/test_test_graph_port.py`, `tests/test_native_runners.py`. Closeout: Windows and Linux not run; the no-`dir_fd` path form of `open_directory` not run; Windows creation-time check not run.
+Saved before-and-after output comparisons for step 1 were not made. What was shown: the planted cases and the test files below pass after the steps, and the one timing and graph-listing comparison in the closeout. Behaviour changes are as listed. Tests: `tests/test_session_contained.py`, `tests/security/test_prose_tools.py`, `tests/security/test_code_map.py`, `tests/security/test_git_read.py`, `tests/security/test_git_read_routes.py`, `tests/test_intents.py`, `tests/test_meter.py`, `tests/test_meter_split.py`, `tests/test_test_graph_port.py`, `tests/test_native_runners.py`. Closeout: Windows and Linux not run; the no-`dir_fd` path form of `open_directory` not run; Windows creation-time check not run.
 
 ## Plan review -- Claude Sonnet 5.5 (Internal) -- 2026-12-09
 
@@ -363,3 +363,15 @@ Everything else in the commits guards a promise a bug would hide, by the plan's 
 - The closeout's own admission stands: `tests/test_test_graph_port.py` is red on one VM test that comes from another commit (`f52f7ca0b`), not this plan.
 
 **Not checked.** The line counts (-307 and -273): I did not recount them. Windows paths. The no-`dir_fd` path forms. The graph batch (111 files). Whether the other 40 or so new test lines (the Meter and board root tests) fail when `root` handling is wrong; I judged them by reading, not by mutation.
+
+## Code review fixes -- Claude Sonnet 5.5 (Developer) -- 2026-12-09
+
+Status is `awaiting-archive`. There is no re-review. Each file was claimed first; only the edited test files were run.
+
+1. **Handoff tests.** Both `tests/test_session_handoff.py` tests (`test_a_linked_meter_tool_is_not_run_before_the_prune`, `test_a_linked_dot_git_skips_the_intent_prune`) are deleted. Planted case for `handoff.py`, run once by hand in a scratch copy and not kept as a test: the project's `dev/tools` is a link to a folder holding a `meter.py` that writes a marker file; `_meter_refresh_before_prune(<project>, sys.executable)` was called with `_tool_rel` set to `dev/tools`. With the code as committed it returned `None` and the marker was not written (the link check refused: the leaf `lstat` follows the linked folder and sees a regular file, so only `path_has_link` can refuse). With `path_has_link(meter_tool)` replaced by `False` in the scratch copy of `handoff.py` it started the Meter and the marker was written. Scratch files: `/private/tmp/claude-501/s/527265470736/scratchpad/planted/` (`python probe.py copy proj real-tools`: a copy of `dev/tools` as `copy/tools`, the project, and the folder holding the marker). The `.git` case (`path_has_link(dotgit)`, line 387) was not planted; only the Meter case was.
+2. **Prune test.** The review asked for an assertion that prune refused. It does not refuse: with `_session/` missing it falls back to the checkout-local log (step 5's design) and says so on standard error: "session kernel missing or linked". The test is now `test_prune_names_the_missing_session_kernel_and_leaves_the_log_unchanged`: one claim is logged, `_session/` moved away, prune run; it asserts no traceback, that the message names the missing kernel (the output does not contain the text `_session`), and that the log's bytes are unchanged. The review's wording ("names `_session`") was not met literally.
+3. **Redundant tests cut.** The `linked` halves of the four "refuses by name" tests (`tests/security/test_prose_tools.py`, `tests/test_intents.py` hook and prune, `tests/security/test_code_map.py`); `test_open_directory_reads_and_replaces_by_name_inside_the_handle`; and the write-and-no-leftover lines (the first four body lines) of the plugin test in `tests/test_test_graph_port.py`. That test keeps its missing and linked tool-folder cases.
+4. **"Shown working"** now says what was shown (above).
+5. **VM test.** The red VM test named in the closeout and the review (`test_vm_graph_keeps_every_temporary_folder_in_the_private_root_and_records_results`) was fixed at `7628f4c40` ("Test: the VM temp-folder test uses the run route, not the retired graph route"). Not re-run here.
+
+**Checks run.** `tests/test_session_handoff.py`, `tests/test_intents.py`, `tests/security/test_code_map.py`, `tests/security/test_prose_tools.py`, `tests/test_session_contained.py` (`tests/test_intents.py` 45 passed; the other four files 151 passed, 5 skipped) and the plugin test in `tests/test_test_graph_port.py` (1 passed). The rest of `tests/test_test_graph_port.py` was not run.

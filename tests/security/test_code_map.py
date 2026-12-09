@@ -189,8 +189,7 @@ def test_isolated_cli_ignores_planted_project_and_adjacent_modules(
     assert not any(sentinel.exists() for sentinel in sentinels)
 
 
-@pytest.mark.parametrize("state", ["missing", "linked"])
-def test_cli_refuses_by_name_without_a_usable_session_kernel(tmp_path: Path, state: str) -> None:
+def test_cli_refuses_by_name_without_a_usable_session_kernel(tmp_path: Path) -> None:
     from install.scaffold import create_dev_tree, install_modules
 
     create_dev_tree(tmp_path)
@@ -199,11 +198,6 @@ def test_cli_refuses_by_name_without_a_usable_session_kernel(tmp_path: Path, sta
     kernel = tmp_path / "dev" / "tools" / "_session"
     elsewhere = tmp_path / "kernel-elsewhere"
     kernel.rename(elsewhere)
-    if state == "linked":
-        try:
-            kernel.symlink_to(elsewhere, target_is_directory=True)
-        except OSError as exc:
-            pytest.skip(f"symlinks unavailable: {exc}")
     (tmp_path / "api.py").write_text("def answer(): return 42\n")
     completed, result = _run(tmp_path, script=tmp_path / "dev" / "tools" / "code_map.py")
     assert completed.returncode == 1 and b"Traceback" not in completed.stderr

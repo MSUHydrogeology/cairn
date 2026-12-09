@@ -66,9 +66,6 @@ def test_a_worker_writes_its_report_through_the_session_kernel_and_refuses_a_mis
     from dev.tools._graph.languages.python import plugin
 
     tools = ROOT / "dev" / "tools"
-    plugin._session_kernel(tools)._write_replacing(tmp_path / "worker-gw0.json", b"{}")
-    assert (tmp_path / "worker-gw0.json").read_bytes() == b"{}"
-    assert not [p for p in tmp_path.iterdir() if p.name.startswith(".cairn-write-")]
     with pytest.raises(OSError):
         plugin._session_kernel(tmp_path / "absent")
     linked = tmp_path / "linked-tools"

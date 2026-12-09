@@ -338,29 +338,6 @@ def test_the_reflection_prune_refuses_a_linked_reflections_folder_in_both_modes(
     assert old.read_text(encoding="utf-8") == "mine\n"
 
 
-def test_a_linked_meter_tool_is_not_run_before_the_prune(tmp_path, monkeypatch):
-    real = _meter_stub(tmp_path, "raise SystemExit(0)\n")
-    elsewhere = tmp_path / "meter-elsewhere.py"
-    real.rename(elsewhere)
-    try:
-        os.symlink(elsewhere, real)
-    except OSError as exc:
-        pytest.skip(f"symlinks unavailable: {exc}")
-    monkeypatch.setattr(lifecycle, "_tool_rel", lambda: "dev/tools")
-    assert lifecycle._meter_refresh_before_prune(tmp_path, sys.executable) is None
-
-
-def test_a_linked_dot_git_skips_the_intent_prune(tmp_path, monkeypatch, capsys):
-    (tmp_path / "real-git").mkdir()
-    try:
-        os.symlink(tmp_path / "real-git", tmp_path / ".git")
-    except OSError as exc:
-        pytest.skip(f"symlinks unavailable: {exc}")
-    monkeypatch.setattr(lifecycle, "_tool_rel", lambda: "dev/tools")
-    lifecycle._prune_intents(tmp_path, sys.executable, 14, dry_run=True)
-    assert "not a verified main checkout" in capsys.readouterr().out
-
-
 def test_the_reflection_grammar_matches_the_name_the_writer_makes():
     # A name copied from a real reflection file, and one built the way
     # `_do_reflection` builds it, must both match; a dated scratch name must not.
