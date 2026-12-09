@@ -71,7 +71,7 @@ The cut sweep at `e7a0b0e9` gave exit 10 with two tree hits and two history hits
 
 - **Memory.** The history read is held in memory up to the cap, as a byte buffer and then a copy of it, so the worst case is about two times the cap, 512 MiB, on the Mac and Linux. On Windows the worker replies in base64 text and the parent decodes it, several times the cap. That is read from the code, not measured at the cap or on Windows. Measured on the Mac with `/usr/bin/time -l`, one run of the whole scan: largest single process 296 MB, 15 seconds in all; `git log` alone takes 2.4 seconds of the 10-second read limit.
 - **Headroom.** The trial measured about 30 MB of growth in three weeks; at that rate the history reaches 256 MiB in about 16 weeks. That is one interval, not a forecast.
-- **Other readers of the constant.** `dev/tools/content_scan_runner.py` and `tests/gauge.py` read the same constant, so their cap moved too.
+- **Other readers of the constant.** The content-scan runner (since merged into `dev/tools/content_scan.py`, `60a0c9680`) and `tests/gauge.py` read the same constant, so their cap moved too.
 
 ## Not covered
 
