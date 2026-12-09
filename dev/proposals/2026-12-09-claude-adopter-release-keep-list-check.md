@@ -1,7 +1,7 @@
 # One committed keep list per adopter release, and the existing release-boundary check reads it
 
 **Author**: Claude Sonnet 5.5 (Developer)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: light
 **Plan review**: none (light has no plan)
 **Opened**: 2026-12-09
@@ -56,3 +56,12 @@ An adopter gives the array form a list that omits a path they meant to keep, and
 ## Scope delta
 
 **Scope delta**: preserved. #75's items 2 and 3 (the agent entry sentence and the `RULES.md` run-rule sections) are already in `adopter-release.md` step 3, so this proposal closes #75 in full.
+
+## Decision -- Anthony Kendall (Maintainer) -- 2026-12-09
+
+**Tier**: light
+
+**ACCEPTED.** Asked "do you accept the release keep-list proposal as written?", the Maintainer answered, verbatim:
+
+> "Yes, I do"
+
