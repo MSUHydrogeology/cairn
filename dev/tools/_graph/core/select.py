@@ -307,7 +307,6 @@ _GIT_LOCATION_VARIABLES = (
     'GIT_ALTERNATE_OBJECT_DIRECTORIES', 'GIT_NAMESPACE', 'GIT_COMMON_DIR',
 )
 _GIT_SNAPSHOTS = {}
-_GIT_OUTPUT_LIMIT = 256 * 1024 * 1024
 
 
 def _git_read():
@@ -335,72 +334,6 @@ def _refused_git(args):
     return subprocess.CompletedProcess(list(args), 1, b'', b'')
 
 
-def _git_form(args):
-    """Return ``(git_read form, literal pathspecs, needs the user's ignore file)`` for a graph Git form, or None.
-
-    The leading ``--no-replace-objects`` and ``-c core.fsmonitor=false`` are dropped (``git_read`` sets both) and
-    ``--literal-pathspecs`` becomes a keyword; any other leading option, and every form not listed here, has no mapping.
-    """
-    rest = list(args)
-    literal = False
-    while rest:
-        if rest[0] == '--no-replace-objects':
-            del rest[:1]
-        elif rest[:2] == ['-c', 'core.fsmonitor=false']:
-            del rest[:2]
-        elif rest[0] == '--literal-pathspecs':
-            literal = True
-            del rest[:1]
-        else:
-            break
-    form = tuple(rest)
-    hex40 = lambda value: isinstance(value, str) and re.fullmatch(_HEX40, value) is not None
-    if form in (('rev-parse', '--show-toplevel'),
-                ('rev-parse', '--path-format=absolute', '--git-common-dir', '--show-toplevel')):
-        return form, literal, False
-    if (len(form) == 5 and form[:4] == ('rev-parse', '--verify', '--quiet', '--end-of-options')
-            and form[4].endswith('^{commit}')):
-        return form, literal, False
-    if len(form) == 3 and form[:2] == ('rev-parse', '--verify') and form[2].endswith('^{tree}') and hex40(form[2][:-7]):
-        return form, literal, False
-    if form[:4] == ('ls-tree', '-r', '-z', '--full-tree') and len(form) == 5 and hex40(form[4]):
-        return form, literal, False
-    if form[:2] == ('ls-tree', '-rz') and len(form) in (3, 5) and hex40(form[2]) and (len(form) == 3 or form[3] == '--'):
-        return form, literal, False
-    if form[:4] == ('ls-files', '-z', '-s', '--') and len(form) == 5:
-        return form, literal, False
-    if form[:7] == ('ls-files', '--others', '--ignored', '--exclude-standard', '--directory', '-z', '--') and len(form) > 7:
-        return form, literal, True
-    if (form[:5] == ('diff-tree', '-r', '--name-status', '-z', '--find-renames') and form[-1] == '--'
-            and len(form) == 8 and all(hex40(sha) for sha in form[5:-1])):
-        return form, literal, False
-    return None
-
-
-def _run_git(root, args):
-    """Run one graph Git read through ``git_read`` and return its ``returncode`` and ``stdout``.
-
-    The form is mapped by ``_git_form``; a form with no mapping, a missing Git, and any state but a completed read
-    give a nonzero return code and empty output, never success. The ignored-files listing applies the user's
-    global ignore file (``user_excludes_file``) so it hides what it always hid.
-    """
-    mapped = _git_form(args)
-    snapshot = _git_snapshot(root)
-    if mapped is None or snapshot is None:
-        return _refused_git(args)
-    form, literal, wantExcludes = mapped
-    git = _git_read()
-    try:
-        excludes = git.user_excludes_file(str(root), executable=snapshot) if wantExcludes else None
-        result = git.run_git(str(root), form, executable=snapshot, timeout=60.0, output_limit=_GIT_OUTPUT_LIMIT,
-                             literal_pathspecs=literal, excludes_file=excludes)
-    except git.GitReadError:
-        return _refused_git(args)
-    if result.state != 'completed' or result.returncode is None:
-        return _refused_git(args)
-    return subprocess.CompletedProcess(list(args), result.returncode, result.stdout, b'')
-
-
 def _write_git(root, args):
     """Run one Git command that writes (``worktree add`` and ``remove``) with the Git ``git_read`` selects for ``root``.
 
@@ -423,14 +356,15 @@ def _verify_revision(root, rev):
     """
     if not rev or rev.startswith('-'):
         return None
-    try:
-        result = _run_git(root, ['rev-parse', '--verify', '--quiet', '--end-of-options', rev + '^{commit}'])
-    except (OSError, ValueError):
-        return None
+    result = _git_read().run_git(str(root), ('rev-parse', '--verify', '--quiet', '--end-of-options', rev + '^{commit}'),
+                                    executable=_git_snapshot(root))
     sha = result.stdout.decode('ascii', 'replace').strip()
-    if result.returncode != 0 or not re.fullmatch(_HEX40, sha):
+    if not result.ok or not re.fullmatch(_HEX40, sha):
         return None
     return sha
+
+
+_SIZE_READS_MAX = 64
 
 
 def _read_blobs(root, listIds, names=None):
@@ -438,21 +372,36 @@ def _read_blobs(root, listIds, names=None):
 
     Only 40-hex ids taken from ``ls-tree`` are read, each checked against its id. A blob git cannot return reads as
     a null-byte stand-in, which is opaque. A failed read raises ``RuntimeError``, and so does a blob over the
-    256 MiB cap (naming its file from ``names``, ``{blob id: path}``, when known).
+    256 MiB cap (naming its file from ``names``, ``{blob id: path}``, when known). A blob that comes back
+    ``None`` is sized with ``cat-file -s`` to tell an over-cap blob from a missing one; after 64 such reads in one
+    call the rest read as the stand-in.
     """
     ids = sorted(set(listIds))
     if not ids:
         return {}
     git = _git_read()
     try:
-        found = git.read_blobs(root, ids, limit=git.BLOB_LIMIT_MAX_BYTES, refuse_over_limit=True,
-                               executable=_git_snapshot(root))
+        found = git.read_blobs(root, ids, limit=git.BLOB_LIMIT_MAX_BYTES, executable=_git_snapshot(root))
     except git.GitReadError as error:
-        if error.args[0] == 'blob-over-limit':
-            name = (names or {}).get(error.args[1], error.args[1])
-            raise RuntimeError(f'{_safe(name)} is over the {git.BLOB_LIMIT_MAX_BYTES >> 20} MiB read cap') from None
         raise RuntimeError(f'git cat-file failed ({error.args[0]})') from None
-    return {blobId: b'\0missing ' + blobId.encode('ascii') if data is None else data for blobId, data in found.items()}
+    asked = 0
+    for blobId in ids:
+        if found[blobId] is not None:
+            continue
+        if asked < _SIZE_READS_MAX:
+            asked += 1
+            size = git.run_git(str(root), ('cat-file', '-s', blobId), executable=_git_snapshot(root))
+            if size.state != 'completed':
+                raise RuntimeError(f'git cat-file failed ({size.reason})')
+            if size.returncode == 0:
+                text = size.stdout.strip()
+                if not text.isdigit():
+                    raise RuntimeError('git cat-file failed (unreadable size)')
+                if int(text) > git.BLOB_LIMIT_MAX_BYTES:
+                    name = (names or {}).get(blobId, blobId)
+                    raise RuntimeError(f'{_safe(name)} is over the {git.BLOB_LIMIT_MAX_BYTES >> 20} MiB read cap')
+        found[blobId] = b'\0missing ' + blobId.encode('ascii')
+    return found
 
 
 def _read_local_blobs(root, blobIds):
@@ -482,8 +431,10 @@ def _list_revision(root, sha):
     not 100644 or 100755, is never read: its content is a null-byte stand-in,
     which is opaque.
     """
-    result = _run_git(root, ['ls-tree', '-r', '-z', '--full-tree', sha])
-    if result.returncode != 0:
+    git = _git_read()
+    result = git.run_git(str(root), ('ls-tree', '-r', '-z', '--full-tree', sha),
+                         executable=_git_snapshot(root), timeout=60.0, output_limit=git.HISTORY_MAX_BYTES)
+    if not result.ok:
         raise RuntimeError('git ls-tree failed')
     entries = {}
     for record in result.stdout.split(b'\0'):
@@ -650,10 +601,13 @@ def _list_worktree(root, config, err=None, *, declarations=False):
     tracked files (``_list_tracked``), never mixed with the walk.
     """
     walked = [prefix.rstrip('/') for prefix, kind in config['kinds'].items() if kind == 'walked']
-    listed = _run_git(root, ['--literal-pathspecs', 'ls-files',
-                            '--others', '--ignored', '--exclude-standard', '--directory', '-z',
-                            '--', *walked])
-    if listed.returncode != 0:
+    if not walked:
+        raise ValueError('could not list Git-ignored paths under the walked roots')
+    git = _git_read()
+    listed = git.run_git(str(root), ('ls-files', '--others', '--ignored', '--exclude-standard', '--directory', '-z',
+                                     '--', *(':(literal)' + name for name in walked)),
+                         executable=_git_snapshot(root), timeout=60.0, output_limit=git.HISTORY_MAX_BYTES)
+    if not listed.ok:
         raise ValueError('could not list Git-ignored paths under the walked roots')
     ignored = set(os.fsdecode(listed.stdout).split('\0'))
     entries = {}

@@ -50,8 +50,8 @@ def _identity(root: Path) -> tuple[str, str]:
     head = select._verify_revision(root, 'HEAD')
     if head is None:
         raise ValueError('the checkout does not identify a committed candidate')
-    tree = select._run_git(root, ['rev-parse', '--verify', f'{head}^{{tree}}'])
-    if tree.returncode or not re.fullmatch(select._HEX40, tree.stdout.decode('ascii').strip()):
+    tree = select._git_read().run_git(str(root), ('rev-parse', '--verify', f'{head}^{{tree}}'))
+    if not tree.ok or not re.fullmatch(select._HEX40, tree.stdout.decode('ascii', 'replace').strip()):
         raise ValueError('the candidate tree could not be verified')
     return head, tree.stdout.decode('ascii').strip()
 
@@ -72,8 +72,9 @@ def _verify_readers(root: Path, head: str) -> list[str]:
     """Check the release readers against the candidate before importing them.
 
     Returns the committed ``dev/tools/_graph`` source paths, for the origin check after the imports."""
-    listed = select._run_git(root, ['ls-tree', '-rz', head])
-    if listed.returncode:
+    git = select._git_read()
+    listed = git.run_git(str(root), ('ls-tree', '-rz', head), timeout=60.0, output_limit=git.HISTORY_MAX_BYTES)
+    if not listed.ok:
         raise ValueError('the committed release readers could not be listed')
     entries = {}
     for row in listed.stdout.split(b'\0'):
@@ -686,16 +687,18 @@ def native_receipts(candidate, raw, paths, expected, origin, *, config):
 @lru_cache(maxsize=8)
 def _origin_tree(root: Path, head: str) -> str | None:
     """Read the immutable tree at the acquisition commit."""
-    result = select._run_git(root, ['rev-parse', '--verify', f'{head}^{{tree}}'])
-    return result.stdout.decode('ascii').strip() if result.returncode == 0 else None
+    result = select._git_read().run_git(str(root), ('rev-parse', '--verify', f'{head}^{{tree}}'))
+    return result.stdout.decode('ascii', 'replace').strip() if result.ok else None
 
 
 @lru_cache(maxsize=8)
 def _origin_tests(root: Path, head: str) -> dict[str, str]:
     """Read the immutable test blob identities available at acquisition."""
-    result = select._run_git(root, ['ls-tree', '-rz', head, '--', 'tests'])
-    if result.returncode:
-        return {}
+    git = select._git_read()
+    result = git.run_git(str(root), ('ls-tree', '-rz', head, '--', 'tests'),
+                         timeout=60.0, output_limit=git.HISTORY_MAX_BYTES)
+    if not result.ok:
+        raise RuntimeError('the acquisition commit\'s tests could not be listed')
     entries = {}
     for row in result.stdout.split(b'\0'):
         if row:

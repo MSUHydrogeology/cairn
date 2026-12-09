@@ -191,8 +191,10 @@ def _renames(root, shas, oldListings, listing):
             current[listing[path][0]].append(path)
         return {previous[blob][0]: current[blob][0] for blob in previous.keys() & current.keys()
                 if len(previous[blob]) == len(current[blob]) == 1}
-    result = select._run_git(root, ['diff-tree', '-r', '--name-status', '-z', '--find-renames', *shas, '--'])
-    if result.returncode:
+    git = select._git_read()
+    result = git.run_git(str(root), ('diff-tree', '-r', '--name-status', '-z', '--find-renames', *shas, '--'),
+                         timeout=60.0, output_limit=git.HISTORY_MAX_BYTES)
+    if not result.ok:
         raise RuntimeError('git rename comparison failed')
     records = iter(result.stdout.decode('utf-8', 'surrogateescape').rstrip('\0').split('\0'))
     renamed = {}

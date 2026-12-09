@@ -33,9 +33,9 @@ These findings do not change test selection or certification.
   package would hide it.
 - Git 2.45 or later for the object reads (`select` and `run`). The graph reads
   Git only through the session kernel's `git_read`: offline, ignoring replace
-  refs and the user's and system Git configuration (one value, `core.excludesFile`,
-  is read so the walked-folder listing hides what your global ignore file hides),
-  with the first absolute `PATH` entry outside the repository as Git. Below
+  refs and the user's and system Git configuration (your global ignore file does
+  not hide files from the walked-folder listing; list them in the project's
+  `.gitignore`), with the first absolute `PATH` entry outside the repository as Git. Below
   2.45 the graph refuses those reads. Its one Git write, the private `worktree`
   checkout of a run, uses that same Git and your configuration.
 

@@ -171,7 +171,7 @@ def _store_is_plain(pathStore):
 def find_store(root, create=False):
     """Return the store folder for the repository at ``root``, or None if it is refused.
 
-    Git runs once, through ``select._run_git`` (``git_read``). The store is refused unless
+    Git runs twice, through ``git_read``. The store is refused unless
     the repository's top folder is ``root`` and the common directory holds
     ``HEAD`` and ``objects``.
 
@@ -193,15 +193,18 @@ def find_store(root, create=False):
         The store folder.
     """
     root = Path(root)
+    git = select._git_read()
+    common = git.run_git(str(root), ('rev-parse', '--path-format=absolute', '--git-common-dir'))
+    top = git.run_git(str(root), ('rev-parse', '--show-toplevel'))
+    if not (common.ok and top.ok):
+        return None
     try:
-        result = select._run_git(
-            root, ['rev-parse', '--path-format=absolute', '--git-common-dir', '--show-toplevel'])
-        lines = result.stdout.decode('utf-8').splitlines()
-    except (OSError, ValueError):
+        lines = common.stdout.decode('utf-8').splitlines(), top.stdout.decode('utf-8').splitlines()
+    except UnicodeDecodeError:
         return None
-    if result.returncode != 0 or len(lines) != 2:
+    if len(lines[0]) != 1 or len(lines[1]) != 1:
         return None
-    pathCommon, pathTop = Path(lines[0]), Path(lines[1])
+    pathCommon, pathTop = Path(lines[0][0]), Path(lines[1][0])
     if pathTop.resolve() != root.resolve():
         return None
     if not ((pathCommon / 'HEAD').is_file() and (pathCommon / 'objects').is_dir()):
@@ -1652,8 +1655,10 @@ def _test_paths(root, tree, wanted=None, *, config):
 
 def _tracked_tests(root, config):
     """Read regular, unconflicted test paths from the index without opening them."""
-    listed = select._run_git(root, ['ls-files', '-z', '-s', '--', config['testsPrefix']])
-    if listed.returncode:
+    git = select._git_read()
+    listed = git.run_git(str(root), ('ls-files', '-z', '-s', '--', config['testsPrefix']),
+                         timeout=60.0, output_limit=git.HISTORY_MAX_BYTES)
+    if not listed.ok:
         raise ValueError('the tracked test listing is unavailable')
     paths = set()
     for entry in listed.stdout.split(b'\0'):

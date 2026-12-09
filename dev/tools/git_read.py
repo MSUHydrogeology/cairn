@@ -13,19 +13,12 @@ Promises:
 - ``run_git`` reports every outcome in its ``ReadResult`` and does not raise
   ``GitReadError`` to its caller. A reason is never Git's stderr or repository
   text.
-- ``run_git(literal_pathspecs=True)`` reads pathspecs literally;
-  ``run_git(excludes_file=path)`` gives the listing forms that honor
-  ignore rules that one file in place of the user's global ignore file.
+- ``ReadResult.ok`` is true only for state ``completed`` with return code 0, so
+  a refused form, an absent Git or a timeout never reads as success.
 - ``read_blobs`` reads only 40-hex ids and returns ``{id: bytes or None}``:
   ``None`` is a missing object, a non-blob or a blob over ``limit``, and every
   returned blob's SHA-1 equals its id. A failed or inconsistent batch, an
-  invalid id or an invalid limit raises ``GitReadError``; with
-  ``refuse_over_limit`` a blob over ``limit`` raises it too, naming the id.
-  Reads run offline and ignore replace refs, and refuse below Git 2.45.
-- ``user_excludes_file`` returns the path of the user's global ignore file
-  (``core.excludesFile``, else the default location if it exists) or ``None``.
-  It reads that one value from the user's global Git configuration with a
-  closed environment, and is the only read that does.
+  invalid id or an invalid limit raises ``GitReadError``. Reads run offline and ignore replace refs, and refuse below Git 2.45.
 """
 from __future__ import annotations
 
@@ -78,7 +71,6 @@ _OLD_GIT_REV_PARSE = frozenset({
     ("rev-parse", "--absolute-git-dir"),
     ("rev-parse", "--is-inside-work-tree"),
     ("rev-parse", "--path-format=absolute", "--git-common-dir"),
-    ("rev-parse", "--path-format=absolute", "--git-common-dir", "--show-toplevel"),
     ("rev-parse", "--verify", "-q", "HEAD"),
     ("rev-parse", "--verify", "HEAD"),
 })
@@ -102,7 +94,7 @@ HOOK_INDEX_LOCATOR_MAX_BYTES = 64 * 1024
 HOOK_INDEX_MAX_BYTES = 64 * 1024 * 1024
 _FORBIDDEN_ARGS = (
     "--exec-path", "--upload-pack", "--receive-pack", "--config-env",
-    "--ext-diff", "--textconv", "--work-tree",
+    "--ext-diff", "--textconv", "--work-tree", "--output",
 )
 _ORIGIN_CONFIG_PATTERN = (
     r"^(remote[.]origin[.]url|include[.].*|includeif[.].*)$"
@@ -122,6 +114,11 @@ class ReadResult(NamedTuple):
     stdout: bytes
     reason: str | None = None
 
+    @property
+    def ok(self) -> bool:
+        """True only for a completed read whose return code is 0."""
+        return self.state == "completed" and self.returncode == 0
+
 
 _WORKER_REASONS = frozenset({
     "argument-size-limit", "executable-changed-before-launch",
@@ -134,8 +131,8 @@ _WORKER_REASONS = frozenset({
     "git-inside-inspected-repository", "git-start-failed",
     "git-version-below-read-floor", "git-version-unavailable",
     "blob-batch-failed", "blob-batch-input-invalid", "blob-batch-reply-invalid",
-    "blob-digest-mismatch", "blob-over-limit", "git-not-found",
-    "invalid-blob-id", "user-config-read-failed",
+    "blob-digest-mismatch", "git-not-found",
+    "invalid-blob-id",
     "hook-index-cleanup-incomplete",
     "hook-index-format-invalid", "hook-index-locator-invalid",
     "hook-index-locator-outside-admin", "hook-index-repository-changed",
@@ -582,8 +579,7 @@ def _neutral_cwd(target: str, exclusions: tuple[str, ...] | None = None) -> str:
 
 def _argv(snapshot: _Snapshot, target: str, args: tuple[str, ...],
           config_overrides: tuple[tuple[str, str], ...] = (),
-          *, skip_version_probe: bool = False,
-          literal_pathspecs: bool = False) -> list[str]:
+          *, skip_version_probe: bool = False) -> list[str]:
     if not args or args[0] not in _READ_COMMANDS:
         raise GitReadError("unsupported-read-form")
     if any(not isinstance(item, str) or "\x00" in item for item in args):
@@ -612,8 +608,6 @@ def _argv(snapshot: _Snapshot, target: str, args: tuple[str, ...],
     for key, value in config_overrides:
         overrides.extend(("-c", key + "=" + value))
     result = [snapshot.resolved, "--no-pager", "-C", target, *overrides]
-    if literal_pathspecs:
-        result.append("--literal-pathspecs")
     result.append(args[0])
     if args[0] in {"diff", "diff-index", "diff-tree", "show"}:
         result.extend(("--no-ext-diff", "--no-textconv"))
@@ -634,10 +628,6 @@ def _old_form_allowed(args: tuple[str, ...]) -> bool:
         return True
     if (len(args) >= 5 and args[:4] == ("ls-files", "-z", "-s", "--")
             and all(arg for arg in args[4:])):
-        return True
-    if (len(args) >= 8 and args[:7] == (
-            "ls-files", "--others", "--ignored", "--exclude-standard",
-            "--directory", "-z", "--") and all(arg for arg in args[7:])):
         return True
     return False
 
@@ -1316,9 +1306,7 @@ def _capture_windows_git(argv: list[str], env: dict[str, str], cwd: str,
                      snapshot.size, snapshot.mtime_ns, snapshot.ctime_ns,
                      snapshot.mode, snapshot.digest],
     }
-    if operation == "user-config":
-        pass
-    elif operation == "blob-batch":
+    if operation == "blob-batch":
         if (input_data is None or argv[-1] not in ("--batch", "--batch-check")
                 or not _blob_batch_input_valid(input_data)):
             raise GitReadError("blob-batch-input-invalid")
@@ -1575,11 +1563,6 @@ def _windows_worker_run(request: dict[str, object]) -> ReadResult:
             argv = _argv(snapshot, target,
                          ("cat-file", "--batch" if request["batch"] == "batch"
                           else "--batch-check"), skip_version_probe=True)
-        elif operation == "user-config":
-            if set(request) != common_keys:
-                raise GitReadError("worker-request-invalid")
-            input_data = None
-            argv = _user_config_argv(snapshot)
         elif operation == "origin-config":
             if set(request) != common_keys | {"input_data"}:
                 raise GitReadError("worker-request-invalid")
@@ -1729,14 +1712,12 @@ def _git_version(snapshot: _Snapshot, target: str) -> tuple[int, int, int] | Non
 def _run_once(snapshot: _Snapshot, target: str, args: tuple[str, ...], *,
               timeout: float, output_limit: int,
               config_overrides: tuple[tuple[str, str], ...] = (),
-              hook_index_snapshot: _Snapshot | None = None,
-              literal_pathspecs: bool = False) -> ReadResult:
+              hook_index_snapshot: _Snapshot | None = None) -> ReadResult:
     exclusions = worktree_exclusions(target)
     _assert_off_target(snapshot.lexical, snapshot.resolved, exclusions)
     if not _snapshot_still_matches(snapshot):
         raise GitReadError("executable-changed-before-launch")
-    argv = _argv(snapshot, target, args, config_overrides,
-                 literal_pathspecs=literal_pathspecs)
+    argv = _argv(snapshot, target, args, config_overrides)
     if not _snapshot_still_matches(snapshot):
         raise GitReadError("executable-changed-before-launch")
     result = _capture_process(argv, _base_environment(), _neutral_cwd(target), timeout,
@@ -1752,19 +1733,12 @@ def _run_git(target: str | os.PathLike[str], args: tuple[str, ...], *,
              executable: _Snapshot | None,
              path_value: str | None,
              timeout: float,
-             output_limit: int,
-             literal_pathspecs: bool = False,
-             excludes_file: str | None = None) -> ReadResult:
+             output_limit: int) -> ReadResult:
     target_path = _absolute(target)
     config_overrides: tuple[tuple[str, str], ...] = ()
     if args[:2] == ("-c", "core.quotePath=false"):
         args = args[2:]
         config_overrides = (("core.quotePath", "false"),)
-    if excludes_file is not None:
-        if (not isinstance(excludes_file, str) or not os.path.isabs(excludes_file)
-                or "\x00" in excludes_file):
-            raise GitReadError("invalid-read-argument")
-        config_overrides = (*config_overrides, ("core.excludesFile", excludes_file))
     if timeout <= 0 or timeout > 60 or output_limit < 0 or output_limit > HISTORY_MAX_BYTES:
         raise GitReadError("invalid-read-budget")
     if not args or args[0] not in _READ_COMMANDS:
@@ -1784,14 +1758,12 @@ def _run_git(target: str | os.PathLike[str], args: tuple[str, ...], *,
         filters = _filter_config_overrides(config.stdout)
         return _run_once(snapshot, target_path, args, timeout=timeout,
                          output_limit=output_limit,
-                         config_overrides=(*config_overrides, *filters),
-                         literal_pathspecs=literal_pathspecs)
+                         config_overrides=(*config_overrides, *filters))
     if args[0] == "config":
         output_limit = min(output_limit, CONFIG_MAX_BYTES)
     return _run_once(snapshot, target_path, args, timeout=timeout,
                      output_limit=output_limit,
-                     config_overrides=config_overrides,
-                     literal_pathspecs=literal_pathspecs)
+                     config_overrides=config_overrides)
 
 
 def read_version(target: str | os.PathLike[str], *,
@@ -1811,20 +1783,11 @@ def run_git(target: str | os.PathLike[str], args: tuple[str, ...], *,
             executable: _Snapshot | None = None,
             path_value: str | None = None,
             timeout: float = DEFAULT_TIMEOUT_SECONDS,
-            output_limit: int = OUTPUT_MAX_BYTES,
-            literal_pathspecs: bool = False,
-            excludes_file: str | None = None) -> ReadResult:
-    """Run one source-owned Git read form with fixed offline host settings.
-
-    ``literal_pathspecs`` reads pathspecs literally. ``excludes_file`` (an
-    absolute path, as ``user_excludes_file`` returns it) names the global
-    ignore file the listing forms use; without it none applies.
-    """
+            output_limit: int = OUTPUT_MAX_BYTES) -> ReadResult:
+    """Run one source-owned Git read form with fixed offline host settings."""
     try:
         return _run_git(target, args, executable=executable, path_value=path_value,
-                        timeout=timeout, output_limit=output_limit,
-                        literal_pathspecs=literal_pathspecs,
-                        excludes_file=excludes_file)
+                        timeout=timeout, output_limit=output_limit)
     except GitReadError as exc:
         # The reason is an implementation-owned code, never Git stderr or
         # repository text. Callers decide how a failed read affects policy.
@@ -1840,70 +1803,6 @@ def _blob_batch_input_valid(data: object) -> bool:
         return False
     return all(len(line) == 40 and _BLOB_ID.fullmatch(line.decode("ascii", "replace"))
                for line in lines)
-
-
-def _user_config_argv(snapshot: _Snapshot) -> list[str]:
-    """The sole Git form that reads the user's global configuration."""
-    return [snapshot.resolved, "--no-pager", "--no-optional-locks", "config",
-            "--global", "--includes", "--type=path", "-z", "--get", "core.excludesFile"]
-
-
-def _user_config_environment() -> tuple[dict[str, str], str | None]:
-    """The closed environment of that read, and the default global ignore path."""
-    env = _base_environment()
-    del env["GIT_CONFIG_GLOBAL"]
-    home = os.path.expanduser("~")
-    xdg = os.environ.get("XDG_CONFIG_HOME", "")
-    if not os.path.isabs(home) or "\x00" in home or "\x00" in xdg:
-        return env, None
-    env["HOME"] = home
-    if os.name == "nt":
-        env["USERPROFILE"] = home
-    if xdg and os.path.isabs(xdg):
-        env["XDG_CONFIG_HOME"] = xdg
-        return env, os.path.join(xdg, "git", "ignore")
-    return env, os.path.join(home, ".config", "git", "ignore")
-
-
-def user_excludes_file(target: str | os.PathLike[str], *,
-                       executable: _Snapshot | None = None,
-                       path_value: str | None = None,
-                       timeout: float = DEFAULT_TIMEOUT_SECONDS) -> str | None:
-    """Return the user's global ignore file, so a listing hides what it hides today.
-
-    Reads one value, ``core.excludesFile``, from the user's global Git
-    configuration, with a closed environment (``HOME`` and ``XDG_CONFIG_HOME``
-    only). Unset, it is the default location when that file exists. It raises
-    ``GitReadError`` when Git is absent or the read fails.
-    """
-    target_path = _absolute(target)
-    if timeout <= 0 or timeout > 60:
-        raise GitReadError("invalid-read-budget")
-    exclusions = worktree_exclusions(target_path)
-    snapshot = (executable if executable is not None
-                else _select_git_with_exclusions(target_path, path_value, exclusions))
-    if snapshot is None:
-        raise GitReadError("git-not-found")
-    _assert_off_target(snapshot.lexical, snapshot.resolved, exclusions)
-    if not _snapshot_still_matches(snapshot):
-        raise GitReadError("executable-changed-before-launch")
-    env, default = _user_config_environment()
-    result = _capture_process(
-        _user_config_argv(snapshot), env, _neutral_cwd(target_path, exclusions), timeout,
-        4096, STDERR_MAX_BYTES, snapshot, target_path, exclusions=exclusions,
-        operation="user-config")
-    if result.state == "completed" and result.returncode == 1 and not result.stdout:
-        return default if default is not None and os.path.isfile(default) else None
-    if result.state != "completed" or result.returncode != 0:
-        raise GitReadError(result.reason or "user-config-read-failed")
-    value = result.stdout[:-1] if result.stdout.endswith(b"\0") else result.stdout
-    try:
-        text = value.decode("utf-8")
-    except UnicodeDecodeError:
-        raise GitReadError("user-config-read-failed") from None
-    if not text or "\0" in text or not os.path.isabs(text):
-        raise GitReadError("user-config-read-failed")
-    return text
 
 
 def _blob_call(snapshot: _Snapshot, target: str, mode: str, ids: list[str],
@@ -1927,7 +1826,6 @@ def _blob_call(snapshot: _Snapshot, target: str, mode: str, ids: list[str],
 
 
 def read_blobs(target: str | os.PathLike[str], ids: object, *, limit: int,
-               refuse_over_limit: bool = False,
                executable: _Snapshot | None = None,
                path_value: str | None = None,
                timeout: float = 60.0) -> dict[str, bytes | None]:
@@ -1937,9 +1835,7 @@ def read_blobs(target: str | os.PathLike[str], ids: object, *, limit: int,
     blob or larger than ``limit``. The reads run offline, ignore replace refs
     and need Git 2.45. A failed or inconsistent batch, an id that is not 40
     lowercase hex digits, a ``limit`` outside ``0..BLOB_LIMIT_MAX_BYTES`` or a
-    SHA-1 that differs from the id raises ``GitReadError``. With
-    ``refuse_over_limit`` a blob over ``limit`` raises it as
-    ``("blob-over-limit", id)`` in place of ``None``.
+    SHA-1 that differs from the id raises ``GitReadError``.
     """
     if (isinstance(limit, bool) or not isinstance(limit, int)
             or limit < 0 or limit > BLOB_LIMIT_MAX_BYTES or timeout <= 0 or timeout > 60):
@@ -1973,8 +1869,6 @@ def read_blobs(target: str | os.PathLike[str], ids: object, *, limit: int,
                 if fields[1] != b"blob":
                     result[blob_id] = None
                 elif int(fields[2]) > limit:
-                    if refuse_over_limit:
-                        raise GitReadError("blob-over-limit", blob_id)
                     result[blob_id] = None
                 else:
                     sizes[blob_id] = int(fields[2])

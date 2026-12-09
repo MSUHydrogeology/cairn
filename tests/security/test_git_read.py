@@ -539,9 +539,6 @@ def test_old_git_admits_only_reviewed_metadata_config_and_index_list_forms(
         ("ls-files", "-z", "--cached", "--stage"),
         ("ls-files", "-z", "--", "literal.md"),
         ("ls-files", "-z", "-s", "--", "tests"),
-        ("ls-files", "--others", "--ignored", "--exclude-standard", "--directory",
-         "-z", "--", "tests", "src"),
-        ("rev-parse", "--path-format=absolute", "--git-common-dir", "--show-toplevel"),
     )
     rejected = (
         ("diff", "--cached", "--name-only", "-z"),
@@ -556,6 +553,9 @@ def test_old_git_admits_only_reviewed_metadata_config_and_index_list_forms(
         ("ls-tree", "-r", "-z", "--full-tree", "HEAD"),
         ("cat-file", "--batch"),
         ("ls-files", "--others", "--ignored", "--exclude-standard", "-z", "--", "tests"),
+        ("ls-files", "--others", "--ignored", "--exclude-standard", "--directory",
+         "-z", "--", ":(literal)tests", ":(literal)src"),
+        ("rev-parse", "--path-format=absolute", "--git-common-dir", "--show-toplevel"),
     )
     if os.name == "nt":
         case, native_target = _native_old_git_case(tmp_path, monkeypatch, request)
@@ -2210,14 +2210,10 @@ def test_read_blobs_returns_each_checked_blob_ignoring_replace_refs_and_promisor
     assert blobs[missing] is None
     for number in range(9):
         assert blobs[ids[f"tests/big{number}.bin"]] == bytes([number + 1]) * (1024 * 1024)
-    # A blob over the limit is None, unread; or a refusal that names it.
+    # A blob over the limit is None, unread.
     small = git_read.read_blobs(repo, wanted, limit=1024)
     assert small[ids["tests/small.py"]] == b"ORIGINAL = 1\n"
     assert small[ids["tests/big0.bin"]] is None
-    with pytest.raises(git_read.GitReadError) as refused:
-        git_read.read_blobs(repo, wanted, limit=1024, refuse_over_limit=True)
-    assert refused.value.args[0] == "blob-over-limit"
-    assert refused.value.args[1] in ids.values()
     # A tree id is not a blob.
     tree = _real_git(repo, "rev-parse", "HEAD^{tree}").decode().strip()
     assert git_read.read_blobs(repo, [tree], limit=1024) == {tree: None}
@@ -2267,51 +2263,7 @@ def test_read_blobs_refuses_invalid_input_a_failed_batch_and_a_tampered_reply(
 
 
 @pytest.mark.skipif(shutil.which("git") is None, reason="real Git unavailable")
-@pytest.mark.skipif(os.name == "nt", reason="the Windows user-config read runs in the worker; not run here")
-def test_user_excludes_file_reads_one_value_and_run_git_applies_only_that_file(
-        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    home = tmp_path / "home"
-    home.mkdir()
-    monkeypatch.setenv("HOME", str(home))
-    monkeypatch.delenv("XDG_CONFIG_HOME", raising=False)
-    repo = tmp_path / "repo"
-    repo.mkdir()
-    _real_git(repo, "init", "-q")
-    (repo / "tests").mkdir()
-    (repo / "tests" / "keep.py").write_text("x = 1\n")
-    (repo / "tests" / ".DS_Store").write_text("junk")
-    (repo / "tests" / "other.junk").write_text("junk")
-    listing = ("ls-files", "--others", "--exclude-standard", "-z", "--", "tests")
-    assert git_read.user_excludes_file(repo) is None
-    (home / ".gitconfig").write_text(
-        "[core]\n\texcludesFile = ~/ignored-here\n[alias]\n\tls-files = x\n")
-    (home / "ignored-here").write_text(".DS_Store\n")
-    configured = git_read.user_excludes_file(repo)
-    assert configured == str(home / "ignored-here")
-    shown = git_read.run_git(repo, listing)
-    assert b"tests/.DS_Store" in shown.stdout  # no global ignore applies by default
-    hidden = git_read.run_git(repo, listing, excludes_file=configured)
-    assert b"tests/.DS_Store" not in hidden.stdout and b"tests/keep.py" in hidden.stdout
-    # run_git cannot be made to read the user's configuration.
-    echoed = git_read.run_git(repo, ("config", "--global", "-z", "--get", "core.excludesFile"))
-    assert echoed.stdout == b""
-    # With the value unset, the default location counts only when that file exists.
-    (home / ".gitconfig").unlink()
-    default = home / ".config" / "git" / "ignore"
-    default.parent.mkdir(parents=True)
-    default.write_text("*.junk\n")
-    assert git_read.user_excludes_file(repo) == str(default)
-    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
-    assert git_read.user_excludes_file(repo) is None
-    with pytest.raises(git_read.GitReadError):  # no Git on the given PATH
-        git_read.user_excludes_file(repo, path_value=str(tmp_path / "empty"))
-    for bad in ("relative/file", "a\0b"):
-        refused = git_read.run_git(repo, listing, excludes_file=bad)
-        assert refused.state == "failed" and refused.reason == "invalid-read-argument"
-
-
-@pytest.mark.skipif(shutil.which("git") is None, reason="real Git unavailable")
-def test_run_git_literal_pathspecs_reads_a_glob_as_a_name(tmp_path: Path) -> None:
+def test_ls_files_reads_a_root_written_as_a_literal_pathspec_as_a_name(tmp_path: Path) -> None:
     repo = tmp_path / "repo"
     repo.mkdir()
     _real_git(repo, "init", "-q")
@@ -2319,12 +2271,30 @@ def test_run_git_literal_pathspecs_reads_a_glob_as_a_name(tmp_path: Path) -> Non
     _real_git(repo, "add", ".")
     form = ("ls-files", "-z", "--", "*.py")
     assert git_read.run_git(repo, form).stdout == b"a.py\0"
-    literal = git_read.run_git(repo, form, literal_pathspecs=True)
+    literal = git_read.run_git(repo, ("ls-files", "-z", "--", ":(literal)*.py"))
     assert (literal.state, literal.returncode, literal.stdout) == ("completed", 0, b"")
 
 
+@pytest.mark.parametrize("state, returncode, expected", [
+    ("completed", 0, True), ("completed", 1, False), ("completed", 128, False),
+    ("failed", None, False), ("failed", 0, False), ("timeout", None, False),
+])
+def test_read_result_ok_is_true_only_for_a_completed_read_with_return_code_zero(
+        state: str, returncode: int | None, expected: bool) -> None:
+    assert git_read.ReadResult(state, returncode, b"").ok is expected
+
+
+def test_the_output_option_is_refused_in_every_form(tmp_path: Path) -> None:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    for form in (("diff-tree", "--output=/tmp/x", "a", "b"), ("log", "--output", "x"),
+                 ("show", "--output=x", "HEAD"), ("diff", "--output=x")):
+        refused = git_read.run_git(repo, form)
+        assert (refused.state, refused.reason) == ("failed", "forbidden-read-option"), form
+
+
 # Declared exception (internal hook): Hook: replaces the seams inside the real _windows_worker_run (job, off-target and snapshot checks, working folder, child launch) and _git_version with a tripwire; a Windows run cannot be inspected from outside the worker.
-def test_the_worker_runs_only_fixed_blob_batch_and_user_config_commands(
+def test_the_worker_runs_only_fixed_blob_batch_commands(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(git_read, "_worker_job", lambda: None)
     monkeypatch.setattr(git_read, "_assert_off_target", lambda *args, **kwargs: None)
@@ -2355,13 +2325,6 @@ def test_the_worker_runs_only_fixed_blob_batch_and_user_config_commands(
         argv, sent = launches[0]
         assert argv[argv.index("cat-file"):] == ["cat-file", flag] and sent == ids
     launches.clear()
-    done = git_read._windows_worker_run(request("user-config"))
-    assert done.state == "completed"
-    assert launches[0][0][-7:] == [
-        "config", "--global", "--includes", "--type=path", "-z", "--get",
-        "core.excludesFile"]
-    assert launches[0][1] is None
-    launches.clear()
     forged = base64.b64encode(b"HEAD\n").decode("ascii")
     many = base64.b64encode(("c" * 40 + "\n").encode("ascii") * (git_read.BLOB_BATCH_MAX_IDS + 1))
     cases = {
@@ -2373,8 +2336,7 @@ def test_the_worker_runs_only_fixed_blob_batch_and_user_config_commands(
         "too many ids": request("blob-batch", batch="batch", input_data=many.decode("ascii")),
         "another mode": request("blob-batch", batch="all", input_data=encoded),
         "one extra key": request("blob-batch", batch="batch", input_data=encoded, argv=["x"]),
-        "an argv for the user-config read": request("user-config", argv=["config"]),
-        "input for the user-config read": request("user-config", input_data=encoded),
+        "the removed user-config operation": request("user-config"),
     }
     for name, bad in cases.items():
         refused = git_read._windows_worker_run(bad)

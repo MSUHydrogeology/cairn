@@ -203,8 +203,8 @@ def _store_command(args, out, err, start):
     try:
         if release_spot or getattr(args, 'release', False) or getattr(args, 'certification', False):
             directory = pathStart.parent if pathStart.is_file() else pathStart
-            top = select._run_git(directory, ['rev-parse', '--show-toplevel'])
-            if top.returncode or not top.stdout:
+            top = select._git_read().run_git(str(directory), ('rev-parse', '--show-toplevel'))
+            if not top.ok or not top.stdout:
                 raise ValueError('the certification checkout does not identify a Git root')
             candidate = store._release_support().open_candidate(Path(os.fsdecode(top.stdout.rstrip(b'\r\n'))))
         config = select.load_config(pathStart)

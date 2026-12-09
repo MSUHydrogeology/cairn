@@ -442,6 +442,8 @@ def _prose_repo(lab: Lab) -> tuple[Path, str]:
         "dev/tools/git_read.py": helper,
         "templates/skills/_lib/git_read.py": SOURCE_HELPER.read_bytes(),
     }
+    for layout in LAYOUTS:
+        files.update(_kernel_files(layout))
     for name in ("prose_diff.py", "prose_roots.txt", "exact_replace.py"):
         files[f"dev/tools/{name}"] = (TEAM / name).read_bytes()
         files[f"templates/modules/team-gated/{name}"] = (TEAM / name).read_bytes()
@@ -614,6 +616,7 @@ def test_intent_commands_refuse_a_git_inside_the_repository(
         helper_rel: helper, "dev/keep.md": "# keep\n"}
     for part in sorted((source / "_intent").glob("*.py")):
         files[f"{folder}/_intent/{part.name}"] = part.read_bytes()
+    files.update(_kernel_files(layout))
     repo = lab.repo("repo", files)
     hostile_bin = lab.arm(repo)
     tool = [sys.executable, str(repo / folder / "intent.py")]
@@ -668,6 +671,14 @@ def _plant_git(lab: Lab, folder: Path) -> Path:
     return program
 
 
+def _kernel_files(layout: str) -> dict[str, bytes]:
+    """The session kernel (`_session/`) the hook installers ask for the bound interpreter."""
+    kernel = ROOT / "dev" / "tools" if layout == "installed" else ROOT / "templates" / "skills" / "_lib"
+    kernel_rel = "dev/tools" if layout == "installed" else "templates/skills/_lib"
+    return {f"{kernel_rel}/_session/{part.name}": part.read_bytes()
+            for part in sorted((kernel / "_session").glob("*.py"))}
+
+
 def _intent_repo(lab: Lab, layout: str) -> tuple[Path, list[str]]:
     """A committed repository holding its own copy of the intent tool in *layout*."""
     source = ROOT / "dev" / "tools" if layout == "installed" else TEAM
@@ -678,6 +689,7 @@ def _intent_repo(lab: Lab, layout: str) -> tuple[Path, list[str]]:
         helper_rel: helper, "dev/keep.md": "# keep\n"}
     for part in sorted((source / "_intent").glob("*.py")):
         files[f"{folder}/_intent/{part.name}"] = part.read_bytes()
+    files.update(_kernel_files(layout))
     repo = lab.repo("repo", files)
     return repo, [sys.executable, str(repo / folder / "intent.py")]
 

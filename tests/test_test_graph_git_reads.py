@@ -82,33 +82,178 @@ def test_graph_blob_and_listing_reads_ignore_replace_refs_and_fetch_nothing(repo
         original: b"def test_a():\n    assert 1\n", missing: None}
 
 
-def test_an_unmapped_form_and_an_absent_git_are_refused_never_empty_success(repo, tmp_path, monkeypatch):
-    unmapped = select._run_git(repo, ["log", "--oneline"])
-    assert unmapped.returncode != 0 and unmapped.stdout == b""
-    odd_option = select._run_git(repo, ["--no-pager", "rev-parse", "--show-toplevel"])
-    assert odd_option.returncode != 0 and odd_option.stdout == b""
-    mapped = select._run_git(repo, ["rev-parse", "--show-toplevel"])
-    assert mapped.returncode == 0 and Path(os.fsdecode(mapped.stdout.strip())).resolve() == repo.resolve()
+def test_an_absent_git_is_refused_never_empty_success(repo, tmp_path, monkeypatch):
     _without_git(monkeypatch, tmp_path)
-    for form in (["rev-parse", "--show-toplevel"], ["ls-files", "-z", "-s", "--", "tests"]):
-        absent = select._run_git(repo, form)
-        assert absent.returncode != 0 and absent.stdout == b""
     assert select._verify_revision(repo, "HEAD") is None
+    assert not select._git_read().run_git(str(repo), ("ls-files", "-z", "-s", "--", "tests")).ok
 
 
-def test_every_graph_call_site_stops_on_a_refused_git_read(repo, tmp_path, monkeypatch):
-    _without_git(monkeypatch, tmp_path)
-    monkeypatch.setattr(select, "read_pyproject", lambda root: {"tool": {"test_graph": {"plugins": {"x": {}}}}})
-    monkeypatch.setattr(select, "load_config", lambda folder: {})
-    with pytest.raises(ValueError):
-        roster.native_test_paths(repo)
+def _refusal_at(monkeypatch, wanted):
+    """Make the shared reader refuse the forms ``wanted(form)`` picks, and run the others for real."""
+    git = select._git_read()
+    real = git.run_git
+    refused = git.ReadResult("failed", None, b"", "unsupported-read-form")
+    seen = []
+
+    def planted(target, form, **keywords):
+        seen.append(tuple(form))
+        return refused if wanted(tuple(form)) else real(target, form, **keywords)
+
+    monkeypatch.setattr(git, "run_git", planted)
+    return seen
+
+
+def _walked(kinds=None):
+    """A graph table that walks the given roots (default ``tests/``) and reads nothing else."""
+    return {**select.load_config(Path(__file__).resolve().parents[1] / "dev" / "tools"),
+            "kinds": {"tests/": "walked"} if kinds is None else kinds, "rootFiles": frozenset(), "unread": (), "unreadFiles": frozenset()}
+
+
+def _release_calls(repo):
+    return {
+        "_identity": lambda: graph_release._identity(repo),
+        "_verify_readers": lambda: graph_release._verify_readers(repo, select._verify_revision(repo, "HEAD")),
+        "_origin_tests": lambda: graph_release._origin_tests.__wrapped__(repo, select._verify_revision(repo, "HEAD")),
+        "_origin_tree": lambda: graph_release._origin_tree.__wrapped__(repo, select._verify_revision(repo, "HEAD")),
+    }
+
+
+# Declared exception (internal hook): Hook: replaces the shared reader's run_git with one that refuses the form under test; a Git that refuses at one call site cannot be produced from outside.
+@pytest.mark.parametrize("site, form, answer", [
+    ("cli._store_command", "rev-parse --show-toplevel", "refuses, status 2"),
+    ("store.find_store (common directory)", "rev-parse --path-format=absolute --git-common-dir", None),
+    ("store.find_store (top folder)", "rev-parse --show-toplevel", None),
+    ("select._verify_revision", "rev-parse --verify --quiet --end-of-options", None),
+    ("select._list_revision", "ls-tree -r -z --full-tree", RuntimeError),
+    ("select._list_worktree", "ls-files --others --ignored", ValueError),
+    ("store._tracked_tests", "ls-files -z -s", ValueError),
+    ("roster.native_test_paths", "ls-files -z -s", ValueError),
+    ("coverage._renames", "diff-tree -r --name-status", RuntimeError),
+    ("graph_release._identity", "rev-parse --verify", ValueError),
+    ("graph_release._origin_tree", "rev-parse --verify", None),
+    ("graph_release._verify_readers", "ls-tree -rz", ValueError),
+    ("graph_release._origin_tests", "ls-tree -rz", RuntimeError),
+])
+def test_every_graph_call_site_stops_on_a_refused_git_read(repo, monkeypatch, site, form, answer):
+    head = select._verify_revision(repo, "HEAD")
+    words = tuple(form.split())
+    seen = _refusal_at(monkeypatch, lambda used: used[:len(words)] == words and (
+        site != "graph_release._identity" or used[-1].endswith("^{tree}")))
     sha = "a" * 40
-    with pytest.raises(RuntimeError):
-        coverage._renames(repo, [sha, sha], {"old.py": (sha, None)}, {"new.py": (sha, None)})
+    if site == "cli._store_command":
+        from dev.tools._graph.core import cli
+        import io
+        err = io.StringIO()
+        code = cli.main(["run", "--release-spot-check"], io.StringIO(), err, repo)
+        assert code == 2 and "does not identify a Git root" in err.getvalue()
+    elif site.startswith("store.find_store"):
+        from dev.tools._graph.core import store
+        assert store.find_store(repo) is None
+    elif site == "select._verify_revision":
+        assert select._verify_revision(repo, "HEAD") is None
+    elif site == "select._list_revision":
+        with pytest.raises(answer):
+            select._list_revision(repo, head)
+    elif site == "select._list_worktree":
+        with pytest.raises(answer):
+            select._list_worktree(repo, _walked())
+    elif site == "store._tracked_tests":
+        from dev.tools._graph.core import store
+        with pytest.raises(answer):
+            store._tracked_tests(repo, {"testsPrefix": "tests"})
+    elif site == "roster.native_test_paths":
+        monkeypatch.setattr(select, "read_pyproject", lambda root: {"tool": {"test_graph": {"plugins": {"x": {}}}}})
+        monkeypatch.setattr(select, "load_config", lambda folder: {})
+        with pytest.raises(answer):
+            roster.native_test_paths(repo)
+    elif site == "coverage._renames":
+        with pytest.raises(answer):
+            coverage._renames(repo, [sha, sha], {"old.py": (sha, None)}, {"new.py": (sha, None)})
+    else:
+        call = _release_calls(repo)[site.split(".")[1]]
+        if answer is None:
+            assert call() is None
+        else:
+            with pytest.raises(answer):
+                call()
+    assert any(used[:len(words)] == words for used in seen), "the form under test was never asked for"
+
+
+def test_the_two_find_store_reads_run_on_an_old_git(repo, monkeypatch):
+    from dev.tools._graph.core import store
+    git = select._git_read()
+    monkeypatch.setattr(git, "_git_version", lambda snapshot, target: (2, 44, 0))
+    seen = _refusal_at(monkeypatch, lambda form: False)
+    assert store.find_store(repo) is not None
+    assert [form[0] for form in seen] == ["rev-parse", "rev-parse"]
+
+
+def test_a_walked_root_with_a_glob_character_is_read_as_a_name(repo):
+    (repo / "t*").mkdir()
+    (repo / "t*" / "x.bin").write_text("x")
+    (repo / ".gitignore").write_text("t*/\n")
+    (repo / "tests" / "data.bin").write_text("x")
+    config = _walked({"t*/": "walked"})
+    listed = select._git_read().run_git(str(repo), ("ls-files", "--others", "--ignored", "--exclude-standard",
+                                                    "--directory", "-z", "--", ":(literal)t*"))
+    assert listed.ok and listed.stdout == b"t*/\0"
+    assert "t*/x.bin" not in select._list_worktree(repo, config)
+    assert "tests/data.bin" not in select._list_worktree(repo, config)
+
+
+def test_the_walked_listing_with_no_walked_roots_raises_and_runs_no_git(repo, monkeypatch):
+    seen = _refusal_at(monkeypatch, lambda form: False)
     with pytest.raises(ValueError):
-        graph_release._identity(repo)
-    assert graph_release._origin_tree.__wrapped__(repo, sha) is None
-    assert graph_release._origin_tests.__wrapped__(repo, sha) == {}
+        select._list_worktree(repo, _walked({}))
+    assert seen == []
+
+
+def _planted_blobs(monkeypatch, hidden, size):
+    """Make ``read_blobs`` answer None for ``hidden`` and the size read answer ``size``; return the size reads."""
+    git = select._git_read()
+    monkeypatch.setattr(git, "read_blobs", lambda root, ids, **keywords: dict.fromkeys(ids))
+    asked = []
+
+    def run(target, form, **keywords):
+        asked.append(tuple(form))
+        return size(form)
+
+    monkeypatch.setattr(git, "run_git", run)
+    return asked
+
+
+def test_a_blob_that_reads_none_is_sized_to_tell_over_the_cap_from_missing(repo, monkeypatch):
+    git = select._git_read()
+    blob = "b" * 40
+    Result = git.ReadResult
+    cap = git.BLOB_LIMIT_MAX_BYTES
+    # (a) a refused form, an absent Git or a timeout is a failure, never the stand-in
+    for state, code in (("failed", None), ("timeout", None), ("failed", 0)):
+        _planted_blobs(monkeypatch, [blob], lambda form: Result(state, code, b"", "git-start-failed"))
+        with pytest.raises(RuntimeError, match="git cat-file failed"):
+            select._read_blobs(repo, [blob], {blob: "src/big.py"})
+    # (b) Git's answer for an absent object
+    _planted_blobs(monkeypatch, [blob], lambda form: Result("completed", 128, b"", None))
+    assert select._read_blobs(repo, [blob]) == {blob: b"\0missing " + blob.encode()}
+    # (c) over the cap raises naming the file; at the cap reads as the stand-in
+    _planted_blobs(monkeypatch, [blob], lambda form: Result("completed", 0, b"%d\n" % (cap + 1), None))
+    with pytest.raises(RuntimeError, match=r"src/big\.py is over the 256 MiB read cap"):
+        select._read_blobs(repo, [blob], {blob: "src/big.py"})
+    _planted_blobs(monkeypatch, [blob], lambda form: Result("completed", 0, b"%d\n" % cap, None))
+    assert select._read_blobs(repo, [blob]) == {blob: b"\0missing " + blob.encode()}
+    # (d) anything else raises
+    for stdout in (b"", b"big\n", b"-5\n"):
+        _planted_blobs(monkeypatch, [blob], lambda form, stdout=stdout: Result("completed", 0, stdout, None))
+        with pytest.raises(RuntimeError):
+            select._read_blobs(repo, [blob])
+
+
+def test_only_sixty_four_unreadable_blobs_are_sized_in_one_call(repo, monkeypatch):
+    ids = [f"{number:040x}" for number in range(70)]
+    asked = _planted_blobs(monkeypatch, ids, lambda form: select._git_read().ReadResult("completed", 128, b"", None))
+    found = select._read_blobs(repo, ids)
+    assert len(asked) == 64 and all(form[:2] == ("cat-file", "-s") for form in asked)
+    assert found == {blobId: b"\0missing " + blobId.encode() for blobId in ids}
 
 
 @pytest.mark.skipif(os.name == "nt", reason="a shell script stands in for Git")
@@ -129,7 +274,7 @@ def test_the_worktree_writer_never_runs_a_git_found_inside_the_repository(repo, 
     assert not marker.exists()
 
 
-def test_the_walked_listing_hides_what_the_global_ignore_file_hides(repo, tmp_path, monkeypatch):
+def test_a_file_only_a_global_ignore_file_hides_is_now_listed(repo, tmp_path, monkeypatch):
     home = tmp_path / "home"
     home.mkdir()
     (home / ".gitconfig").write_text("[core]\n\texcludesFile = ~/ignored-here\n")
@@ -138,11 +283,8 @@ def test_the_walked_listing_hides_what_the_global_ignore_file_hides(repo, tmp_pa
     monkeypatch.delenv("XDG_CONFIG_HOME", raising=False)
     (repo / "tests" / ".DS_Store").write_text("junk")
     (repo / "tests" / "data.bin").write_text("x")
-    done = select._run_git(repo, ["--literal-pathspecs", "ls-files", "--others", "--ignored", "--exclude-standard",
-                                  "--directory", "-z", "--", "tests"])
-    assert done.returncode == 0
-    # --ignored lists what an ignore rule hides: the global file's rule shows up here.
-    assert done.stdout.split(b"\0")[:-1] == [b"tests/.DS_Store"]
+    listed = select._list_worktree(repo, _walked())
+    assert set(listed) == {"tests/.DS_Store", "tests/data.bin"} | {"tests/test_a.py"}
 
 
 def _blob_id(data):
