@@ -2293,6 +2293,31 @@ def test_the_output_option_is_refused_in_every_form(tmp_path: Path) -> None:
         assert (refused.state, refused.reason) == ("failed", "forbidden-read-option"), form
 
 
+def test_the_hooks_path_form_is_refused_by_run_git_and_answered_by_read_hooks_path(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    git = shutil.which("git")
+    if git is None:
+        pytest.skip("no Git on this host")
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    subprocess.run([git, "init", "-q", str(repo)], check=True)
+    refused = git_read.run_git(repo, ("rev-parse", "--git-path", "hooks"))
+    assert (refused.state, refused.reason) == ("failed", "forbidden-read-option")
+    home = tmp_path / "home"
+    home.mkdir()
+    (home / ".gitconfig").write_text("[core]\n\thooksPath = %s\n" % (tmp_path / "global-hooks").as_posix(),
+                                     encoding="utf-8")
+    monkeypatch.setenv("PATH", str(Path(git).parent))
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(home / "xdg"))
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)  # a GIT_* variable from the caller is not passed
+    assert Path(git_read.read_hooks_path(repo)) == tmp_path / "global-hooks"
+    subprocess.run([git, "-C", str(repo), "config", "--local", "core.hooksPath", "local-hooks"], check=True)
+    assert git_read.read_hooks_path(repo) == "local-hooks"
+    monkeypatch.setenv("PATH", "")
+    assert git_read.read_hooks_path(repo) is None
+
+
 # Declared exception (internal hook): Hook: replaces the seams inside the real _windows_worker_run (job, off-target and snapshot checks, working folder, child launch) and _git_version with a tripwire; a Windows run cannot be inspected from outside the worker.
 def test_the_worker_runs_only_fixed_blob_batch_commands(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

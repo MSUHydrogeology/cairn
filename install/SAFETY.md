@@ -465,6 +465,16 @@ before each launch. Version output is capped at 256 bytes, configuration at
 64 KiB; ordinary reads time out after 10 seconds and cleanup has a separate
 2-second bound. Callers can use stricter limits.
 
+One form reads the user's own Git configuration, on purpose. `read_hooks_path`
+answers where Git looks for hooks, so the hook installer writes where Git will
+look, and a `core.hooksPath` set in the global or system configuration counts. It
+is a separate function, not reachable through `run_git`, which refuses
+`--git-path` and forces the setting off. It runs the Git the helper selected,
+from the neutral folder, with only the home variables (`HOME` and
+`XDG_CONFIG_HOME`, and the Windows profile names) in its environment, no `PATH`
+and no `GIT_*` variable from the caller, `DEVNULL` standard input and a
+10-second timeout. It reads the folder name only, so it runs on any Git version.
+
 Object-reading commands require Git 2.45.0 or later and set
 `GIT_NO_LAZY_FETCH=1`. Before that floor, only fixed version, configuration,
 metadata and index-discovery forms are permitted. An old Git that cannot meet

@@ -818,7 +818,7 @@ def test_hooks_path_question_answers_none_when_the_safe_reader_finds_no_git_or_r
     repo = lab.repo("repo", {"a.txt": "a\n"})
     planted = _plant_git(lab, repo / "inside-bin")
     code = ("import sys; sys.path.insert(0, sys.argv[1]); from _intent import hooks; "
-            "print(repr(hooks._git_hooks_path(sys.argv[2])))")
+            "print(repr(hooks._git_read().read_hooks_path(sys.argv[2])))")
 
     def ask(path_value: str) -> subprocess.CompletedProcess:
         return lab.run([sys.executable, "-I", "-B", "-c", code, str(ROOT / "dev" / "tools"), str(repo)],

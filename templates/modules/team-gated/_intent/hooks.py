@@ -14,6 +14,8 @@ Promises:
 - Install, remove and report Git hook integration for the named repository.
 - Detect old Cairn launchers and refresh only a recognized stale block on request.
 - Preserve an existing hook outside the managed block and refuse an unsafe hook destination.
+- Read and replace a hook through the session kernel (``_session/``), in the open hooks folder
+  (a global or linked ``core.hooksPath`` folder is followed); a missing or linked kernel refuses by name.
 - Bake into a hook the interpreter named by ``--python``, then ``$CAIRN_PYTHON``, then the worktree's
   bound interpreter (the running one without a binding); refuse a linked or malformed binding.
 """
@@ -21,10 +23,8 @@ from __future__ import annotations
 
 import os
 import re
-import secrets
 import shlex
 import stat
-import subprocess
 import sys
 from contextlib import contextmanager
 from pathlib import Path
@@ -142,24 +142,20 @@ def _first_shebang_is_shell(hook_text: str) -> bool:
 
 
 def _refuse_linked_hook(hook_file: Path) -> bool:
-    """True, after saying why, when ``hook_file`` is a symbolic link.
+    """True, after saying why, when ``hook_file`` is a link or cannot be checked.
 
     A write to a linked hook file lands in the file it points to, which can sit
     outside the repository when the hooks folder came from the repository's own
-    config. Checked with ``lstat`` so a dangling link counts and nothing is
-    followed. Runs before any write."""
+    config. Only the file itself is checked, and a dangling link counts. Runs
+    before any write."""
     try:
-        info = os.lstat(hook_file)
-    except OSError:
-        return False
-    if not stat.S_ISLNK(info.st_mode):
-        return False
-    sys.stderr.write(
-        f"intent: REFUSING to modify {hook_file} -- it is a symbolic link, "
-        f"so a write would change the file it points to. Replace it with a "
-        f"regular file, or add the step by hand.\n"
-        f"intent: no changes made.\n"
-    )
+        if not _kernel().is_link(hook_file):
+            return False
+        why = ("it is a symbolic link, so a write would change the file it points to. "
+               "Replace it with a regular file, or add the step by hand.")
+    except RuntimeError as exc:
+        why = f"it could not be checked ({exc})"
+    sys.stderr.write(f"intent: REFUSING to modify {hook_file} -- {why}\nintent: no changes made.\n")
     return True
 
 
@@ -180,7 +176,7 @@ def _cmd_install_hook(args) -> int:
             "post-commit hook.\n"
         )
         return 1
-    hooks_rel = _git_hooks_path(toplevel)
+    hooks_rel = _git_read().read_hooks_path(toplevel)
     if hooks_rel is None:
         sys.stderr.write(
             "intent: could not resolve the git hooks directory.\n"
@@ -347,7 +343,7 @@ def _resolve_hooks_dir(toplevel: Optional[str] = None) -> Optional[Path]:
         toplevel = _git_path("rev-parse", "--show-toplevel")
     if toplevel is None:
         return None
-    hooks_rel = _git_hooks_path(toplevel)
+    hooks_rel = _git_read().read_hooks_path(toplevel)
     if hooks_rel is None:
         return None
     return (
@@ -355,57 +351,6 @@ def _resolve_hooks_dir(toplevel: Optional[str] = None) -> Optional[Path]:
         if Path(hooks_rel).is_absolute()
         else Path(toplevel) / hooks_rel
     )
-
-
-#: Variables the hooks-folder question may inherit, so Git finds the user's own
-#: global configuration (and therefore their ``core.hooksPath``). Everything
-#: else is left out: ``PATH`` and every ``GIT_*`` variable, including
-#: ``GIT_DIR``, ``GIT_EXEC_PATH`` and ``GIT_CONFIG_*``. ``GIT_CONFIG_NOSYSTEM``
-#: stays unset, so a system-wide ``core.hooksPath`` still counts.
-_HOOKS_QUERY_ENV = ("HOME", "XDG_CONFIG_HOME")
-_HOOKS_QUERY_ENV_WINDOWS = ("USERPROFILE", "HOMEDRIVE", "HOMEPATH", "SystemRoot")
-
-
-def _hooks_query_environment() -> dict:
-    """The named minimal environment for the hooks-folder question."""
-    names = _HOOKS_QUERY_ENV
-    if os.name == "nt":
-        names = names + _HOOKS_QUERY_ENV_WINDOWS
-    return {name: os.environ[name] for name in names if name in os.environ}
-
-
-def _git_hooks_path(toplevel: str) -> Optional[str]:
-    """Resolve the configured hook destination for the intentional write.
-
-    This query is separate from ordinary reads because it must honor the
-    adopter's ``core.hooksPath`` to locate the file that install/uninstall may
-    change, which the verified reader forces to the null device. The Git it
-    runs is the one the verified reader selects (the first absolute ``PATH``
-    entry that is not inside the repository), never a bare ``git`` looked up
-    through ``PATH``; it gets the minimal environment above and runs from the
-    reader's neutral folder. It is not used for repository inspection or hook
-    execution. The repository's own local configuration is still read, so a
-    ``core.hooksPath`` it sets still decides the folder. When no safe Git is
-    found, or the reader refuses the one it found, the answer is ``None``.
-    """
-    try:
-        helper = _git_read()
-        snapshot = helper.select_git(toplevel)
-        if snapshot is None:
-            return None
-        result = subprocess.run(
-            [snapshot.resolved, "-C", toplevel, "rev-parse", "--git-path",
-             "hooks"],
-            cwd=helper._neutral_cwd(toplevel), env=_hooks_query_environment(),
-            capture_output=True, text=True, timeout=10, check=False,
-            stdin=subprocess.DEVNULL,
-        )
-    except (RuntimeError, OSError, UnicodeError, subprocess.SubprocessError):
-        return None
-    if result.returncode != 0:
-        return None
-    value = result.stdout.strip()
-    return value or None
 
 
 def _cmd_install_precommit(args) -> int:
@@ -581,63 +526,30 @@ def _inspect_hook(raw, name):
     return manual
 
 
-def _file_key(info, handle=False):
-    # A Windows handle stat reports another ctime than the path stat.
-    ctime = 0 if handle and os.name == "nt" else info.st_ctime_ns
-    return (info.st_dev, info.st_ino, info.st_mode, info.st_nlink,
-            info.st_size, info.st_mtime_ns, ctime)
-
-
-def _plain_hook(info):
-    reparse = getattr(info, "st_file_attributes", 0) & getattr(
-        stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)
-    return stat.S_ISREG(info.st_mode) and info.st_nlink == 1 and not reparse
-
-
 def _read_hook(path, directory_fd):
+    """The hook's bytes and stat, or None if there is no hook; a link, a hard link, a file that is
+    not a regular file or not executable, or a change during the read, refuses."""
     try:
-        before = os.stat(path, dir_fd=directory_fd, follow_symlinks=False)
+        with _kernel().open_regular(path, root=Path(path).parent, dir_fd=directory_fd, one_link=True) as stream:
+            raw = stream.read()
+            before = os.fstat(stream.fileno())
     except FileNotFoundError:
         return None
-    if not _plain_hook(before):
-        raise OSError("hook is not a regular, singly linked file")
     if os.name != "nt" and not (before.st_mode & 0o111):
         raise OSError("hook is not executable")
-    flags = (os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
-             | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0))
-    with os.fdopen(os.open(path, flags, dir_fd=directory_fd), "rb") as stream:
-        def still_same():
-            opened = os.fstat(stream.fileno())
-            named = os.stat(path, dir_fd=directory_fd, follow_symlinks=False)
-            return (_plain_hook(opened) and _plain_hook(named)
-                    and _file_key(opened, True) == _file_key(before, True)
-                    and _file_key(named) == _file_key(before))
-
-        if not still_same():
-            raise OSError("hook changed while opening")
-        raw = stream.read()
-        if not still_same():
-            raise OSError("hook changed while reading")
     return raw, before
 
 
 @contextmanager
 def _open_hook_directory(path):
+    """The resolved hooks folder, its identity and an open handle on it (None without folder handles).
+
+    The folder is followed, not refused, if it is linked or outside the repository: Git reads
+    hooks from where ``core.hooksPath`` says."""
     directory = path.resolve()
     expected = directory.stat()
-    if not stat.S_ISDIR(expected.st_mode):
-        raise OSError("configured hooks path is not a directory")
-    directory_fd = None
-    try:
-        if all(op in os.supports_dir_fd for op in (os.open, os.stat, os.rename, os.unlink)):
-            flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
-            directory_fd = os.open(directory, flags)
-            if not os.path.samestat(expected, os.fstat(directory_fd)):
-                raise OSError("hook directory changed while opening")
+    with _kernel().open_directory(directory, follow=True) as directory_fd:
         yield directory, expected, directory_fd
-    finally:
-        if directory_fd is not None:
-            os.close(directory_fd)
 
 
 def _hook_status(hooks_dir: Path, name: str) -> str:
@@ -687,44 +599,17 @@ def _refresh_hook(args, name):
 
 def _replace_inspected_hook(directory, info, fd, path, snapshot, updated):
     raw, before = snapshot
-    filename = ".cairn-hook-" + secrets.token_hex(16)
-    temporary = filename if fd is not None else directory / filename
-    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
-    temp_fd = os.open(temporary, flags, 0o600, dir_fd=fd)
-    created = None
-    replaced = False
-    try:
-        mode = stat.S_IMODE(before.st_mode)
-        with os.fdopen(temp_fd, "wb") as stream:
-            created = os.fstat(stream.fileno())
-            stream.write(updated)
-            if hasattr(os, "fchmod"):
-                os.fchmod(stream.fileno(), mode)
-        if not hasattr(os, "fchmod"):
-            os.chmod(temporary, mode)
+    kernel = _kernel()
+
+    def unchanged():
         configured = _migration_hooks_dir().resolve()
         if configured != directory or not os.path.samestat(info, directory.stat()):
             raise OSError("the configured hook directory changed")
         latest = _read_hook(path, fd)
-        if latest is None or latest[0] != raw or _file_key(latest[1]) != _file_key(before):
+        if latest is None or latest[0] != raw or kernel._stat_key(latest[1]) != kernel._stat_key(before):
             raise OSError("the hook changed before replacement")
-        os.replace(temporary, path, src_dir_fd=fd, dst_dir_fd=fd)
-        replaced = True
-    finally:
-        if not replaced and created is not None:
-            _discard_hook_temporary(temporary, fd, created)
 
-
-def _discard_hook_temporary(path, fd, created):
-    try:
-        named = os.stat(path, dir_fd=fd, follow_symlinks=False)
-        if not _plain_hook(named) or not os.path.samestat(named, created):
-            raise OSError("temporary hook changed before cleanup")
-        if os.name == "nt" and not (named.st_mode & stat.S_IWRITE):
-            os.chmod(path, stat.S_IMODE(named.st_mode) | stat.S_IWRITE)
-        os.unlink(path, dir_fd=fd)
-    except FileNotFoundError:
-        pass
+    kernel._write_replacing(Path(path), updated, before_replace=unchanged, dir_fd=fd)
 
 
 def _refresh_not_needed(name, status):

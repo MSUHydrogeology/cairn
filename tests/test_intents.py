@@ -409,6 +409,63 @@ def test_the_first_commit_under_a_claimed_folder_releases_the_claim(repo):
     assert "no active intents" in repo.intent("list").stdout
 
 
+def _stale_post_commit(repo):
+    """A post-commit hook with the v0.9.0 block (it also ran board.py), which --refresh rewrites."""
+    import shlex
+    hook = repo.root / ".git/hooks/post-commit"
+    hook.parent.mkdir(parents=True, exist_ok=True)
+    python, tool, board = (shlex.quote(str(p)) for p in
+                           (sys.executable, repo.root / "dev/tools/intent.py", repo.root / "dev/tools/board.py"))
+    hook.write_text("#!/usr/bin/env bash\n# >>> cairn/intent/post-commit BEGIN\n"
+                    f"{python} {tool} _auto_release || true\n{python} {board} --next || true\n"
+                    "# <<< cairn/intent/post-commit END\n", encoding="utf-8")
+    hook.chmod(0o755)
+    return hook
+
+
+@pytest.mark.skipif(os.name == "nt", reason="the hook is a shell script")
+def test_hook_refresh_rewrites_a_stale_block_in_place_and_leaves_no_temporary_file(repo):
+    hook = _stale_post_commit(repo)
+    done = repo.intent("install-hook", "--refresh")
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "board.py" not in hook.read_text(encoding="utf-8") and os.access(hook, os.X_OK)
+    assert not [p for p in hook.parent.iterdir() if p.name.startswith(".cairn-write-")]
+    assert "No refresh needed" in repo.intent("install-hook", "--refresh").stdout
+
+
+@pytest.mark.skipif(os.name == "nt", reason="the hook is a shell script")
+def test_hook_refresh_refuses_a_hook_changed_in_place_after_it_was_read(repo):
+    hook = _stale_post_commit(repo)
+    engine = repo.root / "dev/tools/_intent/hooks.py"
+    source = engine.read_text(encoding="utf-8")
+    anchor = "    def unchanged():\n"
+    assert source.count(anchor) == 1
+    engine.write_text(source.replace(anchor, anchor +
+        "        _edit = os.open(path, os.O_WRONLY | os.O_APPEND, **({} if fd is None else {'dir_fd': fd}))\n"
+        "        os.write(_edit, b'# edited by someone else\\n'); os.close(_edit)\n"), encoding="utf-8")
+    inode = hook.stat().st_ino
+    refused = repo.intent("install-hook", "--refresh")
+    assert refused.returncode == 4 and "changed before replacement" in refused.stderr
+    text = hook.read_text(encoding="utf-8")
+    assert "# edited by someone else" in text and "board.py" in text and hook.stat().st_ino == inode
+    assert not [p for p in hook.parent.iterdir() if p.name.startswith(".cairn-write-")]
+
+
+@pytest.mark.parametrize("state", ["missing", "linked"])
+def test_hook_commands_refuse_by_name_without_a_usable_session_kernel(repo, state):
+    kernel = repo.root / "dev/tools/_session"
+    elsewhere = repo.root / "kernel-elsewhere"
+    kernel.rename(elsewhere)
+    if state == "linked":
+        try:
+            kernel.symlink_to(elsewhere, target_is_directory=True)
+        except OSError as exc:
+            pytest.skip(f"symlinks unavailable: {exc}")
+    refused = repo.intent("install-hook", "--python", sys.executable)
+    assert refused.returncode != 0 and "Traceback" not in refused.stderr
+    assert not (repo.root / ".git/hooks/post-commit").exists()
+
+
 HELD = "dev/proposals/2026-12-08-held.md"
 HELD_ARCHIVED = "dev/proposals/archive/2026-12-08-held.md"
 
@@ -488,13 +545,13 @@ def test_an_old_format_claim_and_a_held_claim_both_read_in_strict_mode(repo):
 # --- intent.py prune: the one prune path -----------------------------------------------
 #
 # The 30-day default, the claim time-to-live refusal and the two safety refusals
-# (a changed ledger, a planted temporary link) are checked through the command
+# (a changed ledger, a link at the log's name, a failed replace) are checked through the command
 # line, from a copy of the tool in a throwaway repository.
 #
 # Declared exception (internal hook): the changed-ledger case patches ``os.open``
-# and ``os.close`` inside the child process that runs the prune, so a write lands
-# between the snapshot and the replace. The hook fires once, on the temporary
-# file's descriptor, and is the only way to reach that race from a test.
+# inside the child process that runs the prune, so a write lands between the
+# snapshot and the rename. The hook fires once, when the temporary file is made,
+# and is the only way to reach that race from a test.
 
 
 def _iso(days_ago=0, hours_ago=0):
@@ -559,59 +616,71 @@ def test_prune_refuses_inside_the_claim_time_to_live_and_leaves_the_log_byte_ide
 _CHILD_PRUNE = """
 import json, os, runpy, sys
 log, tool = sys.argv[1], sys.argv[2]
-tmp_name = os.path.basename(log) + ".prune-%d.tmp" % os.getpid()
+TEMP = ".cairn-write-"
 if sys.argv[3] == "changed":
-    real_open, real_close = os.open, os.close
-    tmp_fds, fired = set(), []
+    real_open = os.open
+    fired = []
     def hooked_open(path, *args, **kwargs):
         fd = real_open(path, *args, **kwargs)
-        if os.path.basename(str(path)) == tmp_name:
-            tmp_fds.add(fd)
-        return fd
-    def hooked_close(fd):
-        real_close(fd)
-        if fd in tmp_fds and not fired:
-            fired.append(True)
+        if os.path.basename(str(path)).startswith(TEMP) and not fired:
+            fired.append(True)  # the temporary file now exists; a lock-free append lands before the rename
             with open(log, "a", encoding="utf-8") as handle:
                 handle.write(json.dumps({"event": "claim", "id": "late", "ts": "2026-01-01T00:00:00+00:00",
                                          "agent": "late", "files": ["dev/b.md"], "action": "late"}) + "\\n")
-    os.open, os.close = hooked_open, hooked_close
+        return fd
+    os.open = hooked_open
 elif sys.argv[3] == "link":
-    outside = sys.argv[4]
-    os.symlink(outside, os.path.join(os.path.dirname(log), tmp_name))
+    os.rename(log, log + ".real")
+    os.symlink(log + ".real", log)
+elif sys.argv[3] == "fail":
+    real_replace = os.replace
+    def failing_replace(src, dst, *args, **kwargs):
+        raise OSError("planted failure")
+    os.replace = failing_replace
 sys.argv = [tool, "prune"]
 runpy.run_path(tool, run_name="__main__")
 """
 
 
+def _child_prune(repo, mode):
+    return subprocess.run(
+        [sys.executable, "-c", _CHILD_PRUNE, str(repo.log), str(repo.root / "dev/tools/intent.py"), mode],
+        cwd=repo.root, env=repo.env, capture_output=True, text=True,
+    )
+
+
+def _temporary_files(repo):
+    return [p for p in repo.log.parent.iterdir() if p.name.startswith(".cairn-write-")]
+
+
 def test_prune_refuses_when_the_ledger_changes_during_the_prune(repo):
     _fixture(repo)
     before = repo.log.read_bytes()
-    result = subprocess.run(
-        [sys.executable, "-c", _CHILD_PRUNE, str(repo.log), str(repo.root / "dev/tools/intent.py"), "changed"],
-        cwd=repo.root, env=repo.env, capture_output=True, text=True,
-    )
+    result = _child_prune(repo, "changed")
     assert result.returncode == 0, result.stderr
     assert "changed" in result.stdout
     assert repo.log.read_bytes().startswith(before)
     assert b'"id": "late"' in repo.log.read_bytes()
-    assert not [p for p in repo.log.parent.iterdir() if ".prune-" in p.name]
+    assert not _temporary_files(repo)
 
 
-def test_prune_refuses_a_planted_temporary_link_and_touches_nothing_outside(repo, tmp_path):
+def test_prune_replaces_a_link_at_the_log_name_and_touches_nothing_it_points_to(repo):
     _fixture(repo)
     before = repo.log.read_bytes()
-    outside = tmp_path / "outside.txt"
-    outside.write_text("keep\n", encoding="utf-8")
-    result = subprocess.run(
-        [sys.executable, "-c", _CHILD_PRUNE, str(repo.log), str(repo.root / "dev/tools/intent.py"),
-         "link", str(outside)],
-        cwd=repo.root, env=repo.env, capture_output=True, text=True,
-    )
+    result = _child_prune(repo, "link")
     assert result.returncode == 0, result.stderr
-    assert "temporary path" in result.stdout and "already exists" in result.stdout
+    assert not repo.log.is_symlink() and repo.log.read_bytes() != before
+    assert (repo.log.parent / (repo.log.name + ".real")).read_bytes() == before
+    assert not _temporary_files(repo)
+
+
+def test_a_prune_whose_replace_fails_leaves_the_log_and_no_temporary_file(repo):
+    _fixture(repo)
+    before = repo.log.read_bytes()
+    result = _child_prune(repo, "fail")
+    assert "planted failure" in result.stdout + result.stderr
     assert repo.log.read_bytes() == before
-    assert outside.read_text(encoding="utf-8") == "keep\n"
+    assert not _temporary_files(repo)
 
 
 @pytest.mark.parametrize("alias", [False, True], ids=["direct", "checkout-alias"])

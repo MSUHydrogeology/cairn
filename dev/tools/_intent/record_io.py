@@ -43,7 +43,8 @@ append as advisory and prefer a local checkout for the ``dev/`` tree.
 Promises:
 - Write bounded claim, release and stage records and read their active state.
 - Report malformed records in strict reads and retain active claims during pruning.
-- Refuse to prune when the ledger changes during the prune or a temporary path is a link.
+- Refuse to prune when the ledger changes during the prune; write the pruned log by a fresh sibling renamed
+  into place, so a link at the log's name is replaced, not written through, and a failed prune leaves no temporary file.
 """
 from __future__ import annotations
 
@@ -59,8 +60,12 @@ from typing import Dict, Iterator, List, Optional, Sequence
 
 from .shared import (
     INTENTS_LOG_PATH, _SHARED_INTENTS_LOG_PATH, _has_link_or_reparse,
-    claim_covers, claim_entry, claim_name,
+    _kernel, claim_covers, claim_entry, claim_name,
 )
+
+
+class _LedgerChanged(Exception):
+    """The log grew or shrank while a prune was being written."""
 
 
 #: Conservative per-record size cap.  Records at or below this size stay
@@ -820,29 +825,6 @@ def prune_released_pairs(
     kept = [ln for idx, ln in enumerate(raw_lines) if idx not in drop_indices]
     payload = b"".join(kept)
 
-    # Exclusive, symlink-proof temp creation.  The previous fixed
-    # ``.prune-tmp`` name written via ``Path.write_text`` FOLLOWED a
-    # pre-existing symlink: a hostile or stale link at that path was truncated
-    # to zero bytes and ``os.replace`` then made the ledger itself the symlink.
-    # ``O_EXCL`` refuses an existing path and ``O_NOFOLLOW`` refuses a link, so
-    # neither is reachable now.
-    flags = (os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
-             | getattr(os, "O_BINARY", 0))
-    tmp = target.with_name(f"{target.name}.prune-{os.getpid()}.tmp")
-    try:
-        fd = os.open(str(tmp), flags, 0o644)
-    except FileExistsError:
-        report["refused"] = f"temporary path {tmp.name} already exists"
-        report["pruned_pairs"] = 0
-        report["pruned_stages"] = 0
-        report["pruned_lines"] = 0
-        report["kept_lines"] = len(raw_lines)
-        return report
-    try:
-        os.write(fd, payload)
-    finally:
-        os.close(fd)
-
     # Concurrency residual, narrowed rather than solved.  Ordinary
     # claim/release appends are lock-free by design -- see this module's
     # Atomicity note -- so a record appended between the snapshot above and the
@@ -851,25 +833,27 @@ def prune_released_pairs(
     # again next handoff", which is the right trade for an **advisory**
     # coordination hint in a gitignored file.  It does not eliminate the window,
     # and this comment does not pretend it does: a write landing between this
-    # check and ``os.replace`` is still lost.  What is lost is one advisory
+    # check and the rename is still lost.  What is lost is one advisory
     # record, degrading a collision *warning* -- not a mutual-exclusion lock,
     # which this file has never been.
-    try:
+    def unchanged() -> None:
         if target.stat().st_size != len(raw_bytes):
-            tmp.unlink(missing_ok=True)
-            report["refused"] = (
-                "the ledger changed while pruning -- skipped, so no concurrent "
-                "append is dropped; it will be retried next time"
-            )
-            report["pruned_pairs"] = 0
-            report["pruned_stages"] = 0
-            report["pruned_lines"] = 0
-            report["kept_lines"] = len(raw_lines)
-            return report
-        os.replace(str(tmp), str(target))
-    except OSError:
-        tmp.unlink(missing_ok=True)
-        raise
+            raise _LedgerChanged
+
+    try:
+        # A fresh sibling, created exclusively and renamed over the log: a link at
+        # the log's name is replaced, never written through, and a failed prune
+        # leaves no temporary file.
+        _kernel()._write_replacing(target, payload, before_replace=unchanged)
+    except _LedgerChanged:
+        report["refused"] = (
+            "the ledger changed while pruning -- skipped, so no concurrent "
+            "append is dropped; it will be retried next time"
+        )
+        report["pruned_pairs"] = 0
+        report["pruned_stages"] = 0
+        report["pruned_lines"] = 0
+        report["kept_lines"] = len(raw_lines)
     return report
 
 

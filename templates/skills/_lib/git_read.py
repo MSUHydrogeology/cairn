@@ -19,6 +19,12 @@ Promises:
   ``None`` is a missing object, a non-blob or a blob over ``limit``, and every
   returned blob's SHA-1 equals its id. A failed or inconsistent batch, an
   invalid id or an invalid limit raises ``GitReadError``. Reads run offline and ignore replace refs, and refuse below Git 2.45.
+- ``read_hooks_path`` is the one form that reads the user's global and system
+  configuration, so a ``core.hooksPath`` they set counts. It is not reachable
+  through ``run_git`` (which refuses ``--git-path``): it runs the Git ``select_git``
+  chose, from the neutral folder, with only the named home variables (no ``PATH``
+  and no ``GIT_*``), closed standard input and a timeout, and answers None on any
+  failure.
 """
 from __future__ import annotations
 
@@ -94,7 +100,7 @@ HOOK_INDEX_LOCATOR_MAX_BYTES = 64 * 1024
 HOOK_INDEX_MAX_BYTES = 64 * 1024 * 1024
 _FORBIDDEN_ARGS = (
     "--exec-path", "--upload-pack", "--receive-pack", "--config-env",
-    "--ext-diff", "--textconv", "--work-tree", "--output",
+    "--ext-diff", "--textconv", "--work-tree", "--output", "--git-path",
 )
 _ORIGIN_CONFIG_PATTERN = (
     r"^(remote[.]origin[.]url|include[.].*|includeif[.].*)$"
@@ -1792,6 +1798,34 @@ def run_git(target: str | os.PathLike[str], args: tuple[str, ...], *,
         # The reason is an implementation-owned code, never Git stderr or
         # repository text. Callers decide how a failed read affects policy.
         return ReadResult("failed", None, b"", str(exc))
+
+
+#: What the hooks-folder question may inherit, so Git finds the user's own configuration.
+_HOOKS_PATH_ENV = ("HOME", "XDG_CONFIG_HOME")
+_HOOKS_PATH_ENV_WINDOWS = ("USERPROFILE", "HOMEDRIVE", "HOMEPATH", "SystemRoot")
+
+
+def read_hooks_path(target: str | os.PathLike[str]) -> str | None:
+    """Where Git looks for hooks in *target*, as Git prints it (maybe relative to it), or None.
+
+    A separate form, not ``run_git``: a user's global or system ``core.hooksPath`` must count,
+    and the repository's own local setting still decides the folder, so an installer writes
+    where Git will look. It needs no new Git, and reads no repository content.
+    """
+    target = os.fspath(target)
+    names = _HOOKS_PATH_ENV + (_HOOKS_PATH_ENV_WINDOWS if os.name == "nt" else ())
+    try:
+        snapshot = select_git(target)
+        if snapshot is None:
+            return None
+        result = subprocess.run(
+            [snapshot.resolved, "-C", target, "rev-parse", "--git-path", "hooks"],
+            cwd=_neutral_cwd(target), env={n: os.environ[n] for n in names if n in os.environ},
+            capture_output=True, text=True, timeout=10, check=False, stdin=subprocess.DEVNULL)
+    except (RuntimeError, OSError, UnicodeError, subprocess.SubprocessError):
+        return None
+    value = result.stdout.strip()
+    return value if result.returncode == 0 and value else None
 
 
 def _blob_batch_input_valid(data: object) -> bool:
