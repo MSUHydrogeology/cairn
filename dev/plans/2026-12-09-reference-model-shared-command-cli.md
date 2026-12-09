@@ -1,7 +1,7 @@
 # Plan: One command file and one small CLI for the reference copies (plan e)
 
 **Source proposal**: dev/proposals/2026-12-07-claude-reference-model-in-eight-more-languages.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`
@@ -107,11 +107,18 @@ Read `reference_cli.py`, `commands.json`, the verifier diff and the C, Rust and 
 
 Prose of the READMEs matches `commands.json`; no other finding.
 
+## Response -- implementer -- 2026-12-09
+
+1. Fixed (coordinator ruling): export and update also write the graph files (`dev/tools/test_graph.py`, `test_coupling.py`, `repo_root.py`, `_graph`, `_session`) of the same Cairn revision and commit them with the inputs; stale graph files are removed and an existing `AGENTS.md` is kept. `test_update_refreshes_an_old_layout_graph` covers an old-layout repository. The real `python` and `matlab` repositories now have the current graph.
+2. Fixed (coordinator ruling): every action refuses while the copy, `cases/`, `case-reader/` or `SPEC.md` has uncommitted changes in the Cairn tree, naming the files. The `-dirty` label is dropped because it can no longer occur.
+3. Fixed (Maintainer decision): the stores are `<folder>/packages/julia` and `<folder>/packages/rust`; `STORES`, the READMEs and the tests follow. The existing folders were moved with `mv`, nothing copied, deleted or downloaded. `verify_reference_graph.py julia` and `rust` passed against them.
+4. Accepted as low; the note stays in the closeout.
+
 ## Implementation closeout -- Claude Sonnet 5.5 -- 2026-12-09
 
 - **Steps 1 to 3 done**, one commit each (`34a3d2e57`, `dee10eaa4`, `21fd04bc5`; `2190f6b11` places the test in the roster). Existing run repositories are updated in place, as the Maintainer ordered. On the Mac, with the real modeling folder: `--all` for `build`, `run`, `plot` and `benchmark` exit 0 (the `python` and `matlab` repositories each got one input commit; eight were exported). `tests/test_reference_cli.py`: 31 passed, recorded through the graph runner. `verify_reference_graph.py` passed for python, matlab, javascript, r, c, cpp, fortran and java, with the tables compared through the CLI.
-- **Not run.** `test` through the CLI (a whole copy; waits for the Maintainer's host, file list and time). `verify_reference_graph.py julia` and `rust` (the permission check refused a run against the host depot and cargo folders). Linux, Windows, release certification. The roster test `test_every_cairn_test_file_is_in_exactly_one_tier` still fails on three files that are not this plan's (`test_compiled_runners`, `test_native_runners`, `test_package_loader`).
-- **Stores moved out of the run repository (needs the Maintainer's word).** The plan puts Julia's depot and Rust's crate folder inside `<folder>/julia` and `<folder>/rust`. The graph's `host_folder` refuses a folder inside the repository it runs in, so `test` could not use them there. They stay beside the run repositories (`<folder>/julia-depot`, `<folder>/cargo-home`, where they already were); `STORES` in `reference_cli.py` is the one place to change if the graph's rule changes.
+- **Not run.** `test` through the CLI (a whole copy; waits for the Maintainer's host, file list and time). Linux, Windows, release certification. The roster test `test_every_cairn_test_file_is_in_exactly_one_tier` still fails on three files that are not this plan's (`test_compiled_runners`, `test_native_runners`, `test_package_loader`).
+- **Stores.** The plan put Julia's depot and Rust's crate folder inside the run repositories, which the graph's `host_folder` refuses. By the Maintainer's decision they are `<folder>/packages/julia` and `<folder>/packages/rust` (moved with `mv`); `STORES` in `reference_cli.py` is the one place to change.
 - **Other differences from the text.** `{files:<folder>:<pattern>}` takes a file-name pattern (`test_*.py`), not a suffix, because each copy's tests share a folder with support files. Two placeholders were added, `{store}` and `{os}`. The settings the graph's runners hold inline (node, julia, Rscript, cargo, rustc paths and the Gson default) are one small table in the CLI. The graph's `CAIRN_*` settings reach only `test`. A run repository made before the CLI has no recorded revision, so only the top-level names in the new inputs are managed on its first update: a removed top-level file stays until deleted by hand.
 
 ## Plan costs
