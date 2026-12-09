@@ -127,7 +127,7 @@ Record of the work, in order. Every graph run used the CLI's `test` with the int
 | Fortran | 0.107 / 1.425 | 0.132 / 0.957 | 1.23 / 0.67 |
 | Java | 0.234 / 1.236 | 0.306 / 1.768 | 1.31 / 1.43 (reverted; original code) |
 
-  Fortran's small case is 23 percent slower, but at 0.1 ms the limit is advisory and the large case is 33 percent faster. JavaScript small is 9 percent slower, within noise.
+  The first after-run read Fortran small and JavaScript small as slower. Three repeat runs of each through the CLI, on the same commits (the coordinator's, medians in ms, small / large), show neither is: Fortran 0.076 / 0.920, 0.067 / 0.946, 0.069 / 0.955 (baseline 0.107 / 1.425); JavaScript 1.04 / 4.67, 0.74 / 4.51, 0.82 / 4.53 (baseline 1.14 / 4.76). The Fortran and JavaScript rows above are the first run; these repeats replace its "slower" reading.
 - **Held, by the Maintainer's rulings:** the Python, Julia and Rust environment builds and the shared build tool (the Maintainer is redesigning the build as one tool with a file per language), so no scope delta is recorded here. The pinned Python environment was set up by the coordinator (`471fa5b14`, hash-pinned `requirements.txt`).
 - **Prose gates:** `claim_check.py` on this plan returns 0. `link_check.py` returns 0. `tests/check_cairn.py` was not run.
 - **Remaining:** none known. The specification, `cases/`, the runners, the launcher and `commands.json` were not edited; `tests/verify_reference_graph.py` gained `Matrix`, `grid` and `lattice` in its allowed R package set.
