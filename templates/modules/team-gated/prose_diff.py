@@ -192,8 +192,9 @@ def _tree_roots(helper, root: str, tree):
              for prefix in ("scripts", "dev/tools")]
     present = [path for pair in pairs for path in pair if path in tree]
     if len(present) != 2 or not any(all(path in tree for path in pair) for pair in pairs):
-        if all(path not in tree for path in pairs[1]):
-            missing = next((path for path in pairs[0] if path not in tree), None)
+        started = [pair for pair in pairs if any(path in tree for path in pair)]
+        if len(started) == 1:
+            missing = next((path for path in started[0] if path not in tree), None)
             if missing:
                 raise Incomplete("missing or linked base manifest: " + missing)
         raise Incomplete("committed tree has missing, split, or duplicate root manifests")

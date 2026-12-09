@@ -630,7 +630,7 @@
     },
     {
       "dst": "dev/tools/prose_diff.py",
-      "hash": "sha256:99e43785f895fdfbd8d653a7821a5264cec2bf02c52ccf3f0c1590bdd6496c5f",
+      "hash": "sha256:597ff6ff25eff3b042659ccd61b26cbd1051b07fafdd6a801461990552823be4",
       "src": "modules/team-gated/prose_diff.py",
       "verbatim": true
     },
