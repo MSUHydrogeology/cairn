@@ -36,7 +36,7 @@ Touches: the content scanner, the prose tools and the portable sweep reader, whi
 
 ## Rationale
 
-Settings and code are separated everywhere else in Cairn; these five are the exception. Moving them once now costs one upgrade step for the few current adopters; later, with more adopters, the same move costs more.
+Settings and code are separated everywhere else in Cairn; these five are the exception. Moving them once now costs an extension of the existing layout moves for the few current adopters; later, with more adopters, the same move costs more.
 
 ## Alternatives considered
 
