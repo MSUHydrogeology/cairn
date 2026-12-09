@@ -1,7 +1,7 @@
 # Make `test_coupling.py` a language-independent report of the test graph
 
 **Author**: Claude Sonnet 5.5 (Developer)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
@@ -9,9 +9,9 @@
 
 ## Decision summary
 
-Rebuild `dev/tools/test_coupling.py` (and its twin `templates/modules/team-gated/test_coupling.py`) as a report command of the shipped test graph that works for every language the graph reads, not only Python. The report uses the graph's own test list, import links and promise marks. Each language reader adds one optional answer, "is this name private?", and the plan writes that answer for every language the graph has a reader for. A language without an answer reports "private reach not checked". The work starts after the accepted `_graph/` to `_test_graph/` rename.
+Rebuild `dev/tools/test_coupling.py` (and its twin `templates/modules/team-gated/test_coupling.py`) as a report command of the shipped test graph that works for every language the graph reads, not only Python. The report uses the graph's own test list, import links and promise marks. The one answer is the graph's existing `public` set (`core/facts.py`, filled by the Python reader and by `scan.py`); the plan checks it for every language the graph reads, adds only what is missing, and adds missing test-to-code links. A language whose answer or links cannot be read from source reports "private reach not checked" and blocks no other language. Adopters get the command with the default-on test-graph module; the separate `scripts/test_coupling.py` install entry and its twin go. The work starts after the accepted `_graph/` to `_test_graph/` rename.
 
-Proposed paths: `dev/tools/_test_graph/languages/<language>/` (one private-name answer per reader).
+Proposed paths: `dev/tools/_test_graph/languages/<language>/` (additions only where a reader lacks `public` or test links).
 
 ## Context
 
@@ -29,11 +29,11 @@ Today `test_coupling.py` is a standalone Python-only tool. It parses Python test
 
 1. **Step 1, confirm what the readers supply.** Before any code, read each language's reader and write down, per language, whether it already yields (a) its test files, (b) the project files a test imports, (c) the names a test uses from them, and (d) promise marks. Anything missing is added to that step's list. Nothing later is sized until this table exists.
 2. **Step 2, the report command.** `test_coupling.py` keeps its name and its advisory and strict modes, and drops its own Python parsing. It asks the graph for tests, import links and promise marks, and for each test reports private reach and whether a declaration is present, as it does now.
-3. **Step 3, one optional answer per reader.** A reader may supply `is_private(name)`. The plan implements it for each language the graph reads: Python (leading underscore), JavaScript (leading underscore or `#` field, and names an index file does not export), Java and Rust (non-public items, by modifier), C and C++ (names not declared in a header, by the project's own header convention), Fortran (`private` attribute), Julia (leading underscore or a name not exported), R (leading dot or a name not exported), MATLAB (functions in a `private/` folder or marked local). Markdown has no code names, so it is marked not applicable. Where a language's rule cannot be decided from the files the reader already parses, the reader says so instead of guessing, and that language reports "private reach not checked" until a later change adds its answer.
+3. **Step 3, check `public` and the test links, per language.** No new `is_private` is added: the graph's `public` set is the answer, and a name a test reaches that is not in it is private. Step 3 checks each reader (c, cpp, fortran, java, javascript, julia, matlab, python, r, rust; markdown is not applicable) and adds `public` only where it is missing, by that language's own rule (for example the `export` list, `pub`, a header, `private`). It also adds test-to-code links where a reader lacks them: `scan.py` leaves `imports` empty for test files. New links can change which tests the graph selects for a changed file, so the step names that effect and checks it against the graph's selection tests. Where a language's links or `public` cannot be read from source, it reports "private reach not checked" and no other language waits for it. **Behaviour change:** the Python reader treats dunder names as public, so Python counts will differ from today's tool for tests that reach dunder names; the step lists the change.
 4. **Step 4, report wording.** The report lists each language's result separately, so a reader sees which numbers are counted and which are "not checked". A language with no answer never counts as zero.
-5. **Step 5, retire the Python-only code** in both twins, and update `dev/modules/test-graph.md` and its template twin.
+5. **Step 5, adopter route.** Coupling becomes a `test_graph.py` command, shipped with the default-on test-graph module. Retire the Python-only code, the separate `scripts/test_coupling.py` install entry (`install/_scaffold/config.py`, `layout_catalog.py`) and its team-gated twin, and update `dev/modules/test-graph.md` and its template twin.
 
-**Fit.** The graph already owns the test list, the import links and the promise marks; this adds one report and one optional per-language question. It touches `test_coupling.py`, its twin, the readers, and the module page. It costs one function per language to keep.
+**Fit.** The graph already owns the test list, the import links and the promise marks; this adds one report that reuses the `public` answer. It touches `test_coupling.py`, its twin, the readers, and the module page. It costs one function per language to keep.
 
 **What could go wrong.** A wrong "private" answer misleads in both directions. The plan keeps each rule narrow and says "not checked" when it cannot decide.
 
@@ -53,11 +53,11 @@ Descriptive layer: `dev/modules/test-graph.md` and its template twin gain the re
 
 ## Evidence / verification plan
 
-Measured so far: the reader folders listed above, read at `077f6af03`. Not measured: what each reader already supplies (step 1). After the work: for each language, a small fixture with one private and one public name that a test reaches, and the report must count the private one and not the public one, a check against a fact the code did not compute. The existing coupling test fixtures for Python must still give the same counts. Scoped graph tests run per step; full certification is a separate authorized run. Not run yet: any test, since this is a proposal.
+Measured so far: the reader folders listed above, read at `077f6af03`. Not measured: what each reader already supplies (step 1). After the work: for each language, a small fixture with one private and one public name that a test reaches, and the report must count the private one and not the public one, a check against a fact the code did not compute. Python counts must match today's tool except for the named dunder change. Scoped graph tests run per step; full certification is a separate authorized run. Not run yet: any test, since this is a proposal.
 
 ## Signals the change is wrong
 
-A language reader whose private rule marks public names private (or the reverse) in its fixture, or Python counts changing from today's for the same tree.
+A language reader whose private rule marks public names private (or the reverse) in its fixture, or Python counts changing beyond the dunder change.
 
 ## Scope delta
 
