@@ -72,7 +72,7 @@ Focus (Maintainer, 2026-12-07): make sure everything Cairn has built is well bui
 | 6 | Validation guide: does the code meet its scientific objectives? | accepted; its plan is next | [proposal](proposals/2026-12-07-claude-validation-guide.md) · [design note](strategy/2026-12-07-claude-benchmarking-and-validation.md) · [#19](https://github.com/MSUHydrogeology/cairn/issues/19) |
 | 7 | Host security tools as a second layer beside Cairn's own checks | accepted; its plan is next; the Maintainer turns the settings on and reads the alerts | [proposal](proposals/2026-12-07-claude-host-security-layer.md) · [strategy note](strategy/2026-12-04-claude-host-security-tools.md) |
 | 8 | Run the Consumer on modflow_tools, then decide whether to offer it | accepted at light tier; the Maintainer approved the run on 2026-12-09 (`56b75d95c`); the pass is running | [proposal](proposals/2026-12-07-claude-revisit-the-consumer-offer.md) · [v0.10 trial](measurement/consumer.md#scientific-fixture-trial) |
-| 8 | Adopter layout-page trial | implementing; C1 restarted 2026-12-09 with a new draft and tasks | [trial](plans/2026-11-20-layout-page-trial.md) |
+| 8 | Adopter layout-page trial | one pair run 2026-12-09: no difference, and the task could not test the page; code review answered; the Maintainer decides on a second pair with a new task; the Maintainer's page-correction check is at the release cut | [trial](plans/2026-11-20-layout-page-trial.md) |
 
 ## v0.12
 
