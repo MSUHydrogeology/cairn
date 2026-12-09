@@ -8,7 +8,6 @@ points to retained certification records.
 
 ## Retained records
 
-- [Consumer release record](consumer.md) keeps the post-tag decisions and progress across releases.
 - `evidence/certification-evidence/` contains the platform run reports and index used
   by release certification.
 - `evidence/certification-run-2026-11-12-per-file.csv` and its note, plus

@@ -14,7 +14,7 @@ Cairn runs the Consumer (its pass that cuts redundant tests and rules) on modflo
 
 ## Context
 
-The record at [`dev/release/consumer.md`](../release/consumer.md#scientific-fixture-trial) says, after the 2026-12-04 trial in the public water-budget example: "Keep the Consumer local for now." The trial was small: two models, two matched pairs; one pair differed and the other tied; "the trial provides no comparable token or time measurement"; and the live pass and fixture show the checks "can reject a bad cut" but give "limited evidence about the effort and safeguards in a larger adopter workflow." The Consumer's safeguards are a high-risk surface; the module states who may change them. The v0.10.1 board also queues the post-tag pass, which is a separate row (step 0).
+The record at [`dev/release/consumer.md`](../measurement/consumer.md#scientific-fixture-trial) says, after the 2026-12-04 trial in the public water-budget example: "Keep the Consumer local for now." The trial was small: two models, two matched pairs; one pair differed and the other tied; "the trial provides no comparable token or time measurement"; and the live pass and fixture show the checks "can reject a bad cut" but give "limited evidence about the effort and safeguards in a larger adopter workflow." The Consumer's safeguards are a high-risk surface; the module states who may change them. The v0.10.1 board also queues the post-tag pass, which is a separate row (step 0).
 
 ## Proposal
 

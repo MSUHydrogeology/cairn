@@ -30,7 +30,7 @@ AGED = "tests/test_sample.py::test_legacy_behavior"
 KEPT = "tests/test_sample.py::test_kept"
 REMOVED_FILE = "tests/test_retired.py::test_retired"
 RULE = "dev/rules/example.md:3"
-RECORD = "dev/release/consumer.md"
+RECORD = "dev/measurement/consumer.md"
 RELEASE_GUIDE = "dev/release/RELEASE_PROCESS.md"
 TIERS = '[[tool.test_graph_roster.tiers]]\nname = "security"\npatterns = ["test_gate"]\n'
 

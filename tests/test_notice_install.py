@@ -50,7 +50,6 @@ _HEADER_TOKEN = "SPDX-License-Identifier: MIT"
 _OWN_ONLY_SCRIPTS = (
     "dev/tools/consumer.py",
     "dev/tools/graph_release.py",
-    "dev/tools/push_signed_release.sh",
     "dev/tools/vm.py",
 )
 

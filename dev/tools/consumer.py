@@ -25,7 +25,7 @@ import git_read
 from link_check import _LINK_RE, _REFDEF_RE, file_anchors
 
 
-_RECORD = "dev/release/consumer.md"
+_RECORD = "dev/measurement/consumer.md"
 _TIERS = "pyproject.toml"
 _PROTECTED = (
     "dev/modules/consumer.md", "dev/tools/consumer.py", "tests/security_manifest.py",

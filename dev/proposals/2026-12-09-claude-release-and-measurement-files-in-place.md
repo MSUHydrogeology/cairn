@@ -81,3 +81,11 @@ Does any rule weaken or disappear? No.
 
 > "Yes, I accept that proposal"
 
+
+## Implementation verification -- Claude Sonnet 5.5 (Developer) -- 2026-12-09
+
+Both files moved with `git mv`; references repointed as listed. For the script I deleted its entries in `tests/check_cairn.py` and `_OWN_ONLY_SCRIPTS` (no rename). The record's own `../modules/consumer.md` link is unchanged and still resolves. No entry was added to `dev/measurement/README.md`.
+
+Measured: `link_check.py` found one broken link after the move, in the active proposal `2026-12-07-claude-revisit-the-consumer-offer.md` line 17 (`../release/consumer.md#scientific-fixture-trial`); I repointed that one link and it now passes (0 issues). `claim_check.py` returns 0 on every changed file except `tests/test_consumer.py`, whose 3 flags are fixture paths (test_retired and test_sample) on lines I did not change. `tests/test_consumer.py` and `tests/test_notice_install.py`: 26 passed. Final `git grep` for the old paths: remaining hits are only the archived and proposal records, the board's row titles (which name the script by file name only) and the script's own usage line (file name only).
+
+Not run: the full test suite, `check_cairn.py`.

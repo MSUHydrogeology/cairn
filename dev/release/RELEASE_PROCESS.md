@@ -379,7 +379,7 @@ Order matters. Create the signed tag locally first, then build and try the ZIP i
   GIT_COMMITTER_EMAIL=<your-verified-address> git -c gpg.format=ssh -c gpg.ssh.program=ssh-keygen tag -s <tag> <full-gate-commit> -m "Cairn <tag>"
   ```
 
-The Maintainer runs the push with `dev/tools/push_signed_release.sh`, a reviewed copy of it from the Cairn root: `bash dev/tools/push_signed_release.sh vMAJOR.MINOR.PATCH FULL_GATE_COMMIT`. It needs an interactive terminal and pushes only the named `master` commit, then the signed tag object. It reuses the verified local tag from above and never forces a ref update.
+The Maintainer runs the push with `dev/release/push_signed_release.sh`, a reviewed copy of it from the Cairn root: `bash dev/release/push_signed_release.sh vMAJOR.MINOR.PATCH FULL_GATE_COMMIT`. It needs an interactive terminal and pushes only the named `master` commit, then the signed tag object. It reuses the verified local tag from above and never forces a ref update.
 
 ### Step 8. Build and attach the ZIP
 
@@ -471,7 +471,7 @@ part of the release gate: a release never waits for it.
 
 When you reconcile the release board, add "Run the Consumer's pass after the
 vX.Y.Z tag" as the first row of the next version's table in `dev/PLANNING.md`,
-with the [Consumer record](consumer.md) as its record.
+with the [Consumer record](../measurement/consumer.md) as its record.
 
 Keep the pre-cut sweep in effect while the Consumer is unavailable and preserve
 the sweep's other jobs.
