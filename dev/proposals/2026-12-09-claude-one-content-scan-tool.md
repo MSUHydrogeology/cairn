@@ -65,3 +65,32 @@ Standard, not heavy. The content scanner is on the proposal-trigger list, and a 
 ## Scope delta
 
 **Scope delta**: preserved. Nothing the two tools do is dropped.
+
+## Review -- Claude Sonnet 5.5 (Developer, proposal reviewer) -- 2026-12-09
+
+**Tier**: standard proposed; I think it should be heavy unless findings R1 and R2 are answered in the text.
+
+Read at `59e071af6`. I read the proposal, both tools, the runner's `--dispatcher` path, `run_security_audit.py`, and the registry in `run_security_verification.py`. I compared the two runner copies (`cmp`: identical). I ran no tests. Findings only.
+
+The idea is sound: one file is less to install, hash and lock. But the proposal describes the runner as an audit mode with a `0/1/2/3` exit. The runner is also a hash-bound child process of the security dispatcher, and the proposal does not mention that.
+
+**[R1] The runner is the dispatcher's registered child, and the proposal leaves that out.** `run_security_verification.py` line 339 registers `content_scan_runner.py` as the `content-security` runner, bound by immutable digest, run with the single argv `--dispatcher`, and accepting exits `0/5/10/20`. The runner's `main` (line 653 on) turns `0/1/2/3` into those exits and prints a JSON result. The registry comment says a registry-schema change is "its own Security Review". Closes it: add a step that moves `--dispatcher` into the merged file with its JSON and `0/10/20` mapping, repoints the registry path, and say whether this is a registry change that triggers the Security Review. The Tier note's "adds no place where outside input enters" should then be argued against that path, not asserted. If the answer is heavy, set the tier so.
+
+**[R2] Merging changes what the scanner's importers load.** The runner loads `git_read.py` at import (`_load_verified_git_read`, line 102, called at line 116) through the root API with integrity checks. `tests/check_cairn.py` (line 147) and any PR-scanning use import `content_scan.py` as a library over untrusted text. After the merge, importing the scanner also runs that verified load and the git-based set resolution code. A missing or mismatched `git_read.py` could then break plain scanning, and the scanner's stated stdlib-only, no-git surface grows. Closes it: say the merged file loads `git_read.py` lazily, only in audit mode, with a test that plain scanning works with `git_read.py` absent. The Alternatives paragraph argues "heavier import" for the other direction; this is the same cost in the chosen one and should be named.
+
+**[R3] The caller list is wrong in two places.** Item 3 and Context say the file list is at `run_security_verification.py` lines 118 and 119, and that `run_security_audit.py` has a twin. Lines 118 and 119 are in `templates/modules/team-gated/run_security_audit.py` (the `_MODULE_APPARATUS` roster), and neither security script has a copy under Cairn's own `dev/tools/` directory. Also unlisted: `_load_runner` (line 825) matches the lock row by the runner's `dst`, and the audit's integrity roster must drop the runner row. Closes it: correct the files and lines, and name `_MODULE_APPARATUS`, `_load_runner`, the registry entry, `dev/.cairn/cairn-lock.yml` (row at line 595) and `dev/release/RELEASE_PROCESS.md` line 79 as callers.
+
+**[R4] "Word for word" exit contract and the audit-failure case.** `run_security_audit.py` fails closed when the runner is missing (line 856). After the merge the file always exists, so that check no longer tests an absent audit mode. The Evidence plan's "with it absent (fails closed)" case would pass without testing the new risk: the merged file present but an older copy that lacks `audit` (a mixed tree after a partial upgrade). Closes it: replace it with a test that a merged file lacking `audit`, or with a hash that does not match its lock row, makes the audit DEGRADED.
+
+**[R5] The upgrade step needs a stated safe order.** An adopter's lock lists the old runner and the scanner under separate hash rows. If the upgrader replaces the scanner and then stops on an edited runner, the tree holds a new scanner with the old dispatcher registry still pointing at the runner. Closes it: say the check for an edited runner happens before any file is replaced, and what the adopter's tree looks like if it stops.
+
+**[R6] Policy data names the runner.** `content_scan_roots.txt` (line 6) and `content_scan_residuals.txt` (line 5) comments, `templates/modules/team-gated/content-security.md`, and the tests in `tests/test_security_stack.py`, `tests/test_security_verification.py`, `tests/test_reference_scripts.py` and `tests/security/test_git_read_routes.py` name the runner. The Documentation list omits the two data files (and their templates twins, which are hash-locked). Closes it: add them.
+
+**[R7] Minor.** The proposal says it did not compare the runner twin; `cmp` shows them identical, so the sentence can go. The settings-move ordering in item 5 is right.
+
+Foundations:
+
+1. **Should this happen as framed?** Yes in aim; not as a standard-tier change until R1 is answered.
+2. **How does it fit the project?** It touches the dispatcher registry, the integrity roster and the lock, all trust surfaces, so the fit depends on R1 and R2.
+3. **Best alternative.** Merge, but keep `--dispatcher` and `--audit` as thin modes that load `git_read.py` lazily. That is the proposal with R2 closed.
+4. **What would show it wrong.** The dispatcher's JSON result or exit differs between the old runner and the merged file on the same tree, or plain scanning fails where `git_read.py` is absent.
