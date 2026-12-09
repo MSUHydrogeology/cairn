@@ -16,7 +16,7 @@ The module text is also fixed so the Consumer can run on an adopter's repository
 
 Build it now in v0.11 step 8. Test it in v0.12 on Cairn's own pass after the v0.11 tag and on a second adopter (LHM suggested). The Consumer stays local, never edits `dev/PLANNING.md`, never removes archived proposals or strategy notes, and never adds or recommends adding. No code changes. One plan edits `dev/modules/consumer.md`, including one Safeguards sentence, so the proposal is heavy tier.
 
-This part is the proposal as it stands. Everything under "History" below is the record of how it got here, moved there unchanged.
+This part is the proposal as it stands. Below it are the review, unchanged, and the Maintainer's words; the earlier drafts are at commit `852f669eb`.
 
 ## Context
 
@@ -33,7 +33,7 @@ Over the same day the Maintainer set the direction this text now follows:
 - Tests are "often conceptual, or thematic". The Maintainer agreed to try judging them by failures, not by one promise per test.
 - Drop the checker's adopter mode.
 - The first pass on a project uses a date in place of the boundary.
-- Each instruction is quoted in full in the History.
+- Each instruction is quoted in full under "The Maintainer's words" below.
 
 ## Proposal
 
