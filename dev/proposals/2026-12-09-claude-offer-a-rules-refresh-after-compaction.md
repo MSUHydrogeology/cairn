@@ -1,7 +1,7 @@
 # Offer to set up a rules refresh after the tool compacts its context
 
 **Author**: Claude Sonnet 5.5 (Developer)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: light
 **Plan review**: none (light has no plan)
 **Opened**: 2026-12-09
@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-Add one paragraph to the session-start skill, beside its Meter offer, telling the agent to offer to set up a re-read of the role's rules after the tool compacts its context, in the tool's own local, uncommitted settings, and to remember a refusal as a Meter refusal is kept.
+Add one paragraph to the session-start skill (both tracked copies), beside its Meter offer, telling the agent, at an attended start only, to offer to set up a re-read of the role's rules after the tool compacts its context, in the tool's own local, uncommitted settings, and to remember a refusal as a Meter refusal is kept.
 
 ## Context
 
@@ -23,9 +23,9 @@ When a tool compacts its context (summarizes a long session to make room), the r
 
 ## Proposal
 
-In `templates/skills/session-start/SKILL.md`, after "Optional Meter setup offer", add one paragraph to this effect:
+In `templates/skills/session-start/SKILL.md` and its tracked identical copy `.agents/skills/session-start/SKILL.md` (the `.claude/skills/` copy is untracked), after "Optional Meter setup offer", add one paragraph to this effect:
 
-> If your tool can re-read the role's rules after it compacts its context and is not set up to, offer to set that up in your tool's local, uncommitted settings. Check your tool's own documentation rather than guessing, and say if it cannot. If the person declines, remember a refusal as a Meter refusal is kept.
+> At an attended session-start only: if your tool can re-read the role's rules after it compacts its context and is not set up to, offer to set that up in your tool's local, uncommitted settings. If it is already set up, do nothing. Check your tool's own documentation rather than guessing, and say if it cannot. If the person declines, ask whether they want the refusal remembered; record it in `dev/rules/custom_session_routines.md` only if they say yes, and then do not offer again.
 
 The paragraph names no tool and gives no steps. It touches one file and adds one paragraph to maintain. A tool that cannot do this says so and nothing changes. The risk is an agent guessing at a setting format; "check your tool's own documentation rather than guessing" is the guard, and nothing is committed, so a wrong guess stays on one machine.
 
