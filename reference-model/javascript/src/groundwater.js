@@ -105,10 +105,8 @@ export function solve(model) {
   const pumpedCell = Math.min(count - 1, Math.floor(coordinate));
 
   const transmissivity = Array.from({ length: count }, (_, i) => (i < split ? leftT : rightT));
-  const faces = [];
-  for (let i = 0; i + 1 < count; i++) {
-    faces.push(1 / (width / (2 * transmissivity[i]) + width / (2 * transmissivity[i + 1])));
-  }
+  const faces = Array.from({ length: count - 1 }, (_, i) => (
+    1 / (width / (2 * transmissivity[i]) + width / (2 * transmissivity[i + 1]))));
   const diagonal = new Array(count).fill(storage);
   faces.forEach((face, i) => {
     diagonal[i] += face;
@@ -127,11 +125,10 @@ export function solve(model) {
 
   // Thomas factorization for off-diagonal entries -faces, reused at every step.
   const pivots = diagonal.slice();
-  const factors = [];
-  faces.forEach((face, i) => {
+  const factors = faces.map((face, i) => {
     const factor = face / pivots[i];
-    factors.push(factor);
     pivots[i + 1] -= factor * face;
+    return factor;
   });
   const advance = (old) => {
     const next = source.map((rate, i) => rate + storage * old[i]);
