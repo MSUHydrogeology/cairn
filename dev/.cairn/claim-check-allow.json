@@ -161,11 +161,6 @@
         "docs/developer/"
       ]
     },
-    "dev/proposals/2026-12-09-claude-drop-the-run-prefix-from-security-tools.md": {
-      "paths": [
-        "templates/modules/default-on/run_security_verification.py"
-      ]
-    },
     "dev/modules/security-verification.md": {
       "paths": [
         "dev/tools/security_verification.py",
