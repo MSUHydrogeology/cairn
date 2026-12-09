@@ -96,7 +96,16 @@ The CLI adds no new way to run code: every action already runs the branch's own 
 
 Plan review: 1 settled by the Maintainer's word (`test` runs through the graph, which owns Java's JUnit and Gson settings). 2 `{sdk}` and the file-list form. 3 settled by Security S1. 4 only the `commands.json` beside the CLI. 5 `--all` continues, reports, exits non-zero. 6 imports `build.py`'s defaults and resolves only named tools. 7 `--revision` required outside the Cairn tree. 8 flags come from `build._FLAGS`, so there is one table. 9 start after (b)'s fixer releases its claims. 10 cut to about 1,000 words. 11 stated in Shown working. Security: S1 to S5 as the Review names them; the `git archive` gap is closed because the CLI exports and ships no CLI files. Maintainer directions on the modeling folder and the stores are in the work, not findings.
 
-## Code review -- <reviewer> -- <YYYY-MM-DD>
+## Code review -- Internal reviewer (Claude) -- 2026-12-09
+
+Read `reference_cli.py`, `commands.json`, the verifier diff and the C, Rust and Julia READMEs at `a67924352`. Measured in a detached worktree with the cairn environment: `test_reference_cli.py`, `test_native_runners.py` and `test_reference_model_graph.py` through the graph runner, 108 passed. By hand in a scratch modeling folder: `c run`, `c benchmark` (labelled `a67924352`), `c run --out /tmp/x` (refused), `rust run` (stops, depot missing). The coordinator ran `verify_reference_graph.py julia` and `rust` at `a67924352` with the two stores set: both passed, so the verifier has passed for all ten languages through the CLI. Not run: the `test` action, the roster test, the prose gates, Linux and Windows. Security findings S1 to S5 are in the code (PATH and `HOST_ENV` refused, Rust offline and `RUSTC`, `{app}`, `{gson}` via `build._jar`, `-dirty` and `--revision`); no new security finding.
+
+1. **An updated run repository keeps its old graph.** `_update` writes only the copy's inputs, so `test` runs the graph installed when the repository was first made. Measured: `~/Modeling/cairn-reference-runs/python` has no `dev/tools/_graph` and an old `test_graph.py`; `c` has the current layout. Plausible failure: a `python test` result recorded by a graph that is not the Cairn one it is attributed to. Close it by saying in the README that `test` uses the graph installed at export, or by refreshing the installed graph on update; the plan names no choice, so this is the Maintainer's.
+2. **A dirty copy runs its committed inputs, labelled `-dirty`.** `run_action` exports `HEAD`, never the working files, so an uncommitted edit under `reference-model/<language>` is not what runs, and the label says only "dirty". Plausible failure: a Maintainer edits a copy, runs it and sees the old behaviour. Close it by stating this in `reference-model/README.md`, or refuse when the copy has uncommitted changes.
+3. **Stores outside `<folder>/julia` and `<folder>/rust` (closeout item).** The graph's `host_folder` refuses a store inside the run repository, so the implementer kept `julia-depot` and `cargo-home` beside the repositories, against the Maintainer's "in the julia folder" words. Reasonable and documented in the READMEs; it needs the Maintainer's word, or a change to the graph's rule.
+4. **First update of a pre-CLI repository leaves removed top-level files** (closeout item). Accepted as stated; low.
+
+Prose of the READMEs matches `commands.json`; no other finding.
 
 ## Implementation closeout -- Claude Sonnet 5.5 -- 2026-12-09
 
