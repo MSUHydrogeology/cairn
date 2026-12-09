@@ -1,7 +1,7 @@
 # Plan: Strengthen the Consumer
 
 **Source proposal**: dev/proposals/archive/2026-12-09-claude-strengthen-the-consumer.md
-**Status**: ready-to-implement
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`
@@ -129,6 +129,16 @@ All eleven findings are closed in the plan text above; none changes what the acc
 
 - Review 1: the adopter section is a `###` under step 6 before Progress, and the promises line is updated. 2: whichever plan lands second replaces from the current text. 3: each replacement now names its old sentence, and the stop list and protected-surface paragraph stay byte-for-byte. 4: `T` means the retirement commit where there is no tag, with the host check for `blob/<commit>/`. 5: step 1's wording covers rules, and the observations removals ride in the rule-cuts proposal the Maintainer decides.
 - Security S1: the exclusion is the protected-surface rule's list, not "security tests", and the paperwork ground never reaches an excluded test. S2: main checkout only, and the named exclusions plus the unrecoverable-deletion notice. S3: link repointing changes targets only. S4: configuration unchanged, collected at the candidate, module read from Cairn's commit. S5: the limit's edges are stated. S6: no change.
+
+## Implementation closeout -- Claude Sonnet 5.5 (Implementation) -- 2026-12-09
+
+The module edits are in at `2cb3f90e4`, `562a67756`, `3b18c5bf8`, `717fb6bc`, `94bc1f55` (steps 2 to 6), after the plan revision at `8b4797aec`. Step 1's map is below, in place of a commit message, since no file changed in it. Checks run: `claim_check` on the module (OK); `link_check` (OK); `board.py` (OK); `tests/test_consumer.py` (20 passed); the stop list, the "cuts nothing" line and the five Safeguards items are identical to `4de0bf268`, and the Safeguards diff is the one sentence. `tests/check_cairn.py` reports 6 issues, all in `dev/proposals/2026-12-09-claude-rename-graph-package-to-test-graph.md` and other files this plan did not touch; none names the module. Not run: any pass, the checker on an adopter, any planted cut.
+
+Map (proposal section, module home): purpose and limits, the opening paragraph; 1, step 1 and step 3's first-pass sentence; 2, steps 3, 4 and 6 check 4; 3, step 5; 4, step 2 bullets; 5, step 6 "On an adopter"; 6 (trials), not in the module, by design; 7, Safeguards sentence and the promises line.
+
+Remaining: the Consumer trial on Cairn after the v0.11 tag. Home: the board's trial row (`dev/PLANNING.md`, "Consumer trial on Cairn").
+Remaining: the Consumer trial on a second adopter. Home: the board's trial row ("Consumer trial on a second adopter").
+Remaining: the coupling plan, if it lands after this one, re-reads step 3's `test_coupling.py` sentence before its exact replacement. Home: the plan's "Order with the test-coupling plan" paragraph.
 
 ## Plan costs
 
