@@ -36,7 +36,7 @@ Each candidate that passed caught the same deliberately wrong success exit for a
 
 ## Adopter pass on modflow_tools
 
-On 2026-12-09 one whole Consumer pass ran on modflow_tools, a larger adopter project on Cairn 0.10.1, under the [accepted proposal](../proposals/archive/2026-12-07-claude-revisit-the-consumer-offer.md) and its run approval. It is one pass with the module as it stood, with no checklist comparison. The project is private, so this section holds counts and findings only; the project's own record and lists stay in the project. One Claude Sonnet 5.5 agent ran the pass on a new branch in a worktree of the project, a second Claude Sonnet 5.5 agent was the independent reviewer, and a Claude Fable 5.2 session coordinated. Nothing was merged.
+On 2026-12-09 one whole Consumer pass ran on modflow_tools, a larger adopter project on Cairn 0.10.1, under the [accepted proposal](../proposals/archive/2026-12-07-claude-revisit-the-consumer-offer.md) and its run approval. It is one pass with the module as it stood, with no checklist comparison. The project is private, so this section holds counts and findings only; the project's own record and lists stay in the project. One Claude Sonnet 5.5 agent ran the pass on a new branch in a worktree of the project, a second Claude Sonnet 5.5 agent was the independent reviewer, and a Claude Fable 5.2 session coordinated. After the pass closed, the Maintainer said in chat "You can merge with 0.3-dev", and the coordinating session fast-forwarded the project's development branch to the pass branch (15 commits, no merge commit, nothing pushed).
 
 **What the pass did.**
 
