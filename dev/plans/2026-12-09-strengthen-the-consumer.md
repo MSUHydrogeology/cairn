@@ -75,9 +75,31 @@ plan's *Scope* must name the doctrine-surface touched (or an explicit
 "no doctrine surface").
 <!-- cairn:end documentation-tier-home -->
 
-## Plan review -- <reviewer> -- <YYYY-MM-DD>
+## Plan review -- Claude Sonnet 5.5 (Reviewer, medium tier) -- 2026-12-09
 
-Not yet reviewed.
+Reviewed commit: `4de0bf268`. This is the Internal review only; the Internal Security Review the header requires is a separate pass and is not done here.
+
+**Conclusion**: ready to implement after findings 1 and 2 are closed in the plan; 3 to 5 can close during implementation.
+
+I read the plan, the accepted proposal, `dev/modules/consumer.md`, `dev/tools/consumer.py` lines 25 to 40, and the callers of the module (`git grep`). I confirmed that `coverage --current` and `coverage BASE HEAD` exist in `test_graph.py --help`, and that the tools named under "Shown working" exist. I ran no test and no pass. The plan's outcome list matches the proposal's sections one to one, and the Safeguards sentence it quotes matches the module's text.
+
+1. **The new "On an adopter" section has no valid place.** Step 5 puts it "after 'Run the checker for checks 2 and 3'". In the module that is a `###` subsection of step 6, followed by `### Progress`. A `##` heading placed there would leave Progress and its `**Output:**` under the adopter section, and step 7 would follow it. Satisfier: name the position (for example, between the end of Progress and `## 7. Hand back`, or as a `###` under step 6), and say the new heading's anchor is checked by `tests/check_cairn.py`. Also update the module's `<!-- promises: ... -->` line, which lists the content; it will otherwise not mention the adopter section or the first-pass date. The plan does not list that line.
+
+2. **Two plans edit the same file with no order.** The test-coupling plan (`dev/plans/2026-12-09-test-coupling-in-the-test-graph.md`, step 7) repoints `dev/modules/consumer.md` from `test_coupling.py` to `test_graph.py coupling`. This plan's step 3 rewrites the very passage that names it (step 3's "Read `python dev/tools/test_coupling.py` as one input" and the step 4 exemption pointing at the file's header). Your "What exists" says the command is named "as it stands when each step is committed", but it names no order, and a later exact replacement fails if the other plan's edit landed first. Satisfier: say which plan lands first, or say that whichever lands second re-reads the sentence and replaces from the current text. Claim the file before each step as the plan says, and let the claim check show the other plan's claim.
+
+3. **"Rewrite steps 3 and 4's test passages" conflicts with the exact-replacement rule.** `AGENTS.md` says never regenerate or rewrap functional prose, and the plan states the rule in its opening. "Rewrite" a whole passage is regeneration. Step 4 of the module also carries sentences the plan does not mention and that must survive: the stop list (this module, the checker, `tests/security_manifest.py`, the security tier entry, the Safeguards items), the Security Review sentence for `native` marks, and the "cuts nothing" line. Satisfier: step 3 of the plan lists, by quoted old sentence, what each replacement removes (for example "stays on the list unsorted", "A first pass ... lists every test function introduced before its boundary"), and states that the stop list and the security sentence stay byte-for-byte. The step 7 read-through can then diff the two lists.
+
+4. **Step 2's retirement text keeps its tag wording.** Step 4 of the plan adds "a project with no release tag uses a retirement commit in place of the tag". But step 2 of the module defines `T` as "the new tag, present locally" and its search, Commit 1 pointer, Commit 2 link rewrite and `git show T:` recovery all use `T`. A one-line "uses a retirement commit in place of the tag" does not change those. Satisfier: add one sentence to the module's step 2 that says `T` means the retirement commit where no tag exists, and say whether the Commit 2 `blob/T/` form works with a commit id (it does on GitHub, which the plan should confirm for the adopter's own host rather than assume). Without this a first adopter pass has to guess.
+
+5. **The first-pass date has no stated holder for rules or the rule rule.** Step 2 of the plan says an "item" introduced on or before the date is eligible, and step 4 says rule lines are in scope. The module's rule step has no history rule today ("Use Git history ... Keep an item introduced after the boundary" is in step 1 only, for features, tests and rules). Satisfier: say in the plan that step 1's edit covers rules as well as tests, so a rule line introduced after the date is kept, and that the agent-observations removal under step 5 also needs the Maintainer Decision the existing rule-cuts proposal gives (the proposal says they are "removed", which could be read as no Decision needed).
+
+**Foundations**
+
+1. **What already exists?** The module, the graph's two coverage reports, the coupling report and the checker are reused and unchanged. The plan finds the one pin (`_PROTECTED`) and the one linked anchor (`#safeguards`) correctly. It misses the other plan's claim on the same file (finding 2).
+2. **Is the arc complete?** Mostly. Missing: the section placement and the promises line (finding 1), the order with the coupling plan (2) and the `T` meaning on an adopter (4). Nothing else in the tree quotes the module text, so no twin or shipped copy is affected.
+3. **Is there a simpler set of changes, including fewer tests?** The plan is already one file with no new test; I see no simpler set. The six edit steps could be fewer commits, but each maps to a proposal section, which makes the read-through easier; I would keep them.
+
+**Not checked**: the Internal Security Review; whether any later step's exact replacement text will match the module once the coupling plan lands; whether `blob/<commit>/` links resolve on an adopter's host.
 
 ## Plan costs
 
