@@ -1,7 +1,7 @@
 # Plan: Move the five project-settings files to `dev/.cairn/`
 
 **Source proposal**: dev/proposals/archive/2026-12-09-claude-tool-settings-in-dev-cairn.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/conventions.md`, `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`
@@ -118,3 +118,5 @@ Verdict: **ACCEPT**, with one minor wording finding that does not block. I read 
 - The base cache copies under `dev/.cairn/base/` still carry old names and were not hand-edited, as the plan says. I did not check which tool refreshes them.
 
 **Not checked.** The full suite, the graph run, a Windows host, and `tests/test_portable_security_sweeps.py`, `tests/test_security_stack.py`, `tests/test_security_verification.py` and `tests/test_security_check.py` (I relied on the closeout's report for those and read their diffs instead).
+
+**Code review finding 1:** `guard`; the fix is the doc (the stale "roots manifest" phrase removed from the `_scan_urls_for_adopter_rel` docstring and its twin).

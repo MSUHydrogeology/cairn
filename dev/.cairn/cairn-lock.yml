@@ -605,7 +605,7 @@
     },
     {
       "dst": "dev/tools/content_scan_runner.py",
-      "hash": "sha256:d0c6b5f0a2d3579b2e366fd80bacfca2e0c7e114208eb1d424e8a0a2c11c6544",
+      "hash": "sha256:d6c45f105b4e8d519ff4e83d4a289fdcedbaf137d0d2016829191b09c497c785",
       "src": "modules/team-gated/content_scan_runner.py",
       "verbatim": true
     },

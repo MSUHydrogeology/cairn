@@ -479,7 +479,7 @@ def _scan_urls_for_adopter_rel(rel: str) -> bool:
 
     The exception is deliberately narrower than the enabled class: only known
     discussion roots disable URL scanning. Everything else, including an
-    unknown role, a typo such as ``doc/``, the roots manifest, and root-level
+    unknown role, a typo such as ``doc/``, and root-level
     instruction files, stays enabled. This mapping is adopter-layout-specific;
     Cairn's source-tree caller correctly keeps its separate ``templates/**``
     classifier.
