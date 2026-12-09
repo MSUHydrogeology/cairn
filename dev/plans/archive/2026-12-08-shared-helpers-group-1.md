@@ -1,7 +1,7 @@
 # Plan: Shared helpers, group 1 (loaders, display escape, reads, writes, Meter lock)
 
 **Source proposal**: dev/proposals/2026-12-08-claude-one-set-of-shared-helpers.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`
@@ -158,6 +158,35 @@ Fixes are in `68d480a32`. Tests: `test_meter`, `test_session_lock`, `test_sessio
 
 ## Plan costs
 
+Overall coverage is unknown. Recent attribution recovery was partial. 11346 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| fix code review findings | claude-opus-5-5 | high | 6 | 502514.4 | none | unknown |
+| revising-code | claude-sonnet-5-5 | medium | 27 | 1168955.2 | none | unknown |
+| closeout | claude-sonnet-5-5 | medium | 5 | 244397.6 | none | unknown |
+| code review | claude-opus-5-5 | high | 3 | 231455 | none | unknown |
+| code review | claude-sonnet-5-5 | medium | 23 | 653422.6 | none | unknown |
+| 6-meter-lock | claude-sonnet-5-5 | medium | 68 | 2639631.6 | none | unknown |
+| 5-writes | claude-sonnet-5-5 | medium | 11 | 432764.5 | none | unknown |
+| 4-reads | claude-sonnet-5-5 | medium | 20 | 685660.1 | none | unknown |
+| implement | claude-opus-5-5 | high | 46 | 2394023.6 | 71.2 s | unknown |
+| 3-display-escape | claude-sonnet-5-5 | medium | 20 | 618879.3 | none | unknown |
+| 2-loader | claude-sonnet-5-5 | medium | 52 | 1331048 | none | unknown |
+| implement | claude-sonnet-5-5 | medium | 40 | 859207.5 | 71.2 s | unknown |
+| plan revision | claude-opus-5-5 | high | 15 | 684266 | none | unknown |
+| revise-plan | claude-sonnet-5-5 | medium | 3 | 127979.6 | none | unknown |
+| author-plan | claude-sonnet-5-5 | medium | 8 | 283728.2 | none | unknown |
+| plan review | claude-opus-5-5 | high | 6 | 1115063.2 | 242.1 s | unknown |
+| plan-review | claude-sonnet-5-5 | medium | 4 | 81250.5 | none | unknown |
+| plan review | claude-sonnet-5-5 | medium | 11 | 256660.8 | 242.1 s | unknown |
+| dev&#47;proposals&#47;2026-12-08-claude-one-set-of-shared-helpers.md&#58; write plan&#44; group 1 | claude-opus-5-5 | high | 7 | 596049.4 | none | unknown |
+| dev&#47;proposals&#47;2026-12-08-claude-one-set-of-shared-helpers.md&#58; write plan&#44; group 1 | claude-sonnet-5-5 | medium | 32 | 802221.3 | none | unknown |
+| dev&#47;proposals&#47;2026-12-08-claude-one-set-of-shared-helpers.md&#58; record Decision | claude-opus-5-5 | high | 2 | 175626.8 | none | unknown |
+| dev&#47;proposals&#47;2026-12-08-claude-one-set-of-shared-helpers.md&#58; author response | claude-opus-5-5 | high | 5 | 452582.6 | none | unknown |
+| dev&#47;proposals&#47;2026-12-08-claude-one-set-of-shared-helpers.md&#58; Response to review | claude-sonnet-5-5 | medium | 4 | 160716.3 | none | unknown |
+| dev&#47;proposals&#47;2026-12-08-claude-one-set-of-shared-helpers.md&#58; proposal review | claude-opus-5-5 | high | 3 | 257307 | none | unknown |
+| dev&#47;proposals&#47;2026-12-08-claude-one-set-of-shared-helpers.md&#58; proposal-review | claude-sonnet-5-5 | medium | 3 | 67413.3 | none | unknown |
+| dev&#47;proposals&#47;2026-12-08-claude-one-set-of-shared-helpers.md&#58; proposal review | claude-sonnet-5-5 | medium | 9 | 211201.7 | none | unknown |
+
+Commits: 16 before the archive commit (changed the plan or name it).
