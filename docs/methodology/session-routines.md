@@ -50,7 +50,7 @@ The pass has four moves:
    ```
 
    One row per active proposal and plan: its kind and name, then the
-   header fields its author wrote — status, the Review line, the Plan
+   header fields its author wrote — status, the Plan
    review line, opened date, source proposal. The board judges nothing: who holds a row,
    what blocks it, and whether a review cleared are read from the artifact
    itself, never inferred from an empty column.

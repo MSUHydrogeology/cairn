@@ -64,7 +64,7 @@ python dev/tools/board.py
 ```
 
 One row per active proposal and plan: its kind and name, then the header
-fields its author wrote -- status, the Review line, the Plan review line, opened
+fields its author wrote -- status, the Plan review line, opened
 date, source proposal, and a short summary from the first sentence of its
 Decision summary or Build summary. An explicit legacy `In brief` header remains
 the summary source, including when blank. Summary text is display data only;
