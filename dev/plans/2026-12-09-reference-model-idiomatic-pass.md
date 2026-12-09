@@ -1,7 +1,7 @@
 # Plan: Make each reference copy read like an expert wrote it (plan g)
 
 **Source proposal**: dev/proposals/2026-12-07-claude-reference-model-in-eight-more-languages.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`
@@ -172,8 +172,11 @@ Record of the work, in order. Every graph run used the CLI's `test` with the int
 
   The first after-run read Fortran small and JavaScript small as slower. Three repeat runs of each through the CLI, on the same commits (the coordinator's, medians in ms, small / large), show neither is: Fortran 0.076 / 0.920, 0.067 / 0.946, 0.069 / 0.955 (baseline 0.107 / 1.425); JavaScript 1.04 / 4.67, 0.74 / 4.51, 0.82 / 4.53 (baseline 1.14 / 4.76). The Fortran and JavaScript rows above are the first run; these repeats replace its "slower" reading.
 - **Held, by the Maintainer's rulings:** the Python, Julia and Rust environment builds and the shared build tool (the Maintainer is redesigning the build as one tool with a file per language), so no scope delta is recorded here. The pinned Python environment was set up by the coordinator (`471fa5b14`, hash-pinned `requirements.txt`).
-- **Prose gates:** `claim_check.py` on this plan returns 0. `link_check.py` returns 0. `tests/check_cairn.py` was not run.
-- **Remaining:** none known. The specification, `cases/`, the runners, the launcher and `commands.json` were not edited; `tests/verify_reference_graph.py` gained `Matrix`, `grid` and `lattice` in its allowed R package set.
+- **Prose gates:** `claim_check.py` on this plan returns 0. `link_check.py` returns 0. `tests/check_cairn.py` was run with no issues.
+- **Remaining:** Julia's 5-file graph run at `496cc04ee`. Home: the Maintainer's word.
+- **Remaining:** Python's verifier run (`tests/verify_reference_graph.py`). Home: the Maintainer's word.
+- **Remaining:** Python canary parity, which waits on dev/proposals/2026-12-09-claude-graph-trusts-what-the-project-trusts.md. Home: the Maintainer's word.
+- The specification, `cases/`, the runners, the launcher and `commands.json` were not edited; `tests/verify_reference_graph.py` gained `Matrix`, `grid` and `lattice` in its allowed R package set.
 
 
 ## Plan costs
