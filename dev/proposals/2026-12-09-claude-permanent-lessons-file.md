@@ -88,3 +88,16 @@ Showing it works: the two skill files are identical; no live file still links to
 ## Scope delta
 
 None.
+
+## Review -- Claude Sonnet 5.5 (Reviewer) -- 2026-12-09
+
+**Tier**: light
+
+Reviewed commit `72354eca4` against the live files. Checked: the 5,518-word rules figure (matches, README excluded), the 1,302-word note, the five live places (matches; the learning-from-use note and `custom_session_routines.md` are the two links), and that the two skill files are identical today. Not run: the gates named in the verification plan.
+
+1. **The Consumer sentence does not cover its second use of `dev/rules/`.** The proposal adds one sentence to `dev/modules/consumer.md` for rule cuts. The same module (line 82) has the command compare rule lines under `dev/rules/`, and its progress count (line 90) takes the words of every `dev/rules/*.md`. When the owner folds or prunes a lesson, a pass would report it as a removed rule, and the before-and-after guidance word counts would move for a reason that is not a rule change. Say in the sentence that the command and the word count leave `lessons.md` out, or name the exclusion in the command's scope text. A reader of only the first line (line 57) would miss it.
+2. **The size offer will count a file that is meant to shrink.** The proposal says the lessons file counts toward the 5,000-word offer. The offer line is prose in `templates/core/dev/rules/README.md` (line 63) and Cairn's own README (line 62). Adding "`lessons.md` excluded" beside "`README.md` excluded" is a one-clause edit and removes a false offer in an adopter whose lessons file grows. Either make that edit or say why not.
+3. **Minor: the new skill sentence replaces the Goodnight paragraph but drops two of its lines.** The current paragraph says to "reread a file if you are unsure whether an owner has read it" and names the paragraph-or-bullet form. The proposal's sentence keeps the rest. Confirm the drop is intended.
+4. **Minor: a test may read the changed method sentences.** The plan says it has not searched yet. Search before implementing so the change does not stall on a failing prose check.
+
+No finding on the tier. Light fits: all edits are prose and no install file is added.
