@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -34,6 +35,16 @@ def _run(root: Path, *args: str, script: Path = SCRIPT,
         check=False,
     )
     return completed, json.loads(completed.stdout.decode("ascii"))
+
+
+def _install_kernel(root: Path) -> None:
+    """Give a synthetic adopter tree the session kernel the collector loads, as an install does."""
+    tools = root / "dev" / "tools"
+    tools.mkdir(parents=True, exist_ok=True)
+    (root / "AGENTS.md").write_text("# fixture\n", encoding="utf-8")
+    shutil.copyfile(SCRIPT.parent / "repo_root.py", tools / "repo_root.py")
+    shutil.copytree(SCRIPT.parent / "_session", tools / "_session",
+                    ignore=shutil.ignore_patterns("__pycache__"), dirs_exist_ok=True)
 
 
 def _collector_with_test_limits(
@@ -65,6 +76,10 @@ def _collector_with_test_limits(
             "subprocess.run = _subprocess_run_with_test_delay\n\n"
         )
         source = source.replace(entrypoint, delay_wrapper + entrypoint)
+    # The copy sits in a throwaway folder: point its kernel loader at the real tool folder.
+    here = "here = os.path.dirname(os.path.abspath(__file__))"
+    assert source.count(here) == 1
+    source = source.replace(here, f"here = {str(SCRIPT.parent)!r}")
     copied = directory / "code_map.py"
     copied.write_text(source, encoding="utf-8")
     return copied
@@ -84,9 +99,7 @@ def _internal(script: Path, body: str, *args: str,
         "        try: return ns['_walk'](handles[-1],root,args,ns['_WindowsFilesystem'](api))\n"
         "        finally:\n"
         "            for handle in reversed(handles): api.close(handle)\n"
-        "    fd=ns['_open_absolute_directory'](root)\n"
-        "    try: return ns['_walk'](fd,root,args)\n"
-        "    finally: ns['os'].close(fd)\n"
+        "    with ns['_kernel']().open_directory(root) as fd: return ns['_walk'](fd,root,args)\n"
         + body
     )
     return subprocess.run(
@@ -152,6 +165,7 @@ def test_isolated_cli_ignores_planted_project_and_adjacent_modules(
 
     create_dev_tree(tmp_path)
     install_modules(ROOT / "templates", tmp_path, {}, ["architecture-review"])
+    _install_kernel(tmp_path)
     tools = tmp_path / "dev" / "tools"
     tools.mkdir(parents=True, exist_ok=True)
     sentinels = [tmp_path / f"{name}.sentinel" for name in
@@ -387,6 +401,7 @@ def test_installed_copy_is_identical_and_runs(tmp_path: Path) -> None:
     assert mapping["dev/tools/code_map.py"].verbatim is True
     create_dev_tree(tmp_path)
     install_modules(ROOT / "templates", tmp_path, {}, ["architecture-review"])
+    _install_kernel(tmp_path)
     installed = tmp_path / "dev" / "tools" / "code_map.py"
     assert installed.read_bytes() == TEMPLATE_SCRIPT.read_bytes()
     rubric = tmp_path / "dev" / "measurement" / "architecture_review.md"
@@ -473,24 +488,22 @@ def test_race_substituting_a_file_for_a_link_is_refused(tmp_path: Path) -> None:
 import os,sys
 from pathlib import Path
 root=Path(sys.argv[2]); (root/'source.py').write_text('def safe(): pass\\n')
-fd=ns['_open_absolute_directory'](str(root))
-before=os.stat('source.py',dir_fd=fd,follow_symlinks=False)
-(root/'source.py').unlink(); (root/'source.py').symlink_to(root/'elsewhere.py')
-try:
-    ns['_read_at'](fd,'source.py',before,4096)
-except OSError:
-    print('refused')
-else:
-    print('followed')
-finally:
-    os.close(fd)
+kernel=ns['_kernel']()
+with kernel.open_directory(root) as fd:
+    (root/'source.py').unlink(); (root/'source.py').symlink_to(root/'elsewhere.py')
+    try:
+        kernel._read_regular_bytes('source.py',4096,dir_fd=fd)
+    except (OSError, RuntimeError):
+        print('refused')
+    else:
+        print('followed')
 """
     completed = _internal(SCRIPT, body, str(tmp_path))
     assert completed.returncode == 0
     assert completed.stdout.strip() == b"refused"
 
 
-# Declared exception (internal hook): Hook: child patches os.read to interrupt reads through the _internal runner; interruption needs an internal hook.
+# Declared exception (internal hook): Hook: child makes every second read of a source file fail through the _internal runner; interruption needs an internal hook.
 @pytest.mark.skipif(os.name != "posix", reason="POSIX descriptor-relative walk")
 @pytest.mark.native("posix")
 def test_interrupted_reads_count_against_total_budget(tmp_path: Path) -> None:
@@ -498,20 +511,20 @@ def test_interrupted_reads_count_against_total_budget(tmp_path: Path) -> None:
         (tmp_path / name).write_bytes(b"x" * 100)
     body = """
 import json,os,sys
-root=sys.argv[2]; original=os.read; calls=0; actual=0
-def interrupted(fd, size):
+root=sys.argv[2]; kernel=ns['_kernel'](); original=kernel._read_regular_bytes; calls=0; actual=0
+def interrupted(*args, **kwargs):
     global calls, actual
     calls+=1
-    if calls % 2 == 0: raise OSError('interrupted read')
-    chunk=original(fd,size); actual+=len(chunk); return chunk
-os.read=interrupted; ns['MAX_TOTAL_READ']=150
+    if calls % 2 == 1: raise OSError('interrupted read')
+    data=original(*args, **kwargs); actual+=len(data); return data
+kernel._read_regular_bytes=interrupted; ns['MAX_TOTAL_READ']=150
 result=walk_root(root,{'changed':[],'release':False})
 print(json.dumps({'actual':actual,'result':result}))
 """
     completed = _internal(SCRIPT, body, str(tmp_path))
     assert completed.returncode == 0, completed.stderr
     observed = json.loads(completed.stdout)
-    assert observed["actual"] == 100
+    assert observed["actual"] == 0  # the first file's read was interrupted, and still spent its 100 bytes
     assert observed["result"]["budgets"]["bytes_read"] == 100
     assert "total-read-limit" in {d["code"] for d in observed["result"]["diagnostics"]}
 
@@ -538,7 +551,7 @@ def test_unsupported_platform_branch_is_explicit_not_a_fallback(
 ) -> None:
     body = """
 import json,sys
-ns['_secure_walk_available']=lambda:False
+ns['_kernel']().DIR_FD_WALK=False
 ns['os'].name='posix'
 sys.argv=['code_map','--_scan-worker',json.dumps({'root':sys.argv[2],'changed':[],'release':False})]
 raise SystemExit(ns['_scan_worker']())

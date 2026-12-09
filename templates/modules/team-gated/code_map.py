@@ -28,10 +28,12 @@ if not sys.flags.isolated:
 import argparse
 import ast
 import collections
+import contextlib
 import io
 import json
 import os
 import re
+import runpy
 import signal
 import stat
 import struct
@@ -106,74 +108,15 @@ def _empty_result(root: str, mode: str) -> dict[str, Any]:
     }
 
 
-def _secure_walk_available() -> bool:
-    required = (os.open, os.stat)
-    return (
-        all(fn in os.supports_dir_fd for fn in required)
-        and os.scandir in os.supports_fd
-        and hasattr(os, "O_DIRECTORY")
-        and hasattr(os, "O_NOFOLLOW")
-    )
-
-
-def _open_absolute_directory(path: str) -> int:
-    """Open every root component by handle without following links."""
-    absolute = os.path.abspath(path)
-    drive, tail = os.path.splitdrive(absolute)
-    if drive:
-        raise OSError("only POSIX absolute roots are supported by this walker")
-    fd = os.open(os.sep, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
-    try:
-        for part in (item for item in tail.split(os.sep) if item):
-            next_fd = os.open(
-                part,
-                os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW,
-                dir_fd=fd,
-            )
-            os.close(fd)
-            fd = next_fd
-        return fd
-    except BaseException:
-        os.close(fd)
-        raise
-
-
-def _read_at(parent_fd: int, name: str, before: os.stat_result,
-             allowance: int, read_count: list[int] | None = None) -> tuple[bytes, os.stat_result]:
-    flags = os.O_RDONLY | os.O_NOFOLLOW | getattr(os, "O_NONBLOCK", 0)
-    fd = os.open(name, flags, dir_fd=parent_fd)
-    try:
-        opened = os.fstat(fd)
-        if not stat.S_ISREG(opened.st_mode):
-            raise OSError("not a regular file")
-        if (opened.st_dev, opened.st_ino) != (before.st_dev, before.st_ino):
-            raise OSError("file changed between inspection and open")
-        if opened.st_size > MAX_SOURCE:
-            raise OverflowError("source grew beyond the per-file limit")
-        if opened.st_size > allowance:
-            raise OverflowError("total read budget would be exceeded")
-        chunks: list[bytes] = []
-        remaining = min(allowance, MAX_SOURCE + 1)
-        while remaining:
-            chunk = os.read(fd, min(64 * 1024, remaining))
-            if not chunk:
-                break
-            if read_count is not None:
-                read_count[0] += len(chunk)
-            chunks.append(chunk)
-            remaining -= len(chunk)
-        data = b"".join(chunks)
-        if len(data) > MAX_SOURCE:
-            raise OverflowError("source grew beyond the per-file limit")
-        if len(data) > allowance:
-            raise OverflowError("file grew beyond the remaining read budget")
-        after = os.fstat(fd)
-        if ((after.st_dev, after.st_ino, after.st_size)
-                != (opened.st_dev, opened.st_ino, opened.st_size)):
-            raise OSError("file changed while it was read")
-        return data, after
-    finally:
-        os.close(fd)
+def _kernel():
+    """The session kernel (``_session/``): beside this tool, or the shared copy beside ``repo_root.py``."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    helper = os.path.join(here, "repo_root.py")
+    if not os.path.isfile(helper):  # a team-gated source copy: the shared helper in templates/skills/_lib
+        helper = os.path.join(next(p for p in PurePosixPath(here).parents if p.name == "templates"),
+                              "skills", "_lib", "repo_root.py")
+    folder = here if os.path.exists(os.path.join(here, "_session")) else os.path.dirname(helper)
+    return runpy.run_path(helper)["load_package"](folder, "_session", "_cairn_code_map_session")
 
 
 class _WindowsUnavailable(Exception):
@@ -567,7 +510,18 @@ class _PosixFilesystem:
 
     def read_file(self, folder_fd: int, entry: dict[str, Any], allowance: int,
                   counted: list[int]) -> bytes:
-        data, _after = _read_at(folder_fd, entry["name"], entry["stat"], allowance, counted)
+        kernel = _kernel()
+        limit = min(allowance, MAX_SOURCE)
+        try:
+            data = kernel._read_regular_bytes(entry["name"], limit, dir_fd=folder_fd)
+        except kernel.RegularFileTooLarge:
+            if os.stat(entry["name"], dir_fd=folder_fd, follow_symlinks=False).st_size > MAX_SOURCE:
+                raise OverflowError("source grew beyond the per-file limit") from None
+            raise OverflowError("total read budget would be exceeded") from None
+        except BaseException:
+            counted[0] += min(entry["stat"].st_size, limit)  # a failed read still spends its budget
+            raise
+        counted[0] += len(data)
         return data
 
     @staticmethod
@@ -1118,23 +1072,29 @@ def _scan_worker() -> int:
             for handle in reversed(root_handles):
                 api.close(handle)
         return _write_result(result, 1 if result["status"] == "incomplete" else 0)
-    if not _secure_walk_available():
+    try:
+        kernel = _kernel()
+    except RuntimeError as exc:  # the session kernel folder is missing or linked
+        result["diagnostics"].append(_diagnostic(
+            "secure-traversal-unavailable", root_name, str(exc),
+            "Run from a Cairn tools folder that holds a real _session/ folder."))
+        return _write_result(result, 1)
+    if not kernel.DIR_FD_WALK:
         result["diagnostics"].append(_diagnostic(
             "secure-traversal-unavailable", root_name,
             "this platform lacks descriptor-relative no-follow directory traversal",
             "Run on a platform with openat-style O_NOFOLLOW traversal; no weaker fallback is used."))
         return _write_result(result, 1)
+    opened = contextlib.ExitStack()
     try:
-        root_fd = _open_absolute_directory(root_name)
+        root_fd = opened.enter_context(kernel.open_directory(root_name))
     except OSError as exc:
         result["diagnostics"].append(_diagnostic(
             "root-open", root_name, str(exc),
             "Use an existing directory whose path contains no links or reparse points."))
         return _write_result(result, 2)
-    try:
+    with opened:
         result = _walk(root_fd, root_name, args)
-    finally:
-        os.close(root_fd)
     return _write_result(result, 1 if result["status"] == "incomplete" else 0)
 
 
