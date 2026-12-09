@@ -1236,3 +1236,34 @@ def test_the_ledger_lock_is_busy_for_a_live_holder_and_renewed_by_a_long_run(tmp
     assert json.loads((area / "ledger.lock").read_text())["heartbeat_at"] >= first
     release(held)
     assert not (area / "ledger.lock").exists()
+
+
+def test_the_ledger_is_read_through_a_linked_account_folder(tmp_path):
+    namespace = runpy.run_path(str(METER), run_name="meter_link_test")
+    real = tmp_path / "real"
+    real.mkdir()
+    (real / "ledger.json").write_bytes(b"{}")
+    (tmp_path / "meter").symlink_to(real, target_is_directory=True)
+    assert namespace["_read_limited"](tmp_path / "meter" / "ledger.json", 100, "ledger_invalid") == b"{}"
+
+
+def test_an_append_to_the_work_log_during_the_read_does_not_drop_the_stage_capture(tmp_path):
+    setup = Setup(tmp_path)
+    setup.stage(run_key("claude", "session", CLAUDE_SESSION), "C2")
+    namespace = runpy.run_path(str(METER), run_name="meter_append_test")
+    capture = namespace["_capture_project_stages"]
+    kernel = capture.__globals__["_kernel"]()
+    real, calls = kernel._read_regular_bytes, []
+
+    def changing_once(*args, **kwargs):
+        calls.append(1)
+        if len(calls) == 1:
+            raise OSError("regular file changed during the read")
+        return real(*args, **kwargs)
+
+    kernel._read_regular_bytes = changing_once
+    try:
+        stages, _skipped, status = capture({"alias": "sample", "path": str(setup.project)})
+    finally:
+        kernel._read_regular_bytes = real
+    assert status == "captured" and len(stages) == 1 and len(calls) == 2

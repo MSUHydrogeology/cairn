@@ -37,12 +37,15 @@ def _capture_project_stages(project):
     target = root / "dev" / "intents.jsonl"
     kernel = _kernel()
     try:
-        try:
-            raw = kernel._read_regular_bytes(target, MAX_CLAIM_BYTES, root=root, trusted_root=True)
-        except kernel.RegularFileTooLarge:
-            raise Unavailable("source_budget_exceeded") from None
-        except (OSError, kernel.LifecycleError):  # missing, linked, not a regular file or unreadable
-            return [], 0, "attribution_unavailable"
+        for attempt in (1, 2):  # a log another session appends to can change during one read; read again once
+            try:
+                raw = kernel._read_regular_bytes(target, MAX_CLAIM_BYTES, root=root, trusted_root=True)
+                break
+            except kernel.RegularFileTooLarge:
+                raise Unavailable("source_budget_exceeded") from None
+            except (OSError, kernel.LifecycleError):  # missing, linked, not a regular file or unreadable
+                if attempt == 2:
+                    return [], 0, "attribution_unavailable"
         lines = raw.splitlines(keepends=True)
         stages, skipped = _stage_snapshot(project["alias"], lines)
         return stages, skipped, "capture_gap" if not stages else "captured"

@@ -161,3 +161,17 @@ def test_read_accepts_translated_keys_and_refuses_malformed_references(store):
         result["key"] = invalid
         path.write_text(json.dumps(translated), encoding="utf-8")
         assert runner.read_board(folder, pytest_hash, config=config)["seq"] == 0
+
+
+def test_only_the_replace_being_refused_reads_as_the_graph_file_in_use(store, capsys):
+    folder, config = store
+
+    def change(board):
+        board.update(seq=1, files={}, certification={})
+
+    def prepare():
+        raise PermissionError("a check before the replace was refused")
+
+    assert not runner.write_board(folder, "0" * 64, change, config=config, prepare=prepare)
+    shown = capsys.readouterr().err
+    assert "PermissionError" in shown and "in use" not in shown

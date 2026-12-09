@@ -372,10 +372,11 @@ def _is_link(info):
 
 
 def _read_limited(path, limit, reason="unavailable"):
-    """Read at most `limit` bytes of one regular file, never through a link; a longer file is refused."""
+    """Read at most `limit` bytes of one regular file, as the ledger read always did: a link to a regular file (or in
+    its folders) is followed, a file that is not regular is refused unopened, and a longer file is refused."""
     path = Path(path)
     try:
-        return _kernel()._read_regular_bytes(path, limit, root=path.parent, trusted_root=True)
+        return _kernel()._read_regular_bytes(path, limit, root=path.parent, follow_links=True)
     except (OSError, ValueError, _kernel().LifecycleError):
         raise Unavailable(reason) from None
 

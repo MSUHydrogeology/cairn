@@ -788,6 +788,8 @@ def write_board(pathStore, pytestHash, change, err=None, *, config, prepare=None
         print('nothing recorded: the store folder is not plain any more', file=err)
         return False
 
+    checked = []
+
     def before_replace():
         if not _store_is_plain(pathStore):
             raise _PublishRefused('the store folder is not plain any more')
@@ -797,6 +799,7 @@ def write_board(pathStore, pytestHash, change, err=None, *, config, prepare=None
         if prepare is not None:
             prepare()
         _read_store_file(pathBoard, for_write=True)
+        checked.append(True)
 
     try:
         with _writer_lock(pathStore):
@@ -822,6 +825,8 @@ def write_board(pathStore, pytestHash, change, err=None, *, config, prepare=None
                 select._kernel()._write_replacing(pathBoard, raw, mode=0o600, retries=_REPLACE_RETRIES,
                                                   pause=_REPLACE_PAUSE, before_replace=before_replace)
             except PermissionError:
+                if not checked:  # refused before the replace was tried: the generic refusal below
+                    raise
                 print('nothing recorded: the graph file is in use', file=err)
                 return False
             if published is not None:

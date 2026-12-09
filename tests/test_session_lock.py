@@ -354,3 +354,17 @@ def test_a_reclaimed_holder_does_not_remove_the_new_holders_lock(tmp_path):
     assert path.exists()
     second.release()
     assert not path.exists()
+
+
+def test_a_failed_first_write_closes_the_descriptor_and_leaves_no_empty_lock(tmp_path, monkeypatch):
+    path = tmp_path / "ledger.lock"
+    lock = lifecycle.HandoffLock(tmp_path, "meter", path=path, mode=0o600)
+
+    def refuse(fd, data):
+        raise OSError("planted: disk full")
+
+    monkeypatch.setattr(os, "write", refuse)
+    with pytest.raises(OSError, match="planted"):
+        lock.acquire()
+    monkeypatch.undo()
+    assert lock._fd is None and not path.exists()

@@ -112,7 +112,7 @@ def plugin_module(config):
     """
     parts = [*(config['toolFolder'].split('/') if config['toolFolder'] else []), *_PLUGIN_PARTS]
     if not all(re.fullmatch(select._NAME, part) for part in parts):
-        raise ValueError(f"the tool folder {select._safe(config['toolFolder'])[:60]!r} is not a dotted module path")
+        raise ValueError(f"the tool folder {select._safe(config['toolFolder'])[:60]} is not a dotted module path")
     return '.'.join(parts)
 
 

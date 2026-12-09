@@ -146,7 +146,18 @@ class HandoffLock:
             )
         except FileExistsError:
             self._reclaim_or_refuse()
-        os.write(self._fd, json.dumps(self._payload()).encode("utf-8"))
+        payload = json.dumps(self._payload()).encode("utf-8")
+        try:
+            if os.write(self._fd, payload) != len(payload):
+                raise OSError("short write to the lock file")
+        except OSError:
+            os.close(self._fd)
+            self._fd = None
+            try:
+                self.path.unlink()  # no empty lock is left behind
+            except OSError:
+                pass
+            raise
         return self
 
     def _reclaim_or_refuse(self) -> None:
