@@ -192,8 +192,15 @@ New installs start with an empty exception list. Ordinary stage and apply
 keep your existing policy. Review older exceptions and keep only entries
 that your project has reviewed and still needs.
 
+The policy lives at `dev/.cairn/portable_security_policy.json`, with the
+project's other settings. A project that installed it under `dev/tools/` or
+`scripts/` has it moved there by the upgrade, edits kept. In Cairn's own tree a
+second file of the same name, `dev/release/portable_security_policy.json`, is
+the release-scan policy: it names Cairn's own history and is not this module's
+default. The adopter file starts with no `fingerprints`.
+
 ```
-python dev/tools/run_portable_security_sweeps.py --target . --policy dev/tools/portable_security_policy.json
+python dev/tools/run_portable_security_sweeps.py --target . --policy dev/.cairn/portable_security_policy.json
 python dev/tools/run_portable_security_sweeps.py --json          # the deterministic summary
 python dev/tools/run_portable_security_sweeps.py --security-verification   # the bounded child document
 python dev/tools/run_portable_security_sweeps.py --triage-record /abs/private/triage.json

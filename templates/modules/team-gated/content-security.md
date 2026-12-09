@@ -120,7 +120,7 @@ The runner's exit code is the fail-closed contract a CI step keys on:
 ### Audited-roots manifest (`content_scan_roots.txt`)
 
 The runner scans the git-tracked `.md` / `.txt` under the roots named in
-`content_scan_roots.txt` (installed beside the runner in `dev/tools/`) — an
+`content_scan_roots.txt` (installed in `dev/.cairn/` with the project's other settings) — an
 explicit, adopter-owned manifest, never
 a shell glob or a profile-derived guess. The manifest is read fail-closed:
 paths must be repo-relative (no leading `/`, no `..`), a root that resolves
@@ -182,7 +182,7 @@ starts the runner. These hashes detect unilateral drift within the checkout;
 they do not authenticate a checkout whose files and lock were changed by the
 same actor.
 
-The URL allowlist (`content_scan_allowlist.txt`) is a **noise policy, not a
+The URL allowlist (`content_scan_allowlist.txt`, also in `dev/.cairn/`) is a **noise policy, not a
 trust boundary**: it clears trusted-publication citation hosts only.
 Multi-tenant / user-content hosts (code-forge, content-sharing) stay flagged
 as residuals — the scanner matches whole domains with no path scoping, so a

@@ -130,7 +130,7 @@
     },
     {
       "dst": "dev/agent_collaboration.md",
-      "hash": "sha256:57238901fe27b7706cc52d0170c5a7dfd8ef69d2fa66d23706b5b80d6d7de48c",
+      "hash": "sha256:cb0aeecd20bf1c1ca8ff767823aa066f01f74595acdcb0775f275658ca7ab08d",
       "src": "core/dev/agent_collaboration.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -158,7 +158,7 @@
     },
     {
       "dst": "dev/modules/content-security.md",
-      "hash": "sha256:549bd9d6371140d20393bcb407e635d48e071948104c3ac1df8abc5988dece81",
+      "hash": "sha256:12632d3c9b780e9f2342ebee428597c5d25004b6ea3ae0c61db31df530e945ca",
       "src": "modules/team-gated/content-security.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -207,7 +207,7 @@
     },
     {
       "dst": "dev/modules/portable-security-sweeps.md",
-      "hash": "sha256:72288a210336d14d0d195dc34beef58234c91eb5d0fc7c895eb86e81ec2bda67",
+      "hash": "sha256:8af1dc5c47c48263635a34f0570bbe9731686525598cb280ea75b75b015c03a9",
       "src": "modules/team-gated/portable-security-sweeps.md",
       "unrecoverable_base": true,
       "verbatim": false

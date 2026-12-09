@@ -399,6 +399,7 @@
     },
     "dev/release/evidence/secrets-scan-trial-2026-11-22.md": {
       "paths": [
+        "dev/tools/portable_security_policy.json",
         "release/RELEASE_PROCESS.md",
         "tests/contract/test_test_tiers.py",
         "tests/fixtures/protected_test_roster.json",
@@ -468,6 +469,7 @@
     "dev/release/evidence/secrets-scan-review-2026-11-23.md": {
       "paths": [
         "dev/release/secrets-scan-trial-2026-11-22.md",
+        "dev/tools/portable_security_policy.json",
         "release/RELEASE_PROCESS.md",
         "release/security_check.py",
         "tests/fixtures/protected_test_roster.json",

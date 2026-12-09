@@ -19,7 +19,8 @@ points to retained certification records.
   `evidence/secrets-scan-review-2026-11-23.md` preserve the scan evidence and review
   used by the release procedure.
 - `portable_security_policy.json` contains Cairn's reviewed exceptions for
-  its release scans. The optional adopter module ships its own empty default.
+  its release scans. The optional adopter module ships its own empty default, which
+  Cairn's own tree keeps at `dev/.cairn/portable_security_policy.json`.
 
 ## Historical snapshot
 

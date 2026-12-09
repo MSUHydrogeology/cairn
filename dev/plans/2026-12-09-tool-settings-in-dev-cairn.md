@@ -1,7 +1,7 @@
 # Plan: Move the five project-settings files to `dev/.cairn/`
 
 **Source proposal**: dev/proposals/archive/2026-12-09-claude-tool-settings-in-dev-cairn.md
-**Status**: ready-to-implement
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/conventions.md`, `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`
@@ -62,3 +62,36 @@ Checked and fine: `prose_diff.py` `_POLICY_PATHS` and `_tree_roots` (lines 188 t
 **Briefing for the Maintainer.** The plan is sound and keeps the proposal's outcomes. Four wording gaps remain. The one that matters is that moving a v0.10.1 adopter needs two catalog rows per file, which the plan calls an edit; the upgrade tests it already lists would catch a mistake, but the implementer should read the lookup at line 5265 first.
 
 **Not checked.** Any run or test; the 0.7 and v0.9.1 historical install maps; Windows.
+
+## Implementation closeout -- Claude Sonnet 5.5 (Developer) -- 2026-12-09
+
+Built as written. Two commits: `825c8f1f8` (steps 1 to 5, the move, helper, readers, layout rows, tests, lock) and the one that adds this closeout (steps 6 and 7, prose). Nothing pushed.
+
+**Step 1: the reader list.** `git grep` of the five names, outside `dev/.cairn/base/`, `dev/release/evidence/` and archives, found these live uses. The proposal's "about 40 files" was mostly archives, which stay as history.
+
+- Readers of the files (code): `content_scan.py` (allowlist default), `content_scan_runner.py` (roots, residuals), `prose_diff.py` (roots, prose roots, committed history), `run_portable_security_sweeps.py` (policy default), `run_security_audit.py` and `run_security_verification.py` (path lists), `upgrade.py` (`_is_project_sweep_policy`), `config.py` (five install entries), `layout_catalog.py` (five rows became ten). Each has a template twin under `templates/modules/` or `dev/tools/`; the three non-twin files (`config.py`, `layout_catalog.py`, `upgrade.py`) have none. `dev/release/security_check.py` names only the release policy and is unchanged.
+- Docs: `dev/modules/content-security.md` and `portable-security-sweeps.md` with their template twins, `dev/agent_collaboration.md` and its template twin, `docs/tool-usage.md`, `install/UPGRADE.md`, `dev/release/README.md`. `install/DEPENDENCY_BUDGET.md` names the file without a path and `dev/release/RELEASE_PROCESS.md` names only the release policy, so neither changed.
+- Tests: `test_prose_tools.py`, `test_git_read_routes.py` (shared with group 3's `git_read.py`; group 3 had finished, no overlap on the edited lines), `test_content_scan.py`, `test_portable_security_sweeps.py`, `test_security_check.py`, `test_security_stack.py`, `test_security_verification.py`, `test_upgrade_layout_migration.py`.
+- Group 3 overlap: no code file on both lists. Group 3 had no active claim on any file I edited.
+
+**How it is built.**
+- One helper: `settings_dir()` in `repo_root.py` (twin `dev/tools/repo_root.py`) returns `<root>/dev/.cairn`. The existing locator already found the root, so it gained one function instead of a new file. `content_scan.py` finds it lazily, so importing the scanner still works from anywhere.
+- `run_security_audit.py` and `run_security_verification.py` gain a `_SETTINGS_PREFIX` beside `_TOOL_PREFIX`; the three settings paths use it, the tool paths keep `_TOOL_PREFIX`.
+- The five template sources stay in `templates/modules/team-gated/`: a source name is not an installed place, the layout rows' source column is unchanged, and existing stubs for `dev/.cairn/` files already live there.
+- `prose_diff.py` lists `scripts`, `dev/tools` and `dev/.cairn` as places for the two manifests, and `scripts` and `dev/tools` for itself, for committed history only.
+- Layout rows: each file has one row from `scripts/` and one from `dev/tools/`, both to `dev/.cairn/`. I read the `upgrade.py` code that uses the rows. The plan loop (`_layout_plan`) processes each row by its old path, and a row with no file at its old place is skipped, so two rows per new place work. `_layout_blob` matches each row against the historical revision's own old path, one row per revision. The `row[5] == dst` lookup (`_layout_heal_rendered`) reads only the new source, which both rows share. No code change was needed there.
+- `_is_project_sweep_policy` lists the new place and both old ones.
+
+**Verification** (Python 3.12 on macOS; every line was run in this tree):
+- Test files run, each in full: `tests/security/test_prose_tools.py` (72 passed, 1 skipped before my added cases; the three added nodes then passed), `tests/test_content_scan.py` (177), `tests/test_portable_security_sweeps.py` (162 passed, 2 skipped, then the lock test passed after the lock refresh), `tests/test_security_stack.py` + `tests/test_security_verification.py` + `tests/test_security_check.py` (all pass; 10 and 9 skipped on this host), `tests/security/test_git_read_routes.py` + `tests/test_upgrade_layout_migration.py` (50). Eight files, under the ten allowed.
+- New cases: a pre-move committed tree read from `dev/tools/` and from `scripts/` (prose_diff); `_is_project_sweep_policy` keeps an edited policy at all three places; the sweep runner reads the policy at `dev/.cairn/` and fails as a missing policy when it is absent; the installed scanner reads its allowlist from `dev/.cairn/`, quiet with a listed domain and flagging when the file is absent; a layout move from `scripts/` and from `dev/tools/` with an edit to each of two files (edit arrives at `dev/.cairn/`, old path gone, lock record at the new path).
+- Not separate cases: the 0.7, v0.9.1 and v0.10.1 layouts are tested by old place (`scripts/`, `dev/tools/`); I did not build separate historical release trees, so v0.9.1 and v0.10.1 are covered only as "old place is `dev/tools/`".
+- `python tests/check_cairn.py`: OK, 241 files, no issues (an advisory review-ID warning in `CHANGELOG.md` and one unused `scanner-check-allow.json` entry were there before). `python dev/tools/link_check.py`: OK. `claim_check.py` on the plan: exit 0.
+- One test that was failing before my change is fixed: `test_direct_cut_sweep_uses_only_the_candidate_policy` lacked `repo_root.py` and `AGENTS.md` in its fixture (confirmed failing at HEAD in a scratch worktree, since removed).
+- `test_security_stack.py::test_role_classification_runs_through_the_real_runner` expected the roots manifest's own URL to flag as an instruction. The manifest now sits under `dev/`, so its URL reads as prose; I changed the expected set and said why in the test. This is a behavior change in what the runner flags for the manifest, not a weakening: the manifest is still scanned.
+- `test_source_runner_ignores_target_helper...` now passes the adopter's manifest paths to `audit()`. Without them the source runner's default would be Cairn's own manifest.
+
+**Not run:** the full suite, the graph run, a Windows host, any `dev/.cairn/base/` refresh (those cache copies were already out of date with `dev/modules/`, last touched in August and November, and no tool run here regenerates them; I did not hand-edit them). The Maintainer-visible effect of the base copies being stale is unchanged by this plan.
+
+**Notes.** The first commit's pre-commit check warned that `dev/.cairn/cairn-lock.yml` had no claim; I had missed that one claim. The lock was committed with only this plan's rows (re-keyed five rows, refreshed hashes for the five code files). `dev/release/evidence/` was not edited; two claim-check exemptions for its old path citations went into `dev/.cairn/claim-check-allow.json`.
+

@@ -308,7 +308,7 @@ A routine human-run trust or release operation is not a completion prerequisite 
 Implement an accepted plan and commit your work; no per-commit approval is needed. A push or remote handoff cleanup follows the chat-request rule in `dev/agent_collaboration.md` > "Ordered remote actions". Ask the Maintainer before making a Decision, deviating from an accepted plan (removing accepted scope included), or crossing an explicit plan fence. A lighter mechanism is fine if every outcome is still delivered; otherwise record a Scope delta and get the Maintainer's explicit allowance. A reviewer cannot grant it.
 
 Edit functional prose (tracked text under the base-revision union of
-content-scanner roots and `dev/tools/prose_roots.txt`) by exact replacement or
+content-scanner roots and `dev/.cairn/prose_roots.txt`) by exact replacement or
 patch (a harness's exact-replacement tool, or `dev/tools/exact_replace.py`, makes the exact replacement); never regenerate or rewrap it, list deliberate rule changes in commit bodies, and in a trivial-lane commit body show that no rule was removed or changed: include `dev/tools/prose_diff.py` output where the edit touches `AGENTS.md` or a rule file, and otherwise one sentence naming the lines edited. Any removed or changed rule makes the edit non-trivial.
 
 For each documentation change, judge agent-directed instructions and

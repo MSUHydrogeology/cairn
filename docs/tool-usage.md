@@ -184,7 +184,7 @@ This runs a local secret scan. It needs Gitleaks installed, and it never reports
 
 **Installation check.** The module installs three files as one group:
 `dev/tools/run_portable_security_sweeps.py`,
-`dev/tools/portable_security_policy.json`, and
+`dev/.cairn/portable_security_policy.json`, and
 `dev/modules/portable-security-sweeps.md`. If they are not there, the module is
 not selected in your profile.
 

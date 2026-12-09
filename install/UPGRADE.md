@@ -54,9 +54,13 @@ python install/verify_integrity.py --target <repo>            # 4. verify
 ```
 
 If your project already has the portable sweep policy at
-`dev/tools/portable_security_policy.json`, ordinary stage and apply keep its
-bytes. New installations start with an empty exception list. Review the
-entries in an older policy and remove any your project does not need.
+`portable_security_policy.json` in `dev/tools/` or `scripts/`,
+the upgrade moves it, and the four other settings files the content-security and
+sweeps modules keep (`content_scan_allowlist.txt`, `content_scan_residuals.txt`,
+`content_scan_roots.txt`, `prose_roots.txt`), to `dev/.cairn/`. Ordinary stage and apply
+keep your edits to each, and keep the policy's bytes. New installations start
+with an empty exception list. Review the entries in an older policy and remove any
+your project does not need.
 
 * If `--plan` or `--stage` reports a folder where a tracked file belongs, move the folder aside, restore the regular file and stage again.
 * If `--stage` stops on an occupied new destination, follow [the new-file collision instructions](#new-core-like-files-and-skills-added-upstream).
