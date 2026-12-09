@@ -1,7 +1,7 @@
 # Make `test_coupling.py` a language-independent report of the test graph
 
 **Author**: Claude Sonnet 5.5 (Developer)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
@@ -77,3 +77,12 @@ A language reader whose private rule marks public names private (or the reverse)
 **Checked and fine**: the Maintainer's three quoted words match the proposal's scope (language independent, part of the graph, a plan covering the language set); the reader folder list matches the tree (c, cpp, fortran, java, javascript, julia, markdown, matlab, python, r, rust, harness); the "after the rename" order is stated and the rename Decision exists; the per-language fixture check (one private, one public name) tests against a fact the code did not compute; Scope delta `preserved` is accurate.
 
 **Not checked**: whether each language's private rule listed in step 3 is decidable from what its reader parses (that is step 1's job); any test; the template twin's differences, if any, from `dev/tools/test_coupling.py` beyond the equal line count (328 each).
+
+## Decision -- Anthony Kendall (Maintainer) -- 2026-12-09
+
+**Tier**: standard
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> "I accept the coupling proposal as written and revised"
+
