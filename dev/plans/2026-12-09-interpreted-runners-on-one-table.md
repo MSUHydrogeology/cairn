@@ -1,18 +1,12 @@
 # Plan: Interpreted-language runners on one table (plan f)
 
 **Source proposal**: dev/proposals/2026-12-07-claude-reference-model-in-eight-more-languages.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`
 
 The proposal stays active until it is archived; heavy tier (Decision 2026-12-07). Implementation starts after plan (e)'s implementer releases its claims. Maintainer directions, verbatim: "find as many places as possible to share code"; "I don't think the languages runners should be different at all unless technical differences between languages require it. Parity. Python doesn't get special treatment for the reference models"; and on Python-only features, "Yes, add it to plan (f)." and "And with the VM handling, I would not view that as something to ship, instead generalize what this is, some sort of project-specific interface through which tests are run. It could be a remote shell or something too".
-
-Proposed paths:
-- `dev/tools/_graph/languages/interpreted.py`
-- `templates/modules/default-on/_graph/languages/interpreted.py`
-- `dev/tools/vm_launcher.py`
-- `tests/test_interpreted_rows.py`
 
 ## Build summary
 
@@ -146,7 +140,21 @@ The coordinator ruled for a launcher that runs the whole graph on its host (Secu
 
 ## Code review -- <reviewer> -- <YYYY-MM-DD>
 
-## Implementation closeout -- <agent> -- <YYYY-MM-DD>
+## Implementation closeout -- Claude (Implementer) -- 2026-12-09
+
+Four commits, `19a3c3be1`, `e95722720`, `1df6a2511` and the status commits. The Mac graph runner recorded 8 files green (252 cases) and then 3 more (302 cases), among them `test_reference_model_graph.py`, which ran Python, MATLAB, JavaScript and R through the new rows on the reference copies, as it did before. Julia and Rust were not run (`CAIRN_JULIA_DEPOT` and `CAIRN_CARGO_HOME` are unset here), and no Linux, Windows, VM or remote run was made.
+
+Count (step 8), lines before at `0c27968e2` and after: the five runners 1,234 to 960, `native.py` 578 to 693, `build.py` 429 to 404, new `interpreted.py` 344; so the language layer went from 2,241 to 2,401 lines, 160 more. The table did not shrink the code: about 110 of the added lines are the progress and parallel-file features the five rows did not have, and the rest is the shared interface. New beside it: `core/launcher.py` 108, `vm_launcher.py` about 280, `test_interpreted_rows.py` about 710. Review finding 5 asked that a net under 100 be put to the Maintainer; this is over it in the other direction, so the table's case rests on one place to fix a launch defect and on parity, not on size.
+
+Hook signatures changed from the plan in two places: `child` also receives the driver path, and `after` also receives `config` (R needs it to re-read `packages.csv`). Rust and MATLAB are `one_child` rows, so they save at the end, not per file. JavaScript, Julia and R now start one child per file, which changes how many Node, Julia and R processes a run starts.
+
+Stale after this change: 104 of 133 applicable test files (the core and the shared layer changed). A run of them needs the Maintainer's approval (about 3,100 s of prior serial time at 104 files; host the Mac).
+
+Remaining: Python is not an `interpreted.Row`: its run works on the working tree, which `begin` (a committed checkout) cannot express, so the plan's "all six runners become rows" holds for five; Python keeps its own `run`, `fold`, `collect`, `receipts` and progress classes, and `native` stays false. Home: the Maintainer's word on the Scope delta (plan step 4, "Python: item 3").
+Remaining: the plan says a launcher is a file outside the checkout, and Cairn's launcher is `dev/tools/vm_launcher.py`, inside it. As built, a run refuses a launcher inside the working tree it runs from, so Cairn's host setting must name a copy of `vm_launcher.py` from another clone or worktree (it imports `vm.py` from its own folder). Home: the Maintainer's word on which of the two plan sentences governs.
+Remaining: `vm_launcher.py` has no real VM run; its remote half is tested on a local repository with a stub remote, and the local half with `ssh` and `scp` stubbed. Home: the Maintainer's host and time for a first VM run.
+Remaining: the stale-evidence set (plan review 1, finding 1) was left to plan (b) F2(a) as the Response says; the runner fingerprint of all ten languages changes with `native.py`, and the canaries rerun once per language on the next ordinary run. Home: plan (b).
+Remaining: the quality-gate redundancy and order-independence checks were not run on `tests/test_interpreted_rows.py`. Home: the next whole-graph run.
 
 ## Plan costs
 

@@ -52,6 +52,7 @@ _OWN_ONLY_SCRIPTS = (
     "dev/tools/graph_release.py",
     "dev/tools/push_signed_release.sh",
     "dev/tools/vm.py",
+    "dev/tools/vm_launcher.py",
 )
 
 
