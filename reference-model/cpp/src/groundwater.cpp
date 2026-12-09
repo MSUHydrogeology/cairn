@@ -19,6 +19,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <functional>
 #include <fstream>
 #include <sstream>
 #include <sys/stat.h>
@@ -69,10 +70,9 @@ Solution solve(const cj_case& m) {
     if (!m.id[0]) invalid("id must be a nonempty string");
     if (m.cells < 2) invalid("cells must be an integer of at least 2");
     if (m.steps < 1) invalid("steps must be an integer of at least 1");
-    bool increasing = m.n_output > 0;
-    for (int i = 0; i < m.n_output; i++)
-        increasing = increasing && m.output_steps[i] >= 0 && m.output_steps[i] <= m.steps && (i == 0 || m.output_steps[i] > m.output_steps[i - 1]);
-    if (!increasing) invalid("output_steps must be increasing integers from zero through steps");
+    const long *const first = m.output_steps, *const last = m.output_steps + m.n_output;
+    if (m.n_output < 1 || *std::min_element(first, last) < 0 || *std::max_element(first, last) > m.steps
+        || std::adjacent_find(first, last, std::greater_equal<>{}) != last) invalid("output_steps must be increasing integers from zero through steps");
     for (double v : {m.length_m, m.dt_day, m.storativity, m.thickness_m, m.k_left_m_day, m.k_right_m_day})
         if (!positive(v)) invalid("a length, step, storage or conductivity field must be a positive finite number");
     if (!std::isfinite(static_cast<double>(m.steps) * m.dt_day)) invalid("final time (steps times dt_day) must be finite");
@@ -96,7 +96,8 @@ Solution solve(const cj_case& m) {
 
     // Each cell's transmissivity, each interior face's conductance, and the diagonal and source of the linear system.
     std::vector<double> trans(n), face(n - 1), diagonal(n, storage), source(n, m.recharge_m_day * width);
-    for (long i = 0; i < n; i++) trans[i] = m.thickness_m * (i < split ? m.k_left_m_day : m.k_right_m_day);
+    std::fill(trans.begin(), trans.begin() + split, m.thickness_m * m.k_left_m_day);
+    std::fill(trans.begin() + split, trans.end(), m.thickness_m * m.k_right_m_day);
     for (long i = 0; i + 1 < n; i++) {
         face[i] = 1.0 / (width / (2.0 * trans[i]) + width / (2.0 * trans[i + 1]));
         diagonal[i] += face[i];
@@ -133,8 +134,8 @@ Solution solve(const cj_case& m) {
         for (long i = n - 2; i >= 0; i--) next[i] = (next[i] + face[i] * next[i + 1]) / diagonal[i];
         double end[2];
         for (int side = 0; side < 2; side++)
-            end[side] = conductance[side] != 0.0 ? conductance[side] * (value[side] - next[end_cell[side]]) : value[side];
-        for (long i = 0; i < n; i++) change[i] = next[i] - head[i];
+            end[side] = conductance[side] == 0.0 ? value[side] : conductance[side] * (value[side] - next[end_cell[side]]);
+        std::transform(next.begin(), next.end(), head.begin(), change.begin(), std::minus<>{});
         const double storage_rate = storage * fsum(change), recharge = m.recharge_m_day * m.length_m, pumping = m.well_extraction_m2_day;
         const double residual = fsum({end[0], end[1], recharge, -pumping, -storage_rate});
         if (!within_balance(residual, fsum(magnitudes({end[0], end[1], recharge, pumping, storage_rate}))))
@@ -144,7 +145,9 @@ Solution solve(const cj_case& m) {
         if (wanted(step)) solution.heads[step] = head;
     }
     std::vector<double> gain(n), input, scale;
-    for (long i = 0; i < n; i++) gain[i] = head[i] - m.initial_head_m;
+    input.reserve(solution.budget.size());
+    scale.reserve(solution.budget.size());
+    std::transform(head.begin(), head.end(), gain.begin(), [&](double h) { return h - m.initial_head_m; });
     for (const auto& row : solution.budget) {
         input.push_back(row[0] + row[1] + row[2] - row[3]);
         scale.push_back(std::fabs(row[0]) + std::fabs(row[1]) + std::fabs(row[2]) + std::fabs(row[3]));
