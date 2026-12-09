@@ -180,7 +180,7 @@ def _through_launcher(args, root, config, out, err):
               'certification reads only this host\'s own graph', file=err)
         return 2
     try:
-        commit = select._verify_revision(root, 'HEAD', local=True)
+        commit = select._verify_revision(root, 'HEAD')
         if commit is None:
             raise ValueError('commit the test inputs before running the graph through a launcher')
         return launcher.run(args.launcher, root, config, commit, launcher.forwarded(args), out, err)

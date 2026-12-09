@@ -171,7 +171,7 @@ def _store_is_plain(pathStore):
 def find_store(root, create=False):
     """Return the store folder for the repository at ``root``, or None if it is refused.
 
-    Git runs once, through ``select._run_git``. The store is refused unless
+    Git runs once, through ``select._run_git`` (``git_read``). The store is refused unless
     the repository's top folder is ``root`` and the common directory holds
     ``HEAD`` and ``objects``.
 
@@ -1652,7 +1652,7 @@ def _test_paths(root, tree, wanted=None, *, config):
 
 def _tracked_tests(root, config):
     """Read regular, unconflicted test paths from the index without opening them."""
-    listed = select._run_git(root, ['ls-files', '--stage', '-z', '--', config['testsPrefix']])
+    listed = select._run_git(root, ['ls-files', '-z', '-s', '--', config['testsPrefix']])
     if listed.returncode:
         raise ValueError('the tracked test listing is unavailable')
     paths = set()
@@ -1924,7 +1924,7 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
     if candidate is not None and (unverified := _unverified_native_inputs(chosenFiles, keys, config)):
         print(f'nothing recorded: unverified inputs for {select._safe(min(unverified))}', file=err)
         return 4
-    commit = select._verify_revision(root, 'HEAD', local=True) or ''
+    commit = select._verify_revision(root, 'HEAD') or ''
     wanted = report['files'].keys() - release_only if full and release_only else None
     rested, files, unguarded = set(), {}, []
     if not full:
@@ -2826,13 +2826,13 @@ def _ordinary_checkout(root, head, plan, config, err):
         checkout = folder / 'checkout'
         git = ['-c', f'core.hooksPath={os.devnull}', '-c', 'core.fsmonitor=false',
                '-c', 'submodule.recurse=false']
-        added = select._run_git(root, [*git, 'worktree', 'add', '--detach', '--quiet',
-                                          str(checkout), head], local=True)
+        added = select._write_git(root, [*git, 'worktree', 'add', '--detach', '--quiet',
+                                          str(checkout), head])
         if added.returncode:
             raise ValueError('could not create a private checkout of the starting commit')
         checkoutStat = checkout.lstat()
         try:
-            if (select._verify_revision(checkout, 'HEAD', local=True) != head
+            if (select._verify_revision(checkout, 'HEAD') != head
                     or find_store(checkout) != plan.store):
                 raise ValueError('the private checkout could not be bound to the starting commit and graph')
             why = _run_binding_refusal(checkout, plan.ids, plan.fingerprint, config, named=plan.named)
@@ -2846,8 +2846,8 @@ def _ordinary_checkout(root, head, plan, config, err):
                          and os.path.samestat(checkoutStat, checkout.lstat()))
             except OSError:
                 owned = False
-            if not owned or select._run_git(root, [*git, 'worktree', 'remove', '--force',
-                                                      str(checkout)], local=True).returncode:
+            if not owned or select._write_git(root, [*git, 'worktree', 'remove', '--force',
+                                                     str(checkout)]).returncode:
                 print('could not remove this run’s private worktree registration', file=err)
 
 
@@ -2930,7 +2930,7 @@ def _save_run(root, plan, results, pending, launched, whole, out, err, config, *
         if why:
             print(f'nothing recorded: {why}', file=err)
             return False
-        if (select._verify_revision(acquisition, 'HEAD', local=True) != commit
+        if (select._verify_revision(acquisition, 'HEAD') != commit
                 or find_store(acquisition) != plan.store):
             print('nothing recorded: the starting checkout was replaced', file=err)
             return False
@@ -3103,7 +3103,7 @@ def _run_ordinary(root, full, workers, out, err, retry=False, spot=None, seed=No
     if named is not None and (full or spot is not None):
         print('usage: --files excludes --full and --spot', file=err)
         return 2
-    head = None if preview else select._verify_revision(root, 'HEAD', local=True)
+    head = None if preview else select._verify_revision(root, 'HEAD')
     options = {'retry': retry, 'spot': spot, 'seed': seed, 'workers': workers}
     plan, refusal = _prepare_run(root, full, options, resume, out, err, config, named=named)
     if plan is None:

@@ -31,6 +31,13 @@ These findings do not change test selection or certification.
 - No top-level Python package named `dev` of the project's own: the runner
   loads its pytest plug-in as `dev.tools._graph.languages.python.plugin`, and such a
   package would hide it.
+- Git 2.45 or later for the object reads (`select` and `run`). The graph reads
+  Git only through the session kernel's `git_read`: offline, ignoring replace
+  refs and the user's and system Git configuration (one value, `core.excludesFile`,
+  is read so the walked-folder listing hides what your global ignore file hides),
+  with the first absolute `PATH` entry outside the repository as Git. Below
+  2.45 the graph refuses those reads. Its one Git write, the private `worktree`
+  checkout of a run, uses that same Git and your configuration.
 
 A project can remove the module with `modules_remove: [test-graph]` in its profile.
 The module ships the registered Python, MATLAB, JavaScript, Julia, R, Rust, C, C++, Fortran and Java runners together. Graph

@@ -50,7 +50,7 @@ def _identity(root: Path) -> tuple[str, str]:
     head = select._verify_revision(root, 'HEAD')
     if head is None:
         raise ValueError('the checkout does not identify a committed candidate')
-    tree = select._run_git(root, ['--no-replace-objects', 'rev-parse', '--verify', f'{head}^{{tree}}'])
+    tree = select._run_git(root, ['rev-parse', '--verify', f'{head}^{{tree}}'])
     if tree.returncode or not re.fullmatch(select._HEX40, tree.stdout.decode('ascii').strip()):
         raise ValueError('the candidate tree could not be verified')
     return head, tree.stdout.decode('ascii').strip()
@@ -72,7 +72,7 @@ def _verify_readers(root: Path, head: str) -> list[str]:
     """Check the release readers against the candidate before importing them.
 
     Returns the committed ``dev/tools/_graph`` source paths, for the origin check after the imports."""
-    listed = select._run_git(root, ['--no-replace-objects', 'ls-tree', '-rz', head])
+    listed = select._run_git(root, ['ls-tree', '-rz', head])
     if listed.returncode:
         raise ValueError('the committed release readers could not be listed')
     entries = {}
@@ -686,14 +686,14 @@ def native_receipts(candidate, raw, paths, expected, origin, *, config):
 @lru_cache(maxsize=8)
 def _origin_tree(root: Path, head: str) -> str | None:
     """Read the immutable tree at the acquisition commit."""
-    result = select._run_git(root, ['--no-replace-objects', 'rev-parse', '--verify', f'{head}^{{tree}}'])
+    result = select._run_git(root, ['rev-parse', '--verify', f'{head}^{{tree}}'])
     return result.stdout.decode('ascii').strip() if result.returncode == 0 else None
 
 
 @lru_cache(maxsize=8)
 def _origin_tests(root: Path, head: str) -> dict[str, str]:
     """Read the immutable test blob identities available at acquisition."""
-    result = select._run_git(root, ['--no-replace-objects', 'ls-tree', '-rz', head, '--', 'tests'])
+    result = select._run_git(root, ['ls-tree', '-rz', head, '--', 'tests'])
     if result.returncode:
         return {}
     entries = {}

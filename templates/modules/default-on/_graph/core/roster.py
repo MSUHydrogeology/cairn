@@ -112,7 +112,7 @@ def native_test_paths(root: Path, *, tracked_paths=None) -> set[str]:
         return set()
     config = select.load_config(root / "dev/tools")
     if tracked_paths is None:
-        result = select._run_git(root, ["ls-files", "--stage", "-z", "--", "tests"])
+        result = select._run_git(root, ["ls-files", "-z", "-s", "--", "tests"])
         if result.returncode:
             raise ValueError("the tracked native test roster could not be read")
         names = set()

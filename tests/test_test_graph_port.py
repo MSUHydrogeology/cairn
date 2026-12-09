@@ -128,8 +128,8 @@ def _commit_fixture(root, *paths):
 
 
 def _copy_graph_tools(root):
-    """Copy the one command, its package, the session kernel, the pytest plugin and the root helper into a fixture's dev/tools."""
-    for name in ("test_graph.py", "repo_root.py"):
+    """Copy the one command, its package, the session kernel, the Git reader, the pytest plugin and the root helper into a fixture's dev/tools."""
+    for name in ("test_graph.py", "repo_root.py", "git_read.py"):
         shutil.copyfile(ROOT / "dev/tools" / name, root / "dev/tools" / name)
     (root / "AGENTS.md").touch()  # the tool folder is a known Cairn place only under a project root
     for package in ("_graph", "_session"):
@@ -595,7 +595,7 @@ def test_save_run_refuses_a_replaced_graph_whose_sequence_has_climbed(graph_root
     saved, _installed = runner._save_run(
         root, plan, {TARGET: _pass_result()}, None, {TARGET}, {TARGET}, io.StringIO(), err, ordinary,
         cutoffs={TARGET: plan.board["seq"]}, acquisition=root,
-        commit=select._verify_revision(root, "HEAD", local=True))
+        commit=select._verify_revision(root, "HEAD"))
     assert not saved and "replaced" in err.getvalue()
     assert path.read_bytes() == before  # nothing was written
 
@@ -2627,7 +2627,7 @@ def test_read_revision_ignores_replace_refs(graph_root):
     other = subprocess.run(["git", "hash-object", "-w", "--stdin"], cwd=graph_root, check=True, capture_output=True,
                            input=b"def result():\n    return 99\n").stdout.decode().strip()
     _git(graph_root, "replace", blob, other)
-    assert select._read_blobs(graph_root, [blob])[blob] == b"def result():\n    return 99\n"
+    assert select._read_blobs(graph_root, [blob])[blob] == tree["dev/component.py"]
     assert select.read_revision(graph_root, head, config) == (tree, ids)
     (graph_root / "later.txt").write_text("later\n", encoding="utf-8")
     _git(graph_root, "add", "later.txt")
@@ -2636,7 +2636,7 @@ def test_read_revision_ignores_replace_refs(graph_root):
     later = subprocess.run(["git", "rev-parse", "HEAD"], cwd=graph_root, check=True,
                            capture_output=True, text=True).stdout.strip()
     _git(graph_root, "replace", head, later)
-    assert "later.txt" in select._list_revision(graph_root, head)
+    assert "later.txt" not in select._list_revision(graph_root, head)
     assert select.read_revision(graph_root, head, config) == (tree, ids)
 
 

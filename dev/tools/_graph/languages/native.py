@@ -141,8 +141,8 @@ def committed_file(root, tracked, name):
 
 def head_tracked(root):
     """Return the tracked files (``{name: (blob, link target)}``) of the checkout's ``HEAD`` commit."""
-    commit = select._verify_revision(root, 'HEAD', local=True)
-    return select._list_revision(root, commit, exact=True, local=True)
+    commit = select._verify_revision(root, 'HEAD')
+    return select._list_revision(root, commit)
 
 
 def source_hashes(root, config, **files):
@@ -533,10 +533,10 @@ def acquisition(root, config, plugin, runtime, *, bridge, driver):
     file must have exactly those bytes. Returns ``(commit, tracked, driver path, setup path, setup bytes,
     verified)`` where ``verified`` is the set of tracked names to check again after the run.
     """
-    commit = select._verify_revision(root, 'HEAD', local=True)
+    commit = select._verify_revision(root, 'HEAD')
     if commit is None:
         raise ValueError('a native plugin requires a committed checkout')
-    tracked = select._list_revision(root, commit, exact=True, local=True)
+    tracked = select._list_revision(root, commit)
     setup = config['plugins'][plugin]['setup']
     driver_path, driver_bytes = committed_file(root, tracked, tool_file(config, driver))
     setup_path, setup_bytes = committed_file(root, tracked, setup)
@@ -564,7 +564,7 @@ def check_scope(paths, config, plugin):
 
 def check_after(root, commit, tracked, verified, measure, runtime):
     """Check that the commit, the runtime and every verified input are as they were before the run."""
-    if select._verify_revision(root, 'HEAD', local=True) != commit or measure() != runtime:
+    if select._verify_revision(root, 'HEAD') != commit or measure() != runtime:
         raise ValueError('the native acquisition or runtime changed during execution')
     for name in sorted(verified):
         committed_file(root, tracked, name)
