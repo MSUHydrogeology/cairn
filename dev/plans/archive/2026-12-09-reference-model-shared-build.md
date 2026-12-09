@@ -1,7 +1,7 @@
 # Plan: One build engine and a spec file per language (plan h)
 
 **Source proposal**: dev/proposals/2026-12-07-claude-reference-model-in-eight-more-languages.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`
@@ -194,3 +194,30 @@ Observations: noted, no change asked. The unpinned R packages (`callr`, `fs`, `l
 - **`tests/test_reference_build.py`:** 29 passed (cairn conda python), including the check that `fetch` hashes equal the `host` rows.
 - **`tests/verify_reference_graph.py r`** (`CAIRN_R_LIBRARY` = the scratch `packages/r`, one run, at `57b5a5937`): passed, "2 recorded files, case selection and reuse passed". The loaded set it checks equals the new `packages.csv`.
 - **R's `test` after the change.** The graph first stopped on "this environment differs from the one the graph last accepted" (the installed package set changed, as intended) and needed `--new-environment`; my attempt was denied by the permission layer and I did not work around it. Then the Maintainer said in chat, "Well, we should be able to have this work...", and the coordinator ran `CAIRN_REFERENCE_RUNS=<scratch>/runs <scratch>/runs/packages/python/bin/python -B reference-model/reference_cli.py r test --new-environment` at `57b5a5937` / `fe6c0c9a8`. Result: "ran 1 test file(s): 1 passed, 0 skipped, 0 failed; canary: 1 file(s), all green; reused: 4 green file(s) not rerun; environment accepted". The graph reported `packages.csv` as an unguarded change. This run named fewer than ten files, so the larger-run permission was not used.
+
+## Plan costs
+
+Overall coverage is unknown. Recent attribution recovery was partial. 11373 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| code review | claude-opus-5-5 | high | 15 | 1078977.4 | none | unknown |
+| 3-5 specs CLI READMEs | claude-sonnet-5-5 | medium | 33 | 2291207.1 | none | unknown |
+| code review | claude-sonnet-5-5 | medium | 5 | 123879.5 | none | unknown |
+| 1 engine | claude-sonnet-5-5 | medium | 11 | 390835.3 | none | unknown |
+| 2 R runner | claude-sonnet-5-5 | medium | 35 | 1405751.1 | none | unknown |
+| implement | claude-opus-5-5 | high | 8 | 468113.8 | none | unknown |
+| implement | claude-sonnet-5-5 | medium | 10 | 323078.3 | none | unknown |
+| plan authoring | claude-sonnet-5-5 | medium | 11 | 400314 | none | unknown |
+| revise plan | claude-opus-5-5 | high | 2 | 198617.6 | none | unknown |
+| plan-security-review | claude-opus-5-5 | high | 7 | 396520 | none | unknown |
+| security review | claude-opus-5-5 | high | 6 | 449937.6 | none | unknown |
+| plan-review | claude-sonnet-5-5 | medium | 4 | 90680.6 | none | unknown |
+| write plan | claude-opus-5-5 | high | 7 | 527819.6 | none | unknown |
+| dev&#47;proposals&#47;2026-12-07-claude-reference-model-in-eight-more-languages.md&#58; write plans &#40;c&#41; and &#40;d&#41; | claude-opus-5-5 | high | 16 | 1126491.2 | none | unknown |
+| dev&#47;proposals&#47;2026-12-07-claude-reference-model-in-eight-more-languages.md&#58; write plans &#40;c&#41; and &#40;d&#41; | claude-sonnet-5-5 | medium | 16 | 685568.3 | none | unknown |
+| dev&#47;proposals&#47;2026-12-07-claude-reference-model-in-eight-more-languages.md&#58; record Maintainer direction on packages | claude-opus-5-5 | high | 3 | 186577.4 | none | unknown |
+| dev&#47;proposals&#47;2026-12-07-claude-reference-model-in-eight-more-languages.md&#58; write plan &#40;b&#41; | claude-opus-5-5 | high | 8 | 441414.8 | none | unknown |
+| dev&#47;proposals&#47;2026-12-07-claude-reference-model-in-eight-more-languages.md&#58; write plan &#40;b&#41; | claude-sonnet-5-5 | medium | 22 | 699132.5 | none | unknown |
+
+Commits: 14 before the archive commit (changed the plan or name it).

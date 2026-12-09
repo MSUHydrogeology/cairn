@@ -81,7 +81,7 @@ Today the compiled-language graph ignores the project's build. `dev/tools/_graph
 
 ## Relation to plan (h)
 
-Plan (h) (`dev/plans/2026-12-09-reference-model-shared-build.md`, in plan review) step 3 changes the R runner to accept one host-set library beside R's own, with `packages.csv` still deciding what may load. That is a narrower version of the R rows above. My recommendation: let (h) go first unchanged, because it unblocks the reference model. This proposal then replaces the host setting with the project's table key and turns the `packages.csv` equality into a recorded difference. Both edit `r/runner.py`, so the claims are taken in that order. The reference model's build engine stays specific to the reference model; the two do not share code.
+Plan (h) (`dev/plans/archive/2026-12-09-reference-model-shared-build.md`, in plan review) step 3 changes the R runner to accept one host-set library beside R's own, with `packages.csv` still deciding what may load. That is a narrower version of the R rows above. My recommendation: let (h) go first unchanged, because it unblocks the reference model. This proposal then replaces the host setting with the project's table key and turns the `packages.csv` equality into a recorded difference. Both edit `r/runner.py`, so the claims are taken in that order. The reference model's build engine stays specific to the reference model; the two do not share code.
 
 ## Rationale
 

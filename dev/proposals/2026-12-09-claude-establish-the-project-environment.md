@@ -86,7 +86,7 @@ The improvisation on 2026-12-09 cost real time and put unlike results side by si
 ## Related work
 
 - `dev/proposals/2026-12-09-claude-graph-trusts-what-the-project-trusts.md` (in revision) lets a project name its own build and compilers for the test graph, and records the compiler it used. The two share one order (Proposal 3): the project table says what, this record says where, a variable overrides for one run. The graph's runner fingerprint stays in the graph and covers what this record names.
-- `dev/plans/2026-12-09-reference-model-shared-build.md` (plan (h), in revision) builds reference models for several languages and needs exactly the folders and interpreters above. Its open points (an unpinned R install, spec paths) are the symptoms this proposal addresses. The plan can proceed on its own; once this lands it reads the record in place of its hand-set variables.
+- `dev/plans/archive/2026-12-09-reference-model-shared-build.md` (plan (h), in revision) builds reference models for several languages and needs exactly the folders and interpreters above. Its open points (an unpinned R install, spec paths) are the symptoms this proposal addresses. The plan can proceed on its own; once this lands it reads the record in place of its hand-set variables.
 
 Neither is a prerequisite. This proposal depends on neither.
 
