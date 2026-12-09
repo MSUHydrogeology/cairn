@@ -74,11 +74,12 @@ def validate_report(raw, request, bound, runtime):
 def _run_native(folder, request_bytes, driver, root, runtime):
     allow = [f'--allow-fs-read={root}', f'--allow-fs-read={folder}', f'--allow-fs-write={folder}']
     env = shared.child_env({'TMPDIR': str(folder)})
-    code, _output, report = shared.run_child(
+    code, output, report = shared.run_child(
         [runtime['path'], '--permission', *allow, driver], env, Path(folder),
         {'seconds': 3600, 'output': 16 << 20}, stdin=request_bytes, report=True)
     if code or not report:
-        raise ValueError('Node could not complete the verified request')
+        tail = output[-300:].decode('utf-8', 'replace').strip()
+        raise ValueError('Node could not complete the verified request' + (f': {tail}' if tail else ''))
     return report
 
 
