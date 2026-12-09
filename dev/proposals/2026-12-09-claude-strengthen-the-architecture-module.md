@@ -21,7 +21,7 @@ The architecture module will generate concrete recommendations for improving the
 - **Two named readers.** The plan author reads the outline for each plan. At each release cut, the release sweep that already reads the architecture record turns the tool's matches into ranked recommendations: which copy, which shared function to move it onto, which option to add, and which test keeps the behaviour.
 - **The layout page.** The page the Maintainer accepted on 2026-11-20 becomes the module's central record and absorbs the helper table.
 
-The Maintainer's correction check leaves the release cut and is done once on Cairn's page when they have time.
+The Maintainer struck the layout page's correction check on 2026-12-09, so this proposal no longer carries it (see "Maintainer direction" at the end).
 
 ## Context
 
@@ -177,3 +177,12 @@ All eight findings are accepted and folded into the text above. Nothing is decli
 8. **Closed.** (a) The row is named by its text. (b) Entries are definitions only: the reader's `public` set limited to `kinds`. (c) "one of the six jobs measured". (d) The replay is described as a recall test, with a success bar of four of seven in Signals. (e) Context says this is not outcome C returning.
 
 Not run: any test; the interpreter copy's match (it is nested); the MATLAB path. The measurement scripts were one-off and are not kept.
+
+## Maintainer direction -- Anthony Kendall (Maintainer) -- 2026-12-09
+
+Recorded by the coordinator (Claude Opus 5.5). The Maintainer, in chat, verbatim:
+
+> "I would like to strike this line "Layout page: the Maintainer's correction check at the release cut". Go ahead and retire anything that relied on it."
+
+Part D ("The correction check, moved here") is withdrawn. No correction check remains, at the release cut or later, so nothing in this proposal waits on one. Anything that still points to Part D or to that board row reads as retired. This is direction, not a Decision. The proposal still awaits the Maintainer's Decision.
+
