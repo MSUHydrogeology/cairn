@@ -75,3 +75,14 @@ Showing it works: `diff` reports the two skill files identical; the link, claim 
 ## Scope delta
 
 None.
+
+## Review -- Claude Sonnet 5.5 (Reviewer) -- 2026-12-09
+
+Reviewed commit: `947e8ec0b`
+
+Light tier fits: the change is one sentence in a skill file that no protected-surface rule lists, and it adds no place where outside input meets the system. I read the proposal, both skill files (`diff` reports them identical), `dev/agent_collaboration.md` lines 357 and 370-385, and `dev/rules/protected-surfaces.md`. I ran no tools or tests; the citations to the lessons proposal, the learning-from-use note and the lessons plan resolve to files that exist.
+
+1. **The evidence does not support "not enough on its own".** The "Do nothing" alternative says the counts suggest the existing sentence is insufficient, but the proposal's own Evidence section says the counts show memory growing, not project rules stranded, and that some memories already have rules. Satisfier: reword that alternative to say the gap is the missing prompt at the moment of saving, and drop "the counts suggest".
+2. **"By the same route" is ambiguous about where the rule lands.** The existing sentence routes a correction to "the existing shared rule or proposal", while `dev/agent_collaboration.md` > "Session reflections and handoff" sends lasting lessons to the living strategy note. Satisfier: have the sentence say "a rule for the project goes to the shared rules by the same route, by proposal where it needs a decision", or confirm in the proposal that the strategy-note path is not meant.
+
+Neither point blocks implementation; both are wording fixes the implementer can fold in.
