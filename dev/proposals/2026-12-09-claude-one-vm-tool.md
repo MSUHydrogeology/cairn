@@ -3,7 +3,7 @@
 **Author**: Claude
 **Status**: awaiting-decision
 **Proposed tier**: light
-**Plan review**: required(Internal)
+**Plan review**: none (light has no plan)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/development-environment.md`, `dev/rules/testing.md`
 
