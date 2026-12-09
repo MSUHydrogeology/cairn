@@ -12,7 +12,6 @@ Guards:
 - templates/skills/_lib/git_read.py
 - templates/skills/_lib/repo_root.py
 - dev/tools/git_read.py
-- templates/modules/team-gated/content_scan_runner.py
 - templates/modules/team-gated/content_scan.py
 - templates/modules/team-gated/content_scan_allowlist.txt
 - templates/modules/team-gated/prose_diff.py
@@ -395,27 +394,25 @@ def _helper(layout: str) -> tuple[str, bytes]:
 
 
 # --------------------------------------------------------------------------
-# Content-scan runner
+# Content-scan audit
 # --------------------------------------------------------------------------
 
 @pytest.mark.parametrize("layout", LAYOUTS)
-def test_content_scan_runner_refuses_a_git_inside_the_repository(
+def test_content_scan_audit_refuses_a_git_inside_the_repository(
         tmp_path: Path, layout: str) -> None:
-    # Positive control for: the runner running a repository-supplied `git` to list the audited set.
+    # Positive control for: the audit running a repository-supplied `git` to list the audited set.
     lab = Lab(tmp_path)
     files: dict[str, bytes | str] = {"dev/doc.md": "# A clean doc\n"}
-    for name in ("content_scan_runner.py", "content_scan.py"):
-        rel, data = _source(layout, name)
-        files[rel] = data
+    runner_rel, data = _source(layout, "content_scan.py")
+    files[runner_rel] = data
     files["dev/.cairn/content_scan_allowlist.txt"] = (TEAM / "content_scan_allowlist.txt").read_bytes()
-    runner_rel, _ = _source(layout, "content_scan_runner.py")
     files["dev/.cairn/content_scan_roots.txt"] = "# content-scan-roots v1\ndev\n"
     files["dev/.cairn/content_scan_residuals.txt"] = "# content-scan-residual-baseline v1\n"
     helper_rel, helper = _helper(layout)
     files[helper_rel] = helper
     repo = lab.repo("repo", files)
     hostile_bin = lab.arm(repo)
-    command = [sys.executable, str(repo / runner_rel)]
+    command = [sys.executable, str(repo / runner_rel), "--audit"]
 
     safe = lab.run(command, repo)
     assert safe.returncode == 0, safe.stdout + safe.stderr

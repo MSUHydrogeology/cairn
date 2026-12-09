@@ -38,7 +38,6 @@ Guards:
 - templates/modules/team-gated/link_check.py
 - templates/modules/team-gated/sync_doc_snippets.py
 - templates/modules/team-gated/content_scan.py
-- templates/modules/team-gated/content_scan_runner.py
 - templates/modules/team-gated/prose_diff.py
 - templates/modules/team-gated/exact_replace.py
 - templates/modules/team-gated/api_access_security.py
@@ -66,7 +65,6 @@ templates/modules/team-gated/_intent/shared.py — the test installs this script
 templates/modules/team-gated/link_check.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
 templates/modules/team-gated/sync_doc_snippets.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
 templates/modules/team-gated/content_scan.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
-templates/modules/team-gated/content_scan_runner.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
 templates/modules/team-gated/prose_diff.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
 templates/modules/team-gated/exact_replace.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
 templates/modules/team-gated/api_access_security.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
@@ -165,7 +163,6 @@ _MULTI_SCRIPT_MODULES: dict[str, list[tuple[str, str]]] = {
     ],
     "content-security": [
         ("team-gated/content_scan.py", "dev/tools/content_scan.py"),
-        ("team-gated/content_scan_runner.py", "dev/tools/content_scan_runner.py"),
         ("team-gated/prose_diff.py", "dev/tools/prose_diff.py"),
         ("team-gated/exact_replace.py", "dev/tools/exact_replace.py"),
     ],

@@ -1512,6 +1512,40 @@ def test_an_untouched_copy_of_the_old_graph_runner_is_removed_and_an_edited_one_
     assert re.search(rf"kept\s+{re.escape(roster)}", out), out
 
 
+@pytest.mark.parametrize("runner", [
+    # v0.3.0 to v0.7.0, the oldest layout the list carries. The kept, edited copy
+    # makes `upgrade --plan` stop: layout_catalog.py still maps this path to a
+    # dev/tools/ file no release ships now. Open; see the plan's closeout.
+    pytest.param("scripts/content_scan_runner.py", marks=pytest.mark.xfail(
+        strict=True, reason="layout row for the retired runner blocks the plan")),
+    "dev/tools/content_scan_runner.py",  # v0.8.0 to v0.10.1
+])
+def test_an_untouched_content_scan_runner_is_removed_and_an_edited_one_is_kept_and_named(
+    project: Path, capsys: pytest.CaptureFixture[str], runner: str,
+) -> None:
+    """The self-audit moved into ``content_scan.py --audit``, so an unedited
+    runner from any release goes with its lock record; one the project edited is
+    kept, named, and keeps its lock record, and the upgrade goes on (nothing
+    loads the old runner any more)."""
+    versions = _shipped_versions(runner)
+    script = _add_script(project, runner, versions[0])
+    _commit_all(project)
+    code, out, err = _step(capsys, project)
+    assert code == 0, (out, err)
+    assert not script.exists() and runner not in _records(project)
+    assert verify(project) == 0
+
+    script = _add_script(project, runner, versions[-1] + b"# mine\n", base=versions[-1])
+    _commit_all(project)
+    code, out, err = _step(capsys, project)
+    assert code == 0, (out, err)
+    assert script.is_file() and script.read_bytes().endswith(b"# mine\n")
+    assert runner in _records(project)
+    assert re.search(rf"kept\s+{re.escape(runner)}", out), out
+    code, out, err = _upgrade(capsys, project, "--plan")
+    assert code == 0, (out, err)
+
+
 def test_an_untouched_markdown_copy_goes_with_its_cache_and_a_gone_one_removes_a_leftover_cache(
     project: Path, capsys: pytest.CaptureFixture[str],
 ) -> None:
