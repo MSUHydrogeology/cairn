@@ -470,7 +470,6 @@ immediately at removal. Leave a replaced or unverifiable file for the adopter
 to handle. Approval applies only to that exact file. Keep project-owned
 records out of `--remove-retired`, which handles shipped copies.
 
-<!-- claim-check-allow: dev/tools/prune_intents.py, dev/tools/prune_reflections.py -->
 `dev/tools/prune_intents.py` and `dev/tools/prune_reflections.py` are no longer shipped. For intents run `python dev/tools/intent.py prune --dry-run`, then without `--dry-run`; it keeps released pairs for 30 days (the old tool kept 24 hours) and never removes an unreleased claim; when it refuses because of a recent unreleased claim it prints that and exits 0, so a script should read the output, not the exit code. Reflections are pruned by `session-end --handoff` (14 days, no minimum number kept; add `--dry-run` to preview). `--remove-retired` removes an unmodified copy; a copy you edited stays and keeps its old rule.
 
 ## The two on-disk artifacts the install leaves

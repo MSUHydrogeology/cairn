@@ -6,7 +6,6 @@
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/certifying-runs.md`, `dev/rules/protected-surfaces.md`
 
-<!-- claim-check-allow: dev/tools/test_graph_plugin.py -->
 The proposal stays active: plan 3 follows. This plan starts after plan 1b (`dev/plans/2026-12-08-test-graph-core-and-python-reader.md`) passes code review, and step 1 re-reads every line number from that head.
 
 Proposed paths:

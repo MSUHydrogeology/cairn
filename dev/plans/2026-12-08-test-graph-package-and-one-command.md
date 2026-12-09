@@ -5,7 +5,6 @@
 **Plan review**: required(Internal)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/certifying-runs.md`, `dev/rules/protected-surfaces.md`
-<!-- claim-check-allow: dev/tools/test_graph_run.py -->
 
 The proposal stays active: plans 1b, 2 and 3 follow this one, so this plan does not archive it.
 

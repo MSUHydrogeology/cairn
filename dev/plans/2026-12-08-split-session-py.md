@@ -1,13 +1,10 @@
 # Plan: Split session.py into a launcher and a package of components
-<!-- claim-check-allow: tests/test_session_routines.py* -->
 
 **Source proposal**: dev/proposals/archive/2026-12-07-claude-split-session-py.md
 **Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`
-
-<!-- claim-check-allow: install/_scaffold/skill_copy_receipts.py, templates/skills/_lib/skill_copy_receipts.py, dev/tools/skill_copy_receipts.py -->
 
 ## Build summary
 

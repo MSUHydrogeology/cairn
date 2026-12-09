@@ -59,7 +59,21 @@
         "tests/test_intents_tool.py",
         "tools/lifecycle.py",
         "tools/lifecycle_planner.py",
-        "tools/suite_cost.py"
+        "tools/suite_cost.py",
+        "dev/tools/test_graph_run.py",
+        "dev/tools/test_graph_certify.py",
+        "dev/tools/test_graph_coverage.py",
+        "dev/tools/test_graph_environment.py",
+        "dev/tools/test_graph_roster.py",
+        "dev/tools/test_graph_plugins.py",
+        "dev/tools/test_graph_plugin.py",
+        "dev/tools/test_graph_matlab.py",
+        "dev/tools/test_graph_matlab_runner.m",
+        "dev/tools/prune_intents.py",
+        "dev/tools/prune_reflections.py",
+        "dev/tools/skill_copy_receipts.py",
+        "dev/tools/pulse.py",
+        "dev/measurement/meter.json"
       ]
     },
     "dev/PLANNING.md": {
@@ -80,7 +94,9 @@
         "dev/collaboration_agreement.md",
         "scripts/onboarding_activate.py",
         "scripts/_onboarding/",
-        "dev/.cairn/onboarding-activated.jsonl"
+        "dev/.cairn/onboarding-activated.jsonl",
+        "dev/tools/prune_intents.py",
+        "dev/tools/prune_reflections.py"
       ]
     },
     "bootstrap/SAFETY.md": {
@@ -438,7 +454,8 @@
         "tests/integration/test_meter.py",
         "tests/test_ast_attest.py",
         "tests/test_intents_tool.py",
-        "tests/test_intents_tool.py::*"
+        "tests/test_intents_tool.py::*",
+        "tests/test_session_writes_contained.py"
       ]
     },
     "dev/release/evidence/certification-run-2026-11-19.md": {
@@ -493,6 +510,30 @@
     "dev/proposals/archive/2026-12-07-claude-remove-documentation-plan-moved.md": {
       "paths": [
         "docs/DOCUMENTATION_PLAN.md"
+      ]
+    },
+    "dev/plans/2026-12-08-meter-and-pulse-split.md": {
+      "paths": [
+        "dev/tools/pulse.py",
+        "dev/measurement/meter.json"
+      ]
+    },
+    "dev/plans/2026-12-08-split-session-py.md": {
+      "paths": [
+        "tests/test_session_routines.py*",
+        "install/_scaffold/skill_copy_receipts.py",
+        "templates/skills/_lib/skill_copy_receipts.py",
+        "dev/tools/skill_copy_receipts.py"
+      ]
+    },
+    "dev/plans/2026-12-08-test-graph-package-and-one-command.md": {
+      "paths": [
+        "dev/tools/test_graph_run.py"
+      ]
+    },
+    "dev/plans/2026-12-08-test-graph-runner-interface.md": {
+      "paths": [
+        "dev/tools/test_graph_plugin.py"
       ]
     }
   }

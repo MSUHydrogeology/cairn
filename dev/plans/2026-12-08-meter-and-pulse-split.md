@@ -4,7 +4,6 @@
 **Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-08
-<!-- claim-check-allow: dev/tools/pulse.py -->
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`
 
 ## Build summary
