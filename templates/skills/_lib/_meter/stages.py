@@ -31,7 +31,7 @@ from .config import (
 )
 
 
-def _capture_project_stages(project):
+def capture_project_stages(project):
     """Read the project's work log (`dev/intents.jsonl`) for stage lines, never through a link."""
     root = Path(project["path"])
     target = root / "dev" / "intents.jsonl"
@@ -39,7 +39,7 @@ def _capture_project_stages(project):
     try:
         for attempt in (1, 2):  # a log another session appends to can change during one read; read again once
             try:
-                raw = kernel._read_regular_bytes(target, MAX_CLAIM_BYTES, root=root)
+                raw = kernel.read_regular_bytes(target, MAX_CLAIM_BYTES, root=root)
                 break
             except kernel.RegularFileTooLarge:
                 raise Unavailable("source_budget_exceeded") from None
@@ -60,7 +60,7 @@ def _capture_all_stages(config):
     stages, status, remotes, skipped_by_alias = [], set(), [], {}
     for project in sorted(config["projects"], key=lambda item: item["alias"]):
         remotes.append({"alias": project["alias"], "remote": project["remote"]})
-        project_stages, skipped, stage_status = _capture_project_stages(project)
+        project_stages, skipped, stage_status = capture_project_stages(project)
         stages.extend(project_stages)
         skipped_by_alias[project["alias"]] = skipped
         status.add(stage_status)

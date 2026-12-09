@@ -81,7 +81,7 @@ def _reflection_prune_candidates(root: Path, days: int) -> List[Path]:
     refl_dir = _reflections_dir(root)
     # A linked reflections folder could send the preview somewhere unexpected;
     # refuse before listing, just as the destructive path does.
-    _assert_not_linked(refl_dir, root)
+    assert_not_linked(refl_dir, root)
     if not refl_dir.is_dir():
         return []
     candidates: List[Path] = []
@@ -570,7 +570,7 @@ def _do_full_handoff(root: Path, args: argparse.Namespace) -> int:
 
 # Names from components that import this one are bound last, so a cycle of
 # calls between components resolves once every definition exists.
-from .contained import _assert_not_linked, path_has_link  # noqa: E402
+from .contained import assert_not_linked, path_has_link  # noqa: E402
 from .encoder import (  # noqa: E402
     _decode_child_output,
     _encode_child_output,

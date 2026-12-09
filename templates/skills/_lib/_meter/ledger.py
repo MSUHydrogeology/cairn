@@ -135,7 +135,7 @@ def _atomic_replace_ledger(area, candidate):
         raise Unavailable("ledger_invalid")
     kernel = _kernel()
     try:
-        kernel._write_replacing(Path(area) / LEDGER_NAME, data, mode=0o600, sync=True)
+        kernel.write_replacing(Path(area) / LEDGER_NAME, data, mode=0o600, sync=True)
     except (OSError, ValueError, TypeError, kernel.LifecycleError):
         raise Unavailable("ledger_write_failed") from None
     return "written"

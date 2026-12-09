@@ -481,9 +481,11 @@ def test_public_map_keeps_critical_helpers_in_their_declared_homes(
             "dev/tools/_session/encoder.py": 1,
             "templates/skills/_lib/_session/encoder.py": 1,
         },
-        "_read_regular_bytes": {
+        "read_regular_bytes": {
             "dev/tools/_session/contained.py": 1,
             "templates/skills/_lib/_session/contained.py": 1,
+        },
+        "_read_regular_bytes": {
             "install/_scaffold/security.py": 1,
         },
     }
@@ -509,7 +511,7 @@ kernel=ns['_kernel']()
 with kernel.open_directory(root) as fd:
     (root/'source.py').unlink(); (root/'source.py').symlink_to(root/'elsewhere.py')
     try:
-        kernel._read_regular_bytes('source.py',4096,dir_fd=fd)
+        kernel.read_regular_bytes('source.py',4096,dir_fd=fd)
     except (OSError, RuntimeError):
         print('refused')
     else:
@@ -528,13 +530,13 @@ def test_interrupted_reads_count_against_total_budget(tmp_path: Path) -> None:
         (tmp_path / name).write_bytes(b"x" * 100)
     body = """
 import json,os,sys
-root=sys.argv[2]; kernel=ns['_kernel'](); original=kernel._read_regular_bytes; calls=0; actual=0
+root=sys.argv[2]; kernel=ns['_kernel'](); original=kernel.read_regular_bytes; calls=0; actual=0
 def interrupted(*args, **kwargs):
     global calls, actual
     calls+=1
     if calls % 2 == 1: raise OSError('interrupted read')
     data=original(*args, **kwargs); actual+=len(data); return data
-kernel._read_regular_bytes=interrupted; ns['MAX_TOTAL_READ']=150
+kernel.read_regular_bytes=interrupted; ns['MAX_TOTAL_READ']=150
 result=walk_root(root,{'changed':[],'release':False})
 print(json.dumps({'actual':actual,'result':result}))
 """

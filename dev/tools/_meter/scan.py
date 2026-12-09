@@ -262,7 +262,7 @@ def _conversation_project(source_root, conversation, projects, *,
                         capped = True
                         break
                     info = entry.stat(follow_symlinks=False)
-                    if not _kernel()._linked(info):
+                    if not _kernel().linked(info):
                         listing.append((entry.name, entry.path, info))
         except (OSError, ValueError):
             incomplete = True
@@ -1015,7 +1015,7 @@ def _refresh_ledger(home, *, report_current_directory=None, recover_recent=False
         token = _take_lock(area)
         ledger_path = area / LEDGER_NAME
         try:   # a link to a regular file is followed, as the ledger read always did
-            old_raw = _kernel()._read_regular_bytes(ledger_path, MAX_LEDGER_BYTES, root=area, follow_links=True)
+            old_raw = _kernel().read_regular_bytes(ledger_path, MAX_LEDGER_BYTES, root=area, follow_links=True)
         except FileNotFoundError:
             old_raw = None
         except (OSError, ValueError, _kernel().LifecycleError):
@@ -1170,7 +1170,7 @@ def plan_costs(root, refresh):
             if not ledger_path.exists():
                 reason = "the Meter has no usage ledger yet"
                 return None, reason, reason
-            ledger = _load_ledger(_kernel()._read_regular_bytes(ledger_path, MAX_LEDGER_BYTES, root=ledger_path.parent,
+            ledger = _load_ledger(_kernel().read_regular_bytes(ledger_path, MAX_LEDGER_BYTES, root=ledger_path.parent,
                                                                 follow_links=True), _now_utc())
             report = json.loads(_project_export_bytes(ledger, config, project["alias"],
                                                       _models_for(models, project["alias"])))

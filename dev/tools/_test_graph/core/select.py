@@ -2988,7 +2988,7 @@ def init_table(start, *, plugin=None, setup=None, native_canaries=(), tests_root
             '        importlib.import_module(name)\n', encoding='utf-8')
 
     try:
-        _kernel()._write_replacing(target, data, mode=None if os.path.lexists(target) else 0o600,
+        _kernel().write_replacing(target, data, mode=None if os.path.lexists(target) else 0o600,
                                    before_replace=write_canary)
     except BaseException:
         if made:

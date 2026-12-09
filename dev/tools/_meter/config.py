@@ -369,7 +369,7 @@ def _read_account_json(path, limit, *, missing_ok, reason="config_invalid", root
     """
     path = Path(path)
     try:
-        return _kernel()._read_regular_bytes(path, limit, root=path.parent if root is None else Path(root),
+        return _kernel().read_regular_bytes(path, limit, root=path.parent if root is None else Path(root),
                                              one_link=True)
     except FileNotFoundError:
         if missing_ok:

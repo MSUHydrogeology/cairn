@@ -100,7 +100,7 @@ def read(path, limit, follow_links=False):
     kernel = select._kernel()
     path = Path(path)
     try:
-        return kernel._read_regular_bytes(path, limit, root=path.parent, follow_links=follow_links)
+        return kernel.read_regular_bytes(path, limit, root=path.parent, follow_links=follow_links)
     except (OSError, kernel.LifecycleError) as error:
         raise ValueError('native input or report is missing, linked, changed or over its limit') from error
 

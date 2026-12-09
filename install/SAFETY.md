@@ -244,7 +244,7 @@ identity preserved across the split; installs made before 0.5 keep the retired
 onboarding helper, which Cairn no longer scans, until `upgrade --remove-retired` removes it,
 and its accepted residual risk is this same race window; the
 session kernel `dev/tools/session.py` has it too, for a parent folder swapped for a
-link between its `_assert_not_linked` check and a write -- the last name is not
+link between its `assert_not_linked` check and a write -- the last name is not
 exposed, because its writes are an exclusive temp file and a rename); the
 model-selection capture, lockfile writers and `.gitignore` append now use the
 same replacement pattern, so a won race at the last name overwrites rather
@@ -284,7 +284,7 @@ in `install/UPGRADE.md`.
 `--stage`, runs no program the project names either: it asks git only for the
 index and the last commit through the same launcher (fixed overrides, a scrubbed
 environment, lazy fetch off), never runs `git status`, and reads each file
-itself through `_assert_safe_write` and `_read_regular_bytes`; when git cannot be
+itself through `_assert_safe_write` and `read_regular_bytes`; when git cannot be
 relied on to answer, it stops and names `--force` instead of guessing.
 
 **Residual risk: Git administration and the pointer to it are trusted inputs.**

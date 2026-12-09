@@ -64,7 +64,7 @@ def test_read_regular_bytes_reads_the_checked_existing_file(tmp_path):
     root = tmp_path.resolve()
     target = root / "receipt.json"
     target.write_bytes(b'{"schema":"cairn-skill-copy-receipts/1"}\n')
-    assert lifecycle._read_regular_bytes(target, root=root) == target.read_bytes()
+    assert lifecycle.read_regular_bytes(target, root=root) == target.read_bytes()
 
 
 def test_read_regular_bytes_refuses_a_link_without_reading_its_target(tmp_path):
@@ -73,7 +73,7 @@ def test_read_regular_bytes_refuses_a_link_without_reading_its_target(tmp_path):
     link = root / "receipt.json"
     os.symlink(target, link)
     with pytest.raises((OSError, lifecycle.LifecycleError)):
-        lifecycle._read_regular_bytes(link, root=root)
+        lifecycle.read_regular_bytes(link, root=root)
     assert target.read_text(encoding="utf-8") == _STAND_IN_TEXT
 
 
@@ -104,7 +104,7 @@ def test_read_regular_bytes_refuses_a_named_pipe_without_waiting(tmp_path):
     root = tmp_path.resolve()
     pipe = root / "receipt.json"
     os.mkfifo(pipe)
-    result = _call_with_timeout(lambda: lifecycle._read_regular_bytes(pipe, root=root))
+    result = _call_with_timeout(lambda: lifecycle.read_regular_bytes(pipe, root=root))
     assert isinstance(result, (OSError, lifecycle.LifecycleError))
 
 
@@ -118,7 +118,7 @@ def test_a_refusal_names_the_link_and_escape_encodes_untrusted_path_text(tmp_pat
     link_name = "reflections-" + unsafe + "[31m"
     os.symlink(outside, root / "dev" / link_name)
     with pytest.raises(lifecycle.LifecycleError) as caught:
-        lifecycle._assert_not_linked(root / "dev" / link_name / "note.md", root)
+        lifecycle.assert_not_linked(root / "dev" / link_name / "note.md", root)
     message = str(caught.value)
     assert f"dev/{link_name}" not in message
     assert "dev/reflections-" + escaped + "[31m" in message
@@ -137,7 +137,7 @@ def test_a_failed_write_leaves_no_temporary_file_and_keeps_the_old_bytes(tmp_pat
 
     monkeypatch.setattr(lifecycle.os, "replace", refuse)
     with pytest.raises(OSError, match="replace refused"):
-        lifecycle._write_replacing(target, b"new\n")
+        lifecycle.write_replacing(target, b"new\n")
     monkeypatch.undo()
     assert target.read_bytes() == b"old\n"
     assert [path.name for path in root.iterdir()] == ["target"]
@@ -154,7 +154,7 @@ def test_the_temporary_file_mode_is_set_on_the_open_descriptor_not_by_name(tmp_p
         raise AssertionError("the mode was set by name, which follows a link")
 
     monkeypatch.setattr(lifecycle.os, "chmod", forbidden)
-    lifecycle._write_replacing(target, b"new\n")
+    lifecycle.write_replacing(target, b"new\n")
     assert target.read_bytes() == b"new\n"
     assert (target.stat().st_mode & 0o777) == 0o640
 
@@ -171,11 +171,11 @@ def test_one_link_refuses_a_file_with_another_hard_link(tmp_path):
     root = tmp_path.resolve()
     first = root / "a.json"
     first.write_bytes(b"{}")
-    assert lifecycle._read_regular_bytes(first, root=root, one_link=True) == b"{}"
+    assert lifecycle.read_regular_bytes(first, root=root, one_link=True) == b"{}"
     os.link(first, root / "b.json")
-    assert lifecycle._read_regular_bytes(first, root=root) == b"{}"
+    assert lifecycle.read_regular_bytes(first, root=root) == b"{}"
     with pytest.raises(OSError):
-        lifecycle._read_regular_bytes(first, root=root, one_link=True)
+        lifecycle.read_regular_bytes(first, root=root, one_link=True)
 
 
 def test_the_walk_checks_only_below_root_and_the_whole_path_with_no_root(tmp_path):
@@ -187,25 +187,25 @@ def test_the_walk_checks_only_below_root_and_the_whole_path_with_no_root(tmp_pat
     _make_link(above, real)
     root = above / "account"
     # a linked root and a linked folder above it are the caller's: read
-    assert lifecycle._read_regular_bytes(root / "file.json", root=root) == b"1"
-    assert lifecycle._read_regular_bytes(root / "inner" / "file.json", root=root) == b"2"
+    assert lifecycle.read_regular_bytes(root / "file.json", root=root) == b"1"
+    assert lifecycle.read_regular_bytes(root / "inner" / "file.json", root=root) == b"2"
     # with no root every folder is checked, the linked one above included
     with pytest.raises(lifecycle.LifecycleError):
-        lifecycle._read_regular_bytes(root / "file.json")
+        lifecycle.read_regular_bytes(root / "file.json")
     # a link below the root is refused
     outside = tmp_path / "outside"
     outside.mkdir()
     (outside / "file.json").write_bytes(b"3")
     _make_link(real / "account" / "linked", outside)
     with pytest.raises(lifecycle.LifecycleError):
-        lifecycle._read_regular_bytes(root / "linked" / "file.json", root=root)
+        lifecycle.read_regular_bytes(root / "linked" / "file.json", root=root)
 
 
 def test_a_plain_file_where_a_folder_should_be_is_not_a_directory(tmp_path):
     root = tmp_path.resolve()
     (root / "plain").write_bytes(b"x")
     with pytest.raises(NotADirectoryError):
-        lifecycle._read_regular_bytes(root / "plain" / "file.json", root=root)
+        lifecycle.read_regular_bytes(root / "plain" / "file.json", root=root)
 
 
 def test_is_link_and_path_has_link_count_a_missing_name_as_not_linked(tmp_path):
@@ -249,13 +249,13 @@ def test_a_name_inside_an_open_folder_that_is_linked_is_refused_and_a_raising_re
     _make_link(root / "d" / "link.txt", root / "other.txt")
     with lifecycle.open_directory(root / "d", root=root) as fd:
         with pytest.raises(lifecycle.LifecycleError):
-            lifecycle._read_regular_bytes("link.txt", 10, dir_fd=fd)
+            lifecycle.read_regular_bytes("link.txt", 10, dir_fd=fd)
 
         def refuse():
             raise OSError("planted")
 
         with pytest.raises(OSError, match="planted"):
-            lifecycle._write_replacing("f.txt", b"new", dir_fd=fd, before_replace=refuse)
+            lifecycle.write_replacing("f.txt", b"new", dir_fd=fd, before_replace=refuse)
     assert (root / "d" / "f.txt").read_bytes() == b"old"
     assert sorted(p.name for p in (root / "d").iterdir()) == ["f.txt", "link.txt"]
 
@@ -265,21 +265,21 @@ def test_follow_links_reads_through_a_link_to_a_regular_file_and_never_opens_a_p
     (root / "real.toml").write_bytes(b"x = 1\n")
     _make_link(root / "link.toml", root / "real.toml")
     with pytest.raises(lifecycle.LifecycleError):
-        lifecycle._read_regular_bytes(root / "link.toml", root=root)
-    assert lifecycle._read_regular_bytes(
+        lifecycle.read_regular_bytes(root / "link.toml", root=root)
+    assert lifecycle.read_regular_bytes(
         root / "link.toml", root=root, follow_links=True) == b"x = 1\n"
     if hasattr(os, "mkfifo"):
         os.mkfifo(root / "pipe")
         _make_link(root / "pipelink", root / "pipe")
         with pytest.raises(lifecycle.LifecycleError):  # refused unopened: a blocking open would hang here
-            lifecycle._read_regular_bytes(root / "pipelink", root=root, follow_links=True)
+            lifecycle.read_regular_bytes(root / "pipelink", root=root, follow_links=True)
 
 
 def test_an_oversize_regular_file_raises_the_named_too_large_error(tmp_path):
     root = tmp_path.resolve()
     (root / "big").write_bytes(b"x" * 11)
     with pytest.raises(lifecycle.RegularFileTooLarge):
-        lifecycle._read_regular_bytes(root / "big", 10, root=root)
+        lifecycle.read_regular_bytes(root / "big", 10, root=root)
 
 
 def test_open_regular_streams_a_checked_file_and_raises_on_exit_if_it_changed(tmp_path):
@@ -298,7 +298,7 @@ def test_open_regular_streams_a_checked_file_and_raises_on_exit_if_it_changed(tm
         with lifecycle.open_regular(target, root=root):
             target.write_bytes(b"changed in a different way")
             1 / 0
-    assert lifecycle._read_regular_bytes(target, root=root) == b"changed in a different way"
+    assert lifecycle.read_regular_bytes(target, root=root) == b"changed in a different way"
     with pytest.raises(FileNotFoundError):
         with lifecycle.open_regular(root / "absent", root=root):
             pass
@@ -325,7 +325,7 @@ def test_a_hook_that_raises_leaves_the_old_file_and_no_temporary_file(tmp_path):
         raise OSError("planted refusal")
 
     with pytest.raises(OSError, match="planted"):
-        lifecycle._write_replacing(target, b"new", before_replace=refuse)
+        lifecycle.write_replacing(target, b"new", before_replace=refuse)
     assert target.read_bytes() == b"old"
     assert [p.name for p in tmp_path.iterdir()] == ["board.json"]
 
@@ -338,7 +338,7 @@ def test_mode_is_set_on_the_new_file_over_the_kept_mode_and_sync_flushes_to_disk
     synced = []
     real_fsync = os.fsync
     monkeypatch.setattr(os, "fsync", lambda fd: (synced.append(fd), real_fsync(fd))[1])
-    lifecycle._write_replacing(target, b"new", mode=0o600, sync=True)
+    lifecycle.write_replacing(target, b"new", mode=0o600, sync=True)
     assert (target.stat().st_mode & 0o777) == 0o600 and synced
-    lifecycle._write_replacing(target, b"newer")
+    lifecycle.write_replacing(target, b"newer")
     assert (target.stat().st_mode & 0o777) == 0o600

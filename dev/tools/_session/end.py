@@ -55,7 +55,7 @@ def _do_reflection(root: Path, dry_run: bool) -> None:
     # concurrent same-agent sessions from clobbering one reflection; the
     # goodnight reader globs <date>-*.md to gather every session.
     target = refl_dir / f"{_today()}-{agent}-{session}.md"
-    _assert_not_linked(target, root)  # no link on the way, none at the file
+    assert_not_linked(target, root)  # no link on the way, none at the file
     _assert_within(target, refl_dir)  # never write outside dev/reflections/
 
     _emit_section("reflection scaffold")
@@ -149,7 +149,7 @@ def cmd_session_end(args: argparse.Namespace) -> int:
 # Names from components that import this one are bound last, so a cycle of
 # calls between components resolves once every definition exists.
 from .contained import (  # noqa: E402
-    _assert_not_linked,
+    assert_not_linked,
     _assert_within,
     _create_text_exclusive,
 )

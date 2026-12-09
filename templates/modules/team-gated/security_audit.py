@@ -124,6 +124,7 @@ _MODULE_APPARATUS = {
     ),
     "python-security": (
         (_TOOL_PREFIX + "security_audit.py"),
+        (_TOOL_PREFIX + "repo_root.py"),
     ),
 }
 

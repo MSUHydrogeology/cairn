@@ -6,14 +6,14 @@
 **Every write is contained.**  A checkout is data the operator did not write -- a
 link, a folder, a row in the vendor table -- so no write this module makes may
 follow a link or leave the project, whatever those say.  The destination is
-checked first (`_assert_not_linked`), and the write itself cannot follow a link
-(`_write_replacing`, `_create_text_exclusive`), so a link that appears after the
+checked first (`assert_not_linked`), and the write itself cannot follow a link
+(`write_replacing`, `_create_text_exclusive`), so a link that appears after the
 check is replaced, not followed.  The writes, listed from the tree: receipt-owned skill copies and their receipt,
 the reflection scaffold and prune, and the handoff lock. Session-start never
 edits `.gitignore` or creates links.
 A race between the check and a write that needs a parent folder swapped for a
 link (only a process already on the machine can do that) is the one gap left.
-Where the platform has no `O_NOFOLLOW` (Windows), `_read_regular_bytes` compares
+Where the platform has no `O_NOFOLLOW` (Windows), `read_regular_bytes` compares
 the file it opened with the one it checked, by device and inode, instead of
 relying on the flag; that platform has not been run.
 
@@ -88,7 +88,7 @@ def _link_refusal(name: str, replace_with: str) -> str:
 _OPEN_NO_LINK = getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
 
 
-def _linked(info: os.stat_result) -> bool:
+def linked(info: os.stat_result) -> bool:
     """Whether a stat result is a symlink or, on Windows, any reparse point."""
     return stat.S_ISLNK(info.st_mode) or bool(
         getattr(info, "st_file_attributes", 0)
@@ -102,7 +102,7 @@ def is_link(path: Path) -> bool:
     error raises ``LifecycleError``.
     """
     try:
-        return _linked(os.lstat(path))
+        return linked(os.lstat(path))
     except (FileNotFoundError, NotADirectoryError):
         return False
     except OSError as exc:
@@ -130,7 +130,7 @@ def path_has_link(path: Path, *, root: Path | None = None) -> bool:
     return False
 
 
-def _assert_not_linked(dst: Path, root: Path) -> None:
+def assert_not_linked(dst: Path, root: Path) -> None:
     """Fail closed unless writing *dst* stays inside *root* without crossing a link.
 
     Three checks, all before anything is written: no folder between *root* and
@@ -163,7 +163,7 @@ def _assert_not_linked(dst: Path, root: Path) -> None:
         raise LifecycleError(_OUTSIDE_REFUSAL + encode_display(rel.as_posix())) from None
 
 
-def _write_replacing(
+def write_replacing(
     dst: Path, data: bytes, *, mode: int | None = None, sync: bool = False,
     before_replace=None, dir_fd: int | None = None,
 ) -> None:
@@ -223,7 +223,7 @@ class RegularFileTooLarge(OSError):
     """A regular file is longer than the read limit."""
 
 
-def _ordinary_path_components(
+def ordinary_path_components(
     path: Path, root: Path | None, *, leaf: str, allow_missing: bool = False,
     follow_links: bool = False,
 ) -> Optional[os.stat_result]:
@@ -270,7 +270,7 @@ def _ordinary_path_components(
         except OSError as exc:
             raise LifecycleError(
                 "path could not be verified: " + encode_display(name)) from exc
-        if _linked(info):
+        if linked(info):
             raise LifecycleError(
                 "refusing redirected or reparse path: " + encode_display(name))
         if kind == "directory" and not stat.S_ISDIR(info.st_mode):
@@ -369,13 +369,13 @@ def open_regular(
     """
     def look() -> os.stat_result:
         if dir_fd is None:
-            info = _ordinary_path_components(
+            info = ordinary_path_components(
                 path, root, leaf="regular", follow_links=follow_links)
             if info is None:
                 raise OSError("not a regular file")
             return info
         info = os.stat(path, dir_fd=dir_fd, follow_symlinks=follow_links)
-        if _linked(info):
+        if linked(info):
             raise LifecycleError("refusing redirected or reparse path: " + encode_display(str(path)))
         if not stat.S_ISREG(info.st_mode):
             raise LifecycleError("path is not an ordinary file: " + encode_display(str(path)))
@@ -388,7 +388,7 @@ def open_regular(
                  **({} if dir_fd is None else {"dir_fd": dir_fd}))
     with os.fdopen(fd, "rb") as handle:
         opened = os.fstat(handle.fileno())
-        if (not stat.S_ISREG(opened.st_mode) or _linked(opened)
+        if (not stat.S_ISREG(opened.st_mode) or linked(opened)
                 or _stat_key(opened) != _stat_key(before)):
             raise OSError("not the file that was checked")
         if one_link and opened.st_nlink != 1:
@@ -402,7 +402,7 @@ def open_regular(
         raise OSError("regular file changed during the read")
 
 
-def _read_regular_bytes(
+def read_regular_bytes(
     path: Path | str, limit: int | None = None, *, root: Path | None = None,
     dir_fd: int | None = None, one_link: bool = False, follow_links: bool = False,
 ) -> bytes:

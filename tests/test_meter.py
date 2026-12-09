@@ -1245,16 +1245,16 @@ def test_the_ledger_is_read_through_a_linked_account_folder(tmp_path):
     (real / "ledger.json").write_bytes(b"{}")
     (tmp_path / "meter").symlink_to(real, target_is_directory=True)
     kernel = namespace["_kernel"]()   # the ledger read: a link is followed, a file over its limit is refused
-    assert kernel._read_regular_bytes(tmp_path / "meter" / "ledger.json", 100,
+    assert kernel.read_regular_bytes(tmp_path / "meter" / "ledger.json", 100,
                                       root=tmp_path / "meter", follow_links=True) == b"{}"
     with pytest.raises(kernel.RegularFileTooLarge):
-        kernel._read_regular_bytes(tmp_path / "meter" / "ledger.json", 1, root=tmp_path / "meter", follow_links=True)
+        kernel.read_regular_bytes(tmp_path / "meter" / "ledger.json", 1, root=tmp_path / "meter", follow_links=True)
 
 
 def test_the_stage_read_follows_a_linked_project_root_but_refuses_a_linked_folder_or_file_below_it(tmp_path):
     setup = Setup(tmp_path)
     setup.stage(run_key("claude", "session", CLAUDE_SESSION), "C2")
-    capture = runpy.run_path(str(METER), run_name="meter_root_test")["_capture_project_stages"]
+    capture = runpy.run_path(str(METER), run_name="meter_root_test")["capture_project_stages"]
     linked_root = tmp_path / "linked-project"
     linked_root.symlink_to(setup.project, target_is_directory=True)
     stages, _skipped, status = capture({"alias": "sample", "path": str(linked_root)})
@@ -1277,9 +1277,9 @@ def test_an_append_to_the_work_log_during_the_read_does_not_drop_the_stage_captu
     setup = Setup(tmp_path)
     setup.stage(run_key("claude", "session", CLAUDE_SESSION), "C2")
     namespace = runpy.run_path(str(METER), run_name="meter_append_test")
-    capture = namespace["_capture_project_stages"]
+    capture = namespace["capture_project_stages"]
     kernel = capture.__globals__["_kernel"]()
-    real, calls = kernel._read_regular_bytes, []
+    real, calls = kernel.read_regular_bytes, []
 
     def changing_once(*args, **kwargs):
         calls.append(1)
@@ -1287,9 +1287,9 @@ def test_an_append_to_the_work_log_during_the_read_does_not_drop_the_stage_captu
             raise OSError("regular file changed during the read")
         return real(*args, **kwargs)
 
-    kernel._read_regular_bytes = changing_once
+    kernel.read_regular_bytes = changing_once
     try:
         stages, _skipped, status = capture({"alias": "sample", "path": str(setup.project)})
     finally:
-        kernel._read_regular_bytes = real
+        kernel.read_regular_bytes = real
     assert status == "captured" and len(stages) == 1 and len(calls) == 2

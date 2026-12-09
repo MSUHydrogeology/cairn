@@ -138,7 +138,7 @@ class HandoffLock:
 
     def acquire(self) -> "HandoffLock":
         # a linked dev/ or dev/.cairn would put the lock (and the folder) elsewhere
-        _assert_not_linked(self.path, self._root)
+        assert_not_linked(self.path, self._root)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         try:
             self._fd = os.open(
@@ -249,6 +249,6 @@ class HandoffLock:
 
 # Names from components that import this one are bound last, so a cycle of
 # calls between components resolves once every definition exists.
-from .contained import _assert_not_linked  # noqa: E402
+from .contained import assert_not_linked  # noqa: E402
 from .encoder import encode_display, encode_display_path  # noqa: E402
 from .shared import LifecycleError, LockHeld, _state_dir, _warn  # noqa: E402

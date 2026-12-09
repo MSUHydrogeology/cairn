@@ -209,7 +209,7 @@ def pytest_collection_finish(session):
     if folder and workerinput is not None:
         report = dict(_origin_report(config), collected=sorted(item.nodeid for item in session.items))
         try:
-            _session_kernel(config.getoption('graph_tool_folder'))._write_replacing(
+            _session_kernel(config.getoption('graph_tool_folder')).write_replacing(
                 Path(folder) / f"worker-{workerinput['workerid']}.json",
                 json.dumps(report, allow_nan=False).encode('utf-8'))
         except (OSError, KeyError, TypeError, ValueError, RuntimeError):

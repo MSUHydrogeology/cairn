@@ -609,7 +609,7 @@ def _replace_inspected_hook(directory, info, fd, path, snapshot, updated):
         if latest is None or latest[0] != raw or kernel._stat_key(latest[1]) != kernel._stat_key(before):
             raise OSError("the hook changed before replacement")
 
-    kernel._write_replacing(Path(path), updated, before_replace=unchanged, dir_fd=fd)
+    kernel.write_replacing(Path(path), updated, before_replace=unchanged, dir_fd=fd)
 
 
 def _refresh_not_needed(name, status):

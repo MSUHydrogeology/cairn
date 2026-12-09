@@ -147,11 +147,11 @@ _ACCEPTED_REASON = 400
 def _is_plain(pathItem, pathParent):
     """Return True unless ``pathItem`` is a symlink or junction, or resolves outside ``pathParent``.
 
-    A path that does not exist is plain. The check is the session kernel's ``_assert_not_linked``.
+    A path that does not exist is plain. The check is the session kernel's ``assert_not_linked``.
     """
     kernel = select._kernel()
     try:
-        kernel._assert_not_linked(pathItem, pathParent)
+        kernel.assert_not_linked(pathItem, pathParent)
     except kernel.LifecycleError:
         return False
     return True
@@ -402,7 +402,7 @@ def _read_json(pathFile, limit, *, refuse_large=False):
     kernel = select._kernel()
     try:
         try:
-            raw = kernel._read_regular_bytes(pathFile, limit, root=pathFile.parent)
+            raw = kernel.read_regular_bytes(pathFile, limit, root=pathFile.parent)
         except kernel.RegularFileTooLarge:
             if refuse_large:
                 raise _StoredBoardError(f'the graph file exceeds the {limit}-byte read limit; '
@@ -510,7 +510,7 @@ def _convert_format_11(pathStore, *, config, err):
         backup.unlink(missing_ok=True)
         raise _StoredBoardError(f'the backup could not be written ({type(error).__name__}); nothing changed') from error
     try:
-        select._kernel()._write_replacing(pathBoard, raw, mode=0o600)
+        select._kernel().write_replacing(pathBoard, raw, mode=0o600)
     except OSError as error:
         raise _StoredBoardError(f'the converted graph could not replace the saved file ({type(error).__name__}); '
                                 f'the original is kept as {backup.name}') from error
@@ -715,7 +715,7 @@ def _writer_lock(pathStore):
     pathLock = pathStore / _WRITER_LOCK
     kernel = select._kernel()
     try:   # the lock is absent or a regular file, never a FIFO or a folder
-        kernel._ordinary_path_components(pathLock, pathStore, leaf='regular', allow_missing=True)
+        kernel.ordinary_path_components(pathLock, pathStore, leaf='regular', allow_missing=True)
         plain = _store_is_plain(pathStore) and _is_plain(pathLock, pathStore)
     except (OSError, kernel.LifecycleError):
         plain = False
@@ -829,7 +829,7 @@ def write_board(pathStore, pytestHash, change, err=None, *, config, prepare=None
                 print(f'nothing recorded: the new graph would exceed the {_BOARD_LIMIT}-byte read limit', file=err)
                 return False
             try:
-                select._kernel()._write_replacing(pathBoard, raw, mode=0o600, before_replace=before_replace)
+                select._kernel().write_replacing(pathBoard, raw, mode=0o600, before_replace=before_replace)
             except PermissionError:
                 if not checked:  # refused before the replace was tried: the generic refusal below
                     raise
@@ -1319,7 +1319,7 @@ def pytest_hash(root, *, config):
     """
     try:
         if config['pytest_config'] == 'pyproject.toml':
-            raw = select._kernel()._read_regular_bytes(
+            raw = select._kernel().read_regular_bytes(
                 Path(root) / 'pyproject.toml', _PARSE_LIMIT, root=Path(root), follow_links=True)
             tool = tomllib.loads(raw.decode('utf-8')).get('tool')
             table = tool.get('pytest') if isinstance(tool, dict) else None
@@ -1353,7 +1353,7 @@ def _deps_part(root, config):
     """Return the dependency part of the fingerprint: pyproject and environment.yml, or a fixed value."""
     kernel = select._kernel()
     try:
-        raw = kernel._read_regular_bytes(Path(root) / 'pyproject.toml', _PARSE_LIMIT, root=Path(root), follow_links=True)
+        raw = kernel.read_regular_bytes(Path(root) / 'pyproject.toml', _PARSE_LIMIT, root=Path(root), follow_links=True)
         section = tomllib.loads(raw.decode('utf-8')).get('project')
         if not isinstance(section, dict):
             section = {}
@@ -1368,7 +1368,7 @@ def _deps_part(root, config):
     except (OSError, kernel.LifecycleError, UnicodeError, ValueError, RecursionError, AttributeError):
         pyproject = 'unparseable'
     try:
-        raw = kernel._read_regular_bytes(Path(root) / 'environment.yml', _PARSE_LIMIT, root=Path(root), follow_links=True)
+        raw = kernel.read_regular_bytes(Path(root) / 'environment.yml', _PARSE_LIMIT, root=Path(root), follow_links=True)
         conda = [line for line in raw.decode('utf-8').splitlines() if not _tooling_line(line, config)]
     except FileNotFoundError:
         conda = 'absent'
@@ -1406,7 +1406,7 @@ def environment_fingerprint(root, *, config):
         for label, folder in folders:
             for ext in extensions:
                 try:
-                    value = hashlib.sha256(select._kernel()._read_regular_bytes(
+                    value = hashlib.sha256(select._kernel().read_regular_bytes(
                         folder / (name + ext), None, root=folder, follow_links=True)).hexdigest()
                 except FileNotFoundError:
                     continue
@@ -1417,7 +1417,7 @@ def environment_fingerprint(root, *, config):
     for entry in config['home_files']:
         pathHome = Path.home().joinpath(*entry.split('/'))
         try:
-            programs[entry.rsplit('/', 1)[-1]] = hashlib.sha256(select._kernel()._read_regular_bytes(
+            programs[entry.rsplit('/', 1)[-1]] = hashlib.sha256(select._kernel().read_regular_bytes(
                 pathHome, None, root=pathHome.parent, follow_links=True)).hexdigest()
         except FileNotFoundError:
             programs[entry.rsplit('/', 1)[-1]] = 'absent'
@@ -2335,14 +2335,14 @@ def _write_recipe(store, recipe):
         if not _store_is_plain(store) or not _is_plain(target, store):
             raise OSError('the resume recipe path changed')
 
-    select._kernel()._write_replacing(target, data, mode=0o600, before_replace=check)
+    select._kernel().write_replacing(target, data, mode=0o600, before_replace=check)
 
 
 def _pytest_settings(path):
     """Read the supported pytest settings without importing checkout code."""
     kernel = select._kernel()
     try:
-        raw = kernel._read_regular_bytes(path, _PARSE_LIMIT, root=path.parent, follow_links=True)
+        raw = kernel.read_regular_bytes(path, _PARSE_LIMIT, root=path.parent, follow_links=True)
     except FileNotFoundError:
         return {}
     except (OSError, kernel.LifecycleError):
@@ -3367,7 +3367,7 @@ def _read_accepted(root, *, config, err=None):
     found = {}
     for name, path in ((shown, pathFile), (shownOld, pathOld)):
         try:   # a link at the file is refused: this is a file the graph's own commands may rewrite
-            found[name] = kernel._read_regular_bytes(path, _ACCEPTED_LIMIT, root=path.parent)
+            found[name] = kernel.read_regular_bytes(path, _ACCEPTED_LIMIT, root=path.parent)
         except FileNotFoundError:
             continue
         except kernel.RegularFileTooLarge:

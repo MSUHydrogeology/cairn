@@ -784,10 +784,10 @@ def _heal_skills_fanout(root: Path) -> List[Tuple[str, str, str]]:
     receipt proves Cairn owns it. Session-start never edits ``.gitignore``.
     """
     def read_regular(candidate: Path, limit: int | None = None) -> bytes:
-        return _read_regular_bytes(candidate, limit, root=root)
+        return read_regular_bytes(candidate, limit, root=root)
 
     def assert_copy_path(candidate: Path) -> None:
-        _ordinary_path_components(
+        ordinary_path_components(
             candidate, root, leaf="any", allow_missing=True,
         )
 
@@ -796,7 +796,7 @@ def _heal_skills_fanout(root: Path) -> List[Tuple[str, str, str]]:
 
     canonical = root / ".agents" / "skills"
     try:
-        source_info = _ordinary_path_components(
+        source_info = ordinary_path_components(
             canonical, root, leaf="directory", allow_missing=True,
         )
     except FileNotFoundError:
@@ -816,7 +816,7 @@ def _heal_skills_fanout(root: Path) -> List[Tuple[str, str, str]]:
             continue
         destination = root / ".claude" / "skills"
         try:
-            parent_info = _ordinary_path_components(
+            parent_info = ordinary_path_components(
                 destination.parent, root, leaf="directory", allow_missing=True,
             )
         except FileNotFoundError:
@@ -837,7 +837,7 @@ def _heal_skills_fanout(root: Path) -> List[Tuple[str, str, str]]:
                 destination,
                 assert_path=assert_copy_path,
                 read_regular=read_regular,
-                replace_regular=_write_replacing,
+                replace_regular=write_replacing,
                 git_read=git_read,
             )
         except Exception as exc:
@@ -857,9 +857,9 @@ def _heal_skills_fanout(root: Path) -> List[Tuple[str, str, str]]:
 # Names from components that import this one are bound last, so a cycle of
 # calls between components resolves once every definition exists.
 from .contained import (  # noqa: E402
-    _ordinary_path_components,
-    _read_regular_bytes,
-    _write_replacing,
+    ordinary_path_components,
+    read_regular_bytes,
+    write_replacing,
 )
 from .encoder import encode_display  # noqa: E402
 from .shared import (  # noqa: E402

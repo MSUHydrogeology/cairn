@@ -851,7 +851,7 @@ def prune_released_pairs(
         # A fresh sibling, created exclusively and renamed over the log: a link at
         # the log's name is replaced, never written through, and a failed prune
         # leaves no temporary file.
-        _kernel()._write_replacing(target, payload, before_replace=unchanged)
+        _kernel().write_replacing(target, payload, before_replace=unchanged)
     except _LedgerChanged:
         report["refused"] = (
             "the ledger changed while pruning -- skipped, so no concurrent "

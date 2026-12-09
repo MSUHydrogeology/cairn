@@ -513,7 +513,7 @@ class _PosixFilesystem:
         kernel = _kernel()
         limit = min(allowance, MAX_SOURCE)
         try:
-            data = kernel._read_regular_bytes(entry["name"], limit, dir_fd=folder_fd)
+            data = kernel.read_regular_bytes(entry["name"], limit, dir_fd=folder_fd)
         except kernel.RegularFileTooLarge:
             if os.stat(entry["name"], dir_fd=folder_fd, follow_symlinks=False).st_size > MAX_SOURCE:
                 raise OverflowError("source grew beyond the per-file limit") from None

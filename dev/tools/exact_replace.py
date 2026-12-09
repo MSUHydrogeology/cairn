@@ -267,7 +267,7 @@ def _atomic_replace(path, old, new):
             if hashlib.sha256(_read_all(handle, _FILE_CAP)).hexdigest() != digest:
                 raise Refused("target changed before replacement")
         _deadline()
-    kernel._write_replacing(Path(path), new, sync=True, before_replace=unchanged)
+    kernel.write_replacing(Path(path), new, sync=True, before_replace=unchanged)
 
 
 def _emit(payload):
