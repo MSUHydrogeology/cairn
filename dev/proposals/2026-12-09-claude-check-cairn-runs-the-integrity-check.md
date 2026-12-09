@@ -1,7 +1,7 @@
 # The pre-commit hook checks lock rows for staged files
 
 **Author**: Claude Sonnet 5.5 (Developer)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: light
 **Plan review**: none (light has no plan)
 **Opened**: 2026-12-09
@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-Make the existing pre-commit hook (`.git/hooks/pre-commit`, which runs `dev/tools/intent.py _precommit_check`) check that every lock-tracked path staged in a commit has a matching staged lock row. A mismatch warns by default and blocks when `enforce` is `block` in `dev/.cairn/intent-config.json`. The message names the fix: `python install/scaffold.py upgrade --target . --finalize <path>`.
+Make the existing pre-commit hook (`.git/hooks/pre-commit`, which runs `dev/tools/intent.py _precommit_check`) check that every lock-tracked path staged in a commit has a matching staged lock row. A mismatch always warns and never blocks; the lock check does not read the claim check's `enforce` setting. The message names the fix: `python install/scaffold.py upgrade --target . --finalize <path>`.
 
 ## Context
 
@@ -20,16 +20,16 @@ Seventeen committed edits from 2026-12-08 and 2026-12-09 left their lock rows st
 ## Proposal
 
 1. In `_precommit_check_impl` (`dev/tools/_intent/conflict.py`), after the claim warnings, call a new helper. For each staged path that is a `dst` in the lock, it reads that path's staged bytes (`git show :<path>`) and the staged `dev/.cairn/cairn-lock.yml`, and compares the SHA-256 with the row's `hash`. A staged lock-tracked path with no matching staged row is reported with the `--finalize <path>` command.
-2. It reuses the hook's existing `enforce` setting: warn by default, block when set. No new hook and no new option.
+2. It always warns and never blocks, whatever the claim check's `enforce` setting says. No new hook and no new option.
 3. **Shared tree.** Only staged paths and staged bytes are read, so another writer's unstaged edit is never looked at and cannot fail this commit.
 4. **Cost.** Measured today: `install/verify_integrity.py --target .` takes 0.12 seconds for 105 recorded files. The staged check reads only the staged subset, so it is no slower.
-5. **Adopters.** `intent.py` ships, so adopters who installed the hook gain the check too. They see the same message naming `upgrade --finalize <path>`; on the shipped default it only warns.
+5. **Adopters.** `intent.py` ships, so adopters who installed the hook gain the check too. They see the same message naming `upgrade --finalize <path>`; it only warns.
 
-**What could go wrong.** A warning that people learn to ignore; that is the repo's existing warn-by-default choice, and `block` is available. Finalizing blesses whatever is on disk, so the message says to finalize only your own paths.
+**What could go wrong.** A warning that people learn to ignore; a blocking version would need its own proposal. Finalizing blesses whatever is on disk, so the message says to finalize only your own paths.
 
 ## Rationale
 
-Seventeen misses in two days show the manual step is not reliable. The hook already runs on every commit and already owns the `enforce` choice.
+Seventeen misses in two days show the manual step is not reliable. The hook already runs on every commit.
 
 ## Alternatives considered
 
@@ -42,7 +42,7 @@ Seventeen misses in two days show the manual step is not reliable. The hook alre
 
 ## Evidence / verification plan
 
-Measured: the 0.12 seconds and 105 matching files above. After the change, in a scratch repo stage one lock-tracked file without its row (expect the warning, and a refusal under `enforce: block`), then stage both (expect silence). No new tests for prose; one small test for the helper if the intent suite already tests the hook.
+Measured: the 0.12 seconds and 105 matching files above. After the change, in a scratch repo stage one lock-tracked file without its row (expect the warning, also under `enforce: block`), then stage both (expect silence). No new tests for prose; one small test for the helper if the intent suite already tests the hook.
 
 ## Signals the change is wrong
 
@@ -61,3 +61,14 @@ Warnings on commits that did refresh their rows, or the hook slowing noticeably 
 **Checked and fine**: the 0.12 s / 105 files figure reproduces; the failure message names a real flag (`--finalize`, `install/verify_integrity.py:540`); light is the right lane (no engine or adopter surface changes); the "do nothing" alternative is correctly rejected.
 
 **Not checked**: whether the `--finalize` command line in the message is the exact maintained spelling; the scratch-copy test in the Evidence plan.
+
+## Decision -- Anthony Kendall (Maintainer) -- 2026-12-09
+
+**Tier**: light
+
+**ACCEPTED**, with the lock check always warning. Asked "Do you accept it as written, or with the lock check always warning?", the Maintainer answered, verbatim:
+
+> "I honestly don't care. Pick what you think is right here"
+
+The coordinator (Claude Opus 5.5) picked always-warn. The claim check's `enforce: block` refuses one thing: an overlap with another live session's claim. A project that turns it on for that reason should not also get lock-row refusals it never chose. The body above is edited to match.
+
