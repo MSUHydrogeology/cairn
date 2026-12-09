@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-Rename three tools, with their `templates/modules/` twins and every live reference, and ship an upgrade step that renames the installed copies for adopters on v0.10.1, with no forwarding shim: `run_portable_security_sweeps.py` becomes `portable_security_sweeps.py`, `run_security_audit.py` becomes `security_audit.py`, and `run_security_verification.py` becomes `security_verification.py`. The dispatcher's registry of child tools is not touched, so no digest changes.
+Rename three tools, with their `templates/modules/` twins and every live reference, and ship an upgrade step that renames the installed copies for adopters on v0.10.1, with no forwarding shim: `run_portable_security_sweeps.py` becomes `portable_security_sweeps.py`, `run_security_audit.py` becomes `security_audit.py`, and `run_security_verification.py` becomes `security_verification.py`. The dispatcher's registry of child tools is not touched, so no registry digest changes; the renamed files' own hashes and lock rows do change.
 
 Proposed paths: `dev/tools/portable_security_sweeps.py`, `templates/modules/team-gated/portable_security_sweeps.py`, `templates/modules/team-gated/security_audit.py`, `templates/modules/default-on/security_verification.py`.
 
