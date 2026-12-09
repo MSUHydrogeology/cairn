@@ -553,9 +553,8 @@
     },
     "dev/plans/2026-12-08-reference-model-c-cpp-fortran-java.md": {
       "paths": [
-        "reference-model/native/case_json.c",
-        "reference-model/native",
-        "reference-model/native/",
+        "dev/tools/_graph/languages/harness",
+        "reference-model/case-reader/",
         "reference-model/java/",
         "tests/test_compiled_runners.py"
       ]
