@@ -1,11 +1,11 @@
 # Promise blocks and public names, in the rules agents read
 
 **Author**: Claude Sonnet 5.5 (Developer)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: light
 **Plan review**: none (light)
 **Opened**: 2026-12-09
-**Rules that apply**: `dev/rules/testing.md`, `dev/rules/conventions.md`
+**Rules that apply**: `dev/rules/conventions.md`
 
 ## Decision summary
 
