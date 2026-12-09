@@ -1,7 +1,7 @@
 # Plan: One build engine and a spec file per language (plan h)
 
 **Source proposal**: dev/proposals/2026-12-07-claude-reference-model-in-eight-more-languages.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`
@@ -24,47 +24,53 @@ Read at `d65be2069`; no run. Setup is README prose and hand-made folders (Python
 
 ## The work
 
-One commit per step; prose by exact replacement.
+One commit per step; prose by exact replacement. The R runner (step 2) lands before any R spec.
 
-1. **Engine.** `reference-model/build_engine.py`, imported by `reference_cli.py`. For a language it:
-   - finds tools through the existing host-only lookup (`native.toolchain`), so the spec never names a program by path;
-   - makes `<modeling folder>/packages/<language>` (the folder the graph already accepts outside every run repository);
-   - fetches each `fetch` entry by URL and SHA-256 into that store, refusing a hash mismatch and a non-HTTPS URL. This is the only place in the reference model that downloads; `run`, `plot`, `test` and `benchmark` never fetch;
-   - runs the `setup` steps only when the store's stamp differs from the SHA-256 of the spec file plus its lock files (`inputs`), then writes the stamp. A failed step leaves no stamp;
+1. **Engine.** `reference-model/build_engine.py`, imported by `reference_cli.py`. It reads the spec from the committed Cairn tree (the CLI already refuses dirty copies). For a language it:
+   - finds tools through the existing host-only lookup (`native.toolchain`), so the spec never names a program by path; the venv's base interpreter is the host `python` found that way;
+   - fixes the store at `<modeling folder>/packages/<language>` (outside every run repository, as the graph requires) and refuses one a link takes elsewhere; the spec has no `store` field;
+   - fetches each `fetch` entry by URL and SHA-256 into the store: HTTPS only, a redirect off HTTPS refused, a size and time limit as `LIMITS` does, written to a temporary name, checked, then renamed. The target name comes from the spec, never from the URL or the reply. The engine re-hashes each fetched file every time it provides it and refuses a mismatch;
+   - runs the `setup` steps only when the store's stamp differs from the SHA-256 of the spec plus its `inputs` (lock files), then writes the stamp. A failed step leaves no stamp. The stamp shows that setup finished, not that the store is untouched: tested code runs with your rights and can write the store;
    - runs `compile` with the argv `commands.json` holds today, which moves into the spec.
-   Steps are plain argument lists, as in plan (e); placeholders are the existing ones plus `{store}` and each `provides` name.
-2. **Spec files.** One data file per language, `reference-model/<language>/build.json`, with the fields `store`, `inputs`, `fetch`, `setup`, `compile` and `provides` (a name such as `{python}` or `{gson}` mapped to a path inside the store). Contents:
-   - **Python:** `inputs` `requirements.txt`; `setup` makes the venv and runs `pip install --require-hashes --only-binary :all: -r requirements.txt`; `provides` `{python}` as the venv's interpreter. `{python}` then resolves to the environment for every action and every language, the CLI's own interpreter included.
+   Steps are plain argument lists, as in plan (e). Placeholders are the existing ones, `{store}` (now filled from the fixed folder) and each `provides` name; `provides` replaces `_GSON`.
+   **Network.** `build` is the only action that touches the network. `fetch` entries are held by SHA-256; `setup` steps (pip, `Pkg.instantiate`, `cargo fetch`, R's install) also use it, each held by its lock file or hash. `compile` and every other action stay offline (`CARGO_NET_OFFLINE=true`, `JULIA_PKG_OFFLINE=true` stay required there). The venv step never uses `--upgrade-deps`.
+   **Spec shape.** The checker refuses a field other than `inputs`, `fetch`, `setup`, `compile` and `provides`; an `inputs` file that is missing, absolute or holds `..`; a `provides` path or fetch name that is absolute, holds `..` or leaves the store; and an unknown placeholder. `{python}` is the only first word `provides` may set.
+2. **R runner** (before R's spec). `dev/tools/_graph/languages/r/runner.py` and its shipped twin `templates/modules/default-on/_graph/languages/r/runner.py` (byte-identical today) accept one host-set library beside R's own. The Maintainer chose this path: "Path (a) for R."
+   - The setting is read through `native.host_folder` (absolute, existing, outside the checkout, no `:`). `child` passes it in `R_LIBS_USER`; with the setting unset the runner behaves as today, with the missing-folder value.
+   - **Where each package loads from.** The packages that ship with R (base and the recommended ones, such as `Matrix`, `lattice`, `grid`) load only from R's own library; `jsonlite`, `testthat` and what they pull in load only from the host folder. `packages.csv` gains a column naming the place. A name present in both folders is refused. `_facts` reads each package from the place it will load from, and the identity records the host folder's resolved path.
+   - `packages.csv` pins each non-shipped package's CRAN source tarball SHA-256 and version, not `Meta/package.rds` (whose `Built` field changes at each install); shipped packages keep today's pin.
+   - Edit the runner header's "a local administrator can change" sentence, and the module page `templates/modules/default-on/test-graph.md` and its twin the same way.
+   **Accepted risk (Maintainer, with the Security Review's finding 2 stated):** `packages/r` is writable by the user, so code under test could alter an installed package unseen, as it can the Python environment today. On this Mac R's own library is already group-writable by `admin`, so the folder adds no write path here; for an adopter who is not an administrator it does.
+3. **Spec files.** One data file per language, `reference-model/<language>/build.json`. Contents:
+   - **Python:** `inputs` `requirements.txt`; `setup` makes the venv and runs `pip install --require-hashes --only-binary :all: -r requirements.txt`; `provides` `{python}` as the venv's interpreter. `{python}` then resolves to it for every action and language, the CLI's own interpreter included.
    - **Julia:** `inputs` `Project.toml`, `Manifest.toml`; `setup` is `Pkg.instantiate` with the store as depot.
    - **Rust:** `inputs` `Cargo.lock`; `setup` is `cargo fetch --locked` with the store as Cargo home.
-   - **Java:** `fetch` the Gson jar by URL and SHA-256 (the hash now recorded in the proposal); `provides` `{gson}`; `compile` the `javac` line. JUnit stays the Maintainer's installed jar, read from its host setting, until the Maintainer says otherwise.
-   - **R:** `inputs` `packages.csv`; `setup` installs `jsonlite`, `testthat` and what they pull in into `packages/r`; `provides` the library path.
-   - **C, C++, Fortran:** `compile` only. **JavaScript and MATLAB:** an empty spec (no packages).
-3. **R runner.** `dev/tools/_graph/languages/r/runner.py` accepts one host-set library, named by a host setting, beside R's own: `check_loaded` takes a package from R's library or from that folder, and `child` passes the folder in `R_LIBS_USER` instead of the missing-folder value. The identity records the folder's `packages_sha256` as it does R's own, so `packages.csv` still decides what may load. Every other refusal stays: no `.Rprofile`, no user library, no package found elsewhere. This is a trust-check change, hence the Security Review.
-4. **CLI.** Delete `STORES` and the per-language `{store}` branches in `reference_cli.py`. Add the action `build` as the engine's full run (setup, then compile), run automatically first and once per output folder for every other action. `{python}` and `{gson}` come from `provides`. Add the missing route for `--new-environment`: the CLI passes it, and `--maintainer-approved N`, to `test` only when the user typed them (plan (g)'s closeout records the gap).
-5. **READMEs and `commands.json`.** Each README's setup block (venv, depot, Cargo home, Gson) is replaced by one line: `build` does it. The compile lists leave `commands.json`.
-6. **Test.** `tests/test_reference_build.py`, no toolchain and no network (a local file server stands in for the URL):
-   - a fetch with a wrong hash is refused, and nothing outside the store is written;
-   - setup runs once, is skipped when spec and lock files are unchanged, and runs again when a lock file changes;
-   - a failed setup step writes no stamp;
-   - every spec has only the six fields and only known placeholders, and `{python}` is the only first word `provides` may set;
-   - the R runner refuses a package loaded from a folder that is neither R's library nor the host-set one;
-   - `--new-environment` reaches the graph only when typed.
+   - **Java:** `fetch` the Gson jar by URL and SHA-256; `provides` `{gson}`; `compile` the `javac` line. JUnit stays the Maintainer's installed jar from its host setting.
+   - **R:** `fetch` each CRAN source tarball by URL and SHA-256; `setup` installs each with `repos = NULL`, offline, into `packages/r`, so nothing resolves dependencies over the network. The engine writes no stamp unless every installed name and version equals `packages.csv`.
+   - **C, C++, Fortran:** `compile` only. **JavaScript and MATLAB:** an empty spec.
+4. **CLI.** Delete `STORES` and the per-language `{store}` branches in `reference_cli.py`. Add the action `build` as the engine's full run, run automatically first and once per output folder for every other action. `{python}` and `{gson}` come from `provides`; the CLI passes the provided Gson path to `test` as `CAIRN_GSON`, so the graph hashes the jar `run` uses. Add the missing route for `--new-environment`: the CLI passes it, and `--maintainer-approved N`, to `test` only when typed (plan (g)'s closeout records the gap), and refuses `--new-environment` with `--all`, as it refuses `--maintainer-approved`.
+5. **READMEs and `commands.json`.** Each README's setup block is replaced by one line: `build` does it. The Python README's "run the CLI with the venv's interpreter" sentence goes. The compile lists leave `commands.json`.
+6. **Test.** `tests/test_reference_build.py`, no toolchain and no network; the engine takes an injectable fetch, and tests pass a stub:
+   - a wrong hash, a non-HTTPS URL and an HTTPS-to-HTTP redirect are refused, and nothing outside the store is written; a fetched file changed after fetch is refused at hand-out;
+   - setup runs once, is skipped when spec and lock files are unchanged, and runs again when one changes; a failed step writes no stamp; R's stamp is withheld on a version mismatch;
+   - each spec-shape refusal in step 1, and network settings required off outside `setup`;
+   - R runner: a package loaded from a folder other than its named place is refused; a copy of R's own `stats` (with its `Meta/package.rds`) in the host folder is refused; a name in both folders is refused; a `:` in the setting is refused; the setting unset behaves as today;
+   - `--new-environment` and `--maintainer-approved` reach the graph only when typed, and `--all test --new-environment` is refused.
 
-**Existing stores.** The three folders made by hand (python, julia, rust) must come out identical. Before the new `build` runs on this Mac, record each store's file list and sizes. After it, the stamp is the only addition; any other difference is reported to the Maintainer, not overwritten. A rebuilt store is compared by `pip freeze` output, `Manifest.toml` hash and the `Cargo.lock` hash.
+**Existing stores.** The three made by hand (python, julia, rust) must come out identical. The pass test is the same `pip freeze` output, the `Manifest.toml` hash and the `Cargo.lock` hash. The file-list diff (precompile caches and `__pycache__` may differ) is reported as information. Any pin difference goes to the Maintainer, not overwritten.
 
-Doctrine surface: `reference-model/README.md` and the copies' READMEs; the R graph's module page for the one extra library. No `AGENTS.md`, rule or changelog change.
+Doctrine surface: `reference-model/README.md`, the copies' READMEs, and the R module page and its `templates/` twin. No `AGENTS.md`, rule or changelog change.
 
 **Blocks.** A setup that cannot be written as plain steps returns to the Maintainer with the cause; the other languages go on.
 
 ## Scope check
 
-Plan (h) of the proposal, as directed on 2026-12-09 in the words above. The R change is a graph trust-check edit that the direction named; no other graph change.
+Plan (h) of the proposal, as directed on 2026-12-09 in the words above. The R change is a graph trust-check edit that the direction named, with the shipped twin; no other graph change.
 
 ## Shown working
 
 - `tests/test_reference_build.py`, `tests/test_reference_cli.py`, `tests/test_native_runners.py` and the R graph tests, each by file; prose gates `claim_check.py`, `link_check.py`, `tests/check_cairn.py`.
-- On the Mac: `build` for every language on a fresh modeling folder in a scratch location (this is the only run that downloads), then the existing stores compared as above, then `--all test` for R, Python, Julia, Rust and Java, whose environments changed. Host, list and time go to the Maintainer first.
+- On the Mac: `build` for every language on a fresh modeling folder in a scratch location (the only run that touches the network), then the existing stores compared as above, then `--all test` for R, Python, Julia, Rust and Java, whose environments changed. Host, list and time go to the Maintainer first.
 - Not run: Linux and Windows (refused), release certification.
 
 ## Plan review -- Internal reviewer (Claude Sonnet 5.5) -- 2026-12-09
@@ -113,3 +119,11 @@ Plan (h) of the proposal, as directed on 2026-12-09 in the words above. The R ch
 **Not checked:** any run of `build`, `pip`, `Pkg`, `cargo` or R; whether `Pkg.instantiate` resolves when the Manifest is out of step with the Project; R's load order under `R_LIBS_USER` (finding 2's planted case settles it); Linux and Windows.
 
 **Neutral briefing for the Maintainer.** The decision is still internal finding 1's choice. Security accepts either: (a) if R's packages are fetched by hash and installed with no network resolution (finding 1), or (b) as written there. Under (a) you also give a disposition on the residual in finding 2: a metadata-only pin over a folder your own processes can write, no weaker on this Mac than today. Findings 3 to 7 are plan edits the author can make.
+
+## Response -- plan author (Claude Sonnet 5.5) -- 2026-12-09
+
+The Maintainer chose path (a) for R ("Path (a) for R."), with the user-writable `packages/r` risk accepted (step 2).
+
+Internal review: 1 done (tarballs by hash, `repos = NULL`, `packages.csv` pins tarball hash and version; stamp only on a match). 2 done (place per package, both-folders refusal, planted `stats` test, `host_folder`, header sentence). 3 done (network wording, injectable fetch). 4 done (host `python` lookup; README sentence goes). 5 done (committed tree; stamp claim). 6 done (pass test). 7 done: (a) `{store}` from the fixed folder, (b) R runner before R spec, (c) `provides` replaces `_GSON`.
+
+Security Review: 1 done (as 1 above). 2 done (accepted risk recorded; `host_folder`; planted case; identity records the folder). 3 done (twin runner and module page named). 4 done (fixed store, relative paths, missing input refuses, names from the spec). 5 done (re-hash at hand-out, `CAIRN_GSON` to `test`, limits, temporary name and rename, no redirect off HTTPS). 6 done (offline outside `setup`, no `--upgrade-deps`). 7 done (`--all test --new-environment` refused). The residual venv `.pth` risk is within the existing model and unchanged.
