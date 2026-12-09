@@ -48,49 +48,21 @@ _TOOL_PATH = _RAW_TOOL_PATH.resolve()
 
 
 def _load_engine():
+    """Load ``_intent/`` once, from this file's own folder, and return it."""
     tool_dir = _TOOL_PATH.parent
-    engine_dir = tool_dir / "_intent"
-    engine_init = engine_dir / "__init__.py"
-    if not engine_init.is_file():
+    helper = tool_dir / "repo_root.py"
+    if not helper.is_file():  # a team-gated source copy: the shared helper in templates/skills/_lib
+        helper = next((p for p in tool_dir.parents if p.name == "templates"),
+                      tool_dir) / "skills" / "_lib" / "repo_root.py"
+    if helper.is_symlink() or not helper.is_file():
         raise RuntimeError(
-            f"intent engine package not found at {engine_dir} — refusing to run "
-            f"(the _intent/ package must be installed beside intent.py)"
-        )
-    # Fail-closed containment (parity with install/scaffold.py's launcher): the
-    # engine must be a REAL directory inside this file's own directory — refuse a
-    # symlinked or out-of-tree _intent/, so the loader never executes code from
-    # outside the installed tool dir and never trusts sys.path.
-    if (engine_dir.is_symlink() or engine_init.is_symlink()
-            or engine_dir.resolve().parent != tool_dir.resolve()):
-        raise RuntimeError(
-            f"intent engine package at {engine_dir} is a symlink or resolves "
-            f"outside {tool_dir} — refusing to load (fail-closed)"
-        )
-    # Idempotent + poison-free: reuse a FULLY-LOADED
-    # cached canonical package, and on ANY exec failure remove the parent + every
-    # canonical child this load registered, so a later retry rebuilds a clean
-    # module graph instead of reusing a stale submodule (the mixed-graph the
-    # repository's loader prototype already forecloses).
-    cached = sys.modules.get(_CANONICAL)
-    if cached is not None and getattr(cached, "__cairn_loaded__", False):
-        return cached
-    spec = importlib.util.spec_from_file_location(
-        _CANONICAL, engine_init, submodule_search_locations=[str(engine_dir)],
-    )
-    if spec is None or spec.loader is None:
-        raise RuntimeError(f"could not build an import spec for {engine_init}")
-    engine = importlib.util.module_from_spec(spec)
-    engine.__cairn_claims_origin__ = _RAW_TOOL_PATH
-    sys.modules[_CANONICAL] = engine
-    try:
-        spec.loader.exec_module(engine)
-    except BaseException:
-        for _name in [n for n in sys.modules
-                      if n == _CANONICAL or n.startswith(_CANONICAL + ".")]:
-            sys.modules.pop(_name, None)
-        raise
-    engine.__cairn_loaded__ = True
-    return engine
+            f"repo_root.py for intent.py at {helper} is missing or a link — "
+            f"refusing to run (it must be a regular file)")
+    spec = importlib.util.spec_from_file_location("_cairn_intent_repo_root", helper)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.load_package(tool_dir, "_intent", _CANONICAL,
+                               attrs={"__cairn_claims_origin__": _RAW_TOOL_PATH})
 
 
 _engine = _load_engine()

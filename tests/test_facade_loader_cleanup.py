@@ -68,6 +68,8 @@ def test_facade_cleans_poison_on_failed_exec_then_retries_clean(rel, canonical):
 
     def boom_spec(name, location, **kw):
         spec = real_spec_from(name, location, **kw)
+        if Path(location).name != "__init__.py":  # the helper file the loader reads first
+            return spec
 
         def boom(module):
             # Simulate a child registered mid-__init__, then a failure.

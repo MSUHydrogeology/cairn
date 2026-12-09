@@ -306,7 +306,7 @@
     },
     {
       "dst": "dev/tools/_graph/core/cli.py",
-      "hash": "sha256:876134f6fa308c17a84d7fefbb652d9e611bec8deabad6a8891aa3aa57c24dc8",
+      "hash": "sha256:bbc8077298358fb20e24b8e34ff9f99f56bd524786e1c9f086e139b711642e04",
       "src": "modules/default-on/_graph/core/cli.py",
       "verbatim": true
     },
@@ -342,7 +342,7 @@
     },
     {
       "dst": "dev/tools/_graph/core/select.py",
-      "hash": "sha256:300075f1d26f58b28238c2517ba81a7dc9efc9403c242dc07a378b75d86c12d0",
+      "hash": "sha256:055fd00052a3af8275a15a0eb577d812d13ad2c8d8622a2bdabf5f834a8db8a3",
       "src": "modules/default-on/_graph/core/select.py",
       "verbatim": true
     },
@@ -606,7 +606,7 @@
     },
     {
       "dst": "dev/tools/intent.py",
-      "hash": "sha256:dd347f0d452072164c4204b3e6280bda1692fb9d8da5acb37e08eaa6da1e2ea8",
+      "hash": "sha256:fc4b169f763f67b78f7fae94faccc522118e59b6e2cf47429f84537d7b320c42",
       "src": "modules/team-gated/intent.py",
       "verbatim": true
     },
@@ -618,7 +618,7 @@
     },
     {
       "dst": "dev/tools/meter.py",
-      "hash": "sha256:910477af4b2e006e5f8a494d60027ce270fb89da884a3cdfdd9daf043c3514c7",
+      "hash": "sha256:31f5ccd07accc8fc935c70a5fa3826a12db684c34196f0a145c038dc8ac784c2",
       "src": "skills/_lib/meter.py",
       "verbatim": true
     },
@@ -630,7 +630,7 @@
     },
     {
       "dst": "dev/tools/prose_diff.py",
-      "hash": "sha256:597ff6ff25eff3b042659ccd61b26cbd1051b07fafdd6a801461990552823be4",
+      "hash": "sha256:a8c03e94d342b3e4005769575dd43cd8eb3365d5d9bd71eac2cbc1fff1ea6704",
       "src": "modules/team-gated/prose_diff.py",
       "verbatim": true
     },
@@ -642,7 +642,7 @@
     },
     {
       "dst": "dev/tools/repo_root.py",
-      "hash": "sha256:a85b53e02e6280a0ceed5a5d6bd2f5328df2ad62a9a0ae0bc9a664ea3accce2d",
+      "hash": "sha256:daf43d376f3164486646b838f2bc875ca17c23e7dc341aa8746601f72394f1fd",
       "src": "skills/_lib/repo_root.py",
       "verbatim": true
     },
@@ -654,7 +654,7 @@
     },
     {
       "dst": "dev/tools/session.py",
-      "hash": "sha256:a8ce4455ced2e0a9c789eb7fe19eaf45e328ed713666ffde639b8999d525629f",
+      "hash": "sha256:7f9c0691170ca208ea2527e955baca02839c5f1637dc2c1bc0035ce007538702",
       "src": "skills/_lib/session.py",
       "verbatim": true
     },

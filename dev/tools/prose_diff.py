@@ -11,6 +11,8 @@ Promises:
   branch cannot be found, the 120-second cap is reached, or any part of the
   report is incomplete.
 - ``main`` reads Git only through the fixed read forms of ``git_read``.
+- ``main`` exits 2 with an ``INCOMPLETE:`` line when the session kernel
+  (``_session/`` in the tool folder) is missing or linked.
 """
 from __future__ import annotations
 
@@ -36,6 +38,11 @@ if not os.path.isfile(_ROOT_HELPER):  # a team-gated source copy: the shared hel
 _ROOT_API = runpy.run_path(_ROOT_HELPER)
 _ROOT = str(_ROOT_API["repo_root"]())
 _GIT_PATH = os.path.join(str(_ROOT_API["tool_dir"]()), "git_read.py")
+try:  # the session kernel: the tree's one display escape
+    _SESSION = _ROOT_API["load_package"](
+        _ROOT_API["tool_dir"](), "_session", "_cairn_prose_diff_session_" + str(abs(hash(_GIT_PATH))))
+except (RuntimeError, OSError):
+    _SESSION = None
 _FILE_CAP = 8 * 1024 * 1024
 _TOTAL_CAP = 128 * 1024 * 1024
 _TREE_CAP = 64 * 1024 * 1024
@@ -585,6 +592,10 @@ def main(argv=None) -> int:
     parser.add_argument("head", nargs="?", default="HEAD")
     parser.add_argument("--default-branch", dest="default_branch")
     args = parser.parse_args(argv)
+    if _SESSION is None:
+        _emit(b"INCOMPLETE: the session kernel (_session/ beside the tools) is missing or linked; refusing to run\n",
+              2, best_effort=True)
+        return 2
     try:
         if time.monotonic() - _START > _RUN_CAP: raise Incomplete("time limit exceeded")
         helper = _load_git()

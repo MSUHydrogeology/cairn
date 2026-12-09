@@ -100,6 +100,28 @@ def tool_folder():
     return Path(repo_root_api()['tool_dir']())
 
 
+_KERNEL = None
+
+
+def _kernel():
+    """The session kernel (``_session/`` in the tool folder), loaded once through ``repo_root.load_package``.
+
+    A missing or linked folder, or a tool folder outside a known place, raises ``RuntimeError``; ``cli.main`` turns
+    that into the one refusal line before any verb runs.
+    """
+    global _KERNEL
+    if _KERNEL is None:
+        try:
+            api = repo_root_api()
+            folder = Path(api['tool_dir']())
+            name = '_cairn_graph_session_' + hashlib.sha256(str(folder).encode('utf-8', 'surrogateescape')).hexdigest()[:12]
+            _KERNEL = api['load_package'](folder, '_session', name)
+        except (RuntimeError, OSError) as error:
+            raise RuntimeError('the session kernel (_session/ beside the tools) is missing or linked; refusing to run'
+                               f' ({ascii(str(error))})') from None
+    return _KERNEL
+
+
 def _stable_hash(path, raw, blob, config):
     """Return the key value for a whole file: its reader's comment-free digest, else its Git blob id ``blob``.
 

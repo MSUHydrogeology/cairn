@@ -1,0 +1,141 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Anthony Kendall and the Cairn contributors
+"""One loader for every private package folder, and the refusal each caller gives.
+
+``repo_root.load_package`` loads ``_session/``, ``_meter/`` and ``_intent/`` for
+their launchers, and ``_session/`` for the test graph and ``prose_diff.py``.
+These tests check the loader's refusals once (a missing folder, a linked
+folder, an unknown place, a failed load that leaves no module behind) and the
+named refusal of the two callers that had no loader before: the graph and
+``prose_diff.py``. The three launchers' refusals are tested in
+``test_session_split.py``, ``test_meter_split.py`` and ``test_intents.py``.
+
+Guards:
+- dev/tools/repo_root.py
+- dev/tools/_graph/core/select.py
+- dev/tools/_graph/core/cli.py
+- dev/tools/prose_diff.py
+
+Whole-file guard reasons:
+dev/tools/repo_root.py — the tests call its loader from a throwaway tool folder.
+dev/tools/_graph/core/select.py — the tests run the graph without its session folder.
+dev/tools/_graph/core/cli.py — the refusal line is printed by the graph's one parser.
+dev/tools/prose_diff.py — the tests run the tool without its session folder.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from tests._repo_root import repository_root
+from tests._windows_programs import make_symlink
+
+ROOT = repository_root(Path(__file__))
+TOOLS = ROOT / "dev" / "tools"
+
+
+def _tools(project: Path, *names: str) -> Path:
+    """A project whose tool folder holds the named tool files and folders."""
+    tools = project / "dev" / "tools"
+    tools.mkdir(parents=True)
+    (project / "AGENTS.md").write_text("# agents\n", encoding="utf-8")
+    for name in names:
+        source = TOOLS / name
+        if source.is_dir():
+            shutil.copytree(source, tools / name, ignore=shutil.ignore_patterns("__pycache__"))
+        else:
+            shutil.copy2(source, tools / name)
+    return tools
+
+
+def _helper(tools: Path):
+    spec = importlib.util.spec_from_file_location("loader_test_repo_root_" + str(abs(hash(tools))),
+                                                  tools / "repo_root.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_a_package_is_loaded_once_and_told_where_it_sits(tmp_path):
+    tools = _tools(tmp_path, "repo_root.py", "_session")
+    helper = _helper(tools)
+    name = "loader_test_once_" + str(abs(hash(tmp_path)))
+    try:
+        first = helper.load_package(tools, "_session", name, attrs={"__cairn_marker__": 7})
+        assert helper.load_package(tools, "_session", name) is first
+        assert first.__cairn_marker__ == 7
+        assert first.__cairn_tool_dir__ == tools.resolve()
+        assert first.__cairn_tool_rel__ == "dev/tools"
+    finally:
+        for key in [k for k in sys.modules if k == name or k.startswith(name + ".")]:
+            del sys.modules[key]
+
+
+@pytest.mark.parametrize("damage", ["missing", "linked", "unknown place"])
+def test_a_missing_linked_or_misplaced_package_is_refused_and_never_runs(tmp_path, damage):
+    tools = _tools(tmp_path / "project", "repo_root.py", "_session")
+    helper = _helper(tools)
+    marker = tmp_path / "marker"
+    if damage == "missing":
+        shutil.rmtree(tools / "_session")
+    elif damage == "linked":
+        outside = tmp_path / "outside" / "_session"
+        outside.mkdir(parents=True)
+        (outside / "__init__.py").write_text(f"open({str(marker)!r}, 'w')\n", encoding="utf-8")
+        shutil.rmtree(tools / "_session")
+        make_symlink(tools / "_session", outside)
+    else:
+        (tools / "_session" / "__init__.py").write_text(f"open({str(marker)!r}, 'w')\n", encoding="utf-8")
+        tools = tmp_path / "elsewhere"
+        shutil.copytree(tmp_path / "project" / "dev" / "tools", tools)
+        (tmp_path / "AGENTS.md").write_text("# agents\n", encoding="utf-8")
+    with pytest.raises(RuntimeError) as refused:
+        helper.load_package(tools, "_session", "loader_test_refused_" + damage.replace(" ", "_"))
+    assert "refusing" in str(refused.value) or "known Cairn place" in str(refused.value)
+    assert not marker.exists()
+
+
+def test_a_package_that_fails_to_load_leaves_no_module_behind(tmp_path):
+    tools = _tools(tmp_path, "repo_root.py", "_session")
+    (tools / "_session" / "__init__.py").write_text("raise ImportError('planted')\n", encoding="utf-8")
+    helper = _helper(tools)
+    with pytest.raises(ImportError):
+        helper.load_package(tools, "_session", "loader_test_failed")
+    assert not [key for key in sys.modules if key.startswith("loader_test_failed")]
+
+
+GRAPH_FILES = ("test_graph.py", "repo_root.py", "_graph")
+
+
+@pytest.mark.parametrize("damage", ["missing", "linked"])
+def test_the_graph_stops_with_one_named_line_without_its_session_kernel(tmp_path, damage):
+    tools = _tools(tmp_path / "project", *GRAPH_FILES)
+    if damage == "linked":
+        outside = tmp_path / "outside"
+        shutil.copytree(TOOLS / "_session", outside, ignore=shutil.ignore_patterns("__pycache__"))
+        make_symlink(tools / "_session", outside)
+    done = subprocess.run([sys.executable, str(tools / "test_graph.py"), "select"], cwd=tmp_path / "project",
+                          capture_output=True, text=True, check=False)
+    assert done.returncode == 2
+    assert "test graph: the session kernel (_session/ beside the tools) is missing or linked; refusing to run" \
+        in done.stderr
+    assert "Traceback" not in done.stderr
+
+
+@pytest.mark.parametrize("damage", ["missing", "linked"])
+def test_prose_diff_exits_2_with_an_incomplete_line_without_its_session_kernel(tmp_path, damage):
+    tools = _tools(tmp_path / "project", "prose_diff.py", "repo_root.py", "git_read.py")
+    if damage == "linked":
+        outside = tmp_path / "outside"
+        shutil.copytree(TOOLS / "_session", outside, ignore=shutil.ignore_patterns("__pycache__"))
+        make_symlink(tools / "_session", outside)
+    done = subprocess.run([sys.executable, str(tools / "prose_diff.py"), "HEAD", "HEAD"],
+                          cwd=tmp_path / "project", capture_output=True, text=True, check=False)
+    assert done.returncode == 2
+    assert done.stderr.startswith("INCOMPLETE: the session kernel (_session/ beside the tools) is missing or linked")

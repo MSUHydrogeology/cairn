@@ -81,67 +81,18 @@ _PACKAGE_NAME = "_cairn_session_" + hashlib.sha256(
     str(_LAUNCHER_PATH).encode("utf-8", "surrogateescape")).hexdigest()[:12]
 
 
-def _read_tool_folder(tool_dir: Path):
-    """Return (tool folder, its place under the root) as repo_root.py names them."""
+def _load_package():
+    """Load ``_session/`` once, from this file's own folder, and return it."""
+    tool_dir = _LAUNCHER_PATH.parent
     helper = tool_dir / "repo_root.py"
     if helper.is_symlink() or not helper.is_file():
         raise RuntimeError(
             f"repo_root.py not found beside session.py at {helper} -- "
             f"refusing to run (it must be a regular file in the tool folder)")
-    spec = importlib.util.spec_from_file_location(
-        "_cairn_session_repo_root", helper)
-    if spec is None or spec.loader is None:
-        raise RuntimeError(f"could not build an import spec for {helper}")
+    spec = importlib.util.spec_from_file_location("_cairn_session_repo_root", helper)
     module = importlib.util.module_from_spec(spec)
-    try:
-        spec.loader.exec_module(module)
-        folder = module.tool_dir()
-        root = module.repo_root()
-    except FileNotFoundError as exc:
-        raise RuntimeError(f"session.py is not in a known Cairn place: {exc}")
-    if folder.resolve() != tool_dir:
-        raise RuntimeError(
-            f"repo_root.py names {folder} as the tool folder, not {tool_dir} "
-            f"-- refusing to run")
-    return folder, folder.relative_to(root).as_posix()
-
-
-def _load_package():
-    """Load ``_session/`` once, from this file's own folder, and return it."""
-    tool_dir = _LAUNCHER_PATH.parent
-    package_dir = tool_dir / "_session"
-    package_init = package_dir / "__init__.py"
-    if not package_init.is_file():
-        raise RuntimeError(
-            f"session package not found at {package_dir} -- refusing to run "
-            f"(the _session/ folder must be installed beside session.py)")
-    if (package_dir.is_symlink() or package_init.is_symlink()
-            or package_dir.resolve().parent != tool_dir.resolve()):
-        raise RuntimeError(
-            f"session package at {package_dir} is a link or resolves outside "
-            f"{tool_dir} -- refusing to load")
-    cached = sys.modules.get(_PACKAGE_NAME)
-    if cached is not None and getattr(cached, "__cairn_loaded__", False):
-        return cached
-    folder, rel = _read_tool_folder(tool_dir)
-    spec = importlib.util.spec_from_file_location(
-        _PACKAGE_NAME, package_init,
-        submodule_search_locations=[str(package_dir)])
-    if spec is None or spec.loader is None:
-        raise RuntimeError(f"could not build an import spec for {package_init}")
-    package = importlib.util.module_from_spec(spec)
-    package.__cairn_tool_dir__ = folder
-    package.__cairn_tool_rel__ = rel
-    sys.modules[_PACKAGE_NAME] = package
-    try:
-        spec.loader.exec_module(package)
-    except BaseException:
-        for name in [n for n in sys.modules
-                     if n == _PACKAGE_NAME or n.startswith(_PACKAGE_NAME + ".")]:
-            sys.modules.pop(name, None)
-        raise
-    package.__cairn_loaded__ = True
-    return package
+    spec.loader.exec_module(module)
+    return module.load_package(tool_dir, "_session", _PACKAGE_NAME)
 
 
 try:

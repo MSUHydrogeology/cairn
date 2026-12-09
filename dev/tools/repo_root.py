@@ -17,9 +17,14 @@ Promises:
   and with the same checks, however deep the caller sits.
 - Raise ``FileNotFoundError`` for an unknown place or a root without
   ``AGENTS.md``.
+- Load a private package folder of a tool folder (``load_package``) once, only
+  from a real folder inside that tool folder, in a known place, and refuse a
+  missing or linked one with ``RuntimeError`` before any of its code runs.
 - Use only the standard library and needs no Python newer than 3.11.
 """
 
+import importlib.util
+import sys
 from pathlib import Path
 
 _THIS_FILE = Path(__file__).resolve()
@@ -32,9 +37,8 @@ _PLACES = (
 )
 
 
-def _place() -> tuple[Path, Path]:
-    """Return (tool folder, root) for this file's known place, after checks."""
-    here = _THIS_FILE.parent
+def _place_of(here: Path) -> tuple[Path, Path]:
+    """Return (tool folder, root) for the known place *here*, after checks."""
     for place, steps_up in _PLACES:
         if here.parts[-len(place):] != place:
             continue
@@ -54,6 +58,11 @@ def _place() -> tuple[Path, Path]:
     )
 
 
+def _place() -> tuple[Path, Path]:
+    """Return (tool folder, root) for this file's known place, after checks."""
+    return _place_of(_THIS_FILE.parent)
+
+
 def repo_root() -> Path:
     """Return the Cairn project root this tool is installed in."""
     return _place()[1]
@@ -62,3 +71,54 @@ def repo_root() -> Path:
 def tool_dir() -> Path:
     """Return the folder that holds the installed Cairn tools."""
     return _place()[0]
+
+
+def load_package(tool_dir, package: str, module_name: str, *, attrs=None):
+    """Load the private package folder *package* of *tool_dir* once and return it.
+
+    The folder must be a real folder with a real ``__init__.py``, directly inside
+    *tool_dir*, which must be a known Cairn place. It is loaded by path under
+    *module_name* (never through ``sys.path``); a fully loaded earlier load is
+    reused, and a failed load leaves no module behind. The package gets
+    ``__cairn_tool_dir__`` and ``__cairn_tool_rel__`` (the place under the root)
+    and each name in *attrs*. A refusal raises ``RuntimeError`` and runs no
+    code from the folder.
+    """
+    tool_dir = Path(tool_dir).resolve()
+    package_dir = tool_dir / package
+    package_init = package_dir / "__init__.py"
+    if not package_init.is_file():
+        raise RuntimeError(
+            f"package {package} not found at {package_dir} -- refusing to run "
+            f"(the {package}/ folder must be installed in the tool folder)")
+    if (package_dir.is_symlink() or package_init.is_symlink()
+            or package_dir.resolve().parent != tool_dir):
+        raise RuntimeError(
+            f"package {package} at {package_dir} is a link or resolves outside "
+            f"{tool_dir} -- refusing to load")
+    cached = sys.modules.get(module_name)
+    if cached is not None and getattr(cached, "__cairn_loaded__", False):
+        return cached
+    try:
+        folder, root = _place_of(tool_dir)
+    except FileNotFoundError as exc:
+        raise RuntimeError(f"the tools are not in a known Cairn place: {exc}") from None
+    spec = importlib.util.spec_from_file_location(
+        module_name, package_init, submodule_search_locations=[str(package_dir)])
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"could not build an import spec for {package_init}")
+    loaded = importlib.util.module_from_spec(spec)
+    loaded.__cairn_tool_dir__ = folder
+    loaded.__cairn_tool_rel__ = folder.relative_to(root).as_posix()
+    for name, value in (attrs or {}).items():
+        setattr(loaded, name, value)
+    sys.modules[module_name] = loaded
+    try:
+        spec.loader.exec_module(loaded)
+    except BaseException:
+        for name in [n for n in sys.modules
+                     if n == module_name or n.startswith(module_name + ".")]:
+            sys.modules.pop(name, None)
+        raise
+    loaded.__cairn_loaded__ = True
+    return loaded

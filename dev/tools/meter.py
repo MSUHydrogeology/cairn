@@ -47,71 +47,18 @@ _PACKAGE_NAME = "_cairn_meter_" + hashlib.sha256(
     str(_LAUNCHER_PATH).encode("utf-8", "surrogateescape")).hexdigest()[:12]
 
 
-def _regular_sibling(tool_dir: Path, name: str) -> Path:
-    path = tool_dir / name
-    if path.is_symlink() or not path.is_file() or path.resolve().parent != tool_dir.resolve():
-        raise RuntimeError(
-            f"{name} beside meter.py at {path} is missing, a link or outside "
-            f"{tool_dir} -- refusing to run")
-    return path
-
-
-def _read_tool_folder(tool_dir: Path):
-    """Return (tool folder, its place under the root) as repo_root.py names them."""
-    helper = _regular_sibling(tool_dir, "repo_root.py")
-    spec = importlib.util.spec_from_file_location("_cairn_meter_repo_root", helper)
-    if spec is None or spec.loader is None:
-        raise RuntimeError(f"could not build an import spec for {helper}")
-    module = importlib.util.module_from_spec(spec)
-    try:
-        spec.loader.exec_module(module)
-        folder = module.tool_dir()
-        root = module.repo_root()
-    except FileNotFoundError as exc:
-        raise RuntimeError(f"meter.py is not in a known Cairn place: {exc}")
-    if folder.resolve() != tool_dir:
-        raise RuntimeError(
-            f"repo_root.py names {folder} as the tool folder, not {tool_dir} "
-            f"-- refusing to run")
-    return folder, folder.relative_to(root).as_posix()
-
-
 def _load_package():
     """Load ``_meter/`` once, from this file's own folder, and return it."""
     tool_dir = _LAUNCHER_PATH.parent
-    package_dir = tool_dir / "_meter"
-    package_init = package_dir / "__init__.py"
-    if not package_init.is_file():
+    helper = tool_dir / "repo_root.py"
+    if helper.is_symlink() or not helper.is_file():
         raise RuntimeError(
-            f"meter package not found at {package_dir} -- refusing to run "
-            f"(the _meter/ folder must be installed beside meter.py)")
-    if (package_dir.is_symlink() or package_init.is_symlink()
-            or package_dir.resolve().parent != tool_dir.resolve()):
-        raise RuntimeError(
-            f"meter package at {package_dir} is a link or resolves outside "
-            f"{tool_dir} -- refusing to load")
-    cached = sys.modules.get(_PACKAGE_NAME)
-    if cached is not None and getattr(cached, "__cairn_loaded__", False):
-        return cached
-    folder, rel = _read_tool_folder(tool_dir)
-    spec = importlib.util.spec_from_file_location(
-        _PACKAGE_NAME, package_init,
-        submodule_search_locations=[str(package_dir)])
-    if spec is None or spec.loader is None:
-        raise RuntimeError(f"could not build an import spec for {package_init}")
-    package = importlib.util.module_from_spec(spec)
-    package.__cairn_tool_dir__ = folder
-    package.__cairn_tool_rel__ = rel
-    sys.modules[_PACKAGE_NAME] = package
-    try:
-        spec.loader.exec_module(package)
-    except BaseException:
-        for name in [n for n in sys.modules
-                     if n == _PACKAGE_NAME or n.startswith(_PACKAGE_NAME + ".")]:
-            sys.modules.pop(name, None)
-        raise
-    package.__cairn_loaded__ = True
-    return package
+            f"repo_root.py beside meter.py at {helper} is missing or a link -- "
+            f"refusing to run")
+    spec = importlib.util.spec_from_file_location("_cairn_meter_repo_root", helper)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.load_package(tool_dir, "_meter", _PACKAGE_NAME)
 
 
 def _closed_unavailable() -> int:

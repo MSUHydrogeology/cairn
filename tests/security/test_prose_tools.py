@@ -59,6 +59,9 @@ def _repo(tmp_path: Path) -> tuple[Path, str]:
     shutil.copyfile(GIT_HELPER, scripts / "git_read.py")
     shutil.copyfile(ROOT_HELPER, source_helper / "repo_root.py")
     shutil.copyfile(ROOT_HELPER, scripts / "repo_root.py")
+    for folder in (source_helper, scripts):
+        shutil.copytree(ROOT / "dev" / "tools" / "_session", folder / "_session",
+                        ignore=shutil.ignore_patterns("__pycache__"))
     (scripts / "content_scan_roots.txt").write_text(
         "# content-scan-roots v1\n!AGENTS.md\n", encoding="utf-8")
     (repo / "AGENTS.md").write_text(

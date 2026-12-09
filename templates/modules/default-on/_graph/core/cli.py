@@ -21,6 +21,7 @@ This module parses one command line and hands each verb to the code that owns it
 Promises:
 - Parse one command line and hand each verb to the code that owns it: the selector verbs to ``select.py`` and the store and runner verbs to ``store.py``.
 - Give each verb the exit codes it had as a separate command.
+- Stop with one named line and status 2 when the session kernel (``_session/`` in the tool folder) is missing or linked.
 """
 import argparse
 import os
@@ -349,6 +350,11 @@ def main(argv=None, out=None, err=None, start=None):
         args = parser.parse_args(argv)
     except SystemExit as stop:
         return stop.code if isinstance(stop.code, int) else 2
+    try:
+        select._kernel()
+    except RuntimeError as refusal:
+        print(f'test graph: {refusal}', file=err)
+        return 2
     if args.verb in _SELECTOR_VERBS:
         return _selector_command(args, out, err, start)
     return _store_command(args, out, err, start)
