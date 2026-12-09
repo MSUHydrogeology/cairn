@@ -1,7 +1,7 @@
 # Plan: Shared helpers, group 3 (exact_replace, hook installer, code map, Meter walks, graph link checks)
 
 **Source proposal**: dev/proposals/archive/2026-12-08-claude-one-set-of-shared-helpers.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`
@@ -375,3 +375,41 @@ Status is `awaiting-archive`. There is no re-review. Each file was claimed first
 5. **VM test.** The red VM test named in the closeout and the review (`test_vm_graph_keeps_every_temporary_folder_in_the_private_root_and_records_results`) was fixed at `7628f4c40` ("Test: the VM temp-folder test uses the run route, not the retired graph route"). Not re-run here.
 
 **Checks run.** `tests/test_session_handoff.py`, `tests/test_intents.py`, `tests/security/test_code_map.py`, `tests/security/test_prose_tools.py`, `tests/test_session_contained.py` (`tests/test_intents.py` 45 passed; the other four files 151 passed, 5 skipped) and the plugin test in `tests/test_test_graph_port.py` (1 passed). The rest of `tests/test_test_graph_port.py` was not run.
+
+## Plan costs
+
+Overall coverage is unknown. Recent attribution recovery was partial. 12239 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| fold code review | claude-opus-5-5 | high | 5 | 314835.2 | none | unknown |
+| 9 | claude-sonnet-5-5 | medium | 127 | 4128952.1 | none | unknown |
+| code-review | claude-sonnet-5-5 | medium | 9 | 181617.5 | none | unknown |
+| code review | claude-opus-5-5 | high | 6 | 392731.6 | none | unknown |
+| code review | claude-sonnet-5-5 | medium | 10 | 173353.8 | none | unknown |
+| 8 | claude-sonnet-5-5 | medium | 24 | 681941.4 | none | unknown |
+| 7 | claude-sonnet-5-5 | medium | 17 | 509738 | none | unknown |
+| 5 | claude-sonnet-5-5 | medium | 43 | 816277.5 | none | unknown |
+| 6 | claude-sonnet-5-5 | medium | 69 | 2697757.4 | none | unknown |
+| 4 | claude-sonnet-5-5 | medium | 44 | 1673358.7 | none | unknown |
+| implement | claude-opus-5-5 | high | 38 | 2295211.2 | none | unknown |
+| 3 | claude-sonnet-5-5 | medium | 25 | 788515.2 | none | unknown |
+| implement | claude-haiku-5-5 | low | 7 | 17955.815 | none | unknown |
+| 2 | claude-sonnet-5-5 | medium | 25 | 686436.8 | none | unknown |
+| 1 | claude-sonnet-5-5 | medium | 11 | 420806.9 | none | unknown |
+| plan review 3 | claude-opus-5-5 | high | 15 | 2575858.8 | 5472.8 s | unknown |
+| plan revision 3 | claude-sonnet-5-5 | medium | 4 | 103133.6 | none | unknown |
+| plan matlab ruling | claude-sonnet-5-5 | medium | 3 | 82268 | none | unknown |
+| plan-security-review | claude-opus-5-5 | high | 51 | 2815918.2 | none | unknown |
+| plan review 3 | claude-sonnet-5-5 | medium | 1 | 26881.6 | 5472.8 s | unknown |
+| plan review | claude-sonnet-5-5 | medium | 18 | 639231 | none | unknown |
+| plan revision 2 | claude-sonnet-5-5 | medium | 3 | 100210.6 | none | unknown |
+| plan review | claude-opus-5-5 | high | 13 | 1219389.2 | none | unknown |
+| plan link ruling | claude-sonnet-5-5 | medium | 7 | 454627.1 | none | unknown |
+| plan widening | claude-sonnet-5-5 | medium | 3 | 89310.4 | none | unknown |
+| plan revision | claude-sonnet-5-5 | medium | 10 | 438731.5 | none | unknown |
+| revise plan | claude-sonnet-5-5 | medium | 24 | 786219.2 | 480.6 s | unknown |
+| revise plan | claude-opus-5-5 | high | 25 | 2289773.8 | 480.6 s | unknown |
+| dev&#47;proposals&#47;2026-12-08-claude-one-set-of-shared-helpers.md&#58; archive | claude-opus-5-5 | high | 4 | 217773 | none | unknown |
+
+Commits: 35 before the archive commit (changed the plan or name it).

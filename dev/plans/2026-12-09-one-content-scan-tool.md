@@ -6,7 +6,7 @@
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/conventions.md`, `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`
 
-Heavy tier (Decision 2026-12-09, "I accept the content_scan merge"). The settings move it waited on is archived (`587e11e23`), so the `dev/.cairn/` paths are already in both files. Group 3 of the shared helpers (`dev/plans/2026-12-09-shared-helpers-group-3.md`) is still implementing; see "Files shared with group 3".
+Heavy tier (Decision 2026-12-09, "I accept the content_scan merge"). The settings move it waited on is archived (`587e11e23`), so the `dev/.cairn/` paths are already in both files. Group 3 of the shared helpers (`dev/plans/archive/2026-12-09-shared-helpers-group-3.md`) is still implementing; see "Files shared with group 3".
 
 ## Build summary
 
