@@ -18,6 +18,8 @@ The architecture module will find shared code and recommend improvements at thre
 
 The 2026-11-20 layout page is dropped.
 
+The code map borrows the test graph's language readers where the test graph is installed. Where it is not, the outline covers Python only. Moving those tools out of the test graph and into the architecture module is a deferred follow-up, on the Maintainer's word.
+
 ## Context
 
 The Maintainer has needed to point out shared code by hand. This week's [shared-helpers proposal](archive/2026-12-08-claude-one-set-of-shared-helpers.md) came from their direction "reuse code with similar promises across these three". It listed seven jobs done twice: link-refusing reads, atomic write, lock, display escape, package loading, Git reads and choosing the interpreter. Their words that shaped this proposal are quoted at the end.
@@ -40,6 +42,7 @@ The Maintainer has needed to point out shared code by hand. This week's [shared-
 
 **A. The outline.** `code_map.py --outline` prints one entry per public function or class, never committed. Each entry gives its path, kind, line and one line of text: its `Promises:` text where the test graph's language readers find one, else its docstring's first line (or its first MATLAB help comment line), else `(no summary)`.
 - Entries are definitions only. With the graph, the outline uses the reader's `public` set, limited to its `kinds`; without the graph, it uses the code map's own `public` flag. Private functions, in the language's own sense, are not listed. Test files are left out, and byte-identical twins are listed once.
+- **Where the test graph is not installed,** the outline covers Python only, from the code map's own listing, with each docstring's first line. Other languages get no outline there. The Maintainer chose this for now over a tool that stands alone; their words are quoted at the end.
 - A private name that another file imports, or reads as a module attribute, goes in a short "shared but private" section. Each one is a question: rename it public, or say why not.
 - **The boundary.** The code map still never imports or executes a scanned file.
   - It loads the graph's readers only from its own install folder, through `repo_root.load_package`, never from the scanned root.
@@ -48,7 +51,7 @@ The Maintainer has needed to point out shared code by hand. This week's [shared-
   - Printed text passes through `encode_display` and is cut to 200 characters.
 
 **B. The plan step, before code is written** (the Maintainer's words: "promises that the new code would make in its symbols, and see if those align with existing ones"). The plan template's "What exists" section gains a "Planned symbols" list:
-- each new public function or class, with the `Promises:` text it will carry under `dev/rules/testing.md`;
+- each new public function or class, with the `Promises:` text it will carry under `dev/rules/testing.md`; in a project without the test graph, one line saying what it does, which becomes its docstring's first line;
 - each new private helper, with one plain job line instead of a promise, because that rule gives private helpers no `Promises:` line.
 
 `code_map.py --planned <plan>` reads that list from the plan, through the map's existing bounded reader. It prints the top five outline entries for each line, by the word lead. For each symbol, the plan then records one of three outcomes: it reuses entry X; it extends entry X with an option; or it is new, with a reason. The plan reviewer checks this list.
@@ -66,6 +69,8 @@ The Maintainer has needed to point out shared code by hand. This week's [shared-
 
 No file is added to the install table. The helper table stays in Cairn's record. The added work: one list per plan and one review line, and one sweep read per release.
 
+**Deferred follow-up.** The Maintainer's words: "Mark as a deferred follow-up that the architecture analysis tools should be moved out of the test graph and into the architecture module toolset." It is recorded on the board under "Deferred follow-ups" and is not part of either plan. The coordinator's reading, not the Maintainer's words: the tools meant are the language readers this proposal borrows, 11 `reader.py` files and their shared `scan.py`, 2,663 lines by `wc -l` on 2026-12-09. They import only the standard library, each other and one test-graph module (`core/facts`, from three places).
+
 ## Rationale
 
 The copies and their homes describe the same job in plain words, so a comparison by words, made when a plan names its symbols, catches a copy before it is written. The release-cut list catches what slipped through, and the Maintainer asked for it ("I would LOVE for the architecture module to generate concrete recommendations").
@@ -76,6 +81,9 @@ The copies and their homes describe the same job in plain words, so a comparison
 - **Run the code map at plan time.** It needs code to compare, and it found one job of six.
 - **Keep the layout page.** Dropped on the Maintainer's "Yes, please". The outline is generated each time it is read, so it cannot go stale. A page adds a file to install and keep true.
 - **List private functions in the outline.** Rejected by the Maintainer.
+- **Share the readers as a package neither tool owns.** The code map would then not need the test graph, and nothing would be copied. It moves the readers, cuts their one tie to the test graph and changes the install table. Deferred by the Maintainer; see the follow-up above.
+- **Give the code map its own readers.** A second copy of work that exists: the MATLAB reader alone is 461 lines.
+- **Read promise text in the code map itself, Python only.** It needs no reader, but it leaves every other language without an outline. The Maintainer: "Yeah, we need to map other languages, don't we?"
 
 ## Documentation / doctrine surface
 
@@ -83,7 +91,7 @@ Deliberation layer: `dev/plans/_template.md` (and its shipped twin), `dev/measur
 
 ## Evidence / verification plan
 
-Measured: items 1 to 5 in Context, at `35abd704e`. The `ast` scripts were one-off and are not kept. Not measured: the size of the leads list (plan 1 measures it), the interpreter copy, and MATLAB.
+Measured: items 1 to 5 in Context, at `35abd704e`. The `ast` scripts were one-off and are not kept. Not measured: the size of the leads list (plan 1 measures it), the interpreter copy, MATLAB, and how long the new modes take. For scale, on Cairn on 2026-12-09, one run each under `/usr/bin/time`: `code_map.py` with no option took 19 seconds, `code_map.py --changed` on one file took 28 seconds, and `test_graph.py coverage --current` took 3 seconds. Plan 1 times the new modes. Not checked: whether the MATLAB reader returns a function's help line.
 
 **Replay.** An agent that is not told this week's answer runs the plan step on the seven copied jobs, as if each were about to be written. A second agent runs sweep G at `35abd704e`. Each run counts how many jobs reach the right home. This is a recall test against the shared-helpers list, so it cannot score jobs that list missed.
 
@@ -182,4 +190,28 @@ Asked "Shall I have it rewritten that way?" about a rewrite with the outline, th
 
 > "Yes, please"
 
-The earlier text, the author's response to the review and the coordinator's record of the correction-check withdrawal can be read at `a4c935b27`.
+Asked whether to accept at heavy tier:
+
+> "Why is it heavy tier? What is the security risk?"
+
+After the answer that the risk comes mainly from the code map loading the test graph's readers:
+
+> "What if there is no test_graph?"
+
+A moment later:
+
+> "I think we need an independent architecture analysis tool, unfortunately. And I think we already mostly have that in code_map"
+
+After hearing that the code map analyses Python only, and being asked whether a stand-alone tool should cover MATLAB too:
+
+> "Yeah, we need to map other languages, don't we? Shoot"
+
+Offered three ways to get other languages: share the readers as a package neither tool owns; write new readers in the code map; or, third, "Load the graph's readers when the graph is installed (the proposal as written)", which is "Python-only where the graph is absent":
+
+> "Let's do the third option for now. Mark as a deferred follow-up that the architecture analysis tools should be moved out of the test graph and into the architecture module toolset."
+
+Then:
+
+> "Yes, rewrite the proposal"
+
+The text before the 2026-12-09 rewrite, the author's response to the review and the coordinator's record of the correction-check withdrawal can be read at `a4c935b27`. The rewrite is `d5dd6c1b1`.
