@@ -445,7 +445,7 @@ def test_vm_graph_keeps_every_temporary_folder_in_the_private_root_and_records_r
             encoding="utf-8")
         _commit_fixture(graph_root, TARGET)
         words = [sys.executable, "dev/tools/test_graph.py", "run", "-n", "2", "--files", CANARY, TARGET]
-        payload = base64.urlsafe_b64encode(json.dumps(["graph", words]).encode("ascii")).decode("ascii")
+        payload = base64.urlsafe_b64encode(json.dumps(["run", words]).encode("ascii")).decode("ascii")
         assert vm.main(["_run_here", payload]) == 0
         assert not list(Path(scratch).iterdir())
     status = _graph(graph_root, "status").stdout
