@@ -1,5 +1,3 @@
-<!-- claim-check-allow: reference-model/native/case_json.c, reference-model/native, reference-model/native/, reference-model/java/, tests/test_compiled_runners.py -->
-
 # Plan: Reference model in C, C++, Fortran and Java, with a graph plugin each (plan d)
 
 **Source proposal**: dev/proposals/2026-12-07-claude-reference-model-in-eight-more-languages.md
