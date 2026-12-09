@@ -10,12 +10,9 @@
 // - An invalid case field, including overflow at the final time, throws CaseError and a failed balance throws
 //   BalanceError.
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.TreeMap;
-import java.util.stream.Collectors;
 
 public final class Groundwater {
     public static final double EPSILON = Math.ulp(1.0);  // 2^-52
@@ -136,9 +133,10 @@ public final class Groundwater {
         solution.xM = new double[n];
         for (int i = 0; i < n; i++) solution.xM[i] = (i + 0.5) * width;
         solution.steps = m.outputSteps.clone();
-        final Set<Long> wanted = Arrays.stream(m.outputSteps).boxed().collect(Collectors.toSet());
+        java.util.Set<Long> wanted = new java.util.HashSet<>();
+        for (long step : m.outputSteps) wanted.add(step);
         double[] head = new double[n], next = new double[n], change = new double[n];
-        Arrays.fill(head, m.initialHeadM);
+        java.util.Arrays.fill(head, m.initialHeadM);
         if (wanted.contains(0L)) solution.heads.put(0L, head.clone());
         final double recharge = m.rechargeMDay * m.lengthM, pumping = m.wellExtractionM2Day;
         for (long step = 1; step <= m.steps; step++) {
@@ -148,7 +146,7 @@ public final class Groundwater {
             for (int i = n - 2; i >= 0; i--) next[i] = (next[i] + face[i] * next[i + 1]) / diagonal[i];
             double[] end = new double[2];
             for (int side = 0; side < 2; side++)
-                end[side] = conductance[side] == 0.0 ? value[side] : conductance[side] * (value[side] - next[endCell[side]]);
+                end[side] = conductance[side] != 0.0 ? conductance[side] * (value[side] - next[endCell[side]]) : value[side];
             for (int i = 0; i < n; i++) change[i] = next[i] - head[i];
             final double storageRate = storage * fsum(change);
             final double residual = fsum(end[0], end[1], recharge, -pumping, -storageRate);
