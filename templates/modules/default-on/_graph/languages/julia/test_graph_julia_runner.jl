@@ -76,7 +76,7 @@ function main()
     end
     push!(out, "commit\t$(request["commit"])", "runtime\t$(field(Sys.BINDIR))\t$(field(VERSION))")
     for (index, (name, absolute)) in enumerate(request["files"])
-        file_module = Module(Symbol("CairnFile", index))
+        file_module = Module(Symbol("CairnFile", index), true)
         set = @testset CairnSet "file" begin
             Base.include(file_module, absolute)
         end
