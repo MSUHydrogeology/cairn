@@ -538,9 +538,7 @@
     },
     "dev/plans/2026-12-08-reference-model-javascript-julia.md": {
       "paths": [
-        "dev/tools/test_graph_native.py",
-        "reference-model/javascript/",
-        "reference-model/julia/"
+        "dev/tools/test_graph_native.py"
       ]
     },
     "dev/plans/2026-12-08-reference-model-rust-r.md": {

@@ -155,7 +155,17 @@ The body above is consolidated.
 
 ## Code review -- <reviewer> -- <YYYY-MM-DD>
 
-## Implementation closeout -- <agent> -- <YYYY-MM-DD>
+## Implementation closeout -- Claude Sonnet 5.5 (Implementer) -- 2026-12-08
+
+Built as planned; commits e80570832 (step 1) through 779239d67. Differences and facts a reader needs:
+
+- **Report descriptor.** The report leaves on a descriptor named by `CAIRN_REPORT_FD`, not a fixed descriptor 3, so each child can choose its own number.
+- **Casefolded refusals.** `refuse_files` compares casefolded names, with a planted case-variant test. This came from plan (c)'s Security Review (S2), not from this plan's own review.
+- **Python and MATLAB onto the shared layer.** MATLAB's runner now uses `native.py`, and `graph_release._matlab_provenance` also checks `native_sha256`. Python's runner has no overlap worth moving: it runs pytest in `sys.executable` with the inherited environment and live progress, and its identity is None. Interpreter resolution stays group 2 of the shared-helpers proposal. The Python runner and `environment.py` are unchanged.
+- **Julia.** `Project.toml` lists JSON.jl; the committed `Manifest.toml` pins it and its dependencies. The one-time install downloaded about 110 MB into `~/Modeling/cairn-reference-runs/julia-depot` (registry 8 MB, packages 3 MB, compile caches 99 MB). Julia 1.13 gives a module made by `Module(name, true)` no `include`, so the driver defines one.
+- **Break-the-solver check** (halved cell width, reversed recharge sign) is in `tests/verify_reference_graph.py` for JavaScript and Julia only; the two older copies were not given it. The Julia manifest list (JSON.jl and what it needs) lives there too.
+- **Lock.** Rows advanced for the five tracked files this plan changed. The new files have no lock row, as `upgrade --finalize` refuses untracked paths.
+- **Checked:** `tests/test_native_runners.py` (34), `test_test_graph_port.py` and `test_scaffold.py` (run by file), the verifier for python, matlab, javascript and julia, the demo CSVs of JavaScript and Julia against Python (heads and budget within the stated tolerances), and the prose gates. Not run: Linux and Windows, release certification, the run repository `~/Modeling/cairn-reference-runs/matlab` (its tools are not refreshed), and `tests/test_reference_model_graph.py`.
 
 ## Plan costs
 
