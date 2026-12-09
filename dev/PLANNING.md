@@ -74,6 +74,7 @@ Focus (Maintainer, 2026-12-07): make sure everything Cairn has built is well bui
 | 8 | ~~Run the Consumer on modflow_tools, then decide whether to offer it~~ | done; archived 2026-12-09; the Maintainer keeps the Consumer local (`79502ee29`) | [proposal](proposals/archive/2026-12-07-claude-revisit-the-consumer-offer.md) · [the pass](measurement/consumer.md#adopter-pass-on-modflow_tools) |
 | 8 | ~~Adopter layout-page trial~~ | done; archived 2026-12-09; two pairs, no difference observed in copies of shared tools | [trial](plans/archive/2026-11-20-layout-page-trial.md) |
 | 8 | Layout page: the Maintainer's correction check at the release cut | at the v0.11 cut: up to 60 minutes on the draft in the private trial folder, with the original stop rule; the account counts are recorded then; the Maintainer then decides on the trial folder and on a further pair | [trial closeout](plans/archive/2026-11-20-layout-page-trial.md) |
+| 8 | Strengthen the Consumer: a checker that reads the project's own layout, a maintained candidate list, and the fixes needed to run on an adopter; kept local; tested in Cairn and on a second adopter in v0.12 | awaiting review; proposed at heavy tier; the Maintainer's direction of 2026-12-09 is quoted in the proposal | [proposal](proposals/2026-12-09-claude-strengthen-the-consumer.md) · [the pass that showed the gaps](measurement/consumer.md#adopter-pass-on-modflow_tools) |
 
 ## v0.12
 
