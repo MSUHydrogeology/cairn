@@ -1,7 +1,7 @@
 # One VM tool: merge `vm_launcher.py` into `vm.py`
 
 **Author**: Claude
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: light
 **Plan review**: none (light has no plan)
 **Opened**: 2026-12-09
@@ -67,3 +67,12 @@ Read at `14935815a`. Nothing was run. I checked the proposal against `dev/tools/
 **[R5] Smaller points.** The 650-line figure is an estimate; the 720 total minus the removed `graph` and shared header should be shown or marked estimated. The `identity` hash changes on every edit to `vm.py`, not only the launcher, so each `vm.py` edit means refreshing the outside copy; state that this is the cost of one file.
 
 Record: the direction (one file, one graph route) is sound, and the Scope delta is stated and accepted by the author. No verdict; R1 and R2 should be folded in before the Decision.
+
+## Decision -- Anthony Kendall (Maintainer) -- 2026-12-09
+
+**Tier**: light
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> "Yes, I accept the VM proposal as written"
+
