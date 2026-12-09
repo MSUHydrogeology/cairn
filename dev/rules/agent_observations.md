@@ -49,7 +49,7 @@ From an agent's private memory, read on 2026-12-09. Each is the Maintainer's cor
 - **"Board" means only `dev/PLANNING.md`.** Call the test graph "the graph". Evidence: Maintainer, 2026-11-30 and 2026-12-02.
 - **The MATLAB graph batch on the Mac needs no approval.** Larger Python batches still follow the ten-file rule. Evidence: Maintainer, 2026-12-08.
 - **Make a structural or breaking change whole and now.** Add no compatibility code for old versions: adopters are few today, and each later one multiplies the cost. Evidence: Maintainer, 2026-12-07.
-- **A small difference is a reason to extend a shared helper, not to keep a copy.** Evidence: Maintainer, 2026-12-08; the [shared helpers proposal](../proposals/2026-12-08-claude-one-set-of-shared-helpers.md) applies it to the tools.
+- **A small difference is a reason to extend a shared helper, not to keep a copy.** Evidence: Maintainer, 2026-12-08; the [shared helpers proposal](../proposals/archive/2026-12-08-claude-one-set-of-shared-helpers.md) applies it to the tools.
 - **Agents treat each stated requirement as something to win.** In a rule or a brief, describe the thing plainly. Avoid wording that makes a check sound required, and hard limits that invite a way around them. Evidence: Maintainer, 2026-11-30.
 - **Cut a tool's tests by what a bug would hide.** Ask whether a bug there would go unnoticed and mislead us. The test graph is Cairn's testing framework, not a support tool. Evidence: Maintainer, 2026-12-01.
 - **Bring the Maintainer one decision per message.** Evidence: Maintainer, 2026-12-07, twice.
