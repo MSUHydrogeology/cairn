@@ -474,7 +474,7 @@ Reflection-only participants owe no test.
 Reflections are **per-agent and ephemeral** — they are pruned. A sub-agent
 hands its plan lessons to the coordinating session. Before pruning, the
 handoff owner summarizes what the reflections show in
-`dev/rules/agent_observations.md`, as the session-end skill says. Use the existing proposal or board
+`agent_observations.md` in `dev/rules/`, as the session-end skill says. Use the existing proposal or board
 process for changes that need a decision or work. Keep reflection text private.
 
 <!-- cairn:slot reflections -->

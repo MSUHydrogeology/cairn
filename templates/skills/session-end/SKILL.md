@@ -51,7 +51,7 @@ written sections of each outstanding reflection in `dev/reflections/`, across
 all dates; reread one if you are unsure whether an owner has read it. Use only
 ignored, untracked regular files reached without following links, and skip
 usage attachments. Summarize what they show in
-`dev/rules/agent_observations.md`; create the file if it is absent. Write one
+`agent_observations.md` in `dev/rules/`; create the file if it is absent. Write one
 short entry per problem: the observation in a sentence or two, in your own
 words, then its evidence in brief (the dates, and a commit or file where one
 shows it). When the problem is already there, add the new date to its entry;
