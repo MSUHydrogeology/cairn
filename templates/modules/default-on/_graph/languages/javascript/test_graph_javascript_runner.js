@@ -8,10 +8,11 @@
 //   another driver or a test file that loads from a path other than the requested one.
 // The request arrives on standard input and the report leaves on the descriptor
 // named by CAIRN_REPORT_FD, both as tab-separated lines (see languages/native.py).
+// It uses no require, import statement or __filename, so it runs the same under a nearby package.json that sets
+// "type" to "module" or to "commonjs".
 'use strict';
 
-const fs = require('node:fs');
-const { pathToFileURL } = require('node:url');
+const fs = process.getBuiltinModule('node:fs');
 
 function field(value) {
   return String(value).replace(/[\t\r\n]/g, ' ');
@@ -36,7 +37,7 @@ async function main() {
     fs.writeSync(Number(process.env.CAIRN_REPORT_FD), `${out.join('\n')}\n`);
     process.exit(0);
   };
-  if (request.protocol !== '1' || request.driver !== __filename) {
+  if (request.protocol !== '1' || request.driver !== process.argv[1]) {
     out.push('refuse\tdriver');
     finish();
   }
@@ -48,7 +49,7 @@ async function main() {
     return files.get(absolute);
   };
 
-  const { run } = require('node:test');
+  const { run } = await import('node:test');
   const stack = [];
   let foreign = false;
   const stream = run({ files: [...requested.keys()], isolation: 'none', concurrency: 1 });
