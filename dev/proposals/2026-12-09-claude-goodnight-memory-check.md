@@ -1,4 +1,4 @@
-# Goodnight asks each agent to offer what it saved to private memory as candidates for shared rules
+# Goodnight asks each agent to offer what it saved to private memory as candidates for shared rules, and to trim what the rules already state
 
 **Author**: Claude Fable 5.2 (Strategy)
 **Status**: awaiting-decision
@@ -10,11 +10,11 @@
 
 ## Decision summary
 
-Add a short passage to the session-end skill and its shipped copy: an agent that saved anything to its harness's private memory during the session checks each item and offers any that would guide other agents on the project as a candidate for a shared rule, through the existing approval route. The check makes no rule by itself; the approval does. Memory keeps only personal preferences and the agent's own habits. No tool, test or other rule changes.
+Add a short passage to the session-end skill and its shipped copy: an agent that saved anything to its harness's private memory during the session checks each item and offers any that would guide other agents on the project as a candidate for a shared rule, through the existing approval route. The check makes no rule by itself; the approval does. The agent also removes from its memory any item a shared rule already states, so one agent type does not keep its own copy of a rule that then drifts from the project's. Memory keeps only personal preferences and the agent's own habits. No tool, test or other rule changes.
 
 The text, as revised after review, placed after "Bring a lasting Maintainer correction to the existing shared rule or proposal through its approval route.":
 
-> If you saved anything to your harness's private memory this session, check each item. One that would guide other agents on this project is a candidate for a shared rule: offer it as you would a lasting correction, through the same approval route. Keep only personal preferences and your own habits in the memory.
+> If you saved anything to your harness's private memory this session, check each item. One that would guide other agents on this project is a candidate for a shared rule: offer it as you would a lasting correction, through the same approval route. Remove from the memory any item a shared rule already states, so your copy cannot drift from the project's. Keep only personal preferences and your own habits in the memory.
 
 ## Context
 
@@ -105,3 +105,15 @@ The passage is now three short sentences in place of one. The scope is unchanged
 > So this wouldn't make rules, it would treat the memory as a candidate
 
 Author's note: yes. The agent offers the item; the approval route decides whether it becomes a rule. The first draft called the item "a rule for the project", which read as if the agent had already decided. The Decision summary now says "candidate".
+
+## Maintainer addition -- 2026-12-09 (second)
+
+> Also, I think we should have the agents trim their own memory of rules present in the project so that they don't essentially fork behaviors
+
+Author's note. The Decision summary now carries a trimming sentence. Three points on how I read it:
+
+- **Which items.** The offer covers what the agent saved this session. The trimming sentence is not limited to this session: it applies to any memory item the agent finds a shared rule already states, including an offered item once it is approved. It does not ask for a full comparison of the memory against every rule at each goodnight; that is the one-time audit, which stays outside this proposal.
+- **What "states" means.** The agent removes an item only when a shared rule says the same thing. If the memory holds more than the rule does, the extra part is a candidate to offer, not something to delete.
+- **What could go wrong.** A rule the memory duplicated could later be cut, and the lesson would then be in neither place. That is the intended result: the project's rules decide, and the Consumer's record keeps each cut.
+
+This addition has had no review.
