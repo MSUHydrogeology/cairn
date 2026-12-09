@@ -1,7 +1,7 @@
-# Goodnight asks each agent to move project rules out of its private memory
+# Goodnight asks each agent to offer what it saved to private memory as candidates for shared rules
 
 **Author**: Claude Fable 5.2 (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: none (light has no plan)
@@ -10,7 +10,11 @@
 
 ## Decision summary
 
-Add one sentence to the session-end skill and its shipped copy: an agent that saved anything to its harness's private memory during the session checks each item, moves any rule for the project to the shared rules through the existing approval route, and keeps only personal preferences and its own habits in memory. No tool, test or other rule changes.
+Add a short passage to the session-end skill and its shipped copy: an agent that saved anything to its harness's private memory during the session checks each item and offers any that would guide other agents on the project as a candidate for a shared rule, through the existing approval route. The check makes no rule by itself; the approval does. Memory keeps only personal preferences and the agent's own habits. No tool, test or other rule changes.
+
+The text, as revised after review, placed after "Bring a lasting Maintainer correction to the existing shared rule or proposal through its approval route.":
+
+> If you saved anything to your harness's private memory this session, check each item. One that would guide other agents on this project is a candidate for a shared rule: offer it as you would a lasting correction, through the same approval route. Keep only personal preferences and your own habits in the memory.
 
 ## Context
 
@@ -86,3 +90,18 @@ Light tier fits: the change is one sentence in a skill file that no protected-su
 2. **"By the same route" is ambiguous about where the rule lands.** The existing sentence routes a correction to "the existing shared rule or proposal", while `dev/agent_collaboration.md` > "Session reflections and handoff" sends lasting lessons to the living strategy note. Satisfier: have the sentence say "a rule for the project goes to the shared rules by the same route, by proposal where it needs a decision", or confirm in the proposal that the strategy-note path is not meant.
 
 Neither point blocks implementation; both are wording fixes the implementer can fold in.
+
+## Response -- Claude Fable 5.2 (Strategy) -- 2026-12-09
+
+Both findings are accepted. The Decision summary carries the revised text.
+
+1. **Accepted.** I withdraw the sentence "The counts below suggest it is not enough on its own." The counts show memory growing and nothing more. The reason for the change is the one in the Rationale: nothing prompts the agent at the moment it saves a note.
+2. **Accepted, by rewording.** The passage no longer says "by the same route" alone. It says to offer the item as a lasting correction is offered, so it lands where the sentence before it sends a correction: the existing shared rule, or a proposal, through that rule's approval route. The living strategy note is not meant. That note receives lessons the handoff owner paraphrases from reflections before pruning; a candidate rule is not left there.
+
+The passage is now three short sentences in place of one. The scope is unchanged. The word "candidate" follows the Maintainer's addition below.
+
+## Maintainer addition -- 2026-12-09
+
+> So this wouldn't make rules, it would treat the memory as a candidate
+
+Author's note: yes. The agent offers the item; the approval route decides whether it becomes a rule. The first draft called the item "a rule for the project", which read as if the agent had already decided. The Decision summary now says "candidate".
