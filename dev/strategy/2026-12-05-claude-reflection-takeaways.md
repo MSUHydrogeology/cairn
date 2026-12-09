@@ -26,6 +26,8 @@ Read on 2026-12-07, the written sections only, not the usage records:
 - Claude (session `0ae5e069`), 2026-12-07.
 - Codex (session `4eae75e9`), 2026-12-07.
 
+Read on 2026-12-09: the 43 notes in Claude's private memory for this project (session `0ae5e069`), when trimming it under the [goodnight skill](../../.agents/skills/session-end/SKILL.md). Thirteen notes repeated a shared rule and were removed from the memory. Ten held something no shared rule states; the Maintainer asked for those to be filed here. Other agents' private memory was not read.
+
 Not read, because they no longer exist: 18 reflections dated 2026-11-09 to 2026-11-19. The handoff prune removed them on the morning of 2026-12-05. Codex's reflection says its owner read the two other reflections of that day, not the November ones. I looked for a local backup with `tmutil listlocalsnapshots /` and found none. I did not search session logs for their text; that needs the Maintainer's yes.
 
 For each home below I checked that the file or commit exists. I did not check that a tool now behaves as the lesson asks, except where the lesson says so.
@@ -60,6 +62,21 @@ For each home below I checked that the file or commit exists. I did not check th
 - Before retiring a security check as duplicate, ask whether it fails independently because it uses another scanner or source, or runs at another point. See the [host-security note](2026-12-04-claude-host-security-tools.md).
 - When the Maintainer changes one property, ask before extending the change to a second property. This remains open.
 - Lifecycle guidance does not yet define how to record a post-Decision amendment to an accepted proposal, and proposals with appended reviews and answers often grow past the 1,000-word target until consolidated (`0ae5e069`, 2026-12-07). This remains open.
+
+### Candidates from an agent's private memory
+
+Each is a Maintainer correction or direction that no shared rule states yet, paraphrased, with its date. A proposal can take one up through the normal process.
+
+- Mark a board row done only after its plan, proposal or note is archived, and archive only when each finding and open question has a disposition (2026-12-08).
+- Call the test graph "the graph". "Board" means only `dev/PLANNING.md` (2026-11-30).
+- The licensed MATLAB graph batch on the Mac may run without asking. Larger Python batches still follow the ten-file rule (2026-12-08).
+- Make a structural or breaking change whole and now, without compatibility code for old versions. Adopters are few today, and each later one multiplies the cost (2026-12-07).
+- When reuse meets a small difference, extend the shared helper and move its callers; do not keep a second copy (2026-12-08). The [shared helpers proposal](../proposals/2026-12-08-claude-one-set-of-shared-helpers.md) applies this to the tools.
+- Agents treat each requirement stated in a rule or a brief as something to win. Describe the thing plainly. Avoid wording that makes a check sound required, and hard limits that invite a way around them (2026-11-30).
+- Before cutting a tool's tests, ask whether a bug there would go unnoticed and mislead us. The test graph is Cairn's testing framework, not a support tool (2026-12-01).
+- A "let's do X" about the work at hand applies to that moment. Change a rule only when the Maintainer says to change the rule (2026-12-07).
+- Bring the Maintainer one decision per message (2026-12-07).
+- Agents may comment on issues, in plain text that names the plan, commit or fact (2026-11-23).
 
 ## Fold-up note
 
