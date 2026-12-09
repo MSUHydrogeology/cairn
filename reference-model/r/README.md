@@ -1,11 +1,11 @@
 # R groundwater reference model
 
-<!-- promises: Describes the R project, its two packages, demo outputs, scientific checks and timing workloads. -->
+<!-- promises: Describes the R project, its three packages, demo outputs, scientific checks and timing workloads. -->
 
-This project uses R 4.4 or later (checked on 4.4.3) and two packages, `jsonlite` for reading the case files and
-`testthat` for the tests, both from R's own library. The solver, the CSV tables and the SVG plot are written here: no
+This project uses R 4.4 or later (checked on 4.4.3) and three packages, `jsonlite` for reading the case files,
+`testthat` for the tests and `Matrix` (which ships with R) for the sparse system, all from R's own library. The solver, the CSV tables and the SVG plot are written here: no
 package gives the solver, and a plotting package would add a large dependency tree for about 50 lines of polyline.
-`packages.csv` lists every package the tests load (these two and what they pull in, with R's own base packages), each
+`packages.csv` lists every package the tests load (these three and what they pull in, with R's own base packages), each
 with its version and the SHA-256 of its installed `Meta/package.rds`. Run each action from the Cairn checkout with the [shared CLI](../README.md#prepare-a-run-repository): `reference-model/commands.json` holds the steps, and the CLI works in this copy's run repository below the modeling folder, writing output to `<run repository>/out`.
 
 ```sh

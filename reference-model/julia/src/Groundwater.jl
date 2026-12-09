@@ -178,7 +178,7 @@ function solve(model)
     input_volume = dt * fsum(row[1] + row[2] + row[3] - row[4] for row in budget)
     volume_scale = dt * fsum(abs(value) for row in budget for value in row[1:4])
     within_balance(volume - input_volume, volume_scale) || throw(BalanceError("water balance failed over the full run"))
-    return Result(((1:count) .- 0.5) .* width, collect(Int, requested), heads, budget)
+    return Result((Float64.(1:count) .- 0.5) .* width, collect(Int, requested), heads, budget)
 end
 
 """The case dictionary of a JSON file (read with the package the Project.toml pins)."""
