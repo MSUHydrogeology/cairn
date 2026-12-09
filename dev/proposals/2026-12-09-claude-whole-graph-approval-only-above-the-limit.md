@@ -1,9 +1,9 @@
 # Whole-graph runs need approval only above the routine file limit
 
 **Author**: Claude Sonnet 5.5 (Developer)
-**Status**: awaiting-review
+**Status**: accepted
 **Proposed tier**: light
-**Plan review**: required(Internal)
+**Plan review**: not required(no plan: light tier)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`
 
@@ -91,3 +91,11 @@ Findings:
 Not a finding, said for the record: dropping the whole-graph check lowers a Maintainer gate. That is the requested outcome and the proposal states the cost plainly. It adds no new refusal and takes in no outside input, so the light tier is right and the test graph is not a high-risk surface by `Review rules`.
 
 Open questions for the Maintainer: none.
+
+## Decision -- Maintainer (scribed by Claude Opus 5.5) -- 2026-12-09
+
+**Tier**: light
+
+**ACCEPTED** as written at `cf25d428c`, with the review's two wording items (`ddd676b46`, F1 and F2) made during implementation; this proposal is the implementation record. (Scribe's correction: the Plan review line first read `required(Internal)`; a light proposal has no plan, so it now reads `not required(no plan: light tier)`.) The Maintainer's words, verbatim:
+
+> "Yes, accept it as written"
