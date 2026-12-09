@@ -27,6 +27,8 @@ Let a project name its own build (CMake, Make or a script) and its own compilers
 
 > "The Python interpreter used for the Cairn part might be totally different from whatever the project uses for its own production code"
 
+> "Yes, fold pytest_config into that proposal."
+
 Today the compiled-language graph ignores the project's build. `dev/tools/_graph/languages/build.py` finds compilers from host settings only (`CAIRN_CC` and its siblings), compiles each test file with a fixed command line and refuses any compiler input it cannot place. The R runner accepts packages only from R's own library. A project that already builds with CMake cannot use the graph as it builds. Read at `2fd813a88`; no run.
 
 ## Proposal
@@ -55,6 +57,7 @@ Today the compiled-language graph ignores the project's build. `dev/tools/_graph
 | Input outside checkout refused (`check_inputs`) | `#include` of a host file (for example a secret) compiled into the test | Yes: test code reads any file | **Drop** the refusal; the input is logged and the result inexact |
 | Tracked `.mod`/`.smod`/`.gch`/`.pch` (`Row.forbidden`) | A committed prebuilt file stands in for source | Yes: a commit can hold any binary | **Drop**; tracked, so in the commit and the keys |
 | Python runs only in the tools' interpreter (`python/runner.py`, the `sys.executable` check in `launch_pytest`) | Config names an interpreter; it runs with the user's rights | Yes: a test runs any program | **Drop**; the project interpreter is fingerprinted |
+| `pytest_config` required in the settings table (`dev/tools/_graph/core/select.py`, the key list near line 2409 and the root-file check near line 2607) | A project with no Python tests must still name a pytest file; the harm is a refused run, not an attack | Not a trust refusal | **Change**: optional, required only when the project has Python tests |
 | R: library only R's own (`check_loaded`) | A library path puts other code in R | Yes: `library()` of a tracked path | **Drop**, but the named library must be absolute, outside the checkout, and not under the user's home or `R_LIBS_USER` |
 | R: loaded set equals `packages.csv` | A package outside the pinned list | Yes | **Change**: a difference changes the result key and marks it inexact |
 | R: tracked `.Rprofile`/`.Renviron`/`Makevars`, `helper*`/`setup*` | Project R code run at start | Yes | **Drop** these; **keep** `--vanilla` and no user library, which keep the user's own `~/.Rprofile` and `~/.Renviron` out |
@@ -64,6 +67,8 @@ Today the compiled-language graph ignores the project's build. `dev/tools/_graph
 - pytest and the graph's plug-in run in that interpreter. Cairn's tools stay on their own.
 - The project interpreter's path, version and SHA-256 go into the runner fingerprint: a change means canary first, as for a compiler.
 - The plug-in needs two things from it: a Python at least as new as the oldest the plug-in supports, and pytest installed there. I have not measured that floor; the plan measures it (with the repository's `vermin` floor check) and states it in the module page. An interpreter below it, or with no pytest, is a stated refusal before any test runs.
+
+**`pytest_config`.** The graph's settings table requires a `pytest_config` entry even for a project with no Python tests. It becomes optional, needed only when the project has Python tests; the other checks that name it (`reserved`, `taken` and the exact-entry check in `select.py`) apply only when it is present. A project with Python tests and no entry is refused as it is today.
 
 **Kept unchanged:** Mac only and release collection (neither is a trust refusal); the stripped child environment, working folder outside the checkout and time and output bounds (the user's credentials and the host); the report origin and commit checks and "no pass for an unlisted case" (what makes the record exact).
 
@@ -99,6 +104,7 @@ Not measured yet. Plan: tests with no toolchain and no network, using a stub com
 - a tracked `.Rprofile` in the working folder is not read under `--vanilla` (a direct run);
 - an R library under the user's home is refused;
 - pytest runs in a project interpreter other than the tools', whose version appears in the fingerprint; one without pytest or below the floor is refused before any test runs;
+- a planted non-Python project (MATLAB or another row), run on a Python with no pytest installed and no `pytest_config` entry, runs and records its results;
 - the kept refusals still fire.
 
 One check against a value the code did not compute: a two-compiler build whose known stub version strings must appear in the fingerprint, which would catch a wrong or swapped compiler recorded as the first. Not run: no real CMake or Make run until the plan.
@@ -150,6 +156,6 @@ A result whose record omits a file or compiler that ran; a change to a build fil
 
 **F1: accepted.** Section 3 gives input, harm and whether tests could already do it for every Drop and Change row, and marks each for the Maintainer's ruling at the Decision. **F2: accepted.** An inexact result is stored, shown, rerun every time and never certifies; a test is listed. **F3: accepted.** The mechanism is `CC`, `CXX` and `FC` set to a recording wrapper; what a script or download can still do unseen is stated, and that is what makes a result inexact. **F4: accepted.** One precedence rule (project first, host only where it names none); a compiler inside the checkout is a result-key input. **F5: accepted.** The library rule, the key change on a package difference and the `--vanilla` check are in. **F6: accepted.** Credential-variable and R-library planted-input tests added. **F7: accepted.** The sentence is corrected. The module page reversal is stated plainly in the Proposal.
 
-**Addition, 2026-12-09:** the Maintainer's Python-interpreter words, the Python paragraph, its inventory row and its test were added.
+**Addition, 2026-12-09:** the Maintainer's Python-interpreter words, the Python paragraph, its inventory row and its test were added. A second addition folds in `pytest_config` (the Maintainer's words, a paragraph, a Change row and a planted test).
 
 **Scope delta**: preserved.
