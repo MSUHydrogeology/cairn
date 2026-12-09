@@ -713,8 +713,13 @@ def _writer_lock(pathStore):
     """
     pathStore = Path(pathStore)
     pathLock = pathStore / _WRITER_LOCK
-    if not (_store_is_plain(pathStore) and _is_plain(pathLock, pathStore)
-            and _stat_regular(pathLock) in ('absent', 'regular')):
+    kernel = select._kernel()
+    try:   # the lock is absent or a regular file, never a FIFO or a folder
+        kernel._ordinary_path_components(pathLock, pathStore, leaf='regular', allow_missing=True)
+        plain = _store_is_plain(pathStore) and _is_plain(pathLock, pathStore)
+    except (OSError, kernel.LifecycleError):
+        plain = False
+    if not plain:
         raise _LockRefused('the writer lock path is not a plain file')
     fd = os.open(pathLock, os.O_CREAT | os.O_RDWR | getattr(os, 'O_NOFOLLOW', 0), 0o600)
     try:
@@ -1314,9 +1319,8 @@ def pytest_hash(root, *, config):
     """
     try:
         if config['pytest_config'] == 'pyproject.toml':
-            raw = _read_capped(Path(root) / 'pyproject.toml')
-            if not isinstance(raw, bytes):
-                return hashlib.sha256(b'').hexdigest()
+            raw = select._kernel()._read_regular_bytes(
+                Path(root) / 'pyproject.toml', _PARSE_LIMIT, root=Path(root), follow_links=True)
             tool = tomllib.loads(raw.decode('utf-8')).get('tool')
             table = tool.get('pytest') if isinstance(tool, dict) else None
             return hashlib.sha256(json.dumps(table, sort_keys=True, default=str).encode('utf-8')).hexdigest()
@@ -1327,52 +1331,6 @@ def pytest_hash(root, *, config):
 
 _ENV_LINE = re.compile(r'\s*-\s*([A-Za-z0-9_.\-]+)')
 _PARSE_LIMIT = 1024 * 1024
-
-
-def _stat_regular(pathFile):
-    """Return ``'absent'`` if nothing is there, ``'regular'`` for a regular file, else ``'bad'``.
-
-    ``os.stat`` follows links, so the file that would be read is the one judged. A file that is not
-    regular (a FIFO, a folder) is never opened.
-    """
-    kernel = select._kernel()
-    pathFile = Path(pathFile)
-    try:
-        info = kernel._ordinary_path_components(pathFile, pathFile.parent, leaf='regular', allow_missing=True,
-                                                follow_links=True)
-    except (OSError, kernel.LifecycleError):
-        return 'bad'
-    return 'absent' if info is None else 'regular'
-
-
-def _hash_file(pathFile):
-    """Return the SHA-256 of a regular file, ``'absent'`` if nothing is there, else ``'unreadable'``.
-
-    A file that is not regular (a FIFO, a folder) is never opened and gives ``'unreadable'``.
-    Nothing is executed.
-    """
-    kernel = select._kernel()
-    pathFile = Path(pathFile)
-    try:
-        data = kernel._read_regular_bytes(pathFile, None, root=pathFile.parent, follow_links=True)
-    except FileNotFoundError:
-        return 'absent'
-    except (OSError, kernel.LifecycleError):
-        return 'unreadable'
-    return hashlib.sha256(data).hexdigest()
-
-
-def _read_capped(pathFile):
-    """Return a regular file's bytes (at most 1 MiB), ``'absent'``, or None if it is not plain data."""
-    kernel = select._kernel()
-    pathFile = Path(pathFile)
-    try:
-        return kernel._read_regular_bytes(pathFile, _PARSE_LIMIT, root=pathFile.parent,
-                                          follow_links=True)
-    except FileNotFoundError:
-        return 'absent'
-    except (OSError, kernel.LifecycleError):
-        return None
 
 
 def _tooling_line(line, config):
@@ -1393,34 +1351,29 @@ def _tooling_line(line, config):
 
 def _deps_part(root, config):
     """Return the dependency part of the fingerprint: pyproject and environment.yml, or a fixed value."""
-    raw = _read_capped(Path(root) / 'pyproject.toml')
-    if raw == 'absent':
+    kernel = select._kernel()
+    try:
+        raw = kernel._read_regular_bytes(Path(root) / 'pyproject.toml', _PARSE_LIMIT, root=Path(root), follow_links=True)
+        section = tomllib.loads(raw.decode('utf-8')).get('project')
+        if not isinstance(section, dict):
+            section = {}
+        extras = section.get('optional-dependencies', {})
+        pyproject = {
+            'dependencies': section.get('dependencies', []),
+            'extras': {k: v for k, v in extras.items() if k not in config['deps_skip_extras']}
+            if isinstance(extras, dict) else 'unparseable',
+        }
+    except FileNotFoundError:
         pyproject = 'absent'
-    elif raw is None:
+    except (OSError, kernel.LifecycleError, UnicodeError, ValueError, RecursionError, AttributeError):
         pyproject = 'unparseable'
-    else:
-        try:
-            section = tomllib.loads(raw.decode('utf-8')).get('project')
-            if not isinstance(section, dict):
-                section = {}
-            extras = section.get('optional-dependencies', {})
-            pyproject = {
-                'dependencies': section.get('dependencies', []),
-                'extras': {k: v for k, v in extras.items() if k not in config['deps_skip_extras']}
-                if isinstance(extras, dict) else 'unparseable',
-            }
-        except (UnicodeError, ValueError, RecursionError, AttributeError):
-            pyproject = 'unparseable'
-    raw = _read_capped(Path(root) / 'environment.yml')
-    if raw == 'absent':
+    try:
+        raw = kernel._read_regular_bytes(Path(root) / 'environment.yml', _PARSE_LIMIT, root=Path(root), follow_links=True)
+        conda = [line for line in raw.decode('utf-8').splitlines() if not _tooling_line(line, config)]
+    except FileNotFoundError:
         conda = 'absent'
-    elif raw is None:
+    except (OSError, kernel.LifecycleError, UnicodeError):
         conda = 'unparseable'
-    else:
-        try:
-            conda = [line for line in raw.decode('utf-8').splitlines() if not _tooling_line(line, config)]
-        except UnicodeError:
-            conda = 'unparseable'
     text = json.dumps([pyproject, conda], sort_keys=True, default=str)
     return hashlib.sha256(text.encode('utf-8')).hexdigest()
 
@@ -1452,12 +1405,24 @@ def environment_fingerprint(root, *, config):
         digest = hashlib.sha256()
         for label, folder in folders:
             for ext in extensions:
-                value = _hash_file(folder / (name + ext))
-                if value != 'absent':
-                    digest.update(json.dumps([label, name + ext, value]).encode('utf-8'))
+                try:
+                    value = hashlib.sha256(select._kernel()._read_regular_bytes(
+                        folder / (name + ext), None, root=folder, follow_links=True)).hexdigest()
+                except FileNotFoundError:
+                    continue
+                except (OSError, select._kernel().LifecycleError):
+                    value = 'unreadable'
+                digest.update(json.dumps([label, name + ext, value]).encode('utf-8'))
         programs[name] = digest.hexdigest()
     for entry in config['home_files']:
-        programs[entry.rsplit('/', 1)[-1]] = _hash_file(Path.home().joinpath(*entry.split('/')))
+        pathHome = Path.home().joinpath(*entry.split('/'))
+        try:
+            programs[entry.rsplit('/', 1)[-1]] = hashlib.sha256(select._kernel()._read_regular_bytes(
+                pathHome, None, root=pathHome.parent, follow_links=True)).hexdigest()
+        except FileNotFoundError:
+            programs[entry.rsplit('/', 1)[-1]] = 'absent'
+        except (OSError, select._kernel().LifecycleError):
+            programs[entry.rsplit('/', 1)[-1]] = 'unreadable'
     for backend in config.get('runPlugins', ()):
         measured = runner_for(backend).identity(root, config=config)
         if measured is not None:
@@ -2375,11 +2340,13 @@ def _write_recipe(store, recipe):
 
 def _pytest_settings(path):
     """Read the supported pytest settings without importing checkout code."""
-    raw = _read_capped(path)
-    if raw == 'absent':
+    kernel = select._kernel()
+    try:
+        raw = kernel._read_regular_bytes(path, _PARSE_LIMIT, root=path.parent, follow_links=True)
+    except FileNotFoundError:
         return {}
-    if not isinstance(raw, bytes):
-        raise ValueError('pytest settings could not be read')
+    except (OSError, kernel.LifecycleError):
+        raise ValueError('pytest settings could not be read') from None
     source = raw.decode('utf-8')
     if path.suffix == '.toml':
         data = tomllib.loads(source)
@@ -3396,20 +3363,25 @@ def _read_accepted(root, *, config, err=None):
     shownOld = config['testsPrefix'] + _OLD_ACCEPTED_NAME
     pathFile = Path(root).joinpath(*shown.split('/'))
     pathOld = Path(root).joinpath(*shownOld.split('/'))
-    kind = _stat_regular(pathFile)
-    if _stat_regular(pathOld) != 'absent':
-        if kind != 'absent':
-            raise ValueError(f'both {shownOld} and {shown} exist; keep only {shown}')
-        print(f'rename {shownOld} to {shown}', file=sys.stderr if err is None else err)
-        shown, pathFile, kind = shownOld, pathOld, _stat_regular(pathOld)
-    if kind == 'absent':
+    kernel = select._kernel()
+    found = {}
+    for name, path in ((shown, pathFile), (shownOld, pathOld)):
+        try:   # a link at the file is refused: this is a file the graph's own commands may rewrite
+            found[name] = kernel._read_regular_bytes(path, _ACCEPTED_LIMIT, root=path.parent)
+        except FileNotFoundError:
+            continue
+        except kernel.RegularFileTooLarge:
+            raise ValueError(f'{name} is over {_ACCEPTED_LIMIT // 1024} KiB') from None
+        except (OSError, kernel.LifecycleError):
+            raise ValueError(f'{name} is not a plain regular file') from None
+    if len(found) == 2:
+        raise ValueError(f'both {shownOld} and {shown} exist; keep only {shown}')
+    if not found:
         return {}
-    if kind != 'regular' or not _is_plain(pathFile, pathFile.parent):
-        raise ValueError(f'{shown} is not a plain regular file')
-    with open(pathFile, 'rb') as handle:
-        raw = handle.read(_ACCEPTED_LIMIT + 1)
-    if len(raw) > _ACCEPTED_LIMIT:
-        raise ValueError(f'{shown} is over {_ACCEPTED_LIMIT // 1024} KiB')
+    (name, raw), = found.items()
+    if name == shownOld:
+        print(f'rename {shownOld} to {shown}', file=sys.stderr if err is None else err)
+    shown = name
     try:
         text = raw.decode('utf-8')
     except UnicodeError:

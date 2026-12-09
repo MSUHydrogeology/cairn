@@ -95,7 +95,7 @@ def package_checksum(path):
     """Return the SHA-256 of an installed package's ``Meta/package.rds`` (its metadata), or ``''`` if absent."""
     try:
         return shared.file_sha256(Path(path) / 'Meta' / 'package.rds')
-    except ValueError:
+    except (OSError, RuntimeError):      # RuntimeError: the kernel's refusal
         return ''
 
 

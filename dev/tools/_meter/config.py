@@ -362,16 +362,6 @@ def _kernel():
     return sys.modules[__package__].__cairn_session__
 
 
-def _read_limited(path, limit, reason="unavailable"):
-    """Read at most `limit` bytes of one regular file, as the ledger read always did: a link to a regular file (or in
-    its folders) is followed, a file that is not regular is refused unopened, and a longer file is refused."""
-    path = Path(path)
-    try:
-        return _kernel()._read_regular_bytes(path, limit, root=path.parent, follow_links=True)
-    except (OSError, ValueError, _kernel().LifecycleError):
-        raise Unavailable(reason) from None
-
-
 def _read_account_json(path, limit, *, missing_ok, reason="config_invalid", root=None):
     """Read one config file <= `limit` without following links; a hard-linked file is refused.
 

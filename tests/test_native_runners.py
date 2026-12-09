@@ -129,6 +129,43 @@ def test_refuse_files():
     layer.refuse_files({"reference-model/julia/Project.toml": ("0" * 40, None)}, ["*/Manifest-v*.toml"])
 
 
+def test_a_linked_input_is_read_a_linked_report_is_refused_and_a_linked_program_is_not_hashed(tmp_path):
+    real = tmp_path / "real.txt"
+    real.write_bytes(b"data")
+    linked = tmp_path / "linked.txt"
+    try:
+        linked.symlink_to(real)
+    except OSError:
+        pytest.skip("links are not available here")
+    assert layer.read(linked, 100, follow_links=True) == b"data"      # an input the project owns
+    with pytest.raises(ValueError):
+        layer.read(linked, 100)                                        # a report Cairn reads back
+    assert layer.read(real, 100) == b"data"
+    assert layer.file_sha256(real) == __import__("hashlib").sha256(b"data").hexdigest()
+    with pytest.raises((OSError, RuntimeError)):
+        layer.file_sha256(linked)
+
+
+def test_the_matlab_install_facts_follow_a_linked_version_file(tmp_path):
+    from dev.tools._graph.languages.matlab import runner as matlab
+
+    install = tmp_path / "matlab"
+    (install / "bin").mkdir(parents=True)
+    real = tmp_path / "VersionInfo.real.xml"
+    real.write_bytes(b"<MathWorks_version_info><version>26.1.0</version><release>R2026a</release></MathWorks_version_info>")
+    try:
+        (install / "VersionInfo.xml").symlink_to(real)
+    except OSError:
+        pytest.skip("links are not available here")
+    program = {"path": str(install / "bin" / "matlab")}
+    try:
+        facts = matlab._facts(tmp_path, {}, program)
+    except (ValueError, KeyError) as error:   # the fixture XML is minimal: the read itself must not be what refuses
+        assert "linked" not in str(error) and "missing" not in str(error), error
+    else:
+        assert facts
+
+
 def test_host_folder(tmp_path, monkeypatch):
     root = tmp_path / "checkout"
     root.mkdir()

@@ -95,33 +95,27 @@ def plain_file(root, name):
     raise ValueError('native input is missing or is not a plain file')
 
 
-def read(path, limit):
-    """Read bounded bytes from one regular file that is not a link (the session kernel's shared read)."""
+def read(path, limit, follow_links=False):
+    """Read bounded bytes from one regular file (the session kernel's shared read); a link is refused unless ``follow_links``."""
     kernel = select._kernel()
     path = Path(path)
     try:
-        return kernel._read_regular_bytes(path, limit, root=path.parent)
+        return kernel._read_regular_bytes(path, limit, root=path.parent, follow_links=follow_links)
     except (OSError, kernel.LifecycleError) as error:
         raise ValueError('native input or report is missing, linked, changed or over its limit') from error
 
 
 def file_sha256(path):
-    """Return the SHA-256 of a regular file read in blocks (a program may be far over the input limit)."""
+    """Return the SHA-256 of a regular file read in blocks (a program may be far over the input limit).
+
+    Raises ``OSError`` or the kernel's ``LifecycleError`` for a link, a file that is not regular, a change while read.
+    """
     path = Path(path)
-    try:
-        flags = os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
-        with os.fdopen(os.open(path, flags), 'rb') as handle:
-            info = os.fstat(handle.fileno())
-            if not stat.S_ISREG(info.st_mode):
-                raise ValueError('a native program is not a regular file')
-            digest = hashlib.sha256()
-            for block in iter(lambda: handle.read(1 << 20), b''):
-                digest.update(block)
-        if not os.path.samestat(info, path.stat()):
-            raise ValueError('a native program changed while it was read')
-        return digest.hexdigest()
-    except OSError as error:
-        raise ValueError('a native program could not be read') from error
+    digest = hashlib.sha256()
+    with select._kernel().open_regular(path, root=path.parent) as handle:
+        for block in iter(lambda: handle.read(1 << 20), b''):
+            digest.update(block)
+    return digest.hexdigest()
 
 
 def committed_file(root, tracked, name):
@@ -130,7 +124,7 @@ def committed_file(root, tracked, name):
     if entry is None or entry[1] is not None:
         raise ValueError('native input is not a tracked plain file')
     path = plain_file(root, name)
-    data = read(path, INPUT_LIMIT)
+    data = read(path, INPUT_LIMIT, follow_links=True)
     digest = select._blob_digest(len(data))
     digest.update(data)
     if digest.hexdigest() != entry[0]:
@@ -147,7 +141,7 @@ def head_tracked(root):
 def source_hashes(root, config, **files):
     """Return ``{name_sha256: digest}`` for this module and each named tool file (``bridge``, ``driver``)."""
     paths = {'native': NATIVE_PATH, **files}
-    return {f'{key}_sha256': hashlib.sha256(read(plain_file(root, tool_file(config, name)), INPUT_LIMIT)).hexdigest()
+    return {f'{key}_sha256': hashlib.sha256(read(plain_file(root, tool_file(config, name)), INPUT_LIMIT, follow_links=True)).hexdigest()
             for key, name in paths.items()}
 
 

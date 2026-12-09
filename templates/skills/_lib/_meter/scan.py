@@ -50,7 +50,6 @@ from .config import (
     _fixed_user_home,
     _kernel,
     _now_utc,
-    _read_limited,
     load_config,
 )
 from .linereader import (
@@ -1015,8 +1014,12 @@ def _refresh_ledger(home, *, report_current_directory=None, recover_recent=False
         area = _meter_area(home)
         token = _take_lock(area)
         ledger_path = area / LEDGER_NAME
-        old_raw = (_read_limited(ledger_path, MAX_LEDGER_BYTES, "ledger_invalid")
-                   if ledger_path.exists() else None)
+        try:   # a link to a regular file is followed, as the ledger read always did
+            old_raw = _kernel()._read_regular_bytes(ledger_path, MAX_LEDGER_BYTES, root=area, follow_links=True)
+        except FileNotFoundError:
+            old_raw = None
+        except (OSError, ValueError, _kernel().LifecycleError):
+            raise Unavailable("ledger_invalid") from None
         now = _now_utc()
         old_raw = _set_aside_old_ledger(area, ledger_path, old_raw, now)
         prior = _load_ledger(old_raw, now)
@@ -1167,8 +1170,8 @@ def plan_costs(root, refresh):
             if not ledger_path.exists():
                 reason = "the Meter has no usage ledger yet"
                 return None, reason, reason
-            ledger = _load_ledger(_read_limited(ledger_path, MAX_LEDGER_BYTES, "ledger_invalid"),
-                                  _now_utc())
+            ledger = _load_ledger(_kernel()._read_regular_bytes(ledger_path, MAX_LEDGER_BYTES, root=ledger_path.parent,
+                                                                follow_links=True), _now_utc())
             report = json.loads(_project_export_bytes(ledger, config, project["alias"],
                                                       _models_for(models, project["alias"])))
             note = "Saved Meter ledger. Overall coverage is unknown."
@@ -1177,7 +1180,7 @@ def plan_costs(root, refresh):
         if report["untied"]:
             note += f" {report['untied']['events']} project replies have no plan assignment."
         return report, note, None
-    except (Unavailable, ValueError, OSError, KeyError, TypeError):
+    except (Unavailable, ValueError, OSError, KeyError, TypeError, _kernel().LifecycleError):
         reason = "Meter report could not be built"
         return None, reason, reason
 

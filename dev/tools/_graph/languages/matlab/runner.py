@@ -72,7 +72,7 @@ def _facts(root, config, program):
     """Read the installation's ``VersionInfo.xml`` (the identity's MATLAB fields)."""
     launcher = Path(program['path'])
     install = Path(*launcher.parts[:-2])  # The installed launcher is at <matlabroot>/bin.
-    version_bytes = shared.read(shared.plain_file(install, 'VersionInfo.xml'), 64 * 1024)
+    version_bytes = shared.read(install / 'VersionInfo.xml', 64 * 1024, follow_links=True)  # MATLAB follows links in its install
     if b'\x00' in version_bytes or re.search(rb'<!(?:DOCTYPE|ENTITY)\b', version_bytes, re.I):
         raise ValueError('MATLAB installation version contains an unexpected declaration')
     try:
@@ -219,8 +219,7 @@ def _execute(unit):
     (folder / 'startup.m').write_text('% Use the runner-controlled startup folder.\n', encoding='ascii')
     if os.name != 'nt':
         install = Path(runtime['matlabroot'])
-        trusted_rc = shared.plain_file(install, 'bin/.matlab7rc.sh')
-        (folder / '.matlab7rc.sh').write_bytes(shared.read(trusted_rc, shared.INPUT_LIMIT))
+        (folder / '.matlab7rc.sh').write_bytes(shared.read(install / 'bin/.matlab7rc.sh', shared.INPUT_LIMIT, follow_links=True))
     env = shared.child_env({'MATLAB_PREFDIR': str(folder / 'preferences'),
                             'CAIRN_MATLAB_GRAPH_DRIVER': request['driver'],
                             'CAIRN_MATLAB_GRAPH_REQUEST': str(request_path),

@@ -86,7 +86,14 @@ write it shares with `session.py`, the Meter and `prose_diff.py`. It stops with 
 and one named line when that folder is missing or linked. A name printed with a
 backslash, a bar, a tab or an invisible character shows escaped. The store refuses
 a Windows reparse point and a file that changes during a read, and its temporary
-files are named `.cairn-write-*`.
+files are named `.cairn-write-*`. A link check walks only the folders below the
+checkout, so a linked checkout folder is read. A link to a regular file is followed
+for files the project owns (its settings, `environment.yml`, tracked inputs, a native
+program's source and the MATLAB install's version and start files); a file the graph
+writes or reads back (the store, the board, a native program's report) refuses a link.
+The pytest plug-in's workers load the same session folder, named by the runner on
+its command line (`--graph-tool-folder`), to write their reports; a worker that
+cannot write its report writes none, and the run is then incomplete.
 
 `languages/<name>/runner.py` is one language's test runner, and `languages/__init__.py`
 has `runner_for(backend)`, the one lookup that names it. Python's is

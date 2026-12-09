@@ -1244,7 +1244,11 @@ def test_the_ledger_is_read_through_a_linked_account_folder(tmp_path):
     real.mkdir()
     (real / "ledger.json").write_bytes(b"{}")
     (tmp_path / "meter").symlink_to(real, target_is_directory=True)
-    assert namespace["_read_limited"](tmp_path / "meter" / "ledger.json", 100, "ledger_invalid") == b"{}"
+    kernel = namespace["_kernel"]()   # the ledger read: a link is followed, a file over its limit is refused
+    assert kernel._read_regular_bytes(tmp_path / "meter" / "ledger.json", 100,
+                                      root=tmp_path / "meter", follow_links=True) == b"{}"
+    with pytest.raises(kernel.RegularFileTooLarge):
+        kernel._read_regular_bytes(tmp_path / "meter" / "ledger.json", 1, root=tmp_path / "meter", follow_links=True)
 
 
 def test_the_stage_read_follows_a_linked_project_root_but_refuses_a_linked_folder_or_file_below_it(tmp_path):

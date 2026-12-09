@@ -479,22 +479,6 @@ def _data_blob_id(pathFile):
         return facts.UNREADABLE_ID
 
 
-def _tracked_refusal(root, path):
-    """Classify why ``open_regular`` refused a tracked path: ``'missing'`` if a folder on it is a plain file, else ``'refused'``."""
-    folder = Path(root)
-    for part in path.split('/')[:-1]:
-        folder = folder / part
-        try:
-            info = os.lstat(folder)
-        except OSError:
-            return 'refused'
-        if _kernel()._linked(info):
-            return 'refused'
-        if not stat.S_ISDIR(info.st_mode):
-            return 'missing'
-    return 'refused'
-
-
 def _read_tracked(root, path, readSource, *, reportRefusal=False):
     """Return ``(blob id, content or None)`` for a tracked file, or None if it is not a regular file here.
 
@@ -503,10 +487,10 @@ def _read_tracked(root, path, readSource, *, reportRefusal=False):
     from ``root`` is a symlink or junction, the leaf is a regular file, the
     handle is the file that was checked, and a change during the read is
     refused. The answers: a missing file, or a path through a plain file, is
-    None; a link, or a leaf that is not a regular file (a folder, a device, a
-    FIFO), is None (the unreadable stand-in when ``reportRefusal``); any other read error, a
-    change during the read, a name over the file system's limit or too little
-    memory is the unreadable stand-in. Its id is the id git gives its content,
+    None; a link, a name over the file system's limit, or a leaf that is not a regular file
+    (a folder, a device, a FIFO), is None (the unreadable stand-in when
+    ``reportRefusal``); any other read error, a change during the read or too
+    little memory is the unreadable stand-in. Its id is the id git gives its content,
     hashed in full in 1 MiB chunks from that handle, with no size cap. For
     watched source (``readSource``) the first ``facts.SIZE_LIMIT_BYTES`` + 1
     bytes are also kept: more than that is opaque. The stand-in is the fixed
@@ -525,11 +509,7 @@ def _read_tracked(root, path, readSource, *, reportRefusal=False):
                 digest.update(chunk)
     except (FileNotFoundError, NotADirectoryError):
         return None
-    except kernel.LifecycleError as error:
-        if isinstance(error.__cause__, OSError):  # a name over the file system's limit, in a folder that exists
-            return unreadable
-        if _tracked_refusal(root, path) == 'missing':
-            return None
+    except kernel.LifecycleError:
         return unreadable if reportRefusal else None
     except (OSError, MemoryError):
         return unreadable
