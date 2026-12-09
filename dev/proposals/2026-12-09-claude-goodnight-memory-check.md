@@ -129,3 +129,19 @@ This addition has had no review.
 > "I accept the proposal at the light tier. You may proceed to implementation."
 
 Scribed by Claude Fable 5.2 (Strategy). The accepted text is the passage in the Decision summary, with the trimming sentence from the second Maintainer addition.
+
+## Implementation verification -- Claude Fable 5.2 (Implementer) -- 2026-12-09
+
+Implemented at `418ba5f59`.
+
+Checked directly:
+
+- The accepted passage is in `.agents/skills/session-end/SKILL.md` and `templates/skills/session-end/SKILL.md`, after the sentence on lasting corrections. `diff` reports the two files identical. One existing line changed, where the new text joins it.
+- `CHANGELOG.md` has one line under `## Unreleased`, Minor changes.
+- `dev/.cairn/cairn-lock.yml` recorded the skill's old hash, so its one row now carries the new one. The proposal did not list this file; earlier plans on this branch update the rows of the files they change.
+- `claim_check.py` exits 0 on each of the four files; `link_check.py` reports no issues; `sync_doc_snippets.py --check` reports no drift.
+- The neutrality gate (`tests/quality_gate.py --sub neutrality`) exits 1 on four findings, none in a file this change touches: `templates/core/dev/measurement/README.md:90` and three lines of `templates/modules/default-on/_graph/languages/r/runner.py`. Both were there before this change (`9d757baf1`, `7d0115c59`).
+
+Not checked: no test ran, since the change is text. No agent has yet run a goodnight with the new passage, so whether it changes what agents do is unmeasured. The trimming sentence had no review.
+
+Both review findings are closed: the withdrawn sentence (finding 1) and the reworded passage (finding 2).
