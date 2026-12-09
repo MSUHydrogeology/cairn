@@ -52,3 +52,25 @@ Agents write settings that break their tool, or offer when the tool has no such 
 ## Scope delta
 
 None; nothing was dropped.
+
+## Review -- Claude Sonnet 5.5 (Internal proposal reviewer, light) -- 2026-12-09
+
+**Tier**: usual, light (read at `20bce5cd1`; no code run; `check_cairn.py` not run)
+
+**Verdict: REVISE (small).** The idea is sound and matches the Maintainer's direction: tell the agent to ask, not how. A tool-neutral paragraph is the right size, and the "check your docs, do not guess" guard plus "nothing committed" bounds the risk. Three gaps are cheap to close in the paragraph or the doc surface.
+
+**Findings**
+
+1. **Two copies, not one.** `.agents/skills/session-start/SKILL.md` is a tracked file and is byte-identical to `templates/skills/session-start/SKILL.md` today. The proposal says "one file". Name both (or say how the second is produced) so the implementer does not leave them drifting.
+2. **Unattended starts.** The Meter offer says attended and explicitly requested only, and that an unattended start makes no offer or configuration write. This paragraph writes tool settings, so it needs the same limit. Put it in the paragraph (for example "at an attended session start only") or place it inside the Meter section's unattended sentence.
+3. **"As a Meter refusal is kept" is vague.** Meter's rule is: ask whether to remember a refusal, record it in `dev/rules/custom_session_routines.md` only on a yes, otherwise keep it for that invocation. Say "as the Meter offer does" and name the file, or the agent will invent where to store it.
+4. Minor: "is not set up to" needs a way to tell. A setting that already exists should be left alone, so add "if one is already set up, do nothing".
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. Asking is the Maintainer's stated direction and costs one paragraph.
+2. **How does it fit the project?** It sits beside the Meter offer and reuses its refusal pattern, so findings 2 and 3 are about matching that pattern exactly. It also touches the `.agents` copy (finding 1).
+3. **Best alternative.** Do nothing, which the proposal already weighs. A rejected alternative is per-tool steps in Cairn, which would go stale.
+4. **What would show it wrong.** An agent writes a broken setting, or offers where the tool cannot do it and stays silent. The proposal names both.
+
+**Does any rule weaken or disappear?** No. Prose is added only.
