@@ -1,7 +1,7 @@
 # Plan: One content-scan tool (merge `content_scan_runner.py` into `content_scan.py`)
 
 **Source proposal**: dev/proposals/archive/2026-12-09-claude-one-content-scan-tool.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/conventions.md`, `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`
@@ -48,7 +48,7 @@ Same as the proposal: preserved, nothing either tool does is dropped. Additions 
 
 <!-- cairn:slot documentation-tier-home -->
 **Doc tier home rule** — route doc and doctrine changes by layer per
-[`dev/DOCUMENTATION_PLAN.md`](../DOCUMENTATION_PLAN.md):
+[`dev/DOCUMENTATION_PLAN.md`](../../DOCUMENTATION_PLAN.md):
 cross-cutting prescription → governing layer (`AGENTS.md`);
 deliberation about what to build → deliberation layer (`dev/`);
 description of the software as it is → descriptive layer (`docs/`). A
@@ -78,9 +78,30 @@ Lock rows were refreshed with the maintained `upgrade --finalize <path>`; it als
 
 ## Plan costs
 
+Overall coverage is unknown. Recent attribution recovery was partial. 12340 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| code review | claude-sonnet-5-5 | medium | 16 | 326508.9 | none | unknown |
+| code review | claude-opus-5-5 | high | 5 | 336753.8 | none | unknown |
+| 8 | claude-sonnet-5-5 | medium | 51 | 1764636.9 | none | unknown |
+| implement | claude-opus-5-5 | high | 5 | 326696.2 | none | unknown |
+| 7 | claude-sonnet-5-5 | medium | 16 | 435986.1 | none | unknown |
+| 5 | claude-sonnet-5-5 | medium | 16 | 409674 | none | unknown |
+| 4 | claude-sonnet-5-5 | medium | 2 | 42736 | none | unknown |
+| 3 | claude-sonnet-5-5 | medium | 9 | 166933.5 | none | unknown |
+| 2 | claude-sonnet-5-5 | medium | 19 | 421852.2 | none | unknown |
+| implement | claude-sonnet-5-5 | medium | 10 | 274082.7 | none | unknown |
+| plan review | claude-opus-5-5 | high | 9 | 727998.6 | 54.2 s | unknown |
+| revise plan | claude-sonnet-5-5 | medium | 3 | 57231.7 | none | unknown |
+| write plan | claude-sonnet-5-5 | medium | 23 | 499355.8 | none | unknown |
+| plan-review | claude-sonnet-5-5 | medium | 16 | 339472.1 | none | unknown |
+| write plan | claude-opus-5-5 | high | 4 | 294914.2 | none | unknown |
+| dev&#47;proposals&#47;2026-12-09-claude-one-content-scan-tool.md&#58; decision | claude-opus-5-5 | high | 5 | 283942.6 | none | unknown |
+| dev&#47;proposals&#47;2026-12-09-claude-one-content-scan-tool.md&#58; review | claude-opus-5-5 | high | 7 | 399854.6 | none | unknown |
+| dev&#47;proposals&#47;2026-12-09-claude-one-content-scan-tool.md&#58; write proposal | claude-opus-5-5 | high | 3 | 168842 | none | unknown |
+
+Commits: 15 before the archive commit (changed the plan or name it).
 
 ## Plan review -- Claude Sonnet 5.5 (Internal) -- 2026-12-09
 
