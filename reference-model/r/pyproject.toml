@@ -1,0 +1,35 @@
+[tool.test_graph]
+roots = [
+    {path = "tests", kind = "tests"},
+    {path = "R", kind = "code"},
+    {path = "cases", kind = "code"},
+    {path = "benchmarks", kind = "code"},
+]
+pytest_config = "pyproject.toml"
+root_files = ["SPEC.md", "setup_groundwater.R", "packages.csv"]
+text_guards = false
+canary_folders = []
+broad_folders = []
+program_folders = []
+home_files = []
+deps_skip_extras = []
+deps_skip_packages = []
+programs = []
+reexport_module = ""
+dispatch_file = ""
+dispatch_prefix = ""
+skip_marker = ""
+skip_folder = ""
+skip_plugin = ""
+guard_marker = ""
+
+[tool.test_graph.plugins.r]
+tests = "tests"
+setup = "setup_groundwater.R"
+canaries = ["tests/test-public.R"]
+
+[tool.cairn_reference]
+canary = "tests/test-public.R"
+affected = "tests/test-steady.R"
+unaffected = "tests/test-public.R"
+case = "cases/verification/series.json"

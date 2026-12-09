@@ -75,11 +75,18 @@ _BREAKS = {
                                             ("fill(recharge * width)", "fill(-recharge * width)")]),
     "julia": ("src/Groundwater.jl", [("width = length_m / count\n", "width = length_m / count / 2\n"),
                                       ("fill(recharge * width, count)", "fill(-recharge * width, count)")]),
+    "r": ("R/groundwater_solve.R", [("  width <- length_m / count\n", "  width <- length_m / count / 2\n"),
+                                     ("rep(recharge * width, count)", "rep(-recharge * width, count)")]),
 }
 
 # The only packages the Julia copy's manifest may list: JSON.jl and what it needs (names only; versions are pinned there).
 _JULIA_PACKAGES = {"Dates", "Groundwater", "JSON", "Logging", "Parsers", "PrecompileTools", "Preferences", "Printf",
                    "Random", "SHA", "StructUtils", "TOML", "UUIDs", "Unicode"}
+
+# The only packages the R copy's packages.csv may list: jsonlite, testthat and what a green or red run of them loads.
+_R_PACKAGES = {"R6", "base", "brio", "cli", "compiler", "crayon", "datasets", "desc", "diffobj", "glue", "grDevices",
+               "graphics", "jsonlite", "magrittr", "methods", "pkgload", "rlang", "rprojroot", "stats", "testthat",
+               "tools", "utils", "waldo", "withr"}
 
 
 def _check_breaks(project, language, probe):
@@ -111,6 +118,15 @@ def _check_julia_manifest(project):
     found = {name for name in manifest.get("deps", {})}
     if not found <= _JULIA_PACKAGES or "JSON" not in found:
         raise AssertionError(f"the Julia manifest lists packages beyond JSON.jl and its needs: {sorted(found - _JULIA_PACKAGES)}")
+
+
+def _check_r_packages(project):
+    rows = (project / "packages.csv").read_text(encoding="utf-8").splitlines()
+    if rows[:1] != ["package,version,sha256"]:
+        raise AssertionError("packages.csv has no header package,version,sha256")
+    found = {row.split(",")[0] for row in rows[1:]}
+    if not found <= _R_PACKAGES or not {"jsonlite", "testthat"} <= found:
+        raise AssertionError(f"packages.csv lists packages beyond jsonlite, testthat and what they load: {sorted(found - _R_PACKAGES)}")
 
 
 def _check_states(project, expected):
@@ -168,6 +184,8 @@ def verify(source, language):
         _check_states(project, current)
         if language == "julia":
             _check_julia_manifest(project)
+        if language == "r":
+            _check_r_packages(project)
         if language in _BREAKS:
             _check_breaks(project, language, probe)
         print(f"{language}: {len(named)} recorded files, case selection and reuse passed at {revision}")

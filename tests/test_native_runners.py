@@ -482,3 +482,113 @@ def test_python_identity_hashes_its_runner_and_the_layer():
     python = importlib.import_module("dev.tools._graph.languages.python.runner")
     found = python.identity(root, config=select.load_config(root / "dev/tools"))
     assert set(found) == {"native_sha256", "bridge_sha256"}
+
+
+# ---------------------------------------------------------------------------
+# R: packages, origins and the test folder (no R is needed)
+# ---------------------------------------------------------------------------
+
+
+def _r():
+    return importlib.import_module("dev.tools._graph.languages.r.runner")
+
+
+def _library(tmp_path, packages):
+    """A fake R library whose packages hold the given metadata bytes; returns the library and the lock rows."""
+    import hashlib
+    library = tmp_path / "library"
+    locked = []
+    for name, version, data in packages:
+        (library / name / "Meta").mkdir(parents=True)
+        (library / name / "Meta" / "package.rds").write_bytes(data)
+        locked.append((name, version, hashlib.sha256(data).hexdigest()))
+    return library, sorted(locked)
+
+
+def test_r_report_with_extra_lines_and_a_missing_case(tmp_path):
+    r = _r()
+    runtime = {"home": "/opt/r", "version": "R version 4.4.3"}
+    text = (f"commit\t{COMMIT}\nruntime\t/opt/r\tR version 4.4.3\nfile\ttests/test-a.R\t{tmp_path / 'tests/test-a.R'}\n"
+            "plan\ttests/test-a.R\tone\nplan\ttests/test-a.R\ttwo\ncase\ttests/test-a.R\tone\tpassed\t0.1\n"
+            "package\tbase\t4.4.3\t/opt/r/library/base\norigin\tf\t/x/y.R\nend\n")
+    evidence = r.validate_report(text.encode(), _request(tmp_path, ("tests/test-a.R",)), {"r": 1}, runtime)
+    assert layer.failed(evidence) == 1
+    assert r.split_report(text.encode())[1:] == ([("base", "4.4.3", "/opt/r/library/base")], [("f", "/x/y.R")])
+    with pytest.raises(ValueError):
+        r.validate_report(text.replace("R version 4.4.3", "R version 4.5.0").encode(),
+                          _request(tmp_path, ("tests/test-a.R",)), {"r": 1}, runtime)
+
+
+def test_r_loaded_packages_must_be_the_locked_set_in_the_library(tmp_path):
+    r = _r()
+    library, locked = _library(tmp_path, [("jsonlite", "2.0.0", b"a"), ("testthat", "3.2.3", b"b")])
+    root = tmp_path / "checkout"
+    (root / "R").mkdir(parents=True)
+    (root / "R" / "solve.R").write_text("")
+    tracked = {"R/solve.R": ("0" * 40, None)}
+    loaded = [("jsonlite", "2.0.0", str(library / "jsonlite")), ("testthat", "3.2.3", str(library / "testthat"))]
+    origins = [("solve", str(root / "R" / "solve.R"))]
+    r.check_loaded(root, tracked, library, loaded, origins, locked)
+
+    (tmp_path / "elsewhere" / "jsonlite" / "Meta").mkdir(parents=True)
+    (tmp_path / "elsewhere" / "jsonlite" / "Meta" / "package.rds").write_bytes(b"a")
+    outside = [("jsonlite", "2.0.0", str(tmp_path / "elsewhere" / "jsonlite")), loaded[1]]
+    (library / "linked").symlink_to(tmp_path / "elsewhere" / "jsonlite")
+    linked = [("jsonlite", "2.0.0", str(library / "linked")), loaded[1]]
+    extra = loaded + [("evil", "1.0", str(library / "jsonlite"))]
+    newer = [("jsonlite", "2.0.1", str(library / "jsonlite")), loaded[1]]
+    missing = loaded[:1]
+    for bad in (outside, linked, extra, newer, missing):
+        with pytest.raises(ValueError):
+            r.check_loaded(root, tracked, library, bad, origins, locked)
+    (library / "jsonlite" / "Meta" / "package.rds").write_bytes(b"changed")  # an upgrade in place
+    with pytest.raises(ValueError):
+        r.check_loaded(root, tracked, library, loaded, origins, locked)
+    (library / "jsonlite" / "Meta" / "package.rds").write_bytes(b"a")
+    for function in ([("f", "/elsewhere/solve.R")], [("f", "<text>")], [("f", str(root / "R" / "other.R"))]):
+        with pytest.raises(ValueError):
+            r.check_loaded(root, tracked, library, loaded, function, locked)
+
+
+def test_r_package_list_rules():
+    r = _r()
+    good = b"package,version,sha256\nbase,4.4.3,aa\njsonlite,2.0.0,bb\n"
+    assert [name for name, _, _ in r.read_locked(good)] == ["base", "jsonlite"]
+    for bad in (b"", b"package,version,sha256\n", b"name,version,sha256\nbase,4.4.3,aa\n",
+                b"package,version,sha256\nbase,4.4.3,\n", b"package,version,sha256\nbase,4.4.3,aa\nbase,4.4.3,aa\n",
+                b"package,version,sha256\nbase,4.4.3\n"):
+        with pytest.raises(ValueError):
+            r.read_locked(bad)
+
+
+def test_r_refuses_a_copy_without_packages_csv(tmp_path, monkeypatch):
+    import subprocess
+    r = _r()
+    fake = tmp_path / "Rscript"
+    fake.write_text("#!/bin/sh\nprintf 'R version 4.4.3\\n/opt/r\\n/opt/r/library\\n'\n")
+    fake.chmod(0o755)
+    monkeypatch.setenv("CAIRN_R", str(fake))
+    monkeypatch.setattr(sys, "platform", "darwin")
+    root = tmp_path / "checkout"
+    root.mkdir()
+    (root / "setup_groundwater.R").write_text("")
+    for command in (("init", "-q"), ("add", "."), ("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "x")):
+        subprocess.run(("git", *command), cwd=root, check=True, capture_output=True)
+    with pytest.raises(ValueError, match="tracked"):
+        r.identity(root, config={"plugins": {"r": {"setup": "setup_groundwater.R"}}, "toolFolder": "dev/tools"})
+
+
+def test_r_refuses_files_testthat_runs_for_the_folder(tmp_path):
+    r = _r()
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "support.R").write_text("")
+    r.refuse_test_folder_files(tmp_path, ["tests/test-a.R"])
+    for name in ("helper-cases.R", "Setup-x.r", "TEARDOWN.R"):
+        (tmp_path / "tests" / name).write_text("")
+        with pytest.raises(ValueError):
+            r.refuse_test_folder_files(tmp_path, ["tests/test-a.R"])
+        (tmp_path / "tests" / name).unlink()
+    tracked = {".Rprofile": ("0" * 40, None), "x/.RENVIRON": ("0" * 40, None), "src/Makevars": ("0" * 40, None)}
+    for name in tracked:
+        with pytest.raises(ValueError):
+            layer.refuse_files({name: tracked[name]}, r._FORBIDDEN)
