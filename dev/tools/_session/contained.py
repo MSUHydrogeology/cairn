@@ -241,10 +241,10 @@ def _ordinary_path_components(
             if allow_missing:
                 return None
             raise
-        except OSError:
+        except OSError as exc:
             raise LifecycleError(
                 "path could not be verified: " + encode_display(name)
-            ) from None
+            ) from exc
         if _redirect_or_reparse(info) or (
                 getattr(info, "st_file_attributes", 0)
                 & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)):

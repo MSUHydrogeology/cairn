@@ -522,50 +522,58 @@ def _data_blob_id(pathFile):
         return facts.UNREADABLE_ID
 
 
-def _read_tracked(root, path, readSource, checked=None, *, reportRefusal=False):
+def _tracked_refusal(root, path):
+    """Classify why ``open_regular`` refused a tracked path: ``'missing'`` if a folder on it is a plain file, else ``'refused'``."""
+    folder = Path(root)
+    for part in path.split('/')[:-1]:
+        folder = folder / part
+        try:
+            info = os.lstat(folder)
+        except OSError:
+            return 'refused'
+        if _kernel()._redirect_or_reparse(info):
+            return 'refused'
+        if not stat.S_ISDIR(info.st_mode):
+            return 'missing'
+    return 'refused'
+
+
+def _read_tracked(root, path, readSource, *, reportRefusal=False):
     """Return ``(blob id, content or None)`` for a tracked file, or None if it is not a regular file here.
 
-    ``path`` has passed the name checks of ``_list_tracked``. No part of the
-    path from ``root`` is a symlink or junction, and the leaf is a regular file
-    by ``lstat``, else None (a missing file, a folder, a device and a FIFO read
-    as deleted). The file is opened once, and the handle must be the file
-    ``lstat`` saw. Its id is the id git gives its content, hashed in full in
-    1 MiB chunks from that handle, with no size cap. For watched source
-    (``readSource``) the first ``facts.SIZE_LIMIT_BYTES`` + 1 bytes are also
-    kept: more than that is opaque. A file that cannot be read gets the fixed
-    unreadable id, and for a code ``.py`` a null-byte stand-in (opaque, as in the walk).
-    ``checked`` (``{path: is a link}``) lets one read check each folder once.
+    ``path`` has passed the name checks of ``_list_tracked``. It is opened with
+    ``open_regular`` (below ``root``, not ``root`` itself): no part of the path
+    from ``root`` is a symlink or junction, the leaf is a regular file, the
+    handle is the file that was checked, and a change during the read is
+    refused. The answers: a missing file, or a path through a plain file, is
+    None; a link, or a leaf that is not a regular file (a folder, a device, a
+    FIFO), is None (the unreadable stand-in when ``reportRefusal``); any other read error, a
+    change during the read, a name over the file system's limit or too little
+    memory is the unreadable stand-in. Its id is the id git gives its content,
+    hashed in full in 1 MiB chunks from that handle, with no size cap. For
+    watched source (``readSource``) the first ``facts.SIZE_LIMIT_BYTES`` + 1
+    bytes are also kept: more than that is opaque. The stand-in is the fixed
+    unreadable id and, for a code ``.py``, a null-byte stand-in (opaque, as in
+    the walk).
     """
     unreadable = (facts.UNREADABLE_ID, b'\0unreadable' if readSource else None)
-    checked = {} if checked is None else checked
-    pathFile = root
+    pathFile = Path(root) / path
+    kernel = _kernel()
     try:
-        for part in path.split('/'):
-            pathFile = pathFile / part
-            if pathFile not in checked:
-                checked[pathFile] = pathFile.is_symlink() or pathFile.is_junction()
-            if checked[pathFile]:
-                return unreadable if reportRefusal else None
-    except OSError:  # a name over the file system's limit, in a folder that exists
-        return unreadable
-    try:
-        before = os.lstat(pathFile)
-    except (FileNotFoundError, NotADirectoryError):
-        return None
-    except OSError:
-        return unreadable
-    if not stat.S_ISREG(before.st_mode):
-        return unreadable if reportRefusal else None
-    try:
-        with pathFile.open('rb') as handle:
-            after = os.fstat(handle.fileno())
-            if (after.st_dev, after.st_ino) != (before.st_dev, before.st_ino):
-                return unreadable
-            digest = _blob_digest(after.st_size)
+        with kernel.open_regular(pathFile, root=root, trusted_root='below') as handle:
+            digest = _blob_digest(os.fstat(handle.fileno()).st_size)
             content = handle.read(facts.SIZE_LIMIT_BYTES + 1) if readSource else b''
             digest.update(content)
             for chunk in iter(lambda: handle.read(1 << 20), b''):
                 digest.update(chunk)
+    except (FileNotFoundError, NotADirectoryError):
+        return None
+    except kernel.LifecycleError as error:
+        if isinstance(error.__cause__, OSError):  # a name over the file system's limit, in a folder that exists
+            return unreadable
+        if _tracked_refusal(root, path) == 'missing':
+            return None
+        return unreadable if reportRefusal else None
     except (OSError, MemoryError):
         return unreadable
     return digest.hexdigest(), content if readSource else None
@@ -592,7 +600,6 @@ def _list_tracked(root, config, err, *, declarations=False):
         return {}
     entries = {}
     refused = []
-    checked = {}
     for path, (blobId, content) in _list_revision(root, sha).items():
         kind = _kind(path, config)
         if (kind is None or kind == 'walked' and _source_plugin(path, config) is None
@@ -617,7 +624,7 @@ def _list_tracked(root, config, err, *, declarations=False):
             refusedId = hashlib.sha1(b'refused path ' + blobId.encode('ascii'), usedforsecurity=False).hexdigest()
             entries[path] = (refusedId, b'\0refused path' if readSource or _is_prose(path) else None)
             continue
-        found = _read_tracked(root, path, readSource, checked,
+        found = _read_tracked(root, path, readSource,
                               reportRefusal=readDocument or _is_declared_source(path, config))
         if found is not None:
             entries[path] = _tag_tracked(path, found)
@@ -644,7 +651,6 @@ def _list_worktree(root, config, err=None, *, declarations=False):
         raise ValueError('could not list Git-ignored paths under the walked roots')
     ignored = set(os.fsdecode(listed.stdout).split('\0'))
     entries = {}
-    checked = {}
     for rootName in walked:
         if rootName + '/' in ignored:
             continue
@@ -678,7 +684,7 @@ def _list_worktree(root, config, err=None, *, declarations=False):
                     document = _document_reader(relative)
                     if document is not None and (document.is_markdown(relative)
                                                  or declarations and document.is_notebook(relative)):
-                        found = _read_tracked(root, relative, declarations, checked,
+                        found = _read_tracked(root, relative, declarations,
                                               reportRefusal=declarations)
                         if found is not None:
                             entries[relative] = _tag_tracked(relative, found)

@@ -141,3 +141,77 @@ def test_the_walked_listing_hides_what_the_global_ignore_file_hides(repo, tmp_pa
     assert done.returncode == 0
     # --ignored lists what an ignore rule hides: the global file's rule shows up here.
     assert done.stdout.split(b"\0")[:-1] == [b"tests/.DS_Store"]
+
+
+def _blob_id(data):
+    digest = select._blob_digest(len(data))
+    digest.update(data)
+    return digest.hexdigest()
+
+
+def test_a_tracked_file_reads_with_its_git_blob_id_whether_or_not_it_has_another_hard_link(tmp_path):
+    root = tmp_path / "root"
+    (root / "tests").mkdir(parents=True)
+    (root / "tests" / "a.py").write_bytes(b"x = 1\n")
+    os.link(root / "tests" / "a.py", tmp_path / "other-name")
+    assert select._read_tracked(root, "tests/a.py", True) == (_blob_id(b"x = 1\n"), b"x = 1\n")
+    assert select._read_tracked(root, "tests/a.py", False) == (_blob_id(b"x = 1\n"), None)
+    big = b"y" * (select.facts.SIZE_LIMIT_BYTES + 5)  # hashed in full, no cap; kept up to the limit plus one
+    (root / "tests" / "big.py").write_bytes(big)
+    found = select._read_tracked(root, "tests/big.py", True)
+    assert found[0] == _blob_id(big) and len(found[1]) == select.facts.SIZE_LIMIT_BYTES + 1
+
+
+def test_a_tracked_checkout_root_that_is_a_link_is_not_checked_but_what_is_below_it_is(tmp_path):
+    real = tmp_path / "real"
+    (real / "tests").mkdir(parents=True)
+    (real / "tests" / "a.py").write_bytes(b"x = 1\n")
+    link = tmp_path / "root"
+    _make_link(link, real)
+    assert select._read_tracked(link, "tests/a.py", False)[0] == _blob_id(b"x = 1\n")
+
+
+def _make_link(link, target):
+    from tests._windows_programs import make_symlink
+    make_symlink(link, target)
+
+
+@pytest.mark.parametrize("reportRefusal", [False, True])
+def test_each_unreadable_tracked_path_gets_its_one_answer(tmp_path, reportRefusal):
+    root = tmp_path / "root"
+    (root / "tests").mkdir(parents=True)
+    (root / "tests" / "plain.txt").write_text("x")
+    (root / "tests" / "folder").mkdir()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "f.py").write_text("x = 1\n")
+    _make_link(root / "tests" / "link.py", outside / "f.py")
+    _make_link(root / "tests" / "linked_folder", outside)
+    stand_in = (select.facts.UNREADABLE_ID, b"\0unreadable")
+    refused = stand_in if reportRefusal else None
+    read = lambda name: select._read_tracked(root, name, True, reportRefusal=reportRefusal)
+    assert read("tests/absent.py") is None                      # missing
+    assert read("tests/absent/inner.py") is None                # missing folder
+    assert read("tests/plain.txt/inner.py") is None             # a path through a plain file
+    assert read("tests/link.py") == refused                     # a link
+    assert read("tests/linked_folder/f.py") == refused          # a link on the way
+    assert read("tests/folder") == refused                      # a leaf that is not a regular file
+    assert read("tests/" + "n" * 300 + ".py") == stand_in       # a name over the file system's limit
+
+
+# Declared exception (internal hook): Hook: wraps select._blob_digest, the first step after the open, to change the file while the handle is open; a change during one read cannot be timed from outside.
+def test_a_tracked_file_that_changes_during_the_read_gets_the_unreadable_stand_in(tmp_path, monkeypatch):
+    root = tmp_path / "root"
+    (root / "tests").mkdir(parents=True)
+    target = root / "tests" / "a.py"
+    target.write_bytes(b"x = 1\n")
+    real = select._blob_digest
+
+    def changing(size):
+        with open(target, "ab") as writer:
+            writer.write(b"more\n")
+        return real(size)
+
+    monkeypatch.setattr(select, "_blob_digest", changing)
+    assert select._read_tracked(root, "tests/a.py", True) == (select.facts.UNREADABLE_ID, b"\0unreadable")
+    assert select._read_tracked(root, "tests/a.py", False) == (select.facts.UNREADABLE_ID, None)
