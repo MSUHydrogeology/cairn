@@ -6,6 +6,9 @@ from dataclasses import dataclass
 from math import floor, fsum, isfinite
 from sys import float_info
 
+import numpy as np
+from scipy.linalg import cho_solve_banded, cholesky_banded
+
 
 @dataclass
 class _Result:
@@ -34,27 +37,6 @@ def _boundary(case, side):
     if kind not in ("head", "inflow"):
         raise ValueError(f"{side}.kind must be head or inflow")
     return kind, _number(boundary["value"], f"{side}.value")
-
-
-def _factor(faces, diagonal):
-    # Thomas factorization for off-diagonal entries -faces, reused at every step.
-    pivots = diagonal.copy()
-    factors = []
-    for i, face in enumerate(faces):
-        factor = face / pivots[i]
-        factors.append(factor)
-        pivots[i + 1] -= factor * face
-    return pivots, factors
-
-
-def _advance(source, old, storage, faces, pivots, factors):
-    new = [rate + storage * head for rate, head in zip(source, old, strict=True)]
-    for i, factor in enumerate(factors):
-        new[i + 1] += factor * new[i]
-    new[-1] /= pivots[-1]
-    for i in range(len(faces) - 1, -1, -1):
-        new[i] = (new[i] + faces[i] * new[i + 1]) / pivots[i]
-    return new
 
 
 def solve(case):
@@ -112,38 +94,35 @@ def solve(case):
         coordinate = nearest
     pumped_cell = min(count - 1, floor(coordinate))
 
-    transmissivity = [left_t] * split + [right_t] * (count - split)
-    faces = [
-        1 / (width / (2 * left) + width / (2 * right))
-        for left, right in zip(transmissivity, transmissivity[1:])
-    ]
-    diagonal = [storage] * count
-    for i, face in enumerate(faces):
-        diagonal[i] += face
-        diagonal[i + 1] += face
-    source = [recharge * width] * count
+    transmissivity = np.repeat((left_t, right_t), (split, count - split))
+    faces = 1 / (width / (2 * transmissivity[:-1]) + width / (2 * transmissivity[1:]))
+    diagonal = np.full(count, storage)
+    diagonal[1:] += faces
+    diagonal[:-1] += faces
+    source = np.full(count, recharge * width)
     source[pumped_cell] -= pumping
     boundaries = []
     for cell, side in ((0, "left"), (-1, "right")):
         kind, value = _boundary(case, side)
-        conductance = 2 * transmissivity[cell] / width if kind == "head" else 0.0
+        conductance = float(2 * transmissivity[cell] / width) if kind == "head" else 0.0
         diagonal[cell] += conductance
         source[cell] += conductance * value if kind == "head" else value
         boundaries.append((cell, conductance, value))
-    pivots, factors = _factor(faces, diagonal)
+    # The matrix is symmetric positive definite and tridiagonal: factor it once, reuse it at every step.
+    factor = cholesky_banded(np.vstack((np.append(0.0, -faces), diagonal)))
 
     heads = {}
     budget = []
-    head = [initial] * count
+    head = np.full(count, initial)
     if 0 in output:
-        heads[0] = tuple(head)
+        heads[0] = tuple(head.tolist())
     for step in range(1, steps + 1):
-        new = _advance(source, head, storage, faces, pivots, factors)
+        new = cho_solve_banded((factor, False), source + storage * head)
         left, right = [
-            conductance * (value - new[cell]) if conductance else value
+            float(conductance * (value - new[cell])) if conductance else value
             for cell, conductance, value in boundaries
         ]
-        storage_rate = storage * fsum(after - before for after, before in zip(new, head, strict=True))
+        storage_rate = storage * fsum(new - head)
         rates = (left, right, recharge * length, pumping, storage_rate)
         residual = fsum((left, right, rates[2], -pumping, -storage_rate))
         if not _within_balance(residual, fsum(map(abs, rates))):
@@ -151,15 +130,15 @@ def solve(case):
         budget.append((*rates, residual))
         head = new
         if step in output:
-            heads[step] = tuple(head)
+            heads[step] = tuple(head.tolist())
 
-    volume = storage_per_m * fsum(value - initial for value in head)
+    volume = storage_per_m * fsum(head - initial)
     input_volume = dt * fsum(left + right + source_rate - well_rate
                              for left, right, source_rate, well_rate, _, _ in budget)
     volume_scale = dt * fsum(abs(rate) for row in budget for rate in row[:4])
     if not _within_balance(volume - input_volume, volume_scale):
         raise ArithmeticError("water balance failed over the full run")
-    return _Result(tuple((i + 0.5) * width for i in range(count)), heads, budget)
+    return _Result(tuple(((np.arange(count) + 0.5) * width).tolist()), heads, budget)
 
 
 def _within_balance(error, scale):

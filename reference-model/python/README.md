@@ -1,6 +1,6 @@
 # Python groundwater reference project
 
-The solver, CSV writer and SVG plot use the Python 3.11+ standard library.
+The CSV writer and SVG plot use the Python 3.11+ standard library. The solver uses NumPy and SciPy's banded Cholesky routines, pinned in `requirements.txt` and installed once into the host's Python environment, outside the repository.
 Run each action from the Cairn checkout with the [shared CLI](../README.md#prepare-a-run-repository): `reference-model/commands.json` holds the steps, and the CLI works in this copy's run repository below the modeling folder, writing output to `<run repository>/out`.
 
 ```sh

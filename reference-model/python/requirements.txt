@@ -1,0 +1,5 @@
+# Pinned dependencies of the Python reference copy. Install once into the host's
+# environment folder, outside this repository; nothing downloads during a run.
+# File hashes are added when the pins are installed (pip install --require-hashes -r).
+numpy==2.2.4
+scipy==1.15.2
