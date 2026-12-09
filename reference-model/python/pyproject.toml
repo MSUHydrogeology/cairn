@@ -13,7 +13,7 @@ pythonpath = ["src", "benchmarks"]
 pytest_config = "pyproject.toml"
 root_files = ["SPEC.md"]
 text_guards = false
-canary_folders = []
+canary_folders = ["canary"]
 broad_folders = []
 program_folders = []
 home_files = []
@@ -29,7 +29,7 @@ skip_plugin = ""
 guard_marker = ""
 
 [tool.cairn_reference]
-canary = "tests/test_public.py"
+canary = "tests/canary/test_import.py"
 affected = "tests/test_steady.py"
 unaffected = "tests/test_public.py"
 case = "cases/verification/series.json"

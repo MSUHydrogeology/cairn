@@ -15,7 +15,7 @@ from a case JSON file to run in memory. Its result contains cell centers
 `x_m`, a `heads` mapping keyed by output step, and `budget` rate tuples in
 CSV column order after the step and time columns.
 
-Run the native tests (the public, steady, transient, benchmark and validation files) through the exported graph tools, which record results against the committed source and case data.
+Run the native tests (the import canary and the public, steady, transient, benchmark and validation files) through the exported graph tools, which record results against the committed source and case data.
 
 ```sh
 python -B reference-model/reference_cli.py python test
