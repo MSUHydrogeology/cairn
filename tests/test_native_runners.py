@@ -592,3 +592,177 @@ def test_r_refuses_files_testthat_runs_for_the_folder(tmp_path):
     for name in tracked:
         with pytest.raises(ValueError):
             layer.refuse_files({name: tracked[name]}, r._FORBIDDEN)
+
+
+# ---------------------------------------------------------------------------
+# Rust: cargo output, metadata and sources (no toolchain is needed)
+# ---------------------------------------------------------------------------
+
+
+def _rust():
+    return importlib.import_module("dev.tools._graph.languages.rust.runner")
+
+
+PLAN = ["one", "two"]
+RUN = ("running 2 tests\ntest one ... ok\ntest two ... ok\n\n"
+       "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s\n")
+
+
+def test_rust_run_output_must_agree_with_its_plan():
+    rust = _rust()
+    rows, seconds = rust.parse_run(RUN, PLAN, 0)
+    assert rows == [("one", "passed"), ("two", "passed")] and seconds == 0.5
+    failed = RUN.replace("two ... ok", "two ... FAILED").replace("ok. 2 passed; 0 failed", "FAILED. 1 passed; 1 failed")
+    failed = failed.replace("\n\ntest result", "\n\nfailures:\n\n---- two stdout ----\ntest fake ... ok\n\nfailures:\n    two\n\ntest result")
+    assert rust.parse_run(failed, PLAN, 101)[0] == [("one", "passed"), ("two", "failed")]
+    ignored = RUN.replace("two ... ok", "two ... ignored").replace("2 passed; 0 failed; 0 ignored", "1 passed; 0 failed; 1 ignored")
+    assert rust.parse_run(ignored, PLAN, 0)[0] == [("one", "passed"), ("two", "incomplete")]
+
+
+@pytest.mark.parametrize("defect", ["killed", "count", "foreign-case", "repeated-case", "second-result", "result-from-a-test",
+                                    "exit-code", "wrong-totals", "case-for-a-hidden-failure"])
+def test_rust_bad_run_output_is_refused(defect):
+    rust = _rust()
+    text, code = RUN, 0
+    if defect == "killed":
+        text = RUN.split("\ntest result")[0]
+    elif defect == "count":
+        text = RUN.replace("running 2 tests", "running 3 tests")
+    elif defect == "foreign-case":
+        text = RUN.replace("test two ... ok", "test ghost ... ok")
+    elif defect == "repeated-case":
+        text = RUN.replace("test two ... ok", "test one ... ok")
+    elif defect == "second-result":
+        text = RUN.replace("test one ... ok", "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\ntest one ... ok")
+    elif defect == "result-from-a-test":
+        text = RUN + "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n"
+    elif defect == "exit-code":
+        code = 101
+    elif defect == "wrong-totals":
+        text = RUN.replace("2 passed", "1 passed")
+    elif defect == "case-for-a-hidden-failure":  # a test prints its own "ok" line for a case that failed
+        text = RUN.replace("test two ... ok", "test two ... FAILED\ntest two ... ok").replace("2 passed; 0 failed", "1 passed; 1 failed")
+        code = 101
+    with pytest.raises(ValueError):
+        rust.parse_run(text, PLAN, code)
+
+
+def test_rust_list_output():
+    rust = _rust()
+    assert rust.parse_list("one: test\ntwo: test\n\n2 tests, 0 benchmarks\n") == PLAN
+    for bad in ("", "one: test\n\n2 tests, 0 benchmarks\n", "one: test\nrunning 1 test\n\n1 test, 0 benchmarks\n",
+                "one: benchmark\n\n1 test, 1 benchmarks\n"):
+        with pytest.raises(ValueError):
+            rust.parse_list(bad)
+
+
+def _metadata(tmp_path, *, kind="test", source=None, home=None, extra=()):
+    """A cargo metadata document for a copy at ``tmp_path/checkout`` with one registry crate."""
+    root = tmp_path / "checkout"
+    home = home or tmp_path / "home"
+    crate = home / "registry" / "src" / "index" / "dep-1.0.0"
+    crate.mkdir(parents=True, exist_ok=True)
+    own = {"id": "own 0.0.0", "name": "own", "version": "0.0.0", "source": None,
+           "manifest_path": str(root / "Cargo.toml"),
+           "targets": [{"name": "test_a", "kind": [kind], "src_path": str(source or root / "tests" / "test_a.rs")}]}
+    dep = {"id": "dep 1.0.0", "name": "dep", "version": "1.0.0", "source": "registry+https://github.com/rust-lang/crates.io-index",
+           "manifest_path": str(crate / "Cargo.toml"), "targets": [{"name": "build-script-build", "kind": ["custom-build"], "src_path": "build.rs"}]}
+    return {"workspace_root": str(root), "workspace_members": ["own 0.0.0"], "packages": [own, dep, *extra]}, root, home
+
+
+LOCK = {"package": [{"name": "own", "version": "0.0.0"},
+                    {"name": "dep", "version": "1.0.0", "source": "registry+https://github.com/rust-lang/crates.io-index",
+                     "checksum": "ab"}]}
+
+
+def test_rust_metadata_rules(tmp_path):
+    rust = _rust()
+    metadata, root, home = _metadata(tmp_path)
+    requested = root / "tests" / "test_a.rs"
+    assert rust.check_metadata(metadata, LOCK, root, "", home, requested) == "test_a"
+    # a [[test]] entry that makes another file run under the requested name
+    other, _, _ = _metadata(tmp_path, source=root / "tests" / "test_b.rs")
+    with pytest.raises(ValueError):
+        rust.check_metadata(other, LOCK, root, "", home, requested)
+    # a build script or procedural macro of the copy itself
+    for kind in ("custom-build", "proc-macro"):
+        evil, _, _ = _metadata(tmp_path)
+        evil["packages"][0]["targets"].append({"name": "x", "kind": [kind], "src_path": str(root / "build.rs")})
+        with pytest.raises(ValueError):
+            rust.check_metadata(evil, LOCK, root, "", home, requested)
+    # a path or git dependency, a registry crate without a checksum, a package set that differs from the lock
+    pathdep = {"id": "p 0.1.0", "name": "p", "version": "0.1.0", "source": None, "manifest_path": "/elsewhere/Cargo.toml", "targets": []}
+    gitdep = {**pathdep, "source": "git+https://example.invalid/p"}
+    for extra in (pathdep, gitdep):
+        evil, _, _ = _metadata(tmp_path, extra=[extra])
+        with pytest.raises(ValueError):
+            rust.check_metadata(evil, LOCK, root, "", home, requested)
+    unsummed = {"package": [LOCK["package"][0], {**LOCK["package"][1], "checksum": None}]}
+    with pytest.raises(ValueError):
+        rust.check_metadata(metadata, unsummed, root, "", home, requested)
+    with pytest.raises(ValueError):
+        rust.check_metadata(metadata, {"package": LOCK["package"][:1]}, root, "", home, requested)
+    # a workspace root above the copy, and a crate unpacked outside the host folder
+    metadata["workspace_root"] = str(tmp_path)
+    with pytest.raises(ValueError):
+        rust.check_metadata(metadata, LOCK, root, "", home, requested)
+    metadata["workspace_root"] = str(root)
+    metadata["packages"][1]["manifest_path"] = str(tmp_path / "elsewhere" / "Cargo.toml")
+    with pytest.raises(ValueError):
+        rust.check_metadata(metadata, LOCK, root, "", home, requested)
+
+
+def test_rust_manifest_rules():
+    rust = _rust()
+    rust.check_manifest({"package": {"name": "x"}, "lib": {"path": "src/lib.rs"}, "dependencies": {"serde_json": "1"}})
+    for bad in ({"package": {"name": "x", "build": "evil.rs"}}, {"patch": {"crates-io": {}}}, {"replace": {}},
+                {"test": [{"name": "a", "path": "tests/a.rs", "harness": False}]}, {"lib": {"harness": False}}):
+        with pytest.raises(ValueError):
+            rust.check_manifest(bad)
+
+
+def test_rust_refuses_cargo_configuration_the_disk_would_read(tmp_path):
+    rust = _rust()
+    root = tmp_path / "checkout"
+    (root / "copy").mkdir(parents=True)
+    rust.refuse_cargo_config(root, "copy")
+    for place in (root / ".CARGO", root / "copy" / ".cargo"):
+        place.mkdir()
+        with pytest.raises(ValueError):
+            rust.refuse_cargo_config(root, "copy")
+        place.rmdir()
+    (tmp_path / ".cargo").mkdir()  # above the checkout only a configuration file counts
+    rust.refuse_cargo_config(root, "copy")
+    (tmp_path / ".cargo" / "config.toml").write_text("")
+    with pytest.raises(ValueError):
+        rust.refuse_cargo_config(root, "copy")
+    tracked = {"copy/build.rs": ("0" * 40, None), "rust-toolchain.toml": ("0" * 40, None), "x/.CARGO/config.toml": ("0" * 40, None)}
+    for name in tracked:
+        with pytest.raises(ValueError):
+            layer.refuse_files({name: tracked[name]}, rust._FORBIDDEN)
+
+
+def test_rust_host_folder_holds_no_cargo_configuration(tmp_path, monkeypatch):
+    rust = _rust()
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("CAIRN_CARGO_HOME", str(home))
+    assert rust._cargo_home(tmp_path / "checkout") == home.resolve()
+    (home / "Config.toml").write_text("")
+    with pytest.raises(ValueError):
+        rust._cargo_home(tmp_path / "checkout")
+
+
+def test_rust_compiled_sources_must_lie_in_the_checkout_or_the_crates(tmp_path):
+    rust = _rust()
+    root, home, target = tmp_path / "checkout", tmp_path / "home", tmp_path / "target"
+    (home / "registry" / "src").mkdir(parents=True)
+    target.mkdir()
+    (target / "a.d").write_text(f"{root}/tests/a: tests/a.rs tests/../setup.rs\n\ntests/a.rs:\ntests/../setup.rs:\n"
+                                f"{home}/registry/src/i/dep/lib.rs:\n{target}/out/private.rs:\n# env-dep:X=1\n")
+    sources = rust.dependency_sources(target, root)
+    assert [source.name for source in sources] == ["a.rs", "setup.rs", "lib.rs", "private.rs"]
+    rust.check_sources(sources, root, home, target)
+    (target / "b.d").write_text("x: tests/../../elsewhere.rs\n\ntests/../../elsewhere.rs:\n")
+    with pytest.raises(ValueError):
+        rust.check_sources(rust.dependency_sources(target, root), root, home, target)

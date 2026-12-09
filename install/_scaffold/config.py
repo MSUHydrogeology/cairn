@@ -1666,6 +1666,8 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
                     "dev/tools/_graph/languages/rust/__init__.py", verbatim=True),
         InstallSpec("default-on/_graph/languages/rust/reader.py",
                     "dev/tools/_graph/languages/rust/reader.py", verbatim=True),
+        InstallSpec("default-on/_graph/languages/rust/runner.py",
+                    "dev/tools/_graph/languages/rust/runner.py", verbatim=True),
         InstallSpec("default-on/_graph/languages/r/__init__.py",
                     "dev/tools/_graph/languages/r/__init__.py", verbatim=True),
         InstallSpec("default-on/_graph/languages/r/reader.py",

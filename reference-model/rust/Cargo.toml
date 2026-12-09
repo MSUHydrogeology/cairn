@@ -1,0 +1,21 @@
+[package]
+name = "groundwater"
+version = "0.0.0"
+edition = "2021"
+publish = false
+description = "One-dimensional confined groundwater reference model (Rust)"
+
+[lib]
+name = "groundwater"
+path = "src/lib.rs"
+
+[[bin]]
+name = "groundwater"
+path = "src/main.rs"
+
+[[example]]
+name = "benchmark"
+path = "benchmarks/benchmark.rs"
+
+[dependencies]
+serde_json = "1"
