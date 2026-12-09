@@ -1,7 +1,7 @@
 # The agent and the Maintainer settle the project environment once, and later agents read it
 
 **Author**: Claude Sonnet 5.5 (Developer)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
@@ -58,7 +58,7 @@ Each section, who reads it, and what it may cause:
 
 **4. Drift is visible.** A check compares the record with the machine: a path that no longer exists, or an interpreter whose version changed. It reports; it does not fix. An interpreter or compiler change is a decision, the same as the test graph's canary rule.
 
-**Costs and risks.** One new file, one reader, a question set at install, and one `AGENTS.md` rule. The record names executable paths, so a tool that runs one must validate it exactly as the interpreter binding does today; this is why the tier is heavy. A record of credential locations is itself sensitive: it holds names only, and the scanner rejects values. Stale records cost a failed check, not a wrong run.
+**Costs and risks.** New sections in an existing file, one reader, a question set at install, and one `AGENTS.md` rule. The record names executable paths, so a tool that runs one must validate it exactly as the interpreter binding does today; this is why the tier is heavy. A record of credential locations is itself sensitive: it holds names only, and the scanner rejects values. Stale records cost a failed check, not a wrong run.
 
 ## Rationale
 
@@ -146,3 +146,13 @@ Revised at the Maintainer-side coordinator's rulings. Header and summary rewritt
 - **F7, accepted.** The `AGENTS.md` rule is the adopter-facing one; the `development-environment.md` pointer is for Cairn only. Whether that is enough closes in the plan.
 
 **Scope delta**: preserved (the section list and drift check are unchanged; only the file's location and the validation are tightened).
+
+## Decision -- Maintainer (scribed by Claude Opus 5.5) -- 2026-12-09
+
+**Tier**: heavy
+
+**ACCEPTED** as revised at `c6ce487a1`, as one plan with `Plan review: required(Internal + Internal Security Review)`. The Maintainer's words, verbatim:
+
+> "I accept the proposal as written (for the environment one)."
+
+(Scribe's edit: the Costs paragraph's "One new file" now reads "New sections in an existing file", matching item 1 after review F1. The Maintainer was told of this edit before accepting.)

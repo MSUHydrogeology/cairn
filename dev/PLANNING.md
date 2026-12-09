@@ -62,6 +62,7 @@ Focus (Maintainer, 2026-12-07): unattended operation and the monitoring Dashboar
 
 - A cooperative budget guard and unattended loop. Accepted; its plan is next, after the Meter work in v0.10.1 and v0.11. [Proposal](proposals/2026-11-05-codex-budgeted-unattended-work.md)
 - Cairn Dashboard: build the local release-board reader, then run its four-view visual pilot. Accepted; its plan is next. [Proposal](proposals/2026-12-03-codex-local-dashboard-first-view.md)
+- An install option with no Python at all: Cairn as pure Markdown, for projects that want the methodology without its tools. Maintainer, 2026-12-09: "create an option to have Cairn be installed with no python whatsoever (i.e. pure markdown)". Needs a proposal.
 
 ## Deferred follow-ups
 
