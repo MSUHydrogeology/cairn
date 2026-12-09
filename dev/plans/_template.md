@@ -123,7 +123,7 @@ A plan review does not reopen whether the idea should happen.
 
 ## Code review -- <reviewer> -- <YYYY-MM-DD>
 
-One review of the code, in the same form.
+One review of the code, in the same form. Does every new or changed public function carry a `Promises:` block, and is any function or method called from outside its module, file or class (not counting tests) still named private?
 
 ## Implementation closeout -- <agent> -- <YYYY-MM-DD>
 

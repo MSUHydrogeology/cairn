@@ -25,5 +25,6 @@ exception.
 - Follow the surrounding file's style.
 - Preserve input data and make units and assumptions explicit when relevant.
 - Record public behavior in its owner's `Promises:` list and update it when behavior changes. Follow [Testing promises](testing.md) for exact test guards.
+- A function or method called from outside its module, file or class is public: give it no leading underscore. A call from a test does not count.
 - Preserve notices and apply the correct license to new work.
 - Shipped files, code and tests never cite a strategy, proposal or plan; name the rule, doc or code that holds the outcome.
