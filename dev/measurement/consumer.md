@@ -34,6 +34,35 @@ Each candidate that passed caught the same deliberately wrong success exit for a
 
 **Recommendation.** Keep the Consumer local for now. Cairn's live pass and this small scientific fixture show that the checks can reject a bad cut. They give limited evidence about the effort and safeguards in a larger adopter workflow.
 
+## Adopter pass on modflow_tools
+
+On 2026-12-09 one whole Consumer pass ran on modflow_tools, a larger adopter project on Cairn 0.10.1, under the [accepted proposal](../proposals/2026-12-07-claude-revisit-the-consumer-offer.md) and its run approval. It is one pass with the module as it stood, with no checklist comparison. The project is private, so this section holds counts and findings only; the project's own record and lists stay in the project. One Claude Sonnet 5.5 agent ran the pass on a new branch in a worktree of the project, a second Claude Sonnet 5.5 agent was the independent reviewer, and a Claude Fable 5.2 session coordinated. Nothing was merged.
+
+**What the pass did.**
+
+- *Archived plans.* 145 plan units existed at the project's newest tag and at the start. 99 were removed and 46 kept, because a live file still names them.
+- *Tests.* The project had 4,308 test functions at the start. 2,923 dated from at or before the boundary tag (3,722 collected IDs); the other 1,385 were kept as uncertain history. 268 were out of scope, in files two open plans change. The runner left the 56 security-marked tests and the 68 slow tests alone by choice. One test was removed: an exact duplicate of a kept test. Collected IDs on the Mac went from 7,353 to 7,352.
+- *Rules.* 21,352 guidance words before and after. The pass proposes removing one repeated sentence; that proposal awaits the Maintainer's Decision for that project.
+
+**The four checks, as the independent reviewer decided them.**
+
+1. Pass, mostly on the runner's report: 5 files (53 tests) were rerun green in about 49 seconds, and 270 files were reused from the project's saved graph results by content key. The reviewer reran the changed file itself (29 passed). Two Windows-only files skip on the Mac and count as missing evidence.
+2. Pass, by the reviewer's own search: no live file names the removed test.
+3. Pass, by direct comparison of the two collections: exactly one test ID is gone and no rule line. The checker was not run (finding 1).
+4. Pass on the runner's report: two faults were set before the cut, and the removed and the kept test both passed clean and failed both faults in a disposable copy. The copy was gone before the reviewer could inspect it.
+
+**Findings.**
+
+1. *The checker does not run on an adopter.* `consumer.py check` requires Cairn's own module, checker and security manifest in the project, and a security tier under the roster table in `pyproject.toml`. The project has none of these; it marks security tests with a pytest marker. Checks 2 and 3 were made by hand, under the coordination note in the proposal.
+2. *Plan retirement worked with one change.* The project's changelog links are relative, not the form the module names, so the runner wrote links to the tag on the project's own host. One further file needed its links repointed before the link check passed.
+3. *The test step found little at the depth it ran.* The runner screened by text overlap and sorted by text rules; it did not read the 2,923 eligible tests one by one. Seven groups with identical bodies gave one duplicate, and the 111 closest pairs were different inputs or branches. The runner reports that its overlap screen scored the one true duplicate at 0.82, so the screen would miss others. No test in a sorted class was cut, because no kept test was shown to catch the same fault.
+4. *The rule step found one line.* Most of the project's rule words are installed by Cairn and replaced at upgrade, so a local cut there would not last. The project has no agent-observations file.
+5. *No bad cut passed the checks, and none was planted.* The only fault comparison was the one for the single cut, so this pass adds little to what is known about the checks rejecting a wrong cut.
+
+**Cost.** As the harness reported at each agent's last stop, not measured by the Meter: the runner 224,153 tokens and 767 seconds; the reviewer 102,764 tokens. I cannot tell whether those are totals. The coordinating session's own use is not in them. Tests ran for about 49 seconds. The pass took about 20 minutes by the clock, waits included.
+
+**Recommendation** (Claude Fable 5.2, Strategy; the Maintainer decides). Keep the Consumer local. The checker cannot run on an adopter's layout, so two of the four checks had to be made by hand. The part that paid was plan retirement, which is mechanical. The test step cut 1 of 2,923 eligible tests at the depth it ran, and a deeper read would cost far more. An offer would need a checker that reads the project's own layout and security marking, a link form that fits relative changelog links, and a duplicate screen that compares test bodies. Offering plan retirement by itself is a smaller option.
+
 ## Sweep 7c8461d74708aad8f30562fb6d2cc34eb9c45b77
 
 The test-cut part of the v0.9.1 pass ran on `consumer-091-tests` for review and merged into `0.10-dev` in `ddf1bb356` after the Mac run. The branch started at `7c8461d74`. The review's collection recipe used `82b07307c`, with identical tests, installer, templates, development tools and release files. Nine documentation files differ.
