@@ -1,7 +1,7 @@
 """The shared launch layer: reports, programs, folders, pins and the bounded child, with no toolchain installed.
 
 Guards:
-- dev/tools/_graph/languages/layer.py
+- dev/tools/_graph/languages/native.py
 """
 from __future__ import annotations
 
@@ -863,3 +863,33 @@ def test_rust_compiled_sources_must_lie_in_the_checkout_or_the_crates(tmp_path):
     (target / "b.d").write_text("x: tests/../../elsewhere.rs\n\ntests/../../elsewhere.rs:\n")
     with pytest.raises(ValueError):
         rust.check_sources(rust.dependency_sources(target, root), root, home, target)
+
+
+# ---------------------------------------------------------------------------
+# MATLAB's release identity binds the interpreted layer too
+# ---------------------------------------------------------------------------
+
+
+def test_matlab_release_identity_accepts_the_committed_set_and_refuses_a_missing_or_foreign_one():
+    import subprocess
+    from types import SimpleNamespace
+    release = importlib.import_module("dev.tools.graph_release")
+    root = repository_root(Path(__file__))
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True, check=True).stdout.strip()
+    setup = "reference-model/matlab/setup_groundwater.m"
+
+    def digest(path):
+        return release._source_digest(root, head, path)
+
+    runtime = {"version": "25.1.0.1", "release": "R2025a", "architecture": "maca64", "launcher_sha256": "a" * 64,
+               "version_sha256": "b" * 64, "bridge_sha256": digest(release._MATLAB_BRIDGE),
+               "driver_sha256": digest(release._MATLAB_DRIVER), "native_sha256": digest(release._NATIVE_LAYER),
+               "interpreted_sha256": digest(release._INTERPRETED_LAYER)}
+    candidate = SimpleNamespace(root=root, matlab_setup=setup)
+    driver = {"path": release._MATLAB_DRIVER, "sha256": runtime["driver_sha256"]}
+    bound = {"path": setup, "sha256": digest(setup)}
+    release._matlab_provenance(candidate, head, runtime, driver, bound)
+    missing = {key: value for key, value in runtime.items() if key != "interpreted_sha256"}
+    for bad in (missing, {**runtime, "interpreted_sha256": "0" * 64}, {**runtime, "extra_sha256": "c" * 64}):
+        with pytest.raises(ValueError):
+            release._matlab_provenance(candidate, head, bad, driver, bound)

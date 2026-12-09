@@ -13,8 +13,8 @@ Commands the core sends::
     vm_launcher.py identity                          # one JSON line: name, host, SHA-256 of this file
     vm_launcher.py run COMMIT -- ARGUMENT ...        # the graph's ``run`` arguments, run on the host at COMMIT
 
-The remote half runs through ``vm.py``'s base64 payload route, so no argument reaches a shell; it fetches a bundle of
-COMMIT, places COMMIT in a private worktree, and fails unless that worktree's ``HEAD`` is COMMIT with no change, before
+The remote half runs through ``vm.py``'s base64 payload route, so no argument reaches a shell; it checks the bundle's SHA-256, fetches
+COMMIT from it, places COMMIT in a private worktree, and fails unless that worktree's ``HEAD`` is COMMIT with no change, before
 and after the command. When the local side ends, the remote command's process group ends too.
 
 The pytest guard below is the part of Cairn's graph that only a test VM needs: with ``CAIRN_VM_PYTEST_BASETEMP`` set,
@@ -49,7 +49,7 @@ except ImportError:  # the local half runs without pytest
     pytest = None
 
 NAME = "cairn-vm"
-_COMMIT = re.compile(r"[a-f0-9]{40,64}\Z")
+_COMMIT = re.compile(r"[a-f0-9]{40,64}\Z")  # a commit or a SHA-256 in hex
 _BASETEMP = "CAIRN_VM_PYTEST_BASETEMP"
 _SECONDS = 24 * 3600  # the whole graph on a VM: no real run takes a day
 _hookimpl = pytest.hookimpl if pytest is not None else (lambda **_: (lambda function: function))
@@ -143,15 +143,23 @@ def _stop(process):
 
 
 def launch_here(words, root, *, env=None, seconds=_SECONDS):
-    """Run ``words[3:]`` (after ``--``) in a private worktree of the bundle's commit; return the exit status.
+    """Run ``words[4:]`` (after ``--``) in a private worktree of the bundle's commit; return the exit status.
 
-    ``words`` is ``[bundle, commit, '--', command ...]``. The checkout the command is run from (the current folder)
-    supplies the objects; ``root`` is the invocation's private folder, where the worktree is made and removed.
+    ``words`` is ``[bundle, commit, bundle SHA-256, '--', command ...]``. The checkout the command is run from (the
+    current folder) supplies the objects; ``root`` is the invocation's private folder, where the worktree is made and
+    removed. A bundle whose hash differs from the one sent is refused.
     """
-    if len(words) < 4 or words[2] != "--" or not _COMMIT.fullmatch(words[1]):
-        print("launch: the request is not a bundle, a commit and a command", file=sys.stderr)
+    if len(words) < 5 or words[3] != "--" or not _COMMIT.fullmatch(words[1]) or not _COMMIT.fullmatch(words[2]):
+        print("launch: the request is not a bundle, a commit, a hash and a command", file=sys.stderr)
         return 2
-    bundle, commit, command = words[0], words[1], words[3:]
+    bundle, commit, command = words[0], words[1], words[4:]
+    try:
+        found = hashlib.sha256(Path(bundle).read_bytes()).hexdigest()
+    except OSError:
+        found = ""
+    if found != words[2]:
+        print("launch: the bundle on the host is not the one sent (SHA-256 differs)", file=sys.stderr)
+        return 3
     fetched = _git(".", "fetch", "-q", bundle, f"refs/cairn-launch/{commit}")
     work = Path(root) / "work"
     if fetched.returncode or _git(".", "worktree", "add", "--detach", "-q", str(work), commit).returncode:
@@ -242,12 +250,8 @@ def run(commit, arguments):
             print("launch: copy to the host failed", file=sys.stderr)
             return 1
     remote = vm._remote_path(host, bundle.name)
-    there = vm._ssh(host, vm.remote_command(host, ["sha256sum", remote]), capture=True)
-    if there.returncode or digest not in there.stdout.replace("\\", ""):
-        print("launch: SHA-256 differs on the host", file=sys.stderr)
-        return 1
     command = ["{python}", "dev/tools/test_graph.py", "run", *arguments]
-    words = [remote, commit, "--", *[host["python"] if word == "{python}" else word for word in command]]
+    words = [remote, commit, digest, "--", *[host["python"] if word == "{python}" else word for word in command]]
     payload = base64.urlsafe_b64encode(json.dumps(["launch", words]).encode("ascii")).decode("ascii")
     line = vm.remote_command(host, ["{python}", "dev/tools/vm.py", "_run_here", payload])
     child = subprocess.Popen(["ssh", *vm.SSH_OPTIONS, host["ssh"], line], stdin=subprocess.PIPE)

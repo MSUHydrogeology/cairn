@@ -582,7 +582,8 @@ class _Input:
 
 def _launch(remote, command, **more):
     remote.root.mkdir(exist_ok=True)
-    return vm_launcher.launch_here([str(remote.bundle), remote.second, "--", *command], remote.root, **more)
+    digest = hashlib.sha256(remote.bundle.read_bytes()).hexdigest()
+    return vm_launcher.launch_here([str(remote.bundle), remote.second, digest, "--", *command], remote.root, **more)
 
 
 def test_the_remote_half_runs_the_command_in_a_worktree_of_the_requested_commit(remote):
@@ -619,9 +620,14 @@ def test_the_time_limit_ends_the_command(remote):
     assert code != 0
 
 
-def test_a_request_that_is_not_a_bundle_a_commit_and_a_command_is_refused(remote):
-    assert vm_launcher.launch_here(["bundle", "not-a-commit", "--", "x"], remote.root) == 2
-    assert vm_launcher.launch_here(["bundle", remote.second, "x"], remote.root) == 2
+def test_a_request_that_is_not_a_bundle_a_commit_a_hash_and_a_command_is_refused(remote):
+    assert vm_launcher.launch_here(["bundle", "not-a-commit", "0" * 64, "--", "x"], remote.root) == 2
+    assert vm_launcher.launch_here(["bundle", remote.second, "0" * 64, "x"], remote.root) == 2
+
+
+def test_a_bundle_whose_hash_differs_from_the_one_sent_gives_no_pass(remote):
+    words = [str(remote.bundle), remote.second, "0" * 64, "--", sys.executable, "-c", "pass"]
+    assert vm_launcher.launch_here(words, remote.root) == 3
 
 
 def test_the_payload_route_hands_the_launch_the_same_words_and_a_private_temp(monkeypatch, tmp_path):
@@ -657,8 +663,6 @@ def test_the_local_half_sends_the_graph_command_only_through_the_payload_route(m
         if argv[0] == "scp":
             digests.append(hashlib.sha256(Path(argv[-2]).read_bytes()).hexdigest())
             return subprocess.CompletedProcess(argv, 0)
-        if argv[0] == "ssh":
-            return subprocess.CompletedProcess(argv, 0, stdout=digests[0] + "  file", stderr="")
         return real_run(argv, **options)
 
     class Child:
@@ -679,8 +683,8 @@ def test_the_local_half_sends_the_graph_command_only_through_the_payload_route(m
     line = sent[0][-1]
     payload = line.rsplit(" ", 1)[1]
     route, words = json.loads(base64.urlsafe_b64decode(payload))
-    assert code == 7 and route == "launch" and words[1] == commit and words[2] == "--"
-    assert words[3:] == ["/home/c/py", "dev/tools/test_graph.py", "run", "--files", "tests/a & b.py", "$(x)"]
+    assert code == 7 and route == "launch" and words[1] == commit and words[2] == digests[0] and words[3] == "--"
+    assert words[4:] == ["/home/c/py", "dev/tools/test_graph.py", "run", "--files", "tests/a & b.py", "$(x)"]
     assert "a & b" not in line and "$(x)" not in line  # the arguments travel inside the encoded payload only
     assert not _git(repo, "for-each-ref", "refs/cairn-launch").stdout  # the temporary ref is gone
 
