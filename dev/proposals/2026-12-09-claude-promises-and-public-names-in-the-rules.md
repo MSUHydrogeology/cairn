@@ -1,7 +1,7 @@
 # Promise blocks and public names, in the rules agents read
 
 **Author**: Claude Sonnet 5.5 (Developer)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: light
 **Plan review**: none (light)
 **Opened**: 2026-12-09
@@ -95,3 +95,11 @@ Evidence limits: I did not check how many existing private functions already vio
 - **R1** (private-symbol-promise row would fire on every compliant function): **disposition: wontfix**. It came from the private-function promise requirement, which is dropped, so the row's meaning is unchanged. No fix made.
 - **R2** (twins are not copies; lock hashes): **disposition: accept**. Proposal 2 now says the old text is quoted per file and that the commit refreshes the lock hash of the non-verbatim twin. The testing.md twin no longer changes, so only the plan template twin carries a hash.
 - **R3** (tests count as "another module"): **disposition: accept**. The conventions bullet and the review question now carry a clause that a call from a test does not count.
+
+## Decision -- Anthony Kendall (Maintainer) -- 2026-12-09
+
+**Tier**: light
+
+**ACCEPTED.** The Maintainer's words, verbatim, answering "Do you accept the proposal as written?" at 371b8c36b:
+
+> "Yes, I do"
