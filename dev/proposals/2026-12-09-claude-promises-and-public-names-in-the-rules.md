@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-Put two standing Maintainer orders into the rules, so briefs stop carrying them: every function carries a `Promises:` block, and a function another module calls is public. Three sentences change in three rule files and one shipped twin pair. The private-helper wording in "How tightly to promise" is adjusted so a private function gets a promise block but still no refusal promise for values only the project's own code passes.
+Put one standing Maintainer order into the rules, so briefs stop carrying it: a function another non-test module calls is public, and a code review checks that new or changed public functions carry a `Promises:` block. The promise requirement for private functions is dropped for now (see Maintainer direction). Two sentences change in `dev/rules/conventions.md` and the plan template pair.
 
 ## Context
 
@@ -21,46 +21,43 @@ The Maintainer's orders, verbatim:
 
 > "Well, that standing memory sounds like it belongs in the briefing rules"
 
-Direction on placement, verbatim: "The private function called elsewhere isn't a testing rule, it's a coding guideline, and belongs there."
+Placement, verbatim: "The private function called elsewhere isn't a testing rule, it's a coding guideline, and belongs there."
 
 `dev/agent_collaboration.md` > "The review loop": "If agents need more every time, fix the rules, not the brief."
 
-Read today: `dev/rules/testing.md` > "Where promises live" says a callable's inputs, outcome and promised refusals go in a `Promises:` list, but not that every function has one. `dev/rules/conventions.md` > "Code style" says to record public behavior in a `Promises:` list, and says nothing about private names called from elsewhere. The plan template's "Code review" section has no questions.
-
-**The conflict.** "How tightly to promise" says internal checks on values only the project's own code passes, "such as a private helper's argument", stay "without a `Promises:` line or a permanent test". The Maintainer says private functions "should get promises in any case". They differ on what a promise covers. The outward rule is about refusals: whether a bad argument is rejected. The Maintainer's order is about each function stating what it takes and gives. Both hold if a private function gets a block of inputs and outcome, and the refusal rule stays as it is.
+Today `dev/rules/conventions.md` > "Code style" says to record public behavior in a `Promises:` list, and says nothing about private names called from elsewhere. The plan template's "Code review" section has no questions. `dev/rules/testing.md` already says a callable's inputs, outcome and refusals go in a `Promises:` list, and that a private helper's internal checks carry none; that stays as it is.
 
 ## Proposal
 
-1. `dev/rules/testing.md` > "Where promises live", and its twin `templates/core/dev/rules/testing.md`. After the sentence that names a callable's `Promises:` list, add: "Every function, private ones included, carries a `Promises:` block of its inputs and outcome."
-2. Same two files, "How tightly to promise". Change "Keep those internal checks in the code without a `Promises:` line or a permanent test" to "Keep those internal checks in the code without a refusal line in the `Promises:` block or a permanent test". This keeps the outward level and the refusal-test exemptions as they are: the block is required, the refusal promise is not.
-3. `dev/rules/conventions.md` > "Code style", one bullet: "A function another module calls is public: give it no leading underscore." Combined with sentence 1, it also gets a promise block. `conventions.md` has no shipped twin, so nothing else changes.
-4. `dev/plans/_template.md` > "Code review", and its twin `templates/core/dev/plans/_template.md`. After "One review of the code, in the same form.", add: "Does every new or changed function carry a `Promises:` block, and is any function another module calls still named private?" Each twin pair changes in the same commit.
+1. `dev/rules/conventions.md` > "Code style", one bullet: "A function a non-test module calls is public: give it no leading underscore." `conventions.md` has no shipped twin.
+2. `dev/plans/_template.md` > "Code review", and its twin `templates/core/dev/plans/_template.md`. After "One review of the code, in the same form.", add: "Does every new or changed public function carry a `Promises:` block, and is any function another non-test module calls still named private?" The two templates differ, so the exact old text is quoted per file at implementation. The commit refreshes the `cairn-lock.yml` hash of the twin, which is not verbatim.
 
-The reviewer asks sentence 4's question and the implementer reads sentences 1 to 3, so neither needs the order in the brief. Whether existing private names already called elsewhere get renamed is a separate sweep; this proposal only sets the rule.
+Whether existing private names already called elsewhere get renamed is a separate sweep.
 
 ## Rationale
 
-The orders recur in briefs. Putting them where implementers and code reviewers already read stops the repeat, which is what the review loop asks for. Four sentences is the least that covers writing, naming and checking.
+The order recurs in briefs. Putting it where implementers and code reviewers already read stops the repeat. Two sentences cover naming and checking.
 
 ## Alternatives considered
 
-Do nothing and keep briefing it: the cost recurs every spawn. Put the promise requirement in `conventions.md` only: testing.md owns what a `Promises:` block is, and its "private helper" sentence would still contradict it. Require a promise on private functions only when called elsewhere: contradicts "in any case".
+Do nothing and keep briefing it: the cost recurs every spawn. Require promise blocks on private functions too: the Maintainer chose not to yet.
 
 ## Documentation / doctrine surface
 
-Developer rules and their shipped twins only: `dev/rules/testing.md`, `dev/rules/conventions.md`, `dev/plans/_template.md`, and the two `templates/core/` twins. No `docs/methodology/` or protected surface changes.
+Developer rules and one shipped template pair: `dev/rules/conventions.md`, `dev/plans/_template.md`, `templates/core/dev/plans/_template.md`. No `docs/methodology/` or protected surface changes.
 
 ## Evidence / verification plan
 
-Prose only; nothing measured and no tests added. At implementation, run `python tests/check_cairn.py` for links, and diff each twin pair against its source.
+Prose only; nothing measured and no tests added. At implementation, read the edited sentence in each file in place, refresh the lock hash with the repo's lock command, and run `python tests/check_cairn.py` for links.
 
 ## Signals the change is wrong
 
-Agents write promise blocks that only restate the function name, or tests start appearing for private helpers' refusals. The first means sentence 1 needs a quality clause; the second means sentence 2 was read too loosely.
+Agents rename helpers public because a test reaches them, or promise blocks on public functions only restate the name.
 
 ## Scope delta
 
-**Scope delta**: preserved
+**Scope delta**: degraded
+- The `Promises:` block on every private function, and the "How tightly to promise" change, are removed from the first version. **disposition**: defer (Maintainer: "Let's not do that yet.")
 
 ## Review -- Claude Sonnet 5.5 (Reviewer) -- 2026-12-09
 
@@ -86,3 +83,13 @@ The proposal puts two standing orders where implementers and code reviewers alre
 **Does any rule weaken or disappear?** No rule is removed. The "private helper without a `Promises:` line" exemption narrows to "without a refusal line", which is intended and stated. Existing refusal-test exemptions are kept.
 
 Evidence limits: I did not check how many existing private functions already violate sentence 1 or 3; the proposal rightly calls that a separate sweep.
+
+## Maintainer direction -- 2026-12-09
+
+> "I don't know about the promises on private functions. Let's not do that yet."
+
+## Response -- Claude Sonnet 5.5 (Developer) -- 2026-12-09
+
+- **R1** (private-symbol-promise row would fire on every compliant function): **disposition: wontfix**. It came from the private-function promise requirement, which is dropped, so the row's meaning is unchanged. No fix made.
+- **R2** (twins are not copies; lock hashes): **disposition: accept**. Proposal 2 now says the old text is quoted per file and that the commit refreshes the lock hash of the non-verbatim twin. The testing.md twin no longer changes, so only the plan template twin carries a hash.
+- **R3** (tests count as "another module"): **disposition: accept**. The conventions bullet now says "a non-test module", and so does the review question.
