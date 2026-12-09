@@ -46,7 +46,7 @@ refuses a test folder that holds a `helper*`, `setup*` or `teardown*` file, beca
 every file and no header guards them. After the run it gives no pass unless the packages that loaded are exactly the
 ones `packages.csv` lists, each from R's own library with the recorded checksum. That is a version and location check
 of a system library that an administrator can change, not a signed pin. Like pytest and MATLAB, the plugin runs the
-branch's code with your rights, and R has no read sandbox and no network block. After you change an installed package,
+branch's code with your rights, and R has no read sandbox and no network block. The origin check covers only functions the setup file defines; a function a test file defines in its own environment is not walked. After you change an installed package,
 the graph refuses to run until `packages.csv` matches again; `shasum -a 256 "$(Rscript --vanilla -e
 'cat(normalizePath(.Library))')"/*/Meta/package.rds` prints the checksums to copy. When working in the Cairn source tree, run from
 `reference-model/r`; the tests find the shared cases in either layout.

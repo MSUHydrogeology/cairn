@@ -728,7 +728,11 @@ def test_rust_refuses_cargo_configuration_the_disk_would_read(tmp_path):
     root = tmp_path / "checkout"
     (root / "copy").mkdir(parents=True)
     rust.refuse_cargo_config(root, "copy")
+    (tmp_path / "probe").mkdir()
+    insensitive = (tmp_path / "PROBE").exists()  # on a case-sensitive disk .CARGO is a different name
     for place in (root / ".CARGO", root / "copy" / ".cargo"):
+        if place.name == ".CARGO" and not insensitive:
+            continue
         place.mkdir()
         with pytest.raises(ValueError):
             rust.refuse_cargo_config(root, "copy")

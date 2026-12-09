@@ -200,7 +200,7 @@ limit; its run protects only the packages it loads.
 
 R runs `Rscript --vanilla` with no profile and no user library, sources the setup file for each test file, and gives
 no pass unless the packages that loaded are exactly those `packages.csv` lists, from R's own library, with the recorded
-checksum (`CAIRN_R` names `Rscript`). R has no read limit and no network block. Rust builds offline from `Cargo.lock`:
+checksum (`CAIRN_R` names `Rscript`). R has no read limit and no network block. The R origin check covers only functions the setup file defines; a function a test file defines in its own environment is not walked. Rust builds offline from `Cargo.lock`:
 the run refuses `.cargo`, `build.rs`, `[patch]`, path and git dependencies, `harness = false` and a lock that differs
 from the crates cargo resolves (`CAIRN_CARGO`, `CAIRN_RUSTC`, and `CAIRN_CARGO_HOME`, a folder you fetched the crates
 into). The locked crates' build scripts and the compiled tests run unsandboxed with your rights, and cargo checks a
