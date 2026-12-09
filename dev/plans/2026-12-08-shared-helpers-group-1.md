@@ -46,13 +46,33 @@ Before and after equal on the step 1 fixtures, apart from the listed behaviour c
 
 Prose gates for the module pages: `python tests/check_cairn.py`; `python dev/tools/claim_check.py` on this plan before commit.
 
-## Plan review -- <reviewer> -- <YYYY-MM-DD>
+## Plan review -- Claude (Plan reviewer) -- 2026-12-08
+
+I read the plan, the proposal's Decision and body, and in the tree at `e58980ad5` the code the plan cites: `contained.py` (`_write_replacing`, `_ordinary_path_components`, `_read_regular_bytes`), the graph's `store.py` (`_read_json`, `write_board`, `_stat_regular`, `_read_capped`, `_hash_file`), `select.init_table` and `_meter/config.py`. I ran no test file. Findings (six):
+
+**Scope check against the Maintainer's words.** The Decision accepts the proposal "with those tiers" and does not itself speak to kept copies. The words that do are in the proposal's Context, quoted from the Maintainer: "The reasons you listed are small differences, and things that can be easily accomodated" and "Every piece of unique code is another thing to maintain." The proposal's own test (item 2) is that a kept copy needs another caller doing the same job.
+
+1. **Two of the plan's four differences keep a copy for a reason of the kind the Maintainer rejected, and the plan does not apply the proposal's test.** (a) `_stat_regular`, `_read_capped` and `_hash_file` stay because they "follow links on purpose". That is one option away from the shared read (a `follow_links` form), which is the "small difference, easily accommodated" case; the proposal counted `_stat_regular` (13) and `_read_capped` (11) among the 64 graph read lines to delete. Whether it stays may be right (one caller, `_hash_file` hashes in chunks, which `contained` does not do), but the plan gives no caller count and no line cost, so the Maintainer cannot judge it. (b) `write_board` stays for "Windows retry and hooks". The retry is one loop that could be an option; the hooks run between the check and the replace, so that part may truly be graph-only. The plan should say which of the two stops the move. For each of (a) and (b), state the lines kept, the other callers doing the same job (none, if true), and put the choice to the Maintainer; it is a scope reduction from the accepted proposal and a plan review cannot grant it (`dev/agent_collaboration.md` > "Working tree and commits"). Differences 1 (the board loader is a facade loader) and the lock identity check are not in this class; I confirmed `board._trusted_intent_engine` holds no package-loading code.
+
+2. **`init_table` is dropped without a word.** The proposal names three write sites inside larger functions (`write_board`, `init_table`, the format-11 conversion). Step 5 covers the format-11 conversion and `_write_recipe`, keeps `write_board`, and says nothing of `select.init_table`, which does its own `mkstemp`, write and `os.replace` of `pyproject.toml` (about line 2929). Move it or list it as a kept copy with the reason.
+
+**Gaps in the arc.**
+
+3. **The graph and `prose_diff` get no way to load `_session/`.** Today neither `select.py`, `store.py` nor `prose_diff.py` loads `_session` (no match for `_session`, `load_package` or `_kernel` in them), so step 3 and step 4 add a new dependency, and the plan names a loader only for "launchers" in step 2 (`session.py`, `meter.py`, `intent.py`). Step 3 says `select.py` holds a `_kernel()` function without saying what it calls: `repo_root.load_package` (then the graph must first find `repo_root.py`), or something else. The plan's "refused once per launcher" test and the Decision's "a missing or linked `_session/` gives a named refusal from each caller" need the graph and `prose_diff` as callers. Name the call, the install-order assumption (graph is default-on, `_session` is unconditional), and the refusal text for each.
+
+4. **`trusted_root=True` weakens the shared read and is not in the proposal.** `_read_regular_bytes` walks every folder from the filesystem anchor down; the plan's option turns that walk off above `root`, in the helper the proposal calls the trust root. The proposal's item 7 lists only options that tighten; this one relaxes. Per the Review rules, a new refusal in the upgrade path needs the attacker, input, harm and test: here the refusal is the one the Meter and graph would newly raise on a linked home or checkout path. The plan states only that such a path "would pass today", not who is protected by the walk or why the old check was narrower, and does not say whether the graph's `_read_json` and `_is_plain` also pass `trusted_root` (step 4 says the Meter does). Two ways to close it: take the stricter walk and list it with D4 in the upgrade note (a user whose home or checkout sits under a link would see the Meter and graph refuse; say how many such paths exist on the platforms Cairn names, for example macOS `/tmp`), or keep the option and give its threat paragraph and a planted test. Say which callers pass it.
+
+5. **Behaviour changes are listed in two places that disagree.** The step list names D3, D4, D5 and the `.ledger-*.tmp` rename; the Documents paragraph names D2, D3, D4, D5 for the upgrade note. The graph's wider read refusal (step 4: `one_link`/walk) and the Meter's lease rule change (D2) are not in step 6's list. Pick one list, in the plan body, and let the upgrade note copy it.
+
+**Smaller.**
+
+6. **Step 6's heartbeat is conditional on a timing run the plan has not done.** "If `meter.py refresh` exceeds a third of 900 s, the scan loop calls `heartbeat()`" leaves the code shape open and leaves the 900 s itself open ("unless the timing below says otherwise"). Run the timing in step 1 ("Before") and write the answer into the step, so the implementer does not choose.
 
 **Foundations** (one line each):
 
-1. **What already exists?**
-2. **Is the arc complete?**
-3. **Is there a simpler set of changes?**
+1. **What already exists?** The plan reads the code well (it found the board loader is not a copy and that `.cairn-write-` is already the shared prefix); it missed that the graph has no `_session` loader today and that `init_table` writes a file.
+2. **Is the arc complete?** No: findings 2 and 3 (an unplaced write site, an unnamed graph and `prose_diff` loader), plus the open heartbeat of finding 6.
+3. **Is there a simpler set of changes?** Fewer kept copies is the simpler set, and what the Maintainer's words ask for: findings 1 and 4 each trade one more shared option against one kept copy or one relaxing option; the plan should price both and let the Maintainer choose.
 
 ## Implementation closeout -- <agent> -- <YYYY-MM-DD>
 
