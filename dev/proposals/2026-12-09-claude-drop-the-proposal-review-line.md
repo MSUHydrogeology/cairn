@@ -48,3 +48,33 @@ A heavy proposal that really has no plan, or a consumer of `board.py --json` tha
 ## Scope delta
 
 **Scope delta**: preserved
+
+
+## Review -- Claude Sonnet 5.5 (Developer, proposal reviewer) -- 2026-12-09
+
+**Tier**: usual
+
+Read at `2db9ee60f`. I read the proposal and the undone edits in `62303d7de` (board.py, its twin, tests, prose). I ran nothing; the author's 60-test result is for the tree before the undo and I did not repeat it. Findings only.
+
+The idea holds. The `**Review**:` line is `usual` for every proposal, and the one proposal-stage Security Review it could route is already barred by the tier rule, which puts that review at the plan stage. The board change is small and I found no other reader of the field in `dev/tools/` or `templates/skills/` besides the two `board.py` twins (the two copies are byte-identical in `62303d7de`).
+
+**[R1] Line 274 does not say what the Context cites it for.** The Context says "standard and heavy always have one (`dev/agent_collaboration.md`, line 274)". Line 274 is the tier sentence and says nothing about plans being required. The support is line 24 ("when standard/heavy triage requires one; light has no plan") and the board test `test_next_keeps_heavy_work_without_plan_stopped`, which shows an accepted heavy proposal with no plan stops rather than getting a proposal-stage Security Review. Closes it: cite line 24 and that test in place of "line 274" in the Context.
+
+**[R2] `_proposal_reviewed` is looser than the code it replaces.** It returns true for any `Review --` or `Security Review --` heading. A proposal that has only a Security Review section and no ordinary review now counts as reviewed; the old code required the ordinary review (`if not ordinary`) first. No such proposal exists in the tree that I found, but the board is the guard that sends a reviewer. Closes it: match the `Review --` heading only (a legacy Security Review section never stands in for the ordinary one), and add a one-line test that a proposal with only a `Security Review --` section still routes to the reviewer.
+
+**[R3] "Does any rule weaken or disappear?" is answered a little too flatly.** The author's pre-Decision option of writing `usual + Security Review` on the line, and the board sending a Security reviewer for it, both go away. The tier rule already sets the heavy Security Review at the plan stage, so no required check is lost. But a Maintainer-authorized Security Review on a proposal (the Review rules allow one) is no longer routed by the board. Closes it: add one sentence to the Documentation section saying the board does not route such a review and the Maintainer asks for it in chat, as the Review rules already allow.
+
+**[R4] The tolerated-legacy test needs to cover the stop it removes.** The old `proposal review evidence conflicts` stop is deleted, so extra reviews are now silently accepted. That is intended, but the planned test covers only a legacy line and one Security section on a source proposal at plan routing. Closes it: the one test should also assert the same legacy proposal at stages `awaiting-review` and `accepted` (the two other places `_proposal_reviewed` is read), since the replaced code changed all three.
+
+**[R5] Shipped examples still carry the line.** `examples/minimal/dev/proposals/archive/0001-add-name-argument.md` and `examples/scientific-minimal/dev/proposals/archive/0001-add-mass-balance-invariant-test.md` show `**Review**: usual`, and `docs/build-a-board-view.md` line 35 documents the `review` key. The proposal handles the doc line; "Existing proposals keep their lines" does not say whether the two adopter-facing examples do. Closes it: state that they are left alone as legacy-form examples, or edit them; either is fine, but pick one.
+
+**[R6] Evidence covers the old tree.** "Done so far" reports tests that passed before the undo. Closes it: the implementer reruns `tests/test_board.py` and the twin-sync check after redoing the edits, and the closeout says so; the proposal's "Not run" line already lists them.
+
+Foundations:
+
+1. **Should this happen as framed?** Yes. A field with one real value, which has already disagreed with the tier once, is cost with no use. A lighter mechanism than keeping and rewording it does not exist.
+2. **How does it fit the project?** It overlaps only the board and the tier rule; the second `board.py` twin and the three prose twins are named. Light is the right tier: no refusal, trust root or outside input is touched.
+3. **Best alternative.** Keep the line, drop only the clause. That leaves a constant field and a board column; worse.
+4. **What would show it wrong.** A real heavy proposal that must be Security-reviewed before it has a plan, or an adopter whose tooling reads `review` from `--json`. I found neither.
+
+Does any rule weaken or disappear? No required check does. See R3 for the one routing option that does.
