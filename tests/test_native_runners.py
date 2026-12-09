@@ -1,0 +1,215 @@
+"""The shared launch layer: reports, programs, folders, pins and the bounded child, with no toolchain installed.
+
+Guards:
+- dev/tools/_graph/languages/layer.py
+"""
+from __future__ import annotations
+
+import importlib
+import sys
+from pathlib import Path
+
+import pytest
+
+layer = importlib.import_module("dev.tools._graph.languages.native")
+
+COMMIT = "a" * 40
+RUNTIME = {"path": "/opt/tool/bin/tool", "version": "tool 1.0"}
+
+
+def _request(root: Path, names=("tests/a.test",)):
+    return {"commit": COMMIT, "collect_only": False, "root": str(root),
+            "files": [{"path": name, "absolute": str(root / name)} for name in names]}
+
+
+def _lines(root: Path, *, name="tests/a.test", planned=("one", "two"), cases=(("one", "passed"), ("two", "passed")),
+           origin=None, runtime=RUNTIME, commit=COMMIT, extra=""):
+    out = [f"commit\t{commit}", f"runtime\t{runtime['path']}\t{runtime['version']}",
+           f"file\t{name}\t{origin or root / name}"]
+    out += [f"plan\t{name}\t{case}" for case in planned]
+    out += [f"case\t{name}\t{case}\t{outcome}\t0.5" for case, outcome in cases]
+    return "\n".join(out) + "\n" + extra + "end\n"
+
+
+def _validate(root, text, request=None):
+    report = layer.parse_lines(text)
+    return layer.validate_report(report, request or _request(root), RUNTIME, {}, {"r": 1}, backend="x")
+
+
+def _outcomes(evidence, name="tests/a.test"):
+    return {case: ("passed" if value["passed"] else "failed" if value["failed"] else "incomplete")
+            for case, value in evidence["files"][name]["outcomes"].items()}
+
+
+def test_valid_report_passes(tmp_path):
+    evidence = _validate(tmp_path, _lines(tmp_path))
+    assert _outcomes(evidence) == {"one": "passed", "two": "passed"}
+    assert layer.failed(evidence) == 0
+    rows, reason = layer.fold(evidence)
+    assert not reason and rows["tests/a.test"]["outcome"] == "pass"
+
+
+@pytest.mark.parametrize("defect", ["foreign-file", "foreign-runtime", "foreign-commit", "foreign-origin",
+                                    "duplicate-case", "foreign-case", "malformed", "cut-short", "bad-outcome",
+                                    "empty-plan", "refused"])
+def test_bad_report_is_refused(tmp_path, defect):
+    text = _lines(tmp_path)
+    if defect == "foreign-file":
+        text = _lines(tmp_path, name="tests/other.test")
+    elif defect == "foreign-runtime":
+        text = _lines(tmp_path, runtime={"path": "/elsewhere/tool", "version": "tool 1.0"})
+    elif defect == "foreign-commit":
+        text = _lines(tmp_path, commit="b" * 40)
+    elif defect == "foreign-origin":
+        text = _lines(tmp_path, origin="/elsewhere/a.test")
+    elif defect == "duplicate-case":
+        text = _lines(tmp_path, cases=(("one", "passed"), ("one", "passed")))
+    elif defect == "foreign-case":
+        text = _lines(tmp_path, cases=(("one", "passed"), ("ghost", "passed")))
+    elif defect == "malformed":
+        text = text.replace("case\t", "case\t\t", 1)
+    elif defect == "cut-short":
+        text = text.removesuffix("end\n")
+    elif defect == "bad-outcome":
+        text = _lines(tmp_path, cases=(("one", "skipped"), ("two", "passed")))
+    elif defect == "empty-plan":
+        text = _lines(tmp_path, planned=(), cases=())
+    elif defect == "refused":
+        text = f"refuse\tcode\nend\n"
+    with pytest.raises(ValueError):
+        _validate(tmp_path, text)
+
+
+def test_missing_results_never_pass(tmp_path):
+    unreported = _validate(tmp_path, _lines(tmp_path, cases=(("one", "passed"),)))
+    assert _outcomes(unreported) == {"one": "passed", "two": "failed"}
+    assert layer.failed(unreported) == 1
+    assert layer.fold(unreported)[0]["tests/a.test"]["outcome"] == "fail"
+    absent = _validate(tmp_path, f"commit\t{COMMIT}\nruntime\t{RUNTIME['path']}\t{RUNTIME['version']}\nend\n")
+    assert layer.failed(absent) == 1
+    assert layer.fold(absent)[0]["tests/a.test"]["outcome"] == "fail"
+
+
+def test_skipped_and_incomplete_are_not_passes(tmp_path):
+    evidence = _validate(tmp_path, _lines(tmp_path, cases=(("one", "incomplete"), ("two", "passed"))))
+    assert layer.failed(evidence) == 1
+    assert layer.fold(evidence)[0]["tests/a.test"]["outcome"] == "fail"
+
+
+def test_parse_lines_refuses_unknown_and_repeated_lines():
+    base = f"commit\t{COMMIT}\nend\n"
+    for text in (base.replace("commit", "mystery"), base + "end\n", "commit\tx\ncommit\ty\nend\n", "end"):
+        with pytest.raises(ValueError):
+            layer.parse_lines(text)
+
+
+def test_check_pins():
+    assert layer.check_pins([("b", "1", "x"), ("a", "2", "y")]) == [("a", "2", "y"), ("b", "1", "x")]
+    with pytest.raises(ValueError):
+        layer.check_pins([("a", "1", "")])
+    with pytest.raises(ValueError):
+        layer.check_pins([("a", "1", None)])
+    with pytest.raises(ValueError):
+        layer.check_pins([("a", "1", "x"), ("evil", "1", "y")], allowed={"a"})
+    assert layer.check_pins([("a", "1", "x")], allowed={"a"})
+
+
+def test_refuse_files():
+    tracked = {"reference-model/julia/Project.toml": ("0" * 40, None),
+               "reference-model/julia/Manifest-v1.13.toml": ("0" * 40, None)}
+    with pytest.raises(ValueError):
+        layer.refuse_files(tracked, ["*/Manifest-v*.toml"])
+    with pytest.raises(ValueError):
+        layer.refuse_files({"x/.CARGO/Config.toml": ("0" * 40, None)}, ["*/.cargo/config.toml"])
+    layer.refuse_files({"reference-model/julia/Project.toml": ("0" * 40, None)}, ["*/Manifest-v*.toml"])
+
+
+def test_host_folder(tmp_path, monkeypatch):
+    root = tmp_path / "checkout"
+    root.mkdir()
+    depot = tmp_path / "depot"
+    depot.mkdir()
+    monkeypatch.delenv("CAIRN_TEST_FOLDER", raising=False)
+    with pytest.raises(ValueError):
+        layer.host_folder("CAIRN_TEST_FOLDER", root)
+    monkeypatch.setenv("CAIRN_TEST_FOLDER", str(depot))
+    assert layer.host_folder("CAIRN_TEST_FOLDER", root) == depot.resolve()
+    inside = root / "depot"
+    inside.mkdir()
+    for bad in (str(inside), "relative/depot", str(tmp_path / "missing"), f"{depot}:{depot}"):
+        monkeypatch.setenv("CAIRN_TEST_FOLDER", bad)
+        with pytest.raises(ValueError):
+            layer.host_folder("CAIRN_TEST_FOLDER", root)
+    monkeypatch.setenv("CAIRN_TEST_FOLDER", str(depot))
+    with pytest.raises(ValueError):
+        layer.host_folder("CAIRN_TEST_FOLDER", tmp_path / "check:out")
+
+
+def test_toolchain(tmp_path, monkeypatch):
+    root = tmp_path / "checkout"
+    root.mkdir()
+    program = tmp_path / "tool"
+    program.write_text("#!/bin/sh\necho 'tool 1.0'\n")
+    program.chmod(0o755)
+    monkeypatch.setenv("CAIRN_TEST_TOOL", str(program))
+    found = layer.toolchain("CAIRN_TEST_TOOL", None, ["--version"], root=root)
+    assert found["version"] == "tool 1.0" and found["path"] == str(program.resolve())
+    changed = tmp_path / "tool2"
+    changed.write_text("#!/bin/sh\necho 'tool 2.0'\n")
+    changed.chmod(0o755)
+    monkeypatch.setenv("CAIRN_TEST_TOOL", str(changed))
+    assert layer.toolchain("CAIRN_TEST_TOOL", None, ["--version"], root=root)["sha256"] != found["sha256"]
+    inside = root / "tool"
+    inside.write_text("#!/bin/sh\necho x\n")
+    inside.chmod(0o755)
+    link = tmp_path / "link"
+    link.symlink_to(inside)
+    for bad in (str(inside), str(link), "tool", str(tmp_path / "missing")):
+        monkeypatch.setenv("CAIRN_TEST_TOOL", bad)
+        with pytest.raises(ValueError):
+            layer.toolchain("CAIRN_TEST_TOOL", None, ["--version"], root=root)
+    monkeypatch.delenv("CAIRN_TEST_TOOL")
+    with pytest.raises(ValueError):
+        layer.toolchain("CAIRN_TEST_TOOL", None, None, root=root)
+
+
+def test_child_is_bounded_and_scrubbed(tmp_path, monkeypatch):
+    monkeypatch.setenv("CAIRN_SECRET_SETTING", "leak")
+    code, output, report = layer.run_child(
+        [sys.executable, "-c", "import os,sys\nprint(sorted(k for k in os.environ if k.startswith('CAIRN')))\n"
+         "os.write(int(os.environ['CAIRN_REPORT_FD']), b'hello')\nprint(sys.stdin.read())"],
+        layer.child_env({"CAIRN_X": "1"}), tmp_path, {"seconds": 30, "output": 4096}, stdin=b"request", report=True)
+    assert code == 0 and report == b"hello"
+    assert b"CAIRN_SECRET_SETTING" not in output and b"CAIRN_X" in output and b"request" in output
+    with pytest.raises(ValueError):
+        layer.run_child([sys.executable, "-c", "import time; time.sleep(30)"], layer.child_env(), tmp_path,
+                         {"seconds": 0.3, "output": 4096})
+    with pytest.raises(ValueError):
+        layer.run_child([sys.executable, "-c", "print('x' * 100000)"], layer.child_env(), tmp_path,
+                         {"seconds": 30, "output": 1000})
+    with pytest.raises(ValueError):
+        layer.run_child([str(tmp_path / "missing")], layer.child_env(), tmp_path, {"seconds": 5, "output": 100})
+
+
+def test_refusals(monkeypatch):
+    with pytest.raises(ValueError):
+        layer.refuse_collect()
+    monkeypatch.setattr(sys, "platform", "linux")
+    with pytest.raises(ValueError):
+        layer.refuse_host()
+    monkeypatch.setattr(sys, "platform", "darwin")
+    layer.refuse_host()
+
+
+def test_origins(tmp_path):
+    layer.check_origins(tmp_path, [(str(tmp_path / "a"), str(tmp_path / "a"))])
+    for requested, found in ((str(tmp_path / "a"), str(tmp_path / "b")), ("/elsewhere/a", "/elsewhere/a"),
+                             (str(tmp_path / "a"), None)):
+        with pytest.raises(ValueError):
+            layer.check_origins(tmp_path, [(requested, found)])
+
+
+def test_request_lines_refuse_odd_text(tmp_path):
+    assert b"file\ta\t/abs/a\n" in layer.request_lines(COMMIT, tmp_path, "d", "s", [("a", "/abs/a")])
+    with pytest.raises(ValueError):
+        layer.request_lines(COMMIT, tmp_path, "d", "s", [("a\tb", "/abs/a")])

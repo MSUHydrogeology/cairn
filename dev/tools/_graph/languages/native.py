@@ -1,0 +1,557 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Anthony Kendall and the Cairn contributors
+"""The launch code every native test runner shares (``languages/<name>/runner.py`` keeps only its own differences).
+
+A native runner finds its program on the host, checks the committed inputs, starts a fixed driver with one request
+and reads one report. This module holds those language-neutral jobs once: the program lookup and its identity, host
+package folders, package pins, forbidden files, the bounded child and its environment, the request and report forms,
+the origin check, the refusals, and the fold of a verified report into the rows the core records.
+
+The child report is lines of tab-separated text (``parse_lines``), because some languages ship no JSON reader:
+``commit``, ``runtime`` (path, version), ``file`` (path, origin), ``plan`` (path, case), ``case`` (path, case,
+outcome, seconds), ``refuse`` (code) and a closing ``end``. A runner whose driver reports another form turns it into
+the same report dictionary and calls ``validate_report``.
+
+Like pytest and MATLAB, a plugin built on this module runs the branch's code with your rights.
+
+Promises:
+- ``toolchain`` finds a program from host settings only, refuses one inside the checkout, and returns its path,
+  version text and hashes.
+- ``host_folder`` accepts only an absolute, existing folder outside the checkout with no path-list separator.
+- ``check_pins`` refuses a package with no checksum and, when given an allowed set, any package outside it.
+- ``run_child`` bounds time and output, kills the whole process group, and passes only ``child_env``.
+- ``validate_report`` returns evidence only for the requested files, the verified runtime and the requested origins;
+  a planned case with no row, or a requested file with no result, counts as failed, never as passed.
+- ``refuse_host`` and ``refuse_collect`` give the one refusal each.
+"""
+
+import fnmatch
+import hashlib
+import json
+import math
+import os
+import re
+import signal
+import stat
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+from ..core import select
+
+PROTOCOL = 1
+INPUT_LIMIT = 2 * 1024 * 1024
+REPORT_LIMIT = 64 * 1024 * 1024
+FILE_LIMIT = 20_000
+OUTCOMES = ('passed', 'failed', 'incomplete')
+HOST_ENV = frozenset({'HOME', 'USERPROFILE', 'USER', 'LOGNAME', 'SystemRoot', 'WINDIR',
+                      'TMPDIR', 'TMP', 'TEMP', 'LANG', 'LC_ALL', 'LC_CTYPE',
+                      'LM_LICENSE_FILE', 'MLM_LICENSE_FILE'})
+NATIVE_PATH = '_graph/languages/native.py'  # this file, below the tool folder
+_NAME = re.compile(r'[A-Za-z0-9_+@.-]+')
+
+
+def tool_file(config, name):
+    """Return a tool-folder path ``name`` below the configured tool folder."""
+    return '/'.join(part for part in (config['toolFolder'], name) if part)
+
+
+# ---------------------------------------------------------------------------
+# Reading files
+# ---------------------------------------------------------------------------
+
+
+def plain_file(root, name):
+    """Find a regular file through plain paths beneath a physical directory."""
+    if not isinstance(name, str) or not name.isprintable() or '\\' in name or ':' in name:
+        raise ValueError('invalid native input path')
+    parts = name.split('/')
+    if any(part in ('', '.', '..') for part in parts):
+        raise ValueError('invalid native input path')
+    path = Path(root).joinpath(*parts)
+    try:
+        if path.resolve(strict=True) == path and not any(
+                Path(root).joinpath(*parts[:index]).is_junction() for index in range(1, len(parts) + 1)
+        ) and stat.S_ISREG(path.lstat().st_mode):
+            return path
+    except (OSError, RuntimeError):
+        pass
+    raise ValueError('native input is missing or is not a plain file')
+
+
+def read(path, limit):
+    """Read bounded bytes from one regular file that is not a link (the session kernel's shared read)."""
+    kernel = select._kernel()
+    path = Path(path)
+    try:
+        return kernel._read_regular_bytes(path, limit, root=path.parent, trusted_root=True)
+    except (OSError, kernel.LifecycleError) as error:
+        raise ValueError('native input or report is missing, linked, changed or over its limit') from error
+
+
+def file_sha256(path):
+    """Return the SHA-256 of a regular file read in blocks (a program may be far over the input limit)."""
+    path = Path(path)
+    try:
+        flags = os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
+        with os.fdopen(os.open(path, flags), 'rb') as handle:
+            info = os.fstat(handle.fileno())
+            if not stat.S_ISREG(info.st_mode):
+                raise ValueError('a native program is not a regular file')
+            digest = hashlib.sha256()
+            for block in iter(lambda: handle.read(1 << 20), b''):
+                digest.update(block)
+        if not os.path.samestat(info, path.stat()):
+            raise ValueError('a native program changed while it was read')
+        return digest.hexdigest()
+    except OSError as error:
+        raise ValueError('a native program could not be read') from error
+
+
+def committed_file(root, tracked, name):
+    """Return ``(path, bytes)`` of a tracked plain file whose bytes equal its blob in the acquisition commit."""
+    entry = tracked.get(name)
+    if entry is None or entry[1] is not None:
+        raise ValueError('native input is not a tracked plain file')
+    path = plain_file(root, name)
+    data = read(path, INPUT_LIMIT)
+    digest = select._blob_digest(len(data))
+    digest.update(data)
+    if digest.hexdigest() != entry[0]:
+        raise ValueError('native input differs from the acquisition commit')
+    return path, data
+
+
+def source_hashes(root, config, **files):
+    """Return ``{name_sha256: digest}`` for this module and each named tool file (``bridge``, ``driver``)."""
+    paths = {'native': NATIVE_PATH, **files}
+    return {f'{key}_sha256': hashlib.sha256(read(plain_file(root, tool_file(config, name)), INPUT_LIMIT)).hexdigest()
+            for key, name in paths.items()}
+
+
+# ---------------------------------------------------------------------------
+# The host: programs, folders, environment
+# ---------------------------------------------------------------------------
+
+
+def toolchain(env_name, default, version_args, *, root, plain=False, check=None):
+    """Find a program from host settings and return its identity.
+
+    The program comes from the environment variable ``env_name`` or ``default`` (a path, or a function that
+    returns one or None), never from the repository's settings. It must be absolute, an executable regular file
+    and outside the checkout, before and after its links are followed. ``plain`` also refuses a link. ``check``
+    may refuse the path further. With ``version_args``, the program runs once with them and its first output
+    lines become the version text.
+
+    Returns
+    -------
+    dict
+        ``path`` (the resolved program), ``sha256`` (its bytes), ``version`` (the text, or ``''``) and
+        ``version_sha256``.
+    """
+    value = os.environ.get(env_name)
+    if value is None:
+        value = default() if callable(default) else default
+    if not value:
+        raise ValueError(f'{env_name} is unset: name the installed program on the host')
+    given = Path(value)
+    if not given.is_absolute():
+        raise ValueError(f'{env_name} must name an absolute program')
+    root = Path(root).resolve()
+    try:
+        path = given.resolve(strict=True)
+        if given.is_relative_to(root) or path.is_relative_to(root):
+            raise ValueError(f'the program {env_name} names lies inside the checkout')
+        if (plain and path != given) or not path.is_file() or not os.access(path, os.X_OK):
+            raise ValueError(f'the program {env_name} names must be a plain executable file')
+    except (OSError, RuntimeError) as error:
+        raise ValueError(f'the program {env_name} names is unavailable') from error
+    if check is not None:
+        check(path)
+    identity = {'path': str(path), 'sha256': file_sha256(path), 'version': '', 'version_sha256': ''}
+    if version_args:
+        with tempfile.TemporaryDirectory(prefix='cairn-version-') as folder:
+            code, output, _ = run_child([str(path), *version_args], child_env(), Path(folder),
+                                        {'seconds': 30, 'output': 4096})
+        text = output.decode('utf-8', 'replace').strip()
+        if code or not text or not text.splitlines()[0].isprintable():
+            raise ValueError(f'the program {env_name} names did not report its version')
+        identity['version'] = text.splitlines()[0].strip()
+        identity['version_sha256'] = hashlib.sha256(output).hexdigest()
+    return identity
+
+
+def host_folder(env_name, root):
+    """Return a host-set package folder: absolute, existing, outside the checkout, with no ``:`` in it.
+
+    An empty entry in a path list expands to the user's own defaults, so the folder's path and the checkout's must
+    hold no ``:``.
+    """
+    value = os.environ.get(env_name)
+    if not value:
+        raise ValueError(f'{env_name} is unset: name the host folder')
+    root = Path(root).resolve()
+    folder = Path(value)
+    if ':' in value or ':' in str(root):
+        raise ValueError(f'{env_name} and the checkout path must hold no ":"')
+    try:
+        if not folder.is_absolute() or not folder.is_dir() or folder.resolve(strict=True).is_relative_to(root):
+            raise ValueError(f'{env_name} must name an existing absolute folder outside the checkout')
+        resolved = folder.resolve(strict=True)
+    except (OSError, RuntimeError) as error:
+        raise ValueError(f'{env_name} is unavailable') from error
+    return resolved
+
+
+def child_env(extra=None):
+    """Return the one environment a child gets: the host variables kept for MATLAB, a fixed PATH and ``extra``."""
+    env = {key: value for key, value in os.environ.items() if key in HOST_ENV}
+    env['PATH'] = os.defpath
+    env.update(extra or {})
+    return env
+
+
+def check_pins(found, allowed=None):
+    """Check ``(name, version, checksum)`` entries read from a language's lock file; return them sorted.
+
+    A package without a checksum is refused. With ``allowed`` (a set of names), a package outside it is refused
+    too; the shipped runners pass none.
+    """
+    pins = []
+    for entry in found:
+        if not (isinstance(entry, (tuple, list)) and len(entry) == 3
+                and all(isinstance(part, str) and part for part in entry[:2])):
+            raise ValueError('a package pin is malformed')
+        name, version, checksum = entry
+        if not isinstance(checksum, str) or not checksum:
+            raise ValueError(f'package {name} has no checksum in the lock file')
+        if allowed is not None and name not in allowed:
+            raise ValueError(f'package {name} is not on the allowed list')
+        pins.append((name, version, checksum))
+    return sorted(pins)
+
+
+def refuse_files(tracked, patterns):
+    """Refuse a tracked file whose path matches a pattern (a file that changes what a language loads).
+
+    Names compare without regard to case, because the Mac's disk reads ``.CARGO`` as ``.cargo``.
+    """
+    folded = [pattern.casefold() for pattern in patterns]
+    for name in sorted(tracked):
+        if any(fnmatch.fnmatchcase(name.casefold(), pattern) for pattern in folded):
+            raise ValueError(f'the tracked file {name} would change what the run loads')
+
+
+def refuse_host():
+    """Refuse a host that is not the Mac (the one message)."""
+    if sys.platform != 'darwin':
+        raise ValueError('this native graph plugin runs on a Mac only')
+
+
+def refuse_collect():
+    """Refuse release collection (the one message)."""
+    raise ValueError('release collection is available for MATLAB only')
+
+
+def run_child(argv, env, cwd, limits, *, stdin=b'', report=False):
+    """Run one child to its end and return ``(exit code, output bytes, report bytes)``.
+
+    ``limits`` holds ``seconds`` and ``output`` (the byte cap of stdout and stderr together; the report has its own
+    cap, ``REPORT_LIMIT``). The child starts a process group of its own; time, size or a refusal kills the whole
+    group. ``stdin`` is its input. With ``report`` the child inherits one extra descriptor opened for writing and
+    finds its number in ``CAIRN_REPORT_FD``; the bytes written to it come back. Raises ``ValueError`` on a timeout,
+    an oversized output or a program that cannot start.
+    """
+    deadline = time.monotonic() + limits['seconds']
+    with tempfile.TemporaryFile() as feed, tempfile.TemporaryFile() as output, tempfile.TemporaryFile() as sink:
+        feed.write(stdin)
+        feed.seek(0)
+        env = dict(env)
+        pass_fds = ()
+        if report:
+            env['CAIRN_REPORT_FD'] = str(sink.fileno())
+            pass_fds = (sink.fileno(),)
+        try:
+            process = subprocess.Popen(argv, cwd=cwd, env=env, stdin=feed, stdout=output,
+                                       stderr=subprocess.STDOUT, pass_fds=pass_fds, start_new_session=True)
+        except OSError as error:
+            raise ValueError('a native program could not start') from error
+
+        def stop():
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except (ProcessLookupError, PermissionError):
+                pass
+            process.wait()
+
+        try:
+            while process.poll() is None:
+                if time.monotonic() > deadline:
+                    stop()
+                    raise ValueError('a native program ran past its time limit')
+                if os.fstat(output.fileno()).st_size > limits['output']:
+                    stop()
+                    raise ValueError('a native program wrote more output than its limit')
+                if os.fstat(sink.fileno()).st_size > REPORT_LIMIT:
+                    stop()
+                    raise ValueError('a native report is over its limit')
+                time.sleep(0.02)
+        finally:
+            stop()  # a straggler in the group never outlives the run
+        if os.fstat(output.fileno()).st_size > limits['output']:
+            raise ValueError('a native program wrote more output than its limit')
+        output.seek(0)
+        text = output.read()
+        sink.seek(0)
+        return process.returncode, text, sink.read(REPORT_LIMIT + 1)
+
+
+# ---------------------------------------------------------------------------
+# The request and the report
+# ---------------------------------------------------------------------------
+
+
+def _field(value):
+    if not isinstance(value, str) or not value or not value.isprintable() or '\t' in value:
+        raise ValueError('a native request or report field is not plain text')
+    return value
+
+
+def request_lines(commit, root, driver, setup, files, *, extra=()):
+    """Return the request a child reads: tab-separated lines ``protocol``, ``commit``, ``root``, ``driver``,
+    ``setup``, ``file`` (path, absolute path) and any ``extra`` ``(key, value)`` pairs."""
+    lines = [('protocol', str(PROTOCOL)), ('commit', commit), ('root', str(root)), ('driver', str(driver)),
+             ('setup', str(setup)), *extra, *(('file', path, str(absolute)) for path, absolute in files)]
+    return ''.join('\t'.join(_field(part) for part in line) + '\n' for line in lines).encode('utf-8')
+
+
+def parse_lines(text):
+    """Read a child's line report into the report dictionary ``validate_report`` takes.
+
+    The lines are ``commit``, ``runtime`` (path, version), ``file`` (path, origin), ``plan`` (path, case), ``case``
+    (path, case, outcome, seconds), ``refuse`` (code) and a closing ``end``. A report with no ``end`` is cut short and
+    refused; any unknown or repeated line is refused.
+    """
+    if isinstance(text, bytes):
+        try:
+            text = text.decode('utf-8')
+        except UnicodeDecodeError as error:
+            raise ValueError('invalid native report') from error
+    if not text.endswith('\n'):
+        raise ValueError('invalid native report')
+    report = {'commit': None, 'runtime': None, 'files': {}, 'rows': [], 'error': None, 'done': False}
+    for line in text.split('\n')[:-1]:
+        if report['done']:
+            raise ValueError('invalid native report')
+        kind, *fields = line.split('\t')
+        shape = {'commit': 1, 'runtime': 2, 'file': 2, 'plan': 2, 'case': 4, 'refuse': 1, 'end': 0}.get(kind)
+        if shape is None or len(fields) != shape or not all(
+                field and field.isprintable() for field in fields) and kind != 'end':
+            raise ValueError('invalid native report')
+        if kind == 'commit' and report['commit'] is None:
+            report['commit'] = fields[0]
+        elif kind == 'runtime' and report['runtime'] is None:
+            report['runtime'] = {'path': fields[0], 'version': fields[1]}
+        elif kind == 'refuse' and report['error'] is None:
+            report['error'] = fields[0]
+        elif kind == 'file':
+            if fields[0] in report['files']:
+                raise ValueError('invalid native report')
+            report['files'][fields[0]] = {'origin': fields[1], 'planned': []}
+        elif kind == 'plan':
+            entry = report['files'].get(fields[0])
+            if entry is None:
+                raise ValueError('invalid native report')
+            entry['planned'].append(fields[1])
+        elif kind == 'case':
+            try:
+                seconds = float(fields[3])
+            except ValueError as error:
+                raise ValueError('invalid native report') from error
+            report['rows'].append({'file': fields[0], 'case': fields[1], 'outcome': fields[2], 'seconds': seconds})
+        elif kind == 'end':
+            report['done'] = True
+        else:
+            raise ValueError('invalid native report')
+    if not report['done']:
+        raise ValueError('invalid native report')
+    del report['done']
+    return report
+
+
+def _unique_pairs(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError('duplicate native report key')
+        result[key] = value
+    return result
+
+
+def _constant(_):
+    raise ValueError('invalid native report constant')
+
+
+def load_json(raw):
+    """Parse a JSON report of bounded size without repeated keys or non-finite numbers."""
+    if not isinstance(raw, bytes) or len(raw) > REPORT_LIMIT:
+        raise ValueError('a native report exceeds its limit or is not bytes')
+    try:
+        return json.loads(raw.decode('utf-8'), object_pairs_hook=_unique_pairs, parse_constant=_constant)
+    except (ValueError, RecursionError) as error:
+        raise ValueError('invalid native report') from error
+
+
+def check_origins(root, reported):
+    """Check ``(requested, reported)`` path pairs: each reported source path equals the requested absolute path,
+    which lies inside the private checkout."""
+    root = Path(root)
+    for requested, found in reported:
+        if (not isinstance(found, str) or found != requested or not Path(requested).is_absolute()
+                or not Path(requested).is_relative_to(root)):
+            raise ValueError('a native test or guarded source resolved outside the requested origin')
+
+
+def _case_name(case):
+    return isinstance(case, str) and bool(case) and case.isprintable() and not case.isspace() \
+        and len(case) <= 2048 and '::' not in case
+
+
+def validate_report(report, request, expected, bound, runtime, *, backend, refusals=None):
+    """Return normalized evidence only when the report dictionary matches the bound request.
+
+    ``report`` holds ``commit``, ``runtime``, ``error``, ``files`` and ``rows`` (``parse_lines`` gives it).
+    ``expected`` is the runtime the identity measured, in the report's own form; ``bound`` is the driver and setup
+    binding and ``runtime`` the identity the evidence carries. ``request`` holds ``commit``, ``collect_only``, ``root`` and ``files``
+    (dictionaries with ``path`` and ``absolute``).
+
+    Promises:
+    - Refuse a report of another commit, runtime or file, a repeated or foreign case, and a malformed row.
+    - A planned case with no row, and a requested file with no result, are failed, never passed.
+    """
+    refusals = refusals or {}
+    if not isinstance(report, dict) or set(report) != {'commit', 'runtime', 'files', 'rows', 'error'}:
+        raise ValueError('invalid native report')
+    if report['error'] is not None:
+        raise ValueError(refusals.get(report['error'], 'the native driver refused the request'))
+    if report['commit'] != request['commit'] or report['runtime'] != expected:
+        raise ValueError('the native report has foreign runtime or acquisition evidence')
+    wanted = {item['path']: item for item in request['files']}
+    if not isinstance(report['files'], dict) or not set(report['files']) <= set(wanted):
+        raise ValueError('the native report names a foreign test file')
+    check_origins(request['root'], [(wanted[name]['absolute'], entry.get('origin'))
+                                    for name, entry in report['files'].items()])
+    rows = {}
+    for row in report['rows']:
+        if (not isinstance(row, dict) or set(row) != {'file', 'case', 'outcome', 'seconds'}
+                or row['file'] not in report['files'] or row['outcome'] not in OUTCOMES
+                or type(row['seconds']) not in (int, float) or not math.isfinite(row['seconds'])
+                or row['seconds'] < 0):
+            raise ValueError('invalid native case outcome')
+        key = (row['file'], row['case'])
+        if key in rows or row['case'] not in report['files'][row['file']]['planned']:
+            raise ValueError('the native report repeats a case or names a foreign case')
+        rows[key] = row
+    files = {}
+    for name in wanted:
+        entry = report['files'].get(name)
+        if entry is None:
+            files[name] = {'collected': [], 'outcomes': {}}  # no result for a requested file: it fails
+            continue
+        planned = entry['planned']
+        if not isinstance(planned, list) or not planned or len(set(planned)) != len(planned) \
+                or not all(_case_name(case) for case in planned):
+            raise ValueError('the native driver did not plan distinct cases for each requested file')
+        if request['collect_only']:
+            if any(file == name for file, _ in rows):
+                raise ValueError('collection returned execution outcomes')
+            files[name] = {'collected': planned, 'outcomes': {}}
+            continue
+        outcomes = {}
+        for case in planned:
+            row = rows.get((name, case))
+            kind = row['outcome'] if row else 'failed'  # a planned case that never reported failed
+            outcomes[case] = {'passed': kind == 'passed', 'failed': kind == 'failed',
+                              'incomplete': kind == 'incomplete', 'duration': float(row['seconds']) if row else 0.0}
+        files[name] = {'collected': planned, 'outcomes': outcomes}
+    return {'backend': backend, 'runtime': runtime, **bound, 'files': files}
+
+
+# ---------------------------------------------------------------------------
+# One launch
+# ---------------------------------------------------------------------------
+
+
+def acquisition(root, config, plugin, runtime, *, bridge, driver):
+    """Read the committed inputs every launch binds: the commit, the tracked list, the driver and the setup.
+
+    ``runtime`` holds the identity's ``native_sha256``, ``bridge_sha256`` and ``driver_sha256``; each committed
+    file must have exactly those bytes. Returns ``(commit, tracked, driver path, setup path, setup bytes,
+    verified)`` where ``verified`` is the set of tracked names to check again after the run.
+    """
+    commit = select._verify_revision(root, 'HEAD', local=True)
+    if commit is None:
+        raise ValueError('a native plugin requires a committed checkout')
+    tracked = select._list_revision(root, commit, exact=True, local=True)
+    setup = config['plugins'][plugin]['setup']
+    driver_path, driver_bytes = committed_file(root, tracked, tool_file(config, driver))
+    setup_path, setup_bytes = committed_file(root, tracked, setup)
+    _, bridge_bytes = committed_file(root, tracked, tool_file(config, bridge))
+    _, native_bytes = committed_file(root, tracked, tool_file(config, NATIVE_PATH))
+    for data, key in ((driver_bytes, 'driver_sha256'), (bridge_bytes, 'bridge_sha256'),
+                      (native_bytes, 'native_sha256')):
+        if hashlib.sha256(data).hexdigest() != runtime[key]:
+            raise ValueError('the native runner differs from its measured identity')
+    verified = {tool_file(config, driver), setup, tool_file(config, bridge), tool_file(config, NATIVE_PATH)}
+    return commit, tracked, driver_path, setup_path, setup_bytes, verified
+
+
+def check_scope(paths, config, plugin):
+    """Check that every path is a distinct test file of the plugin's configured scope."""
+    from ..core import plugins as test_graph_plugins  # noqa: PLC0415 (the core imports the runners lazily)
+    if not paths or len(paths) > FILE_LIMIT or len(set(paths)) != len(paths):
+        raise ValueError('a native plugin requires a bounded batch of distinct files')
+    scope = config['plugins'][plugin]['tests'].rstrip('/') + '/'
+    for name in paths:
+        if (not isinstance(name, str)
+                or test_graph_plugins.test_plugin(name, config.get('testsPrefix', scope), config['plugins']) != plugin):
+            raise ValueError('a native test lies outside its configured scope')
+
+
+def check_after(root, commit, tracked, verified, measure, runtime):
+    """Check that the commit, the runtime and every verified input are as they were before the run."""
+    if select._verify_revision(root, 'HEAD', local=True) != commit or measure() != runtime:
+        raise ValueError('the native acquisition or runtime changed during execution')
+    for name in sorted(verified):
+        committed_file(root, tracked, name)
+
+
+def failed(evidence):
+    """Return 1 when any case of a verified report failed (or none passed), else 0."""
+    bad = any(not result['passed'] for file in evidence['files'].values() for result in file['outcomes'].values())
+    bad = bad or any(not file['collected'] for file in evidence['files'].values())
+    return int(bad)
+
+
+def fold(raw):
+    """Return ``(rows, '')``: the per-file rows of a verified report; one case's pass is one test's pass."""
+    from ..core.store import classify_file  # noqa: PLC0415
+    rows = {}
+    for path, file in raw['files'].items():
+        outcomes = {name: 'passed' if outcome['passed'] else 'failed' for name, outcome in file['outcomes'].items()}
+        row = classify_file(file['collected'], outcomes)
+        row['seconds'] = sum(outcome['duration'] for outcome in file['outcomes'].values())
+        rows[path] = row
+    return rows, ''
+
+
+def collect(release, candidate, raw, paths, *, config):
+    """Return the release acquisition's exact case ids (``graph_release.collect_native``)."""
+    return release.collect_native(candidate, raw, set(paths), config=config)
+
+
+def receipts(release, candidate, raw, paths, expected, origin, *, config):
+    """Admit the release receipts of a run (``graph_release.native_receipts``)."""
+    return release.native_receipts(candidate, raw, set(paths), expected, origin, config=config)

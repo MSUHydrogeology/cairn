@@ -69,7 +69,7 @@ def test_native_report_requires_complete_case_outcomes(defect):
     path = "tests/testSteady.m"
     bound = {"driver": "/fixture/driver.m", "setup": "/fixture/setup.m"}
     request = {
-        **bound, "commit": "a" * 40, "collect_only": False,
+        **bound, "commit": "a" * 40, "collect_only": False, "root": "/fixture",
         "files": [{"path": path, "absolute": f"/fixture/{path}"}],
     }
     runtime = {"matlabroot": "/runtime", "version": "26.1.0.3251617",
@@ -92,6 +92,10 @@ def test_native_report_requires_complete_case_outcomes(defect):
         source["outcomes"][1]["name"] = source["outcomes"][0]["name"]
     elif defect == "missing":
         source["outcomes"].pop()
+        missing = test_graph_matlab.validate_report(json.dumps(report).encode(), request, {}, runtime)
+        rows, _reason = runner._fold_plugin("matlab", None, [path], 1, missing, config={})
+        assert rows[path]["outcome"] == "fail"
+        return
     else:
         source["outcomes"][0].update(passed=False, incomplete=True)
         incomplete = test_graph_matlab.validate_report(json.dumps(report).encode(), request, {}, runtime)

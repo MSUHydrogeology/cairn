@@ -565,7 +565,8 @@ def receipts(candidate: Candidate, raw: dict, paths: set[str],
 
 _MATLAB_BRIDGE = f'{_GRAPH_FOLDER}/languages/matlab/runner.py'
 _MATLAB_DRIVER = f'{_GRAPH_FOLDER}/languages/matlab/test_graph_matlab_runner.m'
-_MATLAB_HASHES = ('launcher_sha256', 'version_sha256', 'bridge_sha256', 'driver_sha256')
+_NATIVE_LAYER = f'{_GRAPH_FOLDER}/languages/native.py'
+_MATLAB_HASHES = ('launcher_sha256', 'version_sha256', 'bridge_sha256', 'driver_sha256', 'native_sha256')
 
 
 @lru_cache(maxsize=64)
@@ -600,6 +601,7 @@ def _matlab_provenance(candidate, head, runtime, driver, setup):
     if (not candidate.matlab_setup or
             runtime['bridge_sha256'] != _source_digest(candidate.root, head, _MATLAB_BRIDGE)
             or runtime['driver_sha256'] != _source_digest(candidate.root, head, _MATLAB_DRIVER)
+            or runtime['native_sha256'] != _source_digest(candidate.root, head, _NATIVE_LAYER)
             or driver != {'path': _MATLAB_DRIVER, 'sha256': runtime['driver_sha256']}
             or setup != {'path': candidate.matlab_setup,
                          'sha256': _source_digest(candidate.root, head, candidate.matlab_setup)}):
@@ -616,6 +618,7 @@ def _matlab_collection(candidate, raw, paths, config):
     module_name = f'{__package__}._graph.languages.matlab.runner' if __package__ else '_graph.languages.matlab.runner'
     matlab = importlib.import_module(module_name)
     _module_at(candidate.root, matlab, _MATLAB_BRIDGE)
+    _module_at(candidate.root, matlab.shared, _NATIVE_LAYER)
     runtime = matlab.identity(candidate.root, config=config)
     if not isinstance(raw['runtime'], dict) or raw['runtime'] != runtime:
         raise ValueError('the MATLAB report has a foreign runtime identity')

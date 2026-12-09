@@ -540,8 +540,7 @@
       "paths": [
         "dev/tools/test_graph_native.py",
         "reference-model/javascript/",
-        "reference-model/julia/",
-        "tests/test_native_runners.py"
+        "reference-model/julia/"
       ]
     },
     "dev/plans/2026-12-08-reference-model-rust-r.md": {

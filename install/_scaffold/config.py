@@ -1644,6 +1644,8 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
                     "dev/tools/_graph/core/store.py", verbatim=True),
         InstallSpec("default-on/_graph/languages/__init__.py",
                     "dev/tools/_graph/languages/__init__.py", verbatim=True),
+        InstallSpec("default-on/_graph/languages/native.py",
+                    "dev/tools/_graph/languages/native.py", verbatim=True),
         InstallSpec("default-on/_graph/languages/markdown/__init__.py",
                     "dev/tools/_graph/languages/markdown/__init__.py", verbatim=True),
         InstallSpec("default-on/_graph/languages/markdown/reader.py",
