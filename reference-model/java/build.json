@@ -1,0 +1,9 @@
+{
+ "fetch": [
+  {"name": "gson-2.15.0.jar", "url": "https://repo1.maven.org/maven2/com/google/code/gson/gson/2.15.0/gson-2.15.0.jar", "sha256": "96d3dd843dc2911de01cdabcd50064cb9e860353102a0a78c96fd833d396fc7d"}
+ ],
+ "provides": {"gson": "gson-2.15.0.jar"},
+ "compile": [
+  {"argv": ["{javac}", "--release", "11", "-proc:none", "-d", "{out}/classes", "-cp", "{gson}", "{files:src:*.java}", "{files:benchmarks:*.java}", "{files:app:*.java}"]}
+ ]
+}

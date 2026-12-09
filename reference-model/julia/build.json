@@ -1,0 +1,6 @@
+{
+ "inputs": ["Project.toml", "Manifest.toml"],
+ "setup": [
+  {"argv": ["{julia}", "--project=.", "-e", "using Pkg; Pkg.Registry.add(\"General\"); Pkg.instantiate()"], "env": {"JULIA_DEPOT_PATH": "{store}"}}
+ ]
+}

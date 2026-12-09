@@ -1,0 +1,6 @@
+{
+ "compile": [
+  {"argv": ["{cc}", "-isysroot", "{sdk}", "{cflags}", "-I{case_reader}", "-c", "-o", "{out}/case_json.o", "{case_reader}/case_json.c"]},
+  {"argv": ["{cxx}", "-isysroot", "{sdk}", "{cxxflags}", "-Isrc", "-I{case_reader}", "-Ibenchmarks", "-o", "{app}", "app/main.cpp", "src/groundwater.cpp", "benchmarks/benchmark.cpp", "{out}/case_json.o", "-lm"]}
+ ]
+}

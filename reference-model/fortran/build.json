@@ -1,0 +1,11 @@
+{
+ "compile": [
+  {"argv": ["{cc}", "-isysroot", "{sdk}", "{cflags}", "-I{case_reader}", "-c", "-o", "{out}/case_json_c.o", "{case_reader}/case_json.c"]},
+  {"argv": ["{fc}", "{fflags}", "-J", "{out}", "-I", "{out}", "-c", "-o", "{out}/case_json.o", "{case_reader}/case_json.f90"]},
+  {"argv": ["{fc}", "{fflags}", "-J", "{out}", "-I", "{out}", "-c", "-o", "{out}/groundwater.o", "src/groundwater.f90"]},
+  {"argv": ["{fc}", "{fflags}", "-J", "{out}", "-I", "{out}", "-c", "-o", "{out}/groundwater_output.o", "src/groundwater_output.f90"]},
+  {"argv": ["{fc}", "{fflags}", "-J", "{out}", "-I", "{out}", "-c", "-o", "{out}/benchmark.o", "benchmarks/benchmark.f90"]},
+  {"argv": ["{fc}", "{fflags}", "-J", "{out}", "-I", "{out}", "-c", "-o", "{out}/main.o", "app/main.f90"]},
+  {"argv": ["{fc}", "-o", "{app}", "{out}/case_json_c.o", "{out}/case_json.o", "{out}/groundwater.o", "{out}/groundwater_output.o", "{out}/benchmark.o", "{out}/main.o", "-lm"]}
+ ]
+}

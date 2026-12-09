@@ -3,13 +3,13 @@
 <!-- promises: Describes the Java project, its build lines, demo outputs, scientific checks and timing workloads. -->
 
 This project uses Java 11 or later (checked on OpenJDK 11.0.26), JUnit 5 for the tests and Gson 2.15.0 to read the case
-files; the solver, the CSV tables and the SVG plot are written here. The two jars are host files, not repository files.
-Fetch each once into a folder you own and check its SHA-1 against Maven Central's published value
-(`gson-2.15.0.jar`: `3c8f3903bd90f774de74f126be756bbc1408abcb`). The graph reads their paths from the host
-settings `CAIRN_JUNIT` (default `~/.local/share/junit/junit-platform-console-standalone-1.13.4.jar`) and `CAIRN_GSON`
-(default `~/.local/share/gson/gson-2.15.0.jar`), and records each jar's SHA-256 in its identity. It never downloads.
+files; the solver, the CSV tables and the SVG plot are written here. JUnit is a host file you fetch once into a folder you own; the graph reads its path from the host setting `CAIRN_JUNIT`
+(default `~/.local/share/junit/junit-platform-console-standalone-1.13.4.jar`). `build` fetches Gson into
+`<modeling folder>/packages/java` by URL and SHA-256 from `build.json` (Maven Central's SHA-1 for it is
+`3c8f3903bd90f774de74f126be756bbc1408abcb`), checks the hash again each time it hands the jar out, and the CLI passes that
+path to the graph as `CAIRN_GSON`, so the graph's identity hashes the jar `run` uses. The graph never downloads.
 
-Run each action from the Cairn checkout with the [shared CLI](../README.md#prepare-a-run-repository): `reference-model/commands.json` holds the steps, and the CLI works in this copy's run repository below the modeling folder, writing output to `<run repository>/out`. `run`, `plot` and `benchmark` build the program first, once per output folder; `build` runs the build alone.
+Run each action from the Cairn checkout with the [shared CLI](../README.md#prepare-a-run-repository): `reference-model/commands.json` and `build.json` hold the steps, and the CLI works in this copy's run repository below the modeling folder, writing output to `<run repository>/out`. `run`, `plot` and `benchmark` build the program first, once per output folder; `build` runs the build alone.
 
 ```sh
 python -B reference-model/reference_cli.py java build

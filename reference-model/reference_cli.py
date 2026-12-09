@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: MIT
 """Build, run, plot, test and benchmark a reference copy in its run repository, from one command file.
 
-``commands.json`` (beside this file) holds each copy's steps once. Every action works only in
+``commands.json`` (beside this file) holds each copy's run, plot, test and benchmark steps once; ``<language>/build.json``
+holds its environment setup and compile for the one engine in ``build_engine.py``. Every action works only in
 ``<modeling folder>/<language>``, a run repository this CLI exports from committed inputs or updates in place. The
 modeling folder is the host setting ``CAIRN_REFERENCE_RUNS`` (default ``~/Modeling/cairn-reference-runs``). Like pytest,
 a step runs the branch's code with your rights: review ``commands.json`` as code.
@@ -16,10 +17,11 @@ Promises:
   Cairn tree.
 - Run each step as a plain argument list with the child environment of the graph; the first word is a host tool the
   graph's own settings find, or the build's own program; refuse any other placeholder or extra ``PATH``.
-- Stop an action at its first failing step, and run the build first, once per output folder, for every action except
-  ``test`` (``build`` runs on its own; a language with no build list has nothing to build).
-- Run ``test`` through the graph (``dev/tools/test_graph.py run --files``) and pass ``--maintainer-approved`` only when
-  the user typed it.
+- Stop an action at its first failing step, and run the build (the engine: fetch, setup when its stamp differs, compile)
+  first for every other action, its compile once per output folder; ``build`` runs on its own and is the only action that
+  touches the network.
+- Run ``test`` through the graph (``dev/tools/test_graph.py run --files``) and pass ``--maintainer-approved`` and
+  ``--new-environment`` only when the user typed them; refuse both with ``--all``.
 - Under ``--all``, run every language, report each and exit non-zero if any failed.
 - Label a benchmark with the short Cairn ``HEAD``, or with ``--revision`` outside the Cairn tree.
 """
@@ -27,7 +29,9 @@ Promises:
 import argparse
 import fnmatch
 import importlib
+import importlib.util
 import io
+import json
 import os
 from pathlib import Path
 import re
@@ -37,11 +41,18 @@ import sys
 import tarfile
 import tempfile
 
-ROOT = Path(__file__).resolve().parent.parent
-COMMANDS = Path(__file__).resolve().with_name("commands.json")
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+COMMANDS = HERE / "commands.json"
 
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+engine = sys.modules.get("build_engine")
+if engine is None:
+    _spec = importlib.util.spec_from_file_location("build_engine", HERE / "build_engine.py")
+    engine = importlib.util.module_from_spec(_spec)
+    sys.modules["build_engine"] = engine
+    _spec.loader.exec_module(engine)
 native = importlib.import_module("dev.tools._graph.languages.native")
 build = importlib.import_module("dev.tools._graph.languages.build")
 interpreted = importlib.import_module("dev.tools._graph.languages.interpreted")
@@ -52,9 +63,9 @@ ACTIONS = ("build", "run", "plot", "test", "benchmark")
 SHARED_READER = ("c", "cpp", "fortran")  # the copies that read cases through the one shared C reader
 FOLDER_ENV = "CAIRN_REFERENCE_RUNS"
 DEFAULT_FOLDER = "~/Modeling/cairn-reference-runs"
-# Host package folders, one per language, in ``<modeling folder>/packages`` and so outside every run repository: the
-# graph's ``host_folder`` refuses a folder inside the checkout it runs in, so ``test`` could not use one inside.
-STORES = {"julia": "packages/julia", "rust": "packages/rust"}
+# Each language's host package folder is ``<modeling folder>/packages/<language>`` (the engine fixes it), outside every run
+# repository: the graph's ``host_folder`` refuses a folder inside the checkout it runs in.
+PROVIDES = ("python", "gson")  # the placeholders a spec's ``provides`` may set
 # The graph files a run repository carries, written from the same Cairn revision as its inputs.
 GRAPH = ("dev/tools/test_graph.py", "dev/tools/test_coupling.py", "dev/tools/repo_root.py", "dev/tools/_graph",
          "dev/tools/_session")
@@ -67,7 +78,6 @@ VALUES = ("sdk", "gson", "app", "cases", "case_reader", "out", "case", "revision
 # The tools the interpreted runners find: each resolves through its row's host setting, default and probe
 # (interpreted.py); the compiled four are in build.py.
 _ROW_TOOLS = {"node": "javascript", "julia": "julia", "rscript": "r", "cargo": "rust", "matlab": "matlab"}
-_GSON = ("CAIRN_GSON", ".local/share/gson/gson-2.15.0.jar")  # build.identity names the same default inline
 _PLACEHOLDER = re.compile(r"\{([a-z_]+)(?::([^{}]*))?\}")
 _ENV_KEY = re.compile(r"[A-Z_][A-Z0-9_]*")
 _REVISION = re.compile(r"[A-Za-z0-9._+-]+")
@@ -281,7 +291,8 @@ def _names(text):
     return [(match[1], match[2]) for match in _PLACEHOLDER.finditer(text)]
 
 
-def _step(language, action, step, has_build):
+def _step(language, action, step, has_build, phase=None):
+    """Check one step; ``phase`` is ``setup`` for a spec's setup step, which may use the network and a program it made."""
     where = f"{language} {action}"
     if isinstance(step, list):
         step = {"argv": step}
@@ -291,7 +302,9 @@ def _step(language, action, step, has_build):
     if not argv or not all(isinstance(word, str) and word for word in argv) or not isinstance(env, dict):
         raise ValueError(f"{where}: a step needs a non-empty list of argument strings")
     first = re.fullmatch(r"\{([a-z_]+)\}", argv[0])
-    if not first or first[1] not in (*TOOLS, "app"):
+    made = phase == "setup" and re.fullmatch(r"\{store\}/[A-Za-z0-9._+-]+(/[A-Za-z0-9._+-]+)*", argv[0]) \
+        and ".." not in argv[0].split("/")
+    if not made and (not first or first[1] not in (*TOOLS, "app") or (first[1] == "app" and phase == "setup")):
         raise ValueError(f"{where}: the first word must be a tool placeholder or {{app}}, not {argv[0]!r}")
     for key, value in env.items():
         if not _ENV_KEY.fullmatch(key) or not isinstance(value, str):
@@ -311,38 +324,59 @@ def _step(language, action, step, has_build):
                                     or ".." in Path(argument.split(":")[0]).parts
                                     or Path(argument.split(":")[0]).is_absolute()):
                 raise ValueError(f"{where}: {word!r} is not {{files:<folder>:<pattern>}}")
-            if name == "app" and not has_build:
-                raise ValueError(f"{where}: {{app}} needs a language with a build list")
+            if name == "app" and (not has_build or phase == "setup"):
+                raise ValueError(f"{where}: {{app}} needs a language with a compile list and is not a setup word")
     for word in (*env.values(), *([cwd] if cwd else [])):
         for name, argument in _names(word):
             if name not in (*TOOLS, *VALUES) or (name == "app" and not has_build):
                 raise ValueError(f"{where}: unknown placeholder {{{name}}} in {word!r}")
-    if language == "rust" and (env.get("CARGO_NET_OFFLINE") != "true" or env.get("RUSTC") != "{rustc}"):
+    if phase != "setup" and language == "rust" and (env.get("CARGO_NET_OFFLINE") != "true" or env.get("RUSTC") != "{rustc}"):
         raise ValueError(f"{where}: every Rust step sets RUSTC={{rustc}} and CARGO_NET_OFFLINE=true")
+    if phase != "setup" and argv[0] == "{julia}" and env.get("JULIA_PKG_OFFLINE") != "true":
+        raise ValueError(f"{where}: every Julia step outside setup sets JULIA_PKG_OFFLINE=true")
     return {"argv": argv, "env": env, **({"cwd": cwd} if cwd else {})}
 
 
-def check_commands(commands):
-    """Check the command file's form: known languages and actions, steps, first words, placeholders; return it."""
+def check_commands(commands, compiled=()):
+    """Check the command file's form: known languages and actions, steps, first words, placeholders; return it.
+
+    ``compiled`` names the languages whose ``build.json`` has a compile list, the only ones that may use ``{app}``.
+    """
     if not isinstance(commands, dict) or set(commands) - set(LANGUAGES):
         raise ValueError("commands.json holds one object per known language")
     for language, actions in commands.items():
         if not isinstance(actions, dict) or set(actions) - set(ACTIONS):
             raise ValueError(f"{language}: the actions are {', '.join(ACTIONS)}")
-        has_build = bool(actions.get("build"))
-        if "build" in actions and not has_build:
-            raise ValueError(f"{language}: a build list is not empty (leave build out)")
+        if "build" in actions:
+            raise ValueError(f"{language}: the build is in {language}/build.json, not in commands.json")
         for action, steps in actions.items():
             if not isinstance(steps, list) or not steps:
                 raise ValueError(f"{language} {action}: needs a non-empty list of steps")
-            actions[action] = [_step(language, action, step, has_build) for step in steps]
+            actions[action] = [_step(language, action, step, language in compiled) for step in steps]
     return commands
+
+
+def _compiled():
+    """Return the languages whose ``build.json`` holds a compile list (read before the spec is checked in full)."""
+    found = []
+    for language in LANGUAGES:
+        try:
+            if json.loads((HERE / language / engine.SPEC).read_text(encoding="utf-8")).get("compile"):
+                found.append(language)
+        except (OSError, ValueError, AttributeError):
+            pass
+    return tuple(found)
 
 
 def load_commands(path=COMMANDS):
     """Read and check the ``commands.json`` beside this file (the only command file this CLI reads)."""
-    import json
-    return check_commands(json.loads(Path(path).read_text(encoding="utf-8")))
+    return check_commands(json.loads(Path(path).read_text(encoding="utf-8")), _compiled())
+
+
+def load_spec(language, tree):
+    """Read and check ``<tree>/build.json`` for ``language``: its setup and compile steps use the same step rules."""
+    return engine.load_spec(tree, provides=PROVIDES, check_step=lambda step, phase: _step(
+        language, "build" if phase == "compile" else "setup", step, True, "setup" if phase == "setup" else None))
 
 
 # ---------------------------------------------------------------------------
@@ -353,15 +387,16 @@ def load_commands(path=COMMANDS):
 class Values:
     """The values of the placeholders for one run repository, found only when a step names them."""
 
-    def __init__(self, project, language, *, folder, source, root, out, case, revision, hardware):
+    def __init__(self, project, language, *, folder, source, root, out, case, revision, hardware, spec=None):
         self.project, self.language, self.folder = Path(project), language, Path(folder)
+        self.spec, self.setting_up = spec, False  # ``{python}`` is the host's own while a setup step runs
         self.source, self.root = Path(source), Path(root)
         self.out, self.case_name, self._revision, self._hardware = Path(out), case, revision, hardware
         self._cache = {}
 
     def get(self, name, argument=None):
         """Return the string (or, for the flag and file lists, the list of strings) for placeholder ``name``."""
-        key = (name, argument)
+        key = (name, argument, self.setting_up)
         if key not in self._cache:
             self._cache[key] = self._find(name, argument)
         return self._cache[key]
@@ -369,7 +404,7 @@ class Values:
     def _find(self, name, argument):
         root, project = self.root, self.project
         if name == "python":
-            return sys.executable
+            return self._python()
         if name in ("cc", "cxx", "fc"):
             env, default, _ = build._TOOL_HOSTS[name]
             return native.toolchain(env, default or build._clang, ["--version"], root=root)["path"]
@@ -385,7 +420,9 @@ class Values:
         if name in ("cflags", "cxxflags", "fflags"):
             return list(build._FLAGS[{"cflags": "cc", "cxxflags": "cxx", "fflags": "fc"}[name]])
         if name == "gson":
-            return build._jar(*_GSON, root)["path"]
+            if self.spec is None:
+                raise ValueError(f"{self.language} has no build.json to provide {{gson}}")
+            return engine.provide(self.spec, self.language, self.folder, "gson")
         if name == "out":
             return str(self.out)
         if name == "app":
@@ -397,11 +434,9 @@ class Values:
         if name == "case":
             return str(project / "cases" / self.case_name)
         if name == "store":
-            if self.language not in STORES:
-                raise ValueError(f"{self.language} has no host package folder: {{store}} does not apply")
-            store = self.folder / STORES[self.language]
-            if not store.is_dir():
-                raise ValueError(f"{store} is missing: do the one-time setup in the README first")
+            store = engine.store_if_present(self.folder, self.language)
+            if store is None:
+                raise ValueError(f"the {self.language} package folder does not exist yet: run the {self.language} build first")
             return str(store)
         if name == "revision":
             return self._revision or cairn_revision(self.source, self.language)
@@ -417,6 +452,13 @@ class Values:
                 raise ValueError(f"{{files:{argument}}} matches no tracked file in {project}")
             return found
         raise ValueError(f"unknown placeholder {{{name}}}")
+
+    def _python(self):
+        """Return the host's own Python while a setup step runs, else the interpreter the Python build provides."""
+        if self.setting_up:
+            return native.toolchain("CAIRN_PYTHON", lambda: getattr(sys, "_base_executable", sys.executable),
+                                    ["--version"], root=self.root)["path"]
+        return engine.provide(load_spec("python", HERE / "python"), "python", self.folder, "python")
 
     def expand(self, word):
         """Return the arguments ``word`` stands for: one string, or the list a flag or file placeholder gives."""
@@ -456,25 +498,21 @@ def _execute(steps, values, project, log, stream, extra=(), passthrough=None):
 
 
 def run_action(commands, language, action, *, folder, source=ROOT, root=ROOT, revision=None, hardware=None,
-               out=None, case="demo.json", approved=None, log=None, stream=None):
+               out=None, case="demo.json", approved=None, new_environment=False, log=None, stream=None, fetch=None):
     """Run ``action`` for ``language`` in its run repository below ``folder``; raise ``ValueError`` on a refusal or a failure."""
     log = log or sys.stderr
     stream = stream or sys.stdout.buffer
     native.refuse_host()
     if language not in LANGUAGES or action not in ACTIONS:
         raise ValueError(f"unknown language or action: {language} {action}")
-    if approved is not None and action != "test":
-        raise ValueError("--maintainer-approved applies to test only")
+    if (approved is not None or new_environment) and action != "test":
+        raise ValueError("--maintainer-approved and --new-environment apply to test only")
     if not _CASE.fullmatch(case) or ".." in Path(case).parts:
         raise ValueError(f"{case!r} is not a case file name below cases/")
     if revision is not None and not _REVISION.fullmatch(revision):
         raise ValueError(f"{revision!r} is not a revision label")
-    actions = commands.get(language, {})
-    steps = actions.get(action)
-    if action == "build" and not steps:
-        print(f"{language}: nothing to build", file=log)
-        return
-    if not steps:
+    steps = commands.get(language, {}).get(action)
+    if action != "build" and not steps:
         raise ValueError(f"{language} has no {action} entry in commands.json")
     folder = Path(folder)
     try:
@@ -492,19 +530,29 @@ def run_action(commands, language, action, *, folder, source=ROOT, root=ROOT, re
     _exclude(project, "out", *([folder_out.relative_to(project.resolve()).as_posix()] if out else []))
     if case != "demo.json" and not (project / "cases" / case).is_file():
         raise ValueError(f"cases/{case} is not in {project}")
+    spec = load_spec(language, project)
     values = Values(project, language, folder=folder, source=source, root=root, out=folder_out, case=case,
-                    revision=revision, hardware=hardware)
-    if action not in ("build", "test") and actions.get("build"):
-        mark = folder_out / ".built"
-        built = git(project, "rev-parse", "HEAD").decode().strip()
-        if not mark.is_file() or mark.read_text(encoding="utf-8") != built:
-            _execute(actions["build"], values, project, log, stream)
-            mark.write_text(built, encoding="utf-8")
+                    revision=revision, hardware=hardware, spec=spec)
+
+    def run_steps(listed, phase):
+        values.setting_up = phase == "setup"
+        try:
+            _execute(listed, values, project, log, stream)
+        finally:
+            values.setting_up = False
+
+    mark = folder_out / ".built"
+    built = git(project, "rev-parse", "HEAD").decode().strip()
+    fresh = action != "build" and mark.is_file() and mark.read_text(encoding="utf-8") == built
+    if action == "build" and not spec.data:
+        print(f"{language}: nothing to build", file=log)
+    engine.build(spec, language, folder, run_steps, compile=not fresh, fetch=fetch)
+    if spec.compile and not fresh:
+        mark.write_text(built, encoding="utf-8")
     if action == "build":
-        _execute(steps, values, project, log, stream)
-        (folder_out / ".built").write_text(git(project, "rev-parse", "HEAD").decode().strip(), encoding="utf-8")
         return
-    extra = ["--maintainer-approved", str(approved)] if approved is not None else []
+    extra = (["--maintainer-approved", str(approved)] if approved is not None else []) + \
+        (["--new-environment"] if new_environment else [])
     passthrough = {key: value for key, value in os.environ.items() if key.startswith("CAIRN_")} if action == "test" else None
     _execute(steps, values, project, log, stream, extra=extra if action == "test" else (), passthrough=passthrough)
 
@@ -520,13 +568,14 @@ def main(argv=None, *, commands=None, folder=None, source=ROOT, log=None, stream
     parser.add_argument("--out", help="output folder inside the run repository (default: <run repository>/out)")
     parser.add_argument("--case", default="demo.json", help="case file below cases/ for run and plot")
     parser.add_argument("--maintainer-approved", type=int, metavar="N", help="pass the approved test-file count to the graph (test only)")
+    parser.add_argument("--new-environment", action="store_true", help="tell the graph the changed environment is intended (test only)")
     arguments = parser.parse_args(argv)
     log, stream = log or sys.stderr, stream or sys.stdout.buffer
     words = arguments.words
     if len(words) != (1 if arguments.all else 2):
         parser.error("give LANGUAGE ACTION, or --all ACTION")
-    if arguments.all and (arguments.out or arguments.maintainer_approved is not None):
-        parser.error("--all takes no --out or --maintainer-approved: each language has its own")
+    if arguments.all and (arguments.out or arguments.maintainer_approved is not None or arguments.new_environment):
+        parser.error("--all takes no --out, --maintainer-approved or --new-environment: each language has its own")
     action = words[-1]
     languages = LANGUAGES if arguments.all else (words[0],)
     try:
@@ -541,7 +590,8 @@ def main(argv=None, *, commands=None, folder=None, source=ROOT, log=None, stream
         try:
             run_action(commands, language, action, folder=folder, source=source, revision=arguments.revision,
                        hardware=arguments.hardware, out=arguments.out, case=arguments.case,
-                       approved=arguments.maintainer_approved, log=log, stream=stream)
+                       approved=arguments.maintainer_approved, new_environment=arguments.new_environment, log=log,
+                       stream=stream)
             results[language] = "ok"
         except (ValueError, RuntimeError, OSError) as error:
             results[language] = f"FAILED: {error}"

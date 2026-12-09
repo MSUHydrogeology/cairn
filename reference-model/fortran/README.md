@@ -4,7 +4,7 @@
 
 This project uses Fortran 2008 with gfortran (checked on 16.2) and the C case reader `case-reader/case_json.c`, shared
 with the C and C++ copies, which refuses anything outside the closed case schema in `SPEC.md`; `case_json.f90` binds to it
-with `bind(C)`. The solver, the CSV tables and the SVG plot are written here. Run each action from the Cairn checkout with the [shared CLI](../README.md#prepare-a-run-repository): `reference-model/commands.json` holds the steps, and the CLI works in this copy's run repository below the modeling folder, writing output to `<run repository>/out`. `run`, `plot` and `benchmark` build the program first, once per output folder; `build` runs the build alone.
+with `bind(C)`. The solver, the CSV tables and the SVG plot are written here. Run each action from the Cairn checkout with the [shared CLI](../README.md#prepare-a-run-repository): `reference-model/commands.json` and `build.json` hold the steps, and the CLI works in this copy's run repository below the modeling folder, writing output to `<run repository>/out`. `run`, `plot` and `benchmark` build the program first, once per output folder; `build` runs the build alone.
 
 ```sh
 python -B reference-model/reference_cli.py fortran build

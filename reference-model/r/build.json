@@ -1,0 +1,23 @@
+{
+ "inputs": ["packages.csv"],
+ "fetch": [
+  {"name": "downloads/R6_2.6.1.tar.gz", "url": "https://cran.r-project.org/src/contrib/R6_2.6.1.tar.gz", "sha256": "59c6eba8b1b912eb7e104f65053235604be853425ee67c152ac4e86a1f2073b4"},
+  {"name": "downloads/brio_1.1.5.tar.gz", "url": "https://cran.r-project.org/src/contrib/brio_1.1.5.tar.gz", "sha256": "a9f22335ea39039de25bb27bccd5ff1ffb2b743579b31d150b6b91c9ea81d0b8"},
+  {"name": "downloads/cli_3.6.5.tar.gz", "url": "https://cran.r-project.org/src/contrib/Archive/cli/cli_3.6.5.tar.gz", "sha256": "8ebe3146e66a285d8ad6ddcff87e2a9790ea7c9cdfce7fdd8bf13095fa459679"},
+  {"name": "downloads/crayon_1.5.3.tar.gz", "url": "https://cran.r-project.org/src/contrib/crayon_1.5.3.tar.gz", "sha256": "3e74a0685541efb5ea763b92cfd5c859df71c46b0605967a0b5dbb7326e9da69"},
+  {"name": "downloads/glue_1.8.0.tar.gz", "url": "https://cran.r-project.org/src/contrib/Archive/glue/glue_1.8.0.tar.gz", "sha256": "c86f364ba899b8662f5da3e1a75f43ae081ab04e0d51171d052356e7ee4b72a0"},
+  {"name": "downloads/jsonlite_2.0.0.tar.gz", "url": "https://cran.r-project.org/src/contrib/jsonlite_2.0.0.tar.gz", "sha256": "75eb910c82b350ec33f094779da0f87bff154c232e4ae39c9896a9b89f3ac82d"},
+  {"name": "downloads/magrittr_2.0.4.tar.gz", "url": "https://cran.r-project.org/src/contrib/Archive/magrittr/magrittr_2.0.4.tar.gz", "sha256": "6aba790c40de70d8fb4d2db4bebb377418971761b0da7df2141b5d4ad95981f3"},
+  {"name": "downloads/rlang_1.1.6.tar.gz", "url": "https://cran.r-project.org/src/contrib/Archive/rlang/rlang_1.1.6.tar.gz", "sha256": "18544c876f4e18ec554edecc308362a52fbc7e0805c4794cf59bcc4d0b57f330"},
+  {"name": "downloads/rprojroot_2.1.1.tar.gz", "url": "https://cran.r-project.org/src/contrib/rprojroot_2.1.1.tar.gz", "sha256": "473989bbef45fd9cd68f68dc317b14c9f42de5cea4b55fd6ba9011f25e0517e9"},
+  {"name": "downloads/withr_3.0.2.tar.gz", "url": "https://cran.r-project.org/src/contrib/Archive/withr/withr_3.0.2.tar.gz", "sha256": "0a3a05f493d275cca4bf13c8c1b95a1a4eed7f83b2493f41fde02ce3fc92c1a3"},
+  {"name": "downloads/desc_1.4.3.tar.gz", "url": "https://cran.r-project.org/src/contrib/desc_1.4.3.tar.gz", "sha256": "54468da73dd78fc9e7c565c41cfe3331802c2134b2e61a9ad197215317092f26"},
+  {"name": "downloads/diffobj_0.3.6.tar.gz", "url": "https://cran.r-project.org/src/contrib/Archive/diffobj/diffobj_0.3.6.tar.gz", "sha256": "b316d9c37177b19ce7f39ba32872d09ab600909709fd313c1e39398a4ae51287"},
+  {"name": "downloads/waldo_0.6.2.tar.gz", "url": "https://cran.r-project.org/src/contrib/waldo_0.6.2.tar.gz", "sha256": "b22a746be625eec49736d2a0a18d96c45c14d97e30e42bc81a0740f3194e07fa"},
+  {"name": "downloads/pkgload_1.4.1.tar.gz", "url": "https://cran.r-project.org/src/contrib/Archive/pkgload/pkgload_1.4.1.tar.gz", "sha256": "51f370165c124904b907e78f6f0192b88ce2df5a93835cddd11565a328709976"},
+  {"name": "downloads/testthat_3.2.3.tar.gz", "url": "https://cran.r-project.org/src/contrib/Archive/testthat/testthat_3.2.3.tar.gz", "sha256": "180b794a5bbc016acec5d882e600e0c5ff4c455513dd451960b217e0e53dc1af"}
+ ],
+ "setup": [
+  {"argv": ["{rscript}", "--vanilla", "-e", "install.packages(commandArgs(TRUE), lib = Sys.getenv('R_LIBS_USER'), repos = NULL, type = 'source')", "{store}/downloads/R6_2.6.1.tar.gz", "{store}/downloads/brio_1.1.5.tar.gz", "{store}/downloads/cli_3.6.5.tar.gz", "{store}/downloads/crayon_1.5.3.tar.gz", "{store}/downloads/glue_1.8.0.tar.gz", "{store}/downloads/jsonlite_2.0.0.tar.gz", "{store}/downloads/magrittr_2.0.4.tar.gz", "{store}/downloads/rlang_1.1.6.tar.gz", "{store}/downloads/rprojroot_2.1.1.tar.gz", "{store}/downloads/withr_3.0.2.tar.gz", "{store}/downloads/desc_1.4.3.tar.gz", "{store}/downloads/diffobj_0.3.6.tar.gz", "{store}/downloads/waldo_0.6.2.tar.gz", "{store}/downloads/pkgload_1.4.1.tar.gz", "{store}/downloads/testthat_3.2.3.tar.gz"], "env": {"R_LIBS_USER": "{store}"}}
+ ]
+}

@@ -1,0 +1,8 @@
+{
+ "inputs": ["requirements.txt"],
+ "setup": [
+  {"argv": ["{python}", "-m", "venv", "{store}"]},
+  {"argv": ["{store}/bin/python", "-m", "pip", "install", "--require-hashes", "--only-binary", ":all:", "-r", "requirements.txt"], "env": {"PIP_DISABLE_PIP_VERSION_CHECK": "1"}}
+ ],
+ "provides": {"python": "bin/python"}
+}

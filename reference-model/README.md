@@ -7,10 +7,10 @@ and one `cases/` directory. The [Python](python/README.md), [MATLAB](matlab/READ
 [C](c/README.md), [C++](cpp/README.md), [Fortran](fortran/README.md) and [Java](java/README.md) guides give their own solve,
 plot, test and benchmark commands, run through one [CLI](#prepare-a-run-repository). C, C++ and Fortran share one case reader in `case-reader/` (a run repository carries
 it too). The graph runs the JavaScript, Julia, R, Rust, C, C++, Fortran and Java tests on the Mac only; `CAIRN_NODE`,
-`CAIRN_JULIA`, `CAIRN_JULIA_DEPOT`, `CAIRN_R`, `CAIRN_CARGO`, `CAIRN_RUSTC` and `CAIRN_CARGO_HOME` name the host's Node,
-Julia, Julia package folder, Rscript, cargo, rustc and cargo crate folder. `CAIRN_CC`, `CAIRN_CXX`, `CAIRN_FC`,
-`CAIRN_JAVA`, `CAIRN_JAVAC`, `CAIRN_JUNIT` and `CAIRN_GSON` name the compilers, the JDK and the two Java jars; the jars
-are host files, not repository files.
+`CAIRN_JULIA`, `CAIRN_JULIA_DEPOT`, `CAIRN_R`, `CAIRN_R_LIBRARY`, `CAIRN_CARGO`, `CAIRN_RUSTC` and `CAIRN_CARGO_HOME` name the host's Node,
+Julia, Julia package folder, Rscript, R package folder, cargo, rustc and cargo crate folder (the CLI sets the three folders). `CAIRN_CC`, `CAIRN_CXX`, `CAIRN_FC`,
+`CAIRN_JAVA`, `CAIRN_JAVAC`, `CAIRN_JUNIT` and `CAIRN_GSON` name the compilers, the JDK and the two Java jars; JUnit is a
+host file, and the CLI sets `CAIRN_GSON` to the jar `build` fetched.
 
 ## Prepare a run repository
 
@@ -37,17 +37,22 @@ exits non-zero if any failed.
   and it deletes nothing. Output goes to `out/`
   (`--out` names another folder inside the run repository); both are excluded from the repository. Make source and case
   edits in Cairn and commit them there; the CLI never runs uncommitted inputs.
-- **Build.** Only C, C++, Fortran and Java have a build step; `build` runs it alone and says there is nothing to build
-  for the others. Every action except `test` builds first, once per output folder, and stops with the build's error.
+- **Build.** `build` is the one engine in [`build_engine.py`](build_engine.py) reading each copy's `build.json` (`inputs`,
+  `fetch`, `setup`, `compile`, `provides`): it fetches pinned files into `<modeling folder>/packages/<language>`, runs
+  the setup (Python's venv, Julia's depot, Rust's crates, R's packages) when its stamp differs from the hash of the spec
+  and its lock files, and compiles C, C++, Fortran and Java. A language with an empty spec has nothing to build. Every other
+  action builds first (its compile once per output folder) and stops with the build's error. The stamp shows that setup
+  finished, not that the store is untouched: tested code runs with your rights and can write the store.
 - **Test.** `test` runs every test file of the copy through the installed graph (`dev/tools/test_graph.py run
   --files`), so each language's tests use the graph's own compile and host settings. The CLI passes
-  `--maintainer-approved N` only when you type it.
+  `--maintainer-approved N` and `--new-environment` only when you type them, and refuses both with `--all`.
 - **Benchmark label.** The report carries the short Cairn `HEAD` and this Mac's CPU name. There is no `-dirty` label:
   while the copy, `cases/`, `case-reader/` or `SPEC.md` has uncommitted changes in the Cairn tree, every action refuses
   and names the files, so a run is always of committed inputs. `--revision` and `--hardware` replace them; `--revision` is required outside the Cairn tree.
-- **No downloads.** Setup that downloads (Julia's packages, Rust's crates, the two Java jars) stays in each guide as
-  one-time setup. Julia's depot is `packages/julia` and Rust's crate folder is `packages/rust`, both in the modeling
-  folder beside the run repositories, because the graph refuses a package folder inside the repository it runs in.
+- **Downloads.** `build` is the only action that touches the network: `fetch` entries are held by SHA-256 over HTTPS
+  only, and setup steps (pip, `Pkg.instantiate`, `cargo fetch`, R's offline install) by their lock files or hashes. Every
+  store is `<modeling folder>/packages/<language>`, beside the run repositories, because the graph refuses a package
+  folder inside the repository it runs in.
 - **Safety.** A step's first word is the host's program, found through the graph's own host settings; its arguments and
   the branch's code run with your rights, as with pytest, so review `commands.json` as code. The CLI reads only the
   `commands.json` beside it.

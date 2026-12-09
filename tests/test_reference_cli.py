@@ -4,12 +4,14 @@
 Guards:
 - reference-model/reference_cli.py
 - reference-model/commands.json
+- reference-model/*/build.json
 
 Whole-file guard reasons:
 reference-model/reference_cli.py — the test drives its command file check, placeholders, run repository update,
   action runner and exit codes through planted programs and planted Git repositories.
 reference-model/commands.json — every entry must resolve with only known placeholders and a tool or the build's own
   program as its first word.
+reference-model/*/build.json — every spec must pass the same step rules and resolve its placeholders.
 """
 
 import importlib.util
@@ -61,26 +63,28 @@ def _repo(path: Path, files: dict) -> Path:
     return path
 
 
-def _run_repo(tmp_path, language="c"):
+def _run_repo(tmp_path, language="c", spec=None):
     folder = tmp_path / "runs"
     folder.mkdir(exist_ok=True)
     if not (folder / language).exists():
-        _repo(folder / language, {"cases/demo.json": "{}", "cases/benchmark.json": "{}"})
+        _repo(folder / language, {"cases/demo.json": "{}", "cases/benchmark.json": "{}",
+                                  "build.json": json.dumps(spec or {})})
     return folder
 
 
 @pytest.fixture(autouse=True)
 def _mac(monkeypatch):
     monkeypatch.setattr(sys, "platform", "darwin")
+    monkeypatch.setattr(cli.Values, "_python", lambda self: sys.executable)  # the venv is the build test's business
 
 
 def _commands(**actions):
-    return cli.check_commands({"c": actions})
+    return cli.check_commands({"c": actions}, compiled=("c",))
 
 
-def _go(tmp_path, commands, action="run", language="c", **options):
+def _go(tmp_path, commands, action="run", language="c", spec=None, **options):
     log, stream = io.StringIO(), io.BytesIO()
-    folder = _run_repo(tmp_path, language)
+    folder = _run_repo(tmp_path, language, spec)
     cli.run_action(commands, language, action, folder=folder, source=tmp_path / "no-cairn", log=log, stream=stream,
                    **options)
     return folder / language, stream.getvalue().decode()
@@ -96,7 +100,7 @@ def _script(code):
 def test_every_entry_resolves_with_planted_tools(tmp_path, monkeypatch):
     commands = cli.load_commands()
     assert set(commands) == set(cli.LANGUAGES)
-    assert {name for name, actions in commands.items() if "build" in actions} == {"c", "cpp", "fortran", "java"}
+    assert not any("build" in actions for actions in commands.values())
     assert all({"run", "plot", "test", "benchmark"} <= set(actions) for actions in commands.values())
     bin_folder = tmp_path / "bin"
     for env, name in TOOL_HOSTS.items():
@@ -104,12 +108,16 @@ def test_every_entry_resolves_with_planted_tools(tmp_path, monkeypatch):
     monkeypatch.setenv("CAIRN_MATLAB", str(_plant(tmp_path / "matlab-root", "bin/matlab")))
     monkeypatch.setattr(cli.build, "_sdk", lambda: {"path": "/sdk", "version": "1"})
     monkeypatch.setattr(cli.build, "_jdk", lambda root: {"java": {"path": "/jdk/bin/java"}, "javac": {"path": "/jdk/bin/javac"}})
-    monkeypatch.setattr(cli.build, "_jar", lambda env, default, root: {"path": "/jars/gson.jar", "sha256": ""})
     for language, actions in commands.items():
         folder = tmp_path / language
         project = _repo(folder / language, {"cases/demo.json": "{}"})
-        for store in cli.STORES.values():
-            (folder / store).mkdir(parents=True, exist_ok=True)
+        for store in ("python", "julia", "rust", "r"):
+            (folder / "packages" / store).mkdir(parents=True, exist_ok=True)
+        spec = cli.load_spec(language, cli.HERE / language)
+        assert spec.data or language in ("javascript", "matlab")
+        (folder / "packages" / "java").mkdir(parents=True, exist_ok=True)
+        monkeypatch.setattr(cli.engine, "provide", lambda spec, language, folder, name: f"/provided/{name}")
+        actions = {**actions, "build": [*spec.setup, *spec.compile]}
         for steps in actions.values():
             for step in steps:
                 for word in step["argv"]:
@@ -121,7 +129,7 @@ def test_every_entry_resolves_with_planted_tools(tmp_path, monkeypatch):
                             made.write_text("x", encoding="utf-8")
                             cli.git(project, "add", "--all")
         values = cli.Values(project, language, folder=folder, source=tmp_path / "no-cairn", root=tmp_path / "checkout",
-                            out=project / "out", case="demo.json", revision="abc1234", hardware="Test CPU")
+                            out=project / "out", case="demo.json", revision="abc1234", hardware="Test CPU", spec=spec)
         for steps in actions.values():
             for step in steps:
                 for word in (*step["argv"], *step["env"].values()):
@@ -143,16 +151,19 @@ def test_every_entry_resolves_with_planted_tools(tmp_path, monkeypatch):
     ({"argv": ["{python}"], "cwd": "../x"}, "c", "cwd"),
     ({"argv": ["{python}"], "env": {"RUSTC": "{rustc}"}}, "rust", "CARGO_NET_OFFLINE"),
     ({"argv": ["{python}"], "env": {"CARGO_NET_OFFLINE": "true"}}, "rust", "RUSTC"),
-    ({"argv": ["{app}", "run"]}, "python", "build list"),
-    ({"argv": ["{python}", "{app}"]}, "python", "build list"),
+    ({"argv": ["{julia}", "x"], "env": {}}, "julia", "JULIA_PKG_OFFLINE"),
+    ({"argv": ["{app}", "run"]}, "python", "compile list"),
+    ({"argv": ["{python}", "{app}"]}, "python", "compile list"),
 ])
 def test_command_file_refusals(step, language, reason):
     with pytest.raises(ValueError, match=reason):
         cli.check_commands({language: {"run": [step]}})
 
 
-def test_app_is_allowed_with_a_build_list():
-    cli.check_commands({"c": {"build": [_script("pass")], "run": [{"argv": ["{app}", "run"]}]}})
+def test_app_is_allowed_with_a_compile_list_and_build_belongs_to_the_spec():
+    cli.check_commands({"c": {"run": [{"argv": ["{app}", "run"]}]}}, compiled=("c",))
+    with pytest.raises(ValueError, match="build.json"):
+        cli.check_commands({"c": {"build": [_script("pass")]}}, compiled=("c",))
 
 
 def test_unknown_language_or_action_is_refused():
@@ -224,9 +235,9 @@ def test_a_failing_step_stops_the_rest(tmp_path):
 
 
 def test_a_failed_build_stops_the_action(tmp_path):
-    commands = _commands(build=[_script("raise SystemExit(1)")], run=[_script("open('ran','w')")])
+    commands = _commands(run=[_script("open('ran','w')")])
     with pytest.raises(ValueError, match="exited 1"):
-        _go(tmp_path, commands)
+        _go(tmp_path, commands, spec={"compile": [_script("raise SystemExit(1)")]})
     assert not (tmp_path / "runs/c/ran").exists()
 
 
@@ -239,7 +250,7 @@ def test_all_continues_past_a_failure_and_exits_nonzero(tmp_path):
     folder = tmp_path / "runs"
     folder.mkdir()
     for language in cli.LANGUAGES:
-        _repo(folder / language, {"cases/demo.json": "{}"})
+        _repo(folder / language, {"cases/demo.json": "{}", "build.json": "{}"})
     log = io.StringIO()
     code = cli.main(["--all", "run"], commands=commands, folder=folder, source=tmp_path / "no-cairn", log=log,
                    stream=io.BytesIO())
@@ -254,25 +265,31 @@ def test_all_continues_past_a_failure_and_exits_nonzero(tmp_path):
 
 
 def test_build_runs_once_per_output_folder_and_on_request(tmp_path):
-    commands = _commands(build=[_script("open('built','a').write('x')")], run=[_script("pass")])
-    _go(tmp_path, commands)
-    _go(tmp_path, commands)
+    commands = _commands(run=[_script("pass")], test=[_script("pass")])
+    spec = {"compile": [_script("open('built','a').write('x')")]}
+    _go(tmp_path, commands, spec=spec)
+    _go(tmp_path, commands, spec=spec)
     built = tmp_path / "runs/c/built"
     assert built.read_text(encoding="utf-8") == "x"
-    _go(tmp_path, commands, action="build")
+    _go(tmp_path, commands, action="build", spec=spec)
     assert built.read_text(encoding="utf-8") == "xx"
-    _go(tmp_path, commands, out=str(tmp_path / "runs/c/other"))
+    _go(tmp_path, commands, out=str(tmp_path / "runs/c/other"), spec=spec)
     assert built.read_text(encoding="utf-8") == "xxx"
+    _go(tmp_path, commands, action="test", out=str(tmp_path / "runs/c/third"), spec=spec)  # test builds first too
+    assert built.read_text(encoding="utf-8") == "xxxx"
 
 
 def test_build_with_no_list_prints_that_and_succeeds(tmp_path):
     folder = tmp_path / "runs"
     folder.mkdir()
-    _repo(folder / "python", {"cases/demo.json": "{}"})
+    _repo(folder / "python", {"cases/demo.json": "{}", "build.json": "{}"})
     log = io.StringIO()
     commands = cli.check_commands({"python": {"run": [_script("pass")]}})
     assert cli.main(["python", "build"], commands=commands, folder=folder, source=tmp_path / "no-cairn", log=log) == 0
     assert "nothing to build" in log.getvalue()
+    for language in cli.LANGUAGES:
+        if not (folder / language).exists():
+            _repo(folder / language, {"cases/demo.json": "{}", "build.json": "{}"})
     assert cli.main(["--all", "build"], commands=commands, folder=folder, source=tmp_path / "no-cairn", log=io.StringIO()) == 0
 
 
@@ -388,7 +405,7 @@ def test_uncommitted_copy_or_cases_refuse_every_action_and_name_the_files(tmp_pa
 
 
 def _commands_for(language):
-    return {language: {"build": [_script("pass")], "run": [_script("pass")], "test": [_script("pass")]}}
+    return {language: {"run": [_script("pass")], "test": [_script("pass")]}}
 
 
 def test_update_refreshes_an_old_layout_graph(tmp_path):

@@ -57,16 +57,16 @@
  },
  "r": {
   "run": [
-   {"argv": ["{rscript}", "--vanilla", "R/groundwater_run.R", "run", "{case}", "{out}"]}
+   {"argv": ["{rscript}", "--vanilla", "R/groundwater_run.R", "run", "{case}", "{out}"], "env": {"R_LIBS_USER": "{store}"}}
   ],
   "plot": [
-   {"argv": ["{rscript}", "--vanilla", "R/groundwater_run.R", "plot", "{case}", "{out}/heads.svg"]}
+   {"argv": ["{rscript}", "--vanilla", "R/groundwater_run.R", "plot", "{case}", "{out}/heads.svg"], "env": {"R_LIBS_USER": "{store}"}}
   ],
   "test": [
-   {"argv": ["{python}", "-B", "dev/tools/test_graph.py", "run", "--files", "{files:tests:test-*.R}"]}
+   {"argv": ["{python}", "-B", "dev/tools/test_graph.py", "run", "--files", "{files:tests:test-*.R}"], "env": {"CAIRN_R_LIBRARY": "{store}"}}
   ],
   "benchmark": [
-   {"argv": ["{rscript}", "--vanilla", "benchmarks/groundwater_benchmark.R", "{cases}/benchmark.json", "{revision}", "{hardware}"]}
+   {"argv": ["{rscript}", "--vanilla", "benchmarks/groundwater_benchmark.R", "{cases}/benchmark.json", "{revision}", "{hardware}"], "env": {"R_LIBS_USER": "{store}"}}
   ]
  },
  "rust": {
@@ -84,9 +84,6 @@
   ]
  },
  "c": {
-  "build": [
-   {"argv": ["{cc}", "-isysroot", "{sdk}", "{cflags}", "-Isrc", "-I{case_reader}", "-Ibenchmarks", "-o", "{app}", "app/main.c", "src/groundwater.c", "{case_reader}/case_json.c", "benchmarks/benchmark.c", "-lm"]}
-  ],
   "run": [
    {"argv": ["{app}", "run", "{case}", "{out}"]}
   ],
@@ -101,10 +98,6 @@
   ]
  },
  "cpp": {
-  "build": [
-   {"argv": ["{cc}", "-isysroot", "{sdk}", "{cflags}", "-I{case_reader}", "-c", "-o", "{out}/case_json.o", "{case_reader}/case_json.c"]},
-   {"argv": ["{cxx}", "-isysroot", "{sdk}", "{cxxflags}", "-Isrc", "-I{case_reader}", "-Ibenchmarks", "-o", "{app}", "app/main.cpp", "src/groundwater.cpp", "benchmarks/benchmark.cpp", "{out}/case_json.o", "-lm"]}
-  ],
   "run": [
    {"argv": ["{app}", "run", "{case}", "{out}"]}
   ],
@@ -119,15 +112,6 @@
   ]
  },
  "fortran": {
-  "build": [
-   {"argv": ["{cc}", "-isysroot", "{sdk}", "{cflags}", "-I{case_reader}", "-c", "-o", "{out}/case_json_c.o", "{case_reader}/case_json.c"]},
-   {"argv": ["{fc}", "{fflags}", "-J", "{out}", "-I", "{out}", "-c", "-o", "{out}/case_json.o", "{case_reader}/case_json.f90"]},
-   {"argv": ["{fc}", "{fflags}", "-J", "{out}", "-I", "{out}", "-c", "-o", "{out}/groundwater.o", "src/groundwater.f90"]},
-   {"argv": ["{fc}", "{fflags}", "-J", "{out}", "-I", "{out}", "-c", "-o", "{out}/groundwater_output.o", "src/groundwater_output.f90"]},
-   {"argv": ["{fc}", "{fflags}", "-J", "{out}", "-I", "{out}", "-c", "-o", "{out}/benchmark.o", "benchmarks/benchmark.f90"]},
-   {"argv": ["{fc}", "{fflags}", "-J", "{out}", "-I", "{out}", "-c", "-o", "{out}/main.o", "app/main.f90"]},
-   {"argv": ["{fc}", "-o", "{app}", "{out}/case_json_c.o", "{out}/case_json.o", "{out}/groundwater.o", "{out}/groundwater_output.o", "{out}/benchmark.o", "{out}/main.o", "-lm"]}
-  ],
   "run": [
    {"argv": ["{app}", "run", "{case}", "{out}"]}
   ],
@@ -142,9 +126,6 @@
   ]
  },
  "java": {
-  "build": [
-   {"argv": ["{javac}", "--release", "11", "-proc:none", "-d", "{out}/classes", "-cp", "{gson}", "{files:src:*.java}", "{files:benchmarks:*.java}", "{files:app:*.java}"]}
-  ],
   "run": [
    {"argv": ["{java}", "-cp", "{out}/classes:{gson}", "Main", "run", "{case}", "{out}"]}
   ],
@@ -152,7 +133,7 @@
    {"argv": ["{java}", "-cp", "{out}/classes:{gson}", "Main", "plot", "{case}", "{out}/heads.svg"]}
   ],
   "test": [
-   {"argv": ["{python}", "-B", "dev/tools/test_graph.py", "run", "--files", "{files:tests:*Test.java}"]}
+   {"argv": ["{python}", "-B", "dev/tools/test_graph.py", "run", "--files", "{files:tests:*Test.java}"], "env": {"CAIRN_GSON": "{gson}"}}
   ],
   "benchmark": [
    {"argv": ["{java}", "-cp", "{out}/classes:{gson}", "Main", "benchmark", "{cases}/benchmark.json", "{revision}", "{hardware}"]}

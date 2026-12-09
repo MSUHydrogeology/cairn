@@ -1,0 +1,5 @@
+{
+ "compile": [
+  {"argv": ["{cc}", "-isysroot", "{sdk}", "{cflags}", "-Isrc", "-I{case_reader}", "-Ibenchmarks", "-o", "{app}", "app/main.c", "src/groundwater.c", "{case_reader}/case_json.c", "benchmarks/benchmark.c", "-lm"]}
+ ]
+}
