@@ -1,0 +1,161 @@
+{
+ "python": {
+  "run": [
+   {"argv": ["{python}", "-B", "-m", "groundwater", "run", "{case}", "{out}"], "env": {"PYTHONPATH": "src"}}
+  ],
+  "plot": [
+   {"argv": ["{python}", "-B", "-m", "groundwater", "plot", "{case}", "{out}/heads.svg"], "env": {"PYTHONPATH": "src"}}
+  ],
+  "test": [
+   {"argv": ["{python}", "-B", "dev/tools/test_graph.py", "run", "--files", "{files:tests:test_*.py}"]}
+  ],
+  "benchmark": [
+   {"argv": ["{python}", "-B", "benchmarks/benchmark.py", "{cases}/benchmark.json", "--revision", "{revision}", "--hardware", "{hardware}"], "env": {"PYTHONPATH": "src"}}
+  ]
+ },
+ "matlab": {
+  "run": [
+   {"argv": ["{matlab}", "-batch", "setup_groundwater; groundwater_run(getenv('GROUNDWATER_CASE'), getenv('GROUNDWATER_OUT'))"], "env": {"GROUNDWATER_OUT": "{out}", "GROUNDWATER_CASE": "{case}"}}
+  ],
+  "plot": [
+   {"argv": ["{matlab}", "-batch", "setup_groundwater; groundwater_plot(getenv('GROUNDWATER_CASE'), fullfile(getenv('GROUNDWATER_OUT'), 'heads.png'))"], "env": {"GROUNDWATER_OUT": "{out}", "GROUNDWATER_CASE": "{case}"}}
+  ],
+  "test": [
+   {"argv": ["{python}", "-B", "dev/tools/test_graph.py", "run", "--files", "{files:tests:test*.m}"]}
+  ],
+  "benchmark": [
+   {"argv": ["{matlab}", "-batch", "setup_groundwater; groundwater_benchmark('cases/benchmark.json');"], "env": {"GROUNDWATER_SOURCE_REVISION": "{revision}", "GROUNDWATER_HARDWARE": "{hardware}", "GROUNDWATER_OS": "{os}"}}
+  ]
+ },
+ "javascript": {
+  "run": [
+   {"argv": ["{node}", "src/cli.js", "run", "{case}", "{out}"]}
+  ],
+  "plot": [
+   {"argv": ["{node}", "src/cli.js", "plot", "{case}", "{out}/heads.svg"]}
+  ],
+  "test": [
+   {"argv": ["{python}", "-B", "dev/tools/test_graph.py", "run", "--files", "{files:tests:*.test.js}"]}
+  ],
+  "benchmark": [
+   {"argv": ["{node}", "benchmarks/benchmark.js", "{cases}/benchmark.json", "--revision", "{revision}", "--hardware", "{hardware}"]}
+  ]
+ },
+ "julia": {
+  "run": [
+   {"argv": ["{julia}", "--project=.", "src/main.jl", "run", "{case}", "{out}"], "env": {"JULIA_DEPOT_PATH": "{store}", "JULIA_PKG_OFFLINE": "true"}}
+  ],
+  "plot": [
+   {"argv": ["{julia}", "--project=.", "src/main.jl", "plot", "{case}", "{out}/heads.svg"], "env": {"JULIA_DEPOT_PATH": "{store}", "JULIA_PKG_OFFLINE": "true"}}
+  ],
+  "test": [
+   {"argv": ["{python}", "-B", "dev/tools/test_graph.py", "run", "--files", "{files:test:test_*.jl}"], "env": {"CAIRN_JULIA_DEPOT": "{store}"}}
+  ],
+  "benchmark": [
+   {"argv": ["{julia}", "--project=.", "benchmarks/benchmark.jl", "{cases}/benchmark.json", "{revision}", "{hardware}"], "env": {"JULIA_DEPOT_PATH": "{store}", "JULIA_PKG_OFFLINE": "true"}}
+  ]
+ },
+ "r": {
+  "run": [
+   {"argv": ["{rscript}", "--vanilla", "R/groundwater_run.R", "run", "{case}", "{out}"]}
+  ],
+  "plot": [
+   {"argv": ["{rscript}", "--vanilla", "R/groundwater_run.R", "plot", "{case}", "{out}/heads.svg"]}
+  ],
+  "test": [
+   {"argv": ["{python}", "-B", "dev/tools/test_graph.py", "run", "--files", "{files:tests:test-*.R}"]}
+  ],
+  "benchmark": [
+   {"argv": ["{rscript}", "--vanilla", "benchmarks/groundwater_benchmark.R", "{cases}/benchmark.json", "{revision}", "{hardware}"]}
+  ]
+ },
+ "rust": {
+  "run": [
+   {"argv": ["{cargo}", "run", "--locked", "--offline", "--", "run", "{case}", "{out}"], "env": {"RUSTC": "{rustc}", "CARGO_HOME": "{store}", "CARGO_NET_OFFLINE": "true", "CARGO_TARGET_DIR": "{out}/target"}}
+  ],
+  "plot": [
+   {"argv": ["{cargo}", "run", "--locked", "--offline", "--", "plot", "{case}", "{out}/heads.svg"], "env": {"RUSTC": "{rustc}", "CARGO_HOME": "{store}", "CARGO_NET_OFFLINE": "true", "CARGO_TARGET_DIR": "{out}/target"}}
+  ],
+  "test": [
+   {"argv": ["{python}", "-B", "dev/tools/test_graph.py", "run", "--files", "{files:tests:test_*.rs}"], "env": {"RUSTC": "{rustc}", "CARGO_NET_OFFLINE": "true", "CAIRN_CARGO_HOME": "{store}"}}
+  ],
+  "benchmark": [
+   {"argv": ["{cargo}", "run", "--release", "--locked", "--offline", "--example", "benchmark", "--", "{cases}/benchmark.json", "{revision}", "{hardware}"], "env": {"RUSTC": "{rustc}", "CARGO_HOME": "{store}", "CARGO_NET_OFFLINE": "true", "CARGO_TARGET_DIR": "{out}/target"}}
+  ]
+ },
+ "c": {
+  "build": [
+   {"argv": ["{cc}", "-isysroot", "{sdk}", "{cflags}", "-Isrc", "-I{case_reader}", "-Ibenchmarks", "-o", "{app}", "app/main.c", "src/groundwater.c", "{case_reader}/case_json.c", "benchmarks/benchmark.c", "-lm"]}
+  ],
+  "run": [
+   {"argv": ["{app}", "run", "{case}", "{out}"]}
+  ],
+  "plot": [
+   {"argv": ["{app}", "plot", "{case}", "{out}/heads.svg"]}
+  ],
+  "test": [
+   {"argv": ["{python}", "-B", "dev/tools/test_graph.py", "run", "--files", "{files:tests:test_*.c}"]}
+  ],
+  "benchmark": [
+   {"argv": ["{app}", "benchmark", "{cases}/benchmark.json", "{revision}", "{hardware}"]}
+  ]
+ },
+ "cpp": {
+  "build": [
+   {"argv": ["{cc}", "-isysroot", "{sdk}", "{cflags}", "-I{case_reader}", "-c", "-o", "{out}/case_json.o", "{case_reader}/case_json.c"]},
+   {"argv": ["{cxx}", "-isysroot", "{sdk}", "{cxxflags}", "-Isrc", "-I{case_reader}", "-Ibenchmarks", "-o", "{app}", "app/main.cpp", "src/groundwater.cpp", "benchmarks/benchmark.cpp", "{out}/case_json.o", "-lm"]}
+  ],
+  "run": [
+   {"argv": ["{app}", "run", "{case}", "{out}"]}
+  ],
+  "plot": [
+   {"argv": ["{app}", "plot", "{case}", "{out}/heads.svg"]}
+  ],
+  "test": [
+   {"argv": ["{python}", "-B", "dev/tools/test_graph.py", "run", "--files", "{files:tests:test_*.cpp}"]}
+  ],
+  "benchmark": [
+   {"argv": ["{app}", "benchmark", "{cases}/benchmark.json", "{revision}", "{hardware}"]}
+  ]
+ },
+ "fortran": {
+  "build": [
+   {"argv": ["{cc}", "-isysroot", "{sdk}", "{cflags}", "-I{case_reader}", "-c", "-o", "{out}/case_json_c.o", "{case_reader}/case_json.c"]},
+   {"argv": ["{fc}", "{fflags}", "-J", "{out}", "-I", "{out}", "-c", "-o", "{out}/case_json.o", "{case_reader}/case_json.f90"]},
+   {"argv": ["{fc}", "{fflags}", "-J", "{out}", "-I", "{out}", "-c", "-o", "{out}/groundwater.o", "src/groundwater.f90"]},
+   {"argv": ["{fc}", "{fflags}", "-J", "{out}", "-I", "{out}", "-c", "-o", "{out}/groundwater_output.o", "src/groundwater_output.f90"]},
+   {"argv": ["{fc}", "{fflags}", "-J", "{out}", "-I", "{out}", "-c", "-o", "{out}/benchmark.o", "benchmarks/benchmark.f90"]},
+   {"argv": ["{fc}", "{fflags}", "-J", "{out}", "-I", "{out}", "-c", "-o", "{out}/main.o", "app/main.f90"]},
+   {"argv": ["{fc}", "-o", "{app}", "{out}/case_json_c.o", "{out}/case_json.o", "{out}/groundwater.o", "{out}/groundwater_output.o", "{out}/benchmark.o", "{out}/main.o", "-lm"]}
+  ],
+  "run": [
+   {"argv": ["{app}", "run", "{case}", "{out}"]}
+  ],
+  "plot": [
+   {"argv": ["{app}", "plot", "{case}", "{out}/heads.svg"]}
+  ],
+  "test": [
+   {"argv": ["{python}", "-B", "dev/tools/test_graph.py", "run", "--files", "{files:tests:test_*.f90}"]}
+  ],
+  "benchmark": [
+   {"argv": ["{app}", "benchmark", "{cases}/benchmark.json", "{revision}", "{hardware}"]}
+  ]
+ },
+ "java": {
+  "build": [
+   {"argv": ["{javac}", "--release", "11", "-proc:none", "-d", "{out}/classes", "-cp", "{gson}", "{files:src:*.java}", "{files:benchmarks:*.java}", "{files:app:*.java}"]}
+  ],
+  "run": [
+   {"argv": ["{java}", "-cp", "{out}/classes:{gson}", "Main", "run", "{case}", "{out}"]}
+  ],
+  "plot": [
+   {"argv": ["{java}", "-cp", "{out}/classes:{gson}", "Main", "plot", "{case}", "{out}/heads.svg"]}
+  ],
+  "test": [
+   {"argv": ["{python}", "-B", "dev/tools/test_graph.py", "run", "--files", "{files:tests:*Test.java}"]}
+  ],
+  "benchmark": [
+   {"argv": ["{java}", "-cp", "{out}/classes:{gson}", "Main", "benchmark", "{cases}/benchmark.json", "{revision}", "{hardware}"]}
+  ]
+ }
+}

@@ -1,0 +1,383 @@
+# SPDX-License-Identifier: MIT
+"""The reference CLI's logic with no toolchain: the command file, refusals, step order, in-place updates and labels.
+
+Guards:
+- reference-model/reference_cli.py
+- reference-model/commands.json
+
+Whole-file guard reasons:
+reference-model/reference_cli.py — the test drives its command file check, placeholders, run repository update,
+  action runner and exit codes through planted programs and planted Git repositories.
+reference-model/commands.json — every entry must resolve with only known placeholders and a tool or the build's own
+  program as its first word.
+"""
+
+import importlib.util
+import io
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+import pytest
+
+from tests._repo_root import repository_root
+
+ROOT = repository_root(Path(__file__))
+spec = importlib.util.spec_from_file_location("reference_cli", ROOT / "reference-model/reference_cli.py")
+cli = importlib.util.module_from_spec(spec)
+sys.modules["reference_cli"] = cli
+spec.loader.exec_module(cli)
+
+layer = importlib.import_module("dev.tools._graph.languages.native")
+
+TOOL_HOSTS = {"CAIRN_CC": "cc", "CAIRN_CXX": "c++", "CAIRN_FC": "gfortran", "CAIRN_NODE": "node", "CAIRN_JULIA": "julia",
+              "CAIRN_R": "Rscript", "CAIRN_CARGO": "cargo", "CAIRN_RUSTC": "rustc"}
+
+
+def _git(path, *args):
+    return cli.git(path, *args).decode()
+
+
+def _plant(root: Path, name: str) -> Path:
+    program = root / name
+    program.parent.mkdir(parents=True, exist_ok=True)
+    program.write_text("#!/bin/sh\necho planted 1.0\n", encoding="utf-8")
+    program.chmod(0o755)
+    return program
+
+
+def _repo(path: Path, files: dict) -> Path:
+    path.mkdir(parents=True, exist_ok=True)
+    cli.git(path, "init", "-q")
+    for name, text in files.items():
+        (path / name).parent.mkdir(parents=True, exist_ok=True)
+        (path / name).write_text(text, encoding="utf-8")
+    cli.git(path, "add", "--all")
+    cli.git(path, "commit", "-qm", "files")
+    return path
+
+
+def _run_repo(tmp_path, language="c"):
+    folder = tmp_path / "runs"
+    folder.mkdir(exist_ok=True)
+    if not (folder / language).exists():
+        _repo(folder / language, {"cases/demo.json": "{}", "cases/benchmark.json": "{}"})
+    return folder
+
+
+@pytest.fixture(autouse=True)
+def _mac(monkeypatch):
+    monkeypatch.setattr(sys, "platform", "darwin")
+
+
+def _commands(**actions):
+    return cli.check_commands({"c": actions})
+
+
+def _go(tmp_path, commands, action="run", language="c", **options):
+    log, stream = io.StringIO(), io.BytesIO()
+    folder = _run_repo(tmp_path, language)
+    cli.run_action(commands, language, action, folder=folder, source=tmp_path / "no-cairn", log=log, stream=stream,
+                   **options)
+    return folder / language, stream.getvalue().decode()
+
+
+def _script(code):
+    return {"argv": ["{python}", "-c", code]}
+
+
+# (a) the real command file --------------------------------------------------------------------------------------
+
+
+def test_every_entry_resolves_with_planted_tools(tmp_path, monkeypatch):
+    commands = cli.load_commands()
+    assert set(commands) == set(cli.LANGUAGES)
+    assert {name for name, actions in commands.items() if "build" in actions} == {"c", "cpp", "fortran", "java"}
+    assert all({"run", "plot", "test", "benchmark"} <= set(actions) for actions in commands.values())
+    bin_folder = tmp_path / "bin"
+    for env, name in TOOL_HOSTS.items():
+        monkeypatch.setenv(env, str(_plant(bin_folder, name)))
+    monkeypatch.setenv("CAIRN_MATLAB", str(_plant(tmp_path / "matlab-root", "bin/matlab")))
+    monkeypatch.setattr(cli.build, "_sdk", lambda: {"path": "/sdk", "version": "1"})
+    monkeypatch.setattr(cli.build, "_jdk", lambda root: {"java": {"path": "/jdk/bin/java"}, "javac": {"path": "/jdk/bin/javac"}})
+    monkeypatch.setattr(cli.build, "_jar", lambda env, default, root: {"path": "/jars/gson.jar", "sha256": ""})
+    for language, actions in commands.items():
+        folder = tmp_path / language
+        project = _repo(folder / language, {"cases/demo.json": "{}"})
+        for store in cli.STORES.values():
+            (folder / store).mkdir(exist_ok=True)
+        for steps in actions.values():
+            for step in steps:
+                for word in step["argv"]:
+                    for name, argument in cli._names(word):
+                        if name == "files":
+                            pattern = argument.split(":")[1]
+                            made = project / argument.split(":")[0] / pattern.replace("*", "x")
+                            made.parent.mkdir(parents=True, exist_ok=True)
+                            made.write_text("x", encoding="utf-8")
+                            cli.git(project, "add", "--all")
+        values = cli.Values(project, language, folder=folder, source=tmp_path / "no-cairn", root=tmp_path / "checkout",
+                            out=project / "out", case="demo.json", revision="abc1234", hardware="Test CPU")
+        for steps in actions.values():
+            for step in steps:
+                for word in (*step["argv"], *step["env"].values()):
+                    expanded = values.expand(word)
+                    assert expanded and all(isinstance(part, str) and "{" not in part for part in expanded)
+
+
+# (b) refusals ---------------------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("step, language, reason", [
+    ({"argv": ["/usr/bin/cc", "x"]}, "c", "first word"),
+    ({"argv": ["{nope}", "x"]}, "c", "first word"),
+    ({"argv": ["{python}", "{nope}"]}, "c", "unknown placeholder"),
+    ({"argv": ["{python}", "-I{cflags}"]}, "c", "several arguments"),
+    ({"argv": ["{python}", "{files:tests}"]}, "c", "files"),
+    ({"argv": ["{python}"], "env": {"PATH": "/tmp"}}, "c", "may not set PATH"),
+    ({"argv": ["{python}"], "env": {"HOME": "/tmp"}}, "c", "may not set HOME"),
+    ({"argv": ["{python}"], "cwd": "../x"}, "c", "cwd"),
+    ({"argv": ["{python}"], "env": {"RUSTC": "{rustc}"}}, "rust", "CARGO_NET_OFFLINE"),
+    ({"argv": ["{python}"], "env": {"CARGO_NET_OFFLINE": "true"}}, "rust", "RUSTC"),
+    ({"argv": ["{app}", "run"]}, "python", "build list"),
+    ({"argv": ["{python}", "{app}"]}, "python", "build list"),
+])
+def test_command_file_refusals(step, language, reason):
+    with pytest.raises(ValueError, match=reason):
+        cli.check_commands({language: {"run": [step]}})
+
+
+def test_app_is_allowed_with_a_build_list():
+    cli.check_commands({"c": {"build": [_script("pass")], "run": [{"argv": ["{app}", "run"]}]}})
+
+
+def test_unknown_language_or_action_is_refused():
+    with pytest.raises(ValueError):
+        cli.check_commands({"cobol": {"run": [_script("pass")]}})
+    with pytest.raises(ValueError):
+        cli.check_commands({"c": {"deploy": [_script("pass")]}})
+
+
+def test_tool_inside_the_checkout_is_refused(tmp_path, monkeypatch):
+    checkout = tmp_path / "checkout"
+    monkeypatch.setenv("CAIRN_NODE", str(_plant(checkout, "tools/node")))
+    project = _repo(tmp_path / "runs" / "javascript", {"cases/demo.json": "{}"})
+    values = cli.Values(project, "javascript", folder=tmp_path / "runs", source=checkout, root=checkout,
+                        out=project / "out", case="demo.json", revision="r1", hardware="h")
+    with pytest.raises(ValueError, match="inside the checkout"):
+        values.get("node")
+
+
+def test_missing_or_inside_modeling_folder_is_refused(tmp_path, monkeypatch):
+    monkeypatch.setenv(cli.FOLDER_ENV, str(tmp_path / "absent"))
+    with pytest.raises(ValueError):
+        cli.modeling_folder(tmp_path)
+    inside = tmp_path / "checkout" / "runs"
+    inside.mkdir(parents=True)
+    monkeypatch.setenv(cli.FOLDER_ENV, str(inside))
+    with pytest.raises(ValueError):
+        cli.modeling_folder(tmp_path / "checkout")
+    monkeypatch.setenv(cli.FOLDER_ENV, str(tmp_path))
+    assert cli.modeling_folder(tmp_path / "elsewhere") == tmp_path.resolve()
+
+
+def test_host_other_than_the_mac_is_refused(tmp_path, monkeypatch):
+    monkeypatch.setattr(sys, "platform", "linux")
+    log = io.StringIO()
+    code = cli.main(["c", "run"], commands=_commands(run=[_script("pass")]), folder=tmp_path, log=log)
+    assert code == 2 and "Mac" in log.getvalue()
+
+
+def test_out_outside_the_run_repository_is_refused(tmp_path):
+    commands = _commands(run=[_script("pass")])
+    for out in (tmp_path / "elsewhere", tmp_path / "runs" / "c", tmp_path / "runs" / "c" / ".git" / "x"):
+        with pytest.raises(ValueError, match="--out"):
+            _go(tmp_path, commands, out=str(out))
+    _go(tmp_path, commands, out=str(tmp_path / "runs" / "c" / "mine"))
+    assert (tmp_path / "runs" / "c" / "mine").is_dir()
+    assert "/mine/" in (tmp_path / "runs" / "c" / ".git" / "info" / "exclude").read_text(encoding="utf-8")
+
+
+def test_out_and_case_settings_reach_the_step(tmp_path):
+    commands = _commands(run=[{"argv": ["{python}", "-c", "import os;print('SAW', os.environ['K'])"],
+                               "env": {"K": "{out}|{case}"}}])
+    project, text = _go(tmp_path, commands)
+    assert f"SAW {project.resolve() / 'out'}|{project.resolve() / 'cases/demo.json'}" in text
+    with pytest.raises(ValueError, match="case"):
+        _go(tmp_path, commands, case="../x.json")
+    with pytest.raises(ValueError, match="cases/missing.json"):
+        _go(tmp_path, commands, case="missing.json")
+
+
+# (c) step order -------------------------------------------------------------------------------------------------
+
+
+def test_a_failing_step_stops_the_rest(tmp_path):
+    commands = _commands(run=[_script("open('one','w')"), _script("raise SystemExit(3)"), _script("open('three','w')")])
+    with pytest.raises(ValueError, match="exited 3"):
+        _go(tmp_path, commands)
+    assert (tmp_path / "runs/c/one").is_file() and not (tmp_path / "runs/c/three").exists()
+
+
+def test_a_failed_build_stops_the_action(tmp_path):
+    commands = _commands(build=[_script("raise SystemExit(1)")], run=[_script("open('ran','w')")])
+    with pytest.raises(ValueError, match="exited 1"):
+        _go(tmp_path, commands)
+    assert not (tmp_path / "runs/c/ran").exists()
+
+
+# (d) --all ------------------------------------------------------------------------------------------------------
+
+
+def test_all_continues_past_a_failure_and_exits_nonzero(tmp_path):
+    commands = {language: {"run": [_script(f"open('ran-{language}','w')" if language != "matlab" else "raise SystemExit(2)")]}
+                for language in cli.LANGUAGES}
+    folder = tmp_path / "runs"
+    folder.mkdir()
+    for language in cli.LANGUAGES:
+        _repo(folder / language, {"cases/demo.json": "{}"})
+    log = io.StringIO()
+    code = cli.main(["--all", "run"], commands=commands, folder=folder, log=log, stream=io.BytesIO())
+    assert code == 1
+    assert "matlab      run: FAILED" in log.getvalue()
+    assert all((folder / language / f"ran-{language}").is_file() for language in cli.LANGUAGES if language != "matlab")
+    assert cli.main(["--all", "run"], commands={**commands, "matlab": {"run": [_script("pass")]}}, folder=folder,
+                    log=io.StringIO(), stream=io.BytesIO()) == 0
+
+
+# (e) build ------------------------------------------------------------------------------------------------------
+
+
+def test_build_runs_once_per_output_folder_and_on_request(tmp_path):
+    commands = _commands(build=[_script("open('built','a').write('x')")], run=[_script("pass")])
+    _go(tmp_path, commands)
+    _go(tmp_path, commands)
+    built = tmp_path / "runs/c/built"
+    assert built.read_text(encoding="utf-8") == "x"
+    _go(tmp_path, commands, action="build")
+    assert built.read_text(encoding="utf-8") == "xx"
+    _go(tmp_path, commands, out=str(tmp_path / "runs/c/other"))
+    assert built.read_text(encoding="utf-8") == "xxx"
+
+
+def test_build_with_no_list_prints_that_and_succeeds(tmp_path):
+    folder = tmp_path / "runs"
+    folder.mkdir()
+    _repo(folder / "python", {"cases/demo.json": "{}"})
+    log = io.StringIO()
+    commands = cli.check_commands({"python": {"run": [_script("pass")]}})
+    assert cli.main(["python", "build"], commands=commands, folder=folder, log=log) == 0
+    assert "nothing to build" in log.getvalue()
+    assert cli.main(["--all", "build"], commands=commands, folder=folder, log=io.StringIO()) == 0
+
+
+# (f) test -------------------------------------------------------------------------------------------------------
+
+
+def test_test_passes_maintainer_approved_only_when_given(tmp_path):
+    commands = _commands(test=[_script("import sys;print('ARGS', sys.argv[1:])")])
+    _, text = _go(tmp_path, commands, action="test")
+    assert "ARGS []" in text
+    _, text = _go(tmp_path, commands, action="test", approved=6)
+    assert "ARGS ['--maintainer-approved', '6']" in text
+    with pytest.raises(ValueError, match="test only"):
+        _go(tmp_path, _commands(run=[_script("pass")]), action="run", approved=6)
+
+
+def test_test_gets_the_hosts_graph_settings_and_run_gets_none(tmp_path, monkeypatch):
+    monkeypatch.setenv("CAIRN_NODE", "/opt/x/node")
+    step = _script("import os;print('NODE', os.environ.get('CAIRN_NODE'))")
+    commands = _commands(test=[step], run=[step])
+    assert "NODE /opt/x/node" in _go(tmp_path, commands, action="test")[1]
+    assert "NODE None" in _go(tmp_path, commands, action="run")[1]
+
+
+# (g) the run repository -----------------------------------------------------------------------------------------
+
+
+def test_exported_repository_excludes_out_and_the_graph_accepts_it(tmp_path):
+    folder = tmp_path / "runs"
+    folder.mkdir()
+    revision = cli.cairn_revision(ROOT, "python", full=True)
+    project = cli.prepare(ROOT, revision, "python", folder)
+    assert project == folder / "python" and _git(project, "config", "--get", cli.RECORD).strip() == revision
+    cli._exclude(project, "out")
+    cli._exclude(project, "out")
+    (project / "out").mkdir()
+    (project / "out" / "heads.csv").write_text("x", encoding="utf-8")
+    assert (project / ".git/info/exclude").read_text(encoding="utf-8").count("/out/") == 1
+    assert _git(project, "status", "--porcelain").strip() == ""
+    assert not any(path.name.startswith(".python-new") for path in folder.iterdir())
+    result = subprocess.run([sys.executable, "-B", "dev/tools/test_graph.py", "status"], cwd=project, capture_output=True,
+                            env=layer.child_env(), check=False)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+def _source(tmp_path):
+    return _repo(tmp_path / "cairn", {"reference-model/python/src/a.py": "one\n", "reference-model/python/src/old.txt": "gone\n",
+                                       "reference-model/python/pyproject.toml": "[x]\n", "reference-model/cases/demo.json": "{}",
+                                       "reference-model/SPEC.md": "spec\n", "other.txt": "x"})
+
+
+def test_existing_repository_is_updated_in_place(tmp_path):
+    source = _source(tmp_path)
+    first = cli.cairn_revision(source, "python", full=True)
+    folder = tmp_path / "runs"
+    folder.mkdir()
+    work = tmp_path / "w"
+    work.mkdir()
+    tree = cli._tree(source, first, "python", work)
+    project = _repo(folder / "python", {name: (tree / name).read_text(encoding="utf-8") for name in cli._files(tree)})
+    (project / "dev/tools").mkdir(parents=True)
+    (project / "dev/tools/test_graph.py").write_text("graph\n", encoding="utf-8")
+    cli.git(project, "add", "--all")
+    cli.git(project, "commit", "-qm", "graph tools")
+    before = _git(project, "rev-list", "--count", "HEAD").strip()
+    (source / "reference-model/python/src/a.py").write_text("two\n", encoding="utf-8")
+    (source / "reference-model/python/new.txt").write_text("new\n", encoding="utf-8")
+    cli.git(source, "rm", "-q", "reference-model/python/src/old.txt")
+    cli.git(source, "add", "--all")
+    cli.git(source, "commit", "-qm", "model change")
+    second = cli.cairn_revision(source, "python", full=True)
+    # a repository with uncommitted changes is refused and left as it is
+    (project / "src/a.py").write_text("hand edit\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="uncommitted"):
+        cli.prepare(source, second, "python", folder)
+    assert (project / "src/a.py").read_text(encoding="utf-8") == "hand edit\n"
+    cli.git(project, "checkout", "--", "src/a.py")
+    assert cli.prepare(source, second, "python", folder) == project
+    assert (project / "src/a.py").read_text(encoding="utf-8") == "two\n"
+    assert (project / "new.txt").is_file() and not (project / "src/old.txt").exists()
+    assert (project / "dev/tools/test_graph.py").is_file()
+    assert _git(project, "rev-list", "--count", "HEAD").strip() == str(int(before) + 1)
+    assert _git(project, "config", "--get", cli.RECORD).strip() == second
+    cli.prepare(source, second, "python", folder)
+    assert _git(project, "rev-list", "--count", "HEAD").strip() == str(int(before) + 1)
+    assert _git(project, "status", "--porcelain").strip() == ""
+
+
+# (h) the revision label -----------------------------------------------------------------------------------------
+
+
+def test_changed_tree_gives_dirty(tmp_path):
+    source = _source(tmp_path)
+    clean = cli.cairn_revision(source, "python")
+    assert clean == cli.cairn_revision(source, "python", full=True)[:len(clean)] and "-dirty" not in clean
+    (source / "other.txt").write_text("changed", encoding="utf-8")
+    assert "-dirty" not in cli.cairn_revision(source, "python")
+    (source / "reference-model/python/src/a.py").write_text("edited\n", encoding="utf-8")
+    assert cli.cairn_revision(source, "python").endswith("-dirty")
+    cli.git(source, "checkout", "--", "reference-model/python/src/a.py")
+    (source / "reference-model/cases/demo.json").write_text("{ }", encoding="utf-8")
+    assert cli.cairn_revision(source, "python").endswith("-dirty")
+
+
+def test_outside_the_cairn_tree_a_revision_is_required(tmp_path):
+    with pytest.raises(ValueError, match="--revision"):
+        cli.cairn_revision(tmp_path, "python")
+    commands = _commands(benchmark=[{"argv": ["{python}", "-c", "import sys;print('REV', sys.argv[1])", "{revision}"]}])
+    assert "REV r1.2" in _go(tmp_path, commands, action="benchmark", revision="r1.2")[1]
+    with pytest.raises(ValueError, match="--revision"):
+        _go(tmp_path, commands, action="benchmark")
