@@ -17,6 +17,10 @@
 This module parses one command line and hands each verb to the code that owns it: the selector in ``select.py``
 (``init``, ``select``, ``coverage``, ``lookup``, ``replay``) and the store and runner in ``store.py`` (``status``,
 ``run``, ``certify``, ``roster``). Each verb keeps the exit codes it had as a separate command.
+
+Promises:
+- Parse one command line and hand each verb to the code that owns it: the selector verbs to ``select.py`` and the store and runner verbs to ``store.py``.
+- Give each verb the exit codes it had as a separate command.
 """
 import argparse
 import os

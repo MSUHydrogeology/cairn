@@ -16,6 +16,11 @@ This file is the entry point only. The code is the ``_graph`` package beside it:
 command line and hands each verb to the selector (``select.py``) or the store and runner (``store.py``). Before
 ``status``, ``run``, ``certify`` and ``roster`` this entry starts the bound interpreter of the worktree when another
 one started it; the selector verbs run as started.
+
+Promises:
+- Run every verb through the one parser in ``_graph/core/cli.py`` and return its exit status.
+- Start the worktree's bound interpreter before ``status``, ``run``, ``certify`` and ``roster`` when another interpreter started this tool, and mark the second start so it runs once.
+- Run the selector verbs under the interpreter that started them.
 """
 import contextlib
 import io
