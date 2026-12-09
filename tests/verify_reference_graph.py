@@ -71,9 +71,9 @@ _BREAKS = {
 _JULIA_PACKAGES = {"Dates", "Groundwater", "JSON", "Logging", "Parsers", "PrecompileTools", "Preferences", "Printf",
                    "Random", "SHA", "StructUtils", "TOML", "UUIDs", "Unicode"}
 
-# The only packages the R copy's packages.csv may list: jsonlite, testthat and what a green or red run of them loads.
-_R_PACKAGES = {"R6", "base", "brio", "cli", "compiler", "crayon", "datasets", "desc", "diffobj", "glue", "grDevices",
-               "graphics", "jsonlite", "magrittr", "methods", "pkgload", "rlang", "rprojroot", "stats", "testthat",
+# The only packages the R copy's packages.csv may list: jsonlite, Matrix, testthat and what a green or red run of them loads.
+_R_PACKAGES = {"Matrix", "R6", "base", "brio", "cli", "compiler", "crayon", "datasets", "desc", "diffobj", "glue", "grDevices",
+               "graphics", "grid", "jsonlite", "lattice", "magrittr", "methods", "pkgload", "rlang", "rprojroot", "stats", "testthat",
                "tools", "utils", "waldo", "withr"}
 
 

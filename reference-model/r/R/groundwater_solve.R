@@ -130,51 +130,32 @@ solve_groundwater <- function(model) {
   }
   pumped_cell <- min(count, floor(coordinate) + 1)  # one-based
 
-  transmissivity <- ifelse(seq_len(count) <= split, left_t, right_t)
+  transmissivity <- rep(c(left_t, right_t), c(split, count - split))
   faces <- 1 / (width / (2 * transmissivity[-count]) + width / (2 * transmissivity[-1]))
-  diagonal <- rep(storage, count)
-  for (i in seq_along(faces)) {
-    diagonal[i] <- diagonal[i] + faces[i]
-    diagonal[i + 1] <- diagonal[i + 1] + faces[i]
-  }
+  diagonal <- storage + c(0, faces) + c(faces, 0)
   source <- rep(recharge * width, count)
   source[pumped_cell] <- source[pumped_cell] - pumping
-  boundaries <- list()
-  for (side in list(list(1, "left"), list(count, "right"))) {
-    cell <- side[[1]]
-    entry <- boundary(model, side[[2]])
-    conductance <- if (entry$kind == "head") 2 * transmissivity[cell] / width else 0
-    diagonal[cell] <- diagonal[cell] + conductance
-    source[cell] <- source[cell] + if (entry$kind == "head") conductance * entry$value else entry$value
-    boundaries[[length(boundaries) + 1L]] <- c(cell, conductance, entry$value)
-  }
+  ends <- lapply(c("left", "right"), function(side) boundary(model, side))
+  cells <- c(1, count)
+  kinds <- vapply(ends, function(entry) entry$kind, character(1))
+  values <- vapply(ends, function(entry) entry$value, numeric(1))
+  conductance <- ifelse(kinds == "head", 2 * transmissivity[cells] / width, 0)
+  diagonal[cells] <- diagonal[cells] + conductance
+  source[cells] <- source[cells] + ifelse(kinds == "head", conductance * values, values)
 
-  # Thomas factorization for off-diagonal entries -faces, reused at every step.
-  pivots <- diagonal
-  factors <- numeric(count - 1)
-  for (i in seq_along(faces)) {
-    factors[i] <- faces[i] / pivots[i]
-    pivots[i + 1] <- pivots[i + 1] - factors[i] * faces[i]
-  }
-  advance <- function(old) {
-    new <- source + storage * old
-    for (i in seq_len(count - 1)) new[i + 1] <- new[i + 1] + factors[i] * new[i]
-    new[count] <- new[count] / pivots[count]
-    for (i in rev(seq_len(count - 1))) new[i] <- (new[i] + faces[i] * new[i + 1]) / pivots[i]
-    new
-  }
+  # The matrix is symmetric positive definite and tridiagonal: factor it once, reuse it at every step.
+  matrix_a <- Matrix::bandSparse(count, k = c(0, 1), diagonals = list(diagonal, -faces), symmetric = TRUE)
+  factor <- Matrix::Cholesky(matrix_a, perm = FALSE, LDL = FALSE)
 
   heads <- list()
   budget <- matrix(0, nrow = steps, ncol = 6)
   head <- rep(initial, count)
   if (0 %in% requested) heads[[sprintf("%.0f", 0)]] <- head
   for (step in seq_len(steps)) {
-    new <- advance(head)
-    ends <- vapply(boundaries, function(entry) {
-      if (entry[2] != 0) entry[2] * (entry[3] - new[entry[1]]) else entry[3]
-    }, numeric(1))
-    left <- ends[1]
-    right <- ends[2]
+    new <- as.numeric(Matrix::solve(factor, source + storage * head))
+    inflow <- ifelse(conductance != 0, conductance * (values - new[cells]), values)
+    left <- inflow[1]
+    right <- inflow[2]
     storage_rate <- storage * fsum(new - head)
     rates <- c(left, right, recharge * length_m, pumping, storage_rate)
     residual <- fsum(c(left, right, rates[3], -pumping, -storage_rate))
