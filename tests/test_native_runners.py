@@ -278,6 +278,61 @@ READERS = {
         "names": {"first", "second", "Inner", "Fourth"}, "comment": "# a new comment line\n",
         "edit": ("x + 1", "x + 2"), "owner": "second", "broken": "function f()\n  x = 1\n",
     },
+    "rust": {
+        "module": "dev.tools._graph.languages.rust.reader", "suffix": ".rs",
+        "test": "tests/test_a.rs", "plain": "tests/helper.rs", "setup": "setup_groundwater.rs",
+        "source": """\
+            #![allow(dead_code)]
+            // Promises:
+            // - Solves the thing.
+            // Guards:
+            // - src/lib.rs
+            use std::fmt;
+            /* a block /* nested */ comment with { a brace */
+            #[derive(Debug)]
+            pub struct Second<'a> { name: &'a str }
+            impl<'a, T: Into<String>> fmt::Display for Second<'a> {
+                fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result { write!(f, "}") }
+            }
+            impl Second<'static> { fn named() -> char { '{' } }
+            pub const WIDTH: f64 = 2.0;
+            pub fn first<'b>(x: &'b str, y: char) -> &'b str {
+                let raw = r#"a " quote and a { brace"#;
+                let escaped = '\\'';
+                let bytes = br"}";
+                if y == 'a' { x } else { &raw[1..] }
+            }
+            macro_rules! third { () => { 1 }; }
+            mod fourth { pub fn inner() {} }
+            """,
+        "names": {"first", "Second", "WIDTH", "third", "fourth"}, "comment": "// a new comment line\n",
+        "edit": ("&raw[1..]", "&raw[2..]"), "owner": "first", "broken": "fn f() {\n",
+    },
+    "r": {
+        "module": "dev.tools._graph.languages.r.reader", "suffix": ".R",
+        "test": "tests/test-a.R", "plain": "tests/helper.R", "setup": "setup_groundwater.R",
+        "source": """\
+            #!/usr/bin/env Rscript
+            # Promises:
+            # - Solves the thing.
+            # Guards:
+            # - R/groundwater_solve.R
+            library(testthat)
+            first <- function(x) {
+              text <- r"-(a ) quote and a { brace)-"
+              names <- c("a # not a comment", 'it\\'s', `odd { name`)
+              x / 2 # half
+            }
+            second = function(x) x + 1
+            `third` <- \\(x) {
+              paste0("two
+            lines with { a brace")
+            }
+            test_that("a", { expect_equal(first(2), 1) })
+            """,
+        "names": {"first", "second", "`third`"}, "comment": "# a new comment line\n",
+        "edit": ("x / 2", "x / 3"), "owner": "first", "broken": "f <- function() {\n",
+    },
 }
 
 
@@ -318,7 +373,7 @@ def test_reader_refuses_unreadable_files(language):
     assert reader.summarize(row["plain"], row["broken"].encode(), {}) is None
     assert reader.definition_digests(row["broken"].encode(), promises=False)[0]
     assert reader.file_digest(row["plain"], row["broken"].encode(), "blob") == "blob"
-    bad_header = b"# Guards:\n# - not a path\n" if language == "julia" else b"// Guards:\n// - not a path\n"
+    bad_header = b"# Guards:\n# - not a path\n" if language in ("julia", "r") else b"// Guards:\n// - not a path\n"
     assert reader.summarize(row["test"], bad_header, {}, isTest=True)["guardIssues"]
     assert reader.summarize(row["plain"], bad_header, {}) is None
 
@@ -327,13 +382,18 @@ def test_plugin_names():
     plugins = importlib.import_module("dev.tools._graph.core.plugins")
     cases = {"matlab": ("testSteady.m", "SteadyTest.m", "setup_groundwater.m", "helper.m"),
              "javascript": ("series.test.js", "setup_groundwater.js", "test.js", "series.test.mjs"),
-             "julia": ("test_series.jl", "setup_groundwater.jl", "series_test.jl", "test_series.py")}
+             "julia": ("test_series.jl", "setup_groundwater.jl", "series_test.jl", "test_series.py"),
+             "rust": ("test_series.rs", "setup_groundwater.rs", "series_test.rs", "test_series.py"),
+             "r": ("test-series.R", "setup_groundwater.R", "series-test.R", "test_series.R")}
     expected = {"matlab": (True, True, False, False), "javascript": (True, False, False, False),
-                "julia": (True, False, False, False)}
+                "julia": (True, False, False, False), "rust": (True, False, False, False),
+                "r": (True, False, False, False)}
     for name, files in cases.items():
         assert tuple(plugins.PLUGINS[name].test_name(file) for file in files) == expected[name]
     assert plugins.PLUGINS["javascript"].declaration_extension == ".js"
     assert plugins.PLUGINS["julia"].declaration_extension == ".jl"
+    assert plugins.PLUGINS["rust"].declaration_extension == ".rs"
+    assert plugins.PLUGINS["r"].declaration_extension == ".R"
 
 
 def _julia():
@@ -383,3 +443,4 @@ def test_javascript_runner_refuses_other_node_majors(tmp_path, monkeypatch):
     monkeypatch.setattr(sys, "platform", "darwin")
     with pytest.raises(ValueError):
         node.identity(tmp_path, config={"plugins": {"javascript": {"setup": "setup.js"}}})
+

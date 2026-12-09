@@ -9,10 +9,12 @@ and live here once:
   gives its comment marker (and, for MATLAB, its own rule for where the block starts).
 - The scanner reads a source file with a small table (``Language``): comment markers, string forms and how a
   definition begins and ends. It finds top-level definitions only (JavaScript ``function``, ``class``, ``const``;
-  Julia ``function``, ``struct``, ``module``, ``macro``, ``const``). A definition runs from its first line to the line
-  before the next top-level definition, so top-level statements after a definition belong to it and an edit to them
-  reruns that definition's guards (more tests, never fewer). A method belongs to its class. A file whose strings,
-  comments or brackets do not balance is refused (the facts call it opaque).
+  Julia ``function``, ``struct``, ``module``, ``macro``, ``const``; Rust ``fn``, ``struct``, ``enum``, ``trait``,
+  ``mod``, ``const``, ``static``, ``type``, ``macro_rules!``, ``impl``; R ``name <- function``). A definition runs
+  from its first line to the line before the next top-level definition, so top-level statements after a definition
+  belong to it and an edit to them reruns that definition's guards (more tests, never fewer); the attribute lines
+  just above a Rust item belong to it. A method belongs to its class, and a Rust ``impl`` block belongs to its type.
+  A file whose strings, comments, brackets or ``impl`` types cannot be read is refused (the facts call it opaque).
 - ``Reader`` turns any parser that returns a parsed file into the whole reader interface the core calls.
 
 This module only scans text. It never runs a language and never runs the code it reads.
@@ -394,10 +396,14 @@ class Language:
     ``comment`` is the line-comment marker; ``block`` the ``(open, close)`` of block comments or None, and ``nested``
     whether they nest. ``quotes`` are the one-line string quotes, ``multiline`` the quotes whose strings may span
     lines (JavaScript's backtick, Julia's ``"``), ``triple`` the quote that may be tripled, ``tick`` the mark that is
-    a character literal or an adjoint (Julia's ``'``) and ``regex`` whether ``/`` may start a pattern. ``openers`` are the words that start a
-    block closed by ``end`` (empty: blocks are the braces). ``starts`` are ``(pattern, kind)`` pairs matched on a
-    top-level line; the pattern's ``name`` group names the definition. ``skip`` matches the lines a header may
-    follow (``import`` and ``module`` lines).
+    a character literal or an adjoint (Julia's ``'``) and ``regex`` whether ``/`` may start a pattern. ``lifetime``
+    says the tick is Rust's: a character literal is one character or one escape between ticks, and any other tick
+    is a lifetime mark. ``raw`` names a raw-string form: ``'hash'`` (Rust ``r#"..."#``) or ``'paren'`` (R
+    ``r"(...)"``). ``openers`` are the words that start a block closed by ``end`` (empty: blocks are the braces).
+    ``starts`` are ``(pattern, kind)`` pairs matched on a top-level line; the pattern's ``name`` group names the
+    definition, and the kind ``'impl'`` names it by the type the ``impl`` line is for. ``leading`` matches the
+    top-level lines (Rust attributes) that belong to the definition below them. ``skip`` matches the lines a header
+    may follow (``import`` and ``module`` lines).
     """
 
     plugin: str
@@ -410,8 +416,11 @@ class Language:
     tick: str = ''
     multiline: str = ''
     regex: bool = False
+    lifetime: bool = False
+    raw: str = ''
     openers: frozenset = frozenset()
     starts: tuple = ()
+    leading: re.Pattern = None
     skip: re.Pattern = None
 
 
@@ -420,6 +429,27 @@ _IDENT = re.compile(r'[A-Za-z_$][\w$]*')
 _VALUE_END = re.compile(r'[\w$)\]}"\'`]')
 _REGEX_AFTER = frozenset(('return', 'typeof', 'case', 'in', 'of', 'delete', 'void', 'throw', 'yield', 'await'))
 _OPEN, _CLOSE = '([{', ')]}'
+_RAW_HASH = re.compile(r'(#*)"')
+_RAW_PAREN = re.compile(r'(["\'])(-*)([(\[{])')
+_RAW_CLOSE = {'(': ')', '[': ']', '{': '}'}
+
+
+def _raw_open(raw, at, word, form):
+    """Return ``(closing text, opening length)`` when ``word`` at ``at`` opens a raw string, else None."""
+    if form == 'hash' and word in ('r', 'br', 'cr'):
+        found = _RAW_HASH.match(raw, at)
+        return ('"' + found[1], found.end() - at) if found else None
+    if form == 'paren' and word in ('r', 'R'):
+        found = _RAW_PAREN.match(raw, at)
+        return (_RAW_CLOSE[found[3]] + found[2] + found[1], found.end() - at) if found else None
+    return None
+
+
+def _char_end(raw, at):
+    """Return the index of the tick that closes a Rust character literal opened at ``at``, or -1 for a lifetime."""
+    if raw[at + 1:at + 2] == '\\':
+        return raw.find("'", at + 3)
+    return at + 2 if raw[at + 2:at + 3] == "'" else -1
 
 
 def _strip(text, language):
@@ -450,6 +480,14 @@ def _strip(text, language):
                 else:
                     i = close + len(language.block[1])
                     state = None if state[1] == 1 else ('comment', state[1] - 1)
+                continue
+            if state is not None and state[0] == 'raw':
+                end = raw.find(state[1], i)
+                out.append(raw[i:] if end == -1 else raw[i:end + len(state[1])])
+                if end == -1:
+                    i = n
+                else:
+                    i, state, previous = end + len(state[1]), None, '"'
                 continue
             if state is not None:  # inside a string
                 _, quote, triple = state
@@ -494,6 +532,12 @@ def _strip(text, language):
                 state = ('string', c, False)
                 i += 1
                 continue
+            if c in language.tick and language.lifetime:
+                end = _char_end(raw, i)
+                out.append(raw[i:end + 1] if end != -1 else c)  # a character literal, else a lifetime mark
+                previous = '"' if end != -1 else c
+                i = end + 1 if end != -1 else i + 1
+                continue
             if c in language.tick and not _VALUE_END.match(previous or ' '):
                 end = raw.find(c, i + 1 + (raw[i + 1:i + 2] == '\\'))
                 if end != -1:  # a character literal; otherwise the mark stands alone
@@ -520,6 +564,12 @@ def _strip(text, language):
             if c.isalpha() or c in '_$':
                 word = _WORD.match(raw, i)[0]
                 attached = i > 0 and raw[i - 1] in '.:@$'  # a field, a symbol or a macro, never a keyword
+                opening = _raw_open(raw, i + len(word), word, language.raw) if language.raw and not attached else None
+                if opening:
+                    out.append(raw[i:i + len(word) + opening[1]])
+                    state = ('raw', opening[0])
+                    i += len(word) + opening[1]
+                    continue
                 if language.openers and brackets == 0 and not attached:
                     if word in language.openers:
                         blocks += 1
@@ -550,6 +600,52 @@ def _strip(text, language):
     return code, top
 
 
+_IMPL = re.compile(r'(?:unsafe\s+)?impl\b\s*')
+_IMPL_TYPE = re.compile(r'(?:\w+::)*(?P<name>\w+)\s*(?:<.*)?')
+_IMPL_PREFIX = re.compile(r"(?:&\s*(?:'\w+\s*)?(?:mut\s+)?|dyn\s+)+")
+
+
+def _impl_name(code, number):
+    """Return the type a Rust ``impl`` block that starts on line ``number`` belongs to.
+
+    The type is the one after ``for``, else the one after ``impl``, without generics: ``impl<T> Trait for Vec<T>``
+    belongs to ``Vec``. A header whose type cannot be read refuses the file.
+    """
+    header = []
+    for line in code[number - 1:number + 19]:
+        if line is not None:
+            header.append(line)
+            if '{' in line:
+                break
+    else:
+        raise Refused('an impl with no body')
+    text = ' '.join(header).split('{')[0]
+    rest = text[_IMPL.match(text).end():] if _IMPL.match(text) else ''
+    if rest.startswith('<'):  # the impl's own generics
+        depth = 0
+        for index, char in enumerate(rest):
+            depth += (char == '<') - (char == '>' and rest[index - 1] != '-')
+            if depth == 0:
+                rest = rest[index + 1:]
+                break
+        else:
+            raise Refused('an impl whose generics do not close')
+    rest = re.split(r'\bwhere\b', rest)[0]
+    depth, after = 0, None
+    for found in re.finditer(r'[<>]|\bfor\b', rest):
+        if found[0] == '<':
+            depth += 1
+        elif found[0] == '>':
+            depth -= rest[found.start() - 1:found.start()] != '-'
+        elif depth == 0:
+            after = found.end()
+    target = _IMPL_PREFIX.sub('', (rest[after:] if after else rest).strip().lstrip('!').strip())
+    found = _IMPL_TYPE.fullmatch(target)
+    if not found:
+        raise Refused('an impl whose type cannot be read')
+    return found['name']
+
+
 def table_parser(language):
     """Return ``parse(raw)`` for a language table: a memoized function giving a ``Parsed`` or None."""
     starts = [(re.compile(pattern), kind) for pattern, kind in language.starts]
@@ -561,17 +657,9 @@ def table_parser(language):
             code, top = _strip(text, language)
             lines = text.split('\n')
             found, issues = sections(header_comments(lines, language.comment, language.skip))
+            begins = _begins(language, starts, code, top)
         except (ValueError, IndexError, RecursionError, MemoryError):
             return None
-        begins = []
-        for number, line in enumerate(code, 1):
-            if line is None or not top[number - 1]:
-                continue
-            for pattern, kind in starts:
-                match = pattern.match(line)
-                if match:
-                    begins.append((number, match['name'], kind))
-                    break
         names = {name for line in code if line for name in _IDENT.findall(line)}
         definitions, covered = [], set()
         for index, (first, name, kind) in enumerate(begins):
@@ -584,3 +672,23 @@ def table_parser(language):
         return Parsed(code, definitions, found, issues, names, rest)
 
     return parse
+
+
+def _begins(language, starts, code, top):
+    """Return ``[(first line, name, kind)]`` of the top-level definitions of a stripped file.
+
+    A top-level statement (a line that starts at the top level and the lines inside it) that ``leading`` matches
+    belongs to the definition that follows it, so its first line moves the definition's start up.
+    """
+    statements = [number for number, line in enumerate(code, 1) if line is not None and top[number - 1]]
+    begins = []
+    for position, number in enumerate(statements):
+        for pattern, kind in starts:
+            match = pattern.match(code[number - 1])
+            if match:
+                name = _impl_name(code, number) if kind == 'impl' else match['name']
+                while position and language.leading and language.leading.match(code[statements[position - 1] - 1]):
+                    position -= 1
+                begins.append((statements[position], name, 'class' if kind == 'impl' else kind))
+                break
+    return begins

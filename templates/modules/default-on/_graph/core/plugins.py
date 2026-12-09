@@ -41,6 +41,8 @@ PLUGINS = {
     'matlab': Plugin(_native_test('.m', begins='test', ends='test'), '.m'),
     'javascript': Plugin(_native_test('.js', ends='.test'), '.js'),
     'julia': Plugin(_native_test('.jl', begins='test_'), '.jl'),
+    'rust': Plugin(_native_test('.rs', begins='test_'), '.rs'),
+    'r': Plugin(_native_test('.R', begins='test-'), '.R'),
 }
 
 
