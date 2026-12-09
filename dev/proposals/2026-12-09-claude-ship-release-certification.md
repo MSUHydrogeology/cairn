@@ -119,8 +119,10 @@ Record: findings are for the author to fold into the body; no verdict.
 
 **Tier**: heavy
 
-**ACCEPTED** as revised at `8ca92dbd3`, as one plan with `Plan review: required(Internal + Internal Security Review)`. The heavy tier's one Security Review is held at the plan stage, and its main target is what a loaded extension can do (R1). The plan follows plan (f) (`dev/plans/2026-12-09-interpreted-runners-on-one-table.md`) and shared-helpers group 2, which both edit `graph_release.py`. Scribed from the Maintainer's direction, verbatim:
+**ACCEPTED** as revised at `8ca92dbd3`, as one plan with `Plan review: required(Internal + Internal Security Review)`. The heavy tier's one Security Review is held at the plan stage, and its main target is what a loaded extension can do (R1). The plan follows plan (f) (`dev/plans/2026-12-09-interpreted-runners-on-one-table.md`) and shared-helpers group 2, which both edit `graph_release.py`. The Maintainer's words, verbatim:
 
-> "Generalize it and ship release certification. Incorporate this separate function into our _graph core. Re-use, don't just import it whole"
+> "Yes, accept it as written"
 
-> "maybe as `_core/release.py`"
+The direction that asked for this proposal, verbatim: "Generalize it and ship release certification. Incorporate this separate function into our _graph core. Re-use, don't just import it whole" and "maybe as `_core/release.py`".
+
+(Scribe's correction: this section was first written at `d8217ede7` from that direction alone, which asked for the proposal and did not accept it. The acceptance above is the Decision.)
