@@ -1,7 +1,7 @@
 # Plan: Move the five project-settings files to `dev/.cairn/`
 
 **Source proposal**: dev/proposals/archive/2026-12-09-claude-tool-settings-in-dev-cairn.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/conventions.md`, `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`
@@ -120,3 +120,24 @@ Verdict: **ACCEPT**, with one minor wording finding that does not block. I read 
 **Not checked.** The full suite, the graph run, a Windows host, and `tests/test_portable_security_sweeps.py`, `tests/test_security_stack.py`, `tests/test_security_verification.py` and `tests/test_security_check.py` (I relied on the closeout's report for those and read their diffs instead).
 
 **Code review finding 1:** `guard`; the fix is the doc (the stale "roots manifest" phrase removed from the `_scan_urls_for_adopter_rel` docstring and its twin).
+
+## Plan costs
+
+Overall coverage is unknown. Recent attribution recovery was partial. 11852 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| code-review | claude-opus-5-5 | high | 12 | 872017.4 | none | unknown |
+| 1-5 move settings files&#44; helper&#44; readers&#44; layout moves | claude-sonnet-5-5 | medium | 102 | 2819919.3 | none | unknown |
+| code review | claude-opus-5-5 | high | 3 | 191643.4 | none | unknown |
+| implement | claude-sonnet-5-5 | medium | 2 | 76756.4 | none | unknown |
+| implement | claude-opus-5-5 | high | 1 | 67539.2 | none | unknown |
+| plan | claude-sonnet-5-5 | medium | 12 | 191831.1 | none | unknown |
+| plan review | claude-sonnet-5-5 | medium | 14 | 316295.2 | none | unknown |
+| plan review | claude-opus-5-5 | high | 6 | 334725.8 | none | unknown |
+| write plan | claude-opus-5-5 | high | 1 | 103381.8 | none | unknown |
+| dev&#47;proposals&#47;2026-12-09-claude-tool-settings-in-dev-cairn.md&#58; decision | claude-opus-5-5 | high | 1 | 95590.2 | none | unknown |
+| dev&#47;proposals&#47;2026-12-09-claude-tool-settings-in-dev-cairn.md&#58; review | claude-opus-5-5 | high | 10 | 888151 | none | unknown |
+| dev&#47;proposals&#47;2026-12-09-claude-tool-settings-in-dev-cairn.md&#58; write proposal | claude-opus-5-5 | high | 7 | 608044.2 | none | unknown |
+
+Commits: 6 before the archive commit (changed the plan or name it).
