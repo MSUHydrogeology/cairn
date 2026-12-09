@@ -17,6 +17,7 @@ test_that("series", {
   model <- read_case("verification/series.json")
   result <- solve_groundwater(model)
   heads <- final(model, result)
+  expect_identical(result$x_m, 0.25 + 0.5 * (0:7))
   expected <- 4 - pmin(result$x_m, 1) - pmax(result$x_m - 1, 0) / 3
   head_limit <- steady_limit(model, expected)
   expect_true(closeto(heads, expected, head_limit))

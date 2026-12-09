@@ -180,6 +180,22 @@ CAIRN_CASE(invalid_cases) {
     model.output_steps[1] = 2;
     model.left_value = 0.0;
     CAIRN_CHECK(refused(model));
+    // The public run command refuses the same case before it creates its output directory.
+    const fs::path folder = scratch();
+    std::ofstream(folder / "overflow.json")
+        << "{\"id\":\"demo\",\"length_m\":1,\"cells\":32,\"thickness_m\":0.5,\"storativity\":0.125,\"interface_m\":0.5,"
+           "\"k_left_m_day\":0.25,\"k_right_m_day\":0.25,\"initial_head_m\":0,\"left\":{\"kind\":\"head\",\"value\":0},"
+           "\"right\":{\"kind\":\"head\",\"value\":0},\"recharge_m_day\":0,\"well\":{\"x_m\":0,\"extraction_m2_day\":0},"
+           "\"dt_day\":1e308,\"steps\":2,\"output_steps\":[0,2]}\n";
+    bool thrown = false;
+    try {
+        gw::execute("run", (folder / "overflow.json").string(), (folder / "outputs").string());
+    } catch (const gw::CaseError& error) {
+        thrown = std::string(error.what()).find("final time") != std::string::npos;
+    }
+    CAIRN_CHECK(thrown);
+    CAIRN_CHECK(!fs::exists(folder / "outputs"));
+    fs::remove_all(folder);
 }
 
 CAIRN_CLOSE()

@@ -27,6 +27,9 @@ void gw_free(gw_solution *solution);
 const double *gw_head(const gw_solution *solution, long step);
 int gw_write_tables(const cj_case *model, const gw_solution *solution, const char *directory, char *error);
 int gw_write_svg(const cj_case *model, const gw_solution *solution, const char *path, char *error);
+/* The public run (tables) or plot (SVG) command on a case file: returns 0 or a nonzero status with the reason in
+   `error`, and writes nothing when the case is refused. */
+int gw_execute(const char *command, const char *case_path, const char *destination, char *error);
 /* The shortest text that reads back as the same binary64 number (a whole number has no point). */
 void gw_text(double value, char *out, size_t size);
 

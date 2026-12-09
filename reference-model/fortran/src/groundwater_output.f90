@@ -4,6 +4,7 @@
 ! - text gives the shortest text that reads back as the same binary64 number (a whole number has no point).
 ! - write_tables writes the SPEC.md CSV tables at binary64 round-trip precision, and write_svg writes the
 !   positive-time profiles with labeled exact overlays.
+! - execute runs the public run or plot command on a case file and writes nothing when the case is refused.
 module groundwater_output
   use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
   use case_json
@@ -11,8 +12,25 @@ module groundwater_output
   implicit none
   private
   real(dp), parameter :: pi = 3.14159265358979323846_dp
-  public :: text, itoa, write_tables, write_svg
+  public :: text, itoa, write_tables, write_svg, execute
 contains
+  subroutine execute(command, case_path, destination, status, message)
+    character(*), intent(in) :: command, case_path, destination
+    integer, intent(out) :: status
+    character(:), allocatable, intent(inout) :: message
+    type(cj_case) :: model
+    type(solution_t) :: sol
+    status = GW_IO
+    if (.not. load_case_file(case_path, '', 0, model, message)) return
+    call solve(model, sol, status, message)
+    if (status /= GW_OK) return
+    if (command == 'run') then
+      call write_tables(model, sol, destination, status, message)
+    else
+      call write_svg(model, sol, destination, status, message)
+    end if
+  end subroutine
+
   function itoa(value) result(out)
     integer(8), intent(in) :: value
     character(:), allocatable :: out

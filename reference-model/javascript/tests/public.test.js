@@ -3,16 +3,18 @@
 // Guards:
 // - src/groundwater.js
 // - src/output.js
+// - src/command.js
 // - cases/demo.json
 // - tests/support.js
 // Whole-file guard reasons:
 // - Both public routes use this source, demo data and shared budget check.
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 
+import { execute } from '../src/command.js';
 import { fsum, solve } from '../src/groundwater.js';
 import { writeSvg, writeTables } from '../src/output.js';
 import { loadCase } from '../setup_groundwater.js';
@@ -108,4 +110,15 @@ test('invalid cases', () => {
   Object.assign(overflow, { dt_day: 1e308, steps: 2, output_steps: [0, 2] });
   overflow.left.value = 0;
   assert.throws(() => solve(overflow), /final time/);
+  // The public run command refuses the same case before it creates its output directory.
+  const out = folder();
+  try {
+    const path = join(out, 'overflow.json');
+    writeFileSync(path, JSON.stringify(overflow));
+    const destination = join(out, 'outputs');
+    assert.throws(() => execute('run', path, destination), /final time/);
+    assert.ok(!existsSync(destination));
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+  }
 });

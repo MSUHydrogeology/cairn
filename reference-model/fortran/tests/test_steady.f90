@@ -69,6 +69,7 @@ contains
     call cairn_begin('series')
     if (solved('verification/series.json', model, sol)) then
       heads = last_head(model, sol)
+      call cairn_check(all(sol%x_m == [(0.25_dp + 0.5_dp * real(k, dp), k = 0, 7)]), 'the cell centers are exact')
       expected = 4.0_dp - min(sol%x_m, 1.0_dp) - max(sol%x_m - 1.0_dp, 0.0_dp) / 3.0_dp
       head_limit = steady_limit(model, expected)
       width = model%length_m / real(model%cells, dp)

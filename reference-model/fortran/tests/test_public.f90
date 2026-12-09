@@ -266,6 +266,27 @@ contains
     call cairn_check(status == GW_CASE, what)
   end subroutine
 
+  ! The public run command refuses the overflow case before it creates its output directory.
+  subroutine overflow_run()
+    character(:), allocatable :: folder, message
+    integer :: status, unit
+    logical :: made
+    folder = scratch()
+    open(newunit=unit, file=folder // '/overflow.json', status='replace', action='write')
+    write(unit, '(A)') '{"id":"demo","length_m":1,"cells":32,"thickness_m":0.5,"storativity":0.125,"interface_m":0.5,' // &
+      '"k_left_m_day":0.25,"k_right_m_day":0.25,"initial_head_m":0,"left":{"kind":"head","value":0},' // &
+      '"right":{"kind":"head","value":0},"recharge_m_day":0,"well":{"x_m":0,"extraction_m2_day":0},' // &
+      '"dt_day":1e308,"steps":2,"output_steps":[0,2]}'
+    close(unit)
+    message = ''
+    call execute('run', folder // '/overflow.json', folder // '/outputs', status, message)
+    call cairn_check(status /= GW_OK, 'the run command refuses the overflow case')
+    call cairn_check(index(message, 'final time') > 0, 'the refusal names the final time')
+    inquire(file=folder // '/outputs', exist=made)
+    call cairn_check(.not. made, 'no output directory was created')
+    call remove(folder)
+  end subroutine
+
   subroutine invalid_cases()
     type(cj_case) :: demo, model
     real(dp) :: nan
@@ -291,6 +312,7 @@ contains
       model%output_steps(2) = 2
       model%left_value = 0.0_dp
       call refused(model, 'an overflowing final time')
+      call overflow_run()
     else
       call cairn_check(.false., 'the demo loads')
     end if

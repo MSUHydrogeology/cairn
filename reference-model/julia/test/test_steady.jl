@@ -20,6 +20,7 @@ final(model, result) = result.heads[model["steps"]]
     model = case("verification/series.json")
     result = solve(model)
     heads = final(model, result)
+    @test result.x_m == [0.25 + 0.5 * i for i in 0:7]
     expected = [4 - min(x, 1) - max(x - 1, 0) / 3 for x in result.x_m]
     head_limit = steady_limit(model, expected)
     @test closeto(heads, expected, head_limit)

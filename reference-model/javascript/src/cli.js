@@ -5,10 +5,7 @@
 //   final time before creating its output directory.
 // - The plot command writes the SVG with positive-time head profiles.
 // Usage: node src/cli.js run|plot case.json destination
-import { readFileSync } from 'node:fs';
-
-import { solve } from './groundwater.js';
-import { writeSvg, writeTables } from './output.js';
+import { execute } from './command.js';
 
 const [command, caseFile, destination] = process.argv.slice(2);
 if (!['run', 'plot'].includes(command) || !caseFile || !destination) {
@@ -16,10 +13,7 @@ if (!['run', 'plot'].includes(command) || !caseFile || !destination) {
   process.exit(2);
 }
 try {
-  const model = JSON.parse(readFileSync(caseFile, 'utf8'));
-  const result = solve(model);
-  if (command === 'run') writeTables(model, result, destination);
-  else writeSvg(model, result, destination);
+  execute(command, caseFile, destination);
 } catch (error) {
   process.stderr.write(`groundwater: ${error.message}\n`);
   process.exit(1);

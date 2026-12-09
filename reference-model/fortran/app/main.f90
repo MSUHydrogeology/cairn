@@ -14,8 +14,6 @@ program groundwater_main
   implicit none
   character(1024) :: command, source, destination, revision, hardware
   character(:), allocatable :: message
-  type(cj_case) :: model
-  type(solution_t) :: sol
   type(bench_row) :: rows(4)
   integer :: status, count, i
   call get_command_argument(1, command)
@@ -37,14 +35,7 @@ program groundwater_main
     write(0, '(A)') 'usage: groundwater run|plot case.json destination | groundwater benchmark benchmark.json REVISION [HARDWARE]'
     error stop 2
   end if
-  if (.not. load_case_file(trim(source), '', 0, model, message)) call stop_with(message)
-  call solve(model, sol, status, message)
-  if (status /= GW_OK) call stop_with(message)
-  if (trim(command) == 'run') then
-    call write_tables(model, sol, trim(destination), status, message)
-  else
-    call write_svg(model, sol, trim(destination), status, message)
-  end if
+  call execute(trim(command), trim(source), trim(destination), status, message)
   if (status /= GW_OK) call stop_with(message)
 contains
   subroutine stop_with(text)

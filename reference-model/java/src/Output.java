@@ -3,6 +3,7 @@
 // Promises:
 // - writeTables writes the SPEC.md CSV tables at binary64 round-trip precision, and writeSvg writes the
 //   positive-time profiles with labeled exact overlays.
+// - execute runs the public run or plot command on a case file and writes nothing when the case is refused.
 // - text gives the shortest decimal text that reads back as the same binary64 number.
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -22,6 +23,14 @@ public final class Output {
     /** A failure to create or write an output file. */
     public static final class WriteError extends RuntimeException {
         public WriteError(String message) { super(message); }
+    }
+
+    /** The public run (tables) or plot (SVG) command on a case file; a refused case throws before anything is written. */
+    public static void execute(String command, Path caseFile, Path destination) {
+        CaseData model = CaseData.read(caseFile);
+        Groundwater.Solution solution = Groundwater.solve(model);
+        if (command.equals("run")) writeTables(model, solution, destination);
+        else writeSvg(model, solution, destination);
     }
 
     /** The shortest text that reads back as the same binary64 number (plain decimal for exponents -5 to 15). */

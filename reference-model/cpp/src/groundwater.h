@@ -34,6 +34,8 @@ cj_case load_study_case(const std::string& path, const std::string& key, int ind
 std::string text(double value);
 void write_tables(const cj_case& model, const Solution& solution, const std::string& directory);
 void write_svg(const cj_case& model, const Solution& solution, const std::string& path);
+// The public run (tables) or plot (SVG) command on a case file; a refused case throws before anything is written.
+void execute(const std::string& command, const std::string& case_path, const std::string& destination);
 
 }  // namespace gw
 

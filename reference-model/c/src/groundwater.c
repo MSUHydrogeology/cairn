@@ -11,6 +11,7 @@
 //   GW_BALANCE.
 // - gw_write_tables writes the SPEC.md CSV tables at binary64 round-trip precision, and gw_write_svg writes the
 //   positive-time profiles with labeled exact overlays.
+// - gw_execute runs the public run or plot command on a case file and writes nothing when the case is refused.
 #include <errno.h>
 #include <math.h>
 #include <stdarg.h>
@@ -376,4 +377,16 @@ int gw_write_svg(const cj_case *model, const gw_solution *solution, const char *
     fputs("</svg>\n", out);
     fclose(out);
     return GW_OK;
+}
+
+int gw_execute(const char *command, const char *case_path, const char *destination, char *error) {
+    cj_case model;
+    gw_solution solution;
+    int status = cj_case_at(case_path, NULL, 0, &model, error) ? GW_IO : gw_solve(&model, &solution, error);
+    if (!status) {
+        status = !strcmp(command, "run") ? gw_write_tables(&model, &solution, destination, error)
+                                         : gw_write_svg(&model, &solution, destination, error);
+        gw_free(&solution);
+    }
+    return status;
 }

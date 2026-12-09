@@ -86,15 +86,6 @@ for step = positive(:)'
     end
     testCase.verifyEqual(reference.YData(:), expected, 'AbsTol', 1e-9);
 end
-
-model.output_steps = [1, 32];
-earlyCase = fullfile(outputDir, 'early.json');
-writelines(string(jsonencode(model)), earlyCase);
-earlyFig = groundwater_plot(earlyCase, fullfile(outputDir, 'early.png'));
-testCase.addTeardown(@close, earlyFig);
-lines = findobj(earlyFig, 'Type', 'line');
-testCase.verifyNumElements(lines, 3);
-testCase.verifyNumElements(findobj(lines, 'DisplayName', 'Exact, t = 0.025 days'), 1);
 end
 
 function testInvalidCases(testCase)

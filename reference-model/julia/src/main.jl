@@ -14,9 +14,7 @@ function main(arguments)
     end
     command, case_file, destination = arguments
     try
-        model = load_case(case_file)
-        result = solve(model)
-        command == "run" ? write_tables(model, result, destination) : write_svg(model, result, destination)
+        execute(command, case_file, destination)
     catch error
         error isa Union{ArgumentError,BalanceError,SystemError,KeyError} || rethrow()
         println(stderr, "groundwater: ", sprint(showerror, error))

@@ -35,6 +35,8 @@ fn series() {
     let model = case("verification/series.json");
     let solution = solve(&model).unwrap();
     let heads = last_head(&model, &solution);
+    let centers: Vec<f64> = (0..8).map(|i| 0.25 + 0.5 * i as f64).collect();
+    assert_eq!(solution.x_m, centers);
     let expected: Vec<f64> = solution.x_m.iter().map(|x| 4.0 - x.min(1.0) - (x - 1.0).max(0.0) / 3.0).collect();
     let head_limit = steady_limit(&model, &expected);
     assert!(closeto(heads, &expected, head_limit));

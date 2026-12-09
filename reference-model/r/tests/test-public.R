@@ -111,4 +111,12 @@ test_that("invalid cases", {
   overflow[["output_steps"]] <- list(0, 2)
   overflow[["left"]][["value"]] <- 0
   expect_error(solve_groundwater(overflow), class = "case_error")
+  # The public run command refuses the same case before it creates its output directory.
+  path <- tempfile(fileext = ".json")
+  destination <- tempfile("outputs-")
+  on.exit(unlink(c(path, destination), recursive = TRUE))
+  writeLines(jsonlite::toJSON(overflow, auto_unbox = TRUE, digits = NA), path)
+  status <- suppressMessages(groundwater_main(c("run", path, destination)))
+  expect_equal(status, 1L)
+  expect_false(dir.exists(destination))
 })

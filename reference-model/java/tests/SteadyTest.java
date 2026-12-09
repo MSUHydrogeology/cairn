@@ -46,6 +46,7 @@ class SteadyTest {
         CaseData model = SetupGroundwater.loadCase("verification/series.json");
         Groundwater.Solution solution = Groundwater.solve(model);
         double[] heads = last(model, solution);
+        for (int i = 0; i < 8; i++) assertTrue(solution.xM[i] == 0.25 + 0.5 * i, "the cell centers are exact");
         double[] expected = centers(solution, x -> 4.0 - Math.min(x, 1.0) - Math.max(x - 1.0, 0.0) / 3.0);
         double headLimit = SetupGroundwater.steadyLimit(model, expected), width = SetupGroundwater.cellWidth(model);
         SetupGroundwater.assertClose(heads, expected, headLimit, "heads match the series answer");

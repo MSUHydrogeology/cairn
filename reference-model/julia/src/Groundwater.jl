@@ -7,6 +7,7 @@
 #   left, right, recharge, well, storage and residual rates in order.
 # - A well on a cell face goes to the right-hand cell by the SPEC.md floating-point
 #   tie rule. The right end belongs to the final cell.
+# - execute runs the public run or plot command on a case file, writing nothing when the case is invalid.
 # - Invalid case fields, including overflow at the final time, throw an ArgumentError
 #   and a failed balance throws a BalanceError.
 # - write_tables writes the SPEC.md CSV tables at binary64 round-trip precision, and
@@ -15,7 +16,7 @@ module Groundwater
 
 import JSON
 
-export solve, write_tables, write_svg, load_case, fsum, BalanceError
+export solve, write_tables, write_svg, load_case, execute, fsum, BalanceError
 
 struct BalanceError <: Exception
     message::String
@@ -300,6 +301,14 @@ function write_svg(model, result::Result, destination)
               "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 650 $rows\" font-family=\"sans-serif\" font-size=\"13\"",
               " role=\"img\" aria-label=\"Groundwater head profiles\">\n", join(out, "\n"), "\n</svg>\n")
     end
+    return nothing
+end
+
+"""Run the `run` or `plot` command on a case file and write its output to `destination`; an invalid case throws before anything is written."""
+function execute(command, case_file, destination)
+    model = load_case(case_file)
+    result = solve(model)
+    command == "run" ? write_tables(model, result, destination) : write_svg(model, result, destination)
     return nothing
 end
 

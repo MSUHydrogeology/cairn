@@ -20,6 +20,7 @@ CAIRN_CASE(series) {
     SOLVE("verification/series.json", model, solution);
     const double *heads = last_head(&solution);
     double expected[8], slope[7];
+    for (int i = 0; i < 8; i++) CAIRN_CHECK(solution.x_m[i] == 0.25 + 0.5 * i);
     for (int i = 0; i < 8; i++) expected[i] = 4.0 - fmin(solution.x_m[i], 1.0) - fmax(solution.x_m[i] - 1.0, 0.0) / 3.0;
     const double head_limit = steady_limit(&model, expected, 8), width = cell_width(&model);
     CAIRN_CHECK(closeto(heads, expected, 8, head_limit));

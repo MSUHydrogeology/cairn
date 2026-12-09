@@ -22,6 +22,7 @@ test('series', () => {
   const model = loadCase('verification/series.json');
   const result = solve(model);
   const heads = final(model, result);
+  assert.deepEqual(result.x_m, Array.from({ length: 8 }, (_, i) => 0.25 + 0.5 * i));
   const expected = result.x_m.map((x) => 4 - Math.min(x, 1) - Math.max(x - 1, 0) / 3);
   const headLimit = steadyLimit(model, expected);
   closeTo(heads, expected, headLimit, 'heads');

@@ -44,6 +44,7 @@ CAIRN_CASE(series) {
     const cj_case model = load_case("verification/series.json");
     const gw::Solution solution = gw::solve(model);
     const auto& heads = last_head(model, solution);
+    for (int i = 0; i < 8; i++) CAIRN_CHECK(solution.x_m[static_cast<size_t>(i)] == 0.25 + 0.5 * i);
     const auto expected = centers(solution, [](double x) { return 4.0 - std::min(x, 1.0) - std::max(x - 1.0, 0.0) / 3.0; });
     const double head_limit = steady_limit(model, expected), width = cell_width(model);
     CAIRN_CHECK(closeto(heads, expected, head_limit));

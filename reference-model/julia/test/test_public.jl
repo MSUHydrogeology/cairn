@@ -8,6 +8,7 @@
 # - Both public routes use this source, demo data and shared budget check.
 using Test
 using Groundwater
+using JSON
 include(joinpath(@__DIR__, "..", "setup_groundwater.jl"))
 include(joinpath(@__DIR__, "support.jl"))
 
@@ -95,4 +96,12 @@ end
     overflow["output_steps"] = [0, 2]
     overflow["left"]["value"] = 0
     @test_throws ArgumentError solve(overflow)
+    # The public run command refuses the same case before it creates its output directory.
+    mktempdir() do out
+        path = joinpath(out, "overflow.json")
+        write(path, JSON.json(overflow))
+        destination = joinpath(out, "outputs")
+        @test_throws ArgumentError execute("run", path, destination)
+        @test !ispath(destination)
+    end
 end

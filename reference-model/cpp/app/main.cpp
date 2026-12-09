@@ -25,10 +25,7 @@ int main(int argc, char** argv) {
             std::fputs("usage: groundwater run|plot case.json destination | groundwater benchmark benchmark.json REVISION [HARDWARE]\n", stderr);
             return 2;
         }
-        const cj_case model = gw::load_case(argv[2]);
-        const gw::Solution solution = gw::solve(model);
-        if (command == "run") gw::write_tables(model, solution, argv[3]);
-        else gw::write_svg(model, solution, argv[3]);
+        gw::execute(command, argv[2], argv[3]);
         return 0;
     } catch (const std::exception& error) {
         std::fprintf(stderr, "groundwater: %s\n", error.what());

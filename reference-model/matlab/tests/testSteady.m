@@ -17,6 +17,7 @@ function testSeries(testCase)
 [model, heads, budget] = solve_case('series');
 final = heads(heads.step == model.steps, :);
 x = final.x_m;
+testCase.verifyEqual(x, 0.25 + 0.5 * (0:7)');
 expected = 4 - min(x, 1) - max(x - 1, 0) / 3;
 headLimit = steady_limit(model, expected);
 testCase.verifyEqual(final.head_m, expected, 'AbsTol', headLimit);

@@ -136,5 +136,20 @@ class PublicTest {
         overflow.leftValue = 0.0;
         assertThrows(Groundwater.CaseError.class, () -> Groundwater.solve(overflow));
         assertFalse(demo.id.isEmpty());
+        // The public run command refuses the same case before it creates its output directory.
+        try {
+            Path path = out.resolve("overflow.json");
+            Files.writeString(path, "{\"id\":\"demo\",\"length_m\":1,\"cells\":32,\"thickness_m\":0.5,\"storativity\":0.125,"
+                    + "\"interface_m\":0.5,\"k_left_m_day\":0.25,\"k_right_m_day\":0.25,\"initial_head_m\":0,"
+                    + "\"left\":{\"kind\":\"head\",\"value\":0},\"right\":{\"kind\":\"head\",\"value\":0},"
+                    + "\"recharge_m_day\":0,\"well\":{\"x_m\":0,\"extraction_m2_day\":0},\"dt_day\":1e308,\"steps\":2,"
+                    + "\"output_steps\":[0,2]}\n", StandardCharsets.UTF_8);
+            Path destination = out.resolve("outputs");
+            Groundwater.CaseError refusal = assertThrows(Groundwater.CaseError.class, () -> Output.execute("run", path, destination));
+            assertTrue(refusal.getMessage().contains("final time"));
+            assertFalse(Files.exists(destination));
+        } catch (IOException error) {
+            throw new AssertionError(error);
+        }
     }
 }

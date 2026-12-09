@@ -9,6 +9,7 @@
 //   to the final cell.
 // - An invalid case field, including overflow at the final time, throws CaseError and a failed balance throws
 //   BalanceError.
+// - execute runs the public run or plot command on a case file and writes nothing when the case is refused.
 // - write_tables writes the SPEC.md CSV tables at binary64 round-trip precision, and write_svg writes the
 //   positive-time profiles with labeled exact overlays.
 #include "groundwater.h"
@@ -328,6 +329,13 @@ void write_svg(const cj_case& model, const Solution& solution, const std::string
          << "\" font-family=\"sans-serif\" font-size=\"13\" role=\"img\" aria-label=\"Groundwater head profiles\">\n";
     for (const auto& item : out) file << item << '\n';
     file << "</svg>\n";
+}
+
+void execute(const std::string& command, const std::string& case_path, const std::string& destination) {
+    const cj_case model = load_case(case_path);
+    const Solution solution = solve(model);
+    if (command == "run") write_tables(model, solution, destination);
+    else write_svg(model, solution, destination);
 }
 
 }  // namespace gw

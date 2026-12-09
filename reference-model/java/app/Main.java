@@ -24,10 +24,7 @@ public final class Main {
                 System.err.println("usage: Main run|plot case.json destination | Main benchmark benchmark.json REVISION [HARDWARE]");
                 System.exit(2);
             }
-            CaseData model = CaseData.read(Path.of(args[1]));
-            Groundwater.Solution solution = Groundwater.solve(model);
-            if (command.equals("run")) Output.writeTables(model, solution, Path.of(args[2]));
-            else Output.writeSvg(model, solution, Path.of(args[2]));
+            Output.execute(command, Path.of(args[1]), Path.of(args[2]));
         } catch (RuntimeException error) {
             System.err.println("groundwater: " + error.getMessage());
             System.exit(1);

@@ -154,4 +154,17 @@ fn invalid_cases() {
     overflow["output_steps"] = json!([0, 2]);
     overflow["left"]["value"] = json!(0);
     assert!(matches!(solve(&overflow), Err(Error::Case(_))));
+    // The public run command refuses the same case before it creates its output directory.
+    let folder = scratch("overflow");
+    let path = folder.join("overflow.json");
+    fs::write(&path, overflow.to_string()).unwrap();
+    let destination = folder.join("outputs");
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_groundwater"))
+        .args(["run", path.to_str().unwrap(), destination.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("final time"));
+    assert!(!destination.exists());
+    fs::remove_dir_all(folder).unwrap();
 }
