@@ -81,3 +81,26 @@ The coordinator (Claude Opus 5.5) picked always-warn. The claim check's `enforce
 **Measured.** `tests/test_intents.py`: 47 passed, including a new test that edits a tracked file without its row (warns, under both `warn` and `block`, for a plain commit and for `commit <path>`) and then stages both (silent). `tests/security/test_git_read.py`: 84 passed, 14 skipped. `verify_integrity.py --target .`: 105 files match after finalizing the four rows I changed.
 
 **Not run.** Other test files; the Windows worker with a real Windows Git (only the stand-in test ran); timing on a larger lock.
+
+## Security Review -- Claude Opus 5.5 (Internal Security Reviewer) -- 2026-12-09
+
+**Scope**: the `git_read.py` part of `ef64f8967` (both twins, byte-identical): the new `_HOOK_INDEX_READS` form, the Windows worker request builder, and the two changed tests in `tests/security/test_git_read.py`. Read at `7628f4c40` (no later commit touches these files): `_READ_COMMANDS`, `_OLD_GIT_*`, `_HOOK_INDEX_READS`, `_argv`, `_old_form_allowed`, `_capture_process`, `_capture_windows_git`, `_windows_worker_run`, `_run_once`, `read_blobs`, `read_hook_index`; `install/SAFETY.md` lines 470 to 505; the new consumer `_staged_blob_ids` and `lock_row_warnings` in `_intent/conflict.py`. Authorized by the Maintainer: "Yes, have a Security Review of that change".
+
+**Verdict: ACCEPT.** No findings. The change widens what the contained reader accepts by exactly one fixed form, which reads less than the two forms already allowed there, and the Windows worker still refuses anything else.
+
+**What could now pass that failed before.** Only `read_hook_index(..., ("ls-files", "-z", "--cached", "--stage"), index_file=...)`, and a worker `hook-index` request with those four args. Both run against the same private byte copy of the hook's index as the `diff` forms. `ls-files --cached --stage` lists the index only: it reads no objects (so no lazy fetch), runs no diff driver or text filter, and does not write the index. The same tuple was already an allowed read through `run_git`, and is in `_old_form_allowed`, so the changed floor test (it no longer expects the below-2.45 refusal for this form) matches the existing rule in `install/SAFETY.md` line 479 ("index-discovery forms" are allowed before the floor). The `diff` forms keep that assertion.
+
+**The Windows request builder.** The parent now finds the first argv item equal to `diff` or `ls-files` and skips the two inserted safety flags only for `diff`. Items before the subcommand are absolute paths and fixed `-c` strings, so neither word can match early. The parent's choice is not the trust check: the worker rebuilds the command with `_argv` and refuses any `args` not in `_HOOK_INDEX_READS` (`_windows_worker_run`), so a wrong slice fails closed.
+
+**Planted bad input (run once, probe discarded).** A scratch repo with one staged edit, `python3 -I probe.py` against `dev/tools/git_read.py`:
+- `read_hook_index` with `("ls-files","-z","--cached","--stage","--others")`, `("ls-files","-z","--others","--exclude-standard")` and the reordered `("ls-files","-z","--stage","--cached")`: each `failed unsupported-hook-index-read`.
+- `_windows_worker_run` with one request (real Git snapshot, real private index copy, child launch stubbed to print its argv), changing only `args`: the allowed form reached the child as `ls-files -z --cached --stage` with `GIT_INDEX_FILE` set to the private copy; the three planted forms each `failed worker-request-invalid`.
+- The allowed form through the real POSIX route returned `100644 <blob id> 0\ta.md\0`, exit 0 (Git 2.53.0).
+
+**Also run.** `tests/security/test_git_read.py`: 84 passed, 14 skipped (Windows-only tests skipped; `test_hook_index_completes_through_the_windows_route_on_any_os` ran the new form through the worker route on this Mac). `install/verify_integrity.py --target .`: 105 files match.
+
+**Checked and fine in the consumer.** Blob ids taken from the listing go to `read_blobs`, which accepts only 40-hex ids and re-hashes every blob against its id. A failed read, a SHA-256 repository, a gitlink or an oversized listing makes the check return `None` (no warning), and `_precommit_check_impl` catches any exception, so the lock check cannot block a commit. The lock is parsed with `json.loads`; deep nesting raises `RecursionError`, a `RuntimeError`, which is caught.
+
+**Noted, not findings.** (1) If a future hook form names neither `diff` nor `ls-files`, the builder's `next(...)` would raise `StopIteration`, which `read_hook_index` does not catch; unreachable today because `read_hook_index` admits only listed forms. (2) The new warning prints staged path names without escaping, as the existing claim warnings already do; the names come from the committer's own staged paths and staged lock.
+
+**Not checked.** A real Windows Git run of the worker (the stand-in ran); Git older than 2.45 on the hook route; split-index or sparse-index hook indexes (the same as for the `diff` forms).
