@@ -154,7 +154,8 @@ helper in another file is reached only through a path guard or `Calls:`, as befo
 so parity is not cross-file reach; inherited methods are not followed; and a
 variable named like a local function counts as a use, which only selects more. A
 file the reader cannot count blocks in (an unbalanced `end`, an unclosed `%{`) is
-refused and treated as unreadable. Saved MATLAB results rerun once after this
+refused and treated as unreadable. The setup file is outside the code roots and is hashed whole, so even a
+comment edit to it reruns every MATLAB test. Saved MATLAB results rerun once after this
 change, because their keys are now built from these facts.
 
 The existing graph commands apply to MATLAB and to mixed selections. The

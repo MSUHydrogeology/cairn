@@ -1,7 +1,7 @@
 # Plan: Test graph MATLAB reader at parity (plan 3)
 
 **Source proposal**: dev/proposals/2026-12-08-claude-language-neutral-test-graph-core.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/certifying-runs.md`, `dev/rules/protected-surfaces.md`
@@ -101,3 +101,24 @@ Comparison results (the plan's gate):
 Read and found sound: `_index_guards` resolves `path::name` for every language and falls to the unresolved report otherwise; `_code_reader(path, config)` is the only gate and every other `reader_for` caller is behind it; the runner reads the file part of a `path::name` guard; `Plugin.declarations`, `_plugin_declarations` and the plugin copy of the comment scan are gone with no leftover caller (`git grep`); every `_graph` file and the module page are byte-identical to their twins; the install row is in place. Reader probes (abstract-free classdef with `properties`, `events`, `enumeration` and private `methods`, nested functions, `arguments`, no-`end` files, `x(end)`, transposes, `case 'a%b'`, `[a 'b%']`, `disp 'x%'`, `%{` blocks) gave the expected definitions and public/private split.
 
 Not run: every test file (including the new reader test), any MATLAB run, Linux and Windows, `tests/check_cairn.py`, a Security Review (standard tier).
+
+## Code review dispositions -- Claude (Implementer) -- 2026-12-08
+
+1. Accepted: the CHANGELOG sentence now says a change to the *promise* of a private method or local function selects the tests of the publics that reach it. A private body edit selects only the tests that guard it, in Python and MATLAB alike.
+2. Accepted, lighter course: the module page and its twin say the setup file is hashed whole, so a comment edit to it reruns every MATLAB test. The over-rerun is the safe direction; no code change. The lock hash for the page follows.
+3. Accepted: the records follow.
+
+## Closeout
+
+**Step 1 answers.**
+- Reader calls the core makes: `handles`, `module_name`, `summarize`, `definition_digests`, `block_digests`, `file_digest`, `source_layout`, `lines_hash`, `line_groups`, `owner_hash`, `test_hash`, `guard_declaration`, `declared_input`, `normalize_newlines`. MATLAB answers the Python-only calls neutrally: `fixture_kinds`, `plugin_candidates`, `is_special`, `is_support` and `is_package_init` return empty or false.
+- Retired: `Plugin.declarations`, `_plugin_declarations`, the plugin copy of the comment scan, the `plugin:test:` keys, the per-guard `plugin:file:` keys, and the plugin `edited` augmentation in `select_tests`.
+- Kept: the setup-file guard (`_plugin_test_guards`, reduced to the config-driven setup entry; key `plugin:file:setup`) and the `Calls:` key (`plugin:promise:`, now from the new `calls` fact).
+- Changed: `_code_reader(path, config)` skips a reader whose `PLUGIN` is not enabled; `_index_guards` resolves `path::name` for every language; the runner reads only the file part of a guard.
+- A Python public's `body:` key covers only its own lines, not the privates it reaches (measured; the reviewer confirmed). A private edit reaches the publics through the private's promise. MATLAB inherits this.
+
+**Hand count.** The five files: `groundwater_solve.m` 3, `testSteady.m` 10, `testTransient.m` 5, `groundwater_run.m` 2, `test_graph_matlab_runner.m` 3 (implementer); the reviewer counted `testPublic.m` 2 and read all 11 reference-model `.m` files with none refused. Each count matches the reader's definition count.
+
+**The one licensed MATLAB rerun (for the Maintainer's yes).** Host: the Mac with the installed MATLAB launcher. Files: the MATLAB tests of `reference-model/matlab` (the five `test*.m` files in that folder's `tests` directory, as the graph selects them; the reviewer saw four selected), run through the graph runner so the result is recorded. Time: not measured by me; I have no earlier run time to cite, so the Maintainer should supply or accept the estimate at the batch. Saved MATLAB results rerun once because their keys changed; no MATLAB run was started here.
+
+**Held runs (batch follows).** `test_test_graph_port.py`, `test_test_graph_store.py`, `contract/test_test_graph_roster.py`, `test_reference_model_graph.py`, `test_scaffold.py`, `test_test_graph_matlab_reader.py`; `tests/check_cairn.py`; the base-copy refresh of the module page at release.
