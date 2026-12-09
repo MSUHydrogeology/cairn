@@ -1,7 +1,7 @@
 # Pin `repo_root.py` in the security dispatcher's list and the audit's roster
 
 **Author**: Claude Sonnet 5.5 (Developer)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-Add `repo_root.py` to the security verification dispatcher's immutable list and to the Python audit's integrity roster, so an edited copy makes the check degraded instead of running unchecked.
+Add `repo_root.py` to the security verification dispatcher's immutable list and to the Python audit's integrity roster, so an edited copy makes the check degraded instead of running unchecked. What each leg protects: the dispatcher leg is the real protection, because the hash is checked before the child starts. The audit leg is drift-only, like the audit's own file: the audit runs `repo_root.py` before any check, and someone able to swap that file could swap the audit itself.
 
 ## Context
 
@@ -21,13 +21,13 @@ The residual register in `dev/strategy/2026-08-05-codex-security-strategy.md` (r
 
 1. In the `content-security` registry entry of `templates/modules/default-on/run_security_verification.py`, add `repo_root.py` to `additional_immutable_paths`, so the dispatcher hash-checks it before launching the child.
 2. In `templates/modules/team-gated/run_security_audit.py`, add it to the `content-security` row of `_MODULE_APPARATUS`, so a missing, unrecorded or edited copy is DEGRADED.
-3. Add the lock rows the lockfile needs for it under that module, then close the register row.
+3. Close the register row. No lock row is added: `repo_root.py` already has one and is always installed. Both lists use the plain `_TOOL_PREFIX + "repo_root.py"` form.
 
 **Ordering with the content-scan merge** (`dev/plans/2026-12-09-one-content-scan-tool.md`). That plan edits the same two places: its step 3 removes the `content_scan.py` line from `additional_immutable_paths` and changes the runner path; its step 4 drops the runner row from the roster. This change waits for that plan's steps 3 and 4 to land, then adds one line to each list at the tip. Doing it first would put an edit inside lines the merge rewrites; the merge's plan says it neither causes nor worsens this gap, so waiting costs nothing. If the merge slips, this can go first as two one-line additions, and the merge re-reads at the tip.
 
 **Reviews.** The registry's own comment (lines 315 to 332 of the template) says the registry, its schema and every entry are a high-risk Security-Review surface, and a change to it needs the review it names. So this change takes the heavy tier, with one Security Review at the plan stage.
 
-Two questions for that review: the shared template `templates/skills/_lib/repo_root.py` and the copies in `dev/tools/` and `tests/_repo_root.py` (is the pinned copy the one the child loads, and do the twins need the same lock row?), and whether the pin leaves the tiny load-before-hash gap inside the helper itself (the dispatcher hashes it before the child runs, so the child's load is checked; the audit's own import at start is not, and may need the roster check to run before it imports).
+**Answers from the tree.** The pinned copy is `dev/tools/repo_root.py`, the one the child loads. The `templates/skills/_lib/repo_root.py` path is only a source-tree fallback, and `tests/_repo_root.py` is Cairn-only, so neither needs a row.
 
 ## Rationale
 
@@ -43,7 +43,7 @@ Descriptive and deliberation layers only: the register row closes, `CHANGELOG.md
 
 ## Evidence / verification plan
 
-Not run yet; the plan sets the exact commands. Intended: the registry and audit tests gain one case each, an edited `repo_root.py` makes the dispatcher leg and the audit DEGRADED. No tests for prose.
+Not run yet. Planted-edit check: change one byte of `repo_root.py` in a scratch install copy; the dispatcher must give DEGRADED with exit 20, and the audit result is recorded too. The parametrized cases in `tests/test_security_verification.py` (about lines 1738 and 1971 to 1977) are extended with this file. No tests for prose.
 
 ## Signals the change is wrong
 
