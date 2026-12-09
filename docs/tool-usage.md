@@ -92,8 +92,8 @@ claim_check: ... -- 1 hard flag(s):
 **What to do.** Fix a hard flag before committing: correct a typo in the path
 or line range, list a planned or external path under a
 `Proposed/Untracked/External-repo paths:` line in the document, or declare a
-document-scoped path exemption in `dev/.cairn/claim-check-allow.json` (or a
-one-off `<!-- claim-check-allow: <glob> -->` directive).
+document-scoped path exemption in `dev/.cairn/claim-check-allow.json`. Cairn's
+own prose carries no in-body `claim-check-allow` comment.
 
 ## Measurement tools *(default-on)*
 

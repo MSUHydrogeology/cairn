@@ -679,8 +679,9 @@ rows and lets each row's first path become an exact document-wide
 declaration. A marker line's paths also declare exact paths document-
 wide, even without continuation rows. Put only intentional declarations
 in the block, then leave a blank line after its rows. For many
-sibling-repo paths, prefer the file-level
-`<!-- claim-check-allow: <glob> -->` directive (narrow globs only).
+sibling-repo paths, prefer a document-scoped entry in
+`dev/.cairn/claim-check-allow.json` (narrow globs only); Cairn's own
+prose carries no in-body `claim-check-allow` comment.
 
 ---
 

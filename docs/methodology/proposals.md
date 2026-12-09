@@ -312,10 +312,11 @@ document-wide declaration. A marker line's paths also declare exact
 paths document-wide, even without continuation rows. Put only
 intentional declarations in the block, then leave a blank line after
 its rows. For a document with *many* such paths (e.g. a cross-repo
-proposal whose reviewer sections cite sibling-repo paths), prefer the
-file-level `<!-- claim-check-allow: <glob> -->` directive (narrow
+proposal whose reviewer sections cite sibling-repo paths), prefer a
+document-scoped entry in `dev/.cairn/claim-check-allow.json` (narrow
 globs only; it reports each exempted token) over scattering per-line
-markers.
+markers. Cairn's own prose carries no in-body `claim-check-allow`
+comment.
 
 ---
 
