@@ -150,13 +150,17 @@ def runner_copy(tmp_path: Path, admissions: dict | None = None) -> Path:
     else:
         body = "_ADMITTED_ARTIFACTS: dict[tuple[str, str, str], Admission] = {}\n"
     text = _ADMISSIONS_BLOCK_RE.sub(rf"\g<1>{body}\g<2>", text, count=1)
-    dest_dir = tmp_path / "runner"
-    dest_dir.mkdir(exist_ok=True)
+    # The runner finds its root through repo_root.py, which accepts only a known
+    # place: a dev/tools folder under a root that holds AGENTS.md.
+    dest_dir = tmp_path / "dev" / "tools"
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    (tmp_path / "AGENTS.md").write_text("", encoding="utf-8")
+    (dest_dir / "repo_root.py").write_bytes(
+        (CAIRN_ROOT / "dev" / "tools" / "repo_root.py").read_bytes()
+    )
     dest = dest_dir / RUNNER_SRC.name
     dest.write_text(text, encoding="utf-8")
-    helper_dir = tmp_path / "tools"
-    helper_dir.mkdir(exist_ok=True)
-    (helper_dir / "git_read.py").write_bytes(
+    (dest_dir / "git_read.py").write_bytes(
         (CAIRN_ROOT / "dev" / "tools" / "git_read.py").read_bytes()
     )
     (dest_dir / POLICY_SRC.name).write_text(
