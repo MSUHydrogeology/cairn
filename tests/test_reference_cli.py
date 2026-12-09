@@ -109,7 +109,7 @@ def test_every_entry_resolves_with_planted_tools(tmp_path, monkeypatch):
         folder = tmp_path / language
         project = _repo(folder / language, {"cases/demo.json": "{}"})
         for store in cli.STORES.values():
-            (folder / store).mkdir(exist_ok=True)
+            (folder / store).mkdir(parents=True, exist_ok=True)
         for steps in actions.values():
             for step in steps:
                 for word in step["argv"]:
@@ -241,12 +241,13 @@ def test_all_continues_past_a_failure_and_exits_nonzero(tmp_path):
     for language in cli.LANGUAGES:
         _repo(folder / language, {"cases/demo.json": "{}"})
     log = io.StringIO()
-    code = cli.main(["--all", "run"], commands=commands, folder=folder, log=log, stream=io.BytesIO())
+    code = cli.main(["--all", "run"], commands=commands, folder=folder, source=tmp_path / "no-cairn", log=log,
+                   stream=io.BytesIO())
     assert code == 1
     assert "matlab      run: FAILED" in log.getvalue()
     assert all((folder / language / f"ran-{language}").is_file() for language in cli.LANGUAGES if language != "matlab")
     assert cli.main(["--all", "run"], commands={**commands, "matlab": {"run": [_script("pass")]}}, folder=folder,
-                    log=io.StringIO(), stream=io.BytesIO()) == 0
+                    source=tmp_path / "no-cairn", log=io.StringIO(), stream=io.BytesIO()) == 0
 
 
 # (e) build ------------------------------------------------------------------------------------------------------
@@ -270,9 +271,9 @@ def test_build_with_no_list_prints_that_and_succeeds(tmp_path):
     _repo(folder / "python", {"cases/demo.json": "{}"})
     log = io.StringIO()
     commands = cli.check_commands({"python": {"run": [_script("pass")]}})
-    assert cli.main(["python", "build"], commands=commands, folder=folder, log=log) == 0
+    assert cli.main(["python", "build"], commands=commands, folder=folder, source=tmp_path / "no-cairn", log=log) == 0
     assert "nothing to build" in log.getvalue()
-    assert cli.main(["--all", "build"], commands=commands, folder=folder, log=io.StringIO()) == 0
+    assert cli.main(["--all", "build"], commands=commands, folder=folder, source=tmp_path / "no-cairn", log=io.StringIO()) == 0
 
 
 # (f) test -------------------------------------------------------------------------------------------------------
@@ -320,7 +321,10 @@ def test_exported_repository_excludes_out_and_the_graph_accepts_it(tmp_path):
 def _source(tmp_path):
     return _repo(tmp_path / "cairn", {"reference-model/python/src/a.py": "one\n", "reference-model/python/src/old.txt": "gone\n",
                                        "reference-model/python/pyproject.toml": "[x]\n", "reference-model/cases/demo.json": "{}",
-                                       "reference-model/SPEC.md": "spec\n", "other.txt": "x"})
+                                       "reference-model/SPEC.md": "spec\n", "other.txt": "x",
+                                       "dev/tools/test_graph.py": "graph two\n", "dev/tools/test_coupling.py": "c\n", "dev/tools/repo_root.py": "r\n",
+                                       "dev/tools/_graph/core.py": "core two\n",
+                                       "dev/tools/_session/kernel.py": "kernel\n"})
 
 
 def test_existing_repository_is_updated_in_place(tmp_path):
@@ -363,17 +367,46 @@ def test_existing_repository_is_updated_in_place(tmp_path):
 # (h) the revision label -----------------------------------------------------------------------------------------
 
 
-def test_changed_tree_gives_dirty(tmp_path):
+def test_uncommitted_copy_or_cases_refuse_every_action_and_name_the_files(tmp_path):
     source = _source(tmp_path)
-    clean = cli.cairn_revision(source, "python")
-    assert clean == cli.cairn_revision(source, "python", full=True)[:len(clean)] and "-dirty" not in clean
-    (source / "other.txt").write_text("changed", encoding="utf-8")
     assert "-dirty" not in cli.cairn_revision(source, "python")
+    cli.refuse_uncommitted(source, "python")
+    (source / "other.txt").write_text("changed", encoding="utf-8")
+    cli.refuse_uncommitted(source, "python")
     (source / "reference-model/python/src/a.py").write_text("edited\n", encoding="utf-8")
-    assert cli.cairn_revision(source, "python").endswith("-dirty")
+    with pytest.raises(ValueError, match="reference-model/python/src/a.py"):
+        cli.refuse_uncommitted(source, "python")
     cli.git(source, "checkout", "--", "reference-model/python/src/a.py")
     (source / "reference-model/cases/demo.json").write_text("{ }", encoding="utf-8")
-    assert cli.cairn_revision(source, "python").endswith("-dirty")
+    with pytest.raises(ValueError, match="cases/demo.json"):
+        cli.refuse_uncommitted(source, "python")
+    folder = _run_repo(tmp_path, "python")
+    for action in ("run", "test", "build"):
+        with pytest.raises(ValueError, match="cases/demo.json"):
+            cli.run_action(_commands_for("python"), "python", action, folder=folder, source=source, log=io.StringIO(),
+                           stream=io.BytesIO())
+
+
+def _commands_for(language):
+    return {language: {"build": [_script("pass")], "run": [_script("pass")], "test": [_script("pass")]}}
+
+
+def test_update_refreshes_an_old_layout_graph(tmp_path):
+    source = _source(tmp_path)
+    revision = cli.cairn_revision(source, "python", full=True)
+    folder = tmp_path / "runs"
+    folder.mkdir()
+    project = _repo(folder / "python", {"src/a.py": "one\n", "AGENTS.md": "marker\n", "dev/tools/test_graph.py": "graph one\n",
+                                         "dev/tools/test_graph_run.py": "old layout\n", "dev/tools/_graph/stale.py": "stale\n",
+                                         "dev/tools/other.py": "kept\n"})
+    before = _git(project, "rev-list", "--count", "HEAD").strip()
+    cli.prepare(source, revision, "python", folder)
+    assert (project / "dev/tools/test_graph.py").read_text(encoding="utf-8") == "graph two\n"
+    assert (project / "dev/tools/_graph/core.py").is_file() and (project / "dev/tools/_session/kernel.py").is_file()
+    assert not (project / "dev/tools/_graph/stale.py").exists() and not (project / "dev/tools/test_graph_run.py").exists()
+    assert (project / "dev/tools/other.py").is_file() and (project / "AGENTS.md").read_text(encoding="utf-8") == "marker\n"
+    assert _git(project, "rev-list", "--count", "HEAD").strip() == str(int(before) + 1)
+    assert _git(project, "status", "--porcelain").strip() == ""
 
 
 def test_outside_the_cairn_tree_a_revision_is_required(tmp_path):

@@ -10,8 +10,10 @@ a step runs the branch's code with your rights: review ``commands.json`` as code
 Promises:
 - Work only in ``<modeling folder>/<language>``; refuse an ``--out`` outside it, a host other than the Mac and a modeling
   folder that is missing or inside the Cairn checkout.
-- Export a missing run repository from committed inputs, and update an existing one in place (its Git history is kept
-  and nothing is deleted from disk); refuse only when it holds uncommitted changes.
+- Export a missing run repository from committed inputs, and update an existing one in place with the committed inputs
+  and the graph files of the same Cairn revision (its Git history is kept and nothing is deleted from disk); refuse a
+  run repository with uncommitted changes, and any action while the copy or its inputs have uncommitted changes in the
+  Cairn tree.
 - Run each step as a plain argument list with the child environment of the graph; the first word is a host tool the
   graph's own settings find, or the build's own program; refuse any other placeholder or extra ``PATH``.
 - Stop an action at its first failing step, and run the build first, once per output folder, for every action except
@@ -19,8 +21,7 @@ Promises:
 - Run ``test`` through the graph (``dev/tools/test_graph.py run --files``) and pass ``--maintainer-approved`` only when
   the user typed it.
 - Under ``--all``, run every language, report each and exit non-zero if any failed.
-- Label a benchmark with the short Cairn ``HEAD`` (``-dirty`` when the copy or its inputs have uncommitted changes), or
-  with ``--revision`` outside the Cairn tree.
+- Label a benchmark with the short Cairn ``HEAD``, or with ``--revision`` outside the Cairn tree.
 """
 
 import argparse
@@ -50,9 +51,12 @@ ACTIONS = ("build", "run", "plot", "test", "benchmark")
 SHARED_READER = ("c", "cpp", "fortran")  # the copies that read cases through the one shared C reader
 FOLDER_ENV = "CAIRN_REFERENCE_RUNS"
 DEFAULT_FOLDER = "~/Modeling/cairn-reference-runs"
-# Host package folders, one per language, below the modeling folder and outside every run repository: the graph's
-# ``host_folder`` refuses a folder inside the checkout it runs in, so ``test`` could not use one inside.
-STORES = {"julia": "julia-depot", "rust": "cargo-home"}
+# Host package folders, one per language, in ``<modeling folder>/packages`` and so outside every run repository: the
+# graph's ``host_folder`` refuses a folder inside the checkout it runs in, so ``test`` could not use one inside.
+STORES = {"julia": "packages/julia", "rust": "packages/rust"}
+# The graph files a run repository carries, written from the same Cairn revision as its inputs.
+GRAPH = ("dev/tools/test_graph.py", "dev/tools/test_coupling.py", "dev/tools/repo_root.py", "dev/tools/_graph",
+         "dev/tools/_session")
 LIMITS = {"seconds": 3600, "output": 64 << 20}
 RECORD = "cairn.referenceRevision"  # git config key in a run repository: the Cairn revision its inputs came from
 
@@ -114,7 +118,7 @@ def modeling_folder(root=ROOT):
 
 
 def cairn_revision(source, language, *, full=False):
-    """Return the Cairn ``HEAD`` of ``source`` (short, with ``-dirty`` when the copy or its inputs have changes)."""
+    """Return the Cairn ``HEAD`` of ``source``, short unless ``full``; refuse a source that is not the Cairn tree."""
     source = Path(source).resolve()
     try:
         top = Path(git(source, "rev-parse", "--show-toplevel").decode().strip()).resolve()
@@ -124,10 +128,16 @@ def cairn_revision(source, language, *, full=False):
         raise ValueError("this is not the Cairn tree: pass --revision")
     if full:
         return git(source, "rev-parse", "HEAD").decode().strip()
-    short = git(source, "rev-parse", "--short", "HEAD").decode().strip()
+    return git(source, "rev-parse", "--short", "HEAD").decode().strip()
+
+
+def refuse_uncommitted(source, language):
+    """Refuse while the copy or the inputs exported with it have uncommitted changes in the Cairn tree, naming them."""
     changed = git(source, "status", "--porcelain", "--", f"reference-model/{language}", "reference-model/cases",
-                  "reference-model/case-reader")
-    return short + ("-dirty" if changed.strip() else "")
+                  "reference-model/case-reader", "reference-model/SPEC.md").decode().splitlines()
+    if changed:
+        raise ValueError("the CLI runs committed inputs; commit or discard these changes first: "
+                         + ", ".join(line[3:] for line in changed))
 
 
 # ---------------------------------------------------------------------------
@@ -148,6 +158,14 @@ def _tree(source, revision, language, destination):
     for name in ("cases", "SPEC.md", *(["case-reader"] if shared else [])):
         shutil.move(reference / name, tree / name)
     return tree
+
+
+def _graph_tree(source, revision, destination):
+    """Write the graph files of ``revision`` into ``destination`` in a run repository's layout."""
+    archive = git(source, "archive", "--format=tar", revision, "--", *GRAPH)
+    with tarfile.open(fileobj=io.BytesIO(archive), mode="r:") as contents:
+        contents.extractall(destination, filter="data")
+    return Path(destination)
 
 
 def _files(tree):
@@ -213,15 +231,25 @@ def _update(source, revision, language, project):
                 tops |= {line.split("/")[2] for line in listing.splitlines() if line.count("/") >= 2}
             except RuntimeError:
                 pass  # the old revision is not in this checkout: only the new names are managed
+        graph = _graph_tree(source, revision, Path(work) / "graph")
+        graph_files = _files(graph)
         tracked = git(project, "ls-files", "-z").decode().split("\0")
         for name in tracked:
-            if name and name.split("/")[0] in tops and name not in new:
+            if not name:
+                continue
+            ours = name.split("/")[0] in tops and name not in new
+            stale = (name.startswith(("dev/tools/_graph/", "dev/tools/_session/"))
+                     or re.fullmatch(r"dev/tools/test_graph_[a-z_]+\.py", name)) and name not in graph_files
+            if ours or stale:
                 git(project, "rm", "-q", "--", name)
-        for name in new:
-            target = project / name
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(tree / name, target)
-    git(project, "add", "--all", "--", *sorted(tops))
+        for base, names in ((tree, new), (graph, graph_files)):
+            for name in names:
+                target = project / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(base / name, target)
+        if not (project / "AGENTS.md").exists():
+            (project / "AGENTS.md").write_text(f"# Reference run repository for {language}\n", encoding="utf-8")
+    git(project, "add", "--all", "--", *sorted(tops), "AGENTS.md", "dev/tools")
     if git(project, "diff", "--cached", "--name-only").strip():
         git(project, "commit", "-qm", f"Reference model inputs from Cairn {revision[:12]}")
     git(project, "config", RECORD, revision)
@@ -456,6 +484,8 @@ def run_action(commands, language, action, *, folder, source=ROOT, root=ROOT, re
         head = cairn_revision(source, language, full=True)
     except ValueError:
         head = ""
+    if head:
+        refuse_uncommitted(source, language)
     project = folder / language
     if head:
         project = prepare(source, head, language, folder)
@@ -482,7 +512,7 @@ def run_action(commands, language, action, *, folder, source=ROOT, root=ROOT, re
     _execute(steps, values, project, log, stream, extra=extra if action == "test" else (), passthrough=passthrough)
 
 
-def main(argv=None, *, commands=None, folder=None, log=None, stream=None):
+def main(argv=None, *, commands=None, folder=None, source=ROOT, log=None, stream=None):
     """Parse the command line and run one language's action or, with ``--all``, every language's; return the exit code."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("words", nargs="+", metavar="[LANGUAGE] ACTION",
@@ -512,7 +542,7 @@ def main(argv=None, *, commands=None, folder=None, log=None, stream=None):
     results = {}
     for language in languages:
         try:
-            run_action(commands, language, action, folder=folder, revision=arguments.revision,
+            run_action(commands, language, action, folder=folder, source=source, revision=arguments.revision,
                        hardware=arguments.hardware, out=arguments.out, case=arguments.case,
                        approved=arguments.maintainer_approved, log=log, stream=stream)
             results[language] = "ok"

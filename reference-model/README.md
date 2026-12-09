@@ -32,7 +32,9 @@ exits non-zero if any failed.
   keeps its history in each run repository's `.git`, so the CLI keeps that history: it exports a missing run
   repository from the committed inputs at the Cairn `HEAD` (the copy, `SPEC.md`, `cases/`, the shared `case-reader/` for
   C, C++ and Fortran, and the installed graph), and for an existing one it writes the committed inputs and commits them
-  there. It refuses only a run repository with uncommitted changes, and it deletes nothing. Output goes to `out/`
+  there, together with the graph files (`dev/tools/test_graph.py`, `_graph`, `_session`) of the same Cairn revision, so a
+  `test` result comes from the graph it is attributed to. It refuses only a run repository with uncommitted changes,
+  and it deletes nothing. Output goes to `out/`
   (`--out` names another folder inside the run repository); both are excluded from the repository. Make source and case
   edits in Cairn and commit them there; the CLI never runs uncommitted inputs.
 - **Build.** Only C, C++, Fortran and Java have a build step; `build` runs it alone and says there is nothing to build
@@ -40,12 +42,12 @@ exits non-zero if any failed.
 - **Test.** `test` runs every test file of the copy through the installed graph (`dev/tools/test_graph.py run
   --files`), so each language's tests use the graph's own compile and host settings. The CLI passes
   `--maintainer-approved N` only when you type it.
-- **Benchmark label.** The report carries the short Cairn `HEAD`, with `-dirty` when the copy, `cases/` or
-  `case-reader/` has uncommitted changes in the Cairn tree (the run used the committed inputs, not those changes), and
-  this Mac's CPU name. `--revision` and `--hardware` replace them; `--revision` is required outside the Cairn tree.
+- **Benchmark label.** The report carries the short Cairn `HEAD` and this Mac's CPU name. There is no `-dirty` label:
+  while the copy, `cases/`, `case-reader/` or `SPEC.md` has uncommitted changes in the Cairn tree, every action refuses
+  and names the files, so a run is always of committed inputs. `--revision` and `--hardware` replace them; `--revision` is required outside the Cairn tree.
 - **No downloads.** Setup that downloads (Julia's packages, Rust's crates, the two Java jars) stays in each guide as
-  one-time setup. Julia's depot is `julia-depot` and Rust's crate folder is `cargo-home`, both in the modeling folder
-  beside the run repositories, because the graph refuses a package folder inside the repository it runs in.
+  one-time setup. Julia's depot is `packages/julia` and Rust's crate folder is `packages/rust`, both in the modeling
+  folder beside the run repositories, because the graph refuses a package folder inside the repository it runs in.
 - **Safety.** A step's first word is the host's program, found through the graph's own host settings; its arguments and
   the branch's code run with your rights, as with pytest, so review `commands.json` as code. The CLI reads only the
   `commands.json` beside it.

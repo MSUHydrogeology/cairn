@@ -23,7 +23,7 @@ python -B reference-model/reference_cli.py python test
 
 The `test` action runs every test file of this copy through the installed graph in the run repository, which records the results; the public test is the configured canary for the first run. When the graph asks for `--maintainer-approved N` (the number of files it names), pass it to the CLI; the CLI never adds it. Read the recorded states there with `python -B dev/tools/test_graph.py status`.
 
-Run both warm workloads with the same interpreter for timing comparisons. The benchmark labels its report with the short Cairn `HEAD` (`-dirty` when the copy or its inputs have uncommitted changes) and this Mac's CPU name; `--revision` and `--hardware` replace them.
+Run both warm workloads with the same interpreter for timing comparisons. The benchmark labels its report with the short Cairn `HEAD` and this Mac's CPU name; `--revision` and `--hardware` replace them.
 
 ```sh
 python -B reference-model/reference_cli.py python benchmark

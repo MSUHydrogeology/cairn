@@ -27,6 +27,6 @@ python -B reference-model/reference_cli.py matlab test
 python -B reference-model/reference_cli.py matlab benchmark
 ```
 
-The benchmark checks head, storage and water balance and prints the five individual solve times and their median, minimum and maximum in seconds. It prints the Cairn revision (the short `HEAD`, with `-dirty` when the copy or its inputs have uncommitted changes), the Mac's CPU name and operating system, and the MATLAB runtime alongside the timings; `--revision` and `--hardware` replace the first two.
+The benchmark checks head, storage and water balance and prints the five individual solve times and their median, minimum and maximum in seconds. It prints the Cairn revision (the short `HEAD`), the Mac's CPU name and operating system, and the MATLAB runtime alongside the timings; `--revision` and `--hardware` replace the first two.
 
 The `test` action runs every test file of this copy through the installed graph in the run repository, which records the results; the public test is the configured canary for the first run. When the graph asks for `--maintainer-approved N` (the number of files it names), pass it to the CLI; the CLI never adds it. Read the recorded states there with `python -B dev/tools/test_graph.py status`. The tests locate the shared cases in either layout.
