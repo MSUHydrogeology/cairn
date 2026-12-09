@@ -55,7 +55,10 @@ Both hooks are opt-in; the installer never adds them.
 - `python dev/tools/intent.py install-precommit` adds a pre-commit check that
   warns about staged paths with no claim or a claim held by another session.
   Set `"enforce": "block"` in `dev/.cairn/intent-config.json` to refuse a commit
-  that overlaps a fresh claim from another live session.
+  that overlaps a fresh claim from another live session. The same check also
+  warns, and never blocks whatever `enforce` says, when a staged file the
+  install lock tracks has no matching staged row in
+  `dev/.cairn/cairn-lock.yml`; it names `upgrade --finalize <path>`.
 - `python dev/tools/intent.py hooks-status` reports which are installed.
 
 Each session needs its own identity. The tool reads the harness's session

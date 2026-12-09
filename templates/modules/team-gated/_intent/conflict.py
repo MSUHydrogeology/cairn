@@ -17,10 +17,12 @@ PRECOMMIT_SENTINEL_BEGIN / PRECOMMIT_SENTINEL_END, _git_path, _git_toplevel, INV
 Promises:
 - Compare staged paths with active claims and apply the configured pre-commit mode.
 - Treat stale claims as advisory and block only overlaps with a proven different live session.
+- Warn, and never block, when a staged lock-tracked file has no matching staged lock row.
 """
 from __future__ import annotations
 
 import datetime
+import hashlib
 import importlib.util
 import json
 import os
@@ -737,6 +739,111 @@ def _rename_map_via_git(
     return rename_map
 
 
+LOCK_RELPATH = "dev/.cairn/cairn-lock.yml"
+
+
+#: Largest staged file or lock the lock-row check reads (bytes).
+_LOCK_ROW_READ_LIMIT = 16 * 1024 * 1024
+
+
+def _staged_blob_ids(
+    repo_root: Path, index_file: Optional[str],
+) -> Optional[Dict[str, str]]:
+    """Map each staged path to its blob id from the staged index, or ``None``."""
+    try:
+        result = _git_read().read_hook_index(
+            str(repo_root), ("ls-files", "-z", "--cached", "--stage"),
+            index_file=index_file,
+        )
+    except RuntimeError:
+        return None
+    if result.state != "completed" or result.returncode != 0:
+        return None
+    ids: Dict[str, str] = {}
+    try:
+        for record in result.stdout.decode("utf-8", errors="strict").split("\0"):
+            if not record:
+                continue
+            meta, _, path = record.partition("\t")
+            fields = meta.split(" ")
+            if len(fields) != 3 or not path:
+                return None
+            if fields[2] == "0":
+                ids[path] = fields[1]
+    except UnicodeError:
+        return None
+    return ids
+
+
+def lock_row_warnings(
+    staged: Sequence[str], repo_root: Path, index_file: Optional[str] = None,
+) -> Optional[List[str]]:
+    """Staged lock-tracked files whose staged bytes do not match the staged
+    lock row. ``None`` means the check could not run; an empty list means every
+    staged lock-tracked file matches (or none is tracked).
+
+    Reads only staged bytes, so another writer's unstaged edit is never looked
+    at. Living-state rows are skipped: they are adopter-written by design.
+    Warn-only: the caller never turns this into a refusal.
+    """
+    ids = _staged_blob_ids(repo_root, index_file)
+    if ids is None:
+        return None
+    lock_id = ids.get(LOCK_RELPATH)
+    if lock_id is None:
+        return []  # no staged lock: not a Cairn-locked tree
+    try:
+        blobs = _git_read().read_blobs(
+            str(repo_root), [lock_id], limit=_LOCK_ROW_READ_LIMIT)
+        raw = blobs.get(lock_id)
+        if raw is None:
+            return None
+        text = "\n".join(
+            line for line in raw.decode("utf-8").splitlines()
+            if not line.lstrip().startswith("#"))
+        rows = {
+            row["dst"]: row for row in json.loads(text).get("files", [])
+            if isinstance(row, dict) and isinstance(row.get("dst"), str)
+        }
+    except (RuntimeError, OSError, UnicodeError, ValueError, AttributeError):
+        return None
+    tracked = [
+        path for path in staged
+        if path in rows and path in ids and not rows[path].get("living_state")
+    ]
+    if not tracked:
+        return []
+    try:
+        contents = _git_read().read_blobs(
+            str(repo_root), [ids[p] for p in tracked],
+            limit=_LOCK_ROW_READ_LIMIT)
+    except RuntimeError:
+        return None
+    stale: List[str] = []
+    for path in sorted(tracked):
+        data = contents.get(ids[path])
+        if data is None:
+            return None
+        want = rows[path].get("hash")
+        if want != "sha256:" + hashlib.sha256(data).hexdigest():
+            stale.append(path)
+    return stale
+
+
+def _format_lock_row_warning(stale: Sequence[str]) -> str:
+    lines = [
+        f"intent: LOCK ROW: {len(stale)} staged file(s) have no matching "
+        f"staged row in {LOCK_RELPATH}:"
+    ]
+    lines.extend(f"  - {path}" for path in stale)
+    lines.append(
+        "Record each one you changed, then stage the lock: "
+        "python install/scaffold.py upgrade --target . --finalize <path>. "
+        "Finalize only your own paths (it records whatever is on disk).\n"
+    )
+    return "\n".join(lines)
+
+
 def _precommit_check_impl(args) -> int:
     log_path = (
         Path(args.log_path) if args.log_path is not None else INTENTS_LOG_PATH
@@ -793,6 +900,15 @@ def _precommit_check_impl(args) -> int:
         rename_map=rename_map, token_resolved=token_resolved,
     ):
         sys.stderr.write(warning)
+
+    # Lock rows: always warns, never blocks, and ignores ``enforce``.
+    try:
+        stale_rows = lock_row_warnings(
+            sorted(staged_set), top, hook_index_file)
+    except Exception:  # the hook must never wedge a commit
+        stale_rows = None
+    if stale_rows:
+        sys.stderr.write(_format_lock_row_warning(stale_rows))
 
     # Enforce decision (Layer 2 / #53). Only a *different live session's*
     # fresh (within-TTL) claim can block; warn-mode and any bypass always

@@ -89,6 +89,7 @@ _OLD_GIT_CONFIG = frozenset({
 _HOOK_INDEX_READS = frozenset({
     ("diff", "--cached", "--name-only", "-z"),
     ("diff", "--cached", "--name-status", "-M", "-z"),
+    ("ls-files", "-z", "--cached", "--stage"),
 })
 _CANCEL_CHECK = None  # Private shim hook; signal handlers only set a flag.
 
@@ -1321,8 +1322,9 @@ def _capture_windows_git(argv: list[str], env: dict[str, str], cwd: str,
     elif input_data is None and hook_index_snapshot is None:
         request["argv"] = argv
     elif hook_index_snapshot is not None and input_data is None:
-        start = argv.index("diff")
-        request["args"] = [argv[start], *argv[start + 3:]]
+        start = next(i for i, item in enumerate(argv) if item in ("diff", "ls-files"))
+        # ``diff`` carries two inserted safety flags; ``ls-files`` carries none.
+        request["args"] = [argv[start], *argv[start + (3 if argv[start] == "diff" else 1):]]
         request["hook_index_snapshot"] = [
             hook_index_snapshot.lexical, hook_index_snapshot.resolved,
             list(hook_index_snapshot.identity), hook_index_snapshot.size,

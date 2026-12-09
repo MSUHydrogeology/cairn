@@ -750,3 +750,30 @@ def test_prune_and_claim_use_the_same_log_in_a_linked_worktree(repo, tmp_path, a
     assert "pruned 1 released pair" in result.stdout
     assert "old-pair" not in holders[0].read_text(encoding="utf-8")
     assert claim_id in holders[0].read_text(encoding="utf-8")
+
+
+def _lock_text(path, text):
+    import hashlib
+    row = {"dst": path, "hash": "sha256:" + hashlib.sha256(text.encode()).hexdigest()}
+    return "# header\n" + json.dumps({"files": [row]}) + "\n"
+
+
+@pytest.mark.parametrize("mode", ["warn", "block"])
+@pytest.mark.parametrize("by_path", [False, True])
+def test_the_commit_hook_warns_when_a_staged_file_has_no_matching_lock_row(repo, mode, by_path):
+    repo.env["CAIRN_INTENT_ALLOW_UNCLAIMED"] = "1"
+    repo.set_enforcement(mode)
+    assert repo.intent("install-precommit").returncode == 0
+    repo.write("tracked.md", "one\n")
+    repo.write("dev/.cairn/cairn-lock.yml", _lock_text("tracked.md", "one\n"))
+    assert "LOCK ROW" not in repo.git("commit", "-m", "start", check=False).stderr
+    repo.write("tracked.md", "two\n")  # edited, row not refreshed
+    args = ["commit", "-m", "stale", "tracked.md"] if by_path else ["commit", "-m", "stale"]
+    stale = repo.git(*args, check=False)
+    assert stale.returncode == 0, stale.stderr
+    assert "LOCK ROW" in stale.stderr and "tracked.md" in stale.stderr
+    assert "--finalize <path>" in stale.stderr
+    repo.write("tracked.md", "three\n")
+    repo.write("dev/.cairn/cairn-lock.yml", _lock_text("tracked.md", "three\n"))
+    fresh = repo.git("commit", "-m", "fresh", check=False)
+    assert fresh.returncode == 0 and "LOCK ROW" not in fresh.stderr, fresh.stderr

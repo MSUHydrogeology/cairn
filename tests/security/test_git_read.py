@@ -1943,6 +1943,7 @@ def test_worker_reason_set_is_a_closed_literal_that_names_every_helper_failure()
 _HOOK_INDEX_EXPECTED = {
     ("diff", "--cached", "--name-only", "-z"): b"a.md\0",
     ("diff", "--cached", "--name-status", "-M", "-z"): b"M\0a.md\0",
+    ("ls-files", "-z", "--cached", "--stage"): b"100644 b06133acd1c62f908814738d9f1442dc034aea96 0\ta.md\0",
 }
 
 
@@ -2052,8 +2053,8 @@ def test_the_worker_hook_index_branch_never_probes_the_git_version(
         assert result == stub_result, result.reason
         assert probes == []
         argv, env = launches[0]
-        assert argv[argv.index("diff"):] == [
-            "diff", "--no-ext-diff", "--no-textconv", *form[1:]]
+        inserted = ["--no-ext-diff", "--no-textconv"] if form[0] == "diff" else []
+        assert argv[argv.index(form[0]):] == [form[0], *inserted, *form[1:]]
         assert env["GIT_INDEX_FILE"] == "l"
 
 
@@ -2111,9 +2112,10 @@ def test_only_the_worker_hook_index_call_may_skip_the_version_probe(
 
     for form in sorted(git_read._HOOK_INDEX_READS):
         monkeypatch.setattr(git_read, "_git_version", lambda snapshot, target: (2, 44, 0))
-        with pytest.raises(git_read.GitReadError) as below:
-            git_read._argv(snap, str(tmp_path), form)
-        assert str(below.value) == "git-version-below-read-floor"
+        if form[0] == "diff":  # the index listing is one of the reviewed old-Git forms
+            with pytest.raises(git_read.GitReadError) as below:
+                git_read._argv(snap, str(tmp_path), form)
+            assert str(below.value) == "git-version-below-read-floor"
         monkeypatch.setattr(git_read, "_git_version", lambda snapshot, target: None)
         with pytest.raises(git_read.GitReadError) as unavailable:
             git_read._argv(snap, str(tmp_path), form)
@@ -2122,8 +2124,8 @@ def test_only_the_worker_hook_index_call_may_skip_the_version_probe(
         argv = git_read._argv(snap, str(tmp_path), form, skip_version_probe=True)
         assert probes == []
         assert isinstance(argv, list)
-        assert argv[argv.index("diff"):] == [
-            "diff", "--no-ext-diff", "--no-textconv", *form[1:]]
+        inserted = ["--no-ext-diff", "--no-textconv"] if form[0] == "diff" else []
+        assert argv[argv.index(form[0]):] == [form[0], *inserted, *form[1:]]
 
     tree = ast.parse(HELPER_PATH.read_text(encoding="utf-8"))
     functions = {node.name: node for node in tree.body

@@ -243,7 +243,7 @@
     },
     {
       "dst": "dev/modules/work-intents.md",
-      "hash": "sha256:bfb9aa4336c8f57c5d05ef03a82d9c15b22e44a470d619004c77e6d866f80200",
+      "hash": "sha256:3cc968c6531225035225af6fac3f407851c3e7c4e3fa9d5883cf785f81d2ecac",
       "src": "modules/default-on/work-intents.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -474,8 +474,9 @@
       "verbatim": true
     },
     {
+      "base_hash": "sha256:008fd9eff53d22d08f6d7760afdb3cf555697980b9b645fa5f8f4bffa9af9995",
       "dst": "dev/tools/_intent/conflict.py",
-      "hash": "sha256:008fd9eff53d22d08f6d7760afdb3cf555697980b9b645fa5f8f4bffa9af9995",
+      "hash": "sha256:9da2ca76540d0b46764d9d7ffaf2c280cb13219043aa826477304eec1be56ff9",
       "src": "modules/team-gated/_intent/conflict.py",
       "verbatim": true
     },
@@ -621,8 +622,9 @@
       "verbatim": true
     },
     {
+      "base_hash": "sha256:d0af0e6b021dcb5c8581e9462fd591b4d2e142c37db6b6aba651b75a14411e4e",
       "dst": "dev/tools/git_read.py",
-      "hash": "sha256:d0af0e6b021dcb5c8581e9462fd591b4d2e142c37db6b6aba651b75a14411e4e",
+      "hash": "sha256:dacc67e7cdac63a8d5f7797c6fdafd5a554f198b241eb21aeb0e2c587b2d3e2c",
       "src": "skills/_lib/git_read.py",
       "verbatim": true
     },

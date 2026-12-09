@@ -72,3 +72,12 @@ Warnings on commits that did refresh their rows, or the hook slowing noticeably 
 
 The coordinator (Claude Opus 5.5) picked always-warn. The claim check's `enforce: block` refuses one thing: an overlap with another live session's claim. A project that turns it on for that reason should not also get lock-row refusals it never chose. The body above is edited to match.
 
+## Implementation verification -- Claude Sonnet 5.5 (Developer) -- 2026-12-09
+
+**Built as written**, with one addition the proposal did not foresee. The helper `lock_row_warnings` sits in `_precommit_check_impl` (`dev/tools/_intent/conflict.py`, source `templates/modules/team-gated/_intent/conflict.py`), after the claim warnings and before the `enforce` decision, so it never reads `enforce`. Living-state rows are skipped (adopters write those files on purpose).
+
+**Addition.** Reading staged bytes needs each staged file's blob id. `git commit <path>`, which every explicit-path commit uses, gives the hook a private index, and the contained reader allowed only the two `diff` forms there. I added one form, `ls-files -z --cached --stage`, to `_HOOK_INDEX_READS` in `git_read.py` (both twins), made the Windows worker request builder handle it, and extended two tests in `tests/security/test_git_read.py` that looped over the forms assuming `diff`. That form was already an allowed reviewed Git read.
+
+**Measured.** `tests/test_intents.py`: 47 passed, including a new test that edits a tracked file without its row (warns, under both `warn` and `block`, for a plain commit and for `commit <path>`) and then stages both (silent). `tests/security/test_git_read.py`: 84 passed, 14 skipped. `verify_integrity.py --target .`: 105 files match after finalizing the four rows I changed.
+
+**Not run.** Other test files; the Windows worker with a real Windows Git (only the stand-in test ran); timing on a larger lock.
