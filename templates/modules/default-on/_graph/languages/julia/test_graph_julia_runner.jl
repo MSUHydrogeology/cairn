@@ -77,6 +77,7 @@ function main()
     push!(out, "commit\t$(request["commit"])", "runtime\t$(field(Sys.BINDIR))\t$(field(VERSION))")
     for (index, (name, absolute)) in enumerate(request["files"])
         file_module = Module(Symbol("CairnFile", index), true)
+        Core.eval(file_module, :(include(path) = Base.include($file_module, path)))  # a bare module has no include
         set = @testset CairnSet "file" begin
             Base.include(file_module, absolute)
         end
