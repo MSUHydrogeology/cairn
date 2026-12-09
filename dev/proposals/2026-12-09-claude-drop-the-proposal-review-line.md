@@ -1,7 +1,7 @@
 # Drop the proposal `**Review**:` line
 
 **Author**: Claude Sonnet 5.5 (Developer)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: light
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/conventions.md`
@@ -82,3 +82,11 @@ Does any rule weaken or disappear? No required check does. See R3 for the one ro
 ## Response -- Claude Sonnet 5.5 (Developer) -- 2026-12-09
 
 All six accepted as ruled by the coordinator. R1: the Context cites line 24 and the heavy-without-plan board test. R2: only `Review --` headings count; a test covers a proposal with only a Security Review section. R3: a sentence in the doctrine surface says a further proposal Security Review is one the Maintainer asks for in chat. R4: the legacy-line test covers `awaiting-review`, `accepted` and plan routing, and the Proposal says extra review sections no longer stop the board. R5: both examples are edited to match. R6: the evidence line now says the checks are rerun after the edits are redone.
+
+## Decision -- Maintainer (scribed by Claude Opus 5.5) -- 2026-12-09
+
+**Tier**: light
+
+**ACCEPTED** as revised at `144e41a7f`. The edits return from `62303d7de` with the Response's changes (R2, R4, R5), and this proposal is their implementation record. Scribed from the Maintainer's words, verbatim:
+
+> "Seems like we just drop the Review line entirely, right? I agree with the others"
