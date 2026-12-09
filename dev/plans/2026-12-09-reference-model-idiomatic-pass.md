@@ -8,9 +8,6 @@
 
 The proposal stays active until it is archived; heavy tier (Decision 2026-12-07). Implementation starts after plans (e) and (f) land, and this plan edits no runner, launcher or CLI. If a pass would need one, the plan returns to the Maintainer first.
 
-Proposed paths:
-- `reference-model/python/requirements.txt`
-
 ## Build summary
 
 Each of the ten reference copies is read once by an agent briefed as an expert in that language and edited where it departs from that language's usual style; Python, MATLAB and R also stop looping inside a time step, and MATLAB's solve stops building two tables that only the CSV writer needs.
@@ -104,6 +101,11 @@ Read at `06ecc8d86`: this plan, the MATLAB source, test (private helpers include
 ## Code review -- <reviewer> -- <YYYY-MM-DD>
 
 ## Implementation closeout -- <agent> -- <YYYY-MM-DD>
+
+Progress record (in progress; the closeout is completed when the plan is done).
+
+- **MATLAB** `a2958456b` (its commit body says "WIP: tests pending"; this line replaces it): graph run in the MATLAB run repository with `--new-environment --maintainer-approved 5` (the CLI has no route for `--new-environment`; run it in the run repository with the CLI's interpreter): 5 files, 5 passed, 0 failed. `demo` CSVs byte-identical to the pre-change files. Benchmark medians in seconds, small / large: 0.00945 / 0.00859 before, 0.00251 / 0.00214 after (one run of five each). Fixed cost: the remaining time is the sparse Cholesky solve; `decomposition`'s per-solve condition estimate was ours to skip (`'CheckCondition', false`); `arguments` and `validateattributes` were not significant.
+- **Python** `486ce2bea`: NumPy arrays and SciPy `cholesky_banded` / `cho_solve_banded` (NumPy alone has no banded solver). Result shape, tests and `math.fsum` unchanged; `requirements.txt` holds versions only, hashes pending. Direct pytest (not the graph) with NumPy 2.2.4 / SciPy 1.15.2 under Python 3.12.9: 14 passed. Graph run not done: it refuses the whole graph (6 files) without `--maintainer-approved 6`.
 
 ## Plan costs
 
