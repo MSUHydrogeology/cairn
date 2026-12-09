@@ -167,7 +167,7 @@ Built as planned; commits 74132e180 (step 1), 7d0115c59 (step 2, R), f79836c3 (s
 - **`packages.csv` pins 24 packages**, the union of a green and a red run. The driver preloads the whole pinned set through request `load` lines, so a failing test file loads the same packages as a passing one.
 - **R origin limit.** The driver walks the functions the setup file defines; a function a test file defines in its own child environment is not walked.
 - **Known limit.** The Rust reader names a raw identifier (`fn r#try`) as `r`. An edit is still tracked under `r`, and a guard naming `try` shows as a guard issue, so it fails visibly.
-- **Second run.** A second `tests/verify_reference_graph.py rust` run with `CAIRN_CARGO_HOME` at the Mac's cargo folder RESULT_PLACEHOLDER
+- **Second run.** A second `tests/verify_reference_graph.py rust` run with `CAIRN_CARGO_HOME` at the Mac's cargo folder passed at 8e43209f4 (two recorded files, selection and reuse). It was run by the implementer again after the review, not by an independent person; the reviewer had no cargo folder.
 - **Not run.** `tests/test_reference_model_graph.py` (it runs the MATLAB, JavaScript and Python verifications together, more than ten files); the R and Rust verifications it adds were run separately with `tests/verify_reference_graph.py r` and `rust`, both passing. The coverage script reported only its existing skips. `check_cairn.py` is clean except `dev/measurement/README.md:100` (not this plan's). I fixed `tests/test_native_runners.py:481`, a `parents[4]` call from plan (b) that `check_cairn.py` rejects.
 
 ## Plan costs
