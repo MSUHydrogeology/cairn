@@ -45,7 +45,7 @@ def _graph(project, tool, *args):
 # Two deliberate faults per copy (halved cell width, reversed recharge sign): its affected test file must fail on each.
 _BREAKS = {
     "python": ("src/groundwater/__init__.py", [("width = length / count\n", "width = length / count / 2\n"),
-                                                ("source = [recharge * width] * count", "source = [-recharge * width] * count")]),
+                                                ("source = np.full(count, recharge * width)", "source = np.full(count, -recharge * width)")]),
     "matlab": ("src/groundwater_solve.m", [("d = model.length_m / n;", "d = model.length_m / n / 2;"),
                                             ("source = repmat(model.recharge_m_day * d, n, 1);",
                                              "source = repmat(-model.recharge_m_day * d, n, 1);")]),
