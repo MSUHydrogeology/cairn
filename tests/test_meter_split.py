@@ -171,20 +171,20 @@ def test_a_launcher_imported_without_its_package_raises_instead_of_loading_nothi
 def test_a_patch_on_a_launcher_name_reaches_the_code_that_moved(monkeypatch):
     module = _load(LAUNCHER)
     monkeypatch.setattr(module, "_fixed_user_home", lambda: Path("/nowhere"))
-    assert module._package.core._fixed_user_home() == Path("/nowhere")
+    assert module._package.config._fixed_user_home() == Path("/nowhere")
 
 
 def test_a_name_set_in_the_namespace_dictionary_reaches_the_code_that_moved_when_main_runs(monkeypatch):
     module = _load(LAUNCHER)
-    original = module._package.core._now_utc
+    original = module._package.config._now_utc
     module.main.__globals__["_now_utc"] = lambda: "patched"
     monkeypatch.setattr(sys, "argv", ["meter.py", "--json"])
-    monkeypatch.setattr(module._package.core, "_main", lambda: 0)
+    monkeypatch.setattr(module._package.scan, "_main", lambda: 0)
     try:
         assert module.main() == 0
-        assert module._package.core._now_utc() == "patched"
+        assert module._package.config._now_utc() == "patched"
     finally:
-        module._package.core._now_utc = original
+        module._package.config._now_utc = original
 
 
 # --- the public call archive uses ------------------------------------------

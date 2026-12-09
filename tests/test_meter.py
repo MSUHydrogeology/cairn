@@ -162,8 +162,10 @@ def write_logs(setup, *providers):
 def read_export(setup, now=LATER):
     """The project's usage aggregate, as the Meter builds it from its ledger (nothing is written to the project)."""
     namespace = runpy.run_path(str(METER), run_name="meter_export_test")
-    namespace["_fixed_user_home"] = lambda: setup.home
-    namespace["_now_utc"] = lambda: now
+    # run_path returns a copy of the launcher's names; plan_costs reads the live names of the module that defines it.
+    live = namespace["plan_costs"].__globals__
+    live["_fixed_user_home"] = lambda: setup.home
+    live["_now_utc"] = lambda: now
     namespace["_forward_patches"]()
     report, _note, reason = namespace["plan_costs"](setup.project, False)
     assert report is not None, reason
@@ -176,12 +178,18 @@ def run_meter(setup, monkeypatch, capsys, *arguments, now=LATER, limits=None):
     main = namespace["main"]
     main.__globals__["_fixed_user_home"] = lambda: setup.home
     main.__globals__["_now_utc"] = lambda: now
-    if limits is not None:
-        main.__globals__.update(limits)
+    saved = {} if limits is None else {name: main.__globals__[name] for name in limits}
+    main.__globals__.update(limits or {})
     monkeypatch.setattr(sys, "stdin", io.StringIO(""))
     monkeypatch.setattr(sys, "argv", [str(METER), *arguments])
     monkeypatch.chdir(setup.project)
-    code = main()
+    try:
+        code = main()
+    finally:
+        # The launcher loads its package once, so a limit passed on to it stays until it is put back.
+        if saved:
+            main.__globals__.update(saved)
+            namespace["_forward_patches"]()
     return code, capsys.readouterr().out
 
 

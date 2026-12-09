@@ -132,6 +132,8 @@ Listed differences: untied work is split into two reasons; the "test waits" line
 
 Remaining: closeout check (b), breaking one function per component and seeing a test fail. Home: the batch run after the board's Step 3.
 
+Batch-run fixes (2026-12-08), all in tests; `meter.py` and `_meter/` are unchanged. `tests/test_meter_split.py` read `_package.core`, which step 8 deleted; the two tests now read `config` (`_fixed_user_home`, `_now_utc`) and `scan` (`_main`). `tests/test_meter.py`: the launcher loads its package once, so a limit that `run_meter` passed on (`MAX_LINE`, `MAX_BATCH_BYTES`, `MAX_RUN_READ_BYTES`) stayed set for the next refresh in the same test; `run_meter` now puts the limits back and forwards that. `read_export` set the home and clock on a copy of the launcher's names, which `plan_costs` no longer reads; it now sets them on the module that defines `plan_costs`. Five `test_meter.py` tests and two `test_meter_split.py` tests failed from these; the roster tier for `test_meter_split` is recorded with the tiers commit.
+
 Remaining: every test file this plan edited (`tests/test_meter.py` (including the new this-session test), `tests/test_meter_split.py`, `tests/test_archive.py`, `tests/test_session_launcher_security.py`, `tests/test_scientific_starter.py`, `tests/test_upgrade_layout_migration.py`, `tests/test_upgrade_removes_retired_files.py`, `tests/test_module_board_offers.py`, `tests/test_install_time_onboarding.py`) and `tests/check_cairn.py`; none was run. Home: the batch run after the board's Step 3.
 
 Remaining: the graph run. Home: the batch run after the board's Step 3.
