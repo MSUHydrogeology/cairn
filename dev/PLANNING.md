@@ -15,6 +15,7 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 - **Waiting on Maintainer**: Turn on the security settings for Cairn's repository on GitHub (step 1 of the accepted host security proposal).
 - **Waiting on Maintainer**: Two one-time checks from the release-preflight note: is GitHub's release immutability on for Cairn, and does Zenodo's v0.10.1 record preserve the release ZIP?
 - **Waiting on Maintainer**: Decision on the [Consumer strengthening proposal](proposals/2026-12-09-claude-strengthen-the-consumer.md): accept at heavy tier?
+- **Waiting on Maintainer**: Decision on the [architecture-module proposal](proposals/2026-12-09-claude-strengthen-the-architecture-module.md): accept at heavy tier?
 
 ## v0.11
 
@@ -75,8 +76,8 @@ Focus (Maintainer, 2026-12-07): make sure everything Cairn has built is well bui
 | 8 | ~~Run the Consumer on modflow_tools, then decide whether to offer it~~ | done; archived 2026-12-09; the Maintainer keeps the Consumer local (`79502ee29`) | [proposal](proposals/archive/2026-12-07-claude-revisit-the-consumer-offer.md) · [the pass](measurement/consumer.md#adopter-pass-on-modflow_tools) |
 | 8 | ~~Adopter layout-page trial~~ | done; archived 2026-12-09; two pairs, no difference observed in copies of shared tools | [trial](plans/archive/2026-11-20-layout-page-trial.md) |
 | 8 | Layout page: the Maintainer's correction check at the release cut | at the v0.11 cut: up to 60 minutes on the draft in the private trial folder, with the original stop rule; the account counts are recorded then; the Maintainer then decides on the trial folder and on a further pair | [trial closeout](plans/archive/2026-11-20-layout-page-trial.md) |
-| 8 | Strengthen the Consumer: a checker that reads the project's own layout, a maintained candidate list, and the fixes needed to run on an adopter; kept local; tested in Cairn and on a second adopter in v0.12 | awaiting the Maintainer's Decision; reviewed (`724d41d52`) and revised (`d910421ca`); proposed at heavy tier | [proposal](proposals/2026-12-09-claude-strengthen-the-consumer.md) · [the pass that showed the gaps](measurement/consumer.md#adopter-pass-on-modflow_tools) |
-| 8 | Strengthen the architecture module: an outline of each public function and class, the layout page as the module's record, and a step that finds shared code at each plan and each release cut; the Maintainer's page-correction check moves here | awaiting review; proposed at heavy tier; the Maintainer's direction of 2026-12-09 is quoted in the proposal | [proposal](proposals/2026-12-09-claude-strengthen-the-architecture-module.md) · [layout trial](plans/archive/2026-11-20-layout-page-trial.md) |
+| 8 | Strengthen the Consumer: a checker that reads the project's own layout, a maintained candidate list, and the fixes needed to run on an adopter; kept local; tested in Cairn and on a second adopter in v0.12 | awaiting the Maintainer's Decision; reviewed (`724d41d52`); consolidated on the Maintainer's direction (`600c468f2`); proposed at heavy tier | [proposal](proposals/2026-12-09-claude-strengthen-the-consumer.md) · [the pass that showed the gaps](measurement/consumer.md#adopter-pass-on-modflow_tools) |
+| 8 | Strengthen the architecture module: an outline of each public function and class, the layout page as the module's record, and a step that finds shared code at each plan and each release cut; the Maintainer's page-correction check moves here | awaiting the Maintainer's Decision; reviewed (`b79b33dd1`) and revised (`2185b9ff6`); proposed at heavy tier | [proposal](proposals/2026-12-09-claude-strengthen-the-architecture-module.md) · [layout trial](plans/archive/2026-11-20-layout-page-trial.md) |
 
 ## v0.12
 
