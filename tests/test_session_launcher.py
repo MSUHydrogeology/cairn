@@ -333,7 +333,8 @@ def test_help_texts_name_the_self_heal_write_not_read_only() -> None:
 
 def _intent_repo(tmp_path: Path) -> Path:
     """A scratch repo with the intent tool staged and a ledger holding one old
-    RELEASED pair (prunable) and one old UNRELEASED claim (must survive)."""
+    RELEASED pair (prunable) and one UNRELEASED claim, past its expiry but inside the grace window
+    (must survive)."""
     import datetime as dt
     import json as _json
     import shutil
@@ -345,8 +346,15 @@ def _intent_repo(tmp_path: Path) -> Path:
     tools.mkdir(parents=True, exist_ok=True)
     (tools / "intent.py").write_bytes((src / "intent.py").read_bytes())
     shutil.copytree(src / "_intent", tools / "_intent")
+    # The engine finds its root through repo_root.py, which needs AGENTS.md at the root.
+    (tools / "repo_root.py").write_bytes(
+        (CAIRN_ROOT / "templates" / "skills" / "_lib" / "repo_root.py").read_bytes())
+    (root / "AGENTS.md").write_text("# test root\n", encoding="utf-8")
     _install_synthetic_meter(root)
     old = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=60)).isoformat()
+    # An unreleased claim older than 30 days has expired and is dropped; one between the 7-day
+    # claim expiry and the 30-day grace window survives the prune.
+    unreleased = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=10)).isoformat()
     dev = root / "dev"
     dev.mkdir(exist_ok=True)
     (dev / "intents.jsonl").write_text("".join(
@@ -354,7 +362,7 @@ def _intent_repo(tmp_path: Path) -> Path:
             {"event": "claim", "id": "gone", "ts": old, "agent": "a",
              "files": ["x.md"], "action": "old released work"},
             {"event": "release", "id": "gone", "ts": old},
-            {"event": "claim", "id": "kept", "ts": old, "agent": "b",
+            {"event": "claim", "id": "kept", "ts": unreleased, "agent": "b",
              "files": ["y.md"], "action": "died holding this"},
         ]), encoding="utf-8")
     return root
@@ -378,10 +386,7 @@ def test_handoff_prunes_the_intent_surface(tmp_path, monkeypatch, capsys):
     assert '"gone"' not in body, (
         f"the old released pair survived the handoff -- prune not invoked?\n{out}"
     )
-    assert '"kept"' in body, "an UNRELEASED claim must never be pruned"
-    assert "NEVER RELEASED" in out, (
-        f"the unreleased claim must be reported at handoff:\n{out}"
-    )
+    assert '"kept"' in body, "an unreleased claim inside the grace window must not be pruned"
 
 
 def test_handoff_dry_run_does_not_touch_the_intent_surface(

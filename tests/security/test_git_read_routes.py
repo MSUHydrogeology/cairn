@@ -282,6 +282,12 @@ class Lab:
         """Create and commit a repository holding *files* and copies of *copy*."""
         repo = self.base / name
         repo.mkdir(parents=True)
+        # repo_root.py needs AGENTS.md at the root and finds its own folder by place.
+        if not copy:
+            files = {"AGENTS.md": "# fixture\n", **files}
+            root_helper = (ROOT / "dev" / "tools" / "repo_root.py").read_bytes()
+            files.setdefault("dev/tools/repo_root.py", root_helper)
+            files.setdefault("templates/skills/_lib/repo_root.py", root_helper)
         for rel, content in files.items():
             target = repo / rel
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -377,13 +383,13 @@ class Lab:
 def _source(layout: str, name: str) -> tuple[str, bytes]:
     """The delivery path and bytes of a team-gated tool in *layout*."""
     if layout == "installed":
-        return f"scripts/{name}", (ROOT / "dev" / "tools" / name).read_bytes()
+        return f"dev/tools/{name}", (ROOT / "dev" / "tools" / name).read_bytes()
     return f"templates/modules/team-gated/{name}", (TEAM / name).read_bytes()
 
 
 def _helper(layout: str) -> tuple[str, bytes]:
     if layout == "installed":
-        return "tools/git_read.py", INSTALLED_HELPER.read_bytes()
+        return "dev/tools/git_read.py", INSTALLED_HELPER.read_bytes()
     return "templates/skills/_lib/git_read.py", SOURCE_HELPER.read_bytes()
 
 
@@ -432,17 +438,17 @@ def _prose_repo(lab: Lab) -> tuple[Path, str]:
     helper = INSTALLED_HELPER.read_bytes()
     files: dict[str, bytes | str] = {
         "AGENTS.md": "Keep every tool output bounded. This protects the user.\n",
-        "scripts/content_scan_roots.txt": "# content-scan-roots v1\n!AGENTS.md\n",
-        "tools/git_read.py": helper,
+        "dev/tools/content_scan_roots.txt": "# content-scan-roots v1\n!AGENTS.md\n",
+        "dev/tools/git_read.py": helper,
         "templates/skills/_lib/git_read.py": SOURCE_HELPER.read_bytes(),
     }
     for name in ("prose_diff.py", "prose_roots.txt", "exact_replace.py"):
-        files[f"scripts/{name}"] = (TEAM / name).read_bytes()
+        files[f"dev/tools/{name}"] = (TEAM / name).read_bytes()
         files[f"templates/modules/team-gated/{name}"] = (TEAM / name).read_bytes()
     files["dev/.cairn/cairn-lock.yml"] = "# fixture\n" + json.dumps({"files": [
-        {"dst": "tools/git_read.py", "verbatim": True,
+        {"dst": "dev/tools/git_read.py", "verbatim": True,
          "hash": "sha256:" + hashlib.sha256(helper).hexdigest()},
-        {"dst": "scripts/prose_diff.py", "verbatim": True,
+        {"dst": "dev/tools/prose_diff.py", "verbatim": True,
          "hash": "sha256:" + hashlib.sha256((TEAM / "prose_diff.py").read_bytes()).hexdigest()},
     ]})
     repo = lab.repo("repo", files)
@@ -461,7 +467,7 @@ def test_prose_report_refuses_a_git_inside_the_repository(
     lab = Lab(tmp_path)
     repo, base = _prose_repo(lab)
     hostile_bin = lab.arm(repo)
-    entry = repo / ("scripts" if layout == "installed" else "templates/modules/team-gated")
+    entry = repo / ("dev/tools" if layout == "installed" else "templates/modules/team-gated")
     command = [sys.executable, str(entry / "prose_diff.py"), base, "HEAD"]
 
     safe = lab.run(command, repo)
@@ -482,7 +488,7 @@ def test_exact_replacer_reports_an_unreadable_repository_as_a_failed_report(
     lab = Lab(tmp_path)
     repo, _base = _prose_repo(lab)
     hostile_bin = lab.arm(repo)
-    entry = repo / ("scripts" if layout == "installed" else "templates/modules/team-gated")
+    entry = repo / ("dev/tools" if layout == "installed" else "templates/modules/team-gated")
     sources = lab.base / "sources"
     sources.mkdir()
 
@@ -601,7 +607,7 @@ def test_intent_commands_refuse_a_git_inside_the_repository(
     # Positive control for: the intent commands finding the repository root with a repository-supplied `git`, or an unreadable root reading as "nothing staged".
     lab = Lab(tmp_path)
     source = ROOT / "dev" / "tools" if layout == "installed" else TEAM
-    folder = "tools" if layout == "installed" else "templates/modules/team-gated"
+    folder = "dev/tools" if layout == "installed" else "templates/modules/team-gated"
     helper_rel, helper = _helper(layout)
     files: dict[str, bytes | str] = {
         f"{folder}/intent.py": (source / "intent.py").read_bytes(),
@@ -665,7 +671,7 @@ def _plant_git(lab: Lab, folder: Path) -> Path:
 def _intent_repo(lab: Lab, layout: str) -> tuple[Path, list[str]]:
     """A committed repository holding its own copy of the intent tool in *layout*."""
     source = ROOT / "dev" / "tools" if layout == "installed" else TEAM
-    folder = "tools" if layout == "installed" else "templates/modules/team-gated"
+    folder = "dev/tools" if layout == "installed" else "templates/modules/team-gated"
     helper_rel, helper = _helper(layout)
     files: dict[str, bytes | str] = {
         f"{folder}/intent.py": (source / "intent.py").read_bytes(),

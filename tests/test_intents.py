@@ -71,13 +71,14 @@ class Repo:
         self.git("config", "user.email", "t@t")
         self.git("config", "user.name", "t")
         self.git("config", "commit.gpgsign", "false")
-        tools = root / "tools"
-        tools.mkdir()
+        tools = root / "dev/tools"
+        tools.mkdir(parents=True)
+        (root / "AGENTS.md").write_text("# test root\n", encoding="utf-8")
+        shutil.copy2(ROOT / "dev/tools/repo_root.py", tools / "repo_root.py")
         shutil.copy2(ROOT / "dev/tools/intent.py", tools / "intent.py")
         shutil.copy2(ROOT / "dev/tools/git_read.py", tools / "git_read.py")
         shutil.copytree(ROOT / "dev/tools/_intent", tools / "_intent",
                         ignore=shutil.ignore_patterns("__pycache__"))
-        (root / "dev").mkdir()
         self.log = root / "dev/intents.jsonl"
 
     def git(self, *args, check=True):
@@ -85,7 +86,7 @@ class Repo:
                               capture_output=True, text=True)
 
     def intent(self, *args, input_text=None, **env):
-        return subprocess.run([sys.executable, str(self.root / "tools/intent.py"), *args],
+        return subprocess.run([sys.executable, str(self.root / "dev/tools/intent.py"), *args],
                               cwd=self.root, env={**self.env, **env}, input=input_text,
                               capture_output=True, text=True)
 
@@ -437,7 +438,7 @@ def test_an_old_format_claim_and_a_held_claim_both_read_in_strict_mode(repo):
     code = ("import sys; sys.path.insert(0, sys.argv[1]); from pathlib import Path; "
             "from _intent.record_io import read_log; "
             "print(sorted((r['id'], r.get('hold')) for r in read_log(Path(sys.argv[2]), strict=True)))")
-    result = subprocess.run([sys.executable, "-c", code, str(repo.root / "tools"), str(repo.log)],
+    result = subprocess.run([sys.executable, "-c", code, str(repo.root / "dev/tools"), str(repo.log)],
                             capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
     assert "('old-format', None)" in result.stdout and f"('held', '{HELD}')" in result.stdout
@@ -546,7 +547,7 @@ def test_prune_refuses_when_the_ledger_changes_during_the_prune(repo):
     _fixture(repo)
     before = repo.log.read_bytes()
     result = subprocess.run(
-        [sys.executable, "-c", _CHILD_PRUNE, str(repo.log), str(repo.root / "tools/intent.py"), "changed"],
+        [sys.executable, "-c", _CHILD_PRUNE, str(repo.log), str(repo.root / "dev/tools/intent.py"), "changed"],
         cwd=repo.root, env=repo.env, capture_output=True, text=True,
     )
     assert result.returncode == 0, result.stderr
@@ -562,7 +563,7 @@ def test_prune_refuses_a_planted_temporary_link_and_touches_nothing_outside(repo
     outside = tmp_path / "outside.txt"
     outside.write_text("keep\n", encoding="utf-8")
     result = subprocess.run(
-        [sys.executable, "-c", _CHILD_PRUNE, str(repo.log), str(repo.root / "tools/intent.py"),
+        [sys.executable, "-c", _CHILD_PRUNE, str(repo.log), str(repo.root / "dev/tools/intent.py"),
          "link", str(outside)],
         cwd=repo.root, env=repo.env, capture_output=True, text=True,
     )
@@ -574,7 +575,7 @@ def test_prune_refuses_a_planted_temporary_link_and_touches_nothing_outside(repo
 
 @pytest.mark.parametrize("alias", [False, True], ids=["direct", "checkout-alias"])
 def test_prune_and_claim_use_the_same_log_in_a_linked_worktree(repo, tmp_path, alias):
-    repo.git("add", "tools")
+    repo.git("add", "dev/tools", "AGENTS.md")
     repo.git("commit", "-qm", "seed")
     linked = tmp_path / "linked"
     repo.git("worktree", "add", "-q", "-b", "linked", str(linked))
@@ -585,7 +586,7 @@ def test_prune_and_claim_use_the_same_log_in_a_linked_worktree(repo, tmp_path, a
             os.symlink(linked, run_in, target_is_directory=True)
         except OSError as exc:
             pytest.skip(f"symlinks unavailable: {exc}")
-    tool = run_in / "tools" / "intent.py"
+    tool = run_in / "dev/tools/intent.py"
 
     def run(*args):
         return subprocess.run([sys.executable, str(tool), *args], cwd=run_in,

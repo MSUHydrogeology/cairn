@@ -683,7 +683,7 @@ class TestStaleBaselineMessageScope:
         monkeypatch.setattr(csr, "load_audit_roots", _boom)
         monkeypatch.setattr(
             csr, "audit", lambda *_a, **_k: (3, [], [], [], self._STALE))
-        assert csr.main() == 3
+        assert csr.main([]) == 3
         err = capsys.readouterr().err
         assert csr._ROOTS_MANIFEST.name in err
         assert "could NOT be resolved" in err
@@ -733,16 +733,19 @@ def test_scan_exits_two_when_it_cannot_vouch_for_its_set(tmp_path, hostile):
     root = tmp_path / "delivery"
     root.mkdir()
     _git_repo(root); _seed_apparatus(root)
-    shutil.copy(_RUNNER_SRC, root / "scripts" / "content_scan_runner.py")
-    (root / "tools").mkdir()
-    shutil.copy(TEMPLATES_ROOT / "skills" / "_lib" / "git_read.py",
-                root / "tools" / "git_read.py")
+    # The runner finds its root and the Git reader through repo_root.py, so it runs from dev/tools/.
+    tool_dir = root / "dev" / "tools"
+    shutil.copytree(root / "scripts", tool_dir, dirs_exist_ok=True)
+    (root / "AGENTS.md").touch()
+    shutil.copy(_RUNNER_SRC, tool_dir / "content_scan_runner.py")
+    for helper in ("git_read.py", "repo_root.py"):
+        shutil.copy(TEMPLATES_ROOT / "skills" / "_lib" / helper, tool_dir / helper)
     _git_commit_all(root)
     env = {**os.environ, "PYTHONPATH": ""}
 
     def scan() -> int:
         return subprocess.run(
-            [sys.executable, str(root / "scripts" / "content_scan_runner.py")],
+            [sys.executable, str(root / "dev" / "tools" / "content_scan_runner.py")],
             cwd=tmp_path, env=env, capture_output=True, text=True,
             timeout=120).returncode
 
