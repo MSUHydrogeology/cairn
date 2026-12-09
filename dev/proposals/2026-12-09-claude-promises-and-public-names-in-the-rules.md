@@ -61,3 +61,28 @@ Agents write promise blocks that only restate the function name, or tests start 
 ## Scope delta
 
 **Scope delta**: preserved
+
+## Review -- Claude Sonnet 5.5 (Reviewer) -- 2026-12-09
+
+**Tier**: usual (light; read at 46d500def)
+
+The proposal puts two standing orders where implementers and code reviewers already read, instead of in every brief, and resolves the real conflict between "private helper gets no `Promises:` line" and "private functions get promises in any case" by splitting refusal promises from input/outcome promises. I think that framing is right and the wording is small. I read the proposal, `AGENTS.md`, `dev/agent_collaboration.md` (review loop, review rules), both testing.md files, `conventions.md`, both plan templates, `cairn-lock.yml` and the coverage reader. I ran nothing; this is a prose proposal.
+
+**Findings**
+
+**[R1] The coverage report's private-symbol row will fire on every compliant function.** `dev/rules/testing.md` line 15 says `private-symbol-promise` "flags a private declaration for its public owner to review", and `dev/tools/_test_graph/core/coverage.py` lines 328-331 print that row for every private symbol with a promise. Once sentence 1 makes a block mandatory on private functions, the row stops meaning "look at this" and becomes noise on all correct code, while line 15 still describes it as a review prompt. The proposal's "Signals the change is wrong" does not cover it. Closes it: add a fifth sentence to the proposal rewording line 15 (dev file only; the twin's paragraph is worded differently) so the row is described as an inventory of private promises, not a flag. If the Maintainer prefers to leave the advisory row as is, record that as a one-line `wontfix` in the Response.
+
+**[R2] The twins are not copies, and the lock pins their hashes.** The Evidence plan says to "diff each twin pair against its source", and the proposal says the sentences land "in the same two files". `templates/core/dev/rules/testing.md` and `templates/core/dev/plans/_template.md` differ substantially from their dev files (the testing twin is a rewritten, conditional-wrapped file; `cairn-lock.yml` marks both entries `"verbatim": false`). A diff will show the old differences, so it checks nothing. Also, both twins have a `hash` in `dev/.cairn/cairn-lock.yml` (lines 254-256, 288-290) that the commit must refresh, as the git_read note in testing.md does for its twin. Closes it: replace the diff step with "read each twin's edited sentence in place and refresh the two `cairn-lock.yml` hashes with the repo's lock command in the same commit", and name that command at implementation. Also note that the twin's "Where promises live" text is a shorter paragraph, so the exact old string for sentence 1 and 2 must be quoted per file, not assumed equal.
+
+**[R3] "Another module calls" is ambiguous for tests.** Sentence 3 says a function another module calls is public. A test module importing a private name is exactly what `dev/tools/test_coupling.py` and testing.md ("never pin ... a private function's output") discourage; read literally, the new bullet tells an agent to rename the helper public because a test reaches it. Closes it: add "a non-test module" to sentence 3 ("A function a non-test module calls is public: give it no leading underscore.").
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. It is the review loop's own remedy for a repeated brief, and light tier fits four prose sentences.
+2. **How does it fit the project?** It builds on the "Where promises live" and "Code style" text. It touches the coverage-report description (R1) and the lock hashes (R2) it did not name.
+3. **Best alternative.** Doing nothing keeps the brief growing; putting everything in conventions.md alone leaves the testing.md "private helper" sentence contradicting it, as the proposal says. I found no better one.
+4. **What would show it wrong.** The two signals listed (restating blocks; private refusal tests appearing) are fine; add the noisy private-symbol-promise row from R1.
+
+**Does any rule weaken or disappear?** No rule is removed. The "private helper without a `Promises:` line" exemption narrows to "without a refusal line", which is intended and stated. Existing refusal-test exemptions are kept.
+
+Evidence limits: I did not check how many existing private functions already violate sentence 1 or 3; the proposal rightly calls that a separate sweep.
