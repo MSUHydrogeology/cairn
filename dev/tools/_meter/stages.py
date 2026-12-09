@@ -10,9 +10,7 @@ Promises:
 from __future__ import annotations
 
 import json
-import os
 import re
-import stat
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -26,8 +24,7 @@ from .config import (
     STAGE_RESERVED_NAMES,
     Unavailable,
     _digest,
-    _is_link,
-    _read_limited,
+    _kernel,
     _reject_constant,
     _timestamp,
     _unique_object,
@@ -36,19 +33,16 @@ from .config import (
 
 def _capture_project_stages(project):
     """Read the project's work log (`dev/intents.jsonl`) for stage lines, never through a link."""
-    dev = Path(project["path"]) / "dev"
-    target = dev / "intents.jsonl"
+    root = Path(project["path"])
+    target = root / "dev" / "intents.jsonl"
+    kernel = _kernel()
     try:
-        for item in (dev.parent, dev, target):
-            try:
-                info = os.lstat(item)
-            except FileNotFoundError:
-                return [], 0, "attribution_unavailable"
-            if _is_link(info):
-                return [], 0, "attribution_unavailable"
-        if not stat.S_ISREG(info.st_mode):
+        try:
+            raw = kernel._read_regular_bytes(target, MAX_CLAIM_BYTES, root=root, trusted_root=True)
+        except kernel.RegularFileTooLarge:
+            raise Unavailable("source_budget_exceeded") from None
+        except (OSError, kernel.LifecycleError):  # missing, linked, not a regular file or unreadable
             return [], 0, "attribution_unavailable"
-        raw = _read_limited(target, MAX_CLAIM_BYTES, "source_budget_exceeded")
         lines = raw.splitlines(keepends=True)
         stages, skipped = _stage_snapshot(project["alias"], lines)
         return stages, skipped, "capture_gap" if not stages else "captured"

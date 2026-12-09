@@ -10,9 +10,7 @@ Promises:
 from __future__ import annotations
 
 import json
-import os
 import re
-import stat
 from fractions import Fraction
 from decimal import Decimal
 from pathlib import Path
@@ -21,7 +19,6 @@ from .config import (
     MAX_CONFIG_BYTES,
     MAX_COUNTER,
     Unavailable,
-    _is_link,
     _read_account_json,
     _reject_constant,
     _safe_alias,
@@ -223,28 +220,10 @@ def _read_project_models(project):
     sets how logs are read). A refused file is never reported as absent.
     """
     root = Path(project["path"])
-    dev = root / "dev"
-    folder = dev / ".cairn"
-    target = folder / "meter-models.json"
+    target = root / "dev" / ".cairn" / "meter-models.json"
     try:
-        for item in (root, dev, folder):
-            try:
-                info = os.lstat(item)
-            except FileNotFoundError:
-                return None, "absent"
-            if _is_link(info) or not stat.S_ISDIR(info.st_mode):
-                return None, "refused"
-        try:
-            info = os.lstat(target)
-        except FileNotFoundError:
-            return None, "absent"
-        if _is_link(info):
-            return None, "refused"
-        expected = os.path.join(os.path.realpath(root), "dev", ".cairn", "meter-models.json")
-        if os.path.normcase(os.path.realpath(target)) != os.path.normcase(expected):
-            return None, "refused"
         raw = _read_account_json(target, MAX_CONFIG_BYTES, missing_ok=True,
-                                 reason="config_invalid")
+                                 reason="config_invalid", root=root)
         if raw is None:
             return None, "absent"
         return validate_models_config_bytes(raw), "ok"

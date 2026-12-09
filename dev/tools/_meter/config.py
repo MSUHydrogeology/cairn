@@ -380,12 +380,15 @@ def _read_limited(path, limit, reason="unavailable"):
         raise Unavailable(reason) from None
 
 
-def _read_account_json(path, limit, *, missing_ok, reason="config_invalid"):
-    """Read one account-owned config file <= `limit` without following links; a hard-linked file is refused."""
+def _read_account_json(path, limit, *, missing_ok, reason="config_invalid", root=None):
+    """Read one config file <= `limit` without following links; a hard-linked file is refused.
+
+    `root` (default: the file's own folder) is the folder from which every component, itself included, is checked.
+    """
     path = Path(path)
     try:
-        return _kernel()._read_regular_bytes(path, limit, root=path.parent, trusted_root=True,
-                                             one_link=True)
+        return _kernel()._read_regular_bytes(path, limit, root=path.parent if root is None else Path(root),
+                                             trusted_root=True, one_link=True)
     except FileNotFoundError:
         if missing_ok:
             return None
