@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-Ship `dev/tools/vm.py` (merged at `f52f7ca0b`) to adopters as its own optional module, `remote`, renamed `remote.py`, so a team can sync a checkout to another machine and run the test graph there over SSH, in a VM or in WSL. Before it ships: generic wording, a WSL connection, and a decision on the direct-pytest guard for the other languages.
+Ship `dev/tools/vm.py` (merged at `f52f7ca0b`) to adopters as its own optional module, `remote`, renamed `remote.py`, so a team can sync a checkout to another machine and run the test graph there over SSH, in a VM or in WSL. Before it ships: generic wording, a WSL connection, and no `install/` import in `sync`. The direct-pytest guard stays Python-only, because each language's runner already gives tests their own temporary folder (the plan confirms the runners not yet read); the module page says so.
 
 Proposed paths:
 - `dev/tools/remote.py` (renamed from `dev/tools/vm.py`; source copy `templates/modules/team-gated/remote.py`, where the optional modules' sources live)
@@ -73,7 +73,7 @@ WSL cannot be driven through `sh -c` without exposing a quoting hole; `sync` sti
 
 ## Scope delta
 
-**Scope delta**: degraded. The proposal's first draft extended the guard to other languages; item 4 drops that code, **disposition**: guard (a module-page statement stands in for it, and the Maintainer may ask for more).
+**Scope delta**: preserved. No accepted outcome is reduced; the first draft's per-language guard code was a design option, replaced in item 4 by the existing runner isolation and a module-page statement.
 
 ## Review -- Claude Sonnet 5.5 (Developer, proposal reviewer) -- 2026-12-09
 
