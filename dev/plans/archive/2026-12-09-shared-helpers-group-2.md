@@ -1,7 +1,7 @@
 # Plan: Shared helpers, group 2 (Git reads, the tracked-file read, the public interpreter name)
 
 **Source proposal**: dev/proposals/2026-12-08-claude-one-set-of-shared-helpers.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`
@@ -389,3 +389,33 @@ Status is `awaiting-code-review`. **Commits.** Step 7 `0a49c1204`; the roster pl
 - **Remaining:** Windows and Linux runs, and real Git 2.40 to 2.44. Home: the release-certification row on `dev/PLANNING.md`.
 - **Security review observation on `_write_git`:** it does not repeat the launch-time file check that `git_read` makes on a cached Git. No action: replacing a file in a `PATH` folder outside the repository already controls every Git the user runs, and the filters it runs from the user's configuration are today's behaviour, kept on purpose.
 - **Code review C1:** corrected above (`_refused_git` stays).
+
+## Plan costs
+
+Overall coverage is unknown. Recent attribution recovery was partial. 11496 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| 7 delete the adapter | claude-sonnet-5-5 | medium | 141 | 5202111.4 | none | unknown |
+| code review | claude-opus-5-5 | high | 14 | 734780 | 154.8 s | unknown |
+| security code review | claude-opus-5-5 | high | 37 | 2206713.4 | none | unknown |
+| code review | claude-sonnet-5-5 | medium | 7 | 165566.3 | 154.8 s | unknown |
+| implement step 7 | claude-opus-5-5 | high | 3 | 290531.4 | none | unknown |
+| 6 resolve_interpreter | claude-sonnet-5-5 | medium | 34 | 1671915 | none | unknown |
+| 7 &#40;plan amendment&#41; | claude-sonnet-5-5 | medium | 16 | 716946.9 | none | unknown |
+| step 7 second security review | claude-opus-5-5 | high | 9 | 479991 | none | unknown |
+| step 7 security review | claude-opus-5-5 | high | 23 | 1219549.8 | none | unknown |
+| step 7 second plan review | claude-sonnet-5-5 | medium | 2 | 37361.6 | none | unknown |
+| step 7 plan review | claude-sonnet-5-5 | medium | 10 | 243640.2 | none | unknown |
+| 5 read_tracked | claude-sonnet-5-5 | medium | 23 | 1010557.5 | none | unknown |
+| 4 open_regular | claude-sonnet-5-5 | medium | 7 | 329939.7 | none | unknown |
+| 3 graph git reads | claude-sonnet-5-5 | medium | 44 | 1583300.6 | none | unknown |
+| implement | claude-opus-5-5 | high | 6 | 422772 | none | unknown |
+| 2 git_read | claude-sonnet-5-5 | medium | 22 | 916598.7 | none | unknown |
+| 1 before | claude-sonnet-5-5 | medium | 31 | 799537.9 | none | unknown |
+| revise plan | claude-sonnet-5-5 | medium | 6 | 295261.1 | none | unknown |
+| write plan | claude-sonnet-5-5 | medium | 11 | 881114.2 | none | unknown |
+| plan-stage Security Review | claude-opus-5-5 | high | 5 | 274536.6 | none | unknown |
+| plan review | claude-sonnet-5-5 | medium | 4 | 116139.8 | none | unknown |
+
+Commits: 28 before the archive commit (changed the plan or name it).
