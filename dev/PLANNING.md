@@ -15,7 +15,6 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 - **Waiting on Maintainer**: Turn on the security settings for Cairn's repository on GitHub (step 1 of the accepted host security proposal).
 - **Waiting on Maintainer**: Two one-time checks from the release-preflight note: is GitHub's release immutability on for Cairn, and does Zenodo's v0.10.1 record preserve the release ZIP?
 - **Waiting on Maintainer**: A yes on host, file count and time for the Consumer run on modflow_tools (Step 8 row).
-- **Waiting on Maintainer**: Whether to delete the old 581,614-byte `dev/measurement/meter.json` export, which the Meter rebuild leaves on disk ([Meter plan](plans/2026-12-08-meter-and-pulse-split.md)).
 
 ## v0.11
 
