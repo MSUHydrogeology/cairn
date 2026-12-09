@@ -1,7 +1,7 @@
 # Goodnight asks each agent to offer what it saved to private memory as candidates for shared rules, and to trim what the rules already state
 
 **Author**: Claude Fable 5.2 (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: none (light has no plan)
@@ -9,6 +9,8 @@
 **Rules that apply**: `dev/rules/working-agreements.md`; `dev/rules/custom_session_routines.md`; `dev/agent_collaboration.md` > "Session reflections and handoff"
 
 ## Decision summary
+
+Maintainer Decision, 2026-12-09: "I accept the proposal at the light tier. You may proceed to implementation."
 
 Add a short passage to the session-end skill and its shipped copy: an agent that saved anything to its harness's private memory during the session checks each item and offers any that would guide other agents on the project as a candidate for a shared rule, through the existing approval route. The check makes no rule by itself; the approval does. The agent also removes from its memory any item a shared rule already states, so one agent type does not keep its own copy of a rule that then drifts from the project's. Memory keeps only personal preferences and the agent's own habits. No tool, test or other rule changes.
 
@@ -117,3 +119,13 @@ Author's note. The Decision summary now carries a trimming sentence. Three point
 - **What could go wrong.** A rule the memory duplicated could later be cut, and the lesson would then be in neither place. That is the intended result: the project's rules decide, and the Consumer's record keeps each cut.
 
 This addition has had no review.
+
+## Decision -- Maintainer -- 2026-12-09
+
+**Tier**: light
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> "I accept the proposal at the light tier. You may proceed to implementation."
+
+Scribed by Claude Fable 5.2 (Strategy). The accepted text is the passage in the Decision summary, with the trimming sentence from the second Maintainer addition.
