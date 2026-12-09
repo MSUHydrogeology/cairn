@@ -1678,6 +1678,8 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
                     "dev/tools/_graph/languages/r/test_graph_r_runner.R", verbatim=True),
         InstallSpec("default-on/_graph/languages/build.py",
                     "dev/tools/_graph/languages/build.py", verbatim=True),
+        InstallSpec("default-on/_graph/languages/interpreted.py",
+                    "dev/tools/_graph/languages/interpreted.py", verbatim=True),
         InstallSpec("default-on/_graph/languages/c/__init__.py",
                     "dev/tools/_graph/languages/c/__init__.py", verbatim=True),
         InstallSpec("default-on/_graph/languages/c/reader.py",

@@ -2,8 +2,9 @@
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 """Launch Julia's native tests (the ``Test`` library) in the graph's committed checkout.
 
-This is the Julia side of the interface ``core/runner.py`` describes; ``languages/native.py`` holds the launch code
-every native runner shares. The driver ``test_graph_julia_runner.jl`` sits beside this module.
+This is the Julia row of ``languages/interpreted.py``, which holds the one launch routine the interpreted runners
+share; ``languages/native.py`` holds the code every native runner shares. The driver ``test_graph_julia_runner.jl``
+sits beside this module.
 
 Like pytest and MATLAB, this runs the branch's tracked code with your rights. Julia has no read sandbox: the run
 protects the packages it loads, not the host. Julia loads only the standard library and the folder that holds the
@@ -22,14 +23,11 @@ Promises:
 """
 
 import hashlib
-from pathlib import Path, PurePosixPath
-import tempfile
+from pathlib import Path
 import tomllib
 
+from .. import interpreted
 from .. import native as shared
-
-native = True  # the files carry their backend name and the measured runtime in the evidence
-live_progress = False  # the driver reports once, at the end of the run
 
 _BRIDGE_PATH = '_graph/languages/julia/runner.py'  # this file, below the tool folder
 _DRIVER_PATH = '_graph/languages/julia/test_graph_julia_runner.jl'  # the fixed driver beside it
@@ -38,16 +36,6 @@ _REFUSED_NAMES = ('JuliaProject.toml', 'JuliaManifest.toml', 'Manifest-v*.toml',
                   'JuliaLocalPreferences.toml')
 _REFUSALS = {'driver': 'the Julia driver differs from the request',
              'origin': 'a Julia package resolved outside the requested path'}
-
-
-def _folder(config):
-    """The folder (posix, ``''`` for the root) that holds the plugin's setup file and its ``Project.toml``."""
-    parent = PurePosixPath(config['plugins']['julia']['setup']).parent
-    return '' if str(parent) == '.' else parent.as_posix()
-
-
-def _join(folder, name):
-    return f'{folder}/{name}' if folder else name
 
 
 def _toml(root, tracked, name):
@@ -91,13 +79,13 @@ def check_manifest(root, folder, manifest, stdlib):
 
 def _read_setup_folder(root, config, tracked, stdlib):
     """Read and check the setup folder's ``Project.toml`` and ``Manifest.toml``; return their facts."""
-    folder = _folder(config)
-    names = [_join(folder, name) for name in _REFUSED_NAMES]
+    folder = shared.folder(config, 'julia')
+    names = [shared.join(folder, name) for name in _REFUSED_NAMES]
     shared.refuse_files(tracked, names)
-    project, project_bytes = _toml(root, tracked, _join(folder, 'Project.toml'))
+    project, project_bytes = _toml(root, tracked, shared.join(folder, 'Project.toml'))
     facts = {'project_sha256': hashlib.sha256(project_bytes).hexdigest(), 'manifest_sha256': '', 'packages': [],
              'package': None}
-    manifest_name = _join(folder, 'Manifest.toml')
+    manifest_name = shared.join(folder, 'Manifest.toml')
     if manifest_name in tracked:
         manifest, manifest_bytes = _toml(root, tracked, manifest_name)
         facts['manifest_sha256'] = hashlib.sha256(manifest_bytes).hexdigest()
@@ -105,7 +93,7 @@ def _read_setup_folder(root, config, tracked, stdlib):
     elif project.get('deps'):
         raise ValueError('the Julia setup folder lists packages but has no committed Manifest.toml')
     if isinstance(project.get('name'), str):
-        facts['package'] = (project['name'], _join(folder, f"src/{project['name']}.jl"))
+        facts['package'] = (project['name'], shared.join(folder, f"src/{project['name']}.jl"))
     return facts
 
 
@@ -116,108 +104,49 @@ def _depot(root, facts):
     return ''
 
 
-def identity(root, *, config):
-    """Read the installed Julia, the setup folder's package files and the bridge identity for admission."""
-    shared.refuse_host()
-    root = Path(root).resolve()
-    program = shared.toolchain('CAIRN_JULIA', '/opt/homebrew/bin/julia', _PROBE, root=root)
+def _precheck(root):
+    if ':' in str(root):
+        raise ValueError('the checkout path must hold no ":" (Julia reads it as a path list)')
+
+
+def _facts(root, config, program):
+    """Read the setup folder's package files (the identity's Julia fields)."""
     lines = program['output'].splitlines()
     if len(lines) != 3:
         raise ValueError('Julia did not report its version and folders')
     version, bindir, stdlib = lines
-    select_tracked = shared.select._list_revision(
-        root, shared.select._verify_revision(root, 'HEAD', local=True), exact=True, local=True)
-    facts = _read_setup_folder(root, config, select_tracked, stdlib)
-    return {
-        'path': program['path'], 'version': version, 'bindir': bindir, 'stdlib': stdlib,
-        'sha256': program['sha256'], 'version_sha256': program['version_sha256'],
-        'project_sha256': facts['project_sha256'], 'manifest_sha256': facts['manifest_sha256'],
-        'depot': _depot(root, facts),
-        **shared.source_hashes(root, config, bridge=_BRIDGE_PATH, driver=_DRIVER_PATH),
-    }
+    facts = _read_setup_folder(root, config, shared.head_tracked(root), stdlib)
+    return {**interpreted.standard(program), 'version': version, 'bindir': bindir, 'stdlib': stdlib,
+            'project_sha256': facts['project_sha256'], 'manifest_sha256': facts['manifest_sha256'],
+            'depot': _depot(root, facts)}
 
 
-def validate_report(raw, request, bound, runtime):
-    """Return normalized evidence only when the report matches the bound request.
-
-    Promises:
-    - Refuse a report of another commit, runtime, file or case, and a cut-short or malformed one.
-    - A planned case with no row, and a requested file with no result, are failed, never passed.
-    """
-    report = shared.parse_lines(raw)
-    return shared.validate_report(report, request, {'path': runtime['bindir'], 'version': runtime['version']},
-                                  bound, runtime, backend='julia', refusals=_REFUSALS)
-
-
-def _run_native(folder, request_bytes, driver, root, runtime, config):
-    depots = f"{folder}:{runtime['depot']}" if runtime['depot'] else str(folder)
-    setup_folder = Path(root).joinpath(*([_folder(config)] if _folder(config) else []))
-    env = shared.child_env({
-        'TMPDIR': str(folder), 'JULIA_DEPOT_PATH': depots, 'JULIA_PKG_OFFLINE': 'true',
-        'JULIA_LOAD_PATH': f'@stdlib:{setup_folder}'})
-    code, output, report = shared.run_child(
-        [runtime['path'], '--startup-file=no', '--history-file=no', driver], env, Path(folder),
-        {'seconds': 3600, 'output': 16 << 20}, stdin=request_bytes, report=True)
-    if code or not report:
-        tail = output[:400].decode('utf-8', 'replace').strip()
-        raise ValueError('Julia could not complete the verified request' + (f': {tail}' if tail else ''))
-    return report
-
-
-def run(root, paths, *, config, collect_only=False, **options):
-    """Execute exact tracked Julia test files; return ``(status, verified evidence)``.
-
-    The status is 1 when any case failed and 0 otherwise. Release collection is refused.
-    """
-    if collect_only:
-        shared.refuse_collect()
-    shared.refuse_host()
-    root = Path(root).resolve()
-    if ':' in str(root):
-        raise ValueError('the checkout path must hold no ":" (Julia reads it as a path list)')
-    paths = tuple(paths)
-    runtime = identity(root, config=config)
-    shared.check_scope(paths, config, 'julia')
-    commit, tracked, driver_path, setup_path, setup_bytes, verified = shared.acquisition(
-        root, config, 'julia', runtime, bridge=_BRIDGE_PATH, driver=_DRIVER_PATH)
+def _plan(root, config, tracked, runtime, paths):
+    """Return the package files to verify and the request's ``package`` line."""
     facts = _read_setup_folder(root, config, tracked, runtime['stdlib'])
-    folder = _folder(config)
-    verified.update(_join(folder, name) for name in ('Project.toml', 'Manifest.toml')
-                    if _join(folder, name) in tracked)
+    folder = shared.folder(config, 'julia')
+    names = [shared.join(folder, name) for name in ('Project.toml', 'Manifest.toml')
+             if shared.join(folder, name) in tracked]
     extra = []
     if facts['package']:
         name, relative = facts['package']
-        package_path, _ = shared.committed_file(root, tracked, relative)
-        verified.add(relative)
-        extra.append(('package', name, str(package_path)))
-    files = []
-    for name in paths:
-        path, _ = shared.committed_file(root, tracked, name)
-        files.append((name, path))
-        verified.add(name)
-    request = {'commit': commit, 'collect_only': False, 'root': str(root),
-               'files': [{'path': name, 'absolute': str(path)} for name, path in files]}
-    bound = {'driver': {'path': shared.tool_file(config, _DRIVER_PATH), 'sha256': runtime['driver_sha256']},
-             'setup': {'path': config['plugins']['julia']['setup'], 'sha256': hashlib.sha256(setup_bytes).hexdigest()}}
-    lines = shared.request_lines(commit, root, driver_path, setup_path, [(name, path) for name, path in files],
-                                 extra=extra)
-    with tempfile.TemporaryDirectory(prefix='cairn-julia-') as scratch:
-        raw = _run_native(Path(scratch).resolve(), lines, str(driver_path), root, runtime, config)
-        evidence = validate_report(raw, request, bound, runtime)
-    shared.check_after(root, commit, tracked, verified, lambda: identity(root, config=config), runtime)
-    return shared.failed(evidence), evidence
+        extra.append(('package', name, str(shared.committed_file(root, tracked, relative)[0])))
+        names.append(relative)
+    return names, extra
 
 
-def fold(root, paths, status, raw, *, config, **options):
-    """Return the per-file rows of a verified report: one case's pass is one test's pass."""
-    return shared.fold(raw)
+def _child(runtime, folder, root, config, driver):
+    depots = f"{folder}:{runtime['depot']}" if runtime['depot'] else str(folder)
+    setup_folder = Path(root).joinpath(*filter(None, [shared.folder(config, 'julia')]))
+    env = shared.child_env({
+        'TMPDIR': str(folder), 'JULIA_DEPOT_PATH': depots, 'JULIA_PKG_OFFLINE': 'true',
+        'JULIA_LOAD_PATH': f'@stdlib:{setup_folder}'})
+    return [runtime['path'], '--startup-file=no', '--history-file=no', driver], env
 
 
-def collect(release, candidate, raw, paths, *, config):
-    """Refuse: release collection is MATLAB-only."""
-    shared.refuse_collect()
+ROW = interpreted.Row(
+    'julia', 'Julia', 'CAIRN_JULIA', '/opt/homebrew/bin/julia', _PROBE, _BRIDGE_PATH, _DRIVER_PATH,
+    lambda runtime: {'path': runtime['bindir'], 'version': runtime['version']}, refusals=_REFUSALS,
+    precheck=_precheck, identity_facts=_facts, plan=_plan, child=_child)
 
-
-def receipts(release, candidate, raw, paths, expected, origin, *, config):
-    """Refuse: release collection is MATLAB-only."""
-    shared.refuse_collect()
+globals().update(interpreted.interface(ROW))

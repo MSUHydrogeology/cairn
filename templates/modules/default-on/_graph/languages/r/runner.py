@@ -2,8 +2,9 @@
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 """Launch R's native tests (``testthat``) in the graph's committed checkout.
 
-This is the R side of the interface ``core/runner.py`` describes; ``languages/native.py`` holds the launch code every
-native runner shares. The driver ``test_graph_r_runner.R`` sits beside this module.
+This is the R row of ``languages/interpreted.py``, which holds the one launch routine the interpreted runners share;
+``languages/native.py`` holds the code every native runner shares. The driver ``test_graph_r_runner.R`` sits beside
+this module.
 
 Like pytest and MATLAB, this runs the branch's tracked code with your rights. R has no read sandbox and no network
 block: the run protects what it loads, not the host. It starts ``Rscript --vanilla`` with no profile or user library,
@@ -26,13 +27,10 @@ import csv
 import hashlib
 import io
 import os
-from pathlib import Path, PurePosixPath
-import tempfile
+from pathlib import Path
 
+from .. import interpreted
 from .. import native as shared
-
-native = True  # the files carry their backend name and the measured runtime in the evidence
-live_progress = False  # the driver reports once, at the end of the run
 
 _BRIDGE_PATH = '_graph/languages/r/runner.py'  # this file, below the tool folder
 _DRIVER_PATH = '_graph/languages/r/test_graph_r_runner.R'  # the fixed driver beside it
@@ -42,15 +40,8 @@ _PER_TEST_FOLDER = ('helper', 'setup', 'teardown')  # files testthat runs for a 
 _REFUSALS = {'driver': 'the R driver differs from the request'}
 
 
-def _folder(config):
-    """The folder (posix, ``''`` for the root) that holds the plugin's setup file and its ``packages.csv``."""
-    parent = PurePosixPath(config['plugins']['r']['setup']).parent
-    return '' if str(parent) == '.' else parent.as_posix()
-
-
 def _packages_name(config):
-    folder = _folder(config)
-    return f'{folder}/packages.csv' if folder else 'packages.csv'
+    return shared.join(shared.folder(config, 'r'), 'packages.csv')
 
 
 def read_locked(data):
@@ -75,30 +66,6 @@ def package_checksum(path):
         return shared.file_sha256(Path(path) / 'Meta' / 'package.rds')
     except ValueError:
         return ''
-
-
-def identity(root, *, config):
-    """Read the installed R, its library, the committed package list and the bridge identity for admission."""
-    shared.refuse_host()
-    root = Path(root).resolve()
-    program = shared.toolchain('CAIRN_R', '/usr/local/bin/Rscript', _PROBE, root=root)
-    lines = program['output'].splitlines()
-    if len(lines) != 3:
-        raise ValueError('R did not report its version and folders')
-    version, home, library = lines
-    library = str(Path(library).resolve())
-    tracked = shared.select._list_revision(
-        root, shared.select._verify_revision(root, 'HEAD', local=True), exact=True, local=True)
-    _, packages = shared.committed_file(root, tracked, _packages_name(config))
-    installed = hashlib.sha256()
-    for name, listed, _ in read_locked(packages):  # an upgrade of a listed package changes the identity
-        installed.update(f'{name}\t{listed}\t{package_checksum(Path(library) / name)}\n'.encode('utf-8'))
-    return {
-        'path': program['path'], 'version': version, 'home': home, 'library': library,
-        'sha256': program['sha256'], 'version_sha256': program['version_sha256'],
-        'packages_sha256': hashlib.sha256(packages).hexdigest(), 'installed_sha256': installed.hexdigest(),
-        **shared.source_hashes(root, config, bridge=_BRIDGE_PATH, driver=_DRIVER_PATH),
-    }
 
 
 def split_report(raw):
@@ -160,79 +127,50 @@ def refuse_test_folder_files(root, paths):
                 raise ValueError(f'the test folder holds {entry}, which testthat runs for every file')
 
 
-def validate_report(raw, request, bound, runtime):
-    """Return normalized evidence only when the report matches the bound request.
-
-    Promises:
-    - Refuse a report of another commit, runtime, file or case, and a cut-short or malformed one.
-    - A planned case with no row, and a requested file with no result, are failed, never passed.
-    """
-    lines, _, _ = split_report(raw)
-    report = shared.parse_lines(lines)
-    return shared.validate_report(report, request, {'path': runtime['home'], 'version': runtime['version']},
-                                  bound, runtime, backend='r', refusals=_REFUSALS)
-
-
-def _run_native(folder, request_bytes, driver, runtime):
-    env = shared.child_env({'TMPDIR': str(folder), 'R_LIBS_USER': str(Path(folder) / 'no-user-library')})
-    code, output, report = shared.run_child(
-        [runtime['path'], '--vanilla', driver], env, Path(folder),
-        {'seconds': 3600, 'output': 16 << 20}, stdin=request_bytes, report=True)
-    if code or not report:
-        tail = output[:400].decode('utf-8', 'replace').strip()
-        raise ValueError('R could not complete the verified request' + (f': {tail}' if tail else ''))
-    return report
+def _facts(root, config, program):
+    """Read the installed R's library and the committed package list (the identity's R fields)."""
+    lines = program['output'].splitlines()
+    if len(lines) != 3:
+        raise ValueError('R did not report its version and folders')
+    version, home, library = lines
+    library = str(Path(library).resolve())
+    _, packages = shared.committed_file(root, shared.head_tracked(root), _packages_name(config))
+    installed = hashlib.sha256()
+    for name, listed, _ in read_locked(packages):  # an upgrade of a listed package changes the identity
+        installed.update(f'{name}\t{listed}\t{package_checksum(Path(library) / name)}\n'.encode('utf-8'))
+    return {**interpreted.standard(program), 'version': version, 'home': home, 'library': library,
+            'packages_sha256': hashlib.sha256(packages).hexdigest(), 'installed_sha256': installed.hexdigest()}
 
 
-def run(root, paths, *, config, collect_only=False, **options):
-    """Execute exact tracked R test files; return ``(status, verified evidence)``.
+def _locked(root, config, tracked):
+    return read_locked(shared.committed_file(root, tracked, _packages_name(config))[1])
 
-    The status is 1 when any case failed and 0 otherwise. Release collection is refused.
-    """
-    if collect_only:
-        shared.refuse_collect()
-    shared.refuse_host()
-    root = Path(root).resolve()
-    paths = tuple(paths)
-    runtime = identity(root, config=config)
-    shared.check_scope(paths, config, 'r')
-    commit, tracked, driver_path, setup_path, setup_bytes, verified = shared.acquisition(
-        root, config, 'r', runtime, bridge=_BRIDGE_PATH, driver=_DRIVER_PATH)
-    shared.refuse_files(tracked, _FORBIDDEN)
-    _, packages = shared.committed_file(root, tracked, _packages_name(config))
-    verified.add(_packages_name(config))
-    locked = read_locked(packages)
-    files = []
-    for name in paths:
-        path, _ = shared.committed_file(root, tracked, name)
-        files.append((name, path))
-        verified.add(name)
+
+def _plan(root, config, tracked, runtime, paths):
+    """Return the package list to verify and a ``load`` line for each package on it."""
+    locked = _locked(root, config, tracked)
     refuse_test_folder_files(root, paths)
-    request = {'commit': commit, 'collect_only': False, 'root': str(root),
-               'files': [{'path': name, 'absolute': str(path)} for name, path in files]}
-    bound = {'driver': {'path': shared.tool_file(config, _DRIVER_PATH), 'sha256': runtime['driver_sha256']},
-             'setup': {'path': config['plugins']['r']['setup'], 'sha256': hashlib.sha256(setup_bytes).hexdigest()}}
-    lines = shared.request_lines(commit, root, driver_path, setup_path, [(name, path) for name, path in files],
-                                 extra=[('load', name) for name, _, _ in locked])
-    with tempfile.TemporaryDirectory(prefix='cairn-r-') as scratch:
-        raw = _run_native(Path(scratch).resolve(), lines, str(driver_path), runtime)
-        evidence = validate_report(raw, request, bound, runtime)
-    _, loaded, origins = split_report(raw)
-    check_loaded(root, tracked, runtime['library'], loaded, origins, locked)
-    shared.check_after(root, commit, tracked, verified, lambda: identity(root, config=config), runtime)
-    return shared.failed(evidence), evidence
+    return (_packages_name(config),), [('load', name) for name, _, _ in locked]
 
 
-def fold(root, paths, status, raw, *, config, **options):
-    """Return the per-file rows of a verified report: one case's pass is one test's pass."""
-    return shared.fold(raw)
+def _after(root, config, tracked, runtime, removed):
+    """Check the packages and function sources the filter took out of the report."""
+    check_loaded(root, tracked, runtime['library'], *removed, _locked(root, config, tracked))
 
 
-def collect(release, candidate, raw, paths, *, config):
-    """Refuse: release collection is MATLAB-only."""
-    shared.refuse_collect()
+def _child(runtime, folder, root, config, driver):
+    env = shared.child_env({'TMPDIR': str(folder), 'R_LIBS_USER': str(Path(folder) / 'no-user-library')})
+    return [runtime['path'], '--vanilla', driver], env
 
 
-def receipts(release, candidate, raw, paths, expected, origin, *, config):
-    """Refuse: release collection is MATLAB-only."""
-    shared.refuse_collect()
+def _filter(raw):
+    text, packages, origins = split_report(raw)
+    return text, (packages, origins)
+
+
+ROW = interpreted.Row(
+    'r', 'R', 'CAIRN_R', '/usr/local/bin/Rscript', _PROBE, _BRIDGE_PATH, _DRIVER_PATH,
+    lambda runtime: {'path': runtime['home'], 'version': runtime['version']}, refused=_FORBIDDEN,
+    refusals=_REFUSALS, identity_facts=_facts, plan=_plan, child=_child, filter=_filter, after=_after)
+
+globals().update(interpreted.interface(ROW))

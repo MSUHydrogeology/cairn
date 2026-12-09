@@ -28,7 +28,6 @@ Promises:
 """
 
 from dataclasses import dataclass
-import hashlib
 import os
 from pathlib import Path, PurePosixPath
 import re
@@ -356,50 +355,39 @@ def read_report(raw, code, name, commit, expected):
 
 def run(language, root, paths, *, config, collect_only=False, **options):
     """Compile and run exact tracked test files of one language; return ``(status, verified evidence)``."""
-    if collect_only:
-        shared.refuse_collect()
-    shared.refuse_host()
-    root, row = Path(root).resolve(), ROWS[language]
-    paths = tuple(paths)
-    runtime = identity(language, root, config=config)
-    shared.check_scope(paths, config, language)
-    commit, tracked, driver_path, setup_path, setup_bytes, verified = shared.acquisition(
-        root, config, language, runtime, bridge=f'_graph/languages/{language}/runner.py', driver=row.driver)
+    row = ROWS[language]
+    launch = shared.begin(language, root, paths, config, lambda path, *, config: identity(language, path, config=config),
+                          bridge=f'_graph/languages/{language}/runner.py', driver=row.driver,
+                          collect_only=collect_only)
+    root, tracked, verified, commit = launch.root, launch.tracked, launch.verified, launch.commit
     shared.refuse_files(tracked, row.forbidden)
     for name in (BUILD_PATH, *row.extras.values()):
         shared.committed_file(root, tracked, shared.tool_file(config, name))
         verified.add(shared.tool_file(config, name))
-    files = []
-    for name in paths:
-        files.append((name, shared.committed_file(root, tracked, name)[0]))
-        verified.add(name)
+    files = launch.files()
+    runtime = launch.runtime
     expected = {'path': runtime['reported'], 'version': runtime['version']}
-    request = {'commit': commit, 'collect_only': False, 'root': str(root),
-               'files': [{'path': name, 'absolute': str(path)} for name, path in files]}
-    bound = {'driver': {'path': shared.tool_file(config, row.driver), 'sha256': runtime['driver_sha256']},
-             'setup': {'path': config['plugins'][language]['setup'], 'sha256': hashlib.sha256(setup_bytes).hexdigest()}}
+    request = launch.request(files)
     report = {'commit': commit, 'runtime': expected, 'files': {}, 'rows': [], 'error': None}
     with tempfile.TemporaryDirectory(prefix=f'cairn-{language}-') as scratch:
         state = Build(language, root, config, runtime, tracked, verified, scratch)
         library = tracked_sources(tracked, config, row)
         for name in library:
             state.verify(name)
-        built = build_all(state, files, library, setup_path, driver_path)
+        built = build_all(state, files, library, launch.setup_path, launch.driver_path)
         for index, (name, path) in enumerate(files):
             folder = state.scratch / f'run-{index}'
             folder.mkdir()
             report_path = folder / 'report.txt'
             code, _ = state.child(built[name], folder, 'test', env={
                 'CAIRN_REPORT': str(report_path), 'CAIRN_COMMIT': commit, 'CAIRN_RUNTIME': runtime['reported'],
-                'CAIRN_TEST': name, 'CAIRN_SETUP_DIR': str(Path(setup_path).parent)})
+                'CAIRN_TEST': name, 'CAIRN_SETUP_DIR': str(Path(launch.setup_path).parent)})
             raw = shared.read(report_path, shared.REPORT_LIMIT) if report_path.exists() else b''
             part = read_report(raw, code, name, commit, expected)
             report['files'].update(part['files'])
             report['rows'] += part['rows']
             report['error'] = report['error'] or part['error']
-    evidence = shared.validate_report(report, request, expected, bound, runtime, backend=language)
-    shared.check_after(root, commit, tracked, verified, lambda: identity(language, root, config=config), runtime)
-    return shared.failed(evidence), evidence
+    return shared.finish(launch, report, request, expected)
 
 
 # ---------------------------------------------------------------------------
@@ -410,20 +398,7 @@ def run(language, root, paths, *, config, collect_only=False, **options):
 def interface(language):
     """Return the runner module's names for one language (``core/runner.py`` describes them)."""
 
-    def identity_of(root, *, config):
-        return identity(language, root, config=config)
-
     def run_of(root, paths, *, config, collect_only=False, **options):
         return run(language, root, paths, config=config, collect_only=collect_only)
 
-    def fold(root, paths, status, raw, *, config, **options):
-        return shared.fold(raw)
-
-    def collect(release, candidate, raw, paths, *, config):
-        shared.refuse_collect()
-
-    def receipts(release, candidate, raw, paths, expected, origin, *, config):
-        shared.refuse_collect()
-
-    return {'native': True, 'live_progress': False, 'identity': identity_of, 'run': run_of, 'fold': fold,
-            'collect': collect, 'receipts': receipts}
+    return shared.interface(lambda root, *, config: identity(language, root, config=config), run_of)

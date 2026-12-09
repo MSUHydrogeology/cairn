@@ -2,8 +2,10 @@
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 """Launch Rust's native tests (``cargo test``) in the graph's committed checkout.
 
-This is the Rust side of the interface ``core/runner.py`` describes; ``languages/native.py`` holds the launch code
-every native runner shares. Cargo's own test harness is the driver, so this module has no driver file.
+This is the Rust row of ``languages/interpreted.py``, which holds the one launch routine the interpreted runners
+share; ``languages/native.py`` holds the code every native runner shares. Cargo's own test harness is the driver, so
+this module has no driver file. One cargo run covers every requested file, because cargo builds each crate once into
+a shared target folder.
 
 Like pytest and MATLAB, this runs the branch's tracked code with your rights. The locked crates' build scripts run at
 build time and the compiled test program runs unsandboxed, both with your rights; the ``Cargo.lock`` checksum, not a
@@ -27,19 +29,16 @@ Promises:
 """
 
 import hashlib
-import json
 import os
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 import re
-import tempfile
 import tomllib
 
+from .. import interpreted
 from .. import native as shared
 
-native = True  # the files carry their backend name and the measured runtime in the evidence
-live_progress = False  # cargo reports once, at the end of each file
-
 _BRIDGE_PATH = '_graph/languages/rust/runner.py'  # this file, below the tool folder
+RUSTC = ('CAIRN_RUSTC', '/opt/homebrew/bin/rustc', ['-vV'])  # the compiler's host setting, default and probe
 _FORBIDDEN = ('build.rs', '*/build.rs', 'rust-toolchain', '*/rust-toolchain', 'rust-toolchain.toml',
               '*/rust-toolchain.toml', '.cargo/*', '*/.cargo/*')
 _REGISTRIES = ('registry+https://github.com/rust-lang/crates.io-index', 'sparse+https://index.crates.io/')
@@ -53,34 +52,18 @@ _RESULT_LINE = re.compile(r'test result: (?P<state>ok|FAILED)\. (?P<passed>\d+) 
 _OUTCOME = {'ok': 'passed', 'FAILED': 'failed', 'ignored': 'incomplete'}
 
 
-def _folder(config):
-    """The folder (posix, ``''`` for the root) that holds the plugin's setup file and the copy's ``Cargo.toml``."""
-    parent = PurePosixPath(config['plugins']['rust']['setup']).parent
-    return '' if str(parent) == '.' else parent.as_posix()
-
-
-def _join(folder, name):
-    return f'{folder}/{name}' if folder else name
-
-
-def identity(root, *, config):
-    """Read the installed cargo and rustc, the manifest and lock, the host folder and the bridge identity."""
-    shared.refuse_host()
-    root = Path(root).resolve()
-    cargo = shared.toolchain('CAIRN_CARGO', '/opt/homebrew/bin/cargo', ['-vV'], root=root)
-    rustc = shared.toolchain('CAIRN_RUSTC', '/opt/homebrew/bin/rustc', ['-vV'], root=root)
+def _facts(root, config, program):
+    """Read the installed cargo and rustc, the manifest and lock and the host folder (the identity's fields)."""
+    rustc = shared.toolchain(*RUSTC, root=root)
     home = _cargo_home(root)
-    tracked = shared.select._list_revision(
-        root, shared.select._verify_revision(root, 'HEAD', local=True), exact=True, local=True)
-    folder = _folder(config)
-    _, manifest = shared.committed_file(root, tracked, _join(folder, 'Cargo.toml'))
-    _, lock = shared.committed_file(root, tracked, _join(folder, 'Cargo.lock'))
+    folder = shared.folder(config, 'rust')
+    tracked = shared.head_tracked(root)
+    _, manifest = shared.committed_file(root, tracked, shared.join(folder, 'Cargo.toml'))
+    _, lock = shared.committed_file(root, tracked, shared.join(folder, 'Cargo.lock'))
     return {
-        'path': cargo['path'], 'version': cargo['version'], 'sha256': cargo['sha256'],
-        'version_sha256': cargo['version_sha256'], 'rustc_path': rustc['path'], 'rustc_version': rustc['version'],
+        **interpreted.standard(program), 'rustc_path': rustc['path'], 'rustc_version': rustc['version'],
         'rustc_sha256': rustc['sha256'], 'rustc_version_sha256': rustc['version_sha256'], 'cargo_home': str(home),
         'manifest_sha256': hashlib.sha256(manifest).hexdigest(), 'lock_sha256': hashlib.sha256(lock).hexdigest(),
-        **shared.source_hashes(root, config, bridge=_BRIDGE_PATH, driver=_BRIDGE_PATH),  # cargo test is the driver
     }
 
 
@@ -273,86 +256,63 @@ def _fail(message, output):
     return ValueError(message + (f': {tail}' if tail else ''))
 
 
-def run(root, paths, *, config, collect_only=False, **options):
-    """Execute exact tracked Rust test files; return ``(status, verified evidence)``.
-
-    The status is 1 when any case failed and 0 otherwise. Release collection is refused.
-    """
-    if collect_only:
-        shared.refuse_collect()
-    shared.refuse_host()
-    root = Path(root).resolve()
-    paths = tuple(paths)
-    runtime = identity(root, config=config)
-    shared.check_scope(paths, config, 'rust')
-    commit, tracked, driver_path, setup_path, setup_bytes, verified = shared.acquisition(
-        root, config, 'rust', runtime, bridge=_BRIDGE_PATH, driver=_BRIDGE_PATH)
-    shared.refuse_files(tracked, _FORBIDDEN)
-    folder = _folder(config)
+def _plan(root, config, tracked, runtime, paths):
+    """Refuse a cargo configuration and a manifest that may not run; return the manifest and lock to verify."""
+    folder = shared.folder(config, 'rust')
     refuse_cargo_config(root, folder)
-    manifest_name, lock_name = _join(folder, 'Cargo.toml'), _join(folder, 'Cargo.lock')
-    _, manifest_bytes = shared.committed_file(root, tracked, manifest_name)
-    _, lock_bytes = shared.committed_file(root, tracked, lock_name)
-    verified.update((manifest_name, lock_name))
+    names = (shared.join(folder, 'Cargo.toml'), shared.join(folder, 'Cargo.lock'))
+    for name in names:
+        shared.committed_file(root, tracked, name)
+    check_manifest(_toml(root, tracked, names[0]))
+    return names, ()
+
+
+def _toml(root, tracked, name):
     try:
-        manifest, lock = tomllib.loads(manifest_bytes.decode('utf-8')), tomllib.loads(lock_bytes.decode('utf-8'))
+        return tomllib.loads(shared.committed_file(root, tracked, name)[1].decode('utf-8'))
     except (UnicodeDecodeError, tomllib.TOMLDecodeError) as error:
         raise ValueError('Cargo.toml or Cargo.lock is not valid TOML') from error
-    check_manifest(manifest)
-    files = []
-    for name in paths:
-        path, _ = shared.committed_file(root, tracked, name)
-        files.append((name, path))
-        verified.add(name)
-    request = {'commit': commit, 'collect_only': False, 'root': str(root),
-               'files': [{'path': name, 'absolute': str(path)} for name, path in files]}
-    bound = {'driver': {'path': shared.tool_file(config, _BRIDGE_PATH), 'sha256': runtime['driver_sha256']},
-             'setup': {'path': config['plugins']['rust']['setup'], 'sha256': hashlib.sha256(setup_bytes).hexdigest()}}
-    report = {'commit': commit, 'runtime': {'path': runtime['path'], 'version': runtime['version']},
+
+
+def _execute(unit):
+    """Run cargo for each file (metadata, then a list, then a run) and return the report dictionary."""
+    launch, runtime = unit.launch, unit.launch.runtime
+    root, folder = launch.root, shared.folder(launch.config, 'rust')
+    lock = _toml(root, launch.tracked, shared.join(folder, 'Cargo.lock'))
+    report = {'commit': launch.commit, 'runtime': {'path': runtime['path'], 'version': runtime['version']},
               'files': {}, 'rows': [], 'error': None}
     work = root.joinpath(*([folder] if folder else []))
-    with tempfile.TemporaryDirectory(prefix='cairn-rust-') as scratch:
-        target = Path(scratch).resolve() / 'target'
-        env = shared.child_env({
-            'TMPDIR': str(scratch), 'CARGO_HOME': runtime['cargo_home'], 'CARGO_NET_OFFLINE': 'true',
-            'CARGO_TARGET_DIR': str(target), 'RUSTC': runtime['rustc_path']})
-        manifest_path = str(work / 'Cargo.toml')
-        flags = ['--manifest-path', manifest_path, '--offline', '--locked']
-        code, output, text = _cargo(runtime, ['metadata', '--format-version', '1', *flags], work, env)
+    scratch = unit.folder
+    target = scratch / 'target'
+    env = shared.child_env({
+        'TMPDIR': str(scratch), 'CARGO_HOME': runtime['cargo_home'], 'CARGO_NET_OFFLINE': 'true',
+        'CARGO_TARGET_DIR': str(target), 'RUSTC': runtime['rustc_path']})
+    flags = ['--manifest-path', str(work / 'Cargo.toml'), '--offline', '--locked']
+    code, output, text = _cargo(runtime, ['metadata', '--format-version', '1', *flags], work, env)
+    if code:
+        raise _fail('cargo metadata failed', output)
+    metadata = shared.load_json(text.encode('utf-8'))
+    for name, path in unit.files:
+        test = check_metadata(metadata, lock, root, folder, runtime['cargo_home'], path)
+        code, output, text = _cargo(runtime, ['test', *flags, '--test', test, '--', '--list'], work, env)
         if code:
-            raise _fail('cargo metadata failed', output)
-        metadata = shared.load_json(text.encode('utf-8'))
-        for name, path in files:
-            test = check_metadata(metadata, lock, root, folder, runtime['cargo_home'], path)
-            code, output, text = _cargo(runtime, ['test', *flags, '--test', test, '--', '--list'], work, env)
-            if code:
-                raise _fail('cargo could not build or list the tests', output)
-            planned = parse_list(text)
-            code, output, text = _cargo(runtime, ['test', *flags, '--test', test, '--', '--test-threads=1'], work, env)
-            try:
-                rows, seconds = parse_run(text, planned, code)
-            except ValueError as error:
-                raise _fail(str(error), output) from error
-            report['files'][name] = {'origin': str(path), 'planned': planned}
-            report['rows'] += [{'file': name, 'case': case, 'outcome': outcome, 'seconds': seconds / len(rows)}
-                               for case, outcome in rows]
-        check_sources(dependency_sources(target, work), root, runtime['cargo_home'], target)
-    evidence = shared.validate_report(report, request, {'path': runtime['path'], 'version': runtime['version']},
-                                      bound, runtime, backend='rust')
-    shared.check_after(root, commit, tracked, verified, lambda: identity(root, config=config), runtime)
-    return shared.failed(evidence), evidence
+            raise _fail('cargo could not build or list the tests', output)
+        planned = parse_list(text)
+        code, output, text = _cargo(runtime, ['test', *flags, '--test', test, '--', '--test-threads=1'], work, env)
+        try:
+            rows, seconds = parse_run(text, planned, code)
+        except ValueError as error:
+            raise _fail(str(error), output) from error
+        report['files'][name] = {'origin': str(path), 'planned': planned}
+        report['rows'] += [{'file': name, 'case': case, 'outcome': outcome, 'seconds': seconds / len(rows)}
+                           for case, outcome in rows]
+    check_sources(dependency_sources(target, work), root, runtime['cargo_home'], target)
+    return report
 
 
-def fold(root, paths, status, raw, *, config, **options):
-    """Return the per-file rows of a verified report: one case's pass is one test's pass."""
-    return shared.fold(raw)
+ROW = interpreted.Row(
+    'rust', 'cargo', 'CAIRN_CARGO', '/opt/homebrew/bin/cargo', ['-vV'], _BRIDGE_PATH, _BRIDGE_PATH,
+    lambda runtime: {'path': runtime['path'], 'version': runtime['version']}, refused=_FORBIDDEN, one_child=True,
+    identity_facts=_facts, plan=_plan, execute=_execute, shape=lambda raw, request: raw)
 
-
-def collect(release, candidate, raw, paths, *, config):
-    """Refuse: release collection is MATLAB-only."""
-    shared.refuse_collect()
-
-
-def receipts(release, candidate, raw, paths, expected, origin, *, config):
-    """Refuse: release collection is MATLAB-only."""
-    shared.refuse_collect()
+globals().update(interpreted.interface(ROW))

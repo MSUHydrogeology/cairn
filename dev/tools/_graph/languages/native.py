@@ -23,8 +23,12 @@ Promises:
 - ``validate_report`` returns evidence only for the requested files, the verified runtime and the requested origins;
   a planned case with no row, or a requested file with no result, counts as failed, never as passed.
 - ``refuse_host`` and ``refuse_collect`` give the one refusal each.
+- ``begin`` refuses the host, release collection and a file outside the plugin's scope (the last always), then binds
+  the committed inputs; ``finish`` checks the report, then the commit, runtime and inputs again, and gives the status.
+- ``interface`` builds the names ``core/runner.py`` describes for a runner from its ``identity`` and ``run``.
 """
 
+from dataclasses import dataclass, field
 import fnmatch
 import hashlib
 import json
@@ -37,7 +41,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from ..core import select
 
@@ -56,6 +60,17 @@ _NAME = re.compile(r'[A-Za-z0-9_+@.-]+')
 def tool_file(config, name):
     """Return a tool-folder path ``name`` below the configured tool folder."""
     return '/'.join(part for part in (config['toolFolder'], name) if part)
+
+
+def folder(config, plugin):
+    """Return the folder (posix, ``''`` for the root) that holds the plugin's setup file and its package files."""
+    parent = PurePosixPath(config['plugins'][plugin]['setup']).parent
+    return '' if str(parent) == '.' else parent.as_posix()
+
+
+def join(base, name):
+    """Return ``name`` below the posix folder ``base`` (``''`` is the root)."""
+    return f'{base}/{name}' if base else name
 
 
 # ---------------------------------------------------------------------------
@@ -122,6 +137,12 @@ def committed_file(root, tracked, name):
     if digest.hexdigest() != entry[0]:
         raise ValueError('native input differs from the acquisition commit')
     return path, data
+
+
+def head_tracked(root):
+    """Return the tracked files (``{name: (blob, link target)}``) of the checkout's ``HEAD`` commit."""
+    commit = select._verify_revision(root, 'HEAD', local=True)
+    return select._list_revision(root, commit, exact=True, local=True)
 
 
 def source_hashes(root, config, **files):
@@ -549,6 +570,74 @@ def check_after(root, commit, tracked, verified, measure, runtime):
         committed_file(root, tracked, name)
 
 
+@dataclass
+class Launch:
+    """One launch's bound inputs: what ``begin`` read and what ``finish`` checks again."""
+
+    language: str
+    root: Path
+    config: dict
+    paths: tuple
+    runtime: dict
+    commit: str
+    tracked: dict
+    driver_path: Path
+    setup_path: Path
+    setup_bytes: bytes
+    verified: set
+    measure: object
+    collect_only: bool = False
+    bound: dict = field(default_factory=dict)
+
+    def files(self, names=None):
+        """Return ``[(name, path)]`` for tracked test files (all requested ones by default) and verify each."""
+        found = []
+        for name in self.paths if names is None else names:
+            found.append((name, committed_file(self.root, self.tracked, name)[0]))
+            self.verified.add(name)
+        return found
+
+    def request(self, files):
+        """Return the request ``validate_report`` binds for ``[(name, path)]``."""
+        return {'commit': self.commit, 'collect_only': self.collect_only, 'root': str(self.root),
+                'driver': str(self.driver_path), 'setup': str(self.setup_path),
+                'files': [{'path': name, 'absolute': str(path)} for name, path in files]}
+
+
+def begin(language, root, paths, config, identity, *, bridge, driver, collect_only=False, check_host=True,
+          no_collect=True, precheck=None):
+    """Start one launch: refuse the host and collection (unless the row allows them), measure the identity, check scope.
+
+    ``identity(root, config=config)`` measures the runtime; ``precheck(root)`` may refuse the checkout first. The
+    scope check always runs. Returns a ``Launch`` holding the committed inputs and what ``finish`` will recheck.
+    """
+    if collect_only and no_collect:
+        refuse_collect()
+    if check_host:
+        refuse_host()
+    root, paths = Path(root).resolve(), tuple(paths)
+    if precheck is not None:
+        precheck(root)
+    runtime = identity(root, config=config)
+    check_scope(paths, config, language)
+    commit, tracked, driver_path, setup_path, setup_bytes, verified = acquisition(
+        root, config, language, runtime, bridge=bridge, driver=driver)
+    launch = Launch(language, root, config, paths, runtime, commit, tracked, driver_path, setup_path, setup_bytes,
+                    verified, lambda: identity(root, config=config), collect_only)
+    launch.bound = {'driver': {'path': tool_file(config, driver), 'sha256': runtime['driver_sha256']},
+                    'setup': {'path': config['plugins'][language]['setup'],
+                              'sha256': hashlib.sha256(setup_bytes).hexdigest()}}
+    return launch
+
+
+def finish(launch, report, request, expected, *, refusals=None):
+    """Validate a report, check the launch's inputs again, and return ``(status, verified evidence)``."""
+    evidence = validate_report(report, request, expected, launch.bound, launch.runtime, backend=launch.language,
+                               refusals=refusals)
+    check_after(launch.root, launch.commit, launch.tracked, launch.verified, launch.measure, launch.runtime)
+    return failed(evidence), evidence
+
+
 def failed(evidence):
     """Return 1 when any case of a verified report failed (or none passed), else 0."""
     bad = any(not result['passed'] for file in evidence['files'].values() for result in file['outcomes'].values())
@@ -576,3 +665,29 @@ def collect(release, candidate, raw, paths, *, config):
 def receipts(release, candidate, raw, paths, expected, origin, *, config):
     """Admit the release receipts of a run (``graph_release.native_receipts``)."""
     return release.native_receipts(candidate, raw, set(paths), expected, origin, config=config)
+
+
+# ---------------------------------------------------------------------------
+# The runner interface
+# ---------------------------------------------------------------------------
+
+
+def interface(identity, run, **names):
+    """Return the runner module's names (``core/runner.py`` describes them) for a native runner.
+
+    ``identity(root, *, config)`` and ``run(root, paths, *, config, collect_only=False, **options)`` are the
+    runner's own. The rest default to the shared ones (``fold`` here, release collection refused); ``names`` replaces
+    or adds any of them (MATLAB's ``collect`` and ``receipts``, the progress classes of a runner that reports live).
+    """
+
+    def fold_of(root, paths, status, raw, *, config, **options):
+        return fold(raw)
+
+    def collect_of(release, candidate, raw, paths, *, config):
+        refuse_collect()
+
+    def receipts_of(release, candidate, raw, paths, expected, origin, *, config):
+        refuse_collect()
+
+    return {'native': True, 'live_progress': False, 'identity': identity, 'run': run, 'fold': fold_of,
+            'collect': collect_of, 'receipts': receipts_of, **names}

@@ -44,7 +44,8 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 native = importlib.import_module("dev.tools._graph.languages.native")
 build = importlib.import_module("dev.tools._graph.languages.build")
-matlab = importlib.import_module("dev.tools._graph.languages.matlab.runner")
+interpreted = importlib.import_module("dev.tools._graph.languages.interpreted")
+rust = importlib.import_module("dev.tools._graph.languages.rust.runner")
 
 LANGUAGES = ("python", "matlab", "javascript", "julia", "r", "rust", "c", "cpp", "fortran", "java")
 ACTIONS = ("build", "run", "plot", "test", "benchmark")
@@ -63,12 +64,9 @@ RECORD = "cairn.referenceRevision"  # git config key in a run repository: the Ca
 TOOLS = ("cc", "cxx", "fc", "javac", "java", "node", "julia", "rscript", "cargo", "rustc", "matlab", "python")
 LISTS = ("cflags", "cxxflags", "fflags", "files")  # expand to several arguments, so they stand alone
 VALUES = ("sdk", "gson", "app", "cases", "case_reader", "out", "case", "revision", "hardware", "os", "store")
-# (host setting, default, version arguments) for the tools the graph's runners find inline; build.py holds the rest.
-_HOST_TOOLS = {"node": ("CAIRN_NODE", "/opt/homebrew/bin/node", ["--version"]),
-               "julia": ("CAIRN_JULIA", "/opt/homebrew/bin/julia", ["--version"]),
-               "rscript": ("CAIRN_R", "/usr/local/bin/Rscript", ["--version"]),
-               "cargo": ("CAIRN_CARGO", "/opt/homebrew/bin/cargo", ["-vV"]),
-               "rustc": ("CAIRN_RUSTC", "/opt/homebrew/bin/rustc", ["-vV"])}
+# The tools the interpreted runners find: each resolves through its row's host setting, default and probe
+# (interpreted.py); the compiled four are in build.py.
+_ROW_TOOLS = {"node": "javascript", "julia": "julia", "rscript": "r", "cargo": "rust", "matlab": "matlab"}
 _GSON = ("CAIRN_GSON", ".local/share/gson/gson-2.15.0.jar")  # build.identity names the same default inline
 _PLACEHOLDER = re.compile(r"\{([a-z_]+)(?::([^{}]*))?\}")
 _ENV_KEY = re.compile(r"[A-Z_][A-Z0-9_]*")
@@ -377,12 +375,11 @@ class Values:
             return native.toolchain(env, default or build._clang, ["--version"], root=root)["path"]
         if name in ("java", "javac"):
             return build._jdk(root)[name]["path"]
-        if name in _HOST_TOOLS:
-            env, default, version = _HOST_TOOLS[name]
-            return native.toolchain(env, default, version, root=root)["path"]
-        if name == "matlab":
-            return native.toolchain("CAIRN_MATLAB", matlab._default_launcher, None, root=root, plain=True,
-                                    check=matlab._check_launcher)["path"]
+        if name in _ROW_TOOLS:
+            row = interpreted.rows()[_ROW_TOOLS[name]]
+            return native.toolchain(row.env, row.default, row.probe, root=root, plain=row.plain, check=row.check)["path"]
+        if name == "rustc":
+            return native.toolchain(*rust.RUSTC, root=root)["path"]
         if name == "sdk":
             return build._sdk()["path"]
         if name in ("cflags", "cxxflags", "fflags"):

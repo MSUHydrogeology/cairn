@@ -2,8 +2,9 @@
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 """Launch MATLAB's native tests in the graph's committed checkout.
 
-This is the MATLAB side of the interface ``core/runner.py`` describes. The driver
-``test_graph_matlab_runner.m`` sits beside this module.
+This is the MATLAB row of ``languages/interpreted.py``, which holds the one launch routine the interpreted runners
+share. The driver ``test_graph_matlab_runner.m`` sits beside this module. MATLAB keeps one child for every file
+(its start-up is slow), a JSON report and a request file, and it runs on Linux and Windows and collects for release.
 
 Promises:
 - Measure the installation selected by the host without starting MATLAB or
@@ -21,14 +22,11 @@ import os
 import platform
 import re
 import sys
-import tempfile
 from pathlib import Path, PurePosixPath
 
+from .. import interpreted
 from .. import native as shared
 from .reader import matlab_declarations
-
-native = True  # the files carry their backend name and the measured runtime in the evidence
-live_progress = False  # the driver reports once, at the end of the run
 
 _BRIDGE_PATH = '_graph/languages/matlab/runner.py'  # this file, below the tool folder
 _DRIVER_PATH = '_graph/languages/matlab/test_graph_matlab_runner.m'  # the fixed driver beside it
@@ -38,6 +36,7 @@ _RELEASE = re.compile(r'R\d{4}[ab]\Z')
 _REFUSALS = {'Cairn:NativeDriver': 'MATLAB driver origin differs from the request',
              'Cairn:NativeOrigin': 'MATLAB resolved a foreign test, setup or guarded function',
              'Cairn:NativeSetup': 'MATLAB setup left the acquisition directory'}
+_LIMITS = {'seconds': 6 * 3600, 'output': 64 << 20}
 _RUNTIME_KEYS = ('matlabroot', 'version', 'release', 'architecture')
 _START = ('r = matlabroot; p = split(string(path), pathsep); '
           'path(strjoin(p(startsWith(p, string(r) + filesep)), pathsep)); '
@@ -69,11 +68,8 @@ def _architecture():
     return None
 
 
-def identity(root, *, config):
-    """Read installed MATLAB and bridge identity for environment admission."""
-    root = Path(root).resolve()
-    program = shared.toolchain('CAIRN_MATLAB', _default_launcher, None, root=root, plain=True,
-                               check=_check_launcher)
+def _facts(root, config, program):
+    """Read the installation's ``VersionInfo.xml`` (the identity's MATLAB fields)."""
     launcher = Path(program['path'])
     install = Path(*launcher.parts[:-2])  # The installed launcher is at <matlabroot>/bin.
     version_bytes = shared.read(shared.plain_file(install, 'VersionInfo.xml'), 64 * 1024)
@@ -98,7 +94,6 @@ def identity(root, *, config):
         'release': release, 'architecture': architecture,
         'launcher_sha256': program['sha256'],
         'version_sha256': hashlib.sha256(version_bytes).hexdigest(),
-        **shared.source_hashes(root, config, bridge=_BRIDGE_PATH, driver=_DRIVER_PATH),
     }
 
 
@@ -146,26 +141,6 @@ def _file_request(root, tracked, name):
             'bindings': bindings}, sources
 
 
-def _request(root, paths, config, collect_only, runtime):
-    shared.check_scope(paths, config, 'matlab')
-    commit, tracked, driver_path, setup_path, setup_bytes, verified = shared.acquisition(
-        root, config, 'matlab', runtime, bridge=_BRIDGE_PATH, driver=_DRIVER_PATH)
-    files = []
-    for name in paths:
-        item, guarded = _file_request(root, tracked, name)
-        files.append(item)
-        verified.update(guarded)
-    setup = config['plugins']['matlab']['setup']
-    request = {
-        'protocol': shared.PROTOCOL, 'commit': commit, 'collect_only': collect_only,
-        'root': str(root), 'driver': str(driver_path), 'setup': str(setup_path),
-        'setup_name': _matlab_name(setup), 'files': files,
-    }
-    bound = {'driver': {'path': shared.tool_file(config, _DRIVER_PATH), 'sha256': runtime['driver_sha256']},
-             'setup': {'path': setup, 'sha256': hashlib.sha256(setup_bytes).hexdigest()}}
-    return request, bound, tracked, verified
-
-
 def _rows(file):
     """Turn one driver file entry's outcome flags into the shared case rows."""
     if not isinstance(file['outcomes'], list):
@@ -183,8 +158,8 @@ def _rows(file):
     return rows
 
 
-def validate_report(raw, request, identity, runtime):
-    """Return normalized evidence only when the report matches the bound request.
+def _shape(raw, request):
+    """Return the report dictionary of MATLAB's JSON report, or refuse it.
 
     Promises:
     - Match the acquisition, runtime, driver, setup and exact requested files.
@@ -215,15 +190,26 @@ def validate_report(raw, request, identity, runtime):
             raise ValueError('MATLAB reported a foreign or duplicate test file')
         files[file['path']] = {'origin': file['origin'], 'planned': file['collected']}
         rows.extend(_rows(file))
-    shaped = {'commit': report['commit'], 'runtime': {key: report[key] for key in _RUNTIME_KEYS},
-              'files': files, 'rows': rows, 'error': None}
     if len(files) != len(request['files']):
         raise ValueError('MATLAB did not report exactly the requested files')
-    return shared.validate_report(shaped, request, {key: runtime[key] for key in _RUNTIME_KEYS},
-                                  identity, runtime, backend='matlab')
+    return {'commit': report['commit'], 'runtime': {key: report[key] for key in _RUNTIME_KEYS},
+            'files': files, 'rows': rows, 'error': None}
 
 
-def _run_native(folder, request, runtime):
+def _execute(unit):
+    """Build the request file, run MATLAB once for every file and return the JSON report bytes."""
+    launch, runtime, folder = unit.launch, unit.launch.runtime, unit.folder
+    items = []
+    for name in launch.paths:
+        item, guarded = _file_request(launch.root, launch.tracked, name)
+        items.append(item)
+        launch.verified.update(guarded)
+    setup = launch.config['plugins']['matlab']['setup']
+    request = {
+        'protocol': shared.PROTOCOL, 'commit': launch.commit, 'collect_only': launch.collect_only,
+        'root': str(launch.root), 'driver': str(launch.driver_path), 'setup': str(launch.setup_path),
+        'setup_name': _matlab_name(setup), 'files': items,
+    }
     request_path = folder / 'request.json'
     report_path = folder / 'result.json'
     payload = json.dumps(request, ensure_ascii=False).encode('utf-8')
@@ -241,38 +227,16 @@ def _run_native(folder, request, runtime):
                             'CAIRN_MATLAB_GRAPH_REPORT': str(report_path)})
     (folder / 'preferences').mkdir()
     code, _output, _ = shared.run_child([runtime['launcher'], '-sd', str(folder), '-batch', _START], env, folder,
-                                        {'seconds': 6 * 3600, 'output': 64 << 20})
+                                        _LIMITS, watch=unit.watch)
     if code:
         raise ValueError('MATLAB could not complete the verified request')
     return shared.read(shared.plain_file(folder, report_path.name), shared.REPORT_LIMIT)
 
 
-def run(root, paths, *, config, collect_only=False, **options):
-    """Collect or execute exact tracked MATLAB files; return ``(status, verified evidence)``.
+ROW = interpreted.Row(
+    'matlab', 'MATLAB', 'CAIRN_MATLAB', _default_launcher, None, _BRIDGE_PATH, _DRIVER_PATH,
+    lambda runtime: {key: runtime[key] for key in _RUNTIME_KEYS}, limits=_LIMITS,
+    plain=True, check=_check_launcher, refuse_host=False, refuse_collect=False, one_child=True,
+    identity_facts=_facts, execute=_execute, shape=_shape)
 
-    The status is 1 when any case failed and 0 otherwise. Options the driver has no use for are ignored.
-    """
-    root = Path(root).resolve()
-    paths = tuple(paths)
-    runtime = identity(root, config=config)
-    request, bound, tracked, verified = _request(root, paths, config, collect_only, runtime)
-    with tempfile.TemporaryDirectory(prefix='cairn-matlab-') as directory:
-        raw = _run_native(Path(directory).resolve(), request, runtime)
-        evidence = validate_report(raw, request, bound, runtime)
-    shared.check_after(root, request['commit'], tracked, verified, lambda: identity(root, config=config), runtime)
-    return shared.failed(evidence), evidence
-
-
-def fold(root, paths, status, raw, *, config, **options):
-    """Return the per-file rows of a verified MATLAB report: one case's pass is one test's pass."""
-    return shared.fold(raw)
-
-
-def collect(release, candidate, raw, paths, *, config):
-    """Return the release acquisition's exact case ids (``graph_release.collect_native``)."""
-    return shared.collect(release, candidate, raw, paths, config=config)
-
-
-def receipts(release, candidate, raw, paths, expected, origin, *, config):
-    """Admit the release receipts of a MATLAB run (``graph_release.native_receipts``)."""
-    return shared.receipts(release, candidate, raw, paths, expected, origin, config=config)
+globals().update(interpreted.interface(ROW))
