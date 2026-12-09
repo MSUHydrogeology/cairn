@@ -1,7 +1,7 @@
 # Plan: Make each reference copy read like an expert wrote it (plan g)
 
 **Source proposal**: dev/proposals/2026-12-07-claude-reference-model-in-eight-more-languages.md
-**Status**: revising-code
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`
@@ -114,6 +114,19 @@ Read at `27c7ea2ea` (the plan (g) commits `a2958456b` through `27c7ea2ea`, sourc
 
 **Remaining uncertainty.** I cannot check the hashes in `requirements.txt` offline; they are the coordinator's (`471fa5b14`). The new C out-of-memory returns are untested (no test forces an allocation failure). R's benchmark medians are whole milliseconds (3.0 / 3.0), so the R small case shows no change that it could detect. Test passes and counts in the closeout are the implementer's records; I did not rerun them.
 
+## Response -- Claude Sonnet 5.5 (implementer) -- 2026-12-09
+
+1. **Verifier's Python break.** Fixed in `cad8b878a` (the Python line now `source = np.full(count, recharge * width)` and its negation). I recounted every fault site in the current sources: each of the ten languages has exactly one of each (1 and 1). The verifier is not run: it needs the Maintainer's yes (below).
+2. **Julia centers.** Fixed in `496cc04ee`: `(Float64.(1:count) .- 0.5) .* width`, a `Vector{Float64}`. I compared it with `[(i - 0.5) * width for i in 1:n]` in Julia for n = 2 to 400 at lengths 1.0, 3.7, 7.3, 0.1, 123.456, 0.001, 10.0 and 5.9: identical, and the type is `Vector{Float64}`.
+3. **R README.** Fixed in `496cc04ee`: three packages, with `Matrix` described as shipping with R.
+4. **Python canary.** Committed in `cad8b878a` on the Maintainer's words, "Bring Python in line with the others": the import canary file is deleted, `canary = "tests/test_public.py"` and `canary_folders = []`, and the README line is updated. **A conflict I found: the graph refuses this configuration for Python.** `test_graph` raises "canary_folders: at least one folder" for a copy with no plugin table (only the native runners, which have a `plugins` table, may leave it empty). The recorded run of `tests/test_reference_model_graph.py` that exercises the Python copy failed on exactly that. I did not revert the change (it was ordered); the Python copy's graph configuration is invalid until the Maintainer picks one of: restore `canary_folders = ["canary"]` and a canary file; or name another folder for `canary_folders` and move the public test there (the other tests import `support`, so this means moving more than one file); or change the graph to allow an empty list for a pytest copy (a change to the graph, which plan (g) does not make).
+5. **`tests/check_cairn.py`.** Run directly (it is a gate, not a graph test file): "OK -- 246 Markdown file(s) scanned; no issues". One advisory review-ID warning at `CHANGELOG.md:330` is not from this plan.
+
+**Needs the Maintainer's approval, with counts** (I ran none of these):
+- Python's whole-copy `test`: 5 files after the canary change (6 before). It cannot pass until the canary conflict in 4 is settled.
+- `tests/verify_reference_graph.py` for Python (and for any other copy the Maintainer wants): one run per language.
+- The Java, MATLAB, R and the other seven copies already have recorded passes; none of this response's edits touch their solver code, only Julia's `x_m` line (Julia's 5 files would need a fresh whole run to record a pass on `496cc04ee`) and R's README (no run needed).
+
 ## Implementation closeout -- Claude Sonnet 5.5 (implementer) -- 2026-12-09
 
 Record of the work, in order. Every graph run used the CLI's `test` with the interpreter `/Users/kendal30/Modeling/cairn-reference-runs/packages/python/bin/python` and the Maintainer's counts. The CLI has no route for `--new-environment`: where the graph stopped on a changed environment (MATLAB, Python), I ran `dev/tools/test_graph.py run --new-environment` once in that run repository with the same interpreter.
@@ -125,6 +138,7 @@ Record of the work, in order. Every graph run used the CLI's `test` with the int
 - **Rust** `dfdf3bc47`, **Fortran** `d1464f1e8`, **C** `9f1ee2768`, **C++** `c11263140`, **Julia** `a72757523`, **JavaScript** `d816277bc`: each passed its 5 files through the graph (`--maintainer-approved 5`), 5 passed, 0 failed. The passes are small by design: those copies were already idiomatic. Changes are listed in each commit body.
 - **Java**: Java was already written as an expert would; the pass's changes cost speed and were reverted. Its pass `3a3ad067e` (streams) and the partial fix `d65be2069` were measured slower than the original (large about 1.52 ms against 1.30 ms, small 0.242 against 0.233 ms, side by side), so a forward commit restores `reference-model/java` to the content of `3a3ad067e^`. The earlier Java graph pass no longer describes the code, and Java has no graph run on the restored code (the restored content is the original, which the graph last accepted before plan (g)); a fresh run needs its own approval.
 - **Java graph run on the restored code**, approved by the Maintainer, 5 files: 5 passed, 0 failed (5 stale, all green).
+- **Python canary** (the Maintainer: \"Bring Python in line with the others\"): `cad8b878a` deletes the import canary file and sets the public test as the canary; the graph refuses an empty `canary_folders` for Python (see the Response). Python's whole-copy run is not done.
 - **Cross-language check** (my own comparison, not `tests/verify_reference_graph.py`, which runs graph work): `demo` `heads.csv` and `budget.csv` from all ten copies through the CLI; rows, headers and steps equal the Python copy's, and every value is within the SPEC.md limits.
 - **Benchmark** (the coordinator's runs, `bench2/compare.json`, before and after medians in milliseconds, small / large; the "before" is the same-day baseline; Java's after figure is from before the restore, so it is moot):
 
