@@ -1,7 +1,7 @@
 # Plan: Pin `repo_root.py` in the security checks
 
 **Source proposal**: dev/proposals/archive/2026-12-09-claude-pin-repo-root-in-security-checks.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`, `dev/rules/conventions.md`
@@ -10,7 +10,7 @@ Heavy tier (Decision 2026-12-09, "Yes", to "Do you accept it as written, at heav
 
 ## Build summary
 
-The security dispatcher now refuses to launch the content scan if `repo_root.py` is missing, unrecorded or edited, and the Python audit reports DEGRADED for the same file.
+The security dispatcher now refuses to launch the content scan if `repo_root.py` is missing, unrecorded or edited, and the Python audit reports DEGRADED when that file is edited or unrecorded (a missing one stops the audit at import).
 
 ## What exists
 
@@ -23,12 +23,12 @@ The security dispatcher now refuses to launch the content scan if `repo_root.py`
 
 Doctrine surface: descriptive and deliberation layers only (the register row, `CHANGELOG.md`, the module page if it names the list). Nothing in `AGENTS.md` or `docs/methodology/`. Exact replacements, re-read at the tip; the registry is a high-risk surface, so each edit is one line.
 
-1. **Dispatcher.** In `security_verification.py`, add `(_TOOL_PREFIX + "repo_root.py"),` to the `content-security` entry's `additional_immutable_paths`. Use the plain form, not the `git_read.py` line's `tools/` branch. No other registry field changes.
-2. **Audit.** In `security_audit.py`, add `(_TOOL_PREFIX + "repo_root.py"),` to the `content-security` row of `_MODULE_APPARATUS`, beside `_GIT_READ_REL`. This leg is drift detection only: the audit loads `repo_root.py` before its preflight runs, as it loads its own file, so a deliberate swap runs first. The register row and CHANGELOG line say so, and do not call the audit leg a closed gap.
-3. **Tests.** Add one `repo_root.py` member to the parametrized cases in `tests/test_security_verification.py` (edited, record dropped, and one linked-leaf, using the existing mutations), and a clean-install control showing a fresh install is not DEGRADED. Add one case in `tests/test_security_stack.py` where the audit's preflight reports DEGRADED for an edited `dev/tools/repo_root.py`. No new framework.
-4. **Planted edit, run by hand.** In a scratch install copy, change one byte of `dev/tools/repo_root.py`. Run the dispatcher (expect DEGRADED, exit 20, detail naming the path) and the audit (expect DEGRADED from the preflight). Record the commands and results in the closeout.
-5. **Prose.** Close the register row in `dev/strategy/2026-08-05-codex-security-strategy.md` (line 73), stating the split: dispatcher leg real protection, audit leg drift-only. Add one `CHANGELOG.md` line under Unreleased. If `dev/modules/content-security.md` or `dev/modules/security-verification.md` lists the roster, add the file there. Update the board row in `dev/PLANNING.md`.
-6. **Lock rows.** Refresh the two edited templates' rows and their installed copies with `upgrade --finalize <path>` after each edit.
+1. **Dispatcher.** In `security_verification.py`, add `(_TOOL_PREFIX + "repo_root.py"),` to the `content-security` entry's `additional_immutable_paths`. Use the plain form, not the `git_read.py` line's `tools/` branch: outside `dev/tools/` the path is never reached, because the dispatcher needs the installed lockfile. No other registry field changes.
+2. **Audit.** In `security_audit.py`, add `(_TOOL_PREFIX + "repo_root.py"),` to the `python-security` row of `_MODULE_APPARATUS`, beside `security_audit.py`. The audit loads the helper at import on every run, and its preflight runs before it launches the content scan, so this one line covers the audit's own load and the child it starts. This leg is drift detection only: the helper runs before the preflight, as the audit's own file does, so a deliberate swap runs first. A missing helper stops the audit at import (`StopIteration`, exit 1, no verdict line), not DEGRADED; fixing that fallback is outside this plan.
+3. **Tests.** Add one `repo_root.py` member to the parametrized cases in `tests/test_security_verification.py` (edited, record dropped, linked-leaf, using the existing mutations); keep the assertion that the runner marker is absent. The existing `control-content` case (mutation `none`) is the clean-install control. Add one case in `tests/test_security_stack.py` on the existing `_adopter` install: append a comment line to `dev/tools/repo_root.py` (still valid Python, so the audit imports it), then assert exit 20 and the "does not match its lockfile hash" message naming `dev/tools/repo_root.py`. No new framework.
+4. **Planted edit, run by hand.** In a scratch install copy, append a comment line to `dev/tools/repo_root.py`. Run the dispatcher: expect exit 20, and from its JSON line the `content-security` leg has `"child_launched": false` and a detail naming `dev/tools/repo_root.py` and "digest mismatch" (a launched child that crashed would also give exit 20, so the flag is the proof). Run the audit: expect DEGRADED from the preflight. Record the commands and results in the closeout.
+5. **Prose.** Rewrite the register row in `dev/strategy/2026-08-05-codex-security-strategy.md` (line 73) to the audit-only residual; do not strike it. It says the dispatcher now hashes the helper before the child starts, the audit only detects drift for an edited or unrecorded helper, and a missing helper stops the audit at import. Keep its trigger. Add a second row for S4: "The content scan loads `git_read.py` through Python's bytecode cache, so a planted `.pyc` can replace the hashed source. Act on the fix (compile from the bytes the loader reads, as `_BoundSourceLoader` does) or a shown swap." The fix is not in this plan; whether it rides here or gets its own proposal is the Maintainer's call. Add one `CHANGELOG.md` line with the same split. If `dev/modules/content-security.md` or `dev/modules/security-verification.md` lists the roster, add the file there. Update the board row in `dev/PLANNING.md`.
+6. **Lock rows.** No lock row changes: neither edited template is recorded in Cairn's lock, and `repo_root.py` is untouched. Run `python install/verify_integrity.py` and report its result. The clean-install check is `control-content` and the scratch install in step 4.
 
 <!-- cairn:slot documentation-tier-home -->
 **Doc tier home rule** — route doc and doctrine changes by layer per
@@ -42,11 +42,11 @@ plan's *Scope* must name the doctrine-surface touched (or an explicit
 
 ## Scope check
 
-Same as the proposal (scope delta: none). One reading for the reviewer: the proposal's step 3 said no lock row is added; this plan keeps that and adds a clean-install control test instead.
+Same as the proposal (scope delta: none). One reading for the reviewer: the proposal's step 3 said no lock row is added; this plan keeps that and uses the existing `control-content` case as the clean-install check. The audit line goes in the `python-security` row (Security Review S1), not the `content-security` row the proposal named; the Maintainer's accepted aim, the file pinned in both checks, is unchanged.
 
 ## Shown working
 
-`tests/test_security_verification.py` (the new `repo_root.py` members and the clean-install control), `tests/test_security_stack.py` (the audit preflight case), and the planted-edit run in step 4. Signals the change is wrong: the registry fails on import (a repeated path), or a clean install reports DEGRADED because the lock row is missing. Not run by this plan: the full certification.
+`tests/test_security_verification.py` (the new `repo_root.py` members; `control-content` is the clean-install control), `tests/test_security_stack.py` (the audit preflight case), and the planted-edit run in step 4. Signals the change is wrong: the registry fails on import (a repeated path), or `control-content` or the scratch install reports DEGRADED. Not run by this plan: the full certification.
 
 <!-- cairn:slot acceptance-doc-tooling -->
   Cairn's doc surface is mostly hand-authored Markdown read on GitHub;
@@ -54,6 +54,10 @@ Same as the proposal (scope delta: none). One reading for the reviewer: the prop
   - **Prose-integrity gate** — `python tests/check_cairn.py` for any Markdown change.
   - **Link check** — `python dev/tools/link_check.py` for the broader sweep.
   <!-- cairn:end acceptance-doc-tooling -->
+
+## Dispositions (plan author, 2026-12-09)
+
+No re-review follows. Plan review (`339d99e62`): 1 fixed (step 6 now says no lock row changes and runs `verify_integrity.py`); 2 fixed (step 5 rewrites the row to the audit-only residual and does not close it); 3 fixed (separate control dropped; `control-content` named); 4 fixed (steps 3 and 4 append a comment line); 5 fixed (one clause in step 1; the `git_read.py` branch is not copied). Security Review: S1 fixed (step 2 uses the `python-security` row); S2 fixed (step 4 records `child_launched: false`; the marker assertion is kept); S3 fixed (Build summary, step 2 and step 5 say a missing helper stops the audit at import); S4 recorded as a register row only (step 5); the code fix is the Maintainer's call.
 
 ## Plan costs
 
