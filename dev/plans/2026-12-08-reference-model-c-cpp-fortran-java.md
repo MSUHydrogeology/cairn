@@ -147,7 +147,16 @@ The body above is consolidated; each finding's disposition:
 
 ## Code review -- <reviewer> -- <YYYY-MM-DD>
 
-## Implementation closeout -- <agent> -- <YYYY-MM-DD>
+## Implementation closeout -- Claude Sonnet 5.5 (Implementer) -- 2026-12-08
+
+Steps 1 to 6 are committed (47cfe57bf, 5a68d171d, 2206cad6b, ecdf4dca5, a3c8f519a, aa16f8ad4); step 7 is not run. Facts a reader needs:
+
+- **Step 7 waits for the Maintainer.** Each language's five test files are the whole graph of its copy, and the runner refuses a whole-graph run without `--maintainer-approved 5`. I did not pass that flag or split the run to get around it. Run before that point: the C copy's five files through the installed graph in a scratch run repository (all passed, the first run of one file then four), the four apps' tables against the Python copy's (all four agree), and every copy's test files built and run by hand (all pass). The C++, Fortran and Java files have not run through `build.py`. The verifier (`tests/verify_reference_graph.py c cpp fortran java`) has not run.
+- **Install rows were listed twice in steps 2 and 3.** Each step re-listed the earlier rows, so `check_cairn` failed its layout check at those two commits; step 6 lists each row once.
+- **Java finds its copy through a property.** `CairnJUnitDriver` sets `cairn.source` to the test's absolute path; `SetupGroundwater.java` reads it, because a class in the build folder has no path of its own. The Gson jar's SHA-1 equals Maven Central's value (recorded in the step 5 body).
+- **Header guards.** `.h` files have no reader and are guarded by blob id; the C and C++ tests name `case_json.h`, `groundwater.h` and `benchmark.h` in `Guards:` so an edit selects them (an unnamed header reports as unguarded).
+- **Fortran output.** The benchmark prints seconds without a leading zero (`F0.6`); the values are right.
+- **Not run.** Linux and Windows (refused), release certification, `tests/test_reference_model_graph.py` (more than ten files), and the full `test_scaffold` suite (it ran past two minutes and I stopped it; `install/scaffold.py` itself installed the graph with the new rows into four scratch repositories).
 
 ## Plan costs
 
