@@ -4,30 +4,20 @@
 
 This project uses C++17 (checked with Apple clang 21) and the C++ standard library. The one case reader, `case-reader/case_json.c`,
 is shared with the C and Fortran copies (C++ reads it as `extern "C"`); it refuses anything outside the closed case schema in `SPEC.md`. The solver,
-the CSV tables and the SVG plot are written here. Build and run the demo from `reference-model/c`, using a writable
-scratch directory for output (in a run repository, replace `../case-reader` with `case-reader` and `../cases` with `cases`).
+the CSV tables and the SVG plot are written here. Run each action from the Cairn checkout with the [shared CLI](../README.md#prepare-a-run-repository): `reference-model/commands.json` holds the steps, and the CLI works in this copy's run repository below the modeling folder, writing output to `<run repository>/out`. `run`, `plot` and `benchmark` build the program first, once per output folder; `build` runs the build alone.
 
 ```sh
-out="$(mktemp -d)"
-cc -std=c11 -O2 -ffp-contract=off -I../case-reader -c -o "$out/case_json.o" ../case-reader/case_json.c
-c++ -std=c++17 -O2 -ffp-contract=off -Isrc -I../case-reader -Ibenchmarks -o "$out/groundwater" \
-  app/main.cpp src/groundwater.cpp benchmarks/benchmark.cpp "$out/case_json.o" -lm
-"$out/groundwater" run ../cases/demo.json "$out"
-"$out/groundwater" plot ../cases/demo.json "$out/heads.svg"
-"$out/groundwater" benchmark ../cases/benchmark.json MODEL_REVISION "$(sysctl -n machdep.cpu.brand_string)"
+python -B reference-model/reference_cli.py cpp build
+python -B reference-model/reference_cli.py cpp run
+python -B reference-model/reference_cli.py cpp plot
+python -B reference-model/reference_cli.py cpp benchmark
 ```
 
 The first command writes `heads.csv` and `budget.csv`; the second writes an SVG with the numerical profiles and the
 exact finite-interval curves. The benchmark checks head, storage and water balance and prints the five solve times, their
-median, minimum and maximum in seconds, with the supplied revision and hardware.
+median, minimum and maximum in seconds, with the Cairn revision (the short `HEAD`, `-dirty` when the copy or its inputs have uncommitted changes) and the Mac's CPU name; `--revision` and `--hardware` replace them.
 
-In the [standalone run repository](../README.md#prepare-a-run-repository), the installed graph can record the native
-tests. The public test is the configured canary for the first run.
-
-```sh
-python -B dev/tools/test_graph.py run --files tests/test_public.cpp tests/test_steady.cpp
-python -B dev/tools/test_graph.py status
-```
+The `test` action runs every test file of this copy through the installed graph in the run repository, which records the results; the public test is the configured canary for the first run. When the graph asks for `--maintainer-approved N` (the number of files it names), pass it to the CLI; the CLI never adds it. Read the recorded states there with `python -B dev/tools/test_graph.py status`.
 
 The graph compiles each test file itself, on a Mac, with the toolchain it measured. It refuses any compile input that is
 not a tracked source or header under the configured roots, the graph's own harness, or the toolchain. Compiled tests run

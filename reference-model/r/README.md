@@ -6,13 +6,11 @@ This project uses R 4.4 or later (checked on 4.4.3) and two packages, `jsonlite`
 `testthat` for the tests, both from R's own library. The solver, the CSV tables and the SVG plot are written here: no
 package gives the solver, and a plotting package would add a large dependency tree for about 50 lines of polyline.
 `packages.csv` lists every package the tests load (these two and what they pull in, with R's own base packages), each
-with its version and the SHA-256 of its installed `Meta/package.rds`. Run the demo from the standalone project root.
-Use a writable scratch directory for output.
+with its version and the SHA-256 of its installed `Meta/package.rds`. Run each action from the Cairn checkout with the [shared CLI](../README.md#prepare-a-run-repository): `reference-model/commands.json` holds the steps, and the CLI works in this copy's run repository below the modeling folder, writing output to `<run repository>/out`.
 
 ```sh
-out="$(mktemp -d)"
-Rscript --vanilla R/groundwater_run.R run cases/demo.json "$out"
-Rscript --vanilla R/groundwater_run.R plot cases/demo.json "$out/heads.svg"
+python -B reference-model/reference_cli.py r run
+python -B reference-model/reference_cli.py r plot
 ```
 
 The first command writes `heads.csv` and `budget.csv`; the second writes an SVG with the numerical profiles and the
@@ -20,25 +18,17 @@ exact finite-interval curves. Use another case file to exercise different aquife
 curves need uniform conductivity, no recharge or pumping, fixed heads and an initial head equal to the right
 boundary value, and they appear from dimensionless time 0.025 on.
 
-Run the native tests (the setup file loads the solver and the cases; the tests take them from there) and the two
-benchmark workloads.
+Run the native tests and the two benchmark workloads.
 
 ```sh
-Rscript --vanilla -e 'library(testthat); source("setup_groundwater.R"); test_dir("tests", env = globalenv(), stop_on_failure = TRUE)'
-Rscript --vanilla benchmarks/groundwater_benchmark.R cases/benchmark.json MODEL_REVISION "$(sysctl -n machdep.cpu.brand_string)"
+python -B reference-model/reference_cli.py r test
+python -B reference-model/reference_cli.py r benchmark
 ```
 
 The benchmark checks head, storage and water balance and prints the five solve times, their median, minimum and
-maximum in seconds, with the R version and the supplied revision and hardware.
+maximum in seconds, with the R version, the Cairn revision (the short `HEAD`, `-dirty` when the copy or its inputs have uncommitted changes) and the Mac's CPU name; `--revision` and `--hardware` replace the last two.
 
-In the [standalone run repository](../README.md#prepare-a-run-repository), the installed graph can record the native
-tests. The public test is the configured canary for the first run. Set `CAIRN_R` to the installed `Rscript` if it is not
-`/usr/local/bin/Rscript`.
-
-```sh
-python -B dev/tools/test_graph.py run --files tests/test-public.R tests/test-steady.R
-python -B dev/tools/test_graph.py status
-```
+The `test` action runs every test file of this copy through the installed graph in the run repository, which records the results; the public test is the configured canary for the first run. When the graph asks for `--maintainer-approved N` (the number of files it names), pass it to the CLI; the CLI never adds it. Read the recorded states there with `python -B dev/tools/test_graph.py status`. Set `CAIRN_R` to the installed `Rscript` if it is not `/usr/local/bin/Rscript`.
 
 The graph starts `Rscript --vanilla` with no profile, no user library and a temporary folder of its own, sources
 `setup_groundwater.R` for each test file and runs the file with `testthat`; each `test_that` block is one case. It
@@ -48,5 +38,4 @@ ones `packages.csv` lists, each from R's own library with the recorded checksum.
 of a system library that an administrator can change, not a signed pin. Like pytest and MATLAB, the plugin runs the
 branch's code with your rights, and R has no read sandbox and no network block. The origin check covers only functions the setup file defines; a function a test file defines in its own environment is not walked. After you change an installed package,
 the graph refuses to run until `packages.csv` matches again; `shasum -a 256 "$(Rscript --vanilla -e
-'cat(normalizePath(.Library))')"/*/Meta/package.rds` prints the checksums to copy. When working in the Cairn source tree, run from
-`reference-model/r`; the tests find the shared cases in either layout.
+'cat(normalizePath(.Library))')"/*/Meta/package.rds` prints the checksums to copy. The tests find the shared cases in either layout.

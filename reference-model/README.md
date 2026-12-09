@@ -5,7 +5,7 @@ groundwater flow. It has ten native versions backed by one [specification](SPEC.
 and one `cases/` directory. The [Python](python/README.md), [MATLAB](matlab/README.md),
 [JavaScript](javascript/README.md), [Julia](julia/README.md), [R](r/README.md), [Rust](rust/README.md),
 [C](c/README.md), [C++](cpp/README.md), [Fortran](fortran/README.md) and [Java](java/README.md) guides give their own solve,
-plot, test and benchmark commands. C, C++ and Fortran share one case reader in `case-reader/` (a run repository carries
+plot, test and benchmark commands, run through one [CLI](#prepare-a-run-repository). C, C++ and Fortran share one case reader in `case-reader/` (a run repository carries
 it too). The graph runs the JavaScript, Julia, R, Rust, C, C++, Fortran and Java tests on the Mac only; `CAIRN_NODE`,
 `CAIRN_JULIA`, `CAIRN_JULIA_DEPOT`, `CAIRN_R`, `CAIRN_CARGO`, `CAIRN_RUSTC` and `CAIRN_CARGO_HOME` name the host's Node,
 Julia, Julia package folder, Rscript, cargo, rustc and cargo crate folder. `CAIRN_CC`, `CAIRN_CXX`, `CAIRN_FC`,
@@ -14,60 +14,45 @@ are host files, not repository files.
 
 ## Prepare a run repository
 
-Make source and case edits in Cairn. Use one run repository per language
-under `~/Modeling/cairn-reference-runs/`. The graph uses the repository that
-holds its local scripts and stores results in that repository's Git
-directory. Bash or Zsh can create an initial copy from committed inputs.
-Use the Cairn checkout that holds the model and fill in the two Git
-revisions. Use one language name per invocation: `python`, `matlab`, `javascript`, `julia`, `r`, `rust`, `c`, `cpp`, `fortran` or `java`.
+`reference_cli.py` builds, runs, plots, tests and benchmarks the copies; [`commands.json`](commands.json) holds each
+copy's steps once, and the guides above show one line per action. Run it from the Cairn checkout on the Mac:
 
 ```bash
-(
-  set -euo pipefail
-  cairn=/path/to/Cairn
-  model_revision=MODEL_REVISION
-  graph_revision=GRAPH_REVISION
-  language=python
-  runs="$HOME/Modeling/cairn-reference-runs"
-  project="$runs/$language"
-
-  mkdir -p "$runs"
-  mkdir "$project"
-  git init "$project"
-  git -C "$cairn" archive "$model_revision" "reference-model/$language" |
-    tar -xf - --strip-components 2 -C "$project"
-  git -C "$cairn" archive "$model_revision" reference-model/SPEC.md reference-model/cases |
-    tar -xf - --strip-components 1 -C "$project"
-  case "$language" in c|cpp|fortran)
-    git -C "$cairn" archive "$model_revision" reference-model/case-reader |
-      tar -xf - --strip-components 1 -C "$project" ;;
-  esac
-  git -C "$cairn" archive "$graph_revision" \
-    dev/tools/test_graph.py dev/tools/_graph dev/tools/_session \
-    dev/tools/test_coupling.py dev/tools/repo_root.py |
-    tar -xf - -C "$project"
-  printf '# Reference run repository for %s\n' "$language" > "$project/AGENTS.md"
-  for path in AGENTS.md README.md SPEC.md cases case-reader src tests test benchmarks dev/tools pyproject.toml \
-    setup_groundwater.m setup_groundwater.js setup_groundwater.jl setup_groundwater.c setup_groundwater.cpp \
-    setup_groundwater.f90 SetupGroundwater.java package.json Project.toml Manifest.toml; do
-    if test -e "$project/$path"; then
-      git -C "$project" add -- "$path"
-    fi
-  done
-  git -C "$project" commit -m "Reference model $model_revision with graph tools $graph_revision"
-)
+python -B reference-model/reference_cli.py c build
+python -B reference-model/reference_cli.py julia run
+python -B reference-model/reference_cli.py --all benchmark
 ```
 
-The tool list follows the graph module's installed scripts and its
-repository-root helper. Check the installer file map when changing the graph
-pin. The standalone workflow supports `select`, `run --files` and `status`.
-Roster, coupling and release certification use Cairn's main project setup.
-The initial-copy command stops at an existing project directory. To
-refresh a run repository, first check its Git status. Extract the new
-committed snapshot to a fresh temporary directory and review updates to the
-imported paths before committing them. Preserve the run repository's Git
-directory and keep generated tables, plots and timing reports outside the
-tracked source and case paths.
+The language is `python`, `matlab`, `javascript`, `julia`, `r`, `rust`, `c`, `cpp`, `fortran` or `java`; the action is
+`build`, `run`, `plot`, `test` or `benchmark`. `--all` runs every language, goes on after a failure, reports each and
+exits non-zero if any failed.
+
+- **Where it works.** Every action works only in `<modeling folder>/<language>`, one run repository per language. The
+  modeling folder is `~/Modeling/cairn-reference-runs`, or the existing folder `CAIRN_REFERENCE_RUNS` names. The graph
+  keeps its history in each run repository's `.git`, so the CLI keeps that history: it exports a missing run
+  repository from the committed inputs at the Cairn `HEAD` (the copy, `SPEC.md`, `cases/`, the shared `case-reader/` for
+  C, C++ and Fortran, and the installed graph), and for an existing one it writes the committed inputs and commits them
+  there. It refuses only a run repository with uncommitted changes, and it deletes nothing. Output goes to `out/`
+  (`--out` names another folder inside the run repository); both are excluded from the repository. Make source and case
+  edits in Cairn and commit them there; the CLI never runs uncommitted inputs.
+- **Build.** Only C, C++, Fortran and Java have a build step; `build` runs it alone and says there is nothing to build
+  for the others. Every action except `test` builds first, once per output folder, and stops with the build's error.
+- **Test.** `test` runs every test file of the copy through the installed graph (`dev/tools/test_graph.py run
+  --files`), so each language's tests use the graph's own compile and host settings. The CLI passes
+  `--maintainer-approved N` only when you type it.
+- **Benchmark label.** The report carries the short Cairn `HEAD`, with `-dirty` when the copy, `cases/` or
+  `case-reader/` has uncommitted changes in the Cairn tree (the run used the committed inputs, not those changes), and
+  this Mac's CPU name. `--revision` and `--hardware` replace them; `--revision` is required outside the Cairn tree.
+- **No downloads.** Setup that downloads (Julia's packages, Rust's crates, the two Java jars) stays in each guide as
+  one-time setup. Julia's depot is `julia-depot` and Rust's crate folder is `cargo-home`, both in the modeling folder
+  beside the run repositories, because the graph refuses a package folder inside the repository it runs in.
+- **Safety.** A step's first word is the host's program, found through the graph's own host settings; its arguments and
+  the branch's code run with your rights, as with pytest, so review `commands.json` as code. The CLI reads only the
+  `commands.json` beside it.
+
+Run repositories made by hand before the CLI are updated in place the first time the CLI works in them. The graph's
+standalone workflow supports `select`, `run --files` and `status`; roster, coupling and release certification use
+Cairn's main project setup.
 
 ## Compare the two runs
 

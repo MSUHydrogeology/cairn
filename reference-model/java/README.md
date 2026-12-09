@@ -9,29 +9,20 @@ Fetch each once into a folder you own and check its SHA-1 against Maven Central'
 settings `CAIRN_JUNIT` (default `~/.local/share/junit/junit-platform-console-standalone-1.13.4.jar`) and `CAIRN_GSON`
 (default `~/.local/share/gson/gson-2.15.0.jar`), and records each jar's SHA-256 in its identity. It never downloads.
 
-Build and run the demo from `reference-model/java`, using a writable scratch directory for output (in a run repository,
-replace `../cases` with `cases`).
+Run each action from the Cairn checkout with the [shared CLI](../README.md#prepare-a-run-repository): `reference-model/commands.json` holds the steps, and the CLI works in this copy's run repository below the modeling folder, writing output to `<run repository>/out`. `run`, `plot` and `benchmark` build the program first, once per output folder; `build` runs the build alone.
 
 ```sh
-out="$(mktemp -d)"
-GSON="$HOME/.local/share/gson/gson-2.15.0.jar"
-javac --release 11 -proc:none -d "$out/classes" -cp "$GSON" src/*.java benchmarks/*.java app/*.java
-java -cp "$out/classes:$GSON" Main run ../cases/demo.json "$out"
-java -cp "$out/classes:$GSON" Main plot ../cases/demo.json "$out/heads.svg"
-java -cp "$out/classes:$GSON" Main benchmark ../cases/benchmark.json MODEL_REVISION "$(sysctl -n machdep.cpu.brand_string)"
+python -B reference-model/reference_cli.py java build
+python -B reference-model/reference_cli.py java run
+python -B reference-model/reference_cli.py java plot
+python -B reference-model/reference_cli.py java benchmark
 ```
 
 The first command writes `heads.csv` and `budget.csv`; the second writes an SVG with the numerical profiles and the
 exact finite-interval curves. The benchmark checks head, storage and water balance and prints the five solve times, their
-median, minimum and maximum in seconds, with the supplied revision and hardware.
+median, minimum and maximum in seconds, with the Cairn revision (the short `HEAD`, `-dirty` when the copy or its inputs have uncommitted changes) and the Mac's CPU name; `--revision` and `--hardware` replace them.
 
-In the [standalone run repository](../README.md#prepare-a-run-repository), the installed graph can record the native
-tests. The public test is the configured canary for the first run.
-
-```sh
-python -B dev/tools/test_graph.py run --files tests/PublicTest.java tests/SteadyTest.java
-python -B dev/tools/test_graph.py status
-```
+The `test` action runs every test file of this copy through the installed graph in the run repository, which records the results; the public test is the configured canary for the first run. When the graph asks for `--maintainer-approved N` (the number of files it names), pass it to the CLI; the CLI never adds it. Read the recorded states there with `python -B dev/tools/test_graph.py status`.
 
 The graph compiles each test class with `javac -proc:none`, puts only the two jars and its build folder on the class
 path, and refuses a class that did not come from that folder. Tests and the JVM run with your rights and can read any

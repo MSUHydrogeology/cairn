@@ -4,13 +4,13 @@
 
 This project uses plain Node.js (ES modules, no packages) and was checked on Node 26. JSON reading and the
 `node:test` runner are built in, and the solver, the CSV tables and the SVG plot are written here: no package gives
-the solver, and a plotting library would add a dependency tree for about 50 lines of polyline. From the standalone
-project root, run the demo with the commands below. Use a writable scratch directory for output.
+the solver, and a plotting library would add a dependency tree for about 50 lines of polyline. Run the demo with the commands below.
+
+Run each action from the Cairn checkout with the [shared CLI](../README.md#prepare-a-run-repository): `reference-model/commands.json` holds the steps, and the CLI works in this copy's run repository below the modeling folder, writing output to `<run repository>/out`.
 
 ```sh
-out="$(mktemp -d)"
-node src/cli.js run cases/demo.json "$out"
-node src/cli.js plot cases/demo.json "$out/heads.svg"
+python -B reference-model/reference_cli.py javascript run
+python -B reference-model/reference_cli.py javascript plot
 ```
 
 The first command writes `heads.csv` and `budget.csv`; the second writes an SVG with the numerical profiles and the
@@ -21,24 +21,16 @@ boundary value, and they appear from dimensionless time 0.025 on.
 Run the native tests and the two benchmark workloads.
 
 ```sh
-node --test tests/
-node benchmarks/benchmark.js cases/benchmark.json --revision MODEL_REVISION --hardware "$(sysctl -n machdep.cpu.brand_string)"
+python -B reference-model/reference_cli.py javascript test
+python -B reference-model/reference_cli.py javascript benchmark
 ```
 
 The benchmark checks head, storage and water balance and prints the five solve times, their median, minimum and
-maximum in seconds, with the Node version and the supplied revision and hardware.
+maximum in seconds, with the Node version, the Cairn revision (the short `HEAD`, `-dirty` when the copy or its inputs have uncommitted changes) and the Mac's CPU name; `--revision` and `--hardware` replace the last two.
 
-In the [standalone run repository](../README.md#prepare-a-run-repository), the installed graph can record the
-native tests. The public test is the configured canary for the first run. Set `CAIRN_NODE` to the installed `node`
-if it is not `/opt/homebrew/bin/node`.
-
-```sh
-python -B dev/tools/test_graph.py run --files tests/public.test.js tests/steady.test.js
-python -B dev/tools/test_graph.py status
-```
+The `test` action runs every test file of this copy through the installed graph in the run repository, which records the results; the public test is the configured canary for the first run. When the graph asks for `--maintainer-approved N` (the number of files it names), pass it to the CLI; the CLI never adds it. Read the recorded states there with `python -B dev/tools/test_graph.py status`. Set `CAIRN_NODE` to the installed `node` if it is not `/opt/homebrew/bin/node`.
 
 The graph runs the tests in one `node --permission` process: reads are limited to the checkout and one temporary
 folder, writes to that folder, and no network, child process or worker is allowed. Like pytest and MATLAB, the
 plugin runs the branch's code with your rights; the flags stop honest mistakes and do not hold against malicious
-code. When working in the Cairn source tree, run from `reference-model/javascript`; the tests find the shared cases
-in either layout.
+code. The tests find the shared cases in either layout.
