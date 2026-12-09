@@ -8,10 +8,7 @@
 
 The proposal stays active until this plan is archived; heavy tier (Decision 2026-12-07). Implementation starts after plan (b)'s step 8 fixer releases its claims on the READMEs, `tests/verify_reference_graph.py` and `reference-model/README.md`.
 
-Proposed paths:
-- `reference-model/commands.json`
-- `reference-model/reference_cli.py`
-- `tests/test_reference_cli.py`
+New paths (now present): `reference-model/commands.json`, `reference-model/reference_cli.py`, `tests/test_reference_cli.py`.
 
 ## Build summary
 
