@@ -126,3 +126,6 @@ Record: findings are for the author to fold into the body; no verdict.
 The direction that asked for this proposal, verbatim: "Generalize it and ship release certification. Incorporate this separate function into our _graph core. Re-use, don't just import it whole" and "maybe as `_core/release.py`".
 
 (Scribe's correction: this section was first written at `d8217ede7` from that direction alone, which asked for the proposal and did not accept it. The acceptance above is the Decision.)
+
+**Maintainer direction for the plan (2026-12-09, scribed by Claude Opus 5.5).** Today the shipped graph names Cairn's own `graph_release.py` in 18 places (`store._release_support` loads it by file name; `cli.py`, `runner.py`, `native.py` and the Python runner call or cite it). The Maintainer's words, verbatim: "nothing in _graph (soon to be _test_graph) should refer to graph_release.py." The plan leaves no reference to `graph_release.py` in the shipped graph; Cairn's own checks reach the graph only as a project extension.
+
