@@ -14,7 +14,6 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 
 - **Waiting on Maintainer**: Turn on the security settings for Cairn's repository on GitHub (step 1 of the accepted host security proposal).
 - **Waiting on Maintainer**: Two one-time checks from the release-preflight note: is GitHub's release immutability on for Cairn, and does Zenodo's v0.10.1 record preserve the release ZIP?
-- **Waiting on Maintainer**: Decision on the [Consumer strengthening proposal](proposals/2026-12-09-claude-strengthen-the-consumer.md): accept at heavy tier?
 - **Waiting on Maintainer**: Decision on the [architecture-module proposal](proposals/2026-12-09-claude-strengthen-the-architecture-module.md): accept at heavy tier?
 
 ## v0.11
@@ -76,7 +75,7 @@ Focus (Maintainer, 2026-12-07): make sure everything Cairn has built is well bui
 | 8 | ~~Run the Consumer on modflow_tools, then decide whether to offer it~~ | done; archived 2026-12-09; the Maintainer keeps the Consumer local (`79502ee29`) | [proposal](proposals/archive/2026-12-07-claude-revisit-the-consumer-offer.md) · [the pass](measurement/consumer.md#adopter-pass-on-modflow_tools) |
 | 8 | ~~Adopter layout-page trial~~ | done; archived 2026-12-09; two pairs, no difference observed in copies of shared tools | [trial](plans/archive/2026-11-20-layout-page-trial.md) |
 | 8 | ~~Layout page: the Maintainer's correction check at the release cut~~ | retired by the Maintainer 2026-12-09: "I would like to strike this line" | [trial closeout](plans/archive/2026-11-20-layout-page-trial.md) |
-| 8 | Strengthen the Consumer: it asks each test, rule and file whether it should be here, keeps a test for the failures only it would catch, and gets the module text needed to run on an adopter; no code change; kept local; tested in Cairn and on a second adopter in v0.12 | awaiting the Maintainer's Decision; reviewed (`724d41d52`), then rewritten and re-organized on the Maintainer's direction (`df3ff0d63`) | [proposal](proposals/2026-12-09-claude-strengthen-the-consumer.md) · [the pass that showed the gaps](measurement/consumer.md#adopter-pass-on-modflow_tools) |
+| 8 | Strengthen the Consumer: it asks each test, rule and file whether it should be here, keeps a test for the failures only it would catch, and gets the module text needed to run on an adopter; no code change; kept local; tested in Cairn and on a second adopter in v0.12 | accepted (heavy) 2026-12-09 (`a4141bf04`); one plan next, editing the Consumer module only | [proposal](proposals/2026-12-09-claude-strengthen-the-consumer.md) · [the pass that showed the gaps](measurement/consumer.md#adopter-pass-on-modflow_tools) |
 | 8 | Strengthen the architecture module: an outline of each public function and class, the layout page as the module's record, and a step that finds shared code at each plan and each release cut | awaiting the Maintainer's Decision; reviewed (`b79b33dd1`) and revised (`2185b9ff6`); proposed at heavy tier | [proposal](proposals/2026-12-09-claude-strengthen-the-architecture-module.md) · [layout trial](plans/archive/2026-11-20-layout-page-trial.md) |
 
 ## v0.12
@@ -86,6 +85,8 @@ Focus (Maintainer, 2026-12-07): unattended operation and the monitoring Dashboar
 - A cooperative budget guard and unattended loop. Accepted; its plan is next, after the Meter work in v0.10.1 and v0.11. [Proposal](proposals/2026-11-05-codex-budgeted-unattended-work.md)
 - Cairn Dashboard: build the local release-board reader, then run its four-view visual pilot. Accepted; its plan is next. [Proposal](proposals/2026-12-03-codex-local-dashboard-first-view.md)
 - An install option with no Python at all: Cairn as pure Markdown, for projects that want the methodology without its tools. Maintainer, 2026-12-09: "create an option to have Cairn be installed with no python whatsoever (i.e. pure markdown)". Needs a proposal.
+- Consumer trial on Cairn: the pass after the v0.11 tag, the same pass the release procedure puts first on this board, run with the strengthened module and its planted bad cuts. Needs its run approval. [Proposal](proposals/2026-12-09-claude-strengthen-the-consumer.md)
+- Consumer trial on a second adopter the Maintainer names (LHM suggested): a first pass there, started from a date the Maintainer gives, with the planted bad cuts. Needs its run approval. [Proposal](proposals/2026-12-09-claude-strengthen-the-consumer.md)
 
 ## Deferred follow-ups
 
