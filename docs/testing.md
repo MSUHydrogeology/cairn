@@ -84,10 +84,10 @@ project with a `tests/` folder.
 
 A few rules keep this cheap and safe:
 
-* **Large runs need a person's yes.** A run of more than ten test files needs
-  the Maintainer's approval of its exact file count, passed as
-  `--maintainer-approved N`. The first run, which covers every test, is one of
-  these.
+* **Large runs need a person's yes.** A run of more than the routine limit
+  (`ROUTINE_RUN_FILE_THRESHOLD`, 10 by default) of test files, whether named or
+  covering every test, needs the Maintainer's approval of its exact file count,
+  passed as `--maintainer-approved N`.
 * **A changed environment runs a canary first.** When the Python version, an
   installed package outside its allowed range or the graph's settings change,
   a small set of canary tests runs before anything else is recorded

@@ -2709,7 +2709,7 @@ def _whole_graph(plan, launches):
 
 
 def _needs_approval(plan, launches, limit):
-    return len(launches) > limit or _whole_graph(plan, launches)
+    return len(launches) > limit
 
 
 def _scope_refusal(plan, launches, limit, approved, *, exact=True):
@@ -2727,11 +2727,9 @@ def _scope_refusal(plan, launches, limit, approved, *, exact=True):
         return f'--maintainer-approved {approved} does not match this run of {count} test files. {ask}'
     if approved is not None and not exact and count > approved and _needs_approval(plan, launches, limit):
         return f'this run would grow to {count} test files, past the approved {approved}. {ask}'
-    if whole_graph and approved is None:
-        return f'the whole graph ({count} test files) requires --maintainer-approved {count}'
     if count > limit and not (approved is not None and (plan.named or whole_graph)):
         return (f'{count} test files exceed the routine limit of {limit}. '
-                f'{ask} with the named --files')
+                f'{ask}{" with the named --files" if plan.named else ""}')
     return ''
 
 

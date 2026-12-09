@@ -52,7 +52,7 @@ settings activate the native runners a project uses.
 3. Name the tests for a change: `python dev/tools/test_graph.py select`.
 4. Run them: `python dev/tools/test_graph.py run --files <canary test> <tests>`.
    The first run, and any run after the environment changes, must include the
-   canary files the runner names. More than ten files, or the whole graph, needs
+   canary files the runner names. More than the routine limit (`ROUTINE_RUN_FILE_THRESHOLD`, 10 by default) of files needs
    the Maintainer's approval of the count (`--maintainer-approved <count>`).
 5. `python dev/tools/test_graph.py status` shows what is green, stale or failed.
 

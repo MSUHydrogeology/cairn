@@ -1546,12 +1546,24 @@ def test_invalid_named_paths_and_unaccepted_canary_do_not_start_targets(graph_ro
     assert not (root / "target-ran").exists()
 
 
-def test_preview_is_read_only_and_whole_graph_requires_current_approval(graph_root):
+def test_preview_is_read_only_and_whole_graph_follows_the_routine_limit(graph_root):
     files = [CANARY, TARGET, NEIGHBOR, FAILURE, PARALLEL]
-    preview = _graph(graph_root, "run", "--preview", "--files", *files)
+    at_limit = _graph(graph_root, "run", "--preview", "--full")
+    assert "maintainer-approved" not in at_limit.stdout
+    (graph_root / "tests/conftest.py").write_text("ROUTINE_RUN_FILE_THRESHOLD = 5\n", encoding="utf-8")
+    _commit_fixture(graph_root, "tests/conftest.py")
+    still_at_limit = _graph(graph_root, "run", "--preview", "--full")
+    assert "maintainer-approved" not in still_at_limit.stdout
+    (graph_root / "tests/conftest.py").write_text("ROUTINE_RUN_FILE_THRESHOLD = 4\n", encoding="utf-8")
+    _commit_fixture(graph_root, "tests/conftest.py")
+    preview = _graph(graph_root, "run", "--preview", "--full")
     assert "initial launches require --maintainer-approved" in preview.stdout
-    refused = _graph(graph_root, "run", "--files", *files, status=4)
+    refused = _graph(graph_root, "run", "--full", status=4)
     assert "refused before launch" in refused.stderr
+    assert "5 test files exceed the routine limit of 4" in refused.stderr
+    assert "named --files" not in refused.stderr
+    named = _graph(graph_root, "run", "--files", *files, status=4)
+    assert "named --files" in named.stderr
     assert not (graph_root / ".git/test-graph").exists()
     assert not (graph_root / "canary-ran").exists()
 
@@ -2655,8 +2667,10 @@ def test_plain_run_and_status_leave_out_files_not_flagged_for_the_host(graph_roo
         '    return set()\n',
         encoding='utf-8')
     _commit_fixture(graph_root, 'pyproject.toml', 'dev/tools/_graph/core/roster.py')
+    (graph_root / 'tests/conftest.py').write_text('ROUTINE_RUN_FILE_THRESHOLD = 1\n', encoding='utf-8')
+    _commit_fixture(graph_root, 'tests/conftest.py')
     unstated = _graph(graph_root, 'run', '--full', status=4)
-    assert 'the whole graph (2 test files) requires --maintainer-approved 2' in unstated.stderr
+    assert '2 test files exceed the routine limit of 1' in unstated.stderr
     wrong = _graph(graph_root, 'run', '--maintainer-approved', '3', '--full', status=4)
     assert '--maintainer-approved 3 does not match this run of 2 test files' in wrong.stderr
     assert not (graph_root / 'canary-ran').exists()

@@ -15,12 +15,12 @@ controller and workers to agree before recording results.
 
 When the runner saves unfinished work, use `run --resume`. For a named run,
 also supply `--files` with the original file list. If a launch or continuation
-would cover the whole ordinary graph, it requires approval for that invocation
-with `--maintainer-approved N`. Release checks use the native release procedure.
+would cover the whole ordinary graph, it follows the same limit as any other run
+(next section). Release checks use the native release procedure.
 
 ## Approve a larger run
 
-Ordinary work above ten distinct test files on one host requires Maintainer
+Ordinary work above the routine limit (`ROUTINE_RUN_FILE_THRESHOLD`, 10 by default) of distinct test files on one host, whole-graph runs included, requires Maintainer
 approval for the exact list. Include environment checks, follow-ups and
 earlier launches in the same scope. Keep the approval in the existing plan
 or task record. Preview the named graph run, then add
