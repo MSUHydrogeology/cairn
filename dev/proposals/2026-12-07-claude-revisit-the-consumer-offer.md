@@ -154,3 +154,5 @@ And, a moment later: "Make that part of Step 8".
 This settles this proposal's question: the Consumer stays local. The second and third sentences are direction for a new proposal, not a Decision on it; that proposal gets its own review and Decision.
 
 The pass's hand-back in the project is done, by the runner's report: the one rule cut the Maintainer accepted for that project is made, the evidence files are copied to the project's ignored measurement folder, and the worktree is removed. The pass branch remains, unmerged. Still open under this proposal: the independent reviewer's read of that one rule line. The proposal is archived when that is done.
+
+The independent reviewer read the rule cut on the pass branch and reports that it matches the record: one sentence removed, the same sentence kept in the other section, and no live file naming it as a guard. Nothing is open under this proposal. The step 8 board row for strengthening the Consumer carries what follows.
