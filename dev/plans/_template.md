@@ -117,7 +117,7 @@ it.
 
 1. **What already exists?** <what in the code already does this, or part of it, that the plan could use instead of building new>
 2. **Is the arc complete?** <what else has to change for this to work end to end: callers, twins, shipped copies, documents>
-3. **Is there a simpler set of changes?** <one that delivers the same thing>
+3. **Is there a simpler set of changes, including fewer tests?** <one that delivers the same thing>
 
 A plan review does not reopen whether the idea should happen.
 
