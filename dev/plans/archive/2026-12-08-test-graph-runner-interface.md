@@ -144,7 +144,7 @@ Remaining: run `tests/test_test_graph_port.py`, `tests/test_test_graph_store.py`
 
 Test evidence: the Step 3 batch at 87feb6360 (114 of 128 files), the 13-file and 16-file reruns at 35abd704e and the 2-file run at a15eece25, all green, so all 128 files are green at a15eece25. This closes every Remaining line above that waits on the batch run; no test was run for the archive.
 
-Remaining: the one licensed MATLAB rerun (saved MATLAB results rerun once because their keys changed). Home: the next MATLAB graph batch on the Mac, which needs no yes (Maintainer, 2026-12-08).
+The one licensed MATLAB rerun (saved MATLAB results rerun once because their keys changed) ran on the Mac at 87feb6360, in the reference-run repository: 5 of 5 files green, the 4 stale ones and the canary. A later preview after refreshing the tools to f63edb3ba found none stale. Nothing remains.
 
 ## Plan costs
 
