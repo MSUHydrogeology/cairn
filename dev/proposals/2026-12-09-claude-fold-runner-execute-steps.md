@@ -1,7 +1,7 @@
 # Fold the interpreted runners' own execute steps into the shared row
 
 **Author**: Claude Sonnet 5.5 (Developer)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
@@ -19,7 +19,7 @@ Give every interpreted language (Python, Rust, MATLAB included) the same launch 
 
 > "Every piece of unique code is another thing to maintain."
 
-The board's step 4 row says: "Fold the interpreted runners' own execute steps (Python, Rust, MATLAB) into the shared row, and the build engine's R-only check into a spec step", found by the 2026-12-09 helper survey. The survey is not a file in the repository, so what follows rests on reading the code at `9e8d67cd8` and the review at `f101d6ce`. The package is named `_graph/` on disk today; this proposal uses its new name `_test_graph/`, which the accepted rename proposal gives it. The work starts after that rename.
+The board's step 4 row says: "Fold the interpreted runners' own execute steps (Python, Rust, MATLAB) into the shared row, and the build engine's R-only check into a spec step", found by the 2026-12-09 helper survey. The survey is not a file in the repository, so what follows rests on reading the code at `9e8d67cd8` and the review at `f101d6ce`. The package is named `_test_graph/` on disk today; this proposal uses its new name `_test_graph/`, which the accepted rename proposal gives it. The work starts after that rename.
 
 What the code shows, in `dev/tools/_test_graph/languages/`:
 
@@ -95,3 +95,12 @@ I read the proposal, the six interpreted runners' `execute` and `plan` hooks, `i
 **What holds**: the verbatim Maintainer quotation; honest "could not find" rather than inventing the check (the search was only too narrow); the line counts per runner and the "left as it is if the fold grows the code" escape with its reason recorded; the signals section; the standard tier (the graph is not a high-risk surface; the R refusal moves, it is not weakened, if finding 1(d) holds); the scoped-test plan instead of a whole-tree run.
 
 **Not checked**: any test; the `build.json` files and `tests/test_reference_build.py` beyond finding that they exist; whether pytest options can pass through the shared path (the proposal's own first plan step measures that); the MATLAB scratch-file protocol beyond reading `_execute`'s header.
+
+## Decision -- Anthony Kendall (Maintainer) -- 2026-12-09
+
+**Tier**: standard
+
+**ACCEPTED.** Asked "Do you accept it as written?", the Maintainer answered, verbatim:
+
+> "Yes, I accept the runner-fold proposal"
+
