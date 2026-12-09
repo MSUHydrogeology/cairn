@@ -45,7 +45,9 @@ public final class Groundwater {
     }
 
     private static double[] magnitudes(double... values) {
-        return Arrays.stream(values).map(Math::abs).toArray();
+        double[] found = new double[values.length];
+        for (int i = 0; i < values.length; i++) found[i] = Math.abs(values[i]);
+        return found;
     }
 
     /** Sum of finite numbers by Shewchuk's partials, so storage and residual do not depend on term order. */
