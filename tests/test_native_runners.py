@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import importlib
 import io
+import shutil
 import sys
 import textwrap
 from pathlib import Path
@@ -652,6 +653,85 @@ def test_r_package_list_rules():
                 b"package,version,sha256\nbase,4.4.3\n"):
         with pytest.raises(ValueError):
             r.read_locked(bad)
+
+
+def _host_setup(tmp_path):
+    """A fake R library holding ``stats`` and a host folder holding ``jsonlite``; returns both and their lock data."""
+    import hashlib
+    library, locked = _library(tmp_path, [("stats", "4.4.3", b"s"), ("jsonlite", "2.0.0", b"unused")])
+    shutil.rmtree(library / "jsonlite")  # the host package lives in the host folder only
+    host = tmp_path / "host"
+    (host / "jsonlite" / "Meta").mkdir(parents=True)
+    (host / "jsonlite" / "Meta" / "package.rds").write_bytes(b"installed")
+    tarball = hashlib.sha256(b"tarball").hexdigest()  # a host row pins the source tarball, not the installed file
+    locked = [row for row in locked if row[0] == "stats"] + [("jsonlite", "2.0.0", tarball)]
+    data = ("package,version,sha256,place\n" + "".join(
+        f"{name},{version},{digest},{'host' if name == 'jsonlite' else 'library'}\n"
+        for name, version, digest in locked)).encode()
+    return library, host, data
+
+
+def test_r_packages_load_only_from_the_place_packages_csv_names(tmp_path):
+    r = _r()
+    library, host, data = _host_setup(tmp_path)
+    locked, places = r.read_locked(data), r.read_places(data)
+    assert places == {"jsonlite": "host", "stats": "library"}
+    root = tmp_path / "checkout"
+    root.mkdir()
+    loaded = [("jsonlite", "2.0.0", str(host / "jsonlite")), ("stats", "4.4.3", str(library / "stats"))]
+    r.check_places(library, host, places)
+    r.check_loaded(root, {}, library, loaded, [], locked, places, host)
+
+    swapped = [("jsonlite", "2.0.0", str(library / "stats")), loaded[1]]  # a listed host package from R's own folder
+    for bad in (swapped, [loaded[0], ("stats", "4.4.3", str(host / "jsonlite"))]):
+        with pytest.raises(ValueError, match="outside its place"):
+            r.check_loaded(root, {}, library, bad, [], locked, places, host)
+    (host / "stats" / "Meta").mkdir(parents=True)  # a copy of R's own stats, metadata included, in the host folder
+    (host / "stats" / "Meta" / "package.rds").write_bytes(b"s")
+    with pytest.raises(ValueError, match="outside its place"):
+        r.check_loaded(root, {}, library, [loaded[0], ("stats", "4.4.3", str(host / "stats"))], [], locked, places, host)
+    with pytest.raises(ValueError, match="in both"):
+        r.check_places(library, host, places)
+    shutil.rmtree(host / "stats")
+    with pytest.raises(ValueError, match="unset"):
+        r.check_places(library, None, places)
+    with pytest.raises(ValueError):
+        r.check_loaded(root, {}, library, loaded, [], locked, places, None)
+    with pytest.raises(ValueError, match="place"):
+        r.read_places(b"package,version,sha256,place\nbase,4.4.3,aa,elsewhere\n")
+    with pytest.raises(ValueError):
+        r.read_places(b"package,version,sha256,place\nbase,4.4.3,aa\n")
+
+
+def test_r_host_library_setting_is_checked_and_unset_behaves_as_before(tmp_path, monkeypatch):
+    r = _r()
+    library, host, data = _host_setup(tmp_path)
+    root = tmp_path / "checkout"
+    root.mkdir()
+    config = {"plugins": {"r": {"setup": "setup_groundwater.R"}}}
+    monkeypatch.setattr(r.shared, "head_tracked", lambda _root: {})
+    monkeypatch.setattr(r.shared, "committed_file", lambda *_: (None, data))
+    program = {key: "x" for key in ("path", "version", "sha256", "version_sha256")}
+    program["output"] = f"R version 4.4.3\n/opt/r\n{library}\n"
+    monkeypatch.delenv(r.HOST_LIBRARY, raising=False)
+    with pytest.raises(ValueError, match="unset"):  # a host package, and nowhere to find it
+        r._facts(root, config, program)
+    monkeypatch.setenv(r.HOST_LIBRARY, str(host))
+    facts = r._facts(root, config, program)
+    assert facts["host_library"] == str(host.resolve())
+    env = r._child(facts, tmp_path / "scratch", root, config, "driver")[1]
+    assert env["R_LIBS_USER"] == str(host.resolve())
+    for bad in (str(tmp_path / "missing"), "relative", f"{host}:{host}", str(root), ""):
+        monkeypatch.setenv(r.HOST_LIBRARY, bad)
+        with pytest.raises(ValueError):
+            r._facts(root, config, program)
+    # unset, with a list that names only R's own library: the identity gains no field and the child is as before
+    monkeypatch.delenv(r.HOST_LIBRARY)
+    plain = b"package,version,sha256\nstats,4.4.3,aa\n"
+    monkeypatch.setattr(r.shared, "committed_file", lambda *_: (None, plain))
+    facts = r._facts(root, config, program)
+    assert "host_library" not in facts
+    assert r._child(facts, tmp_path / "scratch", root, config, "driver")[1]["R_LIBS_USER"] == str(tmp_path / "scratch" / "no-user-library")
 
 
 def test_r_refuses_a_copy_without_packages_csv(tmp_path, monkeypatch):
