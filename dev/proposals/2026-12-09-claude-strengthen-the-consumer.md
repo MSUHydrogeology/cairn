@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Make the Consumer (Cairn's pass that removes redundant tests, rules and old plans) run on an adopter's own layout, and give its test step a duplicate screen that compares test bodies; build it now in v0.11 step 8, then test it on Cairn's own pass after the v0.11 tag and on a second adopter's repository (LHM suggested) in v0.12. The Consumer stays local and nothing ships to adopters. The module's Safeguards section is unchanged, but the checker, one of the Consumer's protected controls, gains an adopter mode, so the checker work is heavy tier.
+Make the Consumer (Cairn's pass that removes redundant tests, rules and old plans) run on an adopter's own layout, and give its test step a duplicate screen that compares test bodies; build it now in v0.11 step 8, and have it also retire old measurement and scratch files that nothing uses; then test it on Cairn's own pass after the v0.11 tag and on a second adopter's repository (LHM suggested) in v0.12. The Consumer never edits `dev/PLANNING.md` and never removes archived proposals or strategy notes. The Consumer stays local and nothing ships to adopters. The module's Safeguards section is unchanged, but the checker, one of the Consumer's protected controls, gains an adopter mode, so the checker work is heavy tier.
 
 ## Context
 
@@ -41,8 +41,16 @@ I also surveyed LHM read-only (its `master` at `6a25b1bc4`, on Cairn 0.10.1; cou
 2. *No tags.* When a project has no release tag, the Maintainer names a boundary commit and a retirement commit, and the recovery form is `git show <full commit>:<path>`.
 3. *Rule step on an adopter.* Only project-owned lines are in scope: lines that differ from the installer's base copy under `dev/.cairn/base/`. Redundancy in Cairn-installed text is reported to Cairn as an issue, not cut locally. A project without an agent-observations file records "none".
 4. *An "On an adopter" section*: run from Cairn's copy at a named Cairn commit, keep the record in the project, and bring only counts and findings into Cairn.
+5. *Retire old, unused measurement and scratch files* (Maintainer addition, below), as a new part of step 2 beside plan retirement and with the same name search.
+   - *Unit*: each file or folder directly under `dev/measurement/` or `dev/scratch/`, except each folder's README and `.gitignore`, the Consumer record, and the current pass's own evidence files.
+   - *Unused*: no live file names it at the start commit, by the same `git grep` search plans get, which covers tool source, rules, READMEs and the board. A ledger a live tool writes or reads (for example `suite-runs.jsonl`, `agent-turnaround.jsonl`) is named by that tool and so stays.
+   - *Old*: a tracked file last changed at or before the boundary tag; an ignored file last modified before the boundary tag's date.
+   - *Tracked units* leave as plans do: a pointer line in each record that names them, with `git show <tag>:<path>` as the recovery form.
+   - *Ignored units* have no copy in Git, so removing one is permanent. The pass lists them for the Maintainer (name, size, date) and deletes only those the Maintainer says yes to in chat; the rest stay. The record gives the counts listed, deleted and kept.
+   Measured today: Cairn tracks 5 files in `dev/measurement/` (2 last changed before 2026-11-20) and keeps 45 ignored entries in `dev/scratch/`; 57 local files across the two folders were last modified before 2026-12-01. modflow_tools tracks 10 measurement files and has 27 entries in its scratch folder; LHM tracks 4 and has 6. I did not judge which of these are unused.
+6. *Never in scope.* The Consumer does not edit `dev/PLANNING.md`; it reads the board only as one of the live files that keep a unit. Archived proposals and strategy notes are lasting records and are never retired.
 
-**D. Measurement in the two trials** (finding 5 and cost). Each trial pass plants bad cuts on a throwaway branch: an unrecorded removal, which the checker must refuse; and a cut whose fault no kept test catches, which check 4 must refuse. The adopter trial also plants, where the project has guarded tests, the removal of one and the stripping of one's marker followed by its removal, both of which the checker must refuse. On Cairn those security cases are already refused by today's mode, so they test nothing new there and run only on the adopter. Cost is read with the Meter where it can read the sessions, otherwise from the harness as before, labelled so.
+**D. Measurement in the two trials** (finding 5 and cost). Both trial passes also run C5, so its first use is measured: units listed, kept and removed, and any restore needed later. Each trial pass plants bad cuts on a throwaway branch: an unrecorded removal, which the checker must refuse; and a cut whose fault no kept test catches, which check 4 must refuse. The adopter trial also plants, where the project has guarded tests, the removal of one and the stripping of one's marker followed by its removal, both of which the checker must refuse. On Cairn those security cases are already refused by today's mode, so they test nothing new there and run only on the adopter. Cost is read with the Meter where it can read the sessions, otherwise from the harness as before, labelled so.
 
 **The trials.** In v0.12 the post-v0.11-tag pass, which the release procedure puts on the next board, runs the strengthened Consumer on Cairn; a second pass runs on an adopter the Maintainer names (LHM suggested). Each adopter run needs its own approval of host, file count and time, as on modflow_tools. If both passes make checks 2 and 3 with the checker and none by hand, and every planted bad cut is refused, offering the Consumer becomes a fair question for a separate proposal; otherwise it stays local. Check 4, the fault comparison, stays an agent check by design and does not count as a hand-made check.
 
@@ -77,6 +85,7 @@ Not run: the checker, any listing on LHM, any test. Not checked: whether the MAT
 - A planted bad cut passes.
 - The body key groups tests that check different inputs, or misses a duplicate the reviewer finds.
 - Adopter mode is ever reached on Cairn's own pass.
+- A retired measurement or scratch file is needed again within the next release window, or an ignored file is deleted without the Maintainer's yes.
 
 ## Decisions the Maintainer must make
 
@@ -129,3 +138,15 @@ All seven findings and the tier note are accepted and folded into the body above
 - **7.** Accepted. The security planted cuts run only on the adopter; check 4 stays an agent check by design; the step 8 row exists at `6753135bc`, and the coordinator adds the two v0.12 rows at the Decision.
 
 Status: `awaiting-decision`. The one decision for the Maintainer is acceptance at heavy tier.
+
+## Maintainer addition -- 2026-12-09
+
+The Maintainer, in chat, verbatim, relayed by the coordinating Strategy session: "Retiring old, unused measurements and scratch materials would be good for the Consumer. Leave the PLANNING.md alone, that's a high-interaction surface". Earlier in the same exchange, on the coordinator's suggestion that the Consumer take on removing archived proposals and strategy notes: "These are meant to be lasting records".
+
+Folded in, by the author (Claude Opus 5.5, Strategy):
+- **C5** adds retirement of old, unused files under `dev/measurement/` and `dev/scratch/`, using plan retirement's name search. Ignored files have no Git copy, so each deletion needs the Maintainer's yes to a named list; tracked files keep a `git show` recovery form.
+- **C6** states that the Consumer never edits `dev/PLANNING.md` and never retires archived proposals or strategy notes.
+- The Decision summary names both, and D measures C5 in both trials. C5 and C6 are module text, so they go in plan 2.
+- **Scope delta**: preserved; this adds scope and drops none.
+
+Not taken in: the coordinator's other suggestions from `dev/release/RELEASE_PROCESS.md`, on which the Maintainer has not ruled. Status stays `awaiting-decision`; the one decision is still acceptance at heavy tier.
