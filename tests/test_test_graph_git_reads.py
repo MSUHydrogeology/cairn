@@ -105,7 +105,7 @@ def _refusal_at(monkeypatch, wanted):
 
 def _walked(kinds=None):
     """A graph table that walks the given roots (default ``tests/``) and reads nothing else."""
-    return {**select.load_config(Path(__file__).resolve().parents[1] / "dev" / "tools"),
+    return {**select.load_config(repository_root(Path(__file__).resolve().parent) / "dev" / "tools"),
             "kinds": {"tests/": "walked"} if kinds is None else kinds, "rootFiles": frozenset(), "unread": (), "unreadFiles": frozenset()}
 
 
