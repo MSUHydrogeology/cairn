@@ -153,6 +153,7 @@ patterns = [
     "test_module_merge",
     "test_module_merge_lockfile",
     "test_test_graph_ignored_worktree",
+    "test_test_graph_git_reads",
     "test_test_graph_matlab_reader",
     "test_test_graph_store",
     "test_native_runners",
