@@ -26,9 +26,9 @@ Terms. A **harness** is the program an agent runs in. Some harnesses keep a **pr
 
 What exists today, read at `ce00477c2`:
 
-- `.agents/skills/session-end/SKILL.md` and its identical copy `templates/skills/session-end/SKILL.md` say: "Bring a lasting Maintainer correction to the existing shared rule or proposal through its approval route." This came from the [accepted lessons proposal](archive/2026-12-03-codex-promote-lessons-at-session-end.md).
+- `.agents/skills/session-end/SKILL.md` and its identical copy `templates/skills/session-end/SKILL.md` say: "Bring a lasting Maintainer correction to the existing shared rule or proposal through its approval route." This came from the [accepted lessons proposal](2026-12-03-codex-promote-lessons-at-session-end.md).
 - `dev/agent_collaboration.md` and its shipped copy say: "Durable state lives in the repo, never in a harness's memory."
-- The [learning-from-use note](../strategy/2026-12-02-claude-learning-from-use.md) proposed that private memory keep "only personal preferences and the agent's own habits".
+- The [learning-from-use note](../../strategy/2026-12-02-claude-learning-from-use.md) proposed that private memory keep "only personal preferences and the agent's own habits".
 
 Nothing in the goodnight procedure names private memory. An agent can save a correction to its memory, write its reflection, and break no written step. The correction then reaches one agent type only.
 
@@ -54,7 +54,7 @@ The lesson route accepted on 2026-12-03 depends on the agent noticing that a cor
 
 - **Do nothing.** The existing sentence covers corrections in principle. The counts below suggest it is not enough on its own.
 - **A sentence in `dev/agent_collaboration.md` instead.** That guide already states the principle. The gap is the missing prompt at the time the agent acts, which is the skill.
-- **A one-time audit of each harness's existing memory against the repository.** The learning-from-use note proposed it and the [lessons plan](../plans/archive/2026-12-04-codex-session-end-lessons.md) left it for a separate Decision. It is larger and is not part of this proposal.
+- **A one-time audit of each harness's existing memory against the repository.** The learning-from-use note proposed it and the [lessons plan](../../plans/archive/2026-12-04-codex-session-end-lessons.md) left it for a separate Decision. It is larger and is not part of this proposal.
 - **A tool that reads private memory.** Rejected: memory is private, differs by harness, and may hold personal data.
 
 ## Documentation / doctrine surface
