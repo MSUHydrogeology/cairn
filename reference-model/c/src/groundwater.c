@@ -115,6 +115,11 @@ int gw_solve(const cj_case *model, gw_solution *solution, char *error) {
     solution->x_m = malloc(sizeof(double) * (size_t)count);
     solution->heads = malloc(sizeof(double) * (size_t)(count * model->n_output));
     solution->budget = malloc(sizeof(double) * (size_t)(6 * steps));
+    if (!work || !solution->x_m || !solution->heads || !solution->budget) {
+        free(work);
+        gw_free(solution);
+        return refuse(error, GW_IO, "out of memory");
+    }
 
     for (long i = 0; i < count; i++) trans[i] = i < split ? left_t : right_t;
     for (long i = 0; i + 1 < count; i++) faces[i] = 1.0 / (width / (2.0 * trans[i]) + width / (2.0 * trans[i + 1]));
@@ -148,7 +153,7 @@ int gw_solve(const cj_case *model, gw_solution *solution, char *error) {
         for (long i = count - 2; i >= 0; i--) fresh[i] = (fresh[i] + faces[i] * fresh[i + 1]) / pivots[i];
         double end[2];
         for (int side = 0; side < 2; side++)
-            end[side] = conductance[side] != 0.0 ? conductance[side] * (value[side] - fresh[cell[side]]) : value[side];
+            end[side] = conductance[side] == 0.0 ? value[side] : conductance[side] * (value[side] - fresh[cell[side]]);
         for (long i = 0; i < count; i++) old[i] = fresh[i] - old[i];  // the head change, kept in `old` until it is replaced
         const double storage_rate = storage * gw_fsum(old, count);
         const double rates[5] = {end[0], end[1], model->recharge_m_day * model->length_m, model->well_extraction_m2_day, storage_rate};
@@ -174,6 +179,11 @@ int gw_solve(const cj_case *model, gw_solution *solution, char *error) {
         for (long i = 0; i < count; i++) change[i] = old[i] - model->initial_head_m;
         const double volume = storage_per_m * gw_fsum(change, count);
         double *net = malloc(sizeof(double) * (size_t)(2 * steps)), *scale = net + steps;
+        if (!net) {
+            free(work);
+            gw_free(solution);
+            return refuse(error, GW_IO, "out of memory");
+        }
         for (long k = 0; k < steps; k++) {
             const double *row = solution->budget + 6 * k;
             net[k] = row[0] + row[1] + row[2] - row[3];
