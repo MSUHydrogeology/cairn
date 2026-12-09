@@ -634,7 +634,7 @@
     {
       "base_hash": "sha256:0e8e62b810a6348ce4256e29897fdcc83f3203517db0d66912c30d3f66130d87",
       "dst": "dev/tools/content_scan.py",
-      "hash": "sha256:6eb6dffc61f723f4797ab24734eb680e6843e560ed4df0cdaafac15895981d80",
+      "hash": "sha256:be4ac11a3f4f7845e0b67ee867b71d97e2c7649c741dd18fbddb88579ac0c2e7",
       "src": "modules/team-gated/content_scan.py",
       "verbatim": true
     },
