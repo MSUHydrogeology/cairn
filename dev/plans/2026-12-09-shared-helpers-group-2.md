@@ -1,7 +1,7 @@
 # Plan: Shared helpers, group 2 (Git reads, the tracked-file read, the public interpreter name)
 
 **Source proposal**: dev/proposals/2026-12-08-claude-one-set-of-shared-helpers.md
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`
@@ -123,3 +123,49 @@ These are implementation questions, so they are decided by the rules (`dev/agent
 2. **The hook installer's interpreter.** The accepted proposal gives group 2 a public `resolve_interpreter` with the hook installer as a named caller, so baking the bound interpreter is the accepted change. It stays on the behaviour list with its upgrade-note line.
 3. **Kept pieces.** By the proposal's own test (item 2: "a kept copy needs another caller doing the same job"), `_write_git` stays: no other caller writes worktrees, and `git_read` reads only. `git_read._checked_bytes` stays because `git_read.py` sits below `_session` and cannot import it. Both are recorded in the closeout as kept, with these reasons.
 4. **Moves between groups.** The tracked-file read and the streaming open land in group 2, and the two interpreter-binding link checks in group 3, under that group's Security Review. This is the order of work, within the Maintainer's 2026-12-09 direction that folded these items into groups 2 and 3.
+
+
+## Implementation closeout (steps 1 to 6) -- Claude Sonnet 5.5 (Developer) -- 2026-12-09
+
+Status is `implementing`, not awaiting-code-review: the Maintainer's direction of 2026-12-09 ("I wonder if these additions came out of a design goal which is to not change the runner to use the helper, but rather change the helper to match the runner. Many times the runner's behaviors are arbitrary, and can be molded around the helper." and "Yes, set up both that way") adds a step 7 that deletes the graph's Git adapter. Steps 1 to 6 are built as written.
+
+**Commits.** Step 2 `44e0f8421`; step 3 `7215cc5a3`; step 4 `fcdb4df72`; step 5 `0c154d82e` and the batching follow-up `6311e3eb8`; step 6 `7ac1ba0fc`.
+
+**Step 1 (before and after, scratchpad `g2/`).** Baseline `e220ee6f3`. Graph `select_tests` and `result_keys` over the 20 commit pairs ending there: all 21 key sets and 20 selections equal before and after; 20-pair run 380.0 s before, 376.3 s after (the 10% limit holds, so the per-folder cache stays dropped). Git forms on one fixture (replace ref, promisor setting, a file hidden only by a global ignore file, a 3 MiB blob, nine 1 MiB blobs): every output equal except `read_blobs` with a replace ref, which now returns the original (the accepted tightening); the global-ignore file still hides its file. Git is 2.53.0 (Homebrew) and 2.54.0 (Apple) on this Mac; the Linux and Windows hosts were not reached. Import times (`-X importtime`, one run): `git_read` 38 ms, `session` 48 ms, graph `select` 49 ms before; not re-measured after. Interpreter answers (none, good, linked, stale) are pinned by the existing interpreter tests, which pass; the body did not change. One `read_revision` at a mid-range commit: 2.29 s before, 1.60 s after.
+
+**Call-site forms (the table).**
+
+| Site | Form now |
+|---|---|
+| `select._verify_revision` (cli, store x4, native x3, `read_revision`) | `rev-parse --verify --quiet --end-of-options <rev>^{commit}` |
+| `select._list_revision` (cli, native x2, select) | `ls-tree -r -z --full-tree <sha>` |
+| `select._build_trees` (`_read_blobs`, `_read_local_blobs`) | `read_blobs` (limit 256 MiB, refusing; 2 MiB, `None`) |
+| `coverage._read_declarations` (`_read_local_blob`) | `read_blobs`, limit 2 MiB |
+| `select._list_worktree` | `--literal-pathspecs ls-files --others --ignored --exclude-standard --directory -z -- <roots>` plus `user_excludes_file` |
+| `cli._store_command` | `rev-parse --show-toplevel` |
+| `store.find_store` | `rev-parse --path-format=absolute --git-common-dir --show-toplevel` |
+| `store._tracked_tests`, `roster.native_test_paths` | `ls-files -z -s -- <prefix>` |
+| `coverage._renames` | `diff-tree -r --name-status -z --find-renames <sha> <sha> --` |
+| `graph_release._identity`, `_origin_tree` | `rev-parse --verify <head>^{tree}` |
+| `graph_release._verify_readers` | `ls-tree -rz <head>` |
+| `graph_release._origin_tests` | `ls-tree -rz <head> -- tests` |
+| `store._ordinary_checkout` (2) | `select._write_git`: `worktree add`, `worktree remove` |
+
+**What differs from the plan text.**
+- `_list_revision` lost `exact=` as well as `local=` (it only added `--no-replace-objects`). `_read_blobs` takes an optional `names` map to name a file over the cap.
+- A graph Git read that fails (including a Git below 2.45) now raises or refuses; the old `_read_local_blob` returned `None` for any failure. Below 2.45 `select` reports `HEAD is not a commit here`, which does not name the cause.
+- `read_blobs` has a `refuse_over_limit` keyword (raises `("blob-over-limit", id)`), so the graph can refuse a blob over 256 MiB as the coordinator ruled while `_read_local_blob` still gets `None`.
+- Step 3 first read each source blob with its own `read_blobs` call and made the 20-pair run more than twice as slow; `_build_trees` now batches them (`6311e3eb8`).
+- `_read_tracked` lost its `checked` parameter. A tracked path whose folder is now a plain file reads as deleted, as before (`_tracked_refusal`). `contained` now chains the OS error under "path could not be verified" (message unchanged) so a name too long is told from a link.
+- `test_only_the_worker_hook_index_call_may_skip_the_version_probe` now allows two worker calls that skip the probe (hook-index and blob-batch; the parent probes before building either request) and counts four `_argv` calls; this widens a protected test and needs the Security Review's eye. Two new reason codes entered `_WORKER_REASONS`.
+- `_intent/__init__.py` needed no edit (it re-exports `_resolve_hook_interpreter`, whose signature gained `root`). `install-hook` passes the Git top folder, `install-precommit` and the refresh pass the engine's own root.
+- `tests/test_test_graph_port.py` changed in two places: the fixture copies `git_read.py`, and the replace-ref test now expects the original (the accepted change). `tests/test_test_graph_git_reads.py` is new. I committed it and two `contained.py` edits without a claim on those exact files; the pre-commit check warned and nothing else was touching them.
+- No maintained lock command exists; lock hashes were set with a scratchpad script that writes each row's `sha256`. `_session/*` and `languages/native.py` have no lock row.
+
+**Checks run (plain pytest, `/Users/kendal30/conda_envs/cairn/bin/python`).** `tests/security/test_git_read.py` new and pinned tests (9 selected); `tests/test_test_graph_port.py` and `test_test_graph_store.py` (174 passed before the last follow-ups); `tests/test_test_graph_git_reads.py` (10); `tests/test_session_contained.py` (16); step 6: interpreter, launcher security, first session, binding portable, intents, split, kernel (199 passed, 9 skipped). `claim_check.py` returned 0 on `install/SAFETY.md`, `dev/rules/testing.md` and `dev/modules/test-graph.md`.
+
+**Not run.** The graph batch: `select e220ee6f3 HEAD` names 59 files and `coverage e220ee6f3 HEAD` reports no missing promises beyond advisory rows, but I did not run the 59 files because step 7 will change the same code and the batch should run once after it. The Maintainer's approval stands: "You have my permission to run test runs larger than 10 for the Step 3 plans" (use `--maintainer-approved 59`, or the exact count then); and for an environment change, "I shouldn't be needed to test things--i'm a decider not a doer", so the `--new-environment` canary route is the implementer's. Windows and Linux were not run (the Windows worker's `blob-batch` and `user-config` operations are covered only by POSIX tests that call `_windows_worker_run` directly). The upgrade note in `CHANGELOG.md` is not yet written (closeout of step 7).
+
+**The adapter and its dependents (for step 7).** `select._run_git` maps exactly these graph forms: `rev-parse --show-toplevel`; `rev-parse --path-format=absolute --git-common-dir --show-toplevel`; `rev-parse --verify --quiet --end-of-options <rev>^{commit}`; `rev-parse --verify <hex>^{tree}`; `ls-tree -r -z --full-tree <hex>`; `ls-tree -rz <hex> [-- <path>]`; `ls-files -z -s -- <prefix>`; `ls-files --others --ignored --exclude-standard --directory -z -- <roots>` (with `--literal-pathspecs` and the user's ignore file); and `diff-tree -r --name-status -z --find-renames <hex> <hex> --`. It drops a leading `--no-replace-objects` and `-c core.fsmonitor=false`, turns `--literal-pathspecs` into a keyword, adds the 60 s budget and 256 MiB output cap, and turns any refusal into return code 1 with empty output. It also holds one Git snapshot per root and `PATH`, and `_write_git`. Step 2 additions that exist only to serve it: `run_git(literal_pathspecs=)` (only the ignored-files listing), `run_git(excludes_file=)` with `user_excludes_file` and the Windows `user-config` worker operation (only that listing, to keep the global ignore file), the old-Git allowances for the `ls-files --others --ignored ...` form and the three-option `rev-parse` form, and the `refuse_over_limit` keyword (only the 256 MiB refusal). `read_blobs` itself, the `blob-batch` operation and the `-z -s` `ls-files` order serve the graph and stand on their own. Group 3's `core.hooksPath` read does not use any of them.
+
+**Report-only finding (R `--new-environment`).** The graph's own wording says a changed environment stops the run, and `--new-environment` runs "the canary files first" (`store.py` notice; `dev/modules/test-graph.md` line 56). Nothing in that text says every saved green is discarded; a result is reused while its key and environment binding still match. I read the code and ran nothing, so I cannot say whether reusing 4 green R files after the package set changed is correct: that depends on whether the R environment record is part of those files' result keys, which I did not trace. If it is not, the reuse is a gap in the graph, not the intended design.
