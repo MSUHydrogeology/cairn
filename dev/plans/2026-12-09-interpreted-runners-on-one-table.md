@@ -176,6 +176,28 @@ Read at `6bfb7bfd0`: `interpreted.py`, `native.py` (`begin`, `finish`, `interfac
 
 Checks: the seven files above ran through the graph (new tests: the Python row and the changed-identity refusal; the Python identity test now expects the third hash).
 
+## Code review 2 -- Claude (Code reviewer) -- 2026-12-09
+
+**Verdict: accept.** All five findings of the first review are closed, and I found nothing new that needs a change.
+
+Read at `90456ccb1`: the diff from `6bfb7bfd0` to `78959c875` (`interpreted.py`, `python/runner.py`, `cli.py`, `vm.py`, `tests/test_test_graph_port.py`, `tests/test_native_runners.py`, `test-graph.md` and its twin). Run: `test_graph.py run --preview` on `tests/test_interpreted_rows.py`, `tests/test_test_graph_port.py` and `tests/test_native_runners.py` lists 0 files to refresh, and `status` no longer shows the port test as stale. I did not rerun the tests; I rely on the recorded green results at this commit.
+
+1. **Closed.** The port test guards `dev/tools/_graph/languages/interpreted.py`, and the graph now resolves it.
+2. **Closed.** The launcher section sits before the C heading, and the R and Rust paragraphs are back under their own heading (checked in the diff of both copies).
+3. **Closed.** The doc says the launcher is a copy kept outside the checkout the graph runs from, and the `vm.py` docstring documents `"launcher": true`. As Response 3 says, `~/.cairn/vms.json` still lacks the key, so a first `--launcher cairn-vm` run needs that edit and the copy.
+4. **Closed.** `--launcher` is in the `--release-spot-check` refusal list (`cli.py` line 198), with a test.
+5. **Closed.** Python is a row. The remaining difference (one pytest process whose plug-in selects tests and writes its own results, so no program setting, driver, setup file or per-file child) is technical and stated in `interpreted.py` and `test-graph.md`. `graph_release.py` names no Python hash keys (search), so the added `interpreted_sha256` breaks no release check; `tests/test_native_runners.py` expects it.
+
+**What could now pass that would have failed before.** Python's run is now followed by an identity re-measure that refuses a runner changed during the run; this only adds a refusal. `interpreted.run` takes `approved` as a named parameter, so Python's `start_pytest` no longer receives it; it never used it (`native` is false for Python, so the core does not pass it).
+
+**Not checked.** A real VM or ssh run (the `SSH_AUTH_SOCK` and `PATH` point in the first review stands), Julia and Rust rows, Linux and Windows.
+
+**Foundations** (one line each):
+
+1. **What already exists?** The table, `begin` and `vm.py`'s payload route are reused; Python's row reuses `identity` and the host options.
+2. **Is the arc complete?** Yes, for what the plan names; the first VM run and the `vms.json` key are the Maintainer's.
+3. **Is there a simpler set of changes?** No.
+
 ## Implementation closeout -- Claude (Implementer) -- 2026-12-09
 
 Four commits, `19a3c3be1`, `e95722720`, `1df6a2511` and the status commits. The Mac graph runner recorded 8 files green (252 cases) and then 3 more (302 cases), among them `test_reference_model_graph.py`, which ran Python, MATLAB, JavaScript and R through the new rows on the reference copies, as it did before. Julia and Rust were not run (`CAIRN_JULIA_DEPOT` and `CAIRN_CARGO_HOME` are unset here), and no Linux, Windows, VM or remote run was made.
