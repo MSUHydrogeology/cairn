@@ -77,7 +77,7 @@ _CASE = re.compile(r"[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)*")
 # ---------------------------------------------------------------------------
 
 
-def _run(root, *args):
+def run(root, *args):
     env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
     result = subprocess.run(args, cwd=root, env=env, capture_output=True, check=False)
     if result.returncode:
@@ -88,7 +88,7 @@ def _run(root, *args):
 
 def git(root, *args):
     """Run Git in ``root`` with no hooks, no signing and a fixed author; return its output bytes."""
-    return _run(root, "git", "-c", f"core.hooksPath={os.devnull}", "-c", "core.fsmonitor=false",
+    return run(root, "git", "-c", f"core.hooksPath={os.devnull}", "-c", "core.fsmonitor=false",
                 "-c", "user.name=Cairn reference run", "-c", "user.email=reference-run@cairn.invalid",
                 "-c", "commit.gpgsign=false", *args)
 
@@ -182,7 +182,7 @@ def prepare(source, revision, language, folder):
     new = work / language
     shutil.move(tree, new)
     git(new, "init", "-q")
-    _run(source, sys.executable, "-B", "install/scaffold.py", "--allow-dev", "--config", str(work / "profile.yml"),
+    run(source, sys.executable, "-B", "install/scaffold.py", "--allow-dev", "--config", str(work / "profile.yml"),
          "--target", str(new), "--cairn-root", str(source))
     _exclude(new, "out")
     git(new, "add", "--all")
