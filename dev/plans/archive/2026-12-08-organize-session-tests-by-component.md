@@ -1,7 +1,7 @@
 # Plan: Organize the session.py tests by component
 
 **Source proposal**: dev/proposals/archive/2026-12-07-claude-split-session-tests.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`
@@ -31,7 +31,7 @@ Every step is its own commit by explicit path. Test bodies, decorators, parametr
 4. **Docs.** `tests/README.md` and `dev/modules/` pages that name a moved file, found by search with a known-positive check first. `_session/shared.py`'s comment naming `test_session_kernel.py` is a code comment in a protected folder: edit it by exact replacement in its template copy and copy to `dev/tools/_session/` in the same commit, or leave it and say so.
 5. **Checks, once.** (a) After the last move, the `ast` record maps through the table: same number of tests and fixtures, none dropped or duplicated, each function's source text (decorators included) equal. A changed `native` mark, host or `variants` would show here and is a cut that stops the plan for a Security Review. (b) `python -B dev/tools/test_graph.py select`, read-only, for an edit in each component file: it names that component's test file and not all of them. (c) `test_graph.py coverage --current` shows no new missing guard reason. (d) `python dev/release/check_release_test_members.py` read-only, if it reads source marks without running tests; otherwise skip it and say so. (e) One recorded run of the new files through the graph runner with `/Users/kendal30/conda_envs/cairn/bin/python`. It is more than ten files, so show the Maintainer host, file count and time first, and fold it into the one batch run that already waits on Step 3 (the split plan's archive run) rather than a second run.
 
-Doctrine surface: none (no rule text changes). Routing per [`dev/DOCUMENTATION_PLAN.md`](../DOCUMENTATION_PLAN.md).
+Doctrine surface: none (no rule text changes). Routing per [`dev/DOCUMENTATION_PLAN.md`](../../DOCUMENTATION_PLAN.md).
 
 ## Scope check
 
@@ -111,6 +111,22 @@ Test evidence: the Step 3 batch at 87feb6360 (114 of 128 files), the 13-file and
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Overall coverage is unknown. Recent attribution recovery was partial. 10885 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| closeout | claude-opus-5-5 | high | 9 | 407257.6 | none | unknown |
+| 1 | claude-sonnet-5-5 | medium | 98 | 2946660.3 | none | unknown |
+| code review | claude-sonnet-5-5 | medium | 14 | 315375.5 | none | unknown |
+| code review | claude-opus-5-5 | high | 5 | 247023 | none | unknown |
+| implement | claude-opus-5-5 | high | 2 | 78835.2 | none | unknown |
+| implementation | claude-opus-5-5 | high | 3 | 262393.4 | none | unknown |
+| implementation | claude-sonnet-5-5 | medium | 3 | 90093.2 | none | unknown |
+| plan-review | claude-sonnet-5-5 | medium | 5 | 84461.4 | none | unknown |
+| plan review | claude-opus-5-5 | high | 3 | 264918.6 | none | unknown |
+| plan review | claude-sonnet-5-5 | medium | 10 | 209344.4 | none | unknown |
+| plan authoring | claude-sonnet-5-5 | medium | 11 | 209919.8 | none | unknown |
+| dev&#47;proposals&#47;2026-12-07-claude-split-session-tests.md&#58; plan authoring | claude-opus-5-5 | high | 3 | 250338.6 | none | unknown |
+| dev&#47;proposals&#47;2026-12-07-claude-split-session-tests.md&#58; plan authoring | claude-sonnet-5-5 | medium | 8 | 220757.5 | none | unknown |
+
+Commits: 7 before the archive commit (changed the plan or name it).

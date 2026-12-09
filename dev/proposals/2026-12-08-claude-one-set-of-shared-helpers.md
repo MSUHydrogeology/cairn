@@ -28,7 +28,7 @@ Make the test graph, the Meter and the other tools in `dev/tools/` use the defau
 
 **Aim.** Better: one reviewed copy of each trust-sensitive job, so a fix lands once. Faster: fewer files to run tests for and fewer lines to read. Easier to maintain: every kept copy has to earn its place against "every piece of unique code is another thing to maintain."
 
-**What was declined, and why it does not hold.** Two accepted plans kept copies: `dev/plans/2026-12-08-test-graph-core-and-python-reader.md` (its scope note: `_safe`, the store lock, the Git reads, the interpreter call, worktree reads and store writes) and `dev/plans/2026-12-08-meter-and-pulse-split.md` (step 6 and the closeout: the three swaps were dropped). Each reason was a small difference: a different escape alphabet, an OS lock against a lease file, no stdin on `git_read.run_git`, a private helper name, owner-only mode, a hard-link check. Each is one option on a shared helper, listed below.
+**What was declined, and why it does not hold.** Two accepted plans kept copies: `dev/plans/archive/2026-12-08-test-graph-core-and-python-reader.md` (its scope note: `_safe`, the store lock, the Git reads, the interpreter call, worktree reads and store writes) and `dev/plans/archive/2026-12-08-meter-and-pulse-split.md` (step 6 and the closeout: the three swaps were dropped). Each reason was a small difference: a different escape alphabet, an OS lock against a lease file, no stdin on `git_read.run_git`, a private helper name, owner-only mode, a hard-link check. Each is one option on a shared helper, listed below.
 
 ## Measured
 

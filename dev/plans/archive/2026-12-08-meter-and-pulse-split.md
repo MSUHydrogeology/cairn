@@ -1,7 +1,7 @@
 # Plan: Rebuild the Meter as one tool in components and retire Pulse
 
 **Source proposal**: dev/proposals/archive/2026-12-07-claude-meter-and-pulse-split.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`
@@ -187,6 +187,32 @@ Closeout check (b), breaking one function per component and seeing a test fail, 
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Overall coverage is unknown. Recent attribution recovery was partial. 10885 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| archive | claude-sonnet-5-5 | medium | 2 | 31464.1 | none | unknown |
+| closeout | claude-opus-5-5 | high | 7 | 414682.6 | none | unknown |
+| 9 | claude-sonnet-5-5 | medium | 48 | 906971 | none | unknown |
+| code review | claude-opus-5-5 | high | 3 | 173727.8 | none | unknown |
+| code-review | claude-sonnet-5-5 | medium | 3 | 68837.4 | none | unknown |
+| code review | claude-sonnet-5-5 | medium | 26 | 671793.9 | none | unknown |
+| 8 | claude-sonnet-5-5 | medium | 33 | 1383146.2 | none | unknown |
+| 5 | claude-sonnet-5-5 | medium | 103 | 3806287.1 | none | unknown |
+| 4 | claude-sonnet-5-5 | medium | 62 | 1920745.9 | none | unknown |
+| implement | claude-opus-5-5 | high | 6 | 307447.2 | none | unknown |
+| 3 | claude-sonnet-5-5 | medium | 74 | 2849046.1 | none | unknown |
+| 2 | claude-sonnet-5-5 | medium | 31 | 846489.8 | none | unknown |
+| 1 | claude-sonnet-5-5 | medium | 23 | 551431.9 | none | unknown |
+| implement | claude-sonnet-5-5 | medium | 5 | 152579.1 | none | unknown |
+| revise plan | claude-opus-5-5 | high | 10 | 473879.4 | none | unknown |
+| plan revision | claude-sonnet-5-5 | medium | 4 | 142451.2 | none | unknown |
+| plan authoring | claude-sonnet-5-5 | medium | 12 | 650728.8 | none | unknown |
+| plan-security-review | claude-opus-5-5 | high | 47 | 2298048.4 | none | unknown |
+| plan Security Review | claude-opus-5-5 | high | 7 | 1066246 | none | unknown |
+| plan review | claude-sonnet-5-5 | medium | 12 | 271486.5 | none | unknown |
+| plan review | claude-opus-5-5 | high | 5 | 496058.8 | none | unknown |
+| dev&#47;proposals&#47;2026-12-07-claude-meter-and-pulse-split.md&#58; plan authoring | claude-sonnet-5-5 | medium | 3 | 96603.8 | none | unknown |
+| dev&#47;proposals&#47;2026-12-07-claude-meter-and-pulse-split.md&#58; plan authoring | claude-opus-5-5 | high | 2 | 157526.8 | none | unknown |
+
+Commits: 21 before the archive commit (changed the plan or name it).

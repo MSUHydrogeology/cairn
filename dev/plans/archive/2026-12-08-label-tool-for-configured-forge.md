@@ -1,7 +1,7 @@
 # Plan: Install the label tool only for the configured forge
 
 **Source proposal**: dev/proposals/archive/2026-12-08-claude-install-label-tool-for-configured-forge.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`
@@ -64,9 +64,33 @@ Test evidence: the Step 3 batch at 87feb6360 (114 of 128 files), the 13-file and
 
 ## Plan costs
 
+Overall coverage is unknown. Recent attribution recovery was partial. 10885 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| closeout | claude-opus-5-5 | high | 9 | 357311.6 | none | unknown |
+| commit | claude-sonnet-5-5 | medium | 9 | 222903.2 | none | unknown |
+| code-review | claude-sonnet-5-5 | medium | 4 | 74534.8 | none | unknown |
+| code review | claude-sonnet-5-5 | medium | 3 | 124627.1 | none | unknown |
+| code review | claude-opus-5-5 | high | 2 | 69128.2 | none | unknown |
+| 2 field and filter | claude-sonnet-5-5 | medium | 45 | 969034.7 | none | unknown |
+| 1 measure | claude-sonnet-5-5 | medium | 10 | 189309.2 | none | unknown |
+| implementation | claude-opus-5-5 | high | 8 | 649002.8 | none | unknown |
+| implementation | claude-sonnet-5-5 | medium | 3 | 89065.4 | none | unknown |
+| plan review | claude-opus-5-5 | high | 6 | 512530.2 | none | unknown |
+| plan-review | claude-sonnet-5-5 | medium | 2 | 25443.5 | none | unknown |
+| plan review | claude-sonnet-5-5 | medium | 11 | 231815.8 | none | unknown |
+| plan-authoring | claude-sonnet-5-5 | medium | 6 | 106861.9 | none | unknown |
+| dev&#47;proposals&#47;2026-12-08-claude-install-label-tool-for-configured-forge.md&#58; plan authoring | claude-opus-5-5 | high | 8 | 593240.6 | none | unknown |
+| dev&#47;proposals&#47;2026-12-08-claude-install-label-tool-for-configured-forge.md&#58; plan authoring | claude-sonnet-5-5 | medium | 14 | 386306.3 | none | unknown |
+| dev&#47;proposals&#47;2026-12-08-claude-install-label-tool-for-configured-forge.md&#58; Decision | claude-opus-5-5 | high | 4 | 234150.2 | none | unknown |
+| dev&#47;proposals&#47;2026-12-08-claude-install-label-tool-for-configured-forge.md&#58; author response | claude-opus-5-5 | high | 7 | 358736.8 | none | unknown |
+| dev&#47;proposals&#47;2026-12-08-claude-install-label-tool-for-configured-forge.md&#58; proposal review | claude-opus-5-5 | high | 3 | 148035.6 | none | unknown |
+| dev&#47;proposals&#47;2026-12-08-claude-install-label-tool-for-configured-forge.md&#58; proposal review | claude-sonnet-5-5 | medium | 7 | 166003.1 | none | unknown |
+| dev&#47;proposals&#47;2026-12-08-claude-install-label-tool-for-configured-forge.md&#58; proposal authoring | claude-opus-5-5 | high | 11 | 602296.6 | none | unknown |
+| dev&#47;proposals&#47;2026-12-08-claude-install-label-tool-for-configured-forge.md&#58; proposal authoring | claude-sonnet-5-5 | medium | 14 | 283869 | none | unknown |
+
+Commits: 7 before the archive commit (changed the plan or name it).
 
 ## Plan review -- Claude (Plan reviewer) -- 2026-12-08
 

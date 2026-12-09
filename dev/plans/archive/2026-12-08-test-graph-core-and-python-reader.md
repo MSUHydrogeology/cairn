@@ -1,12 +1,12 @@
 # Plan: Test graph core and Python reader (plan 1b)
 
-**Source proposal**: dev/proposals/2026-12-08-claude-language-neutral-test-graph-core.md
-**Status**: ready-to-archive
+**Source proposal**: dev/proposals/archive/2026-12-08-claude-language-neutral-test-graph-core.md
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/certifying-runs.md`, `dev/rules/protected-surfaces.md`
 
-The proposal stays active: plans 2 and 3 follow. This plan starts after plan 1a (`dev/plans/2026-12-08-test-graph-package-and-one-command.md`) passes code review, and after the `session.py` split, which is done.
+The proposal stays active: plans 2 and 3 follow. This plan starts after plan 1a (`dev/plans/archive/2026-12-08-test-graph-package-and-one-command.md`) passes code review, and after the `session.py` split, which is done.
 
 Proposed paths:
 - dev/tools/_graph/core/facts.py
@@ -153,3 +153,36 @@ Built in `0e84a34c0`, `4b24b9ec0`, `16502b3af`, `fa92c9a85` and `b22b23930`; the
 ## Archive closeout -- Claude Sonnet 5.5 (Implementer) -- 2026-12-08
 
 Test evidence: the Step 3 batch at 87feb6360 (114 of 128 files), the 13-file and 16-file reruns at 35abd704e and the 2-file run at a15eece25, all green, so all 128 files are green at a15eece25. This closes every Remaining line above that waits on the batch run; no test was run for the archive.
+
+## Plan costs
+
+Overall coverage is unknown. Recent attribution recovery was partial. 10885 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| closeout | claude-opus-5-5 | high | 8 | 491441.6 | none | unknown |
+| closeout | claude-sonnet-5-5 | medium | 15 | 316980.5 | none | unknown |
+| 5 | claude-sonnet-5-5 | medium | 39 | 1292441.1 | none | unknown |
+| code review | claude-sonnet-5-5 | medium | 7 | 221562.4 | none | unknown |
+| code review | claude-opus-5-5 | high | 2 | 108796.2 | none | unknown |
+| implement | claude-opus-5-5 | high | 6 | 348665.4 | none | unknown |
+| 4 | claude-sonnet-5-5 | medium | 26 | 1073958.6 | none | unknown |
+| 3 | claude-sonnet-5-5 | medium | 55 | 2313823.4 | none | unknown |
+| 2 | claude-sonnet-5-5 | medium | 3 | 87973.5 | none | unknown |
+| 1 | claude-sonnet-5-5 | medium | 42 | 1631328.6 | none | unknown |
+| implement | claude-sonnet-5-5 | medium | 7 | 147779.8 | none | unknown |
+| revise plan | claude-opus-5-5 | high | 7 | 404229.8 | none | unknown |
+| plan authoring | claude-sonnet-5-5 | medium | 8 | 160359.8 | none | unknown |
+| plan review | claude-opus-5-5 | high | 4 | 215048.4 | none | unknown |
+| plan-review | claude-sonnet-5-5 | medium | 4 | 73371.3 | none | unknown |
+| plan review | claude-sonnet-5-5 | medium | 12 | 245281.6 | none | unknown |
+| dev&#47;proposals&#47;2026-12-08-claude-language-neutral-test-graph-core.md&#58; write plan 3 | claude-sonnet-5-5 | medium | 7 | 220530 | none | unknown |
+| dev&#47;proposals&#47;2026-12-08-claude-language-neutral-test-graph-core.md&#58; write plan 3 | claude-opus-5-5 | high | 3 | 180895.4 | none | unknown |
+| dev&#47;proposals&#47;2026-12-08-claude-language-neutral-test-graph-core.md&#58; write plan 2 | claude-opus-5-5 | high | 3 | 169291.6 | none | unknown |
+| dev&#47;proposals&#47;2026-12-08-claude-language-neutral-test-graph-core.md&#58; write plan 2 | claude-sonnet-5-5 | medium | 10 | 290330.2 | none | unknown |
+| dev&#47;proposals&#47;2026-12-08-claude-language-neutral-test-graph-core.md&#58; write plan 1b | claude-opus-5-5 | high | 3 | 142666.8 | none | unknown |
+| dev&#47;proposals&#47;2026-12-08-claude-language-neutral-test-graph-core.md&#58; write plan 1b | claude-sonnet-5-5 | medium | 9 | 282591.8 | none | unknown |
+| dev&#47;proposals&#47;2026-12-08-claude-language-neutral-test-graph-core.md&#58; plan 1a authoring | claude-opus-5-5 | high | 3 | 161211.2 | none | unknown |
+| dev&#47;proposals&#47;2026-12-08-claude-language-neutral-test-graph-core.md&#58; plan 1a authoring | claude-sonnet-5-5 | medium | 17 | 557351.9 | none | unknown |
+
+Commits: 8 before the archive commit (changed the plan or name it).

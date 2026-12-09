@@ -1,7 +1,7 @@
 # Plan: Split session.py into a launcher and a package of components
 
 **Source proposal**: dev/proposals/archive/2026-12-07-claude-split-session-py.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`
@@ -100,7 +100,7 @@ Security Review: 1 accepted (one tool folder from `parents[1]`, planted `tools/`
 
 ## Deviation -- Claude Sonnet 5.5 (Implementer) -- 2026-12-08
 
-Maintainer order of 2026-12-08, not in the plan above: wherever the plan computes the tool folder from `Path(__file__).resolve().parents[1]`, the code uses `tool_dir()` from `repo_root.py` instead (added in `68e031bc6`, as `dev/proposals/2026-12-08-claude-every-tool-uses-repo-root.md` describes). What that changed:
+Maintainer order of 2026-12-08, not in the plan above: wherever the plan computes the tool folder from `Path(__file__).resolve().parents[1]`, the code uses `tool_dir()` from `repo_root.py` instead (added in `68e031bc6`, as `dev/proposals/archive/2026-12-08-claude-every-tool-uses-repo-root.md` describes). What that changed:
 
 - **Step 2.** The launcher loads `repo_root.py` from its own folder (a regular file, never a link), asks it for `tool_dir()` and `repo_root()`, refuses with one plain line when the launcher is not in a known Cairn place or the answers disagree with its own folder, and hands the tool folder and its place under the root (`dev/tools` or `templates/skills/_lib`) to the package as two attributes set before the package runs. The package reads them through `_tool_folder()` and `_tool_rel()`. Nothing in the package works out a folder from `__file__`. The "tool_rel" lines (`meter.py` refresh, `intent.py` prune) now read that place, so a project `tools/` folder is never chosen; the old `"tools"` fallback is gone.
 - **Tests.** Scratch projects that held the session tool in a top-level `tools/` folder now hold it in `dev/tools/` with `AGENTS.md`, `repo_root.py` and `_session/` (`tests/_session_tree.py`). In-process tests that load the template copy patch `_tool_rel` to `dev/tools` so their stand-in `meter.py` and `intent.py` are the ones looked up. The hostile-path route test and the legacy-binding mutant test now rewrite the one component file that holds the function and deliver the whole tool; their refusal assertions are unchanged. `test_code_map.py` and `test_documentation_plan_module.py` name `_session/core.py` for the moved code; each later step moves those names again.
@@ -145,6 +145,32 @@ Test evidence: the Step 3 batch at 87feb6360 (114 of 128 files), the 13-file and
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Overall coverage is unknown. Recent attribution recovery was partial. 10885 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| fix Step 3 batch-run failures | claude-opus-5-5 | high | 19 | 1571018.4 | 678.7 s | unknown |
+| fix Step 3 batch-run failures | claude-sonnet-5-5 | medium | 103 | 2192956.2 | 678.7 s | unknown |
+| closeout | claude-opus-5-5 | high | 2 | 178455.2 | none | unknown |
+| code review | claude-opus-5-5 | high | 6 | 506791.6 | none | unknown |
+| code-review | claude-sonnet-5-5 | medium | 3 | 45241.9 | none | unknown |
+| code review | claude-sonnet-5-5 | medium | 9 | 249706 | none | unknown |
+| 8 | claude-sonnet-5-5 | medium | 40 | 615711.5 | none | unknown |
+| 7 | claude-sonnet-5-5 | medium | 3 | 133735.2 | none | unknown |
+| 5 | claude-sonnet-5-5 | medium | 95 | 3842164.2 | none | unknown |
+| 4 | claude-sonnet-5-5 | medium | 12 | 423224.4 | none | unknown |
+| 3 | claude-sonnet-5-5 | medium | 18 | 670131.9 | none | unknown |
+| 1 | claude-sonnet-5-5 | medium | 94 | 2443264.7 | none | unknown |
+| implementation | claude-sonnet-5-5 | medium | 2 | 91833.3 | none | unknown |
+| implementation | claude-opus-5-5 | high | 2 | 123833.2 | none | unknown |
+| plan revision | claude-opus-5-5 | high | 11 | 703051.4 | none | unknown |
+| plan authoring | claude-sonnet-5-5 | medium | 30 | 921838.6 | none | unknown |
+| plan security review | claude-opus-5-5 | high | 37 | 1844891.4 | none | unknown |
+| plan Security Review | claude-opus-5-5 | high | 9 | 610108.2 | none | unknown |
+| plan review | claude-opus-5-5 | high | 3 | 170394.4 | none | unknown |
+| plan-review | claude-sonnet-5-5 | medium | 4 | 62990.3 | none | unknown |
+| plan review | claude-sonnet-5-5 | medium | 10 | 192911.6 | none | unknown |
+| dev&#47;proposals&#47;2026-12-07-claude-split-session-py.md&#58; plan authoring | claude-sonnet-5-5 | medium | 3 | 103062 | none | unknown |
+| dev&#47;proposals&#47;2026-12-07-claude-split-session-py.md&#58; plan authoring | claude-opus-5-5 | high | 2 | 102627 | none | unknown |
+
+Commits: 22 before the archive commit (changed the plan or name it).

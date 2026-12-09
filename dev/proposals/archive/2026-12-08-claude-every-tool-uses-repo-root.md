@@ -25,8 +25,8 @@ Tools that do not use it each decide by hand:
 
 - `exact_replace.py` (lines 30-43) tests three folder names, builds `_ROOT` from them, and keeps a fallback for the pre-0.8 top-level `tools/` and `scripts/` layouts.
 - `content_scan_runner.py` (lines 91-102) and `link_check.py` (lines 90-101) test `_HERE.name == "tools"` and `.parent.name == "dev"`, then fall back to `_HERE.parent` for the pre-0.8 layout.
-- The accepted `session.py` split plan (`dev/plans/2026-12-08-split-session-py.md`, Security Review finding 1) computes the tool folder in the new package from `Path(__file__).resolve().parents[1]`.
-- Test-graph plan 1a (`dev/plans/2026-12-08-test-graph-package-and-one-command.md`) has `core/roster.py` and the moved code find `repo_root.py` and the tool folder by their own rules, and its review found several `__file__` uses that break one or two folders deeper.
+- The accepted `session.py` split plan (`dev/plans/archive/2026-12-08-split-session-py.md`, Security Review finding 1) computes the tool folder in the new package from `Path(__file__).resolve().parents[1]`.
+- Test-graph plan 1a (`dev/plans/archive/2026-12-08-test-graph-package-and-one-command.md`) has `core/roster.py` and the moved code find `repo_root.py` and the tool folder by their own rules, and its review found several `__file__` uses that break one or two folders deeper.
 
 Each is a separate guess about the same two facts: where the tools are, and where the project starts. `dev/rules/conventions.md` already says installed tools use `repo_root.py`, and the layout check flags literal `parents[N]`, so the plans' `parents[1]` needs an allow-list entry unless it changes.
 
@@ -116,7 +116,7 @@ Per Maintainer order, no test was run; the tests below are queued for the batch 
 
 **Remaining.** None. `_intent/hooks.py` no longer tests the pre-0.8 `tools/intent.py` path or the `-m tools.intent` form (`_old_block_matches` keeps only the v0.9.0 `board.py --next` form at the current launcher path), in both `dev/tools/_intent/` and `templates/modules/team-gated/_intent/`, as the Decision's dropped fallback covers. Tests are queued for the batch run.
 
-**Not converted, by coordinator order.** `meter.py`, `pulse.py` and their template copies are untouched here; the Meter rebuild plan (`dev/plans/2026-12-08-meter-and-pulse-split.md`) carries them onto `tool_dir()` and retires `pulse.py`.
+**Not converted, by coordinator order.** `meter.py`, `pulse.py` and their template copies are untouched here; the Meter rebuild plan (`dev/plans/archive/2026-12-08-meter-and-pulse-split.md`) carries them onto `tool_dir()` and retires `pulse.py`.
 
 **Tests for the batch run.** `tests/test_repo_root.py`, `tests/security/test_prose_tools.py` (fixture moved from `scripts/` to `dev/tools/` and given `repo_root.py`), `tests/test_check_cairn_content.py`, `tests/integration/test_link_check_exclusions.py`, `tests/integration/test_deleted_tracked_markdown.py`, `tests/test_doc_drift_tools.py`, `tests/test_content_scan.py`, `tests/test_security_stack.py`, `tests/test_security_verification.py`, `tests/test_security_check.py`, `tests/test_security_audit_threshold.py`, `tests/test_reference_scripts.py`, `tests/test_practice_modules.py`, `tests/security/test_git_read_routes.py`, the work-intents tests, and `tests/test_lockfile_provenance.py` and `tests/test_upgrade.py` (the lock hashes of the changed tools). Expected breakage to look at first: fixtures that copy one of these tools alone, or into a layout without `repo_root.py` or `AGENTS.md`.
 

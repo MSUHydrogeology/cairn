@@ -1,12 +1,12 @@
 # Plan: Test graph MATLAB reader at parity (plan 3)
 
-**Source proposal**: dev/proposals/2026-12-08-claude-language-neutral-test-graph-core.md
-**Status**: ready-to-archive
+**Source proposal**: dev/proposals/archive/2026-12-08-claude-language-neutral-test-graph-core.md
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/certifying-runs.md`, `dev/rules/protected-surfaces.md`
 
-This is the last plan of the proposal, so archiving it archives the proposal and closes issue #116 (the proposal's own order). It starts after plans 1b and 2 are implemented and reviewed (`dev/plans/2026-12-08-test-graph-core-and-python-reader.md`, `dev/plans/2026-12-08-test-graph-runner-interface.md`); step 1 re-reads every line number from that head. The reader rules are the proposal's point 7, which carries the archived light proposal's Response.
+This is the last plan of the proposal, so archiving it archives the proposal and closes issue #116 (the proposal's own order). It starts after plans 1b and 2 are implemented and reviewed (`dev/plans/archive/2026-12-08-test-graph-core-and-python-reader.md`, `dev/plans/archive/2026-12-08-test-graph-runner-interface.md`); step 1 re-reads every line number from that head. The reader rules are the proposal's point 7, which carries the archived light proposal's Response.
 
 Proposed paths:
 - dev/tools/_graph/languages/matlab/reader.py
@@ -130,3 +130,35 @@ Not run: every test file (including the new reader test), any MATLAB run, Linux 
 Test evidence: the Step 3 batch at 87feb6360 (114 of 128 files), the 13-file and 16-file reruns at 35abd704e and the 2-file run at a15eece25, all green, so all 128 files are green at a15eece25. This closes every Remaining line above that waits on the batch run; no test was run for the archive.
 
 Remaining: the one licensed MATLAB rerun (saved MATLAB results rerun once because their keys changed). Home: the next MATLAB graph batch on the Mac, which needs no yes (Maintainer, 2026-12-08).
+
+## Plan costs
+
+Overall coverage is unknown. Recent attribution recovery was partial. 10885 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| closeout | claude-opus-5-5 | high | 34 | 2638559.2 | 3457.4 s | unknown |
+| closeout | claude-sonnet-5-5 | medium | 8 | 219116.2 | 3457.4 s | unknown |
+| 5 | claude-sonnet-5-5 | medium | 15 | 462033.9 | none | unknown |
+| code review | claude-opus-5-5 | high | 21 | 1428411.4 | none | unknown |
+| code-review | claude-sonnet-5-5 | medium | 2 | 58037.4 | none | unknown |
+| code review | claude-sonnet-5-5 | medium | 67 | 2109659.1 | none | unknown |
+| implement | claude-opus-5-5 | high | 4 | 284437.8 | none | unknown |
+| 1 | claude-sonnet-5-5 | medium | 88 | 4786021 | none | unknown |
+| implement | claude-sonnet-5-5 | medium | 13 | 298575.6 | none | unknown |
+| revise plan | claude-opus-5-5 | high | 4 | 259947.8 | none | unknown |
+| revise plan | claude-sonnet-5-5 | medium | 2 | 47448.3 | none | unknown |
+| write plan | claude-sonnet-5-5 | medium | 5 | 132581.6 | none | unknown |
+| plan review | claude-opus-5-5 | high | 4 | 237513 | none | unknown |
+| plan-review | claude-sonnet-5-5 | medium | 2 | 33572.8 | none | unknown |
+| plan review | claude-sonnet-5-5 | medium | 9 | 256431.7 | none | unknown |
+| dev&#47;proposals&#47;2026-12-08-claude-language-neutral-test-graph-core.md&#58; write plan 3 | claude-sonnet-5-5 | medium | 7 | 220530 | none | unknown |
+| dev&#47;proposals&#47;2026-12-08-claude-language-neutral-test-graph-core.md&#58; write plan 3 | claude-opus-5-5 | high | 3 | 180895.4 | none | unknown |
+| dev&#47;proposals&#47;2026-12-08-claude-language-neutral-test-graph-core.md&#58; write plan 2 | claude-opus-5-5 | high | 3 | 169291.6 | none | unknown |
+| dev&#47;proposals&#47;2026-12-08-claude-language-neutral-test-graph-core.md&#58; write plan 2 | claude-sonnet-5-5 | medium | 10 | 290330.2 | none | unknown |
+| dev&#47;proposals&#47;2026-12-08-claude-language-neutral-test-graph-core.md&#58; write plan 1b | claude-opus-5-5 | high | 3 | 142666.8 | none | unknown |
+| dev&#47;proposals&#47;2026-12-08-claude-language-neutral-test-graph-core.md&#58; write plan 1b | claude-sonnet-5-5 | medium | 9 | 282591.8 | none | unknown |
+| dev&#47;proposals&#47;2026-12-08-claude-language-neutral-test-graph-core.md&#58; plan 1a authoring | claude-opus-5-5 | high | 3 | 161211.2 | none | unknown |
+| dev&#47;proposals&#47;2026-12-08-claude-language-neutral-test-graph-core.md&#58; plan 1a authoring | claude-sonnet-5-5 | medium | 17 | 557351.9 | none | unknown |
+
+Commits: 8 before the archive commit (changed the plan or name it).

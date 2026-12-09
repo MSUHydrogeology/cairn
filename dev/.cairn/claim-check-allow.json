@@ -512,13 +512,13 @@
         "docs/DOCUMENTATION_PLAN.md"
       ]
     },
-    "dev/plans/2026-12-08-meter-and-pulse-split.md": {
+    "dev/plans/archive/2026-12-08-meter-and-pulse-split.md": {
       "paths": [
         "dev/tools/pulse.py",
         "dev/measurement/meter.json"
       ]
     },
-    "dev/plans/2026-12-08-split-session-py.md": {
+    "dev/plans/archive/2026-12-08-split-session-py.md": {
       "paths": [
         "tests/test_session_routines.py*",
         "install/_scaffold/skill_copy_receipts.py",
@@ -526,12 +526,12 @@
         "dev/tools/skill_copy_receipts.py"
       ]
     },
-    "dev/plans/2026-12-08-test-graph-package-and-one-command.md": {
+    "dev/plans/archive/2026-12-08-test-graph-package-and-one-command.md": {
       "paths": [
         "dev/tools/test_graph_run.py"
       ]
     },
-    "dev/plans/2026-12-08-test-graph-runner-interface.md": {
+    "dev/plans/archive/2026-12-08-test-graph-runner-interface.md": {
       "paths": [
         "dev/tools/test_graph_plugin.py"
       ]
