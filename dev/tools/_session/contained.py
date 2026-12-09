@@ -30,11 +30,16 @@ Promises:
 - Refuse, on request, a read of a file with another hard link, and read through
   a link to a regular file (never opening a file that is not regular).
 - Check only the root folder and what is below it, on request, instead of every
-  folder from the filesystem top down.
+  folder from the filesystem top down; or only what is below it, not the root.
+- ``open_regular`` yields a binary handle on a checked regular file for a
+  streaming read; leaving the block normally re-checks the file, its folders and
+  (when asked) its link count, and raises ``OSError`` or ``LifecycleError`` if any
+  changed. A block that raises skips that check.
 """
 
 from __future__ import annotations
 
+import contextlib
 import os
 import secrets
 import stat
@@ -198,12 +203,13 @@ class RegularFileTooLarge(OSError):
 
 def _ordinary_path_components(
     path: Path, root: Path, *, leaf: str, allow_missing: bool = False,
-    trusted_root: bool = False, follow_links: bool = False,
+    trusted_root: bool | str = False, follow_links: bool = False,
 ) -> Optional[os.stat_result]:
     """Verify path components with lstat only; never resolve through a redirect.
 
     With *trusted_root* only *root* itself and what is below it are checked, not
-    the folders above it. With *follow_links* the leaf is judged by ``os.stat``
+    the folders above it; ``"below"`` checks only what is below *root* (not *root*
+    itself either). With *follow_links* the leaf is judged by ``os.stat``
     (the file that would be read), a link is allowed, and the folders are not
     walked; a leaf that is not what *leaf* names is still refused.
     """
@@ -257,8 +263,10 @@ def _ordinary_path_components(
         return info
 
     # Check every component from the filesystem anchor through the project root
-    # (a trusted root: the root itself only).
-    if trusted_root:
+    # (a trusted root: the root itself only; "below": nothing above the first part).
+    if trusted_root == "below":
+        pass
+    elif trusted_root:
         if relative.parts and inspect(root, ".", "directory") is None:
             return None
     else:
@@ -295,31 +303,30 @@ def _stat_key(info: os.stat_result) -> tuple[int, ...]:
     return base if os.name == "nt" else (*base, int(info.st_ctime_ns))
 
 
-def _read_regular_bytes(
-    path: Path, limit: int | None = None, *, root: Path,
-    one_link: bool = False, trusted_root: bool = False, follow_links: bool = False,
-) -> bytes:
-    """Read one regular project file through verified ordinary path components.
+@contextlib.contextmanager
+def open_regular(
+    path: Path, *, root: Path, one_link: bool = False,
+    trusted_root: bool | str = False, follow_links: bool = False,
+):
+    """Open one regular project file for reading, through verified ordinary path components.
 
-    The optional byte limit is enforced before opening, while reading the
-    descriptor, and against the descriptor and path metadata after reading.
-    Missing names keep ``FileNotFoundError`` semantics; redirects, special
-    files, changed identities and oversized input (``RegularFileTooLarge``)
-    raise ``OSError`` or a ``LifecycleError`` without returning bytes.
+    Yields the binary handle after checking that what was opened is what was
+    checked (by device, inode and file type). On a normal exit it checks the
+    handle, the path and every folder again and raises ``OSError`` if the file
+    changed during the read, so a streaming caller learns of a change without
+    holding the bytes. Missing names keep ``FileNotFoundError`` semantics;
+    redirects and special files raise ``OSError`` or a ``LifecycleError``.
 
-    ``one_link=True`` refuses a file with another hard link. ``trusted_root=True``
-    checks *root* and what is below it, not the folders above it. ``follow_links=True``
+    ``one_link=True`` refuses a file with another hard link, at the open and again at
+    the exit. ``trusted_root=True`` checks *root* and what is below it, not the
+    folders above it; ``"below"`` checks only what is below *root*. ``follow_links=True``
     reads through a link to a regular file and never opens anything that is not
     regular (*root* is then not used).
     """
     where = {"trusted_root": trusted_root, "follow_links": follow_links}
-    if limit is not None and (type(limit) is not int or limit < 0):
-        raise OSError("invalid read limit")
     before = _ordinary_path_components(path, root, leaf="regular", **where)
     if before is None:
         raise OSError("not a regular file")
-    if limit is not None and before.st_size > limit:
-        raise RegularFileTooLarge("regular file exceeds read limit")
     flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | (
         getattr(os, "O_BINARY", 0) if follow_links else _OPEN_NO_LINK)
     fd = os.open(path, flags | getattr(os, "O_BINARY", 0))
@@ -330,25 +337,40 @@ def _read_regular_bytes(
             raise OSError("not the file that was checked")
         if one_link and opened.st_nlink != 1:
             raise OSError("file has another hard link")
-        chunks: list[bytes] = []
-        remaining = None if limit is None else limit + 1
-        while remaining is None or remaining > 0:
-            size = 65536 if remaining is None else min(65536, remaining)
-            part = os.read(handle.fileno(), size)
-            if not part:
-                break
-            chunks.append(part)
-            if remaining is not None:
-                remaining -= len(part)
-        data = b"".join(chunks)
+        yield handle
         after_fd = os.fstat(handle.fileno())
-    if limit is not None and len(data) > limit:
-        raise RegularFileTooLarge("regular file exceeds read limit")
     after_path = _ordinary_path_components(path, root, leaf="regular", **where)
     if (after_path is None or _stat_key(after_fd) != _stat_key(opened)
             or _stat_key(after_path) != _stat_key(opened)
-            or len(data) != opened.st_size):
+            or (one_link and (after_fd.st_nlink != 1 or after_path.st_nlink != 1))):
         raise OSError("regular file changed during the read")
+
+
+def _read_regular_bytes(
+    path: Path, limit: int | None = None, *, root: Path,
+    one_link: bool = False, trusted_root: bool | str = False, follow_links: bool = False,
+) -> bytes:
+    """Read one regular project file through verified ordinary path components.
+
+    The optional byte limit is enforced against the descriptor before reading,
+    while reading, and against the descriptor and path metadata after reading.
+    Missing names keep ``FileNotFoundError`` semantics; redirects, special
+    files, changed identities and oversized input (``RegularFileTooLarge``)
+    raise ``OSError`` or a ``LifecycleError`` without returning bytes. The
+    options are those of ``open_regular``.
+    """
+    if limit is not None and (type(limit) is not int or limit < 0):
+        raise OSError("invalid read limit")
+    with open_regular(path, root=root, one_link=one_link, trusted_root=trusted_root,
+                      follow_links=follow_links) as handle:
+        size = os.fstat(handle.fileno()).st_size
+        if limit is not None and size > limit:
+            raise RegularFileTooLarge("regular file exceeds read limit")
+        data = handle.read(None if limit is None else limit + 1)
+        if limit is not None and len(data) > limit:
+            raise RegularFileTooLarge("regular file exceeds read limit")
+        if len(data) != size:
+            raise OSError("regular file changed during the read")
     return data
 
 

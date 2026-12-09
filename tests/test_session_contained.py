@@ -221,6 +221,55 @@ def test_an_oversize_regular_file_raises_the_named_too_large_error(tmp_path):
         lifecycle._read_regular_bytes(root / "big", 10, root=root)
 
 
+def test_open_regular_streams_a_checked_file_and_raises_on_exit_if_it_changed(tmp_path):
+    root = tmp_path.resolve()
+    target = root / "data.bin"
+    target.write_bytes(b"abc" * 1000)
+    with lifecycle.open_regular(target, root=root) as handle:
+        assert handle.read(3) == b"abc" and handle.read() == b"abc" * 999
+    with pytest.raises(OSError):
+        with lifecycle.open_regular(target, root=root) as handle:
+            handle.read(3)
+            with open(target, "ab") as writer:
+                writer.write(b"more")
+    # an error inside the block is the one the caller sees, not the re-check's
+    with pytest.raises(ZeroDivisionError):
+        with lifecycle.open_regular(target, root=root):
+            target.write_bytes(b"changed in a different way")
+            1 / 0
+    assert lifecycle._read_regular_bytes(target, root=root) == b"changed in a different way"
+    with pytest.raises(FileNotFoundError):
+        with lifecycle.open_regular(root / "absent", root=root):
+            pass
+
+
+def test_open_regular_with_one_link_refuses_a_hard_link_made_during_the_read(tmp_path):
+    root = tmp_path.resolve()
+    target = root / "a.json"
+    target.write_bytes(b"{}")
+    with pytest.raises(OSError):
+        with lifecycle.open_regular(target, root=root, one_link=True) as handle:
+            handle.read()
+            os.link(target, root / "b.json")
+
+
+def test_trusted_root_below_checks_what_is_under_the_root_but_not_the_root(tmp_path):
+    real = tmp_path / "real"
+    (real / "inner").mkdir(parents=True)
+    (real / "inner" / "file.json").write_bytes(b"1")
+    root = tmp_path / "root"
+    _make_link(root, real)
+    with pytest.raises(lifecycle.LifecycleError):
+        lifecycle._read_regular_bytes(root / "inner" / "file.json", root=root, trusted_root=True)
+    assert lifecycle._read_regular_bytes(root / "inner" / "file.json", root=root, trusted_root="below") == b"1"
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "file.json").write_bytes(b"3")
+    _make_link(real / "linked", outside)
+    with pytest.raises(lifecycle.LifecycleError):
+        lifecycle._read_regular_bytes(root / "linked" / "file.json", root=root, trusted_root="below")
+
+
 # --- the write options the Meter and the graph use ----------------------------
 
 
