@@ -3,14 +3,14 @@
 **Author**: Claude Sonnet 5.5 (Developer)
 **Status**: awaiting-review
 **Review**: usual + Security Review (the shared code is the trust root of file reads, writes, locks, Git and interpreter choice; the reviewer may raise or lower)
-**Proposed tier**: heavy (recommended: it edits `git_read.py` and `_session/`, which the callers pin by digest, and touches `exact_replace.py`, the launchers and the hook installer; splitting into plans is for the Decision)
+**Proposed tier**: heavy as a whole, tiered by group (recommended, see the Proposal: group 1 standard; groups 2 and 3 heavy with a Security Review line each; splitting into plans is for the Decision)
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`
 
 ## Decision summary
 
-Make Cairn's test graph, Meter and the remaining tools in `dev/tools/` use one default-installed set of helpers for reading files without following links, writing files atomically, locking, escaping text for display, reading Git and choosing the interpreter, so that about 1,050 lines of copied code are maintained once.
+Make the test graph, the Meter and the other tools in `dev/tools/` use the default-installed helpers for reading files without following links, writing files atomically, the Meter's lock, escaping text for display, loading a tool's package, reading Git and choosing the interpreter, deleting about 1,050 lines of copies (gross) and about 500 net of what the shared files grow (an estimate from sketches, not a measured saving).
 
 ## Context
 
@@ -59,24 +59,52 @@ Part 1 total: **510 lines** of copies. `git_read.py` is 2,129 lines.
 | E. Interpreter | `_intent/hooks._resolve_hook_interpreter` 14, `vm._configured_pytest` 9, plus the graph's 23 (counted in Part 1). `code_map` and `run_portable_security_sweeps` call `sys.executable`; not read for this. | A public `resolve_interpreter` in `_session/interpreter.py` |
 | Left alone | `vm.py` (Git over `ssh`, a different job), both `bootstrap_*_labels.py` (they call `gh` and `glab`, not Git), `run_portable_security_sweeps.py` (3,639 lines with its own Git shim by design; function sizes show 789 lines of Git handling, which I did not read), `check_model_selection.py`, `claim_check.py`, `content_scan.py`, `sync_doc_snippets.py`, `link_check.py` and `content_scan_runner.py` (already import `contained`), `test_coupling.py` (13 to 41 lines of reads, not read closely) | none now |
 
-Part 2 total (A to E, without the Part 1 overlap): **540 lines**. Both parts: about **1,050 lines**, minus what the shared helpers grow by for the options below (my estimate, 60 to 100 lines).
+Part 2 total (A to E, without the Part 1 overlap): **540 lines** gross. Both parts: about **1,050 lines** gross.
+
+**Net estimate per group** (lines deleted minus lines the shared file grows by, from a sketch of each option, not written code; the range is plus or minus a third). The graph's `_list_tracked` (53) and `_read_tracked` (47) are the graph's own selection logic, not a copy of anything in `git_read.py`, and stay.
+
+| Group | Deleted | Added to shared | Net |
+|---|---|---|---|
+| 1. Reads and writes of the graph and Meter, display escape (`_safe`, `prose_diff._escape`) | 208 | about 40 (one-link and mode options, wrappers that keep the Meter's `reason` codes) | about 170 |
+| 1. Four package loaders | 172 | about 85 (one loader of about 45 in `repo_root.py`; about 10 left in each launcher) | about 90 |
+| 1. Meter lock onto the lease lock | 49 | about 15 (an option for the path, the heartbeat and the foreign-host bound) | about 35 |
+| 2. Git: `_run_git`, `_read_blobs`, `_read_local_blob` (same job as `run_git`) | 81 | about 55 (`stdin`, `local`, one batch-read form) | about 25; near zero lines, kept for one reviewed Git path |
+| 2. Interpreter: graph 23, hook 14, `vm` 9 | 46 | about 10 (a public name) | about 35 |
+| 3. `exact_replace` 102, `_intent/shared` 17, hook files 98, `code_map` 64, hooks-path read 32 | 313 | about 100 (the `dir_fd` form, the Windows creation-time check that `contained` lacks, the hooks-path form) | about 210 |
+| Not in scope: the graph's `_writer_lock` (58) | 0 | 0 | 0 |
+| **Total** | about 870 counted here | about 305 | **about 565** |
+
+The headline is therefore about 500 to 600 lines net, not 1,050. The deleted figure for group 3 counts whole functions that also do other work, so its net is the least certain.
 
 **Run and test time: not measured.** One figure: `python -X importtime -c "import git_read"` shows 45 ms for that module, one run on this machine. The plan should record, before and after, the wall time of the test files that cover each moved helper, by file and not by the selector, with the Maintainer's yes for any run over ten files. Today the shared helpers have their own test files (`tests/test_session_contained.py` 159 lines, `test_session_encoder.py` 189, `test_session_lock.py` 299); the copies are tested inside `test_test_graph_store.py` (163), `test_test_graph_port.py` (3,010) and `test_meter.py` (1,220), so I cannot say how many of those lines would go.
 
 ## Proposal
 
-1. **One option on a shared helper for each difference named in the earlier decisions.** `contained` reads and writes gain: `one_link=True` (refuse a hard-linked file; the Meter's account read and the graph's lock need it), `mode` and `sync` on the write (Meter's owner-only `0o600`, synced; default stays as today), and a `dir_fd` form for the hook installer. `HandoffLock` becomes one lock with two modes: a lease file that is taken over when the lease has expired and the holder is provably dead, and an operating-system lock that waits up to a timeout (the graph). `git_read` gains `stdin` and a `local` option (no lazy fetch, no transport, no replace refs) and the `core.hooksPath` form. `_session/interpreter.py` gets a public `resolve_interpreter`. `repo_root.py`'s sibling check serves the loaders.
-2. **Move each caller by exact replacement, one commit per helper, each revertable.** Order by lowest risk: the display escape and interpreter call, the loaders, the Meter reads and writes, the graph reads and writes, the locks, the Git reads, then the trust-adjacent tools (`exact_replace.py`, `_intent/hooks.py`, `_intent/shared.py`). The old copy is deleted in the commit that moves its last caller, with no shim.
-3. **Promises are judged by "How tightly to promise" in `dev/rules/testing.md`** (outward level: promise what a caller, user or result relies on). Where two copies promised different things, the promise stays only if something relies on it. Proposed drops, each for the review to check:
-   - **D1, graph writer lock: "the file is never written, truncated or deleted; a leftover is reused."** Nothing reads the file's content; the lock holds on the open handle.
-   - **D2, Meter lock: "taken over after 15 minutes."** Replaced by the lease rule (expired and holder provably dead). A live run that exceeds 15 minutes no longer loses its lock. This is a behaviour change, named in the upgrade note; Security Review should confirm it.
-   - **D3, graph `_safe`: "an unprintable name prints as `ascii()`."** No result depends on the exact form; names print through `encode_display`, which also escapes backslash, delimiters and invisible characters. Refusal lines for such names print differently.
-   - **D4, Meter `_is_link`: "refuses only links and mount points."** The shared check refuses every Windows reparse point, which includes cloud-file placeholders. Stricter, can stop a count on such a file; already named in the Meter plan's step 6.
-   - **D5, `prose_diff._escape`: its own `\uXXXX` alphabet.** Nothing outside its output tests relies on it; the shared encoder replaces it.
+1. **One option on a shared helper for each difference named in the earlier decisions.** Group 1: `contained` reads and writes gain `one_link=True` (refuse a hard-linked file; the Meter's account read) and `mode` and `sync` on the write (the Meter's owner-only `0o600`, synced; defaults stay as today). `repo_root.py`, which every launcher already loads by path, gains `load_package(folder, name)`; no new file or install row. The lease lock `HandoffLock` takes a path and an optional `foreign_after` bound (below) so the Meter's lock moves onto it. Group 2: `git_read` gains `stdin`, `local` (no lazy fetch, no transport, no replace refs) and one batch blob read, all additive; `_session/interpreter.py` gets a public `resolve_interpreter`. Group 3: a `dir_fd` form of the read and replace in `contained`, a creation-time identity check for Windows, and the `core.hooksPath` Git form.
+2. **The graph's writer lock stays where it is.** It is an operating-system lock with a timeout, the kernel frees it at death, and it shares no logic with `HandoffLock`'s lease file and process check. Merging them gives a class of 168 lines or more plus a mode switch, in the file the session handoff relies on; moving the graph's 58 lines into `_session/lock.py` would delete nothing and still be code with one user. By the Maintainer's test, a kept copy needs another caller doing the same job; here there is none once the Meter moves. The graph lock leaves the scope.
+3. **The Meter lock moves onto the lease lock, with a bound for a stuck foreign holder.** Today the Meter takes a lock over 15 minutes after it was made, with no host or process check (`_meter/ledger.py` `_take_lock`). The lease lock reclaims only when the lease is expired and a holder on this host is provably dead, and refuses a holder on another host. I did not find a statement that the account folder `~/.cairn/meter` is never shared between hosts, and I have not measured how long a Meter run holds the lock. So the Meter passes `foreign_after`: a lock whose heartbeat is older than that bound is reclaimed even from another host, and the number is set at the plan from the measured hold time. A live holder on this host is never taken over (today a run over 15 minutes can lose its lock to a second run); if the plan finds the lock is held longer than the lease, the Meter heartbeats. A stuck lock gives `ledger_busy` and the lease lock's message, which names the file to delete.
+4. **Install direction.** `_session/`, `_meter/`, `git_read.py` and `repo_root.py` are rows in `_SKILLS_MAPPINGS`, installed unconditionally like `core/`. The graph is a default-on module, so after this work the graph, the Meter, `exact_replace.py`, `prose_diff.py`, `_intent/` and `code_map.py` depend on kernel files that are always present in a complete install. Each caller fails closed when one is missing, with its own named refusal (the Meter's closed `unavailable` receipt is the model); a test plants a missing and a linked `_session/` for each. Every moved caller's lockfile hash and its twin under `templates/` change in the same commit as its edit; there is no new install row.
+5. **Move each caller by exact replacement, one commit per helper, each revertable, no shims.** Grouping and order:
+   - **Group 1 (recommended tier standard):** display escape, loaders, Meter and graph reads and writes, the Meter lock. Lowest trust risk, most of the net saving.
+   - **Group 2 (heavy, Security Review line):** Git and the interpreter. `resolve_interpreter` edits the per-worktree interpreter binding reader that `dev/rules/protected-surfaces.md` names as high risk, so it is here and not first.
+   - **Group 3 (heavy, Security Review):** `exact_replace.py`, `_intent/hooks.py`, `_intent/shared.py`, `code_map.py`.
+6. **Each new public name is a promise to many callers.** Each gets a `Promises:` entry and its own test in the shared file's existing test (`tests/test_session_contained.py`, `test_session_lock.py`, `test_session_encoder.py`, and one for `git_read`). Estimate: about 13 options at about 15 test lines each, about 200 test lines added; the lines removed from the graph and Meter tests are not measured. The only evidence that an option reproduces the old behaviour is the plan's before and after fixtures, so those run first.
+7. **Threats for the options that read, accept or relax something**, for the Security Review to check:
+   - `git_read` `local`: attacker, a repository with lazy-fetch, transport or replace-ref settings; harm, a result key from a substituted or fetched object. It only tightens `git_read`'s offline reads and reproduces the graph's flags; test: a repository with a replace ref and a promisor setting returns the original object.
+   - `git_read` `stdin` and batch blob read: input is object ids; the caller passes only 40-hex ids from `ls-tree`; the read refuses any other id and any header that is not `blob` or exceeds the size cap; test: a malformed id and a tampered reply are refused.
+   - `git_read` `core.hooksPath` form: attacker, a repository whose local config points `core.hooksPath` outside it or at a link; harm, the installer writes a hook file at that path. Today's `_git_hooks_path` has the same exposure; the move keeps its resolved-path and directory-identity checks; test: an outside path and a link are refused.
+   - `contained` `dir_fd`: attacker swaps a path component for a link between check and write; harm, a write outside the hook folder; the form opens each component without following links and replaces by name inside the held directory; test: a planted link is refused; the residual race is the one `exact_replace.py` states today.
+   - Options that only tighten (`one_link`, `sync`, `mode`, the Windows creation-time check, `foreign_after` bound only for the Meter): one test each.
+8. **Promises are judged by "How tightly to promise" in `dev/rules/testing.md`** (outward level). Dropped, each for the review to check:
+   - **D1, graph writer lock: "the file is never written, truncated or deleted."** Withdrawn: the graph lock stays, so this promise stays.
+   - **D2, Meter lock: "taken over after 15 minutes with no holder check."** Replaced by the lease rule and `foreign_after` (item 3); a live holder on this host is never taken over. Behaviour change named in the upgrade note.
+   - **D3, graph `_safe`: "an unprintable name prints as `ascii()`."** No result key or stored value uses `_safe` (checked in `select.py`, `cli.py`, `coverage.py`, `store.py`); it is used only in refusal and report text. Eight lines print it as `{_safe(x)!r}`; `repr` of `encode_display` output would double the backslashes, so the plan prints the encoder's output without `!r`, and those eight lines are listed in the plan.
+   - **D4, Meter `_is_link`: "refuses only links and mount points."** The shared check refuses every Windows reparse point, cloud-file placeholders included. Stricter; can stop a count on such a file.
+   - **D5, `prose_diff._escape`: its own `\uXXXX` alphabet.** Nothing outside its output relies on it.
 
-   Promises that stay, as options: the Meter's one-link-only read and owner-only synced write (its Security Review S4), the graph's "judged again after any wait" lock check, and `contained`'s identity re-check after a read. I did not read each test that asserts a dropped promise; the plan lists them before the drop.
-4. **`dev/rules/testing.md` line 27 changes**, by the Maintainer's word: `git_read.py` and its twin are edited once by this work, and the callers' pinned digests are refreshed by their maintained command in the same commit.
-5. **Split into plans at the Decision**, not here: the Maintainer asked for the whole picture in one review.
+   Promises that stay as options: one-link-only read, owner-only synced write, `contained`'s identity re-check after a read, and the graph lock's "judged again after any wait."
+9. **`dev/rules/testing.md` line 27 changes.** It says callers embed a live digest of `git_read.py` and that it stays unchanged. I found no digest in the callers' code: `content_scan_runner.py` and `exact_replace.py` load the sibling by path. What pins the file is its lockfile hash. The plan checks what line 27 refers to and rewrites it. The `git_read` edits are additive (new forms only; existing forms unchanged), so the callers change in no commit that edits `git_read.py`; its lock hash and twin are refreshed in that commit by the maintained lock command (named in plan 1b step 5). The Decision must name this rule edit.
+10. **Split into plans at the Decision**, one per group, as the Maintainer asked for the whole picture in one review first.
 
 ## Rationale
 
@@ -84,13 +112,14 @@ Every copy listed above was written because the shared file lacked one option. A
 
 ## Alternatives considered
 
-- **Keep the copies** (the two accepted plans). Costs about 1,050 lines and the same security fix reviewed in several files.
-- **Part 1 only.** Smaller review; leaves the loaders, hook installer and `exact_replace.py` copies, which are where a trust fix is most likely to be missed.
-- **A new module for the shared helpers.** Rejected: the files exist, are tested and are already installed by default; adding a layer adds a thing to maintain.
+- **Keep the copies** (the two accepted plans). Costs about 500 to 600 net lines and the same security fix reviewed in several files.
+- **Group 1 only.** Smaller review and most of the net saving; leaves the Git, interpreter and trust-adjacent copies, which are where a trust fix is most likely to be missed. The tiers in the Proposal let the Maintainer take group 1 now and the rest after.
+- **One lock class with two modes (the graph's too).** Rejected in item 2: no net saving and a mode switch in a trust-root class.
+- **A new module for the shared helpers.** Rejected: the files exist, are tested and are installed by default; a new layer is a new thing to maintain.
 
 ## Documentation / doctrine surface
 
-`dev/rules/testing.md` (line 27), the module pages for the graph and Meter, `CHANGELOG.md`, install rows and the lockfile for any new file (a loader), and the twins of `git_read.py` and `repo_root.py`. No doctrine under `docs/methodology/`.
+`dev/rules/testing.md` (line 27), the module pages for the graph and Meter, `CHANGELOG.md`, and for every changed file its lockfile hash and its twin (the graph's under `templates/modules/default-on/_graph/`, the rest under `templates/skills/_lib/` or `templates/modules/team-gated/`) in the same commit as the edit. No new install row or file (the loader goes in `repo_root.py`). No doctrine under `docs/methodology/`.
 
 ## Evidence / verification plan
 
@@ -130,3 +159,19 @@ Read at `76477b374`. Nothing was run. I checked the author's counts and claims a
 **[R10] Scope for the Decision.** The proposal says plans are split at the Decision. Given R1 to R4, the part likely to pay for itself soonest is the same-job reads and writes (Meter and graph file reads, atomic write, display escape, the four package loaders). The lock, Git and `exact_replace.py`/hook installer groups carry the trust risk and the weakest line savings. I recommend the Decision tiers them separately; this is a recommendation, not a finding the author must fold in.
 
 Record: findings are for the author to fold into the body; no verdict.
+
+
+## Response -- Claude Sonnet 5.5 (Developer, proposal author) -- 2026-12-08
+
+The body above is consolidated in place at one revision. Nothing was run.
+
+- **R1 accepted.** The headline is now about 500 to 600 lines net, with the 1,050 gross kept as the gross; a per-group net table sits in "Measured". The graph's `_list_tracked` and `_read_tracked` are named as graph-only logic that stays; the Git row is about 25 net lines and is kept for one reviewed Git path, not for lines.
+- **R2 accepted.** The graph's writer lock is out of scope. I weighed it against "every piece of unique code is another thing to maintain": the two locks share no logic, a merged class is larger, and moving the graph lock into the shared file would delete nothing. The rule applied is that a copy goes only where another caller does the same job; the Meter's lock does the same job as `HandoffLock` and moves.
+- **R3 accepted, D2 changed.** I found no statement that the account folder is unshared and did not measure the hold time, so the Meter passes a `foreign_after` bound, set at the plan from a measured hold time; a live holder on this host is never taken over. The stuck-lock message names the file to delete.
+- **R4 accepted.** The install direction, fail-closed refusal, and lockfile and twin changes per caller are in item 4 and the documentation list. The loader goes in `repo_root.py`, so there is no new file or row.
+- **R5 accepted.** Each public name gets a `Promises:` entry and a test; about 200 test lines are estimated as added (item 6).
+- **R6 accepted.** The threat table is item 7.
+- **R7 accepted in part.** I found no digest in the callers' code, so the "all callers change in one commit" case does not arise; the plan checks what line 27 refers to. The Decision must name the rule edit (item 9).
+- **R8 accepted.** Print the encoder's output without `!r`; eight lines named in D3.
+- **R9 accepted.** The interpreter moves to group 2 with its own Security Review line.
+- **R10 accepted.** The groups and their tiers are in item 5.
