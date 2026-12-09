@@ -71,34 +71,42 @@ is a **witness, not a safety proof**: a static pattern set is high-noise and
 incomplete *by design* (semantic injection evades any fixed pattern set), so
 it forces human review and never certifies a file safe.
 
-## The self-audit runner (`content_scan_runner.py`)
+## The self-audit pass (`content_scan.py --audit`)
 
-Alongside the raw scanner, the module installs a **standard-library-only
-advisory runner** that turns `content_scan.py` into a repeatable self-audit
-pass over your project's whole agent-loaded surface. Run it with no arguments:
+The same `content_scan.py` has a **standard-library-only advisory mode** that
+turns it into a repeatable self-audit pass over your project's whole
+agent-loaded surface. Run it with `--audit`:
 
-> `python dev/tools/content_scan_runner.py`
+> `python dev/tools/content_scan.py --audit`
 
 It resolves the audited set, scans it, compares each flag against a reviewed
 baseline, and prints a fail-closed result. It is the content-scan half of the
 security stack; the Python `python-security` module's orchestrator composes it
 with `pip-audit` + bandit, but it runs standalone with no dev dependency.
+`--audit` (and `--dispatcher`, the form the security dispatcher runs, which
+prints a capability-result line and exits `0`, `10` or `20`) takes no other
+argument: any other list that names either mode, such as `--audit --no-urls`,
+is a usage error that exits `2` and scans nothing. Earlier releases shipped
+this pass as a separate `content_scan_runner.py`; `upgrade --remove-retired`
+deletes an unedited copy, and keeps and names an edited one.
 
-**Self-audit scope.** The runner is a drift / content-injection tripwire on
+**Self-audit scope.** The audit is a drift / content-injection tripwire on
 your **own trusted tree**, run in your **own** CI or dev loop. The apparatus
-*and its policy inputs* — the runner, the scanner, the allowlist, the reviewed
+*and its policy inputs* — the scanner, the allowlist, the reviewed
 baseline, the audited-roots manifest, and their lockfile records — are
 **trusted input**: committed, reviewed-as-code, integrity-covered. It is
 **not** a reviewer for untrusted code that can modify the apparatus itself.
 **Do not wire it into untrusted-PR / fork CI** — a run from an attacker's
 checkout executes the attacker's scanner. A clean result is **a tripwire, not
-a proof** (the runner prints this on every run). Scan genuinely untrusted
+a proof** (the audit prints this on every run). Scan genuinely untrusted
 incoming content explicitly with `content_scan.py <file>` *before* an agent
 ingests it.
 
 ### Exit contract
 
-The runner's exit code is the fail-closed contract a CI step keys on:
+The exit code of `--audit` is the fail-closed contract a CI step keys on (a
+plain `content_scan.py <file>` scan exits `0` clean, `1` with flags, `2` on a
+usage error):
 
 * **`0`** — clean: a non-empty audited set scanned with no flags.
 * **`1`** — tripwire findings surfaced; **advisory**. A composing orchestrator
@@ -107,19 +115,20 @@ The runner's exit code is the fail-closed contract a CI step keys on:
   empty / unresolvable audited set, a missing / malformed audited-roots
   manifest, a missing / sentinel-less reviewed baseline, a containment
   violation (a symlink or a path escaping the repo), or a resource-budget
-  breach (a file or the set over the size budget, or the wall-clock ceiling).
+  breach (a file or the set over the size budget, or the wall-clock ceiling),
+  or a usage error (an argument list that is not exactly `--audit`).
   **Fails closed** — "did not actually scan" must never read as "clean".
 * **`3`** — **STALE baseline authority**: a reviewed-residual entry has no live
   occurrence **in the roots this run audited**. A distinct fail-closed class (a
   stale fingerprint could preauthorize a replay). It says the baseline and this
-  scan **disagree over that set** — not that the baseline is wrong. The runner
+  scan **disagree over that set** — not that the baseline is wrong. The audit
   names the audited set in the message; confirm the entry is dead across every
   consumer of the baseline, and reconcile this apparatus's lockfile record,
   before pruning anything.
 
 ### Audited-roots manifest (`content_scan_roots.txt`)
 
-The runner scans the git-tracked `.md` / `.txt` under the roots named in
+The audit scans the git-tracked `.md` / `.txt` under the roots named in
 `content_scan_roots.txt` (installed in `dev/.cairn/` with the project's other settings) — an
 explicit, adopter-owned manifest, never
 a shell glob or a profile-derived guess. The manifest is read fail-closed:
@@ -134,7 +143,7 @@ core-guaranteed surface required (`!AGENTS.md`, `!.agents/skills`, `!dev`) and
 `docs`, `RULES.md`, `CLAUDE.md`, and `VENDOR.md` optional, plus a section for
 your own extensions;
 **if you add agent-loaded instruction files outside those roots, add their root
-here** (mark it `!` if your repo guarantees it). The runner makes no
+here** (mark it `!` if your repo guarantees it). The audit makes no
 completeness claim — it scans exactly what the manifest names.
 
 ### Reviewed-residual baseline (`content_scan_residuals.txt`)
@@ -149,7 +158,7 @@ flag is fingerprinted `(relpath, pattern_id, hash(line))` and compared as a
   **Review every NEW finding, regardless of class.**
 * A baseline entry with no live occurrence **in the audited roots** is **STALE**
   and **fails** the scan (exit 3). That is a disagreement between the baseline
-  and this scan over the set this runner covered, not proof the entry is dead:
+  and this scan over the set this audit covered, not proof the entry is dead:
   the same baseline is read by other consumers, and a drifted apparatus copy
   produces exactly this result. Confirm the entry is dead across every consumer,
   and reconcile this apparatus's lockfile record, before deleting it.
@@ -178,7 +187,7 @@ anyone reviewed them. Do not use bare `--finalize` to accept policy drift.
 The lock record's `base_hash` remains the upstream baseline, so later upstream
 changes can distinguish the adopter's policy fork and preserve it for review.
 The dispatcher checks the resulting bytes against the lock record before it
-starts the runner. These hashes detect unilateral drift within the checkout;
+starts the scanner. These hashes detect unilateral drift within the checkout;
 they do not authenticate a checkout whose files and lock were changed by the
 same actor.
 

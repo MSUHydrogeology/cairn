@@ -69,14 +69,16 @@
       "verbatim": true
     },
     {
+      "base_hash": "sha256:49ba1709fe519dd52205c1a64e36e14e723135bef3a358e1a7464d8c814146cd",
       "dst": "dev/.cairn/content_scan_residuals.txt",
-      "hash": "sha256:49ba1709fe519dd52205c1a64e36e14e723135bef3a358e1a7464d8c814146cd",
+      "hash": "sha256:d8319d4462f59121aebcd0aa39c8c962f1e6e17d2553e1988b087060fe0f27de",
       "src": "modules/team-gated/content_scan_residuals.txt",
       "verbatim": true
     },
     {
+      "base_hash": "sha256:19e5c5477519460bf60346c41704cafd32c28ab8ef18df53cbfdd5a94a9984ac",
       "dst": "dev/.cairn/content_scan_roots.txt",
-      "hash": "sha256:19e5c5477519460bf60346c41704cafd32c28ab8ef18df53cbfdd5a94a9984ac",
+      "hash": "sha256:a56d932d5552a6335f375c25e54a25f38d00d8f9b5ecb18b8b4df5493a1884b7",
       "src": "modules/team-gated/content_scan_roots.txt",
       "verbatim": true
     },
@@ -159,7 +161,7 @@
     },
     {
       "dst": "dev/modules/content-security.md",
-      "hash": "sha256:12632d3c9b780e9f2342ebee428597c5d25004b6ea3ae0c61db31df530e945ca",
+      "hash": "sha256:5e40f8b019ee723553d3677cf33368169269456347fa0f57eaf6cc78610dccfa",
       "src": "modules/team-gated/content-security.md",
       "unrecoverable_base": true,
       "verbatim": false

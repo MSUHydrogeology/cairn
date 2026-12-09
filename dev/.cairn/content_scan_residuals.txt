@@ -2,7 +2,7 @@
 # content_scan reviewed-residual baseline (shipped template -- starts empty).
 #
 # The reviewed trust anchor that separates a NEW finding from a known,
-# human-reviewed one. `content_scan_runner.py` requires this file to be
+# human-reviewed one. `content_scan.py --audit` requires this file to be
 # present and to OPEN with the exact canonical sentinel line above (matched by
 # exact equality); a missing, zero-byte, whitespace-only, or sentinel-less
 # file FAILS the scan (exit 2) -- a truncated trust anchor must never degrade

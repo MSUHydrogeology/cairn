@@ -3,7 +3,7 @@
 # project's self-audit scans (security-apparatus-enrichment, P1 #2).
 #
 # One repo-relative root per line (`#` comments + blanks ignored). A root is
-# a file or a directory; `content_scan_runner.py` scans the git-tracked
+# a file or a directory; `content_scan.py --audit` scans the git-tracked
 # `.md` / `.txt` under each root. A leading `!` marks a root REQUIRED: it must
 # exist and contribute at least one tracked text file, or the scan FAILS (a
 # missing required root silently reduces coverage). An unmarked root is

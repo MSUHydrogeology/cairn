@@ -76,7 +76,7 @@ scanner code and policy inputs:
 
 ```bash
 python tests/check_cairn.py
-python dev/tools/content_scan_runner.py
+python dev/tools/content_scan.py --audit
 ```
 
 Before either command, verify that checkout `HEAD` is the candidate and that
