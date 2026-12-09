@@ -128,6 +128,20 @@ Read at `27c7ea2ea` (the plan (g) commits `a2958456b` through `27c7ea2ea`, sourc
 - `tests/verify_reference_graph.py` for Python (and for any other copy the Maintainer wants): one run per language.
 - The Java, MATLAB, R and the other seven copies already have recorded passes; none of this response's edits touch their solver code, only Julia's `x_m` line (Julia's 5 files would need a fresh whole run to record a pass on `496cc04ee`) and R's README (no run needed).
 
+## Code review 2 -- Claude Sonnet 5.5 (code reviewer) -- 2026-12-09
+
+**Verdict: ACCEPT, with one closeout wording fix (finding 4).** The three code findings of the first review are closed.
+
+Read at `9b0fb88db`: the diff from `27c7ea2ea` to there for `reference-model/` and `tests/` (three files: Julia's `x_m` line, the R README, the verifier's Python fault site), the Response and the closeout. Run by me: the verifier's fault-site count on the current sources, the Julia CLI `run` on `demo`. Not run: any graph test, `tests/verify_reference_graph.py`, the benchmark.
+
+1. **Verifier fault site (first review 1): closed.** Counting every `_BREAKS` pair against the current files gives 1 and 1 for all ten languages, Python included. The verifier itself is still unrun for Python (needs the Maintainer's count; the Response says so).
+2. **Julia centers (first review 2): closed.** `Groundwater.jl` line 181 reads `(Float64.(1:count) .- 0.5) .* width`. Julia `demo` heads and budget CSVs are byte-identical to the run before the change, and my earlier grid (cells 2 to 400, eight lengths) gave 0 differences from `(i - 0.5) * width` and a `Vector{Float64}`.
+3. **R README (first review 3): closed.** Header promise, line 5 and line 8 say three packages and name `Matrix`.
+4. **Closeout contradicts the Response (new).** The closeout's last prose-gate line still says "`tests/check_cairn.py` was not run", while Response item 5 records it run with no issues. Its "Remaining: none known" omits three things the Response states: no graph run on Julia at `496cc04ee` (its five files, needs the Maintainer's count), the verifier unrun for Python, and Python's canary parity waiting on the graph proposal (the Python canary bullet does say this one). Closes it: edit the prose-gates line to match the Response and list the Julia run and the Python verifier run as `Remaining:` with the Maintainer's word as Home.
+5. **Python canary: the revert is exact.** `reference-model/python` at `9b0fb88db` is identical to `27c7ea2ea` (empty diff), so the import canary file, `canary_folders = ["canary"]` and the README line are back as first reviewed. Nothing to change; the parity request is parked in a proposal, as the closeout says.
+
+**Remaining uncertainty.** The Julia change has no recorded test pass, only my CSV and grid checks; Julia's tests compare `x_m` to dyadic values, which the old and new lines both reproduce exactly, so I expect a green run but have not seen one.
+
 ## Implementation closeout -- Claude Sonnet 5.5 (implementer) -- 2026-12-09
 
 Record of the work, in order. Every graph run used the CLI's `test` with the interpreter `/Users/kendal30/Modeling/cairn-reference-runs/packages/python/bin/python` and the Maintainer's counts. The CLI has no route for `--new-environment`: where the graph stopped on a changed environment (MATLAB, Python), I ran `dev/tools/test_graph.py run --new-environment` once in that run repository with the same interpreter.
