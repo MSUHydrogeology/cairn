@@ -14,14 +14,14 @@ Give every project one permanent file, `dev/rules/agent_observations.md`, for wh
 
 This summary is the current proposal. The sections below it were written for an earlier name, `lessons.md`; the Response and the Maintainer addition at the end record what changed.
 
-1. **The file.** The project's own. Cairn ships no copy; the handoff owner creates it at the first handoff that has an observation. Its first lines say: these are observations paraphrased from session reflections; they are evidence for a rule or a fix, not rules; an entry leaves when a rule, plan or issue takes it up. Entries sit under the problem they show, each a dated bullet or short paragraph, so a recurrence adds to the same entry.
+1. **The file.** The project's own. Cairn ships no copy; the handoff owner creates it at the first handoff that has an observation. Its first lines say: these are observations paraphrased from session reflections; they are evidence for a rule or a fix, not rules; an entry leaves when a rule, plan or issue takes it up; keep the file short. There is one short entry per problem: the observation in a sentence or two, then its evidence in brief. A recurrence adds a date to the same entry.
 2. **The skill** (`.agents/skills/session-end/SKILL.md` and `templates/skills/session-end/SKILL.md`, kept identical), added to the handoff owner's steps before "fill in your own reflection":
 
-   > **Handoff owner: save the observations before the prune.** Read the written sections of each outstanding reflection in `dev/reflections/`, across all dates; reread one if you are unsure whether an owner has read it. Use only ignored, untracked regular files reached without following links, and skip usage attachments. Add each lasting observation, in your own words, to `dev/rules/agent_observations.md`, as a dated bullet or short paragraph under the problem it shows; create the file if it is absent. When a problem recurs, add to its entry. Leave out reflection text and private details. If reading or saving is unfinished, tell the Maintainer before the prune so it can wait.
+   > **Handoff owner: summarize the observations before the prune.** Read the written sections of each outstanding reflection in `dev/reflections/`, across all dates; reread one if you are unsure whether an owner has read it. Use only ignored, untracked regular files reached without following links, and skip usage attachments. Summarize what they show in `dev/rules/agent_observations.md`; create the file if it is absent. Write one short entry per problem: the observation in a sentence or two, in your own words, then its evidence in brief (the dates, and a commit or file where one shows it). When the problem is already there, add the new date to its entry; do not write a second one. Remove an entry that a rule, plan or issue has taken up. Leave out reflection text and private details. If reading or summarizing is unfinished, tell the Maintainer before the prune so it can wait.
 
 3. **Cairn's own files.** Move the takeaways note to `dev/rules/agent_observations.md` with `git mv`, replace its strategy-note header with the first lines above, and list it in `dev/rules/README.md`. Remove the "Designated handoff owner" paragraph from `dev/rules/custom_session_routines.md`, because the skill now carries it (a rule moved, none removed). Repoint the sentence in `dev/agent_collaboration.md` and the two links in the learning-from-use note.
 4. **Adopter and method text.** One sentence each in `templates/core/dev/agent_collaboration.md`, `docs/methodology/session-routines.md` and `docs/methodology/rationale.md` changes from "can ... in the project's strategy note" to naming the file and the skill. One line in `templates/core/dev/rules/README.md` says what the file is.
-5. **The Consumer.** One sentence in `dev/modules/consumer.md`: the Consumer cuts nothing from the file; a line its check lists as removed from that file is the handoff owner's pruning, not a rule cut; the guidance word count includes the file.
+5. **The Consumer visits the file.** One sentence in step 5 of `dev/modules/consumer.md` ("Propose rule cuts"): in the same proposal, the Consumer lists for removal each entry of `dev/rules/agent_observations.md` that a rule, plan or issue has taken up and each entry with no new date since the previous pass, and names an entry that keeps recurring as a candidate for a rule. It removes the entries after the Maintainer's Decision, as it does rule cuts, and writes no rule. In a project without the Consumer, the handoff owner's summarizing is what keeps the file short.
 6. **Changelog.** One line under `## Unreleased`.
 
 Proposed paths: `dev/rules/agent_observations.md`, `dev/rules/lessons.md` (the earlier name, cited only in the sections below)
@@ -138,3 +138,17 @@ After the proposal was opened, in order:
 > How about dev/rules/agent_observations.md?
 
 Author's note. I first suggested an observations file in the measurement folder. The Maintainer's second message is right: Cairn's `.gitignore` ignores everything in that folder but its README, so the file would not be tracked. I then suggested a file named for evidence in the rules folder. The Maintainer's name is the one in the Decision summary. The name change and the entry shape (observations under the problem they show) have had no review.
+
+## Maintainer addition -- 2026-12-09 (second)
+
+> For #2, we need to have the instructions say to summarize the observations and briefly provide the evidence. We don't want the observations file to grow without bound.
+
+> I actually would like the consumer to visit the observations file, because otherwise it will endlessly grow.
+
+Author's note. The Decision summary now carries both.
+
+- **The skill step** (item 2) tells the owner to summarize: one short entry per problem, the observation in a sentence or two, then the evidence in brief; a recurrence adds a date and no second entry; a taken-up entry is removed. It sets no word limit.
+- **The Consumer** (item 5) now visits the file. This reverses the first Response's answer to review finding 1, which had the Consumer leave the file alone. Its removals go in the pass's existing rule-cuts proposal, so the Maintainer sees them once per pass and can keep an entry. "No new date since the previous pass" is my reading of how an entry goes stale; the Maintainer did not set that test.
+- The Consumer is not offered to adopters yet (the board's row on the modflow_tools run decides that). Until it is, an adopter's file is bounded only by the owner's summarizing.
+
+Neither change has had a review.
