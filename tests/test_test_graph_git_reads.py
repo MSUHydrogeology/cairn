@@ -340,7 +340,7 @@ def test_each_unreadable_tracked_path_gets_its_one_answer(tmp_path, reportRefusa
     assert read("tests/link.py") == refused                     # a link
     assert read("tests/linked_folder/f.py") == refused          # a link on the way
     assert read("tests/folder") == refused                      # a leaf that is not a regular file
-    assert read("tests/" + "n" * 300 + ".py") == stand_in       # a name over the file system's limit
+    assert read("tests/" + "n" * 300 + ".py") == refused        # a name over the file system's limit: a refusal (change 10)
 
 
 # Declared exception (internal hook): Hook: wraps select._blob_digest, the first step after the open, to change the file while the handle is open; a change during one read cannot be timed from outside.
