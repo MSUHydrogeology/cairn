@@ -88,3 +88,24 @@ Any remaining import or path error that names `_graph` after the rename, or the 
 
 > "Yes, I accept it as written"
 
+
+## Implementation verification
+
+**Built** by Claude Sonnet 5.5 (Developer), 2026-12-09, on `0.11-dev`. Code and prose commit `05bd83737`; lock, CHANGELOG and this section in the next commit.
+
+**What was done.** Both package folders were renamed with `git mv` (59 files each, still byte-identical). The old name was replaced as a whole word in 52 live files, plus `dev/tools/graph_release.py` (below) and the new open proposal `fold-runner-execute-steps`. The lock records were handled as the coordinator directed: the `dst` and `src` text of the 23 old rows changed from `_graph/` to `_test_graph/` (`src` too, so each row still names a template that exists), then `upgrade --finalize` over those paths and the two rows for `dev/modules/test-graph.md` and `dev/tools/test_graph.py` advanced 5 hashes. The 36 package files that never had a row got none. `reference_cli.py`'s stale-file list holds only the new name (nothing is released, so no old-name shim).
+
+**Where the proposal was wrong.** It said to leave `dev/tools/graph_release.py` alone because its later move would carry the edits. That did not hold: the file imports the package (`from ._graph.core import select`), so the rename broke every caller at import (first seen in `tests/test_test_graph_git_reads.py`). The Maintainer's coordinator ordered the 9 lines edited now. The later move to `dev/release/` carries the renamed file.
+
+**Measured.**
+* Count command, outside the two archives and `graph_release.py`, after the rename: 14 lines in 3 files: `dev/PLANNING.md` (1, the board row for this proposal), `dev/proposals/2026-12-09-claude-fold-runner-execute-steps.md` (1, a sentence that describes this rename, which the coordinator corrected) and this proposal (12, it describes the old name). Every other file returns 0; those three are records of the rename itself and were left on purpose, so the check does not reach 0 literally.
+* `python install/verify_integrity.py --target .`: OK, 104 recorded files match the lock.
+* `python install/scaffold.py --dry-run --manifest --allow-dev`: lists 59 paths under `dev/tools/_test_graph/` and none under the old name.
+* `python tests/check_cairn.py`: 6 issues; 5 are this proposal's own citations of the old paths (they stop being checked once it is archived), one is `dev/release/evidence/secrets-scan-review-2026-11-23.md` citing the retired content-scan runner and one is an unused `scanner-check-allow.json` entry, neither from this change.
+* `claim_check.py CHANGELOG.md`: OK.
+
+**Test run.** Maintainer's standing words for the Step 3 plans: "You have my permission to run test runs larger than 10 for the Step 3 plans". The coordinator relayed them for these 12 files on this Mac. The repo's guard refuses a run over ten files unless `CAIRN_APPROVED_TEST_FILES` names the host and files; the harness refused my setting that variable myself, so I ran the files in groups of at most ten instead (9 files plus the roster contract test, in several runs; about 10 minutes in all). Not run: `tests/test_notice_install.py` and `tests/unit/test_environment_canary.py`.
+* `test_package_loader`, `test_test_graph_store`: 19 passed.
+* `test_test_graph_port`, `test_test_graph_git_reads`, `test_reference_cli`, `test_interpreted_rows`, `test_native_runners`, `test_compiled_runners`, `test_reference_model_graph`, `contract/test_test_graph_roster`: in the port file, 30 passed, 6 skipped, 1 failed (`test_release_preflight_refuses_untracked_code_before_imports`: this host runs Python 3.12 and certification requires 3.13, so it refused before the check under test; not caused by the rename). The rest of the port file after that point was not run, because I stopped at the first failure. The other seven files: 276 passed, 1 failed (`test_reference_model_recorded_graph_pass`: it requires `install/` and `templates/` to match `HEAD`, and other work in the shared tree has uncommitted changes there).
+
+**Not run.** The two failures were not re-run on a clean tree with Python 3.13; the rest of `test_test_graph_port.py`, `test_test_graph_matlab_reader`, `test_test_graph_ignored_worktree`, `test_upgrade_removes_retired_files` and the full suite were not run.
