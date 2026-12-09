@@ -71,3 +71,23 @@ A whole-graph run above the limit starts without approval. A named run's behavio
 ## Scope delta
 
 None. Nothing the proposal opened with is dropped.
+
+## Review -- Claude Sonnet 5.5 (Reviewer) -- 2026-12-09
+
+**Verdict: ACCEPT at light, with two small wording items (F1, F2) to fold into the implementation.** The change is sound: it matches the Maintainer's words, uses the one existing variable, and removes a special case instead of adding one. I read `store.py` at `cf25d428c`; I ran nothing (no code changed yet, and the proposal says so).
+
+What I checked:
+
+* **Claims 1-3 hold against the code.** `_needs_approval` (store.py 2711) and `_scope_refusal` (2715-2735) are as described. `limit` comes from `ROUTINE_RUN_FILE_THRESHOLD` at 3113 and is passed to every caller (2755, 3127, 3203). Dropping `_whole_graph(...)` from `_needs_approval` and the `whole_graph and approved is None` branch leaves `count > limit` as the only refusal. The twin `templates/modules/default-on/_graph/core/store.py` is byte-identical (`cmp` exit 0), so one edit applied to both keeps them identical.
+* **Certification is separate.** The proposal's `graph_release.py` claim is a design-level claim; the plan or code review should confirm it with one grep, since I did not open that file.
+* **The `--full` test is correctly named.** `tests/test_test_graph_port.py` line 2659 asserts the old message for a two-file graph; it must change. The `--maintainer-approved 3` mismatch case just below it still holds (exact-count check is untouched).
+
+Findings:
+
+* **F1 (consistency; wrong message for a whole-graph run above the limit).** After the change, a whole-graph run of 12 files without approval falls to the `count > limit` message, which ends "...then use --maintainer-approved 12 with the named --files". A whole-graph run has no `--files`, so the advice is wrong for it (the old whole-graph message avoided this). Satisfier: in the implementation, make the `with the named --files` suffix apply only when `plan.named` is set; for a whole-graph run end at `--maintainer-approved {count}`. Add one assertion for the whole-graph-above-limit wording to the new test.
+* **F2 (drift; hard-coded "ten").** Four of the listed prose sites say "More than ten ... or a whole-graph run" (`docs/testing.md` 88, `dev/rules/testing.md` 9, the twin at `templates/core/dev/rules/testing.md` 33-35, `dev/modules/test-graph.md` 55-56 and twin). The proposal's whole point is that the limit is a variable, so say "more than the routine limit (`ROUTINE_RUN_FILE_THRESHOLD`, 10 by default)" while removing the whole-graph clause. Satisfier: that exact wording in each of the five places. Also check `tests/README.md` lines 19 and 27 and `docs/testing.md` 89 ("The first run, which covers every test, is one of these"), which the proposal already lists for reading.
+* **F3 (observation, no change needed).** `store.py` 3294 still calls `_whole_graph` to choose the resume hint ("after whole-graph approval"). That use stays correct, because it is reached only when a batch is refused, which now means the run is over the limit. Mention it in the plan's list of checked sites so the implementer does not delete `_whole_graph` as dead code; it is still used at 3294 and in the `_scope_refusal` exemption.
+
+Not a finding, said for the record: dropping the whole-graph check lowers a Maintainer gate. That is the requested outcome and the proposal states the cost plainly. It adds no new refusal and takes in no outside input, so the light tier is right and the test graph is not a high-risk surface by `Review rules`.
+
+Open questions for the Maintainer: none.
