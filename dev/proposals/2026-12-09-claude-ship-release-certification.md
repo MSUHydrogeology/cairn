@@ -10,23 +10,23 @@
 
 ## Decision summary
 
-Make release certification work in adopter projects by moving the parts of `dev/tools/graph_release.py` that are not specific to Cairn into a new shipped `dev/tools/_graph/core/release.py` (with a `templates/` twin), reusing existing core code where it already does the same job, and leaving Cairn's own checks in a small project extension, which is trusted project code. How much code is reused is measured in the plan's first step; the Decision does not rely on a number.
+Make release certification work in adopter projects by moving the parts of `dev/tools/graph_release.py` that are not specific to Cairn into a new shipped `dev/tools/_test_graph/core/release.py` (with a `templates/` twin), reusing existing core code where it already does the same job, and leaving Cairn's own checks in a small project extension, which is trusted project code. How much code is reused is measured in the plan's first step; the Decision does not rely on a number.
 
 Proposed paths:
-- `dev/tools/_graph/core/release.py`
-- `templates/modules/default-on/_graph/core/release.py`
+- `dev/tools/_test_graph/core/release.py`
+- `templates/modules/default-on/_test_graph/core/release.py`
 
 ## Context
 
 **Maintainer direction, 2026-12-09**, verbatim:
 
-> "Generalize it and ship release certification. Incorporate this separate function into our _graph core. Re-use, don't just import it whole"
+> "Generalize it and ship release certification. Incorporate this separate function into our _test_graph core. Re-use, don't just import it whole"
 
 > "maybe as `_core/release.py`"
 
-I read the second as `dev/tools/_graph/core/release.py` and its `templates/` twin.
+I read the second as `dev/tools/_test_graph/core/release.py` and its `templates/` twin.
 
-**The trigger.** LHM, an adopter, ran `test_graph run --release-spot-check` and got a refusal. `_release_support` in `dev/tools/_graph/core/store.py` (line 1676) refuses on purpose when `graph_release.py` is absent, because that file (848 lines) is not installed. The shipped usage text in `core/cli.py` and `core/store.py` still advertises `--release-spot-check`, and LHM is working toward releases. So the refusal is the design working, but the advertised option leads an adopter to a dead end, and the template's own text calls release certification "Cairn's own parts" (`templates/modules/default-on/test-graph.md`, "Cairn's own parts").
+**The trigger.** LHM, an adopter, ran `test_graph run --release-spot-check` and got a refusal. `_release_support` in `dev/tools/_test_graph/core/store.py` (line 1676) refuses on purpose when `graph_release.py` is absent, because that file (848 lines) is not installed. The shipped usage text in `core/cli.py` and `core/store.py` still advertises `--release-spot-check`, and LHM is working toward releases. So the refusal is the design working, but the advertised option leads an adopter to a dead end, and the template's own text calls release certification "Cairn's own parts" (`templates/modules/default-on/test-graph.md`, "Cairn's own parts").
 
 **What `graph_release.py` holds** (read, not run). It has two kinds of code:
 
@@ -36,7 +36,7 @@ I have not measured the split by line; the plan does.
 
 ## Proposal
 
-1. **`core/release.py` (and its twin `templates/modules/default-on/_graph/core/release.py`) holds the general code, rebuilt on what the core already has.** Where a core function already keeps the same promise, release calls it and the copy goes. Candidates, each confirmed by reading at implementation, not assumed here: Git reads (`select._run_git` and `_verify_revision`, which shared-helpers group 2 moves onto `git_read`), the blob hash (`select._blob_digest`), the roster (`core/roster.py`), the verdict projection (`core/certify.py`), and the toolchain hashing in `languages/native.py`. This is the Maintainer's "re-use, don't just import it whole": the file is not copied across and renamed.
+1. **`core/release.py` (and its twin `templates/modules/default-on/_test_graph/core/release.py`) holds the general code, rebuilt on what the core already has.** Where a core function already keeps the same promise, release calls it and the copy goes. Candidates, each confirmed by reading at implementation, not assumed here: Git reads (`select._run_git` and `_verify_revision`, which shared-helpers group 2 moves onto `git_read`), the blob hash (`select._blob_digest`), the roster (`core/roster.py`), the verdict projection (`core/certify.py`), and the toolchain hashing in `languages/native.py`. This is the Maintainer's "re-use, don't just import it whole": the file is not copied across and renamed.
 2. **Cairn's parts become a project extension.** The extension supplies: extra required paths, extra environment names to drop, the approved-skip table, the project's membership and protected-set checks, and a host or Python-version rule (Cairn's 3.13). Cairn's `graph_release.py` shrinks to that extension; it stays in `dev/tools/` and in no twin or install map. `python -B` is an exactness rule and stays in the core.
 3. **The extension is trusted project code** (R1). It runs inside the certifier, with the same trust as the project's tests, which the certifier already runs. The proposal does not promise it cannot weaken a core check. What the plan's Security Review attacks: what an extension can do once loaded, and who can change it between candidate and verdict.
 4. **Core checks that need no extension** (R2 to R5).
@@ -123,11 +123,11 @@ Record: findings are for the author to fold into the body; no verdict.
 
 > "Yes, accept it as written"
 
-The direction that asked for this proposal, verbatim: "Generalize it and ship release certification. Incorporate this separate function into our _graph core. Re-use, don't just import it whole" and "maybe as `_core/release.py`".
+The direction that asked for this proposal, verbatim: "Generalize it and ship release certification. Incorporate this separate function into our _test_graph core. Re-use, don't just import it whole" and "maybe as `_core/release.py`".
 
 (Scribe's correction: this section was first written at `d8217ede7` from that direction alone, which asked for the proposal and did not accept it. The acceptance above is the Decision.)
 
-**Maintainer direction for the plan (2026-12-09, scribed by Claude Opus 5.5).** Today the shipped graph names Cairn's own `graph_release.py` in 18 places (`store._release_support` loads it by file name; `cli.py`, `runner.py`, `native.py` and the Python runner call or cite it). The Maintainer's words, verbatim: "nothing in _graph (soon to be _test_graph) should refer to graph_release.py." and "test_graph is a tool we ship to everyone, it cannot depend on a cairn-specific file" The plan leaves no reference to `graph_release.py` in the shipped graph; Cairn's own checks reach the graph only as a project extension.
+**Maintainer direction for the plan (2026-12-09, scribed by Claude Opus 5.5).** Today the shipped graph names Cairn's own `graph_release.py` in 18 places (`store._release_support` loads it by file name; `cli.py`, `runner.py`, `native.py` and the Python runner call or cite it). The Maintainer's words, verbatim: "nothing in _test_graph (soon to be _test_graph) should refer to graph_release.py." and "test_graph is a tool we ship to everyone, it cannot depend on a cairn-specific file" The plan leaves no reference to `graph_release.py` in the shipped graph; Cairn's own checks reach the graph only as a project extension.
 
 **Maintainer direction for the plan, second note (2026-12-09, scribed by Claude Opus 5.5).** This replaces Proposal item 2's extension. The Maintainer's words, verbatim: "Well, what I'm thinking is that this graph_release.py would then reside in our release folder", and, to the written summary, "Yes, please." The plan therefore:
 - moves what stays Cairn-specific in `graph_release.py` to `dev/release/`, as a Cairn release step that calls the shipped graph; the shipped graph never calls it;

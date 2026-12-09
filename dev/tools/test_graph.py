@@ -12,13 +12,13 @@
   python test_graph.py certify [--release]
   python test_graph.py roster check|list|cert-files|release-only ...
 
-This file is the entry point only. The code is the ``_graph`` package beside it: ``_graph/core/cli.py`` parses the
+This file is the entry point only. The code is the ``_test_graph`` package beside it: ``_test_graph/core/cli.py`` parses the
 command line and hands each verb to the selector (``select.py``) or the store and runner (``store.py``). Before
 ``status``, ``run``, ``certify`` and ``roster`` this entry starts the bound interpreter of the worktree when another
 one started it; the selector verbs run as started.
 
 Promises:
-- Run every verb through the one parser in ``_graph/core/cli.py`` and return its exit status.
+- Run every verb through the one parser in ``_test_graph/core/cli.py`` and return its exit status.
 - Start the worktree's bound interpreter before ``status``, ``run``, ``certify`` and ``roster`` when another interpreter started this tool, and mark the second start so it runs once.
 - Run the selector verbs under the interpreter that started them.
 """
@@ -30,9 +30,9 @@ import sys
 from pathlib import Path
 
 if __package__:  # imported as part of a package, as the tests do
-    from ._graph.core import cli
+    from ._test_graph.core import cli
 else:  # run as a script: this file's folder is the first sys.path entry
-    from _graph.core import cli
+    from _test_graph.core import cli
 
 _BOUND_VERBS = ('status', 'run', 'certify', 'roster')
 

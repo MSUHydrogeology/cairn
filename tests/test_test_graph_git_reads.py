@@ -1,15 +1,15 @@
 """The test graph reads Git only through the session kernel's reviewed reader.
 
 Guards:
-- dev/tools/_graph/core/select.py
-- dev/tools/_graph/core/roster.py
-- dev/tools/_graph/core/coverage.py
+- dev/tools/_test_graph/core/select.py
+- dev/tools/_test_graph/core/roster.py
+- dev/tools/_test_graph/core/coverage.py
 - dev/tools/graph_release.py
 
 Whole-file guard reasons:
-dev/tools/_graph/core/select.py — the test calls its Git adapter and its blob reads.
-dev/tools/_graph/core/roster.py — the test plants a refused Git read at its one call site.
-dev/tools/_graph/core/coverage.py — the test plants a refused Git read at its one call site.
+dev/tools/_test_graph/core/select.py — the test calls its Git adapter and its blob reads.
+dev/tools/_test_graph/core/roster.py — the test plants a refused Git read at its one call site.
+dev/tools/_test_graph/core/coverage.py — the test plants a refused Git read at its one call site.
 dev/tools/graph_release.py — the test plants a refused Git read at its call sites.
 """
 
@@ -22,7 +22,7 @@ from pathlib import Path
 import pytest
 
 from dev.tools import graph_release
-from dev.tools._graph.core import coverage, roster, select
+from dev.tools._test_graph.core import coverage, roster, select
 from tests._repo_root import repository_root
 
 pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="real Git unavailable")
@@ -141,13 +141,13 @@ def test_every_graph_call_site_stops_on_a_refused_git_read(repo, monkeypatch, si
         site != "graph_release._identity" or used[-1].endswith("^{tree}")))
     sha = "a" * 40
     if site == "cli._store_command":
-        from dev.tools._graph.core import cli
+        from dev.tools._test_graph.core import cli
         import io
         err = io.StringIO()
         code = cli.main(["run", "--release-spot-check"], io.StringIO(), err, repo)
         assert code == 2 and "does not identify a Git root" in err.getvalue()
     elif site.startswith("store.find_store"):
-        from dev.tools._graph.core import store
+        from dev.tools._test_graph.core import store
         assert store.find_store(repo) is None
     elif site == "select._verify_revision":
         assert select._verify_revision(repo, "HEAD") is None
@@ -158,7 +158,7 @@ def test_every_graph_call_site_stops_on_a_refused_git_read(repo, monkeypatch, si
         with pytest.raises(answer):
             select._list_worktree(repo, _walked())
     elif site == "store._tracked_tests":
-        from dev.tools._graph.core import store
+        from dev.tools._test_graph.core import store
         with pytest.raises(answer):
             store._tracked_tests(repo, {"testsPrefix": "tests"})
     elif site == "roster.native_test_paths":
@@ -180,7 +180,7 @@ def test_every_graph_call_site_stops_on_a_refused_git_read(repo, monkeypatch, si
 
 
 def test_the_two_find_store_reads_run_on_an_old_git(repo, monkeypatch):
-    from dev.tools._graph.core import store
+    from dev.tools._test_graph.core import store
     git = select._git_read()
     monkeypatch.setattr(git, "_git_version", lambda snapshot, target: (2, 44, 0))
     seen = _refusal_at(monkeypatch, lambda form: False)

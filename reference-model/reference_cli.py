@@ -53,10 +53,10 @@ if engine is None:
     engine = importlib.util.module_from_spec(_spec)
     sys.modules["build_engine"] = engine
     _spec.loader.exec_module(engine)
-native = importlib.import_module("dev.tools._graph.languages.native")
-build = importlib.import_module("dev.tools._graph.languages.build")
-interpreted = importlib.import_module("dev.tools._graph.languages.interpreted")
-rust = importlib.import_module("dev.tools._graph.languages.rust.runner")
+native = importlib.import_module("dev.tools._test_graph.languages.native")
+build = importlib.import_module("dev.tools._test_graph.languages.build")
+interpreted = importlib.import_module("dev.tools._test_graph.languages.interpreted")
+rust = importlib.import_module("dev.tools._test_graph.languages.rust.runner")
 
 LANGUAGES = ("python", "matlab", "javascript", "julia", "r", "rust", "c", "cpp", "fortran", "java")
 ACTIONS = ("build", "run", "plot", "test", "benchmark")
@@ -67,7 +67,7 @@ DEFAULT_FOLDER = "~/Modeling/cairn-reference-runs"
 # repository: the graph's ``host_folder`` refuses a folder inside the checkout it runs in.
 PROVIDES = ("python", "gson")  # the placeholders a spec's ``provides`` may set
 # The graph files a run repository carries, written from the same Cairn revision as its inputs.
-GRAPH = ("dev/tools/test_graph.py", "dev/tools/test_coupling.py", "dev/tools/repo_root.py", "dev/tools/_graph",
+GRAPH = ("dev/tools/test_graph.py", "dev/tools/test_coupling.py", "dev/tools/repo_root.py", "dev/tools/_test_graph",
          "dev/tools/_session")
 LIMITS = {"seconds": 3600, "output": 64 << 20}
 RECORD = "cairn.referenceRevision"  # git config key in a run repository: the Cairn revision its inputs came from
@@ -246,7 +246,7 @@ def _update(source, revision, language, project):
             if not name:
                 continue
             ours = name.split("/")[0] in tops and name not in new
-            stale = (name.startswith(("dev/tools/_graph/", "dev/tools/_session/"))
+            stale = (name.startswith(("dev/tools/_test_graph/", "dev/tools/_session/"))
                      or re.fullmatch(r"dev/tools/test_graph_[a-z_]+\.py", name)) and name not in graph_files
             if ours or stale:
                 git(project, "rm", "-q", "--", name)

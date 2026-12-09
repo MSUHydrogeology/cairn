@@ -32,7 +32,7 @@ cli = importlib.util.module_from_spec(spec)
 sys.modules["reference_cli"] = cli
 spec.loader.exec_module(cli)
 
-layer = importlib.import_module("dev.tools._graph.languages.native")
+layer = importlib.import_module("dev.tools._test_graph.languages.native")
 
 pytestmark = pytest.mark.skipif(sys.platform != "darwin", reason="the reference CLI runs on the Mac only")
 
@@ -340,7 +340,7 @@ def _source(tmp_path):
                                        "reference-model/python/pyproject.toml": "[x]\n", "reference-model/cases/demo.json": "{}",
                                        "reference-model/SPEC.md": "spec\n", "other.txt": "x",
                                        "dev/tools/test_graph.py": "graph two\n", "dev/tools/test_coupling.py": "c\n", "dev/tools/repo_root.py": "r\n",
-                                       "dev/tools/_graph/core.py": "core two\n",
+                                       "dev/tools/_test_graph/core.py": "core two\n",
                                        "dev/tools/_session/kernel.py": "kernel\n"})
 
 
@@ -414,13 +414,13 @@ def test_update_refreshes_an_old_layout_graph(tmp_path):
     folder = tmp_path / "runs"
     folder.mkdir()
     project = _repo(folder / "python", {"src/a.py": "one\n", "AGENTS.md": "marker\n", "dev/tools/test_graph.py": "graph one\n",
-                                         "dev/tools/test_graph_run.py": "old layout\n", "dev/tools/_graph/stale.py": "stale\n",
+                                         "dev/tools/test_graph_run.py": "old layout\n", "dev/tools/_test_graph/stale.py": "stale\n",
                                          "dev/tools/other.py": "kept\n"})
     before = _git(project, "rev-list", "--count", "HEAD").strip()
     cli.prepare(source, revision, "python", folder)
     assert (project / "dev/tools/test_graph.py").read_text(encoding="utf-8") == "graph two\n"
-    assert (project / "dev/tools/_graph/core.py").is_file() and (project / "dev/tools/_session/kernel.py").is_file()
-    assert not (project / "dev/tools/_graph/stale.py").exists() and not (project / "dev/tools/test_graph_run.py").exists()
+    assert (project / "dev/tools/_test_graph/core.py").is_file() and (project / "dev/tools/_session/kernel.py").is_file()
+    assert not (project / "dev/tools/_test_graph/stale.py").exists() and not (project / "dev/tools/test_graph_run.py").exists()
     assert (project / "dev/tools/other.py").is_file() and (project / "AGENTS.md").read_text(encoding="utf-8") == "marker\n"
     assert _git(project, "rev-list", "--count", "HEAD").strip() == str(int(before) + 1)
     assert _git(project, "status", "--porcelain").strip() == ""

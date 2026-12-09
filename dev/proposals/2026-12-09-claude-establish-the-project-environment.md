@@ -25,7 +25,7 @@ Proposed paths: none new; the first draft's `dev/.cairn/environment.json` is wit
 
 > "The Python interpreter used for the Cairn part might be totally different from whatever the project uses for its own production code"
 
-**What Cairn records today.** Install writes one fact: the `interpreter` entry in `local-env.json` under the Git folder (`install/_scaffold/install.py`, around line 607). Everything else is a host setting read from a `CAIRN_*` variable at each call (`CAIRN_JAVA`, `CAIRN_JULIA`, `CAIRN_R`, `CAIRN_GSON` and others in `dev/tools/_graph/languages/`), or the per-machine `~/.cairn/vms.json` (`dev/tools/vm.py`). Nothing records folders. Nothing asks anyone to decide.
+**What Cairn records today.** Install writes one fact: the `interpreter` entry in `local-env.json` under the Git folder (`install/_scaffold/install.py`, around line 607). Everything else is a host setting read from a `CAIRN_*` variable at each call (`CAIRN_JAVA`, `CAIRN_JULIA`, `CAIRN_R`, `CAIRN_GSON` and others in `dev/tools/_test_graph/languages/`), or the per-machine `~/.cairn/vms.json` (`dev/tools/vm.py`). Nothing records folders. Nothing asks anyone to decide.
 
 **What happened on 2026-12-09.** Checked on this machine at revision, from the disk:
 
@@ -102,7 +102,7 @@ None; this is the first version.
 
 **Tier**: usual (read at `2f8519d8a`; no code run, no probe written)
 
-**Verdict: REVISE.** The need is real and the Maintainer's direction is clear: one settled record that later agents read. What I checked in the tree supports the starting facts (the one-key `local-env.json` write at `install/_scaffold/install.py` (near line 607), the `CAIRN_*` variables under `dev/tools/_graph/languages/`, the `launcher` key documented in `dev/tools/vm.py:17`). The problems are in where the file lives and what it is allowed to decide, because the file names programs that tools will run.
+**Verdict: REVISE.** The need is real and the Maintainer's direction is clear: one settled record that later agents read. What I checked in the tree supports the starting facts (the one-key `local-env.json` write at `install/_scaffold/install.py` (near line 607), the `CAIRN_*` variables under `dev/tools/_test_graph/languages/`, the `launcher` key documented in `dev/tools/vm.py:17`). The problems are in where the file lives and what it is allowed to decide, because the file names programs that tools will run.
 
 **Foundations**
 

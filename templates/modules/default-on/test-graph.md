@@ -4,7 +4,7 @@
 
 **Selected when:** default-on.
 **Adds to:** one command, `dev/tools/test_graph.py`, with its code in the
-`dev/tools/_graph/` package (each language's runner, and Python's pytest plug-in,
+`dev/tools/_test_graph/` package (each language's runner, and Python's pytest plug-in,
 sit under `languages/<name>/`) and the advisory report `dev/tools/test_coupling.py`.
 The rules for using them are in `dev/rules/testing.md`.
 
@@ -29,7 +29,7 @@ These findings do not change test selection or certification.
 - Python tests in a top-level `tests/` folder, and the project's code in
   `src/<package>/` or a top-level `<package>/` folder.
 - No top-level Python package named `dev` of the project's own: the runner
-  loads its pytest plug-in as `dev.tools._graph.languages.python.plugin`, and such a
+  loads its pytest plug-in as `dev.tools._test_graph.languages.python.plugin`, and such a
   package would hide it.
 - Git 2.45 or later for the object reads (`select` and `run`). The graph reads
   Git only through the session kernel's `git_read`: offline, ignoring replace
@@ -68,7 +68,7 @@ is committed.
 
 ## How the package is laid out
 
-The command's code is the `dev/tools/_graph/` package. `core/` holds every selection
+The command's code is the `dev/tools/_test_graph/` package. `core/` holds every selection
 rule and the store: `select.py` (guards, reach, result keys), `store.py` (the saved
 results and the runner), `coverage.py`, `certify.py`, `roster.py`, `plugins.py`,
 `cli.py` (the one parser), `facts.py`, which names what a reader returns, and
@@ -278,5 +278,5 @@ an include from outside the checkout and does not sandbox the running program. R
 Release certification (`run --certification`, `certify --release`) and the
 release roster checks use Cairn's own `graph_release.py` and
 `tests/security_manifest.py`, which are not installed. These commands refuse
-with one line here. `_graph/core/roster.py` reads a `[tool.test_graph_roster]`
+with one line here. `_test_graph/core/roster.py` reads a `[tool.test_graph_roster]`
 table only if the project writes one.

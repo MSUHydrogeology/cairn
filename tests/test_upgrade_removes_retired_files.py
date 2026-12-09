@@ -1498,7 +1498,7 @@ def test_an_untouched_copy_of_the_old_graph_runner_is_removed_and_an_edited_one_
     project: Path, capsys: pytest.CaptureFixture[str],
 ) -> None:
     """``dev/tools/test_graph_run.py`` (v0.9.0 to v0.10.1) is now ``test_graph.py`` and
-    the ``_graph`` package, so an unedited copy goes; an edited copy of another
+    the ``_test_graph`` package, so an unedited copy goes; an edited copy of another
     old graph file stays."""
     runner, roster = "dev/tools/test_graph_run.py", "dev/tools/test_graph_roster.py"
     script = _add_script(project, runner)

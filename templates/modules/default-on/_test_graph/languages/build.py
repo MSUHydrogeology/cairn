@@ -1,0 +1,404 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Anthony Kendall and the Cairn contributors
+"""The one build step for the compiled native languages: C, C++, Fortran and Java.
+
+``languages/<name>/runner.py`` for these four is a few lines that bind a row of ``ROWS`` to ``interface`` here;
+``languages/native.py`` holds the launch code every native runner shares (program lookup, bounded children and their
+environment, origin and report checks, refusals, folding). This module adds only what compiling needs: the compile
+lines, the compile-input check, the build folder and the report merge.
+
+A run compiles each requested test file, with the setup file and the tracked sources of the plugin's code roots, in
+place from the private checkout by absolute path, into a new empty build folder outside the checkout. Every file is
+built before any test runs; each executable or JVM then runs with a working folder outside the checkout. The test
+harness (``languages/harness``) or the JUnit driver writes the report, in the line form ``native.parse_lines`` reads.
+
+Like pytest and MATLAB, a plugin built on this module runs the branch's code with your rights. A compiled test or the
+JVM can read any file and use the network; the compile refuses an include from outside the checkout.
+
+Promises:
+- Find each compiler, the JDK and the two jars from host settings only, never from project settings, hash them and
+  bind the hashes, the harness and this file into the evidence identity.
+- Give every child the one environment ``native.child_env`` builds.
+- Compile only the requested test file, the setup file and the tracked sources of the plugin's code roots, by absolute
+  path, into a new build folder outside the checkout; refuse a tracked ``.mod`` or ``.smod`` file.
+- Refuse a build whose compiler-reported inputs are not a file on the line, a tracked source or header under the
+  plugin's roots, the harness, the build folder, or the toolchain and SDK folders.
+- Give no pass for a case the report does not list as passed; a planned case with no row, a crash and a file with no
+  report are failed.
+"""
+
+from dataclasses import dataclass
+import os
+from pathlib import Path, PurePosixPath
+import re
+import tempfile
+
+from . import native as shared
+
+BUILD_PATH = '_test_graph/languages/build.py'  # this file, below the tool folder
+HARNESS = '_test_graph/languages/harness'
+_DEPENDENCY = re.compile(r'(?<!\\)\s+')
+_MACRO = re.compile(r'#define __VERSION__ "(?P<version>[^"\n]*)"')
+_PROPERTY = re.compile(r'^\s*(java\.home|java\.version) = (?P<value>.+)$', re.MULTILINE)
+_LIMITS = {'compile': {'seconds': 600, 'output': 16 << 20}, 'test': {'seconds': 3600, 'output': 16 << 20}}
+_FLAGS = {'cc': ['-std=c11', '-O2', '-ffp-contract=off'], 'cxx': ['--driver-mode=g++', '-std=c++17', '-O2', '-ffp-contract=off'],
+          'fc': ['-cpp', '-ffree-line-length-none', '-O2', '-ffp-contract=off']}
+_STATIC = ['-static-libgfortran', '-static-libgcc', '-static-libquadmath']  # only system libraries remain linked
+
+
+@dataclass(frozen=True)
+class Row:
+    """One language: the compilers it needs, the suffixes of its sources and headers, and the harness it links."""
+
+    plugin: str
+    tools: tuple  # tool roles: cc, cxx, fc, java (and javac with java)
+    sources: dict  # source suffix -> the tool that compiles it
+    headers: tuple
+    forbidden: tuple  # tracked files that would change what the compiler reads
+    driver: str  # the fixed report writer, below the tool folder
+    extras: dict  # more tool files bound into the identity ({key: path})
+
+
+_C_EXTRAS = {'header': HARNESS + '/cairn_test.h', 'fortran': HARNESS + '/cairn_test.f90'}
+ROWS = {
+    'c': Row('c', ('cc',), {'.c': 'cc'}, ('.h',), ('*.gch', '*.pch'), HARNESS + '/cairn_test.c', _C_EXTRAS),
+    'cpp': Row('cpp', ('cxx', 'cc'), {'.cpp': 'cxx', '.c': 'cc'}, ('.h',), ('*.gch', '*.pch'),
+               HARNESS + '/cairn_test.c', _C_EXTRAS),
+    'fortran': Row('fortran', ('fc', 'cc'), {'.f90': 'fc', '.c': 'cc'}, ('.h',), ('*.mod', '*.smod', '*.gch', '*.pch'),
+                   HARNESS + '/cairn_test.c', _C_EXTRAS),
+    'java': Row('java', ('java',), {'.java': 'javac'}, (), ('module-info.java', '*/module-info.java'),
+                '_test_graph/languages/java/CairnJUnitDriver.java', {}),
+}
+_TOOL_HOSTS = {'cc': ('CAIRN_CC', None, ['-x', 'c']), 'cxx': ('CAIRN_CXX', None, ['--driver-mode=g++', '-x', 'c++']),
+               'fc': ('CAIRN_FC', '/opt/homebrew/bin/gfortran', ['-cpp', '-x', 'f95-cpp-input'])}
+
+
+# ---------------------------------------------------------------------------
+# The host: compilers, SDK, JDK and jars
+# ---------------------------------------------------------------------------
+
+
+def _ask(argv):
+    """Run a short host query with the child environment and return its text, or '' when it fails."""
+    try:
+        code, output, _ = shared.run_child(argv, shared.child_env(), Path('/'), {'seconds': 60, 'output': 1 << 20})
+    except ValueError:
+        return ''
+    return output.decode('utf-8', 'replace').strip() if not code else ''
+
+
+def _clang():
+    """The real clang the ``cc`` shim stands for (the shim picks a toolchain by itself and binds none)."""
+    return _ask(['/usr/bin/xcrun', '--find', 'clang']) or '/usr/bin/cc'
+
+
+def _java_bin():
+    home = _ask(['/usr/libexec/java_home', '-v', '11'])
+    return home + '/bin/java' if home else None
+
+
+def _sdk():
+    path = _ask(['/usr/bin/xcrun', '--show-sdk-path'])
+    if not path or not Path(path).is_absolute() or not Path(path).is_dir():
+        raise ValueError('the macOS SDK was not found (xcrun --show-sdk-path)')
+    return {'path': str(Path(path).resolve()), 'version': _ask(['/usr/bin/xcrun', '--show-sdk-version'])}
+
+
+def _compiler(role, root):
+    """Return the identity of the C, C++ or Fortran compiler ``role``: its program, hashes and report version."""
+    env, default, probe = _TOOL_HOSTS[role]
+    program = shared.toolchain(env, default or _clang, ['--version'], root=root)
+    flags = ['--driver-mode=g++'] if role == 'cxx' else []
+    code, output, _ = shared.run_child([program['path'], *flags, '-dM', '-E', *probe, '/dev/null'], shared.child_env(),
+                                       Path('/'), {'seconds': 60, 'output': 1 << 20})
+    found = _MACRO.search(output.decode('utf-8', 'replace'))
+    if code or not found:
+        raise ValueError(f'the program {env} names did not report its version macro')
+    version = ('GCC version ' if role == 'fc' else '') + found['version']  # the text the harness reports
+    return {**{key: program[key] for key in ('path', 'sha256', 'version', 'version_sha256')}, 'harness_version': version}
+
+
+def _jar(env_name, default, root):
+    """Return ``{path, sha256}`` of a host-set jar: resolved through links, outside the checkout, never fetched."""
+    value = os.environ.get(env_name) or str(Path.home() / default)
+    root = Path(root).resolve()
+    try:
+        path = Path(value).resolve(strict=True)
+    except (OSError, RuntimeError) as error:
+        raise ValueError(f'{env_name} names a jar that is missing: fetch it once into a host folder') from error
+    if not Path(value).is_absolute() or not path.is_file() or path.is_relative_to(root) or ':' in str(path):
+        raise ValueError(f'{env_name} must name an absolute jar file outside the checkout')
+    return {'path': str(path), 'sha256': shared.file_sha256(path)}
+
+
+def _jdk(root):
+    """Return the identity of the JDK's ``java`` and ``javac`` (one ``bin``), its home and its version."""
+    java = shared.toolchain('CAIRN_JAVA', _java_bin, ['-version'], root=root)  # a fixed text; the settings list varies
+    properties = _ask([java['path'], '-XshowSettings:properties', '-version'])
+    javac = shared.toolchain('CAIRN_JAVAC', str(Path(java['path']).with_name('javac')), ['--version'], root=root)
+    if Path(javac['path']).parent != Path(java['path']).parent:
+        raise ValueError('javac must come from the same bin folder as java')
+    found = {name: value.strip() for name, value in _PROPERTY.findall(properties)}
+    if set(found) != {'java.home', 'java.version'} or not found['java.version'].startswith('11.'):
+        raise ValueError('the Java plugin needs a JDK 11 that reports java.home and java.version')
+    return {'java': java, 'javac': javac, 'reported': found['java.home'], 'version': found['java.version']}
+
+
+def identity(language, root, *, config):
+    """Measure the toolchain, the jars (Java), the harness and this file for one language (evidence identity)."""
+    shared.refuse_host()
+    root, row = Path(root).resolve(), ROWS[language]
+    bridge = f'_test_graph/languages/{language}/runner.py'
+    hashes = shared.source_hashes(root, config, bridge=bridge, driver=row.driver, build=BUILD_PATH, **row.extras)
+    if language == 'java':
+        jdk = _jdk(root)
+        return {'path': jdk['java']['path'], 'version': jdk['version'], 'sha256': jdk['java']['sha256'],
+                'version_sha256': jdk['java']['version_sha256'], 'reported': jdk['reported'],
+                'javac_path': jdk['javac']['path'], 'javac_sha256': jdk['javac']['sha256'],
+                'javac_version': jdk['javac']['version'], 'junit': _jar('CAIRN_JUNIT', '.local/share/junit/'
+                'junit-platform-console-standalone-1.13.4.jar', root),
+                'gson': _jar('CAIRN_GSON', '.local/share/gson/gson-2.15.0.jar', root), **hashes}
+    tools = {role: _compiler(role, root) for role in row.tools}
+    main = tools[row.tools[0]]
+    return {'path': main['path'], 'version': main['harness_version'], 'sha256': main['sha256'],
+            'version_sha256': main['version_sha256'], 'reported': main['path'], 'tools': tools,
+            'sdk': _sdk(), **hashes}
+
+
+# ---------------------------------------------------------------------------
+# The compile-input check
+# ---------------------------------------------------------------------------
+
+
+def dependencies(text):
+    """Return the paths a compiler's dependency list (``target: input input ...`` in Make form) names."""
+    tokens = [token for token in _DEPENDENCY.split(text.replace('\\\n', ' ').strip()) if token]
+    colon = next((index for index, token in enumerate(tokens) if token.endswith(':')), None)  # gfortran may name two targets
+    if colon is None:
+        raise ValueError('a compiler wrote a dependency list this check cannot read')
+    return [token.replace('\\ ', ' ').replace('$$', '$').replace('\\#', '#') for token in tokens[colon + 1:]]
+
+
+def check_inputs(listed, allowed, folders):
+    """Refuse a listed compile input that is not an ``allowed`` resolved path or inside one of ``folders``.
+
+    ``listed`` is a list of paths; ``allowed`` a set of resolved paths (the files on the line and the tracked files
+    the build may read) and ``folders`` the resolved folders whose contents may be read (the harness, the build
+    folder, the toolchain and SDK). Returns the listed paths that are in ``allowed``.
+    """
+    used = []
+    for name in listed:
+        try:
+            path = Path(os.path.normpath(name)).resolve(strict=True)
+        except (OSError, RuntimeError) as error:
+            raise ValueError('a compile input named by the compiler is missing') from error
+        if path in allowed:
+            used.append(path)
+        elif not any(path.is_relative_to(folder) for folder in folders):
+            raise ValueError('a compile input lies outside the checkout, the harness and the toolchain')
+    return used
+
+
+# ---------------------------------------------------------------------------
+# The files of one run
+# ---------------------------------------------------------------------------
+
+
+def _prefix(path):
+    return path.rstrip('/') + '/'
+
+
+def tracked_sources(tracked, config, row):
+    """Return the tracked sources of the plugin's code roots, in the order the roots are configured.
+
+    Within a root the names are sorted, which is dependency order for Fortran (a copy names its files so).
+    """
+    found = []
+    for entry in config['roots']:
+        if entry['kind'] == 'code':
+            prefix = _prefix(entry['path'])
+            found += sorted(name for name in tracked
+                            if name.startswith(prefix) and PurePosixPath(name).suffix in row.sources)
+    return found
+
+
+class Build:
+    """One run's build: the commit's tracked files, the folders, what was verified and the child runner."""
+
+    def __init__(self, language, root, config, runtime, tracked, verified, scratch):
+        self.language, self.row = language, ROWS[language]
+        self.root, self.config, self.runtime, self.tracked, self.verified = root, config, runtime, tracked, verified
+        self.scratch = Path(scratch).resolve()
+        self.build = self.scratch / 'build'
+        self.build.mkdir()
+        (self.scratch / 'tmp').mkdir()
+        self.env = shared.child_env({'TMPDIR': str(self.scratch / 'tmp')})
+        self.harness = root.joinpath(*shared.tool_file(config, HARNESS).split('/'))
+        copy = PurePosixPath(config['plugins'][language]['setup']).parent.parts
+        self.includes = list(dict.fromkeys(
+            [root.joinpath(*copy), *(root / entry['path'] for entry in config['roots'] if (root / entry['path']).is_dir()),
+             self.harness]))
+        sdk = runtime['sdk']['path'] if 'sdk' in runtime else None
+        self.system = [Path(item).resolve() for item in (
+            *(Path(os.path.normpath(os.path.join(tool['path'], os.pardir, os.pardir))) for tool in runtime.get('tools', {}).values()), *([sdk] if sdk else []))]
+        self.count = 0
+
+    def child(self, argv, cwd, kind='compile', env=None):
+        """Run one child with ``native.child_env`` (and the named extra variables); return code and text."""
+        full = {**self.env, **(env or {})}
+        code, output, _ = shared.run_child([str(part) for part in argv], full, Path(cwd), _LIMITS[kind])
+        return code, output.decode('utf-8', 'replace')
+
+    def verify(self, name):
+        """Check a tracked file against the commit now, and again after the run."""
+        self.verified.add(name)
+        return shared.committed_file(self.root, self.tracked, name)[0]
+
+    def check(self, listed, line):
+        """Check a compiler's dependency list, and verify against the commit the tracked inputs it names."""
+        allowed = {Path(name).resolve() for name in line}
+        prefixes = tuple(_prefix(entry['path']) for entry in self.config['roots'])
+        for name, entry in self.tracked.items():  # a link (entry[1] set) is never allowed: it may point outside
+            if entry[1] is None and name.startswith(prefixes) and PurePosixPath(name).suffix in (
+                    *self.row.headers, *self.row.sources):
+                allowed.add(self.root.joinpath(*name.split('/')).resolve())
+        folders = [self.build.resolve(), self.harness.resolve(), *self.system]
+        # A name the compiler lists without a folder (a module it built, ``case_json.mod``) is relative to the build
+        # folder, where the compile ran; ``../x`` still leaves that folder and is refused.
+        listed = [name if os.path.isabs(name) else os.path.join(self.build, name) for name in listed]
+        for path in check_inputs(listed, allowed, folders):
+            if path.is_relative_to(self.root):
+                self.verify(path.relative_to(self.root).as_posix())
+
+    def compile_native(self, source, role):
+        """Compile one source to an object in the build folder and check its inputs; return the object path."""
+        self.count += 1
+        stem = f'{self.count}-{Path(source).stem}'
+        obj, depend = self.build / f'{stem}.o', self.build / f'{stem}.d'
+        program = self.runtime['tools'][role]['path']
+        includes = [part for folder in self.includes for part in ('-I', folder)]
+        if role == 'fc':
+            code, output = self.child([program, *_FLAGS[role], *includes, '-J', self.build, '-c', '-o', obj, source],
+                                      self.build)
+            if not code:  # the dependency list is a separate pass with no compile (modules are built by now)
+                code, output = self.child([program, '-cpp', '-M', '-MF', depend, *includes, '-J', self.build, source],
+                                          self.build)
+        else:
+            code, output = self.child([program, '-isysroot', self.runtime['sdk']['path'], *_FLAGS[role], *includes,
+                                       '-MD', '-MF', depend, '-c', '-o', obj, source], self.build)
+        if code:
+            raise ValueError(f'the compiler refused {Path(source).name}: {output.strip()[-400:]}')
+        self.check(dependencies(depend.read_text(encoding='utf-8', errors='replace')), [source])
+        return obj
+
+    def link(self, objects, executable):
+        """Link the objects with the language's own driver (Fortran links its runtime libraries statically)."""
+        role = self.row.tools[0]
+        program = self.runtime['tools'][role]['path']
+        extra = _STATIC if role == 'fc' else ['--driver-mode=g++'] * (role == 'cxx') + [
+            '-isysroot', self.runtime['sdk']['path']]
+        code, output = self.child([program, *extra, '-o', executable, *objects, '-lm'], self.build)
+        if code:
+            raise ValueError(f'the linker refused the test: {output.strip()[-400:]}')
+
+    def jars(self):
+        return f"{self.runtime['junit']['path']}:{self.runtime['gson']['path']}"
+
+    def compile_java(self, folder, sources):
+        """Compile every source in one ``javac`` call into ``folder`` (the class path is the two jars alone)."""
+        code, output = self.child([self.runtime['javac_path'], '--release', '11', '-proc:none', '-encoding', 'UTF-8',
+                                   '-d', folder, '-cp', self.jars(), *sources], folder)
+        if code:
+            raise ValueError(f'javac refused the sources: {output.strip()[-400:]}')
+
+
+def build_all(state, files, library, setup_path, driver_path):
+    """Compile and link every requested file before any test runs; return ``{name: argv that runs it}``."""
+    language, row, built = state.language, state.row, {}
+    shared_sources = [str(state.root.joinpath(*name.split('/'))) for name in library]
+    for name, path in files:
+        if language == 'java':
+            folder = state.build / f'classes-{len(built)}'
+            folder.mkdir()
+            state.compile_java(folder, [*shared_sources, str(setup_path), str(driver_path), str(path)])
+            built[name] = [state.runtime['path'], '-Dfile.encoding=UTF-8', '-cp', f'{folder}:{state.jars()}',
+                           'CairnJUnitDriver', folder, Path(name).stem, name, path]
+            continue
+        sources = [(str(state.harness / 'cairn_test.c'), 'cc')]
+        if language == 'fortran':
+            sources.insert(0, (str(state.harness / 'cairn_test.f90'), 'fc'))
+        sources += [(source, row.sources[PurePosixPath(source).suffix]) for source in
+                    (*shared_sources, str(setup_path), str(path))]
+        executable = state.build / f'test-{len(built)}'
+        state.link([state.compile_native(source, role) for source, role in sources], executable)
+        built[name] = [executable]
+    return built
+
+
+def read_report(raw, code, name, commit, expected):
+    """Return the report dictionary of one requested file's report text.
+
+    A report cut short by a crash is closed, so its unreported cases count failed. The report's commit and runtime
+    must be the expected ones, and it may describe only the requested file. No report is no result (the file fails).
+    """
+    report = {'commit': commit, 'runtime': expected, 'files': {}, 'rows': [], 'error': None}
+    if not raw:
+        return report
+    if code and not raw.endswith(b'end\n'):
+        raw = raw[:raw.rfind(b'\n') + 1] + b'end\n'
+    found = shared.parse_lines(raw)
+    if found['commit'] != commit or found['runtime'] != expected or set(found['files']) - {name} or any(
+            row['file'] != name for row in found['rows']):
+        raise ValueError('the native report has foreign runtime or acquisition evidence')
+    return {**found, 'runtime': expected}
+
+
+def run(language, root, paths, *, config, collect_only=False, **options):
+    """Compile and run exact tracked test files of one language; return ``(status, verified evidence)``."""
+    row = ROWS[language]
+    launch = shared.begin(language, root, paths, config, lambda path, *, config: identity(language, path, config=config),
+                          bridge=f'_test_graph/languages/{language}/runner.py', driver=row.driver,
+                          collect_only=collect_only)
+    root, tracked, verified, commit = launch.root, launch.tracked, launch.verified, launch.commit
+    shared.refuse_files(tracked, row.forbidden)
+    for name in (BUILD_PATH, *row.extras.values()):
+        shared.committed_file(root, tracked, shared.tool_file(config, name))
+        verified.add(shared.tool_file(config, name))
+    files = launch.files()
+    runtime = launch.runtime
+    expected = {'path': runtime['reported'], 'version': runtime['version']}
+    request = launch.request(files)
+    report = {'commit': commit, 'runtime': expected, 'files': {}, 'rows': [], 'error': None}
+    with tempfile.TemporaryDirectory(prefix=f'cairn-{language}-') as scratch:
+        state = Build(language, root, config, runtime, tracked, verified, scratch)
+        library = tracked_sources(tracked, config, row)
+        for name in library:
+            state.verify(name)
+        built = build_all(state, files, library, launch.setup_path, launch.driver_path)
+        for index, (name, path) in enumerate(files):
+            folder = state.scratch / f'run-{index}'
+            folder.mkdir()
+            report_path = folder / 'report.txt'
+            code, _ = state.child(built[name], folder, 'test', env={
+                'CAIRN_REPORT': str(report_path), 'CAIRN_COMMIT': commit, 'CAIRN_RUNTIME': runtime['reported'],
+                'CAIRN_TEST': name, 'CAIRN_SETUP_DIR': str(Path(launch.setup_path).parent)})
+            raw = shared.read(report_path, shared.REPORT_LIMIT) if report_path.exists() else b''
+            part = read_report(raw, code, name, commit, expected)
+            report['files'].update(part['files'])
+            report['rows'] += part['rows']
+            report['error'] = report['error'] or part['error']
+    return shared.finish(launch, report, request, expected)
+
+
+# ---------------------------------------------------------------------------
+# The runner interface
+# ---------------------------------------------------------------------------
+
+
+def interface(language):
+    """Return the runner module's names for one language (``core/runner.py`` describes them)."""
+
+    def run_of(root, paths, *, config, collect_only=False, **options):
+        return run(language, root, paths, config=config, collect_only=collect_only)
+
+    return shared.interface(lambda root, *, config: identity(language, root, config=config), run_of)

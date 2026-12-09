@@ -32,7 +32,7 @@ exits non-zero if any failed.
   keeps its history in each run repository's `.git`, so the CLI keeps that history: it exports a missing run
   repository from the committed inputs at the Cairn `HEAD` (the copy, `SPEC.md`, `cases/`, the shared `case-reader/` for
   C, C++ and Fortran, and the installed graph), and for an existing one it writes the committed inputs and commits them
-  there, together with the graph files (`dev/tools/test_graph.py`, `_graph`, `_session`) of the same Cairn revision, so a
+  there, together with the graph files (`dev/tools/test_graph.py`, `_test_graph`, `_session`) of the same Cairn revision, so a
   `test` result comes from the graph it is attributed to. It refuses only a run repository with uncommitted changes,
   and it deletes nothing. Output goes to `out/`
   (`--out` names another folder inside the run repository); both are excluded from the repository. Make source and case

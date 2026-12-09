@@ -1,7 +1,7 @@
 """The compiled runners (C, C++, Fortran, Java) with no toolchain installed: reports, compile inputs, refusals and identity.
 
 Guards:
-- dev/tools/_graph/languages/build.py
+- dev/tools/_test_graph/languages/build.py
 """
 from __future__ import annotations
 
@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
-build = importlib.import_module("dev.tools._graph.languages.build")
-shared = importlib.import_module("dev.tools._graph.languages.native")
+build = importlib.import_module("dev.tools._test_graph.languages.build")
+shared = importlib.import_module("dev.tools._test_graph.languages.native")
 
 COMMIT = "a" * 40
 EXPECTED = {"path": "/opt/tool/bin/tool", "version": "tool 1.0"}
@@ -148,7 +148,7 @@ def test_java_class_path_holds_only_the_two_jars_and_the_build_folder(tmp_path):
 def test_an_edit_to_the_build_file_a_harness_file_or_the_layer_changes_every_identity(tmp_path):
     config = {"toolFolder": "dev/tools"}
     names = {"native": shared.NATIVE_PATH, "build": build.BUILD_PATH, "driver": build.HARNESS + "/cairn_test.c",
-             "header": build.HARNESS + "/cairn_test.h", "fortran": build.HARNESS + "/cairn_test.f90", "bridge": "_graph/languages/c/runner.py"}
+             "header": build.HARNESS + "/cairn_test.h", "fortran": build.HARNESS + "/cairn_test.f90", "bridge": "_test_graph/languages/c/runner.py"}
     for name in names.values():
         path = tmp_path / "dev/tools" / name
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -165,7 +165,7 @@ def test_an_edit_to_the_build_file_a_harness_file_or_the_layer_changes_every_ide
 
 
 def test_a_header_is_a_plain_file_guarded_by_its_blob_id():
-    select = importlib.import_module("dev.tools._graph.core.select")
+    select = importlib.import_module("dev.tools._test_graph.core.select")
     config = {"rootFiles": (), "kinds": {"src/": "code", "tests/": "tests"}, "plugins": {"c": {"tests": "tests"}}}
     assert select._kind("src/groundwater.h", config) == "code"
     assert select._code_reader("src/groundwater.h", config) is None  # no reader: compared by blob id

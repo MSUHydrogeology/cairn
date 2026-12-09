@@ -37,7 +37,7 @@ programs = []
 
 [tool.test_graph_roster]
 # Cairn's test roster: which tier each test file belongs to and which hosts run it at certification.
-# Read by dev/tools/_graph/core/roster.py; it is not part of the graph's settings above and does not
+# Read by dev/tools/_test_graph/core/roster.py; it is not part of the graph's settings above and does not
 # change their hash.
 # Test files listed under system_independent show no sign that their outcome depends on the operating
 # system, so certification runs them on the Mac only. A file not listed counts as system-dependent, so

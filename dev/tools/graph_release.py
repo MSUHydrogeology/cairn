@@ -26,13 +26,13 @@ from functools import lru_cache
 from pathlib import Path
 
 if __package__:
-    from ._graph.core import select
-    from ._graph.languages.python import reader as python_reader
+    from ._test_graph.core import select
+    from ._test_graph.languages.python import reader as python_reader
 else:
-    from _graph.core import select
-    from _graph.languages.python import reader as python_reader
+    from _test_graph.core import select
+    from _test_graph.languages.python import reader as python_reader
 
-_GRAPH_FOLDER = 'dev/tools/_graph'
+_GRAPH_FOLDER = 'dev/tools/_test_graph'
 _GRAPH_CORE = f'{_GRAPH_FOLDER}/core'
 
 # Each row is (host, exact node, reason, active source predicates). The
@@ -71,7 +71,7 @@ def _module_at(root: Path, module, relative: str) -> None:
 def _verify_readers(root: Path, head: str) -> list[str]:
     """Check the release readers against the candidate before importing them.
 
-    Returns the committed ``dev/tools/_graph`` source paths, for the origin check after the imports."""
+    Returns the committed ``dev/tools/_test_graph`` source paths, for the origin check after the imports."""
     git = select._git_read()
     listed = git.run_git(str(root), ('ls-tree', '-rz', head), timeout=60.0, output_limit=git.HISTORY_MAX_BYTES)
     if not listed.ok:
@@ -117,7 +117,7 @@ def _verify_readers(root: Path, head: str) -> list[str]:
 
 
 def _graph_module_name(relative: str) -> str:
-    """The dotted name a committed ``dev/tools/_graph`` file has when imported (the tool package's own prefix first)."""
+    """The dotted name a committed ``dev/tools/_test_graph`` file has when imported (the tool package's own prefix first)."""
     parts = relative.removeprefix('dev/tools/').removesuffix('.py').split('/')
     if parts[-1] == '__init__':
         parts.pop()
@@ -474,7 +474,7 @@ def _validate_runtime(root: Path, observed: object, files: dict, conftests: list
     packages = _pytest_sources()
     _, pytest_files = packages['pytest']
     installed = {path: relative for _, sources in packages.values() for relative, path in sources.items()}
-    local_paths = {Path(path).resolve() for path in conftests} | {root / 'dev/tools/_graph/languages/python/plugin.py'}
+    local_paths = {Path(path).resolve() for path in conftests} | {root / 'dev/tools/_test_graph/languages/python/plugin.py'}
     local = {path: path.relative_to(root).as_posix() for path in local_paths}
     if origin(observed['pytest']) != pytest_files.get('pytest/__init__.py'):
         raise ValueError('pytest was loaded from an unexpected installation')
@@ -619,7 +619,7 @@ def _matlab_collection(candidate, raw, paths, config):
             or raw['backend'] != 'matlab' or not isinstance(raw['files'], dict)
             or set(raw['files']) != paths):
         raise ValueError('the MATLAB report does not match the requested roster files')
-    module_name = f'{__package__}._graph.languages.matlab.runner' if __package__ else '_graph.languages.matlab.runner'
+    module_name = f'{__package__}._test_graph.languages.matlab.runner' if __package__ else '_test_graph.languages.matlab.runner'
     matlab = importlib.import_module(module_name)
     _module_at(candidate.root, matlab, _MATLAB_BRIDGE)
     _module_at(candidate.root, matlab.shared, _NATIVE_LAYER)

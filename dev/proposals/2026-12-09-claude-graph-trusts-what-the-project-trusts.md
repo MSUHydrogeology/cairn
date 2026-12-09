@@ -31,7 +31,7 @@ Let a project name its own build (CMake, Make or a script) and its own compilers
 
 > "Bring Python in line with the others"
 
-Today the compiled-language graph ignores the project's build. `dev/tools/_graph/languages/build.py` finds compilers from host settings only (`CAIRN_CC` and its siblings), compiles each test file with a fixed command line and refuses any compiler input it cannot place. The R runner accepts packages only from R's own library. A project that already builds with CMake cannot use the graph as it builds. Read at `2fd813a88`; no run.
+Today the compiled-language graph ignores the project's build. `dev/tools/_test_graph/languages/build.py` finds compilers from host settings only (`CAIRN_CC` and its siblings), compiles each test file with a fixed command line and refuses any compiler input it cannot place. The R runner accepts packages only from R's own library. A project that already builds with CMake cannot use the graph as it builds. Read at `2fd813a88`; no run.
 
 ## Proposal
 
@@ -59,13 +59,13 @@ Today the compiled-language graph ignores the project's build. `dev/tools/_graph
 | Input outside checkout refused (`check_inputs`) | `#include` of a host file (for example a secret) compiled into the test | Yes: test code reads any file | **Drop** the refusal; the input is logged and the result inexact |
 | Tracked `.mod`/`.smod`/`.gch`/`.pch` (`Row.forbidden`) | A committed prebuilt file stands in for source | Yes: a commit can hold any binary | **Drop**; tracked, so in the commit and the keys |
 | Python runs only in the tools' interpreter (`python/runner.py`, the `sys.executable` check in `launch_pytest`) | Config names an interpreter; it runs with the user's rights | Yes: a test runs any program | **Drop**; the project interpreter is fingerprinted |
-| `pytest_config` required in the settings table (`dev/tools/_graph/core/select.py`, the key list near line 2409 and the root-file check near line 2607) | A project with no Python tests must still name a pytest file; the harm is a refused run, not an attack | Not a trust refusal | **Change**: optional, required only when the project has Python tests |
+| `pytest_config` required in the settings table (`dev/tools/_test_graph/core/select.py`, the key list near line 2409 and the root-file check near line 2607) | A project with no Python tests must still name a pytest file; the harm is a refused run, not an attack | Not a trust refusal | **Change**: optional, required only when the project has Python tests |
 | Python canary is folder-only (`select.py` lines 2617-2618, `store.py` "part G" near lines 1491 and 1525) | `canary_folders` must name a folder unless the table has `plugins`; every native row names one file with `canary = "<file>"`. The harm is that a Python copy cannot use its public test as its canary | Not a trust refusal | **Change**: the Python row accepts `canary = "<file>"`; `canary_folders` becomes optional |
 | R: library only R's own (`check_loaded`) | A library path puts other code in R | Yes: `library()` of a tracked path | **Drop**, but the named library must be absolute, outside the checkout, and not under the user's home or `R_LIBS_USER` |
 | R: loaded set equals `packages.csv` | A package outside the pinned list | Yes | **Change**: a difference changes the result key and marks it inexact |
 | R: tracked `.Rprofile`/`.Renviron`/`Makevars`, `helper*`/`setup*` | Project R code run at start | Yes | **Drop** these; **keep** `--vanilla` and no user library, which keep the user's own `~/.Rprofile` and `~/.Renviron` out |
 
-**Python.** Today the Python row starts pytest only as `sys.executable -m pytest` (`dev/tools/_graph/languages/python/runner.py`, `launch_pytest` and `start_pytest`), so a project's tests must run in whatever interpreter runs Cairn's tools. This proposal gives the Python row a program setting like every other row:
+**Python.** Today the Python row starts pytest only as `sys.executable -m pytest` (`dev/tools/_test_graph/languages/python/runner.py`, `launch_pytest` and `start_pytest`), so a project's tests must run in whatever interpreter runs Cairn's tools. This proposal gives the Python row a program setting like every other row:
 - The project's table names the project's interpreter; the host record says where it is, used only where the project names none (the rule in section 2).
 - pytest and the graph's plug-in run in that interpreter. Cairn's tools stay on their own.
 - The project interpreter's path, version and SHA-256 go into the runner fingerprint: a change means canary first, as for a compiler.
@@ -127,7 +127,7 @@ A result whose record omits a file or compiler that ran; a change to a build fil
 
 **Tier**: usual (read at `3979d74a0`; no code run, no probe written)
 
-**Verdict: REVISE.** The principle is sound: a project that runs its own build already extends the graph the trust it extends to pytest, and `build.py` says so itself ("runs the branch's code with your rights"). The inventory is also accurate where I checked it: `_compiler`, `_TOOL_HOSTS`, `_jdk`, `_jar`, `check_inputs` and `Row.forbidden` exist in `dev/tools/_graph/languages/build.py`, and `toolchain` and `check_loaded` read as the table describes (`native.py:160`, `r/runner.py:91`). I did not check the `Row.forbidden` contents or the R `.Rprofile`/`helper*` refusals line by line. The problems are in what the record can promise and in how the drops are decided.
+**Verdict: REVISE.** The principle is sound: a project that runs its own build already extends the graph the trust it extends to pytest, and `build.py` says so itself ("runs the branch's code with your rights"). The inventory is also accurate where I checked it: `_compiler`, `_TOOL_HOSTS`, `_jdk`, `_jar`, `check_inputs` and `Row.forbidden` exist in `dev/tools/_test_graph/languages/build.py`, and `toolchain` and `check_loaded` read as the table describes (`native.py:160`, `r/runner.py:91`). I did not check the `Row.forbidden` contents or the R `.Rprofile`/`helper*` refusals line by line. The problems are in what the record can promise and in how the drops are decided.
 
 **Foundations**
 

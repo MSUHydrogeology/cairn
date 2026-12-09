@@ -1,7 +1,7 @@
 """The shared launch layer: reports, programs, folders, pins and the bounded child, with no toolchain installed.
 
 Guards:
-- dev/tools/_graph/languages/native.py
+- dev/tools/_test_graph/languages/native.py
 """
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ import pytest
 
 from tests._repo_root import repository_root
 
-layer = importlib.import_module("dev.tools._graph.languages.native")
+layer = importlib.import_module("dev.tools._test_graph.languages.native")
 
 COMMIT = "a" * 40
 RUNTIME = {"path": "/opt/tool/bin/tool", "version": "tool 1.0"}
@@ -147,7 +147,7 @@ def test_a_linked_input_is_read_a_linked_report_is_refused_and_a_linked_program_
 
 
 def test_the_matlab_install_facts_follow_a_linked_version_file(tmp_path):
-    from dev.tools._graph.languages.matlab import runner as matlab
+    from dev.tools._test_graph.languages.matlab import runner as matlab
 
     install = tmp_path / "matlab"
     (install / "bin").mkdir(parents=True)
@@ -263,7 +263,7 @@ def test_request_lines_refuse_odd_text(tmp_path):
 
 READERS = {
     "javascript": {
-        "module": "dev.tools._graph.languages.javascript.reader", "suffix": ".js",
+        "module": "dev.tools._test_graph.languages.javascript.reader", "suffix": ".js",
         "test": "tests/a.test.js", "plain": "tests/helper.js", "setup": "setup_groundwater.js",
         "source": """\
             // Promises:
@@ -286,7 +286,7 @@ READERS = {
         "edit": ("x / 2", "x / 3"), "owner": "first", "broken": "function f() {\n",
     },
     "julia": {
-        "module": "dev.tools._graph.languages.julia.reader", "suffix": ".jl",
+        "module": "dev.tools._test_graph.languages.julia.reader", "suffix": ".jl",
         "test": "test/test_a.jl", "plain": "test/helper.jl", "setup": "setup_groundwater.jl",
         "source": """\
             # Promises:
@@ -320,7 +320,7 @@ READERS = {
         "edit": ("x + 1", "x + 2"), "owner": "second", "broken": "function f()\n  x = 1\n",
     },
     "rust": {
-        "module": "dev.tools._graph.languages.rust.reader", "suffix": ".rs",
+        "module": "dev.tools._test_graph.languages.rust.reader", "suffix": ".rs",
         "test": "tests/test_a.rs", "plain": "tests/helper.rs", "setup": "setup_groundwater.rs",
         "source": """\
             #![allow(dead_code)]
@@ -350,7 +350,7 @@ READERS = {
         "edit": ("&raw[1..]", "&raw[2..]"), "owner": "first", "broken": "fn f() {\n",
     },
     "r": {
-        "module": "dev.tools._graph.languages.r.reader", "suffix": ".R",
+        "module": "dev.tools._test_graph.languages.r.reader", "suffix": ".R",
         "test": "tests/test-a.R", "plain": "tests/helper.R", "setup": "setup_groundwater.R",
         "source": """\
             #!/usr/bin/env Rscript
@@ -375,7 +375,7 @@ READERS = {
         "edit": ("x / 2", "x / 3"), "owner": "first", "broken": "f <- function() {\n",
     },
     "c": {
-        "module": "dev.tools._graph.languages.c.reader", "suffix": ".c",
+        "module": "dev.tools._test_graph.languages.c.reader", "suffix": ".c",
         "test": "tests/test_a.c", "plain": "src/helper.c", "setup": "setup_groundwater.c",
         "source": """\
             // Promises:
@@ -395,7 +395,7 @@ READERS = {
         "edit": ("x / 2", "x / 3"), "owner": "first", "broken": "int f(void) {\n",
     },
     "cpp": {
-        "module": "dev.tools._graph.languages.cpp.reader", "suffix": ".cpp",
+        "module": "dev.tools._test_graph.languages.cpp.reader", "suffix": ".cpp",
         "test": "tests/test_a.cpp", "plain": "src/helper.cpp", "setup": "setup_groundwater.cpp",
         "source": """\
             // Promises:
@@ -413,7 +413,7 @@ READERS = {
         "edit": ("x / 2", "x / 3"), "owner": "first", "broken": "int f() {\n",
     },
     "fortran": {
-        "module": "dev.tools._graph.languages.fortran.reader", "suffix": ".f90",
+        "module": "dev.tools._test_graph.languages.fortran.reader", "suffix": ".f90",
         "test": "tests/test_a.f90", "plain": "src/helper.f90", "setup": "setup_groundwater.f90",
         "source": """\
             ! Promises:
@@ -437,7 +437,7 @@ READERS = {
         "edit": ("x / 2", "x / 3"), "owner": "first", "broken": "module broken\n  implicit none\n",
     },
     "java": {
-        "module": "dev.tools._graph.languages.java.reader", "suffix": ".java",
+        "module": "dev.tools._test_graph.languages.java.reader", "suffix": ".java",
         "test": "tests/ATest.java", "plain": "src/Helper.java", "setup": "SetupGroundwater.java",
         "source": """\
             // Promises:
@@ -502,7 +502,7 @@ def test_reader_refuses_unreadable_files(language):
 
 
 def test_plugin_names():
-    plugins = importlib.import_module("dev.tools._graph.core.plugins")
+    plugins = importlib.import_module("dev.tools._test_graph.core.plugins")
     cases = {"matlab": ("testSteady.m", "SteadyTest.m", "setup_groundwater.m", "helper.m"),
              "javascript": ("series.test.js", "setup_groundwater.js", "test.js", "series.test.mjs"),
              "julia": ("test_series.jl", "setup_groundwater.jl", "series_test.jl", "test_series.py"),
@@ -529,7 +529,7 @@ def test_plugin_names():
 
 
 def _julia():
-    return importlib.import_module("dev.tools._graph.languages.julia.runner")
+    return importlib.import_module("dev.tools._test_graph.languages.julia.runner")
 
 
 def test_julia_manifest_rules(tmp_path):
@@ -567,7 +567,7 @@ def test_julia_report_with_missing_case_is_failed(tmp_path):
 
 
 def test_javascript_runner_refuses_other_node_majors(tmp_path, monkeypatch):
-    node = importlib.import_module("dev.tools._graph.languages.javascript.runner")
+    node = importlib.import_module("dev.tools._test_graph.languages.javascript.runner")
     fake = tmp_path / "node"
     fake.write_text("#!/bin/sh\necho v24.1.0\n")
     fake.chmod(0o755)
@@ -608,9 +608,9 @@ def test_run_child_reports_progress_and_echoes_output(tmp_path):
 
 
 def test_python_identity_hashes_its_runner_and_the_layer():
-    from dev.tools._graph.core import select
+    from dev.tools._test_graph.core import select
     root = repository_root(Path(__file__))
-    python = importlib.import_module("dev.tools._graph.languages.python.runner")
+    python = importlib.import_module("dev.tools._test_graph.languages.python.runner")
     found = python.identity(root, config=select.load_config(root / "dev/tools"))
     assert set(found) == {"native_sha256", "bridge_sha256", "interpreted_sha256"}
 
@@ -621,7 +621,7 @@ def test_python_identity_hashes_its_runner_and_the_layer():
 
 
 def _r():
-    return importlib.import_module("dev.tools._graph.languages.r.runner")
+    return importlib.import_module("dev.tools._test_graph.languages.r.runner")
 
 
 def _library(tmp_path, packages):
@@ -808,7 +808,7 @@ def test_r_refuses_files_testthat_runs_for_the_folder(tmp_path):
 
 
 def _rust():
-    return importlib.import_module("dev.tools._graph.languages.rust.runner")
+    return importlib.import_module("dev.tools._test_graph.languages.rust.runner")
 
 
 PLAN = ["one", "two"]

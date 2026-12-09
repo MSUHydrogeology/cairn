@@ -3,9 +3,9 @@ progress and parallel files on a stub row, and a launcher run (each refusal, wha
 saved here) with the remote half's checks on a local repository.
 
 Guards:
-- dev/tools/_graph/languages/interpreted.py
-- dev/tools/_graph/languages/native.py
-- dev/tools/_graph/core/launcher.py
+- dev/tools/_test_graph/languages/interpreted.py
+- dev/tools/_test_graph/languages/native.py
+- dev/tools/_test_graph/core/launcher.py
 - dev/tools/vm.py
 """
 from __future__ import annotations
@@ -33,12 +33,12 @@ import pytest
 from tests._repo_root import repository_root
 
 ROOT = repository_root(Path(__file__))
-native = importlib.import_module("dev.tools._graph.languages.native")
-interpreted = importlib.import_module("dev.tools._graph.languages.interpreted")
-launcher = importlib.import_module("dev.tools._graph.core.launcher")
+native = importlib.import_module("dev.tools._test_graph.languages.native")
+interpreted = importlib.import_module("dev.tools._test_graph.languages.interpreted")
+launcher = importlib.import_module("dev.tools._test_graph.core.launcher")
 vm = importlib.import_module("dev.tools.vm")
-store = importlib.import_module("dev.tools._graph.core.store")
-select = importlib.import_module("dev.tools._graph.core.select")
+store = importlib.import_module("dev.tools._test_graph.core.store")
+select = importlib.import_module("dev.tools._test_graph.core.select")
 
 COMMIT = "a" * 40
 ROWS = {name: row for name, row in interpreted.rows().items() if name != "python"}
@@ -103,7 +103,7 @@ def test_r_child_is_vanilla_with_a_user_library_that_does_not_exist(monkeypatch)
 
 
 def test_cargo_runs_offline_and_locked_with_only_its_own_variables(monkeypatch):
-    rust = importlib.import_module("dev.tools._graph.languages.rust.runner")
+    rust = importlib.import_module("dev.tools._test_graph.languages.rust.runner")
     seen = []
 
     def record(argv, env, cwd, limits, **options):
@@ -123,7 +123,7 @@ def test_cargo_runs_offline_and_locked_with_only_its_own_variables(monkeypatch):
 
 
 def test_pytest_starts_with_the_fixed_argument_list(monkeypatch):
-    python = importlib.import_module("dev.tools._graph.languages.python.runner")
+    python = importlib.import_module("dev.tools._test_graph.languages.python.runner")
     config = select.load_config(ROOT / "dev/tools")
     seen = []
 
@@ -185,15 +185,15 @@ def test_host_and_collection_refusals_are_row_options():
     assert refusing == {"javascript", "julia", "r", "rust"}
     assert {name for name, row in ROWS.items() if not row.refuse_collect} == {"matlab"}
     for name in ("javascript", "julia", "r", "rust"):
-        module = importlib.import_module(f"dev.tools._graph.languages.{name}.runner")
+        module = importlib.import_module(f"dev.tools._test_graph.languages.{name}.runner")
         with pytest.raises(ValueError, match="MATLAB only"):
             module.collect(None, None, None, [], config={})
-    matlab = importlib.import_module("dev.tools._graph.languages.matlab.runner")
+    matlab = importlib.import_module("dev.tools._test_graph.languages.matlab.runner")
     assert matlab.collect.__name__ == "collect" and matlab.live_progress is False
 
 
 def test_a_report_with_a_foreign_or_unchecked_line_gives_no_pass(tmp_path):
-    js = importlib.import_module("dev.tools._graph.languages.javascript.runner")
+    js = importlib.import_module("dev.tools._test_graph.languages.javascript.runner")
     runtime = {"path": "/opt/tool/bin/tool", "version": "v26.0.0"}
     text = (f"commit\t{COMMIT}\nruntime\t{runtime['path']}\t{runtime['version']}\n"
             f"file\ttests/a.test.js\t{tmp_path / 'tests/a.test.js'}\nplan\ttests/a.test.js\tone\n"
@@ -208,7 +208,7 @@ def test_a_report_with_a_foreign_or_unchecked_line_gives_no_pass(tmp_path):
 
 
 def test_r_takes_its_extra_lines_out_before_the_strict_parse(tmp_path):
-    r = importlib.import_module("dev.tools._graph.languages.r.runner")
+    r = importlib.import_module("dev.tools._test_graph.languages.r.runner")
     lines, removed = ROWS["r"].filter(b"commit\tx\npackage\tbase\t4.4.3\t/lib/base\norigin\tf\t/x/y.R\nend\n")
     assert lines == "commit\tx\nend\n" and removed == ([("base", "4.4.3", "/lib/base")], [("f", "/x/y.R")])
     assert r.split_report(b"commit\tx\nend\n")[1:] == ([], [])
@@ -221,9 +221,9 @@ def test_r_takes_its_extra_lines_out_before_the_strict_parse(tmp_path):
 
 def test_a_changed_interpreted_file_changes_the_identity(tmp_path, monkeypatch):
     root = tmp_path / "checkout"
-    base = root / "dev/tools/_graph/languages"
+    base = root / "dev/tools/_test_graph/languages"
     (base / "javascript").mkdir(parents=True)
-    languages = ROOT / "dev/tools/_graph/languages"
+    languages = ROOT / "dev/tools/_test_graph/languages"
     for name in ("native.py", "interpreted.py", "javascript/runner.py", "javascript/test_graph_javascript_runner.js"):
         shutil.copyfile(languages / name, base / name)
     program = tmp_path / "bin" / "node"
@@ -282,10 +282,10 @@ def _git(root, *args):
 def stub_repo(tmp_path, monkeypatch):
     """A committed checkout holding the shared layer, a stub program outside it and two test files."""
     root = tmp_path / "checkout"
-    languages = root / "dev/tools/_graph/languages"
+    languages = root / "dev/tools/_test_graph/languages"
     (languages / "javascript").mkdir(parents=True)
     for name in ("native.py", "interpreted.py"):
-        shutil.copyfile(ROOT / "dev/tools/_graph/languages" / name, languages / name)
+        shutil.copyfile(ROOT / "dev/tools/_test_graph/languages" / name, languages / name)
     (languages / "javascript/runner.py").write_text("# bridge\n")
     (languages / "javascript/driver.js").write_text("// driver\n")
     (root / "setup.js").write_text("// setup\n")
@@ -311,8 +311,8 @@ def stub_repo(tmp_path, monkeypatch):
 
 def _stub_row(**more):
     return interpreted.Row(
-        "javascript", "Stub", "CAIRN_STUB", None, ["--version"], "_graph/languages/javascript/runner.py",
-        "_graph/languages/javascript/driver.js", lambda runtime: {"path": runtime["path"], "version": runtime["version"]},
+        "javascript", "Stub", "CAIRN_STUB", None, ["--version"], "_test_graph/languages/javascript/runner.py",
+        "_test_graph/languages/javascript/driver.js", lambda runtime: {"path": runtime["path"], "version": runtime["version"]},
         child=lambda runtime, folder, root, config, driver: (
             [runtime["path"], driver], native.child_env({"TMPDIR": str(folder)})), **more)
 
@@ -528,7 +528,7 @@ def test_the_launcher_names_must_be_plain_and_unique():
 
 
 def test_forwarded_arguments_repeat_the_run_command_line():
-    parser = importlib.import_module("dev.tools._graph.core.cli")._build_parser()
+    parser = importlib.import_module("dev.tools._test_graph.core.cli")._build_parser()
     args = parser.parse_args(["run", "--files", "tests/a.py", "tests/b.py", "-n", "2", "--retry", "--launcher", "x"])
     assert launcher.forwarded(args) == ["--retry", "-n", "2", "--files", "tests/a.py", "tests/b.py"]
 
@@ -718,7 +718,7 @@ def test_the_pytest_guard_refuses_a_second_base_and_an_addopts_override(monkeypa
 
 
 def test_python_is_a_row_with_the_shared_identity_and_its_own_run():
-    python = importlib.import_module("dev.tools._graph.languages.python.runner")
+    python = importlib.import_module("dev.tools._test_graph.languages.python.runner")
     assert interpreted.rows()["python"] is python.ROW
     config = {"toolFolder": "dev/tools"}
     found = python.identity(ROOT, config=config)
@@ -736,7 +736,7 @@ def test_python_is_a_row_with_the_shared_identity_and_its_own_run():
 
 
 def test_a_row_run_whole_gives_no_pass_when_its_identity_changes_during_the_run(monkeypatch):
-    python = importlib.import_module("dev.tools._graph.languages.python.runner")
+    python = importlib.import_module("dev.tools._test_graph.languages.python.runner")
     config = {"toolFolder": "dev/tools"}
     states = iter([{"a": "1"}, {"a": "2"}])
     monkeypatch.setattr(interpreted, "identity", lambda row, root, *, config: next(states))
@@ -746,7 +746,7 @@ def test_a_row_run_whole_gives_no_pass_when_its_identity_changes_during_the_run(
 
 
 def test_a_launcher_with_the_release_spot_check_is_refused_not_dropped():
-    cli = importlib.import_module("dev.tools._graph.core.cli")
+    cli = importlib.import_module("dev.tools._test_graph.core.cli")
     out, err = io.StringIO(), io.StringIO()
     assert cli.main(["run", "--release-spot-check", "--launcher", "cairn-vm"], out, err) == 2
     assert "usage: --release-spot-check" in err.getvalue()

@@ -1,16 +1,16 @@
 """The MATLAB reader gives the test graph the facts the Python reader gives, and the core selects over them.
 
 Guards:
-- dev/tools/_graph/languages/matlab/reader.py
-- dev/tools/_graph/core/select.py
-- dev/tools/_graph/core/coverage.py
-- dev/tools/_graph/languages/__init__.py
+- dev/tools/_test_graph/languages/matlab/reader.py
+- dev/tools/_test_graph/core/select.py
+- dev/tools/_test_graph/core/coverage.py
+- dev/tools/_test_graph/languages/__init__.py
 
 Whole-file guard reasons:
-dev/tools/_graph/languages/matlab/reader.py — the checks read MATLAB source through this reader and compare its digests.
-dev/tools/_graph/core/select.py — the selection rows call ``select_tests`` and ``result_keys`` on synthetic trees.
-dev/tools/_graph/core/coverage.py — guard resolution of ``path::name`` and the unresolved report are in its ``_index_guards``.
-dev/tools/_graph/languages/__init__.py — the lookup that loads the reader for a ``.m`` path.
+dev/tools/_test_graph/languages/matlab/reader.py — the checks read MATLAB source through this reader and compare its digests.
+dev/tools/_test_graph/core/select.py — the selection rows call ``select_tests`` and ``result_keys`` on synthetic trees.
+dev/tools/_test_graph/core/coverage.py — guard resolution of ``path::name`` and the unresolved report are in its ``_index_guards``.
+dev/tools/_test_graph/languages/__init__.py — the lookup that loads the reader for a ``.m`` path.
 
 Needs no MATLAB: every input is a synthetic tree, and nothing here runs a test.
 """
@@ -19,8 +19,8 @@ import hashlib
 
 import pytest
 
-from dev.tools._graph.core import coverage, select
-from dev.tools._graph.languages.matlab import reader
+from dev.tools._test_graph.core import coverage, select
+from dev.tools._test_graph.languages.matlab import reader
 
 _CONFIG = """[tool.test_graph]
 roots = [{path = "tests", kind = "tests"}, {path = "src", kind = "code"}]

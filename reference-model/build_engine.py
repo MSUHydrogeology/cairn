@@ -264,7 +264,7 @@ def _description_version(path):
 
 def _verify_r(spec, store):
     """R's stamp is withheld unless each host package in ``packages.csv`` is installed at its listed version."""
-    runner = importlib.import_module("dev.tools._graph.languages.r.runner")
+    runner = importlib.import_module("dev.tools._test_graph.languages.r.runner")
     data = (spec.tree / "packages.csv").read_bytes()
     places = runner.read_places(data)
     for name, version, _ in runner.read_locked(data):

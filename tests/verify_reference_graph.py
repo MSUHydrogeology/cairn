@@ -37,7 +37,7 @@ _SPEC.loader.exec_module(cli)
 _run, _git = cli.run, cli.git
 
 
-def _graph(project, tool, *args):
+def _test_graph(project, tool, *args):
     script = project / "dev/tools" / f"{tool}.py"
     return _run(project, sys.executable, "-B", str(script), *args).decode()
 
@@ -97,7 +97,7 @@ def _check_breaks(project, language, probe):
             _git(project, "add", "--", name)
             _git(project, "commit", "-qm", f"Break the solver: {new.strip()[:40]}")
             try:
-                _graph(project, "test_graph", "run", "--files", probe["affected"])
+                _test_graph(project, "test_graph", "run", "--files", probe["affected"])
             except RuntimeError:
                 pass
             else:
@@ -165,7 +165,7 @@ def _check_states(project, expected):
 import json
 import os
 from pathlib import Path
-from dev.tools._graph.core import select, store as runner
+from dev.tools._test_graph.core import select, store as runner
 
 root = Path.cwd()
 config = select.load_config(root)
@@ -193,7 +193,7 @@ def verify(source, language):
         probe = config["tool"]["cairn_reference"]
         affected, unaffected = probe["affected"], probe["unaffected"]
         named = list(dict.fromkeys([probe["canary"], affected, unaffected]))
-        _graph(project, "test_graph", "run", "--files", *named)
+        _test_graph(project, "test_graph", "run", "--files", *named)
         current = {affected: "green", unaffected: "green"}
         _check_states(project, current)
 
@@ -204,7 +204,7 @@ def verify(source, language):
         case.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
         _git(project, "add", "--", probe["case"])
         _git(project, "commit", "-qm", "Change one tracked groundwater input")
-        selected = _graph(project, "test_graph", "select", "HEAD^", "HEAD").splitlines()
+        selected = _test_graph(project, "test_graph", "select", "HEAD^", "HEAD").splitlines()
         if selected != [affected]:
             raise AssertionError(f"expected just {affected}, got {selected}")
         _check_states(project, {**current, affected: "stale"})

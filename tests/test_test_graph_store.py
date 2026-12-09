@@ -1,8 +1,8 @@
 """Promises of the test graph store's reader and writer.
 
 Guards:
-- dev.tools._graph.core.store.read_board
-- dev.tools._graph.core.store.write_board
+- dev.tools._test_graph.core.store.read_board
+- dev.tools._test_graph.core.store.write_board
 """
 
 import io
@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from dev.tools._graph.core import select, store as runner
+from dev.tools._test_graph.core import select, store as runner
 from tests._repo_root import repository_root
 
 TARGET = "tests/test_target.py"
