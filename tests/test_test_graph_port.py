@@ -1617,6 +1617,7 @@ def test_named_resume_validates_recipe_without_changing_the_board_format(graph_r
         body = _test_body(marker, 1).replace(
             "from dev.component import result", "from dev.caller import other as result")
         (graph_root / path).write_text(body, encoding="utf-8")
+    (graph_root / "tests/conftest.py").write_text("ROUTINE_RUN_FILE_THRESHOLD = 1\n", encoding="utf-8")
     _git(graph_root, "add", "dev/caller.py", "tests")
     _git(graph_root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
          "commit", "-qm", "Add a direct caller")
