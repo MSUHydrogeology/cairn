@@ -83,6 +83,24 @@ before beginning substantive work (implementing, editing, staging,
 or committing). The only write the routine itself makes is the
 tool's idempotent skills self-heal, not the agent's.
 
+### Staying aligned through long sessions — the rules refresh
+
+Long sessions drift. When a harness compacts its context, the
+summary keeps the task but loses detail of the rules, and an agent
+deep in a long session starts following its own habits instead of
+the project's. Cairn's countermeasure is cheap: have the harness
+re-read the role's rule files right after each compaction —
+`AGENTS.md`, plus `dev/agent_collaboration.md` for a Developer or
+`OPERATOR.md` for an Operator.
+
+At an attended session start, the session-start skill offers to set
+this up in the tool's own local, uncommitted settings if the tool
+can do it and is not already set up. The agent checks its tool's
+documentation for how, rather than Cairn prescribing a mechanism,
+so the offer works across harnesses (for example a hook that fires
+after compaction). Nothing is committed and nothing is recorded; a
+person who declines is simply asked again at a later session start.
+
 ## Goodnight — leave a clean handoff
 
 The session-end skill runs only on an explicit wrap-up request; ordinary
