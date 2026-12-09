@@ -95,3 +95,26 @@ Built as written. Two commits: `825c8f1f8` (steps 1 to 5, the move, helper, read
 
 **Notes.** The first commit's pre-commit check warned that `dev/.cairn/cairn-lock.yml` had no claim; I had missed that one claim. The lock was committed with only this plan's rows (re-keyed five rows, refreshed hashes for the five code files). `dev/release/evidence/` was not edited; two claim-check exemptions for its old path citations went into `dev/.cairn/claim-check-allow.json`.
 
+
+## Code review -- Claude Sonnet 5.5 (Internal) -- 2026-12-09
+
+Verdict: **ACCEPT**, with one minor wording finding that does not block. I read both commits (`825c8f1f8`, `ce1f71a1b`) against the tree and tried to find a reader, an upgrade path or a protected check the move left behind. I found none. Checks I ran myself, in this tree: `tests/test_upgrade_layout_migration.py`, `tests/security/test_prose_tools.py` and `tests/test_content_scan.py` (274 passed, 1 skipped); `python tests/check_cairn.py` and `python dev/tools/link_check.py` (both OK); `claim_check.py` on the plan (exit 0); byte comparison of every code twin (`content_scan.py`, `content_scan_runner.py`, `prose_diff.py`, `run_portable_security_sweeps.py`, `repo_root.py`: identical).
+
+**What I tried to break, and what held.**
+- **A missed reader.** I searched all non-archive text for the five names, then for the bare names (not only `dev/tools/<name>`). Every live hit is either on the closeout list or a prose mention that now says `dev/.cairn/`. The only other policy file, `dev/release/portable_security_policy.json`, is correctly untouched (`security_check.py` line 921).
+- **Layout rows.** I loaded `LAYOUT_INSTALLS` and checked all five files: each has exactly two rows (`scripts/` and `dev/tools/`), both ending at `dev/.cairn/<name>`, with the same template source on both rows. The migration test exercises only two of the five files (`prose_roots.txt`, `portable_security_policy.json`); my check covers the other three by direct read, and the rows follow one pattern.
+- **Edited policy kept.** `_is_project_sweep_policy` lists the new place and both old ones; the three-place test passes.
+- **Protected-path classification.** `consumer.py` `_live` already excludes `dev/.cairn/`, so I looked for a guard that used to cover these files by living under `dev/tools/`. `_guard_source` only scans for surviving references to removed guards, so it is not affected.
+- **Behavior change the closeout flagged** (`test_role_classification_runs_through_the_real_runner`, expected set loses `scripts/content_scan_roots.txt`). I called `_scan_urls_for_adopter_rel` directly: the roots manifest named under the old `dev/tools/` place and under `dev/.cairn/` both return `False` (URL detector off), under `scripts/` it returns `True`. So in the current `dev/` layout the manifest was already outside the strict URL scan before this change; the test fixture just seeds the tool under `scripts/`. Nothing that was flagged in a real 0.11 tree stops being flagged. The test edit is intended and honest.
+- **Settings paths in the verification registries.** `_SETTINGS_PREFIX` is a fixed `dev/.cairn/` in `run_security_verification.py` and `run_security_audit.py`, while the tool prefix still follows the layout. That is right: settings move at upgrade, tools may still be at `scripts/` until the same upgrade.
+- **Template-copy default.** Run from `templates/modules/team-gated/`, the scanner and sweep runner now read Cairn's own `dev/.cairn/` file, not a sibling template. The allowlist, residuals and policy are byte-identical to their templates (`cmp`), so nothing changes in practice. The roots and prose-roots files already differed before the move (the move was a pure rename).
+
+**Findings.**
+
+1. **Minor, wording.** The docstring of `_scan_urls_for_adopter_rel` (`dev/tools/content_scan_runner.py` line 480 to 485, and its template twin) says the roots manifest "stays enabled" for the strict URL detector. By my probe above that is false in the `dev/` layout (and was before this plan). The closeout's test comment ("the manifest sits in `dev/.cairn/`, so its URL reads as prose") is correct; the docstring is not. Satisfier: delete "the roots manifest," from that sentence in both twins and refresh the lock rows, or `wontfix` with the reason that it predates this plan. It does not change what the scanner does.
+
+**Observations (no action needed).**
+- The "Shown working" line asks for layout-move tests from 0.7, v0.9.1 and v0.10.1 layouts. The test covers the two old places (`scripts/`, `dev/tools/`), which is the only thing the rows distinguish; the closeout says so plainly. I agree that separate release trees would add nothing.
+- The base cache copies under `dev/.cairn/base/` still carry old names and were not hand-edited, as the plan says. I did not check which tool refreshes them.
+
+**Not checked.** The full suite, the graph run, a Windows host, and `tests/test_portable_security_sweeps.py`, `tests/test_security_stack.py`, `tests/test_security_verification.py` and `tests/test_security_check.py` (I relied on the closeout's report for those and read their diffs instead).
