@@ -78,6 +78,8 @@ def test_graph_blob_and_listing_reads_ignore_replace_refs_and_fetch_nothing(repo
     missing = "0" * 40
     assert select._read_blobs(repo, [missing])[missing] == b"\0missing " + missing.encode()
     assert select._read_local_blob(repo, missing) is None
+    assert select._read_local_blobs(repo, [original, missing, "not-an-id"]) == {
+        original: b"def test_a():\n    assert 1\n", missing: None}
 
 
 def test_an_unmapped_form_and_an_absent_git_are_refused_never_empty_success(repo, tmp_path, monkeypatch):

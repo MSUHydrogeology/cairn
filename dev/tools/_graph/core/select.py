@@ -455,18 +455,24 @@ def _read_blobs(root, listIds, names=None):
     return {blobId: b'\0missing ' + blobId.encode('ascii') if data is None else data for blobId, data in found.items()}
 
 
-def _read_local_blob(root, blobId):
-    """Read at most one bounded, exact local Git blob (at most ``facts.SIZE_LIMIT_BYTES``), or None.
+def _read_local_blobs(root, blobIds):
+    """Read bounded, exact local Git blobs (each at most ``facts.SIZE_LIMIT_BYTES``) in one batch: ``{blob id: bytes or None}``.
 
-    None for a blob that is missing, not a blob or over the limit; a failed read raises ``RuntimeError``.
+    None marks a blob that is missing, not a blob or over the limit; a failed read raises ``RuntimeError``.
     """
-    if root is None or not re.fullmatch(_HEX40, blobId):
-        return None
+    wanted = sorted({blobId for blobId in blobIds if re.fullmatch(_HEX40, blobId)})
+    if root is None or not wanted:
+        return {}
     git = _git_read()
     try:
-        return git.read_blobs(root, [blobId], limit=facts.SIZE_LIMIT_BYTES, executable=_git_snapshot(root))[blobId]
+        return git.read_blobs(root, wanted, limit=facts.SIZE_LIMIT_BYTES, executable=_git_snapshot(root))
     except git.GitReadError as error:
         raise RuntimeError(f'git cat-file failed ({error.args[0]})') from None
+
+
+def _read_local_blob(root, blobId):
+    """Read at most one bounded, exact local Git blob (at most ``facts.SIZE_LIMIT_BYTES``), or None."""
+    return _read_local_blobs(root, [blobId]).get(blobId)
 
 
 def _list_revision(root, sha):
@@ -777,10 +783,17 @@ def _build_trees(root, baseEntries, headEntries, worktreeUsed, config):
     id stands in for its content, and a path outside every root is left out
     when a side is ``WORKTREE``, which is not read there.
     """
+    def bounded(entries):
+        return {entry[0] for path, entry in entries.items()
+                if _has_source_bytes(path, config) and entry[1] is None
+                and (_kind(path, config) in ('plain', 'declared') or _source_plugin(path, config) is not None)}
+
+    local = _read_local_blobs(root, bounded(headEntries) | bounded(baseEntries))
+
     def load_source(path, blobId, content, blobs):
         if content is None:
             if _kind(path, config) in ('plain', 'declared') or _source_plugin(path, config) is not None:
-                recovered = _read_local_blob(root, blobId)
+                recovered = local[blobId] if blobId in local else _read_local_blob(root, blobId)
                 content = recovered if recovered is not None else b'\0missing ' + blobId.encode('ascii')
             else:
                 content = blobs[blobId]
