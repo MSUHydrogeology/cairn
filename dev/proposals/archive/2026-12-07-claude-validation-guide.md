@@ -16,7 +16,7 @@ Proposed paths: `templates/modules/team-gated/validation.md` (the module and its
 
 ## Context
 
-The Maintainer, 2026-12-07: "'unit testing' 'benchmarking' and 'validation' are three separate ideas." Issue [#19](https://github.com/MSUHydrogeology/cairn/issues/19) asks for the same gap to be closed. The strategy note [Benchmarking and validation](../strategy/2026-12-07-claude-benchmarking-and-validation.md) read LHM and modflow_tools and found:
+The Maintainer, 2026-12-07: "'unit testing' 'benchmarking' and 'validation' are three separate ideas." Issue [#19](https://github.com/MSUHydrogeology/cairn/issues/19) asks for the same gap to be closed. The strategy note [Benchmarking and validation](../../strategy/2026-12-07-claude-benchmarking-and-validation.md) read LHM and modflow_tools and found:
 
 - Both already treat "solved right" as code: LHM checks a water balance each hour and five exchange identities each day; modflow_tools' `diagnose` judges a run's mass-balance error against a limit.
 - Known-solution cases are missing in both: LHM lists five analytic solutions and two intercomparisons, all to-do; I found none in modflow_tools (search incomplete).
@@ -55,7 +55,7 @@ A wrong number is science's main risk, so validation goes first. Naming the thre
 
 ## Documentation / doctrine surface
 
-A new shipped template, module list entry, install manifest and fidelity manifest change (hence standard), and one pointer line in the scientific-operator guide. No change to `AGENTS.md`, rationale or rule files. Routing per [`dev/DOCUMENTATION_PLAN.md`](../DOCUMENTATION_PLAN.md).
+A new shipped template, module list entry, install manifest and fidelity manifest change (hence standard), and one pointer line in the scientific-operator guide. No change to `AGENTS.md`, rationale or rule files. Routing per [`dev/DOCUMENTATION_PLAN.md`](../../DOCUMENTATION_PLAN.md).
 
 ## Evidence / verification plan
 
@@ -98,7 +98,7 @@ All six findings accepted. 1 and 2: the summary now says which vocabulary follow
 
 The Maintainer, verbatim, asked whether the validation guide should likewise help adopters design their validation: "Yes, the validation guide should be exactly that. Both it and the benchmarking guide should be driven by the science. They should be well-researched and offer clear structures to help the adopters design their own implementations, and identify appropriate cases to develop,"
 
-Folded in, following the revised design note ([note](../strategy/2026-12-07-claude-benchmarking-and-validation.md), `c64055381`, `1bcaa7cf9`):
+Folded in, following the revised design note ([note](../../strategy/2026-12-07-claude-benchmarking-and-validation.md), `c64055381`, `1bcaa7cf9`):
 
 - **Purpose.** The guide helps an adopter design its validation and identify the cases to develop. It does not choose them.
 - **Centre: solved right.** The guide helps a project pick case types whose exact answer the code did not compute and says what each catches and cannot: an analytic solution; a manufactured solution (choose the answer, derive the source term, check the code recovers it); a conservation, symmetry or bound identity; a limiting or degenerate case; a convergence test (the error falls at the method's stated order); a metamorphic relation for code with no exact answer; comparison with another code. For each case the project names the plausible error it would catch (a reversed sign, a unit slip, an off-by-one boundary), uses the smallest size that exercises it, fixes the tolerance before the run with its basis, and breaks the code on purpose once to show the case can fail.
