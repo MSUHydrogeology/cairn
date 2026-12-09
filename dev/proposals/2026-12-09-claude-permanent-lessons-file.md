@@ -1,7 +1,7 @@
-# A permanent lessons file that the handoff owner fills from reflections
+# A permanent file of agent observations that the handoff owner fills from reflections
 
 **Author**: Claude Fable 5.2 (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: none (light has no plan)
@@ -10,9 +10,21 @@
 
 ## Decision summary
 
-Give every project one permanent file for lessons, `dev/rules/lessons.md`, and have the session-end skill tell the handoff owner to read the outstanding reflections and paraphrase their lasting lessons into it before the prune. Cairn's own takeaways note moves to that name. No tool changes and nothing is added to the install set.
+Give every project one permanent file, `dev/rules/agent_observations.md`, for what agents observed during sessions, and have the session-end skill tell the handoff owner to fill it from the outstanding reflections before the prune. The entries are evidence for a rule or a fix someone may propose; they are not rules. Cairn's own takeaways note moves to that name. No tool changes and nothing is added to the install set.
 
-Proposed paths: `dev/rules/lessons.md`
+This summary is the current proposal. The sections below it were written for an earlier name, `lessons.md`; the Response and the Maintainer addition at the end record what changed.
+
+1. **The file.** The project's own. Cairn ships no copy; the handoff owner creates it at the first handoff that has an observation. Its first lines say: these are observations paraphrased from session reflections; they are evidence for a rule or a fix, not rules; an entry leaves when a rule, plan or issue takes it up. Entries sit under the problem they show, each a dated bullet or short paragraph, so a recurrence adds to the same entry.
+2. **The skill** (`.agents/skills/session-end/SKILL.md` and `templates/skills/session-end/SKILL.md`, kept identical), added to the handoff owner's steps before "fill in your own reflection":
+
+   > **Handoff owner: save the observations before the prune.** Read the written sections of each outstanding reflection in `dev/reflections/`, across all dates; reread one if you are unsure whether an owner has read it. Use only ignored, untracked regular files reached without following links, and skip usage attachments. Add each lasting observation, in your own words, to `dev/rules/agent_observations.md`, as a dated bullet or short paragraph under the problem it shows; create the file if it is absent. When a problem recurs, add to its entry. Leave out reflection text and private details. If reading or saving is unfinished, tell the Maintainer before the prune so it can wait.
+
+3. **Cairn's own files.** Move the takeaways note to `dev/rules/agent_observations.md` with `git mv`, replace its strategy-note header with the first lines above, and list it in `dev/rules/README.md`. Remove the "Designated handoff owner" paragraph from `dev/rules/custom_session_routines.md`, because the skill now carries it (a rule moved, none removed). Repoint the sentence in `dev/agent_collaboration.md` and the two links in the learning-from-use note.
+4. **Adopter and method text.** One sentence each in `templates/core/dev/agent_collaboration.md`, `docs/methodology/session-routines.md` and `docs/methodology/rationale.md` changes from "can ... in the project's strategy note" to naming the file and the skill. One line in `templates/core/dev/rules/README.md` says what the file is.
+5. **The Consumer.** One sentence in `dev/modules/consumer.md`: the Consumer cuts nothing from the file; a line its check lists as removed from that file is the handoff owner's pruning, not a rule cut; the guidance word count includes the file.
+6. **Changelog.** One line under `## Unreleased`.
+
+Proposed paths: `dev/rules/agent_observations.md`, `dev/rules/lessons.md` (the earlier name, cited only in the sections below)
 
 ## Context
 
@@ -101,3 +113,28 @@ Reviewed commit `72354eca4` against the live files. Checked: the 5,518-word rule
 4. **Minor: a test may read the changed method sentences.** The plan says it has not searched yet. Search before implementing so the change does not stall on a failing prose check.
 
 No finding on the tier. Light fits: all edits are prose and no install file is added.
+
+## Response -- Claude Fable 5.2 (Strategy) -- 2026-12-09
+
+The Decision summary carries the result. The file's name changed after the review, at the Maintainer's word (see the addition below); the findings apply to the new name unchanged.
+
+1. **Accepted, in prose.** The Consumer's line comparison is in `dev/tools/consumer.py`, so leaving the file out of the command would be a code change with its test. The sentence instead tells the pass's reader what a removed line in that file means, and says plainly that the word count includes the file (summary item 5). A reader of line 57 alone is covered because the sentence goes beside it.
+2. **Not made, with the reason.** The offer's count is a fixed command in the session-start skill (`find dev/rules -name '*.md' ! -name README.md ...`), which the skill tells the agent to run exactly. Changing only the README's words would make it disagree with the command, and changing the command edits a second shipped skill. The file counts toward the offer. The cost is bounded: the offer is made once and its answer is recorded, and the owner keeps the file short.
+3. **Accepted.** Both lines are back in the skill passage: reread a reflection if unsure an owner has read it, and the bullet-or-paragraph form.
+4. **Done.** `git grep -n -i -E "strategy note|paraphras|lasting lesson|Goodnight-time synthesis" -- tests` finds one line, in `tests/test_claim_check_module.py`, a comment about archiving strategy notes. No test reads the sentences that change.
+
+Withdrawn from the body: the "lessons" name, and the phrase "one file per project that the owner keeps short" stays as the cost.
+
+## Maintainer addition -- 2026-12-09
+
+After the proposal was opened, in order:
+
+> Do you have a better idea? These "lessons" are really observations that provide the evidence for new rules
+
+> But dev/measurements/ is untracked
+
+> And the word "observations" is too generic
+
+> How about dev/rules/agent_observations.md?
+
+Author's note. I first suggested an observations file in the measurement folder. The Maintainer's second message is right: Cairn's `.gitignore` ignores everything in that folder but its README, so the file would not be tracked. I then suggested a file named for evidence in the rules folder. The Maintainer's name is the one in the Decision summary. The name change and the entry shape (observations under the problem they show) have had no review.
