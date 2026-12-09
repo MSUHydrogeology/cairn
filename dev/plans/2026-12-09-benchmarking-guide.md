@@ -1,13 +1,10 @@
 # Plan for the benchmarking guide
 
 **Source proposal**: dev/proposals/archive/2026-12-07-claude-benchmarking-guide.md
-**Status**: ready-to-implement
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/planning-board.md`, `dev/rules/working-agreements.md`
-
-Proposed paths:
-- `templates/modules/team-gated/benchmarking.md`
 
 ## Build summary
 
@@ -58,3 +55,9 @@ The accepted structure and offer trigger stand. The only new shipped content is 
 ## Plan review response — Codex — 2026-12-09
 
 Both findings are addressed above. The source pointer makes the offer discoverable even when the Operator guide is absent. The comparison records advisory performance flags and keeps failed solves out of the timing comparison. The project chooses its reference machine and the order of the two activities.
+
+## Implementation closeout — Codex — 2026-12-09
+
+Commit `901d6d35c` adds the guide, discovery and registration. The guide uses the 25% advisory example verified in modflow_tools' benchmark comparison documentation, with the project unnamed to satisfy template neutrality. I checked manifest selection and omission, ran a scratch scientific-operator-only install followed by explicit benchmarking adoption, and verified installed content, inventory and lock integrity. The existing benchmarking adoption case and roster test passed (2 tests, macOS, Cairn Python 3.13). Scoped prose, claim, link and snippet checks passed. The neutrality gate flagged three vendor names in the existing session-routines text and none in this change. I ran no model or performance measurement.
+
+The pre-commit hook reported another agent's changelog claim after the last overlap check. I checked the resulting commit's changelog diff. It contains only this guide's entry.
