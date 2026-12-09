@@ -27,7 +27,6 @@ import sys
 import threading
 import time
 import difflib
-import unicodedata
 from pathlib import Path
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
@@ -287,14 +286,7 @@ def _py_units(text: str):
 
 
 def _escape(value: str) -> str:
-    out = []
-    for ch in value:
-        n = ord(ch)
-        if unicodedata.category(ch) in {"Cc", "Cf", "Zl", "Zp"}:
-            out.append(f"\\u{n:04x}")
-        else:
-            out.append(ch)
-    return "".join(out)
+    return _SESSION.encode_display(value)
 
 
 def _bounded_lines(lines):
@@ -443,8 +435,8 @@ def _compare(helper, root: str, base: str, head: str) -> str:
                 if tag == "replace":
                     before_pos = f"unit {i + 1}" if j == i + 1 else f"units {i + 1}-{j}"
                     after_pos = f"unit {k + 1}" if l == k + 1 else f"units {k + 1}-{l}"
-                    before_text = _escape(" | ".join(v for _t, v in old_units[i:j]))
-                    after_text = _escape(" | ".join(v for _t, v in new_units[k:l]))
+                    before_text = " | ".join(_escape(v) for _t, v in old_units[i:j])
+                    after_text = " | ".join(_escape(v) for _t, v in new_units[k:l])
                     output.append(
                         f"CHANGED {_escape(path)} [before {before_pos}; "
                         f"after {after_pos}]: before {before_text} ; after {after_text}"

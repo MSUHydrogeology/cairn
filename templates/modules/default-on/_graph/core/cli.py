@@ -141,7 +141,7 @@ def _selector_command(args, out, err, start):
     for side in sides:
         sha = None if side == select._WORKTREE else select._verify_revision(root, side)
         if side != select._WORKTREE and sha is None:
-            print(f'refused: {select._safe(side)!r} is not a commit here', file=err)
+            print(f'refused: {select._safe(side)} is not a commit here', file=err)
             return 2
         shas.append(sha)
     scope = languages.reuse_source_analysis() if args.verb == 'select' and shas[0] != shas[1] else nullcontext()

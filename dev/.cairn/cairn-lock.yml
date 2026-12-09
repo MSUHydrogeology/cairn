@@ -306,7 +306,7 @@
     },
     {
       "dst": "dev/tools/_graph/core/cli.py",
-      "hash": "sha256:bbc8077298358fb20e24b8e34ff9f99f56bd524786e1c9f086e139b711642e04",
+      "hash": "sha256:ccdab1079df3d2bb8481f90af199dcc5795328e4d089437c4ec295736609ec8f",
       "src": "modules/default-on/_graph/core/cli.py",
       "verbatim": true
     },
@@ -342,7 +342,7 @@
     },
     {
       "dst": "dev/tools/_graph/core/select.py",
-      "hash": "sha256:055fd00052a3af8275a15a0eb577d812d13ad2c8d8622a2bdabf5f834a8db8a3",
+      "hash": "sha256:0b50a537d279de545ed5a539122a662bce90429c27b452ba0aba363cfb8957b9",
       "src": "modules/default-on/_graph/core/select.py",
       "verbatim": true
     },
@@ -630,7 +630,7 @@
     },
     {
       "dst": "dev/tools/prose_diff.py",
-      "hash": "sha256:a8c03e94d342b3e4005769575dd43cd8eb3365d5d9bd71eac2cbc1fff1ea6704",
+      "hash": "sha256:4dedea8b2e60ecee745f97975e5bec35004b99157b4deb3448426c465f0e139a",
       "src": "modules/team-gated/prose_diff.py",
       "verbatim": true
     },

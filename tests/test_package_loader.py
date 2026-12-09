@@ -139,3 +139,20 @@ def test_prose_diff_exits_2_with_an_incomplete_line_without_its_session_kernel(t
                           cwd=tmp_path / "project", capture_output=True, text=True, check=False)
     assert done.returncode == 2
     assert done.stderr.startswith("INCOMPLETE: the session kernel (_session/ beside the tools) is missing or linked")
+
+
+PLANTED = "a\\b|c\td\u200be\x1b[31m"
+
+
+def test_the_graph_shows_a_planted_name_through_the_one_session_encoder():
+    from dev.tools._graph.core import select
+    shown = select._safe(PLANTED)
+    assert shown == "a\\x5cb\\x7cc\\x09d\\u200be\\x1b[31m"
+    assert all(ch.isprintable() for ch in shown)
+
+
+def test_prose_diff_shows_a_planted_name_through_the_one_session_encoder():
+    spec = importlib.util.spec_from_file_location("loader_test_prose_diff", TOOLS / "prose_diff.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert module._escape(PLANTED) == "a\\x5cb\\x7cc\\x09d\\u200be\\x1b[31m"

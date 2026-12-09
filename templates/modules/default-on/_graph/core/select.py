@@ -2393,8 +2393,8 @@ def failure_spread(tree, failedFiles, config):
 
 
 def _safe(text):
-    """Return a path that is safe to show in a terminal."""
-    return text if text.isprintable() else ascii(text)
+    """Return a path that is safe to show in a terminal: the session kernel's one display encoder."""
+    return _kernel().encode_display(text)
 
 
 _CONFIG_LIMIT = 64 * 1024
@@ -2434,7 +2434,7 @@ def _config_text(value, key, pattern, empty=False):
             return value
         raise ValueError(f'{key}: must not be empty')
     if not re.fullmatch(pattern, value) or value in _OPERATORS and pattern == _NAME:
-        raise ValueError(f'{key}: {_safe(value)[:60]!r} does not follow the rule for its kind')
+        raise ValueError(f'{key}: {_safe(value)[:60]} does not follow the rule for its kind')
     return value
 
 
@@ -2453,7 +2453,7 @@ def _config_path(value, key, home=False, empty=False):
         _config_text(part, key, _HOME_PART if home else _FOLDER_PART)
         if (part.endswith('.') or part.split('.', 1)[0].rstrip(' ').upper() in _RESERVED_NAMES
                 or home and part.casefold() == '.git'):
-            raise ValueError(f'{key}: {_safe(part)[:60]!r} is not allowed in a path')
+            raise ValueError(f'{key}: {_safe(part)[:60]} is not allowed in a path')
     if len(value) > _CONFIG_STRING:
         raise ValueError(f'{key}: a path may hold at most {_CONFIG_STRING} characters')
     return parts
@@ -2466,7 +2466,7 @@ def _config_entries(value, key, keys, limit=_CONFIG_LIST):
     for entry in value:
         extra = set(entry) - set(keys)
         if extra:
-            raise ValueError(f'{key}: unknown key {_safe(str(sorted(extra)[0]))[:60]!r}')
+            raise ValueError(f'{key}: unknown key {_safe(str(sorted(extra)[0]))[:60]}')
         missing = [name for name, required in keys.items() if required and name not in entry]
         if missing:
             raise ValueError(f'{key}: an entry has no {missing[0]}')
@@ -2520,7 +2520,7 @@ def _validate_table(table):
         raise ValueError('[tool.test_graph] must be a table')
     for key in table:
         if key not in _CONFIG_KEYS and key not in _OPTIONAL_CONFIG_KEYS:
-            raise ValueError(f'unknown key {_safe(str(key))[:60]!r}')
+            raise ValueError(f'unknown key {_safe(str(key))[:60]}')
     for key, kind in _CONFIG_KEYS.items():
         if key not in table:
             raise ValueError(f'{key}: the key is absent')
@@ -2651,10 +2651,10 @@ def _exact_entry(pathBase, parts, key, isFile=False):
         except OSError:
             found = None
         if found is None:
-            raise ValueError(f'{key}: {_safe(part)!r} is not there (spelling and case count)')
+            raise ValueError(f'{key}: {_safe(part)} is not there (spelling and case count)')
         if found.is_symlink() or found.is_junction() or not (
                 found.is_file(follow_symlinks=False) if wantFile else found.is_dir(follow_symlinks=False)):
-            raise ValueError(f'{key}: {_safe(part)!r} is a link or not a {"file" if wantFile else "folder"}')
+            raise ValueError(f'{key}: {_safe(part)} is a link or not a {"file" if wantFile else "folder"}')
         pathCurrent = pathCurrent / part
     return pathCurrent
 
@@ -3038,7 +3038,7 @@ def _replay(root, pathCommits, pathJunit, out, err, config):
         sha = _verify_revision(root, rev)
         parent = None if sha is None else _verify_revision(root, sha + '^1')
         if parent is None:
-            print(f'refused: {_safe(rev)!r} is not a commit with a parent here', file=err)
+            print(f'refused: {_safe(rev)} is not a commit with a parent here', file=err)
             return 2
         commits.append((sha, parent))
     total = sum(seconds.values())
