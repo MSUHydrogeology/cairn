@@ -31,14 +31,6 @@ contains
     end if
   end subroutine
 
-  function itoa(value) result(out)
-    integer(8), intent(in) :: value
-    character(:), allocatable :: out
-    character(24) :: buffer
-    write(buffer, '(I0)') value
-    out = trim(buffer)
-  end function
-
   ! The shortest text that reads back as the same binary64 number: plain decimal for exponents -5 to 15, else m.mmme-x.
   function text(value) result(out)
     real(dp), intent(in) :: value

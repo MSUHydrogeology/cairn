@@ -26,7 +26,7 @@ module groundwater
     real(dp), allocatable :: x_m(:), heads(:, :), budget(:, :)
   end type
 
-  public :: fsum, solve, head_index
+  public :: fsum, solve, head_index, itoa
 contains
   ! Sum of finite numbers by Shewchuk's partials, so storage and residual do not depend on term order.
   pure function fsum(values) result(total)
@@ -63,11 +63,8 @@ contains
   pure function head_index(sol, step) result(index)
     type(solution_t), intent(in) :: sol
     integer(8), intent(in) :: step
-    integer :: index, i
-    index = 0
-    do i = 1, size(sol%output_steps)
-      if (sol%output_steps(i) == step) index = i
-    end do
+    integer :: index
+    index = findloc(sol%output_steps, step, dim=1)
   end function
 
   pure logical function positive(v)
@@ -86,7 +83,7 @@ contains
     type(solution_t), intent(out) :: sol
     integer, intent(out) :: status
     character(:), allocatable, intent(out) :: message
-    integer(8) :: n, steps, step, i, split, pumped, next_output, side
+    integer(8) :: n, steps, step, i, split, pumped, next_output
     real(dp) :: width, dt, storage_per_m, storage, position, rounded, coordinate, nearest
     real(dp) :: storage_rate, recharge, pumping, residual, end_rate(2), conductance(2), value(2)
     real(dp), allocatable :: trans(:), face(:), diag(:), source(:), factor(:), head(:), next(:), change(:)
@@ -148,25 +145,20 @@ contains
     pumping = m%well_extraction_m2_day
 
     allocate(trans(n), face(n - 1), diag(n), source(n), factor(n - 1), head(n), next(n), change(n))
-    do i = 1, n
-      trans(i) = m%thickness_m * merge(m%k_left_m_day, m%k_right_m_day, i <= split)
-    end do
+    trans(:split) = m%thickness_m * m%k_left_m_day
+    trans(split + 1:) = m%thickness_m * m%k_right_m_day
+    face = 1.0_dp / (width / (2.0_dp * trans(:n - 1)) + width / (2.0_dp * trans(2:)))
     diag = storage
+    diag(2:) = diag(2:) + face
+    diag(:n - 1) = diag(:n - 1) + face
     source = m%recharge_m_day * width
-    do i = 1, n - 1
-      face(i) = 1.0_dp / (width / (2.0_dp * trans(i)) + width / (2.0_dp * trans(i + 1)))
-      diag(i) = diag(i) + face(i)
-      diag(i + 1) = diag(i + 1) + face(i)
-    end do
     source(pumped) = source(pumped) - pumping
     end_cell = [1_8, n]
     fixed = [m%left_is_head /= 0, m%right_is_head /= 0]
     value = [m%left_value, m%right_value]
-    do side = 1, 2
-      conductance(side) = merge(2.0_dp * trans(end_cell(side)) / width, 0.0_dp, fixed(side))
-      diag(end_cell(side)) = diag(end_cell(side)) + conductance(side)
-      source(end_cell(side)) = source(end_cell(side)) + merge(conductance(side) * value(side), value(side), fixed(side))
-    end do
+    conductance = merge(2.0_dp * trans(end_cell) / width, 0.0_dp, fixed)
+    diag(end_cell) = diag(end_cell) + conductance
+    source(end_cell) = source(end_cell) + merge(conductance * value, value, fixed)
     ! Thomas factorization for off-diagonal entries -face, reused at every step.
     do i = 1, n - 1
       factor(i) = face(i) / diag(i)
@@ -177,9 +169,7 @@ contains
     sol%steps = steps
     sol%output_steps = m%output_steps(1:m%n_output)
     allocate(sol%x_m(n), sol%heads(n, m%n_output), sol%budget(6, steps))
-    do i = 1, n
-      sol%x_m(i) = (real(i - 1, dp) + 0.5_dp) * width
-    end do
+    sol%x_m = ([(real(i - 1, dp), i = 1, n)] + 0.5_dp) * width
     head = m%initial_head_m
     next_output = 1
     if (m%output_steps(1) == 0) then
@@ -195,9 +185,7 @@ contains
       do i = n - 1, 1, -1
         next(i) = (next(i) + face(i) * next(i + 1)) / diag(i)
       end do
-      do side = 1, 2
-        end_rate(side) = merge(conductance(side) * (value(side) - next(end_cell(side))), value(side), conductance(side) /= 0.0_dp)
-      end do
+      end_rate = merge(conductance * (value - next(end_cell)), value, conductance /= 0.0_dp)
       change = next - head
       storage_rate = storage * fsum(change)
       residual = fsum([end_rate(1), end_rate(2), recharge, -pumping, -storage_rate])
