@@ -25,7 +25,7 @@ Guards:
 - templates.skills._lib._session.encoder._escape_code_point
 - templates.skills._lib._session.encoder._display_unsafe_code_point
 - templates.skills._lib._session.encoder._DISPLAY_SYNTAX_CHARS
-- templates.skills._lib._session.interpreter._resolve_interpreter
+- templates.skills._lib._session.interpreter.resolve_interpreter
 
 Not guarded: the rest of `session.py` (handoff lock, reflections, pruning, meter
 refresh, skill-copy healing). The test runs `session-start` past them but

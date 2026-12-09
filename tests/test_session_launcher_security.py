@@ -125,7 +125,7 @@ def test_the_text_of_a_read_error_is_printed_encoded(tmp_path):
     cfg.chmod(0o000)
     try:
         with pytest.raises(lifecycle.LifecycleError, match="not readable JSON") as caught:
-            lifecycle._resolve_interpreter(root)
+            lifecycle.resolve_interpreter(root)
     finally:
         cfg.chmod(0o644)
     _assert_inert(str(caught.value))
@@ -137,7 +137,7 @@ def test_the_text_of_an_inspect_error_is_printed_encoded(tmp_path):
     root = _repo(tmp_path)
     _bind(root, "/tmp/" + "a" * 300 + "ㅤ" + "/python")
     with pytest.raises(lifecycle.LifecycleError, match="could not be inspected") as caught:
-        lifecycle._resolve_interpreter(root)
+        lifecycle.resolve_interpreter(root)
     _assert_inert(str(caught.value))
 
 
@@ -194,7 +194,7 @@ def _site_stale_message(tmp_path, monkeypatch, capsys) -> str:
     root = _nasty_root(tmp_path)
     _bind(root, "/nonexistent/python")
     monkeypatch.setattr(sys, "executable", "/opt/" + NASTY + "/python")
-    lifecycle._resolve_interpreter(root)
+    lifecycle.resolve_interpreter(root)
     return capsys.readouterr().err
 
 
@@ -553,7 +553,7 @@ def test_uninspectable_interpreter_path_refuses(repo):
     os.chmod(blocked, 0o000)
     try:
         with pytest.raises(lifecycle.LifecycleError) as exc:
-            lifecycle._resolve_interpreter(repo)
+            lifecycle.resolve_interpreter(repo)
         assert "could not be inspected" in str(exc.value)
     finally:
         os.chmod(blocked, 0o755)
@@ -669,7 +669,7 @@ def _full_handoff_with_meter(tmp_path, monkeypatch, capsys, receipt_body):
     monkeypatch.setattr(lifecycle, "_tool_rel", lambda: "dev/tools")
     monkeypatch.setattr(lifecycle, "_repo_root", lambda: root)
     monkeypatch.setattr(lifecycle, "_designation_marker_present", lambda _root: True)
-    monkeypatch.setattr(lifecycle, "_resolve_interpreter",
+    monkeypatch.setattr(lifecycle, "resolve_interpreter",
                         lambda _root: (sys.executable, "synthetic"))
     monkeypatch.setattr(lifecycle, "_resolve_agent", lambda _root: "synthetic-owner")
     monkeypatch.setattr(lifecycle, "HandoffLock", Lock)

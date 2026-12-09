@@ -27,7 +27,7 @@ Two safety properties are load-bearing and are not negotiable defaults:
 leave the project, whatever a checkout says; the guards and the promises about
 them are described in `_session/contained.py`.
 
-**The trust root.** `_resolve_interpreter`, in `_session/interpreter.py`, reads a
+**The trust root.** `resolve_interpreter`, in `_session/interpreter.py`, reads a
 per-worktree Git-administration binding whose result the tool then executes;
 its limits and promises are described there. Changes to its schema,
 validation order, fallback disposition, warning visibility, or subprocess use

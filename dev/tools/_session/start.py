@@ -96,7 +96,7 @@ def cmd_session_start(args: argparse.Namespace) -> int:
 
     # Resolve the project interpreter (resolve-don't-bake); a tampered
     # Git administration binding refuses here, before any sub-tool runs.
-    interpreter, interp_source = _resolve_interpreter(root)
+    interpreter, interp_source = resolve_interpreter(root)
 
     _surface_intents(root, interpreter)
 
@@ -112,7 +112,7 @@ def cmd_session_start(args: argparse.Namespace) -> int:
 from .encoder import encode_display, encode_display_path  # noqa: E402
 from .git_state import _in_flight, _in_flight_status_advisory  # noqa: E402
 from .handoff import _surface_intents  # noqa: E402
-from .interpreter import _resolve_interpreter  # noqa: E402
+from .interpreter import resolve_interpreter  # noqa: E402
 from .shared import (  # noqa: E402
     LifecycleError,
     _PREFIX,

@@ -156,7 +156,7 @@ def test_discovery_ignores_hostile_git_environment(tmp_path, monkeypatch):
     assert result[0] == expected
     assert result[3] == "installed"
     assert not (decoy / ".git" / "cairn" / "local-env.json").exists()
-    assert _session_module()._resolve_interpreter(root) == (
+    assert _session_module().resolve_interpreter(root) == (
         str(Path(sys.executable).resolve()), "local-env.json"
     )
 

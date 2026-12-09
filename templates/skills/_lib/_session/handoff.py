@@ -462,7 +462,7 @@ def _surface_intents(root: Path, interpreter: str) -> None:
 
 def _do_handoff_preparation(root: Path, args: argparse.Namespace) -> int:
     """Gather handoff evidence and preview pruning without invoking either pruner."""
-    interpreter, _ = _resolve_interpreter(root)
+    interpreter, _ = resolve_interpreter(root)
 
     _emit_section("full-handoff preparation manifest")
     would_prune = _reflection_prune_candidates(
@@ -517,7 +517,7 @@ def _do_full_handoff(root: Path, args: argparse.Namespace) -> int:
             "authorization control -- run with --dry-run to preview the manifest first."
         )
 
-    interpreter, _ = _resolve_interpreter(root)
+    interpreter, _ = resolve_interpreter(root)
 
     # Fail-closed concurrent-handoff lock; released on clean exit AND
     # exception (the context manager's __exit__).
@@ -579,7 +579,7 @@ from .encoder import (  # noqa: E402
 from .end import _reflections_dir  # noqa: E402
 from .interpreter import (  # noqa: E402
     _path_has_link_or_reparse,
-    _resolve_interpreter,
+    resolve_interpreter,
 )
 from .lock import HandoffLock  # noqa: E402
 from .shared import (  # noqa: E402

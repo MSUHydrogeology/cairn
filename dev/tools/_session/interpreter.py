@@ -4,7 +4,7 @@
 """The interpreter binding: which Python the session tool runs sub-tools under.
 
 **This module is a trust root, and that is why it is separate.**
-`_resolve_interpreter` reads a per-worktree Git-administration binding and the
+`resolve_interpreter` reads a per-worktree Git-administration binding and the
 caller then *executes* the path it returns. It is a strict
 shape validator -- absoluteness, schema, symlink-freedom, the executable bit --
 and deliberately not an authenticator: it establishes nothing about Python
@@ -170,7 +170,7 @@ def _warn_missing_binding_once() -> None:
     )
 
 
-def _resolve_interpreter(root: Path) -> Tuple[str, str]:
+def resolve_interpreter(root: Path) -> Tuple[str, str]:
     """Resolve the project interpreter the routines invoke sub-tools with.
 
     Resolve-don't-bake: the interpreter binding lives under this exact
@@ -179,7 +179,7 @@ def _resolve_interpreter(root: Path) -> Tuple[str, str]:
     **The trust-root contract, corrected on the record.**
     The per-worktree ``cairn/local-env.json`` is an **operationally trusted
     executable binding**. It is mutable and not authenticated, so it carries no
-    provenance or integrity signal. ``_resolve_interpreter`` is a strict
+    provenance or integrity signal. ``resolve_interpreter`` is a strict
     **shape validator, not an authenticator**: it enforces absoluteness, a
     single-key schema, control-char rejection, no parent-traversal (``..``)
     segment, symlink-freedom, existence, and the executable bit -- but it

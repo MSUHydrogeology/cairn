@@ -11,9 +11,12 @@ leaf of the ``_intent/`` dependency DAG: stdlib-only, no intra-package imports.
 Promises:
 - Resolve repository and Git administration paths for the work-intent operations.
 - Reject unsafe relative paths and unusable repository targets before callers use them.
+- Load the session kernel (``_session/``) lazily, once, through ``repo_root.load_package``;
+  a missing or linked folder refuses with ``RuntimeError`` and runs no code from it.
 """
 from __future__ import annotations
 
+import hashlib
 import os
 import runpy
 import stat
@@ -34,6 +37,24 @@ _REPO_ROOT = Path(runpy.run_path(str(_ROOT_HELPER))["repo_root"]())
 _CLAIMS_ORIGIN = getattr(
     sys.modules.get(__package__), "__cairn_claims_origin__", Path(__file__).absolute(),
 )
+
+
+_KERNEL = None
+
+
+def _kernel():
+    """The session kernel (``_session/``), loaded on first use through ``repo_root.load_package``.
+
+    It sits in the tool folder; a team-gated source copy has none there and uses the shared one beside
+    ``repo_root.py`` in ``templates/skills/_lib``. A missing or linked folder raises ``RuntimeError``.
+    """
+    global _KERNEL
+    if _KERNEL is None:
+        folder = _TOOL_DIR if (_TOOL_DIR / "_session").exists() else _ROOT_HELPER.parent
+        name = "_cairn_intent_session_" + hashlib.sha256(
+            str(folder).encode("utf-8", "surrogateescape")).hexdigest()[:12]
+        _KERNEL = runpy.run_path(str(_ROOT_HELPER))["load_package"](folder, "_session", name)
+    return _KERNEL
 
 
 def _has_link_or_reparse(path: Path) -> bool:

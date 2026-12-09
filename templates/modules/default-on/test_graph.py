@@ -43,16 +43,12 @@ def main(argv=None, out=None, err=None, start=None):
 
 
 def _bound_interpreter():
-    """The interpreter this worktree is bound to (``dev/tools/session.py``), or None."""
+    """The interpreter this worktree is bound to (through the session kernel the graph loads), or None."""
     try:
-        sys.path.insert(0, str(Path(__file__).resolve().parent))
-        import session
         with contextlib.redirect_stderr(io.StringIO()):
-            path, source = session._resolve_interpreter(Path.cwd().resolve())
-    except Exception:  # no session tool or no worktree root: run as started
+            path, source = cli.select._kernel().resolve_interpreter(Path.cwd().resolve())
+    except Exception:  # no session kernel or no worktree root: run as started
         return None
-    finally:
-        del sys.path[0]
     return path if source == 'local-env.json' else None
 
 

@@ -367,14 +367,14 @@ def _clone_with_untracked_binding(tmp_path: Path, monkeypatch=None):
 @pytest.mark.native("posix")
 def test_a_tracked_legacy_file_does_not_replace_the_git_admin_binding(tmp_path, capsys):
     clone, program = _clone_with_untracked_binding(tmp_path)
-    assert lifecycle._resolve_interpreter(clone) == (str(program), "local-env.json")
+    assert lifecycle.resolve_interpreter(clone) == (str(program), "local-env.json")
     _write_legacy_binding(clone, _binding_text(_stand_in(tmp_path)[0]))
     _git(clone, "add", "-f", BINDING)
-    interpreter, source = lifecycle._resolve_interpreter(clone)
+    interpreter, source = lifecycle.resolve_interpreter(clone)
     assert (interpreter, source) == (str(program), "local-env.json")
     assert "tracked by git" not in capsys.readouterr().err
     _git(clone, "rm", "-q", "--cached", BINDING)
-    assert lifecycle._resolve_interpreter(clone) == (str(program), "local-env.json")
+    assert lifecycle.resolve_interpreter(clone) == (str(program), "local-env.json")
 
 
 @pytest.mark.parametrize("failure", ["git-missing", "timeout", "non-zero", "os-error"])
@@ -403,7 +403,7 @@ def test_when_git_cannot_answer_the_binding_is_not_trusted(tmp_path, monkeypatch
 
     monkeypatch.setattr(lifecycle, "_load_git_read_helper", lambda: BrokenReader())
     with pytest.raises(lifecycle.LifecycleError, match="could not verify"):
-        lifecycle._resolve_interpreter(clone)
+        lifecycle.resolve_interpreter(clone)
     assert "could not ask git" not in capsys.readouterr().err
 
 
@@ -427,7 +427,7 @@ def test_the_question_put_to_git_is_a_fixed_argument_list_with_no_shell(tmp_path
             return real_reader.run_git(target, args, **kwargs)
 
     monkeypatch.setattr(lifecycle, "_load_git_read_helper", lambda: SpyReader())
-    lifecycle._resolve_interpreter(clone)
+    lifecycle.resolve_interpreter(clone)
     assert len(seen) == 1
     target, args, kwargs = seen[0]
     assert target == str(clone)
@@ -439,8 +439,8 @@ def test_the_question_put_to_git_is_a_fixed_argument_list_with_no_shell(tmp_path
 @pytest.mark.native("posix")
 def test_the_missing_binding_warning_is_printed_once_per_process(tmp_path, capsys):
     clone = _plain_repo(tmp_path, "missing")
-    assert lifecycle._resolve_interpreter(clone) == (sys.executable, "fallback")
-    assert lifecycle._resolve_interpreter(clone) == (sys.executable, "fallback")
+    assert lifecycle.resolve_interpreter(clone) == (sys.executable, "fallback")
+    assert lifecycle.resolve_interpreter(clone) == (sys.executable, "fallback")
     assert capsys.readouterr().err.count("no per-worktree Git interpreter binding") == 1
 
 
@@ -450,7 +450,7 @@ def test_a_malformed_binding_still_refuses(tmp_path):
     clone, _program = _clone_with_untracked_binding(tmp_path)
     _write_binding(clone, json.dumps({"interpreter": "python3"}))
     with pytest.raises(lifecycle.LifecycleError):
-        lifecycle._resolve_interpreter(clone)
+        lifecycle.resolve_interpreter(clone)
 
 
 @pytest.mark.native("posix")
@@ -459,7 +459,7 @@ def test_a_vanished_interpreter_keeps_the_stale_message(tmp_path, capsys):
     more specific one."""
     clone, _program = _clone_with_untracked_binding(tmp_path)
     _write_binding(clone, json.dumps({"interpreter": "/nonexistent/python3"}))
-    assert lifecycle._resolve_interpreter(clone) == (sys.executable, "fallback-stale")
+    assert lifecycle.resolve_interpreter(clone) == (sys.executable, "fallback-stale")
     assert "no longer exists" in capsys.readouterr().err
 
 
@@ -487,7 +487,7 @@ def _commit_paths(root: Path, *paths: str, message: str = "project") -> None:
 
 
 def _assert_trusted(root: Path, program) -> None:
-    assert lifecycle._resolve_interpreter(root) == (str(program), "local-env.json")
+    assert lifecycle.resolve_interpreter(root) == (str(program), "local-env.json")
 
 
 @pytest.mark.parametrize("variable", ["GIT_DIR", "GIT_DIR+GIT_WORK_TREE", "GIT_INDEX_FILE",
@@ -554,7 +554,7 @@ def test_git_cannot_verify_a_selected_interpreter_so_resolution_refuses(tmp_path
 
     monkeypatch.setattr(lifecycle, "_load_git_read_helper", lambda: BrokenReader())
     with pytest.raises(lifecycle.LifecycleError, match="could not verify"):
-        lifecycle._resolve_interpreter(root)
+        lifecycle.resolve_interpreter(root)
 
 
 @pytest.mark.parametrize("body", ["exit 128\n", "echo 'fatal: stub' >&2\nexit 1\n",
@@ -595,7 +595,7 @@ def test_git_index_answer_is_parsed_or_refused(tmp_path, monkeypatch, body):
         _assert_trusted(root, program)
     else:
         with pytest.raises(lifecycle.LifecycleError, match="could not verify"):
-            lifecycle._resolve_interpreter(root)
+            lifecycle.resolve_interpreter(root)
 
 
 _NASTY = "\u009b‮"
@@ -616,7 +616,7 @@ def _bound_project(tmp_path: Path, value: str, name: str = "project") -> Path:
 @pytest.mark.native("posix")
 def test_a_vanished_interpreter_is_named_only_in_encoded_form(tmp_path, capsys):
     root = _bound_project(tmp_path, "/nonexistent/" + _NASTY + "/python")
-    assert lifecycle._resolve_interpreter(root) == (sys.executable, "fallback-stale")
+    assert lifecycle.resolve_interpreter(root) == (sys.executable, "fallback-stale")
     _assert_inert(capsys.readouterr().err)
 
 
@@ -624,7 +624,7 @@ def test_a_vanished_interpreter_is_named_only_in_encoded_form(tmp_path, capsys):
 def test_a_parent_traversal_refusal_names_the_path_only_in_encoded_form(tmp_path):
     root = _bound_project(tmp_path, "/tmp/" + _NASTY + "/../python")
     with pytest.raises(lifecycle.LifecycleError, match="parent-traversal") as caught:
-        lifecycle._resolve_interpreter(root)
+        lifecycle.resolve_interpreter(root)
     _assert_inert(str(caught.value))
 
 
@@ -635,7 +635,7 @@ def test_a_not_executable_refusal_names_the_path_only_in_encoded_form(tmp_path):
     plain.chmod(0o644)
     root = _bound_project(tmp_path, str(plain))
     with pytest.raises(lifecycle.LifecycleError, match="not an executable file") as caught:
-        lifecycle._resolve_interpreter(root)
+        lifecycle.resolve_interpreter(root)
     _assert_inert(str(caught.value))
 
 
@@ -643,7 +643,7 @@ def test_a_not_executable_refusal_names_the_path_only_in_encoded_form(tmp_path):
 def test_a_could_not_inspect_refusal_names_the_path_only_in_encoded_form(tmp_path):
     root = _bound_project(tmp_path, "/tmp/" + "a" * 300 + _NASTY + "/python")
     with pytest.raises(lifecycle.LifecycleError, match="could not be inspected") as caught:
-        lifecycle._resolve_interpreter(root)
+        lifecycle.resolve_interpreter(root)
     _assert_inert(str(caught.value))
 
 
@@ -662,7 +662,7 @@ def test_a_refusal_names_the_binding_file_only_in_encoded_form(tmp_path, text):
     _commit_paths(root, "f.txt")
     _write_binding(root, text)
     with pytest.raises(lifecycle.LifecycleError) as caught:
-        lifecycle._resolve_interpreter(root)
+        lifecycle.resolve_interpreter(root)
     _assert_inert(str(caught.value))
 
 
@@ -782,10 +782,10 @@ def test_a_checkout_that_replaces_an_in_project_interpreter_makes_it_untrusted(t
     root, program = _project_whose_other_branch_tracks_the_interpreter(tmp_path, "project")
     _bind(root, str(program))
 
-    assert lifecycle._resolve_interpreter(root) == (str(program), "local-env.json")
+    assert lifecycle.resolve_interpreter(root) == (str(program), "local-env.json")
 
     _git(root, "checkout", "-q", "other")
-    assert lifecycle._resolve_interpreter(root) == (sys.executable, "fallback-untrusted")
+    assert lifecycle.resolve_interpreter(root) == (sys.executable, "fallback-untrusted")
     assert "interpreter" in capsys.readouterr().err
 
 
@@ -870,10 +870,10 @@ def test_a_checkout_is_noticed_when_the_binding_spells_the_project_folder_in_ano
     assert spelled != program and spelled.is_file()
     _bind(root, str(spelled))
 
-    assert lifecycle._resolve_interpreter(root) == (str(spelled), "local-env.json")
+    assert lifecycle.resolve_interpreter(root) == (str(spelled), "local-env.json")
 
     _git(root, "checkout", "-q", "other")
-    assert lifecycle._resolve_interpreter(root) == (sys.executable, "fallback-untrusted")
+    assert lifecycle.resolve_interpreter(root) == (sys.executable, "fallback-untrusted")
 
 
 @pytest.mark.parametrize("entry", ["Env/bin/python3", "ENV/BIN/PYTHON3"])
@@ -908,7 +908,7 @@ def test_an_in_project_interpreter_is_found_when_the_project_is_reached_through_
     _bind(real, str(program))
     _stub_listing(monkeypatch, "100755 env/bin/python3")
 
-    assert lifecycle._resolve_interpreter(link) == (sys.executable, "fallback-untrusted")
+    assert lifecycle.resolve_interpreter(link) == (sys.executable, "fallback-untrusted")
 
 
 @pytest.mark.native("posix")
@@ -921,7 +921,7 @@ def test_the_same_project_through_a_link_still_trusts_a_program_git_does_not_lis
     _bind(real, str(program))
     _stub_listing(monkeypatch, "100755 env/bin/python3x")
 
-    assert lifecycle._resolve_interpreter(link) == (str(program), "local-env.json")
+    assert lifecycle.resolve_interpreter(link) == (str(program), "local-env.json")
 
 
 @pytest.mark.native("posix")
@@ -930,7 +930,7 @@ def test_a_binding_that_is_not_utf8_is_a_refusal_not_a_traceback(tmp_path):
     cfg = _bind(root, "/usr/bin/true")
     cfg.write_bytes(b'{"interpreter": "/usr/bin/\xff"}')
     with pytest.raises(lifecycle.LifecycleError, match="not readable JSON"):
-        lifecycle._resolve_interpreter(root)
+        lifecycle.resolve_interpreter(root)
 
 
 @pytest.mark.native("posix")
@@ -938,7 +938,7 @@ def test_an_interpreter_holding_a_lone_surrogate_is_a_refusal_not_a_traceback(tm
     root = _repo(tmp_path)
     _bind(root, "/x\ud800y")
     with pytest.raises(lifecycle.LifecycleError, match="could not be inspected"):
-        lifecycle._resolve_interpreter(root)
+        lifecycle.resolve_interpreter(root)
 
 
 @pytest.mark.parametrize("helper", ["prune", "surface"])

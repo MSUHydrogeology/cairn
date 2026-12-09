@@ -14,6 +14,8 @@ Promises:
 - Install, remove and report Git hook integration for the named repository.
 - Detect old Cairn launchers and refresh only a recognized stale block on request.
 - Preserve an existing hook outside the managed block and refuse an unsafe hook destination.
+- Bake into a hook the interpreter named by ``--python``, then ``$CAIRN_PYTHON``, then the worktree's
+  bound interpreter (the running one without a binding); refuse a linked or malformed binding.
 """
 from __future__ import annotations
 
@@ -38,7 +40,7 @@ from .conflict import (
     _precommit_hook_block,
     _strip_precommit_block,
 )
-from .shared import _REPO_ROOT, _TOOL_DIR
+from .shared import _REPO_ROOT, _TOOL_DIR, _kernel
 
 
 def _intent_tool_path() -> Path:
@@ -64,20 +66,31 @@ SENTINEL_BEGIN = "# >>> cairn/intent/post-commit BEGIN"
 SENTINEL_END = "# <<< cairn/intent/post-commit END"
 
 
-def _resolve_hook_interpreter(explicit: Optional[str]) -> str:
+def _resolve_hook_interpreter(explicit: Optional[str], root: Path) -> str:
     """Pick the interpreter to bake into the generated hook.
 
-    Order: explicit ``--python`` arg -> ``$CAIRN_PYTHON`` -> the current
-    ``sys.executable`` (captured at install time).  Never a bare
-    ``python`` -- a hook runs in Git's environment where ``python`` may
-    not resolve to the intended interpreter.
+    Order: explicit ``--python`` arg -> ``$CAIRN_PYTHON`` -> the interpreter this
+    worktree is bound to (``resolve_interpreter(root)`` from the session kernel;
+    the interpreter running this tool when there is no binding).  A linked or
+    malformed binding raises ``RuntimeError``.  Never a bare ``python`` -- a hook
+    runs in Git's environment where ``python`` may not resolve to the intended
+    interpreter.
     """
     if explicit and explicit.strip():
         return explicit.strip()
     env_python = os.environ.get(PYTHON_ENV_VAR)
     if env_python and env_python.strip():
         return env_python.strip()
-    return sys.executable
+    return _kernel().resolve_interpreter(Path(root))[0]
+
+
+def _hook_interpreter_or_refusal(args, root: Path) -> Optional[str]:
+    """``_resolve_hook_interpreter``, or None after naming the refusal on stderr."""
+    try:
+        return _resolve_hook_interpreter(args.python, root)
+    except RuntimeError as exc:
+        sys.stderr.write(f"intent: refusing to install the hook: {exc}\nintent: no changes made.\n")
+        return None
 
 
 def _build_hook_block(python_exe: str, intent_path: Path) -> str:
@@ -183,7 +196,9 @@ def _cmd_install_hook(args) -> int:
     if args.uninstall:
         return _uninstall_hook(hook_file)
 
-    python_exe = _resolve_hook_interpreter(args.python)
+    python_exe = _hook_interpreter_or_refusal(args, Path(toplevel))
+    if python_exe is None:
+        return 4
     intent_path = _intent_tool_path()
     new_block = _build_hook_block(python_exe, intent_path)
 
@@ -464,7 +479,9 @@ def _cmd_install_precommit(args) -> int:
         )
         return 4
 
-    python_exe = _resolve_hook_interpreter(args.python)
+    python_exe = _hook_interpreter_or_refusal(args, _REPO_ROOT)
+    if python_exe is None:
+        return 4
     intent_path = _intent_tool_path()
     block = _precommit_hook_block(python_exe, intent_path)
     if klass == "absent":
@@ -651,7 +668,7 @@ def _refresh_hook(args, name):
                     return _refresh_not_needed(name, status)
                 if status != "stale":
                     raise OSError("the existing hook needs manual inspection")
-                interpreter = _resolve_hook_interpreter(args.python)
+                interpreter = _resolve_hook_interpreter(args.python, _REPO_ROOT)
                 if any(c in interpreter for c in "\r\n\x00"):
                     raise OSError("the selected interpreter must be one path on one line")
                 block = _render_hook(name, interpreter, _intent_tool_path()).encode("utf-8")

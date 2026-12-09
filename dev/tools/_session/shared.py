@@ -244,7 +244,7 @@ def _intent_whoami(root: Path, *, session_token: bool = False) -> Optional[str]:
     if intent_tool is None:
         return None
     try:
-        interpreter, _ = _resolve_interpreter(root)
+        interpreter, _ = resolve_interpreter(root)
     except LifecycleError as exc:
         _warn(
             f"interpreter binding refused ({exc}); running the optional "
@@ -355,4 +355,4 @@ def _state_dir(root: Path) -> Path:
 # Names from components that import this one are bound last, so a cycle of
 # calls between components resolves once every definition exists.
 from .encoder import encode_display  # noqa: E402
-from .interpreter import _resolve_interpreter  # noqa: E402
+from .interpreter import resolve_interpreter  # noqa: E402

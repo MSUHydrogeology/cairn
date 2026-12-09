@@ -77,8 +77,9 @@ class Repo:
         shutil.copy2(ROOT / "dev/tools/repo_root.py", tools / "repo_root.py")
         shutil.copy2(ROOT / "dev/tools/intent.py", tools / "intent.py")
         shutil.copy2(ROOT / "dev/tools/git_read.py", tools / "git_read.py")
-        shutil.copytree(ROOT / "dev/tools/_intent", tools / "_intent",
-                        ignore=shutil.ignore_patterns("__pycache__"))
+        for package in ("_intent", "_session"):
+            shutil.copytree(ROOT / "dev/tools" / package, tools / package,
+                            ignore=shutil.ignore_patterns("__pycache__"))
         self.log = root / "dev/intents.jsonl"
 
     def git(self, *args, check=True):
@@ -119,6 +120,46 @@ def test_a_claim_is_recorded_and_released_by_the_commit(repo):
     assert "no active intents" in repo.intent("list").stdout
     release, = [r for r in repo.records() if r["event"] == "release"]
     assert release["id"] == claim.stdout.strip() and release.get("commit")
+
+
+def _bind(repo, text):
+    """Write the worktree's interpreter binding (in the Git administration folder); return its path."""
+    git_dir = Path(repo.git("rev-parse", "--absolute-git-dir").stdout.strip())
+    path = git_dir / "cairn" / "local-env.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+@pytest.mark.skipif(os.name == "nt", reason="the stand-in interpreter is a POSIX file mode")
+@pytest.mark.parametrize("hook", ["install-hook", "install-precommit"])
+def test_the_hook_installer_bakes_the_bound_interpreter_and_refuses_a_bad_binding(repo, tmp_path, hook):
+    program = tmp_path / "bound-python"
+    program.write_text("#!/bin/sh\n", encoding="utf-8")
+    program.chmod(0o755)
+    name = "post-commit" if hook == "install-hook" else "pre-commit"
+    hook_file = repo.root / ".git" / "hooks" / name
+    binding = _bind(repo, json.dumps({"interpreter": str(program)}))
+    assert repo.intent(hook).returncode == 0
+    assert str(program) in hook_file.read_text(encoding="utf-8")
+    hook_file.unlink()
+    # --python and $CAIRN_PYTHON come first, so a bad binding does not matter to them
+    binding.write_text("not json", encoding="utf-8")
+    assert repo.intent(hook, "--python", "/chosen/python").returncode == 0
+    assert "/chosen/python" in hook_file.read_text(encoding="utf-8")
+    hook_file.unlink()
+    assert repo.intent(hook, CAIRN_PYTHON="/from/env/python").returncode == 0
+    assert "/from/env/python" in hook_file.read_text(encoding="utf-8")
+    hook_file.unlink()
+    # a malformed or linked binding refuses and writes no hook
+    refused = repo.intent(hook)
+    assert refused.returncode == 4 and "refusing" in refused.stderr and not hook_file.exists()
+    binding.unlink()
+    real = tmp_path / "real-binding.json"
+    real.write_text(json.dumps({"interpreter": str(program)}), encoding="utf-8")
+    binding.symlink_to(real)
+    refused = repo.intent(hook)
+    assert refused.returncode == 4 and "refusing" in refused.stderr and not hook_file.exists()
 
 
 def test_a_claim_can_be_released_by_hand(repo):
