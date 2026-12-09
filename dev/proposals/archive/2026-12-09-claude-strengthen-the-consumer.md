@@ -20,7 +20,7 @@ This part is the proposal as it stands. Below it are the review, unchanged, and 
 
 ## Context
 
-On 2026-12-09 the Maintainer kept the Consumer local and asked for a proposal to strengthen it, to build now and test in Cairn and in another adopter's repository in v0.12, "and the proposal should include the fixes needed to actually run there". The evidence is the [adopter pass on modflow_tools](../measurement/consumer.md#adopter-pass-on-modflow_tools). Four of its findings shape this proposal:
+On 2026-12-09 the Maintainer kept the Consumer local and asked for a proposal to strengthen it, to build now and test in Cairn and in another adopter's repository in v0.12, "and the proposal should include the fixes needed to actually run there". The evidence is the [adopter pass on modflow_tools](../../measurement/consumer.md#adopter-pass-on-modflow_tools). Four of its findings shape this proposal:
 - The checker could not run there, so checks 2 and 3 were made by hand.
 - Plan retirement needed hand-adapted links.
 - Most of the project's rule words are installed by Cairn, so cutting them locally would not last.
