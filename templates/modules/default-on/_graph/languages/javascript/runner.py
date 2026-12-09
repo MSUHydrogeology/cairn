@@ -78,7 +78,7 @@ def _run_native(folder, request_bytes, driver, root, runtime):
         [runtime['path'], '--permission', *allow, driver], env, Path(folder),
         {'seconds': 3600, 'output': 16 << 20}, stdin=request_bytes, report=True)
     if code or not report:
-        tail = output[-300:].decode('utf-8', 'replace').strip()
+        tail = output[:400].decode('utf-8', 'replace').strip()
         raise ValueError('Node could not complete the verified request' + (f': {tail}' if tail else ''))
     return report
 
