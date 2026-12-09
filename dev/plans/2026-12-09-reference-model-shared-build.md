@@ -186,3 +186,12 @@ Code review: ACCEPT with two wording fixes.
 3. **Done (optional).** One test in `tests/test_reference_build.py` checks that the `fetch` hashes in `reference-model/r/build.json` equal the `host` rows of `packages.csv`; 29 tests in that file pass.
 
 Observations: noted, no change asked. The unpinned R packages (`callr`, `fs`, `lifecycle` and the others the install needs from R's own library) wait on the Maintainer; the exact tarball list is in the coordinator's reply, read from the installed packages' DESCRIPTION files.
+
+## Implementation closeout 2 -- Claude Sonnet 5.5 (implementer) -- 2026-12-09
+
+- **Nine more tarballs.** Maintainer, in chat: "Yes, approve those nine downloads". I fetched callr 3.7.6, digest 0.6.37, evaluate 1.0.5, fs 1.6.6, lifecycle 1.0.4, pkgbuild 1.4.8, praise 1.0.0, processx 3.8.6 and ps 1.9.1 once, into a new scratch folder, and pinned them (`57b5a593`): `reference-model/r/build.json` fetches them (24 files in all) and `packages.csv` lists them as `host` rows, installed before `desc`, `pkgload` and `testthat` in dependency order. `tests/verify_reference_graph.py` allows the nine names.
+- **R rebuild** in the scratch modeling folder: ok (all 24 installed from the tarballs, stamp written).
+- **`tests/test_reference_build.py`:** 29 passed (cairn conda python), including the check that `fetch` hashes equal the `host` rows.
+- **`tests/verify_reference_graph.py r`** (`CAIRN_R_LIBRARY` = the scratch `packages/r`, one run, at `57b5a5937`): passed, "2 recorded files, case selection and reuse passed". The loaded set it checks equals the new `packages.csv`.
+- **R's 5-file `test` after the change: not run.** The graph stopped on "this environment differs from the one the graph last accepted" (the installed package set changed, as intended) and needs `--new-environment`. The permission layer denied that command ("Undermining Oversight"), so I did not work around it; the Maintainer must accept the environment change (or run `reference_cli.py r test --new-environment` in the scratch modeling folder, or tell me to).
+- Status stays `awaiting-code-review` until that run is recorded.
