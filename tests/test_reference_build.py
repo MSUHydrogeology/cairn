@@ -106,6 +106,13 @@ def test_the_real_specs_pass_the_same_rules():
             cli.load_spec(language, cli.HERE / language)
 
 
+def test_r_fetch_hashes_match_the_host_rows_of_packages_csv():
+    spec = cli.load_spec("r", cli.HERE / "r")
+    rows = [line.split(",") for line in (cli.HERE / "r" / "packages.csv").read_text(encoding="utf-8").splitlines()[1:]]
+    host = {f"{name}_{version}.tar.gz": digest for name, version, digest, place in rows if place == "host"}
+    assert {entry["name"].split("/")[-1]: entry["sha256"] for entry in spec.fetch} == host
+
+
 # (b) the store --------------------------------------------------------------------------------------------------
 
 

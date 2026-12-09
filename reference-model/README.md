@@ -74,6 +74,6 @@ case counts with a verification run. Record each benchmark against its own
 runtime's measurements. Both exports use the installed graph from their own
 repository. On a licensed Mac, run the reusable check from the Cairn checkout
 with `python -B tests/verify_reference_graph.py python matlab javascript julia r rust c cpp fortran java` (set `CAIRN_JULIA_DEPOT` for
-Julia and `CAIRN_CARGO_HOME` for Rust). It builds independent temporary repositories from the direct translations and checks
+Julia, `CAIRN_CARGO_HOME` for Rust and `CAIRN_R_LIBRARY` for R, each the folder `build` filled). It builds independent temporary repositories from the direct translations and checks
 that a tracked case edit invalidates only its guarding test file; for every language it also breaks
 the solver two ways (halved cell width, reversed recharge sign) and requires the affected tests to fail.

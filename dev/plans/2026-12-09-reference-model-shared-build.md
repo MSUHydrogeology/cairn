@@ -33,7 +33,7 @@ One commit per step; prose by exact replacement. The R runner (step 2) lands bef
    **Spec shape.** The checker refuses a field other than `inputs`, `fetch`, `setup`, `compile` and `provides`; an `inputs` file that is missing, absolute or holds `..`; a `provides` path or fetch name that is absolute, holds `..` or leaves the store; and an unknown placeholder. `{python}` is the only first word `provides` may set.
 2. **R runner** (before R's spec). `dev/tools/_graph/languages/r/runner.py` and its shipped twin `templates/modules/default-on/_graph/languages/r/runner.py` (byte-identical today) accept one host-set library beside R's own. The Maintainer chose this path: "Path (a) for R."
    - The setting is read through `native.host_folder` (absolute, existing, outside the checkout, no `:`). `child` passes it in `R_LIBS_USER`; with the setting unset the runner behaves as today, with the missing-folder value.
-   - **Where each package loads from.** The packages that ship with R (base and the recommended ones, such as `Matrix`, `lattice`, `grid`) load only from R's own library; `jsonlite`, `testthat` and what they pull in load only from the host folder. `packages.csv` gains a column naming the place. A name present in both folders is refused. `_facts` reads each package from the place it will load from, and the identity records the host folder's resolved path.
+   - **Where each package loads from.** The packages that ship with R (base and the recommended ones, such as `Matrix`, `lattice`, `grid`) load only from R's own library; `jsonlite`, `testthat` and what they pull in load only from the host folder. `packages.csv` gains a column naming the place. `_facts` reads each package from the place it will load from, and the identity records the host folder's resolved path.
    - `packages.csv` pins each non-shipped package's CRAN source tarball SHA-256 and version, not `Meta/package.rds` (whose `Built` field changes at each install); shipped packages keep today's pin.
    - Edit the runner header's "a local administrator can change" sentence, and the module page `templates/modules/default-on/test-graph.md` and its twin the same way.
    **Accepted risk (Maintainer, with the Security Review's finding 2 stated):** `packages/r` is writable by the user, so code under test could alter an installed package unseen, as it can the Python environment today. On this Mac R's own library is already group-writable by `admin`, so the folder adds no write path here; for an adopter who is not an administrator it does.
@@ -50,7 +50,7 @@ One commit per step; prose by exact replacement. The R runner (step 2) lands bef
    - a wrong hash, a non-HTTPS URL and an HTTPS-to-HTTP redirect are refused, and nothing outside the store is written; a fetched file changed after fetch is refused at hand-out;
    - setup runs once, is skipped when spec and lock files are unchanged, and runs again when one changes; a failed step writes no stamp; R's stamp is withheld on a version mismatch;
    - each spec-shape refusal in step 1, and network settings required off outside `setup`;
-   - R runner: a package loaded from a folder other than its named place is refused; a copy of R's own `stats` (with its `Meta/package.rds`) in the host folder is refused; a name in both folders is refused; a `:` in the setting is refused; the setting unset behaves as today;
+   - R runner: a package loaded from a folder other than its named place is refused; a copy of R's own `stats` (with its `Meta/package.rds`) in the host folder is refused; a `:` in the setting is refused; the setting unset behaves as today;
    - `--new-environment` and `--maintainer-approved` reach the graph only when typed, and `--all test --new-environment` is refused.
 
 **Existing stores.** The three made by hand (python, julia, rust) must come out identical. The pass test is the same `pip freeze` output, the `Manifest.toml` hash and the `Cargo.lock` hash. The file-list diff (precompile caches and `__pycache__` may differ) is reported as information. Any pin difference goes to the Maintainer, not overwritten.
@@ -176,3 +176,13 @@ Commits, in order: `96e180a4d` (step 2, R runner), `663eddd74` (step 1, engine),
 **Not checked:** a `build` on a machine with no R dependencies already in R's own library (named in the closeout); redirect handling against a real server (the test calls the handler directly); the Python graph row's identity after the venv move (the implementer's graph runs passed with "environment accepted").
 
 **Neutral briefing for the Maintainer.** Nothing needs your decision. The two findings are wording fixes the implementer can make (finding 1 in the plan, finding 2 in the README) and one optional R run; after them the plan can go to ready-to-archive. The one thing worth knowing is the accepted R trade: a host package is now pinned by version and place, with its tarball hash checked at download, where R's own library packages are pinned by their metadata hash.
+
+## Response -- Claude Sonnet 5.5 (implementer) -- 2026-12-09
+
+Code review: ACCEPT with two wording fixes.
+
+1. **Done.** Step 2 and step 6's R bullet no longer say a name in both folders is refused; they now match the Deviations section.
+2. **Done.** The reference README's "Compare the two runs" sentence now names `CAIRN_R_LIBRARY` for R (the folder `build` filled). I ran `tests/verify_reference_graph.py r` once, with `CAIRN_R_LIBRARY` set to the scratch store `packages/r` and the cairn conda python, at `3561d7dbe`: "r: 2 recorded files, case selection and reuse passed", about 20 s. This replaces "not run" for that script in the closeout (other languages' rows were not run).
+3. **Done (optional).** One test in `tests/test_reference_build.py` checks that the `fetch` hashes in `reference-model/r/build.json` equal the `host` rows of `packages.csv`; 29 tests in that file pass.
+
+Observations: noted, no change asked. The unpinned R packages (`callr`, `fs`, `lifecycle` and the others the install needs from R's own library) wait on the Maintainer; the exact tarball list is in the coordinator's reply, read from the installed packages' DESCRIPTION files.
