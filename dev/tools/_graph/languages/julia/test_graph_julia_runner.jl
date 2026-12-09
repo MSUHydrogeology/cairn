@@ -48,7 +48,7 @@ function outcome(set)
     return "passed"
 end
 
-field(text) = replace(String(text), r"[\t\r\n]" => " ")
+field(text) = replace(string(text), r"[\t\r\n]" => " ")
 
 function main()
     request = Dict{String,Any}("files" => Tuple{String,String}[], "packages" => Tuple{String,String}[])
