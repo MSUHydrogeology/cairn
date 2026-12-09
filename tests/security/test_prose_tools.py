@@ -717,7 +717,7 @@ def test_exact_replacer_preserves_raw_crlf_and_reports_the_edit(tmp_path: Path, 
     assert result.returncode == 0, (result.stdout, result.stderr)
     assert (repo / "AGENTS.md").read_bytes() == b"Keep every tool output available.\r\nThis protects the user.\r\n"
     assert "CHANGED AGENTS.md" in result.stdout
-    assert list(repo.glob(".cairn-replace-*.tmp")) == []
+    assert list(repo.glob(".cairn-write-*")) == []
 
 
 def test_overlapping_match_failure_and_batch_failure_leave_target_unchanged(tmp_path: Path) -> None:
@@ -737,7 +737,7 @@ def test_overlapping_match_failure_and_batch_failure_leave_target_unchanged(tmp_
     result = _run(repo, "exact_replace.py", "AGENTS.md", "--batch", str(batch))
     assert result.returncode == 1
     assert target.read_bytes() == before
-    assert list(repo.glob(".cairn-replace-*.tmp")) == []
+    assert list(repo.glob(".cairn-write-*")) == []
 
 
 @pytest.mark.parametrize("target_name", [
@@ -753,7 +753,7 @@ def test_replacer_refuses_unsafe_target_components(tmp_path: Path, target_name: 
     result = _run(repo, "exact_replace.py", target_name, "--old-file", str(old), "--new-file", str(new))
     assert result.returncode == 2
     assert target.read_bytes() == before
-    assert list(repo.glob(".cairn-replace-*.tmp")) == []
+    assert list(repo.glob(".cairn-write-*")) == []
 
 
 def test_replacer_refuses_hard_link_targets(tmp_path: Path) -> None:
@@ -770,7 +770,7 @@ def test_replacer_refuses_hard_link_targets(tmp_path: Path) -> None:
     result = _run(repo, "exact_replace.py", "AGENTS.md", "--old-file", str(old), "--new-file", str(new))
     assert result.returncode == 2
     assert target.read_bytes() == before and peer.read_bytes() == before
-    assert list(repo.glob(".cairn-replace-*.tmp")) == []
+    assert list(repo.glob(".cairn-write-*")) == []
 
 
 def test_replacer_preserves_target_mode(tmp_path: Path) -> None:
@@ -806,7 +806,7 @@ def test_replacer_refuses_each_oversized_single_file_input(tmp_path: Path, overs
         result = _run(repo, "exact_replace.py", "AGENTS.md", "--old-file", str(old), "--new-file", str(new))
     assert result.returncode == 2
     assert target.read_bytes() == before
-    assert list(repo.glob(".cairn-replace-*.tmp")) == []
+    assert list(repo.glob(".cairn-write-*")) == []
 
 
 def test_replacer_refuses_oversized_json_batch_and_decoded_pair(tmp_path: Path) -> None:
@@ -824,7 +824,7 @@ def test_replacer_refuses_oversized_json_batch_and_decoded_pair(tmp_path: Path) 
     assert result.returncode == 2
     assert "decoded pair exceeds 8 MiB" in result.stdout
     assert target.read_bytes() == before
-    assert list(repo.glob(".cairn-replace-*.tmp")) == []
+    assert list(repo.glob(".cairn-write-*")) == []
 
 
 def test_replacer_refuses_more_than_256_batch_pairs(tmp_path: Path) -> None:
@@ -837,7 +837,7 @@ def test_replacer_refuses_more_than_256_batch_pairs(tmp_path: Path) -> None:
     assert result.returncode == 2
     assert "batch must contain 1 to 256 pairs" in result.stdout
     assert target.read_bytes() == before
-    assert list(repo.glob(".cairn-replace-*.tmp")) == []
+    assert list(repo.glob(".cairn-write-*")) == []
 
 
 @pytest.mark.parametrize("bad_input", ["empty-old", "invalid-utf8", "duplicate-json-key", "extra-json-key"])
@@ -862,7 +862,7 @@ def test_replacer_refuses_empty_or_malformed_sources(tmp_path: Path, bad_input: 
         result = _run(repo, "exact_replace.py", "AGENTS.md", "--batch", str(batch))
     assert result.returncode == 2
     assert target.read_bytes() == before
-    assert list(repo.glob(".cairn-replace-*.tmp")) == []
+    assert list(repo.glob(".cairn-write-*")) == []
 
 
 def test_replacer_accepts_new_text_from_stdin_and_refuses_two_stdin_sources(tmp_path: Path) -> None:
@@ -891,7 +891,7 @@ def test_replacer_refuses_oversized_result_before_write(tmp_path: Path) -> None:
     assert result.returncode == 2
     assert "replacement result exceeds 8 MiB" in result.stdout
     assert target.read_bytes() == before
-    assert list(repo.glob(".cairn-replace-*.tmp")) == []
+    assert list(repo.glob(".cairn-write-*")) == []
 
 
 def test_replacer_enforces_cumulative_matching_work_limit(tmp_path: Path) -> None:
@@ -909,7 +909,7 @@ def test_replacer_enforces_cumulative_matching_work_limit(tmp_path: Path) -> Non
     assert result.returncode == 2
     assert "matching work limit exceeded" in result.stdout
     assert target.read_bytes() == before
-    assert list(repo.glob(".cairn-replace-*.tmp")) == []
+    assert list(repo.glob(".cairn-write-*")) == []
 
 
 def test_replacer_refuses_a_target_changed_before_atomic_replace(tmp_path: Path) -> None:
@@ -917,7 +917,7 @@ def test_replacer_refuses_a_target_changed_before_atomic_replace(tmp_path: Path)
     target = repo / "AGENTS.md"
     script = repo / "dev" / "tools" / "exact_replace.py"
     source = script.read_text(encoding="utf-8")
-    call = "    _atomic_replace(full, old_target, result, target_rows, mode)"
+    call = "    _atomic_replace(full, old_target, result)"
     mutation = (
         "    with open(full, 'wb') as external_change:\n"
         "        external_change.write(b'external concurrent content\\n')\n" + call
@@ -930,7 +930,71 @@ def test_replacer_refuses_a_target_changed_before_atomic_replace(tmp_path: Path)
     result = _run(repo, "exact_replace.py", "AGENTS.md", "--old-file", str(old), "--new-file", str(new))
     assert result.returncode == 2
     assert target.read_bytes() == b"external concurrent content\n"
-    assert list(repo.glob(".cairn-replace-*.tmp")) == []
+    assert list(repo.glob(".cairn-write-*")) == []
+
+
+def _inject_after_temporary_write(repo: Path, body: str) -> None:
+    """Run *body* (statements) inside the replacer's last check, after the temporary file is written."""
+    script = repo / "dev" / "tools" / "exact_replace.py"
+    source = script.read_text(encoding="utf-8")
+    anchor = "    def unchanged():\n        _deadline()\n"
+    assert source.count(anchor) == 1
+    script.write_text(source.replace(anchor, anchor + body), encoding="utf-8")
+
+
+def test_replacer_refuses_changed_bytes_in_the_same_file_after_the_temporary_file_is_written(tmp_path: Path) -> None:
+    repo, _base = _repo(tmp_path)
+    target = repo / "AGENTS.md"
+    _inject_after_temporary_write(
+        repo, "        with open(path, 'r+b') as external_change:\n"
+              "            external_change.write(b'External')\n")
+    old, new = tmp_path / "old", tmp_path / "new"
+    old.write_bytes(b"bounded"); new.write_bytes(b"available")
+    inode = target.stat().st_ino
+    result = _run(repo, "exact_replace.py", "AGENTS.md", "--old-file", str(old), "--new-file", str(new))
+    assert result.returncode == 2 and "changed before replacement" in result.stdout
+    assert target.read_bytes().startswith(b"External") and target.stat().st_ino == inode
+    assert list(repo.glob(".cairn-write-*")) == []
+
+
+@pytest.mark.skipif(os.name == "nt", reason="symbolic links need privileges on Windows")
+def test_replacer_refuses_a_folder_swapped_for_a_link_after_the_temporary_file_is_written(tmp_path: Path) -> None:
+    repo, _base = _repo(tmp_path)
+    (repo / "docs").mkdir()
+    original = b"Keep every tool output bounded.\n"
+    (repo / "docs" / "note.md").write_bytes(original)
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "note.md").write_bytes(original)
+    _inject_after_temporary_write(
+        repo, "        os.rename(os.path.join(_ROOT, 'docs'), os.path.join(_ROOT, 'docs-real'))\n"
+              f"        os.symlink({str(outside)!r}, os.path.join(_ROOT, 'docs'))\n")
+    old, new = tmp_path / "old", tmp_path / "new"
+    old.write_bytes(b"bounded"); new.write_bytes(b"available")
+    result = _run(repo, "exact_replace.py", "docs/note.md", "--old-file", str(old), "--new-file", str(new))
+    assert result.returncode == 2, (result.stdout, result.stderr)
+    assert (outside / "note.md").read_bytes() == original
+    assert (repo / "docs-real" / "note.md").read_bytes() == original
+    assert list(outside.iterdir()) == [outside / "note.md"]  # nothing was written outside the folder
+
+
+@pytest.mark.parametrize("state", ["missing", "linked"])
+def test_replacer_refuses_by_name_without_a_usable_session_kernel(tmp_path: Path, state: str) -> None:
+    repo, _base = _repo(tmp_path)
+    kernel = repo / "dev" / "tools" / "_session"
+    elsewhere = tmp_path / "elsewhere"
+    kernel.rename(elsewhere)
+    if state == "linked":
+        try:
+            kernel.symlink_to(elsewhere, target_is_directory=True)
+        except OSError:
+            pytest.skip("symbolic links need privileges on this platform")
+    before = (repo / "AGENTS.md").read_bytes()
+    old, new = tmp_path / "old", tmp_path / "new"
+    old.write_bytes(b"bounded"); new.write_bytes(b"available")
+    result = _run(repo, "exact_replace.py", "AGENTS.md", "--old-file", str(old), "--new-file", str(new))
+    assert result.returncode == 2 and "_session" in result.stdout
+    assert (repo / "AGENTS.md").read_bytes() == before
 
 
 @pytest.mark.parametrize("layout", ["installed", "source"])
@@ -954,7 +1018,7 @@ def test_replacer_returns_three_after_a_postwrite_report_failure(tmp_path: Path,
         expected = expected.replace(b"\n", b"\r\n")  # _repo wrote the file in text mode
     assert target.read_bytes() == expected
     assert "Applied, but the change report failed" in result.stdout
-    assert list(repo.glob(".cairn-replace-*.tmp")) == []
+    assert list(repo.glob(".cairn-write-*")) == []
 
 
 def test_replacer_rejects_link_and_retained_open_stdin_times_out(tmp_path: Path) -> None:

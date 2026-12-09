@@ -11,6 +11,8 @@ Promises:
   before reading edit inputs.
 - Matching, bounded reads, and atomic replacement support the command;
   _apply owns the batch contract and main owns command output and status.
+- Read and replace files through the session kernel (``_session/``): a linked or
+  missing kernel folder refuses by name and nothing is written.
 """
 from __future__ import annotations
 
@@ -23,7 +25,6 @@ import os
 import queue
 import re
 import runpy
-import stat
 import sys
 import threading
 import time
@@ -46,10 +47,20 @@ _PAIR_CAP = 256
 _WORK_CAP = 128 * 1024 * 1024
 _DEADLINE_SECONDS = 120.0
 _START = time.monotonic()
+_KERNEL = None
 
 
 class Refused(Exception):
     pass
+
+
+def _kernel():
+    """The session kernel (``_session/``): beside this tool, or the shared copy beside ``repo_root.py``."""
+    global _KERNEL
+    if _KERNEL is None:
+        folder = Path(_HERE) if os.path.exists(os.path.join(_HERE, "_session")) else Path(_ROOT_HELPER).parent
+        _KERNEL = _ROOT_API["load_package"](folder, "_session", "_cairn_exact_replace_session")
+    return _KERNEL
 
 
 def _deadline():
@@ -57,66 +68,20 @@ def _deadline():
         raise Refused("invocation deadline exceeded")
 
 
-def _identity(info):
-    """Bootstrap key: folders by identity only, as the Git reader's helper does."""
-    suffix = tuple(int(getattr(info, n, 0) or 0) for n in
-                   ("st_uid", "st_gid", "st_file_attributes", "st_reparse_tag"))
-    base = (int(info.st_dev), int(info.st_ino), int(info.st_mode))
-    if stat.S_ISDIR(info.st_mode):
-        return base + suffix
-    return base + (int(info.st_size), int(info.st_mtime_ns), int(info.st_ctime_ns)) + suffix
-
-
-def _chain(path):
-    path = os.path.abspath(path)
-    drive, tail = os.path.splitdrive(path)
-    current = drive + os.sep
-    rows = []
-    for part in (p for p in tail.split(os.sep) if p):
-        current = os.path.join(current, part)
-        info = os.lstat(current)
-        if stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & 0x400:
-            raise Refused("linked or reparse path component")
-        if current != path and not stat.S_ISDIR(info.st_mode):
-            raise Refused("non-directory path parent")
-        rows.append((current, info))
-    return rows
-
-
-def _open_checked(path, cap):
-    rows = _chain(path)
-    before = rows[-1][1]
-    if not stat.S_ISREG(before.st_mode) or before.st_size < 0 or before.st_size > cap:
+def _read_all(handle, cap):
+    """Read a checked handle to its end in chunks; refuse if it is over *cap* or not the size it said."""
+    size = os.fstat(handle.fileno()).st_size
+    if size > cap:
         raise Refused("input is not a bounded regular file")
-    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
-    fd = os.open(path, flags)
-    try:
-        opened = os.fstat(fd)
-        opened_key = list(_identity(opened)); path_key = list(_identity(before))
-        if os.name == "nt":
-            path_birth = getattr(before, "st_birthtime_ns", None)
-            descriptor_birth = getattr(opened, "st_birthtime_ns", None)
-            if (type(path_birth) is not int or type(descriptor_birth) is not int or
-                    before.st_ctime_ns != path_birth or path_birth != descriptor_birth):
-                raise Refused("input creation-time mapping failed")
-            opened_key[5] = descriptor_birth
-        if tuple(opened_key) != tuple(path_key):
-            raise Refused("input changed while opening")
-        chunks, size = [], 0
-        while size <= cap:
-            _deadline()
-            part = os.read(fd, min(65536, cap + 1 - size))
-            if not part: break
-            chunks.append(part); size += len(part)
-        after = os.fstat(fd)
-        if size > cap or size != opened.st_size or _identity(opened) != _identity(after):
-            raise Refused("input changed or exceeded its byte limit")
-        for name, expected in rows:
-            if _identity(os.lstat(name)) != _identity(expected):
-                raise Refused("input path changed while reading")
-        return b"".join(chunks), rows
-    finally:
-        os.close(fd)
+    chunks, total = [], 0
+    while total <= cap:
+        _deadline()
+        part = handle.read(min(65536, cap + 1 - total))
+        if not part: break
+        chunks.append(part); total += len(part)
+    if total > cap or total != size:
+        raise Refused("input changed or exceeded its byte limit")
+    return b"".join(chunks)
 
 
 def _stream_source(path, cap):
@@ -128,6 +93,13 @@ def _stream_source(path, cap):
             try: channel.put(item, timeout=max(0.001, min(0.1, _DEADLINE_SECONDS - (time.monotonic() - _START))))
             except queue.Full: continue
             return
+    def pump(read):
+        total = 0
+        while total <= cap and not stop.is_set():
+            part = read(min(65536, cap + 1 - total))
+            if not part: break
+            total += len(part); send(("data", part))
+        return total
     def worker():
         fd = None
         try:
@@ -136,30 +108,10 @@ def _stream_source(path, cap):
                 if os.name == "nt":
                     import msvcrt
                     msvcrt.setmode(fd, os.O_BINARY)
+                total = pump(lambda count: os.read(fd, count))
             else:
-                rows = _chain(path)
-                before = rows[-1][1]
-                if not stat.S_ISREG(before.st_mode) or before.st_size > cap:
-                    raise Refused("source is not a bounded regular file")
-                fd = os.open(path, os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
-                opened = os.fstat(fd)
-                opened_key = list(_identity(opened)); before_key = list(_identity(before))
-                if os.name == "nt":
-                    path_birth = getattr(before, "st_birthtime_ns", None)
-                    descriptor_birth = getattr(opened, "st_birthtime_ns", None)
-                    if (type(path_birth) is not int or type(descriptor_birth) is not int or
-                            before.st_ctime_ns != path_birth or path_birth != descriptor_birth):
-                        raise Refused("source creation-time mapping failed")
-                    opened_key[5] = descriptor_birth
-                if tuple(opened_key) != tuple(before_key): raise Refused("source changed while opening")
-                send(("meta", rows, _identity(before)))
-            total = 0
-            while total <= cap and not stop.is_set():
-                part = os.read(fd, min(65536, cap + 1 - total))
-                if not part: break
-                total += len(part); send(("data", part))
-            if path != "-" and _identity(os.fstat(fd)) != _identity(opened):
-                raise Refused("source changed while reading")
+                with _kernel().open_regular(path) as handle:
+                    total = pump(handle.read)
             send(("end", total))
         except BaseException as exc:
             send(("error", exc if isinstance(exc, Refused) else Refused("source read failed")))
@@ -168,26 +120,19 @@ def _stream_source(path, cap):
                 try: os.close(fd)
                 except OSError: pass
     threading.Thread(target=worker, daemon=True, name="cairn-bounded-input").start()
-    chunks, size, metadata = [], 0, None
+    chunks, size = [], 0
     try:
         while True:
             _deadline()
             try: item = channel.get(timeout=max(0.001, min(0.1, _DEADLINE_SECONDS - (time.monotonic() - _START))))
             except queue.Empty: continue
-            if item[0] == "meta": metadata = item[1:]
-            elif item[0] == "data":
+            if item[0] == "data":
                 size += len(item[1])
                 if size > cap: raise Refused("source byte limit exceeded")
                 chunks.append(item[1])
             elif item[0] == "error": raise item[1]
             else:
                 if item[1] != size: raise Refused("source read count changed")
-                if path != "-":
-                    rows, expected = metadata
-                    if expected != _identity(os.stat(path, follow_symlinks=False)):
-                        raise Refused("source changed while reading")
-                    for name, old in rows:
-                        if _identity(os.lstat(name)) != _identity(old): raise Refused("source path changed while reading")
                 return b"".join(chunks)
     except BaseException:
         stop.set()
@@ -211,10 +156,7 @@ def _load_module(path, name):
 
 
 def _git_binding():
-    helper = _load_module(_GIT_PATH, "_cairn_verified_git_read")
-    global _identity
-    _identity = helper._executable_component_key
-    return helper
+    return _load_module(_GIT_PATH, "_cairn_verified_git_read")
 
 
 def _report_binding():
@@ -303,72 +245,29 @@ def _target_read(path):
             raise Refused("target resolves outside the repository root")
     except ValueError:
         raise Refused("target resolves outside the repository root") from None
-    rows = _chain(path)
-    info = rows[-1][1]
-    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size > _FILE_CAP:
-        raise Refused("target is not a bounded single-link regular file")
-    data, _rows = _open_checked(path, _FILE_CAP)
+    with _kernel().open_regular(path, root=_ROOT, one_link=True) as handle:
+        data = _read_all(handle, _FILE_CAP)
     try: data.decode("utf-8", "strict")
     except UnicodeError: raise Refused("target is not valid UTF-8") from None
-    return data, rows, info.st_mode
+    return data
 
 
-def _same_target(path, rows, mode, digest):
-    try:
-        now = _chain(path)
-        if len(now) != len(rows): return False
-        for index, ((n, a), (o, b)) in enumerate(zip(now, rows)):
-            if n != o: return False
-            if index < len(now) - 1:
-                if (a.st_dev, a.st_ino, a.st_mode) != (b.st_dev, b.st_ino, b.st_mode): return False
-            elif _identity(a) != _identity(b): return False
-        info = now[-1][1]
-        data, _ = _open_checked(path, _FILE_CAP)
-        return info.st_nlink == 1 and info.st_mode == mode and hashlib.sha256(data).hexdigest() == digest
-    except (OSError, Refused): return False
+def _atomic_replace(path, old, new):
+    """Replace the target through the kernel's sibling-and-rename write; a swap after the final check is residual.
 
-
-def _atomic_replace(path, old, new, rows, mode):
-    """Stage and replace a sibling file; a swap after the final check is residual.
-
-    The accepted race after that check and through an already-open target handle
-    remains. On Windows, an open/read-only replacement failure is a refusal.
+    Just before the rename the target is opened again by the same checked walk below
+    the repository root, and its bytes must still be those first read; a mismatch
+    raises, so the old file stays and no temporary file is left.
     """
-    import tempfile
-    parent = os.path.dirname(path)
-    fd = None; temp = None
-    try:
-        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
-        for _ in range(20):
-            _deadline()
-            temp = os.path.join(parent, ".cairn-replace-" + os.urandom(12).hex() + ".tmp")
-            try: fd = os.open(temp, flags, stat.S_IMODE(mode)); break
-            except FileExistsError: continue
-        if fd is None: raise Refused("could not reserve a temporary sibling")
-        if hasattr(os, "fchmod"):
-            os.fchmod(fd, stat.S_IMODE(mode))
-        else:
-            os.chmod(temp, stat.S_IMODE(mode))
-        view = memoryview(new)
-        while view:
-            _deadline()
-            count = os.write(fd, view[:65536])
-            if count <= 0: raise Refused("temporary write failed")
-            view = view[count:]
-        os.fsync(fd); os.close(fd); fd = None
+    kernel = _kernel()
+    digest = hashlib.sha256(old).hexdigest()
+    def unchanged():
         _deadline()
-        if not _same_target(path, rows, mode, hashlib.sha256(old).hexdigest()):
-            raise Refused("target changed before replacement")
+        with kernel.open_regular(path, root=_ROOT, one_link=True) as handle:
+            if hashlib.sha256(_read_all(handle, _FILE_CAP)).hexdigest() != digest:
+                raise Refused("target changed before replacement")
         _deadline()
-        os.replace(temp, path); temp = None
-        try:
-            dfd = os.open(parent, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0)); os.fsync(dfd); os.close(dfd)
-        except OSError: pass
-    finally:
-        if fd is not None: os.close(fd)
-        if temp is not None:
-            try: os.unlink(temp)
-            except OSError: pass
+    kernel._write_replacing(Path(path), new, sync=True, before_replace=unchanged)
 
 
 def _emit(payload):
@@ -389,12 +288,13 @@ def _emit(payload):
 
 def _apply(args):
     _deadline()
-    # Bind both trusted entry points before reading any user-supplied source.
+    # Bind the trusted entry points before reading any user-supplied source.
+    _kernel()
     report = _report_binding()
     git_helper = _git_binding()
     target = _target_path(os.fsencode(args.target))
     full = os.path.join(_ROOT, *target.split("/"))
-    old_target, target_rows, mode = _target_read(full)
+    old_target = _target_read(full)
     if args.batch:
         if args.old_file is not None or args.new_file is not None: raise Refused("choose --batch or old/new sources")
         raw = _read_source(args.batch, _JSON_CAP)
@@ -427,7 +327,7 @@ def _apply(args):
         if result_size > _FILE_CAP: raise Refused("replacement result exceeds 8 MiB")
         result = result[:position] + new + result[position + len(old):]
     _deadline()
-    _atomic_replace(full, old_target, result, target_rows, mode)
+    _atomic_replace(full, old_target, result)
     # Call only code from the verified report buffer; a post-write report
     # failure is distinct because the target has already been updated.
     if time.monotonic() - _START > _DEADLINE_SECONDS:
@@ -457,7 +357,7 @@ def main(argv=None):
     try: return _apply(args)
     except LookupError as exc:
         _emit("No write: " + str(exc) + "\n"); return 1
-    except (Refused, OSError, ValueError, UnicodeError, MemoryError, RecursionError) as exc:
+    except (Refused, OSError, RuntimeError, ValueError, UnicodeError, MemoryError, RecursionError) as exc:
         _emit("Refused without write: " + str(exc) + "\n"); return 2
     except BaseException:
         _emit("Applied or report state uncertain; inspect target before retrying.\n"); return 3

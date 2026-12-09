@@ -599,7 +599,7 @@
     },
     {
       "dst": "dev/tools/exact_replace.py",
-      "hash": "sha256:e66c8aad6d7bef8de3e10a8f13bab6eac4b191480e39caead3a407f62eeab1a5",
+      "hash": "sha256:4318c19f3b1428ca9e558daf4de412bc9d7c10899c7b30863502d8c491109ba2",
       "src": "modules/team-gated/exact_replace.py",
       "verbatim": true
     },
