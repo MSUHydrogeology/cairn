@@ -1,7 +1,7 @@
 # Plan: trial of the code layout page on modflow_tools
 
 **Source proposal**: `dev/proposals/archive/2026-11-20-claude-code-layout-page.md`
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-11-20
 **Rules that apply**: dev/rules/working-agreements.md, dev/rules/conventions.md
@@ -293,3 +293,23 @@ The leak search was run before this closeout over the plan, the board and this p
 - Remaining: a pair on a task whose natural home shows no sign of the shared tool, and a pair on a second model. Not planned. Home: the same board row, as a note for the Maintainer to take up or drop at the check.
 
 **Elapsed**: about 16 minutes from the first copy to this closeout, by the clock. **Tokens**: 696,507 in ten trial agent runs and 94,229 in the code review; the coordinating session's own use is not visible to it.
+
+## Plan costs
+
+Overall coverage is unknown. Recent attribution recovery was partial. 12212 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| second pair | claude-fable-5-2 | frontier | 24 | 2242273.8 | none | unknown |
+| second pair | claude-sonnet-5-5 | medium | 34 | 598650.5 | none | unknown |
+| code review response | claude-fable-5-2 | frontier | 6 | 546601.2 | none | unknown |
+| code-review | claude-sonnet-5-5 | medium | 7 | 179237 | none | unknown |
+| C4 | claude-sonnet-5-5 | medium | 8 | 237601.3 | none | unknown |
+| C4 | claude-fable-5-2 | frontier | 7 | 768973.2 | none | unknown |
+| C3 | claude-fable-5-2 | frontier | 11 | 1017344.2 | none | unknown |
+| C3 | claude-sonnet-5-5 | medium | 14 | 331327.5 | none | unknown |
+| C1 | claude-sonnet-5-5 | medium | 11 | 243970.7 | none | unknown |
+| C1 | claude-fable-5-2 | frontier | 18 | 1717265.4 | none | unknown |
+| C1 | claude-opus-5-5 | high | 19 | 1123870.6 | none | unknown |
+
+Commits: 18 before the archive commit (changed the plan or name it).
