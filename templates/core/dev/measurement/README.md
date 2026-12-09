@@ -87,7 +87,7 @@ them.
   log: no links, no hardlinks, a bounded read. With no file the report gives
   counts and `unknown` weighted tokens (`models_config_missing`); a refused
   file is reported as `models_config_refused`. A missing file does not mark the report
-  incomplete; a refused file does. Reader settings for Antigravity live in the optional `tools` key
+  incomplete; a refused file does. Reader settings for an `antigravity` source live in the optional `tools` key
   of the consent file `~/.cairn/meter.json`, never in a project file.
   Weighted tokens divided by 1,000,000 is about the list price in US dollars.
 
