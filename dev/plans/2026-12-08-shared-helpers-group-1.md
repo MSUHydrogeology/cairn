@@ -1,7 +1,7 @@
 # Plan: Shared helpers, group 1 (loaders, display escape, reads, writes, Meter lock)
 
 **Source proposal**: dev/proposals/2026-12-08-claude-one-set-of-shared-helpers.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`
@@ -99,7 +99,7 @@ Commits: step 2 `94f3bd32f`, step 3 `56893360c`, steps 4 to 6 and the module pag
 - Graph: `select_tests` and `result_keys` over the 20 commit pairs ending at `6a678550f`: all 20 equal (hashes of both outputs).
 - Planted name with a backslash, bar, tab and invisible code point: before `refused: "'a\\b|c\td\u200be'" is not a commit here`; after `refused: a\x5cb\x7cc\x09d\u200be is not a commit here` (D3).
 - `import` time: `session` 0.04 s before and after; `meter` 0.051 s before and 0.070 s after (it now loads `_session` too).
-- Wall time, per group of files (per-file times were not taken): five graph files 124.1 s before, 135.4 s (step 3), 138.1 s (step 4), 141.1 s (step 5); six session and Meter files 10.8 s before, 10.6 s after. The select run over 20 pairs took 381 s before and 378 s after. The five graph files take about 10% longer; I did not find where.
+- Wall time, per group of files (per-file times were not taken): five graph files 124.1 s before, 135.4 s (step 3), 138.1 s (step 4), 141.1 s (step 5); six session and Meter files 10.8 s before, 10.6 s after. The select run over 20 pairs took 381 s before and 378 s after. The five graph files take about 10% longer. I looked again after the code review (see the second Response): it is a fixed cost of about 25 ms per graph process start, not one slow call.
 
 **Found outside scope, with a Home.**
 - `_intent/record_io.py` (own temporary file, `O_EXCL` and `os.replace`, near line 829) and `exact_replace.py` (`.cairn-replace-*.tmp`): Home: proposal group 3.
@@ -123,6 +123,7 @@ Commits: step 2 `94f3bd32f`, step 3 `56893360c`, steps 4 to 6 and the module pag
 - Not run: Windows and Linux; a full Meter refresh against a real ledger; the whole suite; the install and upgrade tests beyond `test_module_merge_lockfile`, `test_lockfile_provenance`, `test_skills_install`, `test_session_split`. I did not check that `_session/` installs before the graph in a fresh adopter tree.
 - `dev/modules/test-graph.md`'s lock row (non-verbatim) and `dev/measurement/README.md`'s were left as they were.
 - `tests/check_cairn.py` still reports one issue that predates this work (line 100 of `dev/measurement/README.md` cites the retired Meter export file).
+- Code review fixes: see the Response after the review. Not run after them: Windows and Linux, the rest of the suite.
 - Old claims by `claude-e4f56026` from the finished split-session plan remain in the intent log; I released none.
 
 ## Code review -- Claude (Code reviewer) -- 2026-12-08
@@ -142,6 +143,18 @@ I read the committed range `94f3bd32f^..2cae973ce` in a detached worktree: `repo
 **What I tried to break and could not.** The loader refuses a missing, linked and misplaced package without running its code, and a failed load leaves no module (`test_package_loader` passes). `follow_links` never opens a FIFO (`test_session_contained`); `trusted_root` still refuses a link below the root. `release` compares the held descriptor with the path, so a reclaimed holder leaves the new lock (`test_a_reclaimed_holder_does_not_remove_the_new_holders_lock`). A live holder on this host is never taken over, with or without `foreign_after`. A hook that raises leaves the old file and no `.cairn-write-*` temporary. `_hash_file` now reads whole, but its two callers (`store.py` lines 1449 and 1454) hash settings and program files; I did not measure their sizes.
 
 **Still uncertain.** Whether the two-process reclaim race (A unlinks a stale lock and creates; B, which read the same stale lock earlier, unlinks A's new one) is closed: it was open before in the handoff lock and the Meter's `os.unlink` takeover, and the plan does not claim to close it. Windows `os.path.samestat` in `release` is untested here. The closeout's 10% graph slowdown is unexplained; I did not time it.
+
+## Response to the code review -- Claude Sonnet 5.5 (Developer) -- 2026-12-08
+
+Fixes are in `68d480a32`. Tests: `test_meter`, `test_session_lock`, `test_session_contained`, `test_package_loader`, `test_meter_split` 137 passed; five graph files 203 passed.
+
+1. **Linked Meter account folder: fixed, restoring the old behaviour.** `_read_limited` (ledger reads) now uses the shared read with `follow_links`, as the old Meter did (no link check, a non-regular file still refused unopened). The config and price-file reads keep refusing a linked folder, as they always did. Planted test: `test_the_ledger_is_read_through_a_linked_account_folder`.
+2. **Append during the work-log read: fixed by one retry.** The retry was simpler than reading to the size at open, because the shared read compares file identity before and after. A second failure still reads as `attribution_unavailable`. Test: `test_an_append_to_the_work_log_during_the_read_does_not_drop_the_stage_capture`.
+3. **First-write failure in `HandoffLock.acquire`: fixed.** It closes the descriptor, unlinks the empty lock and re-raises; a short write counts as a failure. Test: `test_a_failed_first_write_closes_the_descriptor_and_leaves_no_empty_lock`.
+4. **`write_board` message: fixed.** "The graph file is in use" prints only once the checks before the replace have passed; an earlier `PermissionError` takes the generic refusal. Test: `test_only_the_replace_being_refused_reads_as_the_graph_file_in_use`.
+5. **Note and print line: fixed.** The CHANGELOG sentence now names the Meter's config, price and work-log reads and the graph's store reads (the ledger read follows links again, per finding 1). `languages/python/runner.py:115` prints without `!r`. That file had uncommitted edits from plan (b) in the tree; my change touched one line and I committed only it (the other session's edits were not in my diff).
+
+**Graph slowdown: looked, cause found, not removed.** I timed `test_test_graph_port.py` in detached worktrees at `6a678550f` and `2cae973ce`, two runs each with `-n 4`: 99.4 and 97.3 s before; 112.8 and 109.6 s after (about 12%). Per-test durations show the extra time spread over nearly every test in proportion to its size, with no single slow call. Each graph process now loads the shared `_session` package through `load_package`, which I measured at about 25 ms, and `_kernel()` at about 20 ms inside the graph. The graph's own helpers (`_is_plain`: 46.6 us before, 51.5 us after per call; `_safe`: under 1 us) are not the cause. The cost is the plan's design (one shared package) and I left it. I did not time Windows or Linux.
 
 ## Plan costs
 
