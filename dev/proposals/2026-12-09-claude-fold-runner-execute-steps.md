@@ -1,7 +1,7 @@
 # Fold the interpreted runners' own execute steps into the shared row
 
 **Author**: Claude Sonnet 5.5 (Developer)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-Give every interpreted language (Python, Rust, MATLAB included) the same launch and check path in `dev/tools/_test_graph/languages/interpreted.py`, so that no language has a private way to start its tests, and remove the second code path that only Python uses. A language keeps its own code only for a difference the plan names and shows cannot be a setting of the shared row. The proposal also asks the author of the 2026-12-09 helper survey where the "R-only check in the build engine" is, because the code read for this proposal does not show one.
+Give every interpreted language (Python, Rust, MATLAB included) the same launch and check path in `dev/tools/_test_graph/languages/interpreted.py`, so that no language has a private way to start its tests, and remove the second code path that only Python uses. A language keeps its own code only for a difference the plan names and shows cannot be a setting of the shared row. It also moves the reference model's R-only verify step into a `verify` field of `build.json`, so the engine has no language branch.
 
 ## Context
 
@@ -19,7 +19,7 @@ Give every interpreted language (Python, Rust, MATLAB included) the same launch 
 
 > "Every piece of unique code is another thing to maintain."
 
-The board's step 4 row says: "Fold the interpreted runners' own execute steps (Python, Rust, MATLAB) into the shared row, and the build engine's R-only check into a spec step", found by the 2026-12-09 helper survey. I could not find the survey as a file in the repository (a search for "helper survey" finds only the board row), so what follows rests on reading the code, read at `9e8d67cd8`. The package is named `_graph/` on disk today; this proposal uses its new name `_test_graph/`, which the accepted rename proposal gives it. The work starts after that rename.
+The board's step 4 row says: "Fold the interpreted runners' own execute steps (Python, Rust, MATLAB) into the shared row, and the build engine's R-only check into a spec step", found by the 2026-12-09 helper survey. The survey is not a file in the repository, so what follows rests on reading the code at `9e8d67cd8` and the review at `f101d6ce`. The package is named `_graph/` on disk today; this proposal uses its new name `_test_graph/`, which the accepted rename proposal gives it. The work starts after that rename.
 
 What the code shows, in `dev/tools/_test_graph/languages/`:
 
@@ -29,15 +29,16 @@ What the code shows, in `dev/tools/_test_graph/languages/`:
   * Rust's `_execute(unit)` (`rust/runner.py`, line 277) runs `cargo metadata`, then `--list` and a run for each file, and builds its own report dictionary.
   * MATLAB's `_execute(unit)` (`matlab/runner.py`, line 199) writes `request.json`, `startup.m` and a copy of `.matlab7rc.sh` into the scratch folder, then runs one child.
 * R's `refuse_test_folder_files` (`r/runner.py`, line 167) is an R-only refusal, run from R's `plan` hook. `build.py` has its own language branches (`if language == 'java'` at lines 153 and 320, `'fortran'` at 328), written as `if` statements, not as row settings.
+* The "build engine's R-only check" is in `reference-model/build_engine.py`, the reference model's own build engine, not in `build.py`: `build()` has `if language == "r": _verify_r(spec, store)` (lines 294-295), and `_verify_r` (lines 265-272) imports the test graph's R runner and withholds the stamp unless each host package in `packages.csv` is installed at its listed version. It is the only `language ==` branch in that file.
 
 ## Proposal
 
-1. **One `execute` form.** Every `execute` takes the `Unit` the shared code already builds (`launch`, `files`, `folder`, `extra`, `watch`). Python's call is changed to match, and `_whole` is deleted. Python then runs through `shared.begin`, the per-file checks and `check_after` like the others. If `begin` cannot run without a fixed driver, the plan changes `begin` to allow a row with none; it does not leave Python on its own branch.
+1. **One `execute` form.** Rust's and MATLAB's `execute` already take the `Unit` the shared code builds (`launch`, `files`, `folder`, `extra`, `watch`); only Python's differs in form. Python's call is changed to match, and `_whole` is deleted. Python then runs through `shared.begin`, the per-file checks and `check_after` like the others. If `begin` cannot run without a fixed driver, the plan changes `begin` to allow a row with none; it does not leave Python on its own branch.
 2. **Move shared steps into the row.** Rust and MATLAB each build a scratch environment (`TMPDIR`, a bound `child_env`), start a child with limits and the stop check, and read a bounded report. Those steps become helpers in `interpreted.py` that the other four rows already get through `_child`. The plan lists which lines of `_execute` in each runner disappear, and the lines that stay must be ones that no other language shares: cargo's three-command sequence and MATLAB's request file.
-3. **The "spec step".** I read this as a declared, per-row step that runs before the child (R's test-folder refusal, MATLAB's files written to the scratch folder), so the table names it and `interpreted.py` calls it, instead of each runner hiding it in `plan` or `execute`. The plan defines it as one optional `Row` field, the same for all languages. If the Maintainer meant something else by "spec step", the reviewer or the Maintainer should say so now.
-4. **The build engine.** `build.py` and `interpreted.py` are two engines for 10 languages. The plan checks which of the build engine's `if language == ...` branches can be row settings, as Java's already partly is (`Row.tools`, `Row.extras`). I could not find an "R-only check" in `build.py` to move; the first plan step is to ask the survey's author, and to drop that clause if there is none.
+3. **The "spec step".** A declared per-language check that the table names and the engine runs for any language that declares one, instead of a runner hiding it in `plan` or `execute` (R's test-folder refusal, MATLAB's scratch files). **One concept, not two:** the `Row` field in `interpreted.py` and the `verify` field in `build.json` are the same thing, a named check with one naming rule, called at two points (before the child; after `setup`). They take different arguments (`launch` values against `spec` and `store`), which is a difference in the call, not in the concept. If the plan finds the argument difference forces separate code, it records why and keeps two.
+4. **The reference engine's R check.** `build.json` gains an optional `verify` field naming a check; `build()` runs it after `setup` for any language that declares one, and `if language == "r"` is deleted. R's `build.json` names the host-package version check. The plan says where `read_places` and `read_locked` live afterward, since the engine's import of `dev.tools._test_graph.languages.r.runner` couples the reference model to the graph, which its header says it is not part of. **The refusal stays:** a stamp is still withheld when a host package is at the wrong version, and `test_r_stamp_is_withheld_on_a_version_mismatch` in `tests/test_reference_build.py` (line 210) must still fail on a wrong version. R's test-folder refusal likewise keeps its existing test. The fold covers `interpreted.py` and the reference engine; `build.py`'s Java and Fortran branches stay a plan check.
 
-**What it affects.** Every interpreted runner's identity hash, because `interpreted.py`'s bytes are in each evidence identity; the saved evidence for all six interpreted languages is reread once after the change. It touches `python/runner.py`, `rust/runner.py`, `matlab/runner.py`, `interpreted.py`, possibly `native.py` (`begin`), and the `tests/` files that exercise them. Python's pytest plug-in, results checks, progress, `-n` and release collection stay in `python/`; they are not launch code.
+**What it affects.** Every interpreted runner's identity hash, because `interpreted.py`'s bytes are in each evidence identity; the saved evidence for all six interpreted languages is reread once after the change. It touches `python/runner.py`, `rust/runner.py`, `matlab/runner.py`, `interpreted.py`, possibly `native.py` (`begin`), `reference-model/build_engine.py`, the ten `reference-model/*/build.json` files (only R's gains the field), `reference-model/README.md`, `tests/test_reference_build.py`, and the other `tests/` files that exercise the runners. Python's pytest plug-in, results checks, progress, `-n` and release collection stay in `python/`; they are not launch code.
 
 **What could go wrong.** Pytest selects and reports for itself (its plug-in applies `-m`, keyword, deselect, `--lf`, the shuffle seed and xdist). If the shared path cannot hand over those options without special cases, the fold adds code instead of removing it. The plan measures that in its first step and reports the line counts before and after for each runner. If the fold of one language grows the code, that language is left as it is, with the reason recorded in `interpreted.py`'s header.
 
@@ -73,7 +74,7 @@ Which checks I did not run: none of the tests above; this proposal changes no co
 
 ## Scope delta
 
-**Scope delta**: degraded. The board row also names "the build engine's R-only check into a spec step". I could not find that check (see Proposal, item 4), so that clause is carried as a question, not as work. **disposition**: defer, until the survey's author names the check.
+**Scope delta**: none. Every clause of the board row is carried.
 
 ## Review -- Claude Sonnet 5.5 (Internal reviewer, Developer) -- 2026-12-09
 
