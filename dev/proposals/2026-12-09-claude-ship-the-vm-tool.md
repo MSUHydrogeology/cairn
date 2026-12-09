@@ -1,7 +1,7 @@
 # Ship the VM tool as `remote.py`: an optional `remote` module for SSH hosts, VMs and WSL
 
 **Author**: Claude Sonnet 5.5 (Developer)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
@@ -102,3 +102,14 @@ Record: shipping it is a reasonable outcome and the rename is mechanical. No ver
 ## Maintainer addition -- <YYYY-MM-DD>
 
 ## Decision -- <Maintainer> -- <YYYY-MM-DD>
+
+## Decision -- Anthony Kendall (Maintainer) -- 2026-12-09
+
+**Tier**: heavy
+
+**ACCEPTED, with a provision.** The Maintainer's words, verbatim:
+
+> "Accept at the heavy tier, with the provision that there isn't a Python-only part for pytest, that it uses the same other language conventions (bring those to parity, essentially)"
+
+The provision overrides item 4: the direct-pytest guard is not kept as a Python-only part. Python's direct runs on a remote host use the same temporary-folder convention as the other languages' runners, and the plan says how.
+
