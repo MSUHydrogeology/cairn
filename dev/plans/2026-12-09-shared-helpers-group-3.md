@@ -273,3 +273,24 @@ Verdict: **REVISE (minor)**: three one-line fixes, then ready for the Maintainer
 **Briefing for the Maintainer.** The earlier gaps are closed. Three small things remain: a checkout whose `_session/` folder is missing could stop the intent commands and hooks at start-up (finding 1); the MATLAB install-read change must wait for plan (f) (finding 2); and the code map keeps a few lines of its own budget code (finding 3). None adds a behaviour change.
 
 **Not checked.** Any run; Windows; the Security Review's questions on the MATLAB link-follow ruling.
+
+## Security Review 3 -- Claude Opus 5.5 (Internal Security Reviewer) -- 2026-12-09
+
+Verdict: **ACCEPT with one edit (S7)**. If S7 is made as written, it needs no further Security read. Read at `b50e73f53`: the revised body and both new Responses; `store.py` `_is_plain` (148) and `_store_is_plain` (161); `contained._assert_not_linked` (95); `select.py` 661 to 671, 677 to 685, 2726 to 2736 and `_plain_folder` (2889); `matlab/runner.py` 70 to 75 and 218 to 233. I ran nothing.
+
+**S4, S5 and S6 of Security Review 2 are met.** Step 2 names the `root` for each site, and the interpreter binding, handoff, `_intent/shared`, `record_io`, `board.py` and the code map keep the whole-path walk; `test_real_cli_refuses_a_linked_root` stays unedited. Step 3's recheck walks the path again, with the swapped-folder planted case. Step 4 has the prune planted case. The `LifecycleError` catch in `_shared_intents_path` is in step 5.
+
+**[S7] `_is_plain` and `_store_is_plain` are not link loops; leave them on `_assert_not_linked`.** Step 8 lists them among the "per-component loops" to rewrite as `path_has_link(root=checkout)`. From the code: `_is_plain(pathItem, pathParent)` is one call to the kernel's `_assert_not_linked`. That call already uses the shared helper. It checks the item and every folder below the store's own parent, and it also checks that the resolved path is inside that parent. `path_has_link` has no containment check. The store is `test-graph/` in the Git common folder. In a linked worktree that folder is outside the checkout, so `root=checkout` would not bound it. Plausible failure: the rewrite passes the checkout as `root`, and a linked `test-graph/` is no longer refused. The board read no longer checks its own folder (behaviour change 8, which Security Review 2 accepted because `_store_is_plain` still refuses a linked store). So a linked store folder would then redirect the board read, and the path-based `_write_replacing` at `store.py` 511 and 825 would write outside the common folder. That is the write the plan keeps refusing for Cairn-written files. Closes it: step 8 drops `_is_plain` and `_store_is_plain` from the rewrite list, because they already call the shared helper and there are no lines to remove. The select loops at 667, 681 and 2732 and `_plain_folder` sit below the checkout, so they may move as written.
+
+**MATLAB install reads (`b50e73f53`): confirmed.** `VersionInfo.xml` and `bin/.matlab7rc.sh` are read from the folder of the MATLAB launcher that Cairn then runs. Anyone who can plant a link inside that install can already replace the launcher, so following links there adds no reach. The helper's follow form still refuses a leaf that is not a regular file without opening it, so a FIFO cannot block the run. The report read at 233 keeps refusing a link. Condition, already in the body: `plain_file`'s name test (no empty, `.`, `..`, backslash or colon part) stays on both calls; only its link test goes.
+
+**Smaller.** Behaviour change 5 still says "Security Review to confirm item 5 before it is accepted". Security Review 2 confirmed it, on the condition that the Windows test stays, and step 3 now says so. That sentence can go.
+
+**Foundations**
+1. **What already exists?** `_assert_not_linked` already serves the store checks (S7).
+2. **Is the arc complete?** Yes, with S7.
+3. **Is there a simpler set of changes?** Yes for S7: leave those two functions alone.
+
+**Briefing for the Maintainer.** The revision closes the three gaps from my last review. One new slip: step 8 would rewrite the graph store's two plain-folder checks, which already use the shared helper and are what keep a linked store folder from redirecting the board write. Leave them as they are (S7). Following links inside the MATLAB install is safe, because whoever controls the install already controls the program Cairn runs.
+
+**Not checked.** Any run on any host. Windows. Whether the MATLAB launcher Cairn runs from `program['path']` has its own checks (it is outside this plan).
