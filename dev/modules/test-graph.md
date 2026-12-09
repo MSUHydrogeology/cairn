@@ -1,3 +1,8 @@
+<!-- claim-check-allow: dev/tools/vm_launcher.py -->
+<!-- ^ Adopter-safety: this module doc names Cairn's own `dev/tools/vm_launcher.py`,
+     which exists in Cairn but not in an adopter tree. The directive travels with the
+     rendered copy so every installed adopter passes its own claim checker. -->
+
 # Module: test-graph
 
 <!-- promises: Lists the test graph's installed tools, what they need, the first steps, its read-only coverage report, and which commands are Cairn's own. -->
