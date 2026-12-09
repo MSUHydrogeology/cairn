@@ -23,12 +23,12 @@ Guards:
 - install/_scaffold/config.py
 - install/_scaffold/lockfile.py
 - templates/modules/team-gated/content_scan.py
-- templates/modules/team-gated/run_security_audit.py
+- templates/modules/team-gated/security_audit.py
 - templates/modules/team-gated/_intent/conflict.py
 - templates/modules/team-gated/exact_replace.py
 - templates/modules/team-gated/link_check.py
 - templates/modules/team-gated/prose_diff.py
-- templates/modules/team-gated/run_portable_security_sweeps.py
+- templates/modules/team-gated/portable_security_sweeps.py
 - templates/modules/team-gated/sync_doc_snippets.py
 - templates/skills/_lib/git_read.py
 - templates/skills/_lib/repo_root.py
@@ -375,7 +375,7 @@ def _write_cwd_helper_decoy(root: Path, marker: Path) -> None:
 
 def _run_installed_audit(root: Path, cwd: Path, *, cache_marker: Path | None = None):
     env = {**os.environ, "PYTHONPATH": ""}
-    script = root / "dev" / "tools" / "run_security_audit.py"
+    script = root / "dev" / "tools" / "security_audit.py"
     if cache_marker is None:
         argv = [sys.executable, str(script)]
     else:
@@ -813,18 +813,18 @@ class TestRunnerUrlRoleBoundary:
 
 
 # ---------------------------------------------------------------------------
-# python-security: the orchestrator (run_security_audit.py).
+# python-security: the orchestrator (security_audit.py).
 # Integrity preflight, authoritative installed-state,
 # single-package validation, the trusted subprocess boundary,
 # egress-off-by-default, the distinct-space exit table.
 # ---------------------------------------------------------------------------
 
-_ORCH_SRC = _TEAM_GATED / "run_security_audit.py"
+_ORCH_SRC = _TEAM_GATED / "security_audit.py"
 
 
 @pytest.fixture(scope="session")
 def orch():
-    return _load("run_security_audit", _ORCH_SRC)
+    return _load("security_audit", _ORCH_SRC)
 
 
 def _install_modules(target: Path, modules: list[str], *, python_package: str | None):
@@ -864,7 +864,7 @@ class TestContentPolicyReconciliation:
             + "\nLocally reviewed addition.\n", encoding="utf-8")
 
         before_finalize = subprocess.run(
-            [sys.executable, str(tmp_path / "dev" / "tools" / "run_security_verification.py"),
+            [sys.executable, str(tmp_path / "dev" / "tools" / "security_verification.py"),
              "local"], cwd=str(tmp_path), capture_output=True, text=True)
         before_report = json.loads(next(
             line for line in before_finalize.stdout.splitlines()
@@ -889,7 +889,7 @@ class TestContentPolicyReconciliation:
             by_dst_after[unrelated_rel]["hash"].removeprefix("sha256:")
 
         proc = subprocess.run(
-            [sys.executable, str(tmp_path / "dev" / "tools" / "run_security_verification.py"),
+            [sys.executable, str(tmp_path / "dev" / "tools" / "security_verification.py"),
              "local"], cwd=str(tmp_path), capture_output=True, text=True)
         report = json.loads(
             next(line for line in proc.stdout.splitlines() if line.startswith("{")))
@@ -1222,7 +1222,7 @@ class TestOrchestrator:
         root, _ = self._adopter(tmp_path)
         env = {**__import__("os").environ, "PYTHONPATH": ""}
         r = subprocess.run(
-            [sys.executable, "dev/tools/run_security_audit.py"],
+            [sys.executable, "dev/tools/security_audit.py"],
             cwd=str(root), capture_output=True, text=True, env=env)
         # A default both-modules run reports EVERY blocking reason.
         # With bandit AND pip-audit present it is INCOMPLETE (5): egress is off,
@@ -1238,7 +1238,7 @@ class TestOrchestrator:
         (root / "dev" / "tools" / "content_scan.py").write_text(
             "x=1\n", encoding="utf-8")
         r2 = subprocess.run(
-            [sys.executable, "dev/tools/run_security_audit.py"],
+            [sys.executable, "dev/tools/security_audit.py"],
             cwd=str(root), capture_output=True, text=True, env=env)
         assert r2.returncode == 20, r2.stdout + r2.stderr
 
@@ -1363,13 +1363,13 @@ class TestModuleMatrix:
         assert not (tmp_path / "dev" / "tools" / "content_scan_runner.py").exists()
         assert (tmp_path / "dev" / ".cairn" / "content_scan_roots.txt").is_file()
         assert not (tmp_path / "dev" / "tools" / "content_scan_roots.txt").exists()
-        assert not (tmp_path / "dev" / "tools" / "run_security_audit.py").exists()
+        assert not (tmp_path / "dev" / "tools" / "security_audit.py").exists()
 
     def test_python_security_alone_installs_orchestrator_not_runner(self, tmp_path):
         (tmp_path / "mypkg").mkdir()
         assert _install_modules(tmp_path, ["python-security"],
                                 python_package="mypkg") == 0
-        assert (tmp_path / "dev" / "tools" / "run_security_audit.py").is_file()
+        assert (tmp_path / "dev" / "tools" / "security_audit.py").is_file()
         # content-security not selected -> its scanner is absent.
         assert not (tmp_path / "dev" / "tools" / "content_scan.py").exists()
 

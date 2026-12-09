@@ -9,7 +9,7 @@ Orientation and coordination tools (`dev/tools/session.py`, `dev/tools/board.py`
 `dev/tools/intent.py`) report repository state without blocking your work.
 Verification and security scripts return a non-zero exit code when their own
 check fails: `claim_check.py` for broken paths, `link_check.py` for broken
-links, and `run_portable_security_sweeps.py` for security findings. This page
+links, and `portable_security_sweeps.py` for security findings. This page
 shows how to run each tool and read its output. `check_cairn.py` also reports
 advisory review-ID warnings; those warnings do not change its exit status.
 
@@ -178,12 +178,12 @@ The doc-drift-prevention module describes the schema, legacy comment behavior
 and diagnostics. These entries do not suppress bad anchors or links to
 existing files outside the repository.
 
-## dev/tools/run_portable_security_sweeps.py — one measured offline secret sweep *(team-gated: portable-security-sweeps)*
+## dev/tools/portable_security_sweeps.py — one measured offline secret sweep *(team-gated: portable-security-sweeps)*
 
 This runs a local secret scan. It needs Gitleaks installed, and it never reports "clean" unless it fully ran.
 
 **Installation check.** The module installs three files as one group:
-`dev/tools/run_portable_security_sweeps.py`,
+`dev/tools/portable_security_sweeps.py`,
 `dev/.cairn/portable_security_policy.json`, and
 `dev/modules/portable-security-sweeps.md`. If they are not there, the module is
 not selected in your profile.
@@ -193,9 +193,9 @@ must also be present — the runner calls it for a pre-execution configuration
 screen, and Gitleaks calls it transitively for the history leg.
 
 ```bash
-python dev/tools/run_portable_security_sweeps.py --target .
-python dev/tools/run_portable_security_sweeps.py --json    # deterministic summary
-python dev/tools/run_portable_security_sweeps.py --security-verification
+python dev/tools/portable_security_sweeps.py --target .
+python dev/tools/portable_security_sweeps.py --json    # deterministic summary
+python dev/tools/portable_security_sweeps.py --security-verification
 ```
 
 **Offline by default, and there is no other mode.** No network flag exists; the
@@ -251,7 +251,7 @@ version. A `.gitleaksignore` found *inside* the tree under check is a **refusal*
 never reachable from a standing command:
 
 ```bash
-python dev/tools/run_portable_security_sweeps.py \
+python dev/tools/portable_security_sweeps.py \
     --verify-version-support /abs/path/to/candidate \
     --confirm-executing-an-unadmitted-binary
 ```

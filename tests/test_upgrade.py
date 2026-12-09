@@ -982,7 +982,7 @@ class TestUpgradeModes:
         agents = (tmp_path / "AGENTS.md").read_text(encoding="utf-8")
         _, start, after_start = agents.partition("<!-- cairn:slot security-verification -->")
         slot, end, _ = after_start.partition("<!-- cairn:end security-verification -->")
-        assert start and end and "dev/tools/run_security_verification.py" in slot
+        assert start and end and "dev/tools/security_verification.py" in slot
 
         rc = s.main(["upgrade", "--target", str(tmp_path), "--plan",
                      "--cairn-root", str(CAIRN_ROOT)])
@@ -2259,7 +2259,7 @@ class TestAdoptModule:
         rc = s.main(["upgrade", "--target", str(target), "--cairn-root",
                      str(CAIRN_ROOT), "--adopt-module", self.TOKEN_NAME])
         assert rc == 2
-        assert not (target / "scripts" / "run_security_audit.py").exists()
+        assert not (target / "scripts" / "security_audit.py").exists()
         assert not (target / "dev" / "modules" / "python-security.md").exists()
         assert s.read_lockfile(target) == before  # lockfile byte-for-byte unchanged
 
@@ -2278,7 +2278,7 @@ class TestAdoptModule:
         rc = s.main(["upgrade", "--target", str(target), "--cairn-root",
                      str(CAIRN_ROOT), "--adopt-module", self.TOKEN_NAME])
         assert rc == 2
-        assert not (target / "dev/tools/run_security_audit.py").exists()
+        assert not (target / "dev/tools/security_audit.py").exists()
         assert lock_path.read_bytes() == before
 
     def test_adopt_refusal_names_a_remedy_that_works(

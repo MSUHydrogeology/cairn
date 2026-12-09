@@ -56,7 +56,7 @@ per-channel injection row.
 
 **A later addition: the activation dispatcher's own aggregate report.**
 Everything above drives an installed facade directly and has nothing to do
-with ``run_security_verification.py`` -- the child ``details`` document was a
+with ``security_verification.py`` -- the child ``details`` document was a
 JSON object until the fix this addition follows, and the dispatcher's own
 ``_evaluate_capability`` DEGRADED any real leg that reached it, so there was
 no sink there to sweep.  With ``details`` now a single string built by
@@ -74,7 +74,7 @@ Guards:
 - templates/modules/team-gated/_security_net/report.py
 - templates/modules/team-gated/api_access_security.py
 - templates/modules/team-gated/web_hosting_security.py
-- templates/modules/default-on/run_security_verification.py
+- templates/modules/default-on/security_verification.py
 
 Checks:
 - No planted marker reaches any output sink of an installed runner: stdout, stderr, the report or the scratch folder.
@@ -1194,7 +1194,7 @@ def test_d7_absent_randomness_is_degraded_before_the_first_request(
 # The child `details` document was a JSON object until the fix this section
 # follows: `_security_net/report.py`'s `child_document(..., details: dict,
 # ...)` and both facades' `_emit` always built it as `{"capability",
-# "findings", "notes", ...}`, while `run_security_verification.py`'s own
+# "findings", "notes", ...}`, while `security_verification.py`'s own
 # `_evaluate_capability` requires `isinstance(details, str)` and DEGRADES
 # otherwise -- so `_safe_render(details)` was NEVER reached by a real leg,
 # and the dispatcher's own aggregate report was not a sink anything could
@@ -1208,7 +1208,7 @@ def test_d7_absent_randomness_is_degraded_before_the_first_request(
 # **Why the reachable leg is the unfilled-policy-stub INCOMPLETE result,
 # never a live FINDINGS run.** Measured directly against the dispatcher's
 # own source:
-#   * `_CHILD_ENV_ALLOWLIST` (`run_security_verification.py`) is a
+#   * `_CHILD_ENV_ALLOWLIST` (`security_verification.py`) is a
 #     CLOSED set -- `PATH`, `HOME`, `LANG`, `TMPDIR`/`TEMP`/`TMP`, a handful
 #     of Windows-minimum names, and an `LC_` prefix. It does not include
 #     `CAIRN_API_P1_CREDENTIAL` / `CAIRN_API_P2_CREDENTIAL` or
@@ -1241,7 +1241,7 @@ def test_d7_absent_randomness_is_degraded_before_the_first_request(
 
 DISPATCHER_SRC = (
     REPO_ROOT / "templates" / "modules" / "default-on"
-    / "run_security_verification.py"
+    / "security_verification.py"
 )
 
 #: Planted at the RENDERING layer (report.py's `render_details`), never by a
@@ -1271,7 +1271,7 @@ def install_dispatcher(root: Path, *, capability_dst: str, policy_dst: str,
                         modules: "list[str]") -> None:
     """Lay the REAL dispatcher and a matching, digest-consistent lockfile
     over an already-``install()``-ed capability root, so a subprocess run
-    of ``root/scripts/run_security_verification.py local`` exercises the
+    of ``root/scripts/security_verification.py local`` exercises the
     real activation seam end to end.
 
     Hand-assembled to the dispatcher's own documented lockfile contract (a
@@ -1286,7 +1286,7 @@ def install_dispatcher(root: Path, *, capability_dst: str, policy_dst: str,
     for a lockfile a human reader would not find suspicious.
     """
     scripts = root / "scripts"
-    shutil.copy(DISPATCHER_SRC, scripts / "run_security_verification.py")
+    shutil.copy(DISPATCHER_SRC, scripts / "security_verification.py")
     lock = {
         "modules": modules,
         "files": [
@@ -1317,7 +1317,7 @@ def run_dispatcher(root: Path, *, tmproot: Path) -> subprocess.CompletedProcess:
         "TMPDIR": str(tmproot),
     }
     return subprocess.run(
-        [sys.executable, str(root / "scripts" / "run_security_verification.py"),
+        [sys.executable, str(root / "scripts" / "security_verification.py"),
          "local"],
         capture_output=True, env=env, timeout=120,
     )

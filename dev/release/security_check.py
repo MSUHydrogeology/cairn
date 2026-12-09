@@ -917,7 +917,7 @@ def run_bandit() -> int:
     return 0
 
 
-_SWEEP_RUNNER_PATH = "dev/tools/run_portable_security_sweeps.py"
+_SWEEP_RUNNER_PATH = "dev/tools/portable_security_sweeps.py"
 _RELEASE_SWEEP_POLICY_PATH = "dev/release/portable_security_policy.json"
 
 

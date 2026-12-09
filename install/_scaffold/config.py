@@ -1841,8 +1841,8 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
         # {{python_package}} + the adopted-executable source gate + pip-audit
         # (egress opt-in).  Verbatim -- code, no token substitution; it reads
         # python_package + the installed roster from the lockfile at runtime.
-        InstallSpec("team-gated/run_security_audit.py",
-                    "dev/tools/run_security_audit.py", verbatim=True),
+        InstallSpec("team-gated/security_audit.py",
+                    "dev/tools/security_audit.py", verbatim=True),
     ],
     # Portable offline security sweeps (portable-security-sweeps, 2026-08-05):
     # a team-gated, opt-in cross-language secret-exposure tripwire.  The module
@@ -1864,8 +1864,8 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
     "portable-security-sweeps": [
         InstallSpec("team-gated/portable-security-sweeps.md",
                     "dev/modules/portable-security-sweeps.md"),
-        InstallSpec("team-gated/run_portable_security_sweeps.py",
-                    "dev/tools/run_portable_security_sweeps.py", verbatim=True),
+        InstallSpec("team-gated/portable_security_sweeps.py",
+                    "dev/tools/portable_security_sweeps.py", verbatim=True),
         InstallSpec("team-gated/portable_security_policy.json",
                     "dev/.cairn/portable_security_policy.json", verbatim=True),
     ],
@@ -1961,8 +1961,8 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
     "security-verification": [
         InstallSpec("default-on/security-verification.md",
                     "dev/modules/security-verification.md"),
-        InstallSpec("default-on/run_security_verification.py",
-                    "dev/tools/run_security_verification.py", verbatim=True),
+        InstallSpec("default-on/security_verification.py",
+                    "dev/tools/security_verification.py", verbatim=True),
     ],
 }
 
@@ -2105,12 +2105,12 @@ _MODULE_DISCOVERY: dict[str, tuple[str, str, str, str]] = {
     "adopter-release": ("Prepare a release that ships only the files its audience needs.", "dev/modules/adopter-release.md", "Review the release guide and choose a project-owned keep list.", "A list the Maintainer can review before any archive is built."),
     "scientific-operator": ("Operate an existing scientific workflow and compare its result with a reference.", "dev/modules/scientific-operator.md", "Review the starter and agree on the supported entry, private run location and reference for one workflow.", "A reproducible comparison using the project's own operating rules."),
     "content-security": ("Inspect chosen local content for prompt-injection patterns.", "dev/tools/content_scan.py", "Read the module and scanner usage, then scan a chosen local input.", "A scan report for human review."),
-    "python-security": ("Audit a declared Python package with configured tools.", "dev/tools/run_security_audit.py", "Configure the required package value before running the audit.", "A configured audit input; network access remains opt-in."),
-    "portable-security-sweeps": ("Run configured offline secret-exposure checks.", "dev/tools/run_portable_security_sweeps.py", "Configure the policy and required local adapter before a sweep.", "A configured offline sweep."),
+    "python-security": ("Audit a declared Python package with configured tools.", "dev/tools/security_audit.py", "Configure the required package value before running the audit.", "A configured audit input; network access remains opt-in."),
+    "portable-security-sweeps": ("Run configured offline secret-exposure checks.", "dev/tools/portable_security_sweeps.py", "Configure the policy and required local adapter before a sweep.", "A configured offline sweep."),
     "api-access-security": ("Check authorized cross-principal API access.", "dev/.cairn/api-access-policy.json", "Fill the policy for an authorized target before running its check.", "An authorized policy; no automatic network access."),
     "web-hosting-security": ("Check authorized web-hosting configuration.", "dev/.cairn/web-hosting-policy.json", "Fill the policy for an authorized target before running its check.", "An authorized policy; no automatic network access."),
     "architecture-review": ("Choose a review approach for inherited, new, or mixed architecture.", "dev/measurement/architecture_review.md", "Use the installed rubric to choose an approach.", "An adapted rubric; no expanded architecture obligation."),
-    "security-verification": ("Find out what the selected security checks report.", "dev/tools/run_security_verification.py", "When your role and existing permissions allow, run `python dev/tools/run_security_verification.py local`.", "Read which checks ran and their verdicts. A listing or exit zero alone does not mean a check passed."),
+    "security-verification": ("Find out what the selected security checks report.", "dev/tools/security_verification.py", "When your role and existing permissions allow, run `python dev/tools/security_verification.py local`.", "Read which checks ran and their verdicts. A listing or exit zero alone does not mean a check passed."),
 }
 
 # Required tokens and token gates answer opposite questions and must remain

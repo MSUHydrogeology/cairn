@@ -22,7 +22,7 @@ declared exception — that the doctrine will codify around.
   installed for a non-Python adopter).
 * **Executable dependencies:** `bandit` (static analysis) and `pip-audit`
   (dependency CVE check) — invoked as subprocesses by the orchestrator
-  `run_security_audit.py` (installed in the adopter's `dev/tools/`).
+  `security_audit.py` (installed in the adopter's `dev/tools/`).
 * **Why the exception is justified:** a Python static-analysis gate and a
   dependency-CVE check cannot be reimplemented stdlib-only without rebuilding
   two mature tools. The value (a real Python self-audit gate) requires them.
@@ -44,7 +44,7 @@ declared exception — that the doctrine will codify around.
 `pip-audit`'s vulnerability lookup is a **network-egress boundary**, disclosed
 and constrained:
 
-* **Default off.** An unconfigured `run_security_audit.py` run does **not**
+* **Default off.** An unconfigured `security_audit.py` run does **not**
   egress, and the lookup **does not run at all** — the pass returns before
   pip-audit is invoked, so nothing is checked, not even against a local cache.
 * **Opt-in.** `--allow-network` enables the remote lookup. Only package
@@ -159,7 +159,7 @@ Four things it must state, each checkable:
   **Git**, which the runner invokes for its pre-execution configuration screen
   and which Gitleaks invokes **transitively** for the history leg. Two host
   executables, enumerated in
-  `templates/modules/team-gated/run_portable_security_sweeps.py` as
+  `templates/modules/team-gated/portable_security_sweeps.py` as
   `TRUST_ROOTS` and in the module doctrine as an auditable list.
 * **What happens when it is absent.** **INCOMPLETE, exit `5`, loudly** — never
   clean, and never a silent skip. This is the opposite posture from Exception 2,
@@ -194,7 +194,7 @@ the first `.json` under `templates/` to set an unexamined precedent:
 
 | File | Family |
 |---|---|
-| `run_portable_security_sweeps.py` | **code — MIT**, SPDX header in the first four lines |
+| `portable_security_sweeps.py` | **code — MIT**, SPDX header in the first four lines |
 | `portable-security-sweeps.md` | **document template — MIT** |
 | `portable_security_policy.json` | **code — MIT.** A data asset with no comment syntax, so it carries **no header**; it is a machine-read policy input to an MIT script, not prose. |
 

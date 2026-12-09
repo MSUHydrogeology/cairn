@@ -13,7 +13,7 @@ Guards:
 - dev/release/gitleaks-version-support.md
 - install/_scaffold/upgrade.py
 - templates/modules/team-gated/portable-security-sweeps.md
-- templates/modules/team-gated/run_portable_security_sweeps.py
+- templates/modules/team-gated/portable_security_sweeps.py
 - templates/modules/team-gated/portable_security_policy.json
 - templates/skills/_lib/git_read.py
 - templates/skills/_lib/repo_root.py
@@ -23,7 +23,7 @@ dev/modules/portable-security-sweeps.md — the installed doctrine must match th
 dev/release/gitleaks-version-support.md — the ledger supplies the recorded support decisions.
 install/_scaffold/upgrade.py — the tests cover scheduled adoption and preservation of existing policies.
 templates/modules/team-gated/portable-security-sweeps.md — the shipped doctrine supplies the reference bytes.
-templates/modules/team-gated/run_portable_security_sweeps.py — the suite loads the shipped runner and checks its installed bytes.
+templates/modules/team-gated/portable_security_sweeps.py — the suite loads the shipped runner and checks its installed bytes.
 templates/modules/team-gated/portable_security_policy.json — the shipped policy is an install and parser input.
 templates/skills/_lib/git_read.py — the runner delegates Git reads to the shipped helper.
 templates/skills/_lib/repo_root.py — the runner finds its default policy through this file's settings_dir.
@@ -61,7 +61,7 @@ from tests._windows_programs import (
 CAIRN_ROOT = repository_root(Path(__file__))
 MODULE = "portable-security-sweeps"
 
-RUNNER_SRC = CAIRN_ROOT / "templates/modules/team-gated/run_portable_security_sweeps.py"
+RUNNER_SRC = CAIRN_ROOT / "templates/modules/team-gated/portable_security_sweeps.py"
 POLICY_SRC = CAIRN_ROOT / "templates/modules/team-gated/portable_security_policy.json"
 DOCTRINE_SRC = CAIRN_ROOT / "templates/modules/team-gated/portable-security-sweeps.md"
 
@@ -71,8 +71,8 @@ DOCTRINE_SRC = CAIRN_ROOT / "templates/modules/team-gated/portable-security-swee
 EXPECTED_GROUP = (
     ("team-gated/portable-security-sweeps.md",
      "dev/modules/portable-security-sweeps.md", False),
-    ("team-gated/run_portable_security_sweeps.py",
-     "dev/tools/run_portable_security_sweeps.py", True),
+    ("team-gated/portable_security_sweeps.py",
+     "dev/tools/portable_security_sweeps.py", True),
     ("team-gated/portable_security_policy.json",
      "dev/.cairn/portable_security_policy.json", True),
 )
@@ -608,7 +608,7 @@ def test_the_runner_reads_its_default_policy_from_dev_cairn(tmp_path: Path) -> N
                        "  - portable-security-sweeps\n", encoding="utf-8")
     assert s.main(["--config", str(profile), "--target", str(tmp_path),
                    "--cairn-root", str(CAIRN_ROOT), "--allow-dev"]) == 0
-    runner = tmp_path / "dev" / "tools" / "run_portable_security_sweeps.py"
+    runner = tmp_path / "dev" / "tools" / "portable_security_sweeps.py"
     policy = tmp_path / "dev" / ".cairn" / "portable_security_policy.json"
     assert policy.is_file() and not (tmp_path / "dev" / "tools" / policy.name).exists()
     env = {**_SYSTEM_ENV, "HOME": str(tmp_path), "LC_ALL": "C", "PYTHONDONTWRITEBYTECODE": "1"}
@@ -628,7 +628,7 @@ def test_ordinary_upgrade_keeps_an_existing_sweep_policy(installed: Path, monkey
     from install._scaffold import upgrade
 
     policy_path = "dev/.cairn/portable_security_policy.json"
-    runner_path = "dev/tools/run_portable_security_sweeps.py"
+    runner_path = "dev/tools/portable_security_sweeps.py"
     populated = b'{"schema":1,"gitleaks":{"fingerprints":["reviewed-project-entry"]}}\n'
     older_runner = (installed / runner_path).read_bytes() + b"\n# previous version\n"
     lock = read_lockfile(installed)
@@ -3250,7 +3250,7 @@ def test_the_clr_compiler_directory_accepts_only_the_two_framework_folders(
 
 # --- Cairn's own adoption (Decision Condition 2) ---------------------------
 
-RUNNER_TWIN = CAIRN_ROOT / "dev/tools/run_portable_security_sweeps.py"
+RUNNER_TWIN = CAIRN_ROOT / "dev/tools/portable_security_sweeps.py"
 POLICY_TWIN = CAIRN_ROOT / "dev/.cairn/portable_security_policy.json"
 DOCTRINE_TWIN = CAIRN_ROOT / "dev/modules/portable-security-sweeps.md"
 
@@ -3312,7 +3312,7 @@ def test_cairns_own_run_with_gitleaks_absent_is_incomplete(tmp_path: Path) -> No
                    "--cairn-root", str(CAIRN_ROOT), "--allow-dev"]) == 0
     subprocess.run(["git", "init", "-q", str(target)], check=True,
                    capture_output=True, text=True)
-    installed_runner = target / "dev" / "tools" / "run_portable_security_sweeps.py"
+    installed_runner = target / "dev" / "tools" / "portable_security_sweeps.py"
     installed_policy = target / "dev" / ".cairn" / "portable_security_policy.json"
     proc = subprocess.run(
         [sys.executable, str(installed_runner), "--target", str(target), "--json"],

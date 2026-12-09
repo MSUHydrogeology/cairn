@@ -562,7 +562,7 @@ def render_details(
 
     Report inputs:
 
-    ``run_security_verification.py``'s dispatcher requires ``details`` to be
+    ``security_verification.py``'s dispatcher requires ``details`` to be
     a string -- it is control-sanitized (``_safe_render``) and is the ONLY
     channel a child's text ever reaches the operator's aggregate report
     through (see that module's ``_CONTROL_KEEP`` comment).  This function is

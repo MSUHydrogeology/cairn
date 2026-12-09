@@ -22,7 +22,7 @@ evidence mode. ``evidence_mode`` is a closed two-member set
 ``"local"``.
 
 Exit ladder (reused from
-``templates/modules/team-gated/run_security_audit.py``'s precedent,
+``templates/modules/team-gated/security_audit.py``'s precedent,
 precedence ``DEGRADED > FINDINGS > INCOMPLETE > CLEAN``, plus a fifth,
 distinct state):
 
@@ -174,7 +174,7 @@ _LIVING_STATE_DSTS: frozenset[str] = frozenset({
 })
 
 #: The CLOSED allowlist of environment variables a dispatched child inherits.
-#: Mirrors ``templates/modules/team-gated/run_security_audit.py``'s
+#: Mirrors ``templates/modules/team-gated/security_audit.py``'s
 #: ``_ENV_ALLOWLIST`` rationale verbatim: a denylist cannot have the
 #: completeness property under test -- only named variables ever reach a
 #: child, no matter what a future proxy or credential variable is called.
@@ -991,7 +991,7 @@ def _print_result(report: dict[str, Any]) -> int:
 
 def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="run_security_verification.py",
+        prog="security_verification.py",
         description="Local security-verification dispatcher.")
     parser.add_argument(
         "mode", choices=("local",),

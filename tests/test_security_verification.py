@@ -1,6 +1,6 @@
 """Tests for the local security-verification dispatcher.
 
-The dispatcher (``templates/modules/default-on/run_security_verification.py``)
+The dispatcher (``templates/modules/default-on/security_verification.py``)
 ships verbatim to an adopter's ``dev/tools/`` directory and never imports
 Cairn's own ``install/`` engine -- loaded here the same way
 ``test_content_scan.py`` loads ``content_scan.py``: by file path, independent
@@ -15,7 +15,7 @@ writes an entry through adopter data (lockfile / policy content) -- that is
 what the decoy-key nodes below forbid and test.
 
 Guards:
-- templates/modules/default-on/run_security_verification.py
+- templates/modules/default-on/security_verification.py
 - templates/modules/default-on/security-verification.md
 - install/_scaffold/install.py
 - install/_scaffold/config.py
@@ -60,7 +60,7 @@ sys.path.insert(0, str(CAIRN_ROOT))
 
 DISPATCHER_SRC = (
     CAIRN_ROOT / "templates" / "modules" / "default-on"
-    / "run_security_verification.py"
+    / "security_verification.py"
 )
 
 
@@ -626,14 +626,14 @@ TEMPLATES_ROOT = CAIRN_ROOT / "templates"
 
 #: The two destinations the module's `_MODULE_MAPPINGS` group installs.
 DOCTRINE_DST = "dev/modules/security-verification.md"
-DISPATCHER_DST = "dev/tools/run_security_verification.py"
+DISPATCHER_DST = "dev/tools/security_verification.py"
 
 #: The module doctrine source and Cairn's own self-hosted twin.
 DOCTRINE_SRC = TEMPLATES_ROOT / "modules" / "default-on" / f"{MODULE}.md"
 DOCTRINE_TWIN = CAIRN_ROOT / DOCTRINE_DST
 
 #: The standing command the merge block contributes to AGENTS.md.
-STANDING_COMMAND = "python dev/tools/run_security_verification.py"
+STANDING_COMMAND = "python dev/tools/security_verification.py"
 
 
 def _profile(path: Path, body: str = "") -> Path:
@@ -1062,7 +1062,7 @@ class TestTheNonSilentInstall:
         out = captured.out + captured.err
 
         assert "NOTE (security-verification)" in out, out
-        assert "python dev/tools/run_security_verification.py local" in out, out
+        assert "python dev/tools/security_verification.py local" in out, out
 
         for word in ("CLEAN", "secure", "scanned", "verified",
                      "no vulnerabilities", "security check passed"):
@@ -1138,7 +1138,7 @@ class TestTheNonSilentInstall:
         }
         for vector in calls:
             joined = " ".join(vector)
-            assert "run_security_verification" not in joined, vector
+            assert "security_verification" not in joined, vector
             if str(target) in vector:
                 assert vector.count(str(target)) == 1, vector
                 cwd_index = vector.index("-C")
@@ -1166,7 +1166,7 @@ class TestTheNonSilentInstall:
 # TestTheDeclaredCapabilitySetReplacesTheNameSuffixHeuristic drives the REAL two capability facades
 # through the REAL dispatcher: a real scaffold install, the shipped,
 # un-monkeypatched ``_REGISTRY``, and
-# ``python dev/tools/run_security_verification.py local`` run as an actual
+# ``python dev/tools/security_verification.py local`` run as an actual
 # subprocess (a real one, not a synthetic fixture child).
 #
 # This is deliberate, not decoration. The activation-side unit tests above
@@ -1404,7 +1404,7 @@ class TestRealFacadesDrivenByTheRealDispatcher:
     guarding a working seam: `_security_net/report.py`'s
     `child_document(..., details: dict, ...)` and both facades' `_emit`
     built `details` as a JSON OBJECT, while
-    `run_security_verification.py`'s `_evaluate_capability` requires
+    `security_verification.py`'s `_evaluate_capability` requires
     `isinstance(details, str)` and DEGRADES otherwise -- so every real leg
     that reached child-launch degraded, regardless of the capability's own
     evidence. That contract mismatch is now fixed: both facades render
@@ -1816,7 +1816,7 @@ class TestInstalledGitReadBindingThroughDispatcher:
 # Each builds a real install, swaps the module's runner for a script the test
 # controls, rewrites that runner's lockfile hash (so the parent's digest check
 # passes and the child is genuinely launched), and runs the shipped
-# ``dev/tools/run_security_verification.py local`` as a subprocess.
+# ``dev/tools/security_verification.py local`` as a subprocess.
 
 _HOSTILE_RUNNER_DST = {
     _WEB_MODULE: _WEB_RUNNER_DST,

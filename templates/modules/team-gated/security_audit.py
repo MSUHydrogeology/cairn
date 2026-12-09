@@ -123,7 +123,7 @@ _MODULE_APPARATUS = {
         _GIT_READ_REL,
     ),
     "python-security": (
-        (_TOOL_PREFIX + "run_security_audit.py"),
+        (_TOOL_PREFIX + "security_audit.py"),
     ),
 }
 

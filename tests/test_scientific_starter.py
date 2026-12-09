@@ -175,7 +175,7 @@ def test_installed_history_route_has_an_incomplete_outcome_without_adapter(tmp_p
     assert "--adopt-module portable-security-sweeps" in guide
     assert _upgrade(project, "--adopt-module", "portable-security-sweeps") == 0
     result = subprocess.run(
-        [sys.executable, "-B", str(project / "dev/tools/run_portable_security_sweeps.py"),
+        [sys.executable, "-B", str(project / "dev/tools/portable_security_sweeps.py"),
          "--target", str(project), "--json"], cwd=project,
         env={**os.environ, "PATH": ""}, capture_output=True, check=False,
     )

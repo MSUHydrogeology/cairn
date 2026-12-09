@@ -32,9 +32,9 @@ Measured on 2026-12-04 at `22ec4c4fc`. I read the Cairn repository's settings th
 
 | Script | Lines | Engine it drives |
 |---|---|---|
-| `run_portable_security_sweeps.py` | 3,642 | Gitleaks, offline, over the tree and the history |
-| `run_security_audit.py` | 2,056 | Bandit and pip-audit (advisories from OSV), plus the content scan |
-| `run_security_verification.py` | 1,050 | none: it routes to the installed checks and reports one verdict |
+| `portable_security_sweeps.py` | 3,642 | Gitleaks, offline, over the tree and the history |
+| `security_audit.py` | 2,056 | Bandit and pip-audit (advisories from OSV), plus the content scan |
+| `security_verification.py` | 1,050 | none: it routes to the installed checks and reports one verdict |
 | `dev/release/security_check.py` and the network helper package | 3,360 | Bandit and the sweep, at release |
 | `content_scan.py` and its runner | 1,620 | Cairn's own patterns for text that could mislead an agent |
 

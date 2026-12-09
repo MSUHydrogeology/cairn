@@ -103,7 +103,7 @@
       "paths": [
         "scripts/api_access_security.py",
         "scripts/web_hosting_security.py",
-        "scripts/run_security_verification.py"
+        "scripts/security_verification.py"
       ]
     },
     "bootstrap/_scaffold/SECURITY_MUTATIONS.md": {
@@ -163,7 +163,8 @@
     },
     "dev/modules/security-verification.md": {
       "paths": [
-        "scripts/run_security_verification.py"
+        "dev/tools/security_verification.py",
+        "scripts/security_verification.py"
       ]
     },
     "dev/plans/subtraction-sweep.md": {
@@ -203,7 +204,7 @@
     },
     "dev/proposals/2026-08-20-claude-scanner-claim-scope.md": {
       "paths": [
-        "scripts/run_security_audit.py"
+        "scripts/security_audit.py"
       ]
     },
     "dev/plans/archive/2026-08-27-code-review-c1-session-kernel.md": {
@@ -304,8 +305,8 @@
     },
     "templates/modules/default-on/security-verification.md": {
       "paths": [
-        "dev/tools/run_security_verification.py",
-        "scripts/run_security_verification.py"
+        "dev/tools/security_verification.py",
+        "scripts/security_verification.py"
       ]
     },
     "templates/modules/team-gated/api-access-security.md": {

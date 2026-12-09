@@ -6,7 +6,7 @@ module's *admitted-artifact set*. One section per admitted
 emitted by
 
 ```
-python dev/tools/run_portable_security_sweeps.py \
+python dev/tools/portable_security_sweeps.py \
     --verify-version-support /abs/path/to/candidate \
     --confirm-executing-an-unadmitted-binary
 ```
@@ -172,8 +172,8 @@ Reviewed commit: 900b8806
 **Findings**: none
 **Verdict**: ACCEPT
 
-1. **Should this happen as framed?** Yes. Both `("8.30.1", "darwin", "arm64")` (`GL-2026-11-18-darwin-arm64-8.30.1`) and `("8.30.1", "windows", "arm64")` (`GL-2026-11-18-windows-arm64-8.30.1`) passed `--verify-version-support` on Maintainer-supplied, checksum-verified binaries with `"admit": true`, zero canary connections, and exact expected Git mediation. -- `dev/measurement/gitleaks-version-support.md:122-142`; `dev/tools/run_portable_security_sweeps.py:248-259`.
-2. **Best alternative.** Admit only the two measured triples in `_ADMITTED_ARTIFACTS` across both byte-identical runner twins while keeping unmeasured triples in reduced-provenance mode (`INCOMPLETE` `5`) and defaulting test `runner_copy` to `{}`. -- `dev/tools/run_portable_security_sweeps.py:476-527`; `tests/test_portable_security_sweeps.py:104-137`.
+1. **Should this happen as framed?** Yes. Both `("8.30.1", "darwin", "arm64")` (`GL-2026-11-18-darwin-arm64-8.30.1`) and `("8.30.1", "windows", "arm64")` (`GL-2026-11-18-windows-arm64-8.30.1`) passed `--verify-version-support` on Maintainer-supplied, checksum-verified binaries with `"admit": true`, zero canary connections, and exact expected Git mediation. -- `dev/measurement/gitleaks-version-support.md:122-142`; `dev/tools/portable_security_sweeps.py:248-259`.
+2. **Best alternative.** Admit only the two measured triples in `_ADMITTED_ARTIFACTS` across both byte-identical runner twins while keeping unmeasured triples in reduced-provenance mode (`INCOMPLETE` `5`) and defaulting test `runner_copy` to `{}`. -- `dev/tools/portable_security_sweeps.py:476-527`; `tests/test_portable_security_sweeps.py:104-137`.
 3. **What would show it wrong?** Any mismatch between `_ADMITTED_ARTIFACTS` and the verbatim JSON records here, a digest mismatch failing to return `DEGRADED` (`20`), or candidate secret/context bytes leaking into the ledger. The checks in `tests/test_portable_security_sweeps.py` are `test_shipped_admitted_artifacts_match_evidence_ledger`, `test_a_digest_mismatch_is_degraded_without_execution`, and `test_private_triage_record_isolates_findings_from_public_outputs`.
 
 **Verified properties.**

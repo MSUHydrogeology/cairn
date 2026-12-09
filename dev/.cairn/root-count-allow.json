@@ -1,7 +1,7 @@
 {
   "allow": [
     {
-      "path": "templates/modules/default-on/run_security_verification.py",
+      "path": "templates/modules/default-on/security_verification.py",
       "reason": "security tool; its own layout refusals stay as they are"
     },
     {

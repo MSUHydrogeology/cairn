@@ -106,7 +106,7 @@ _MERGE_SLOT = "security-verification"
 #: A distinctive fragment of the merged content (from
 #: templates/modules/default-on/security-verification.md's merge block), used
 #: to prove the merge actually landed rather than silently no-op'ing.
-_MERGED_FRAGMENT = "dev/tools/run_security_verification.py"
+_MERGED_FRAGMENT = "dev/tools/security_verification.py"
 
 #: Keep the fixture focused on the shipped merge directive.
 _PROFILE_MODULES = (

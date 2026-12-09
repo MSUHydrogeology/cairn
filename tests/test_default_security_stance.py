@@ -28,8 +28,8 @@ NO_PRESET_MODULE_SENTINELS = {
     "fold-back-ledger": "dev/.cairn/cairn_foldback.md",
     "documentation-plan": "dev/DOCUMENTATION_PLAN.md",
     "content-security": "dev/tools/content_scan.py",
-    "security-verification": "dev/tools/run_security_verification.py",
-    "python-security": "dev/tools/run_security_audit.py",
+    "security-verification": "dev/tools/security_verification.py",
+    "python-security": "dev/tools/security_audit.py",
     "work-intents": "dev/tools/intent.py",
     "test-graph": "dev/tools/test_graph.py",
 }
@@ -91,7 +91,7 @@ def test_modules_empty_list_opts_out_entirely(tmp_path: Path) -> None:
     rc, target = _install(tmp_path, "python_package: mypkg\nmodules: []\n")
     assert rc == 0
     assert not (target / "dev" / "tools" / "content_scan.py").exists()
-    assert not (target / "dev" / "tools" / "run_security_audit.py").exists()
+    assert not (target / "dev" / "tools" / "security_audit.py").exists()
 
 
 def test_python_security_is_selected_when_the_token_is_declared(
@@ -99,13 +99,13 @@ def test_python_security_is_selected_when_the_token_is_declared(
     rc, target = _install(
         tmp_path, "preset: solo-greenfield\npython_package: mypkg\n")
     assert rc == 0
-    assert (target / "dev" / "tools" / "run_security_audit.py").is_file()
+    assert (target / "dev" / "tools" / "security_audit.py").is_file()
 
 
 def test_python_security_is_absent_without_the_token(tmp_path: Path) -> None:
     rc, target = _install(tmp_path, "preset: solo-greenfield\n")
     assert rc == 0
-    assert not (target / "dev" / "tools" / "run_security_audit.py").exists()
+    assert not (target / "dev" / "tools" / "security_audit.py").exists()
 
 
 def test_the_token_gate_does_not_override_modules_remove() -> None:
@@ -177,7 +177,7 @@ def test_a_declared_token_never_conscripts_a_module_into_an_exact_list(
         "python_package: mypkg\nmodules:\n  - claim-check\n",
     )
     assert rc == 0
-    assert not (target / "dev" / "tools" / "run_security_audit.py").exists()
+    assert not (target / "dev" / "tools" / "security_audit.py").exists()
 
 
 def test_a_new_default_on_module_stays_opt_in_for_an_existing_adopter(

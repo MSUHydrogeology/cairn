@@ -147,7 +147,7 @@ Cairn's own mandatory high-assurance surfaces, each named in `AGENTS.md` >
 * the **local interpreter binding** — `dev/.cairn/local-env.json`, its reader,
   and every call site that executes the path it returns;
 * the **portable-sweep executable trust root** —
-  `run_portable_security_sweeps.py`, its resolve/revalidate pair, and
+  `portable_security_sweeps.py`, its resolve/revalidate pair, and
   `portable_security_policy.json`;
 * **governing doctrine and lifecycle enforcement** — anything under
   `docs/methodology/` or the lifecycle planner's gate predicates; authoring

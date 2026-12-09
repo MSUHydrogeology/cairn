@@ -886,10 +886,10 @@ def test_direct_cut_sweep_uses_only_the_candidate_policy(tmp_path, monkeypatch):
     _setup_git("config", "user.name", "Tester", cwd=repo)
     (repo / "dev" / "tools").mkdir(parents=True)
     (repo / "dev" / "release").mkdir()
-    src_runner = security_check.CAIRN_ROOT / "dev" / "tools" / "run_portable_security_sweeps.py"
+    src_runner = security_check.CAIRN_ROOT / "dev" / "tools" / "portable_security_sweeps.py"
     src_policy = security_check.CAIRN_ROOT / "dev" / ".cairn" / "portable_security_policy.json"
     src_git_read = security_check.CAIRN_ROOT / "dev" / "tools" / "git_read.py"
-    (repo / "dev" / "tools" / "run_portable_security_sweeps.py").write_bytes(
+    (repo / "dev" / "tools" / "portable_security_sweeps.py").write_bytes(
         src_runner.read_bytes()
     )
     (repo / "dev" / ".cairn").mkdir()

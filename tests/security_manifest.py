@@ -62,7 +62,7 @@ SECURITY_FAMILY: dict[str, tuple[str, str]] = {
     ),
     "test_security_verification.py": (
         "verification activation",
-        "run_security_verification.py -- whether the shipped verification "
+        "security_verification.py -- whether the shipped verification "
         "actually runs in an adopter tree.",
     ),
     "test_skills_security.py": (

@@ -173,7 +173,7 @@ def test_rerunning_an_install_merges_only_empty_slots_and_gives_each_conflict_it
 
     assert install() == 0
     merged = agents.read_bytes()
-    assert b"dev/tools/run_security_verification.py" in merged
+    assert b"dev/tools/security_verification.py" in merged
     assert b"Second contributed slot text." in merged
     assert side_files() == []
 
@@ -190,7 +190,7 @@ def test_rerunning_an_install_merges_only_empty_slots_and_gives_each_conflict_it
     assert agents.read_bytes() == edited
     pending = [path.read_text(encoding="utf-8") for path in side_files()]
     assert len(pending) == 2
-    assert sum("run_security_verification.py" in body for body in pending) == 1
+    assert sum("security_verification.py" in body for body in pending) == 1
     assert sum("Second contributed slot text." in body for body in pending) == 1
 
 

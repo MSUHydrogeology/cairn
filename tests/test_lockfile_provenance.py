@@ -13,12 +13,12 @@ Guards:
 - install._scaffold.upgrade._apply_upgrade
 - install._scaffold.upgrade._cmd_init_lock
 - install._scaffold.upgrade._cmd_finalize_lockfile
-- templates/modules/team-gated/run_security_audit.py
+- templates/modules/team-gated/security_audit.py
 - CITATION.cff
 - install._scaffold.upgrade._commit_lock_and_caches
 
 Whole-file guard reasons:
-templates/modules/team-gated/run_security_audit.py — the test runs this whole script's lockfile reader on a provenance-bearing lockfile.
+templates/modules/team-gated/security_audit.py — the test runs this whole script's lockfile reader on a provenance-bearing lockfile.
 CITATION.cff — the test reads the licence list and repository the lockfile records from this file, and the keywords block that follows the licence.
 
 Covers:
@@ -33,7 +33,7 @@ Covers:
   *absence*, never writing a JSON `null` (the case the original
   `.get()`-chain design gets wrong). Plus a `--finalize` round-trip, which
   preserves but does not backfill.
-* The shipped `run_security_audit.py` reader (which parses the lockfile
+* The shipped `security_audit.py` reader (which parses the lockfile
   itself, not via `read_lockfile`) stays compatible.
 * The emitted lockfile header carries the declared-not-attested wording.
 * Facade-identity coverage for `_cairn_provenance`.
@@ -223,7 +223,7 @@ def test_finalize_preserves_but_does_not_backfill_provenance(tmp_path):
     assert "source_licenses" not in lock_after
 
 
-# --- run_security_audit.py compatibility ---------------------------------
+# --- security_audit.py compatibility ---------------------------------
 
 
 def _load(name: str, path: Path):
@@ -235,15 +235,15 @@ def _load(name: str, path: Path):
 
 
 def test_run_security_audit_reader_tolerates_provenance_fields(tmp_path):
-    """The shipped, hash-tracked run_security_audit.py reader parses the
+    """The shipped, hash-tracked security_audit.py reader parses the
     whole lockfile itself (not via read_lockfile) -- a provenance-bearing
     lockfile must not change its behavior. This is the actual Cairn-tree
     source; it installs verbatim into an adopter tree as
-    scripts/run_security_audit.py, which does not exist in Cairn's own
+    scripts/security_audit.py, which does not exist in Cairn's own
     scripts/ (the module is team-gated / optional, not installed here)."""
     orch = _load(
         "run_security_audit_lockfile_probe",
-        _TEAM_GATED / "run_security_audit.py",
+        _TEAM_GATED / "security_audit.py",
     )
     assert _install(tmp_path) == 0
     lock_path = tmp_path / "dev" / ".cairn" / "cairn-lock.yml"

@@ -188,7 +188,7 @@ code that can modify the apparatus itself. **Do not wire it into
 untrusted-PR / fork CI** -- a run from an attacker's checkout executes the
 attacker's scanner. A clean result is **a tripwire, not a proof** (see
 ``dev/modules/security-review.md`` > v1 scope). The audit is the content-scan
-half of the security stack: the Python ``run_security_audit.py`` orchestrator
+half of the security stack: the Python ``security_audit.py`` orchestrator
 (the ``python-security`` module) composes it with ``pip-audit`` + bandit; it
 runs with no dev dependency, so a non-Python adopter still gets the injection
 tripwire.

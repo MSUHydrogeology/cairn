@@ -5,7 +5,7 @@ cases replace `_run_tool` with hand-written JSON and record the argv. The
 real-Bandit case runs only where Bandit is installed.
 
 Guards:
-- templates/modules/team-gated/run_security_audit.py
+- templates/modules/team-gated/security_audit.py
 """
 
 import importlib.util
@@ -20,7 +20,7 @@ import pytest
 from tests._repo_root import repository_root
 
 CAIRN_ROOT = repository_root(Path(__file__))
-_ORCH_SRC = CAIRN_ROOT / "templates" / "modules" / "team-gated" / "run_security_audit.py"
+_ORCH_SRC = CAIRN_ROOT / "templates" / "modules" / "team-gated" / "security_audit.py"
 
 _HAS_BANDIT = (shutil.which("bandit") is not None
                or importlib.util.find_spec("bandit") is not None)

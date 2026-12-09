@@ -12,13 +12,13 @@
 adopter opts out explicitly with `modules_remove: [security-verification]`.
 **Adds to:** a `## Security verification` standing-command note in
 `AGENTS.md`, **plus a runnable dispatcher** the scaffold installs verbatim as
-`run_security_verification.py` in the target's `dev/tools/` directory (see
+`security_verification.py` in the target's `dev/tools/` directory (see
 "Reference implementation" below).
 
 This module installs a **route, not any evidence**. It ships one
 standard-library, fixed-registry, local-only dispatcher:
-`dev/tools/run_security_verification.py`. Run it with `python
-dev/tools/run_security_verification.py local`.
+`dev/tools/security_verification.py`. Run it with `python
+dev/tools/security_verification.py local`.
 
 The dispatcher runs **no check itself**. It reads which security
 capabilities the project has installed, looks each up in a **source-owned
@@ -33,7 +33,7 @@ what comes back, and prints one aggregate verdict.
 Merged into `AGENTS.md` (mechanically, via this file's `cairn:merge-target`
 directive below):
 
-> **Security verification.** `python dev/tools/run_security_verification.py
+> **Security verification.** `python dev/tools/security_verification.py
 > local` runs every selected security capability's local evidence leg
 > through the dispatcher's fixed registry and prints one aggregate verdict.
 > A `NOT APPLICABLE` result means no installed security capability is selected
@@ -94,7 +94,7 @@ selected set.
 
 ## The aggregate ladder
 
-Reused from `templates/modules/team-gated/run_security_audit.py`'s
+Reused from `templates/modules/team-gated/security_audit.py`'s
 precedent, plus a fifth, distinct state:
 
 | Exit | Label | Meaning |
@@ -173,7 +173,7 @@ the content-security apparatus uses immutable digests and has no policy file.
 ## Command separation is not actor authentication
 
 A shell process cannot prove who invoked it. An agent with the operator's
-terminal and credentials could run `dev/tools/run_security_verification.py`,
+terminal and credentials could run `dev/tools/security_verification.py`,
 or any capability's own runner, directly — the dispatcher does not, and
 cannot, distinguish a human process from an agent process. Its authority is
 strictly **narrowing**: it can only ever refuse or downgrade a result, never
@@ -192,7 +192,7 @@ execute the attacker's own dispatcher and registry.
 
 ## Reference implementation
 
-Enabling this module writes `run_security_verification.py` into the
+Enabling this module writes `security_verification.py` into the
 target's `dev/tools/` directory (copied **verbatim** — no token substitution
 over the code, and hash-pinned by the install lockfile). Standard library
 only; no third-party dependency, no network egress of its own — a selected
@@ -201,7 +201,7 @@ capability's own runner may open a connection under its own `local` /
 
 <!-- cairn:merge-target: AGENTS.md > security-verification -->
 <!-- cairn:merge-content-start -->
-**Security verification.** `python dev/tools/run_security_verification.py
+**Security verification.** `python dev/tools/security_verification.py
 local` runs every selected security capability's local evidence leg through
 the dispatcher's fixed registry and prints one aggregate verdict. A `NOT
 APPLICABLE` result means no installed capability with a registry entry was

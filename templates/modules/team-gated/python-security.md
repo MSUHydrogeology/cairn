@@ -96,13 +96,13 @@ package — so selecting `python-security` without supplying `python_package`
 **fails the install closed before any file is written**. Supply it in the
 profile alongside the module selection.
 
-## The orchestrator (`run_security_audit.py`)
+## The orchestrator (`security_audit.py`)
 
 Enabling this module installs a standalone, **standard-library-only**
 orchestrator. Run it with no arguments — no pytest, no dev dependency required
 to invoke it:
 
-> `python dev/tools/run_security_audit.py`
+> `python dev/tools/security_audit.py`
 
 It composes the adopter's self-audit passes in order:
 

@@ -34,7 +34,7 @@ Four steps, in the note's order. Each is its own unit of work.
 
 Step 1 and the GitHub half of step 2 can happen now. Steps 3 and 4 are v0.11 work, and 3 feeds 4. Step 4's removals are separate changes with their own proposals; this proposal does not authorize any.
 
-**What could go wrong.** Alerts nobody reads protect nothing. A private adopter repository should check its data rules before a host tool reads its code. The audit could cut a guard that mattered; the Security Review is the control. The wrappers are protected surfaces (`run_portable_security_sweeps.py`, the security stack), so step 4 changes carry heavy-tier obligations even though this proposal's own scope is settings, text and measurement.
+**What could go wrong.** Alerts nobody reads protect nothing. A private adopter repository should check its data rules before a host tool reads its code. The audit could cut a guard that mattered; the Security Review is the control. The wrappers are protected surfaces (`portable_security_sweeps.py`, the security stack), so step 4 changes carry heavy-tier obligations even though this proposal's own scope is settings, text and measurement.
 
 ## Rationale
 

@@ -14,7 +14,7 @@ templates, installer structure (`cairn:slot`, `{{token}}`, and parsed task
 syntax), and functional template configuration such as
 `templates/core/gitattributes.txt`;
 the per-worktree interpreter binding and its shipped/self-hosted readers and
-writer; and `run_portable_security_sweeps.py` plus its policy and shipped
+writer; and `portable_security_sweeps.py` plus its policy and shipped
 copy. Their required checks and security details are in `install/SAFETY.md`
 and the named tests. Changes to high-risk
 surfaces retain their proposal obligation. Prose-only changes to template prose

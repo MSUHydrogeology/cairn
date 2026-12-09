@@ -3,11 +3,11 @@
      itself, so the paths deliberately do not resolve here; the reviewed sources
      are `templates/modules/team-gated/api_access_security.py` and
      `templates/modules/team-gated/web_hosting_security.py`.
-     `dev/tools/run_security_verification.py` is the same class for a DEFAULT-ON
+     `dev/tools/security_verification.py` is the same class for a DEFAULT-ON
      module: it is the adopter-tree destination of the security-verification
      dispatcher, which Cairn deliberately does not self-host (see that plan's
      Scope, "Cairn does not self-host the dispatcher"). Its reviewed source is
-     `templates/modules/default-on/run_security_verification.py`, which the
+     `templates/modules/default-on/security_verification.py`, which the
      Rule 7 self-check greps directly for exactly this reason. -->
 # SAFETY.md — bootstrap safety constraints (R-I)
 
@@ -16,7 +16,7 @@
 The following are adopter installation paths, with source templates described above.
 
 External-repo paths:
-- `dev/tools/run_security_verification.py`
+- `dev/tools/security_verification.py`
 - `dev/tools/api_access_security.py`
 - `dev/tools/web_hosting_security.py`
 
@@ -186,7 +186,7 @@ proof or a replacement for the human read.
   `_MODULE_MAPPINGS` install specs; plus
   `link_check.py`, `sync_doc_snippets.py`, and the
   `content-security` / `python-security` apparatus —
-  `content_scan.py` (with its `--audit` mode), `run_security_audit.py`; **plus the session
+  `content_scan.py` (with its `--audit` mode), `security_audit.py`; **plus the session
   kernel `session.py` → `dev/tools/session.py` (with its `_session/` package) and the board view
   `board.py` → `dev/tools/board.py`**, which install
   verbatim and **unconditionally** to every adoption as the command-line
@@ -315,7 +315,7 @@ executable from `PATH` (its argv head is `sys.executable`) and it opens no
 socket. Five facts, and (d) is the one that must not be softened.
 
 * **(a) The scaffold now ships a file that executes a child process in an
-  adopter tree.** `dev/tools/run_security_verification.py` launches a
+  adopter tree.** `dev/tools/security_verification.py` launches a
   capability's own local runner as `[sys.executable, "-I", <registry runner
   path>, <registry argv mode>]`, `shell=False`, under a timeout and an
   output byte cap, with strict UTF-8 and strict JSON on the way back. Every
@@ -402,7 +402,7 @@ applied to the substitution surface.
 trust roots, and `PATH` resolution *is* execution authority
 
 The `portable-security-sweeps` module installs a script
-(`dev/tools/run_portable_security_sweeps.py`) that invokes **host executables**.
+(`dev/tools/portable_security_sweeps.py`) that invokes **host executables**.
 That is a new boundary in this module family, and the distinction matters: the
 existing `python-security` runner executes `[sys.executable, "-I", "-m", …]` — a
 known interpreter — and uses `which()` only as *presence detection*. This runner
@@ -743,13 +743,13 @@ Both commands should return zero matches.
 
 **And, for the default-on security-verification dispatcher** (Rule 7 >
 *The default-on security-verification dispatcher*): if the change touched
-`run_security_verification.py`, its registry, its child result schema, or
+`security_verification.py`, its registry, its child result schema, or
 its binding-mode schema, it takes a **Security Review** — and the
 designation must still be present on both tamper-evident channels:
 
 ```
 grep -c 'high-risk Security-Review surface' \
-  templates/modules/default-on/run_security_verification.py \
+  templates/modules/default-on/security_verification.py \
   dev/modules/security-verification.md
 ```
 

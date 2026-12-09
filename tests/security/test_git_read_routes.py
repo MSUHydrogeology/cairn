@@ -17,7 +17,7 @@ Guards:
 - templates/modules/team-gated/prose_diff.py
 - templates/modules/team-gated/prose_roots.txt
 - templates/modules/team-gated/exact_replace.py
-- templates/modules/team-gated/run_portable_security_sweeps.py
+- templates/modules/team-gated/portable_security_sweeps.py
 - templates/modules/team-gated/portable_security_policy.json
 - install/scaffold.py
 - install/_scaffold/install.py
@@ -558,7 +558,7 @@ def test_portable_sweep_refuses_a_git_inside_the_repository_and_a_hostile_config
         tmp_path: Path, layout: str) -> None:
     # Positive control for: the sweep selecting and running a repository-supplied `git`, or scanning past a config that names programs.
     lab = Lab(tmp_path)
-    tool_rel, tool_bytes = _source(layout, "run_portable_security_sweeps.py")
+    tool_rel, tool_bytes = _source(layout, "portable_security_sweeps.py")
     helper_rel, helper = _helper(layout)
     repo = lab.repo("repo", {
         "README.md": "# readme\n", tool_rel: tool_bytes, helper_rel: helper,

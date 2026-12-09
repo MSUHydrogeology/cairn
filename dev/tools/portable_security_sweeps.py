@@ -104,7 +104,7 @@ _GIT_READ = _load_verified_git_read()
 
 # --- the shared aggregate exit space -----------------------------------------
 # Reuses python-security's space (that module installs its orchestrator at
-# dev/tools/run_security_audit.py) so an adopter reads one exit vocabulary across
+# dev/tools/security_audit.py) so an adopter reads one exit vocabulary across
 # every Cairn security module.  Precedence: degraded > findings > incomplete >
 # clean.
 _AGG_CLEAN = 0
@@ -3186,7 +3186,7 @@ def _default_policy_path() -> Path:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="run_portable_security_sweeps.py",
+        prog="portable_security_sweeps.py",
         description=(
             "One measured offline security sweep over the current tree and the "
             "committed history.  Installs no scanner."
