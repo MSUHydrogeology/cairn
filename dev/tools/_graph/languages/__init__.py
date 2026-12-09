@@ -25,7 +25,7 @@ from functools import cache, wraps
 
 _SOURCE_ANALYSIS = ContextVar('graph_source_analysis', default=None)
 _READERS = []  # the readers, loaded on the first lookup
-_RUNNER_FOLDERS = {'pytest': 'python', 'matlab': 'matlab'}  # each test backend's language folder
+_RUNNER_FOLDERS = {'pytest': 'python', 'matlab': 'matlab', 'javascript': 'javascript'}  # each test backend's language folder
 
 
 def reader_for(path):
@@ -61,7 +61,7 @@ def runner_for(backend):
     Parameters
     ----------
     backend : str
-        A registered test backend: ``'pytest'`` or ``'matlab'``.
+        A registered test backend: ``'pytest'``, ``'matlab'`` or ``'javascript'``.
 
     Returns
     -------

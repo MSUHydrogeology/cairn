@@ -1,0 +1,35 @@
+[tool.test_graph]
+roots = [
+    {path = "tests", kind = "tests"},
+    {path = "src", kind = "code"},
+    {path = "cases", kind = "code"},
+    {path = "benchmarks", kind = "code"},
+]
+pytest_config = "pyproject.toml"
+root_files = ["SPEC.md", "setup_groundwater.js", "package.json"]
+text_guards = false
+canary_folders = []
+broad_folders = []
+program_folders = []
+home_files = []
+deps_skip_extras = []
+deps_skip_packages = []
+programs = []
+reexport_module = ""
+dispatch_file = ""
+dispatch_prefix = ""
+skip_marker = ""
+skip_folder = ""
+skip_plugin = ""
+guard_marker = ""
+
+[tool.test_graph.plugins.javascript]
+tests = "tests"
+setup = "setup_groundwater.js"
+canaries = ["tests/public.test.js"]
+
+[tool.cairn_reference]
+canary = "tests/public.test.js"
+affected = "tests/steady.test.js"
+unaffected = "tests/public.test.js"
+case = "cases/verification/series.json"

@@ -1,0 +1,99 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Anthony Kendall and the Cairn contributors
+// Promises:
+// - Run exactly the requested test files through node:test in this one process and
+//   report every case that was planned and what became of it.
+// - Report skipped and todo cases as incomplete, never as passed.
+// - Report the runtime's own path and version, and refuse a request that names
+//   another driver or a test file that loads from a path other than the requested one.
+// The request arrives on standard input and the report leaves on the descriptor
+// named by CAIRN_REPORT_FD, both as tab-separated lines (see languages/native.py).
+'use strict';
+
+const fs = require('node:fs');
+const { pathToFileURL } = require('node:url');
+
+function field(value) {
+  return String(value).replace(/[\t\r\n]/g, ' ');
+}
+
+function readRequest() {
+  const request = { files: [] };
+  for (const line of fs.readFileSync(0, 'utf8').split('\n')) {
+    if (!line) continue;
+    const [key, ...values] = line.split('\t');
+    if (key === 'file') request.files.push({ path: values[0], absolute: values[1] });
+    else request[key] = values[0];
+  }
+  return request;
+}
+
+async function main() {
+  const request = readRequest();
+  const out = [];
+  const finish = () => {
+    out.push('end');
+    fs.writeSync(Number(process.env.CAIRN_REPORT_FD), `${out.join('\n')}\n`);
+    process.exit(0);
+  };
+  if (request.protocol !== '1' || request.driver !== __filename) {
+    out.push('refuse\tdriver');
+    finish();
+  }
+  out.push(`commit\t${request.commit}`, `runtime\t${field(process.execPath)}\t${field(process.version)}`);
+  const requested = new Map(request.files.map((file) => [file.absolute, file.path]));
+  const files = new Map();
+  const entry = (absolute) => {
+    if (!files.has(absolute)) files.set(absolute, { planned: [], rows: new Map() });
+    return files.get(absolute);
+  };
+
+  const { run } = require('node:test');
+  const stack = [];
+  let foreign = false;
+  const stream = run({ files: [...requested.keys()], isolation: 'none', concurrency: 1 });
+  for await (const event of stream) {
+    const data = event.data;
+    if (!data || typeof data.file !== 'string') continue;
+    if (!requested.has(data.file)) {
+      foreign = foreign || ['test:enqueue', 'test:pass', 'test:fail'].includes(event.type);
+      continue;
+    }
+    const target = entry(data.file);
+    if (event.type === 'test:start') {
+      stack.push(data.name);
+    } else if (event.type === 'test:pass' || event.type === 'test:fail') {
+      stack.pop();
+      const parents = stack.slice();
+      const name = [...parents, data.name].join(' > ');
+      const suite = data.details && data.details.type === 'suite';
+      const seconds = (data.details && data.details.duration_ms ? data.details.duration_ms : 0) / 1000;
+      let outcome = event.type === 'test:pass' ? 'passed' : 'failed';
+      if (data.skip || data.todo) outcome = 'incomplete';
+      if (suite && outcome === 'passed') continue; // a passing suite is its cases
+      if (!target.rows.has(name)) {
+        target.planned.push(name);
+        target.rows.set(name, { outcome, seconds });
+      }
+    }
+  }
+  if (foreign) {
+    out.length = 0;
+    out.push('refuse\torigin');
+    finish();
+  }
+  for (const [absolute, { planned, rows }] of files) {
+    out.push(`file\t${field(requested.get(absolute))}\t${field(absolute)}`);
+    for (const name of planned) out.push(`plan\t${field(requested.get(absolute))}\t${field(name)}`);
+    for (const name of planned) {
+      const row = rows.get(name);
+      out.push(`case\t${field(requested.get(absolute))}\t${field(name)}\t${row.outcome}\t${row.seconds}`);
+    }
+  }
+  finish();
+}
+
+main().catch((error) => {
+  process.stderr.write(`${error && error.stack}\n`);
+  process.exit(1);
+});

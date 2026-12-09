@@ -1,0 +1,10 @@
+{
+  "name": "groundwater-reference",
+  "version": "0.0.0",
+  "private": true,
+  "description": "One-dimensional confined groundwater reference model (JavaScript, no dependencies)",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/"
+  }
+}

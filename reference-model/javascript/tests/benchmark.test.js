@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Anthony Kendall and the Cairn contributors
+// Guards:
+// - benchmarks/benchmark.js
+// - src/groundwater.js
+// - cases/benchmark.json
+// Whole-file guard reasons:
+// - The benchmark, solve and frozen workload cases define this run.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { runBenchmark } from '../benchmarks/benchmark.js';
+import { loadCase } from '../setup_groundwater.js';
+
+test('small and large workloads', () => {
+  const report = runBenchmark(loadCase('benchmark.json'));
+  assert.deepEqual(report.map((row) => row.id), ['bench-small', 'bench-large']);
+  for (const row of report) {
+    assert.equal(row.wall_seconds.length, 5);
+    assert.ok(row.wall_seconds.every((value) => Number.isFinite(value) && value > 0));
+    assert.equal(row.min_seconds, Math.min(...row.wall_seconds));
+    assert.equal(row.max_seconds, Math.max(...row.wall_seconds));
+    assert.ok(row.min_seconds <= row.median_seconds && row.median_seconds <= row.max_seconds);
+  }
+});
