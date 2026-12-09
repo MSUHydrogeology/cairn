@@ -1,7 +1,7 @@
 # Put the release push script in `dev/release/` and the Consumer record in `dev/measurement/`
 
 **Author**: Claude Sonnet 5.5 (Developer)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: light
 **Plan review**: none (light has no plan)
 **Opened**: 2026-12-09
@@ -72,3 +72,12 @@ The move is sound and light is the right tier. Neither file is in `install/`, `t
 Foundations: (1) Should this happen as framed? Yes; the Maintainer asked for it twice and the cost is a few references. (2) Fit: it overlaps only the board and the Consumer module; both are named. (3) Best alternative: leave both, which the Maintainer has declined. (4) What would show it wrong: a reference outside the list, which `link_check.py` or `test_consumer.py` would catch.
 
 Does any rule weaken or disappear? No.
+
+## Decision -- Anthony Kendall (Maintainer) -- 2026-12-09
+
+**Tier**: light
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> "Yes, I accept that proposal"
+
