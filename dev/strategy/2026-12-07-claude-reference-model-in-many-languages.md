@@ -5,7 +5,7 @@
 **Date**: 2026-12-07
 **Status**: draft
 **Type**: design-exploration
-**Surfaces this would feed**: the language-independent graph row in [`dev/PLANNING.md`](../PLANNING.md) ([#114](https://github.com/MSUHydrogeology/cairn/issues/114)); the accepted [benchmarking guide](../proposals/2026-12-07-claude-benchmarking-guide.md) and [validation guide](../proposals/2026-12-07-claude-validation-guide.md) proposals
+**Surfaces this would feed**: the language-independent graph row in [`dev/PLANNING.md`](../PLANNING.md) ([#114](https://github.com/MSUHydrogeology/cairn/issues/114)); the accepted [benchmarking guide](../proposals/archive/2026-12-07-claude-benchmarking-guide.md) and [validation guide](../proposals/2026-12-07-claude-validation-guide.md) proposals
 
 ## Summary
 

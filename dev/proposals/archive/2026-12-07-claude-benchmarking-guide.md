@@ -16,7 +16,7 @@ Proposed paths: `templates/modules/team-gated/benchmarking.md` (the module and i
 
 ## Context
 
-The Maintainer, 2026-12-07: "'unit testing' 'benchmarking' and 'validation' are three separate ideas." The strategy note [Benchmarking and validation](../strategy/2026-12-07-claude-benchmarking-and-validation.md) found that only modflow_tools has a benchmark practice (an opt-in pytest marker, about 30 s in all, wall time and peak memory written to JSON, a compare tool that flags a change over 25%, and a tracked baselines page naming commit and machine). LHM records each step's wall time with `--timings` and forbids overlapping runs while timing, but keeps no baseline. On 2026-12-07 modflow_tools had to move 76 ignored benchmark outputs out of `tests/` because they stopped the graph from recording ([#113](https://github.com/MSUHydrogeology/cairn/issues/113)). Nothing in Cairn today tells a project how to time its code.
+The Maintainer, 2026-12-07: "'unit testing' 'benchmarking' and 'validation' are three separate ideas." The strategy note [Benchmarking and validation](../../strategy/2026-12-07-claude-benchmarking-and-validation.md) found that only modflow_tools has a benchmark practice (an opt-in pytest marker, about 30 s in all, wall time and peak memory written to JSON, a compare tool that flags a change over 25%, and a tracked baselines page naming commit and machine). LHM records each step's wall time with `--timings` and forbids overlapping runs while timing, but keeps no baseline. On 2026-12-07 modflow_tools had to move 76 ignored benchmark outputs out of `tests/` because they stopped the graph from recording ([#113](https://github.com/MSUHydrogeology/cairn/issues/113)). Nothing in Cairn today tells a project how to time its code.
 
 ## Proposal
 
@@ -47,7 +47,7 @@ Without the guide, an agent asked to "make it faster" has no stated way to show 
 
 ## Documentation / doctrine surface
 
-A new shipped template (descriptive layer for adopters), the module list, and a one-line pointer from the scientific-operator guide. No change to `AGENTS.md`, the rationale or any rule file. It adds a shipped file, so the install manifest and fidelity manifest change, which is why the tier is standard rather than light. Doc tier routing follows [`dev/DOCUMENTATION_PLAN.md`](../DOCUMENTATION_PLAN.md).
+A new shipped template (descriptive layer for adopters), the module list, and a one-line pointer from the scientific-operator guide. No change to `AGENTS.md`, the rationale or any rule file. It adds a shipped file, so the install manifest and fidelity manifest change, which is why the tier is standard rather than light. Doc tier routing follows [`dev/DOCUMENTATION_PLAN.md`](../../DOCUMENTATION_PLAN.md).
 
 ## Evidence / verification plan
 

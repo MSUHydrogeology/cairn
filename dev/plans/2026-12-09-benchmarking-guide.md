@@ -1,0 +1,41 @@
+# Plan for the benchmarking guide
+
+**Source proposal**: dev/proposals/archive/2026-12-07-claude-benchmarking-guide.md
+**Status**: awaiting-plan-review
+**Plan review**: required(Internal)
+**Opened**: 2026-12-09
+**Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/planning-board.md`, `dev/rules/working-agreements.md`
+
+Proposed paths:
+- `templates/modules/team-gated/benchmarking.md`
+
+## Build summary
+
+Ship an optional guide that helps scientific projects design and interpret their own benchmarks.
+
+## What exists
+
+- [Groundwater reference specification](../../reference-model/SPEC.md#benchmarks) and [command table](../../reference-model/commands.json). All ten ports share two fixed workloads, 128 cells × 32 steps and 512 × 128. The timed interval covers the in-memory solve and result collection. The benchmark checks head, storage and water balance against independent references and reports five individual wall times plus their median and range. The specification records one warm-up as a choice for this exercise. The archived [shared CLI plan](archive/2026-12-09-reference-model-shared-command-cli.md) records a successful ten-language benchmark run on macOS. I read the specification, workload and command table and did not rerun the ten languages.
+- The [reference model's idiomatic pass](archive/2026-12-09-reference-model-idiomatic-pass.md) records how a data representation changed MATLAB's fixed overhead and how short runs limited what the measurements could distinguish. I also read modflow_tools' benchmark README and baselines page in its benchmarks directory. They document separate wall time and traced Python allocation measurements and a tracked baseline with revision and environment. No adopter timings were repeated.
+- The [design note](../strategy/2026-12-07-claude-benchmarking-and-validation.md#research-the-guides-draw-on) lists the research. The scientific-operator guide already gives the full private run-record pattern. The install module mappings and discovery table already describe independently selectable modules.
+
+## The work
+
+1. **Guide.** Write about 400 words in `templates/modules/team-gated/benchmarking.md` around the claim, case, method, comparison and record. Help the adopter choose a scientific workload and fixed inputs or a recorded seed, vary a meaningful size, and check a known answer outside the timed interval. Explain what a synthetic workload cannot establish about real workloads. Name the timing boundary and help the reader decide whether to include setup, file I/O or runtime startup. Separate wall time from peak memory and name what the memory tool counts.
+2. **Comparison.** Help the adopter choose between component and whole-model measurements, record the machine, runtime, relevant settings and revision, and compare like with like. Explain warm-up, repeated runs, run-to-run spread and avoiding concurrent loads. For an expensive one-off, record one sample and the spread of comparable step times if available. That spread describes variation within the run. Ask the project to decide when to run benchmarks and how to flag a change given measured noise. The developer reports a slowdown for the Maintainer to weigh. Keep a compact record shape in the guide, raw results outside Git and test folders, and only shareable headline measurements in the tracked baseline.
+3. **Install and offer.** Register `benchmarking` in the existing module mapping and discovery table. Keep selection explicit and use the existing optional-module paths. Put the evidence for a useful offer in discovery and the pointer from the scientific-operator guide: an existing benchmark folder or marker, or a change or plan that states a speed or memory effect. Follow the existing triggered-module precedent for the generic fresh-install board offer. Use the generated module inventory and manifests rather than creating a second registry. Update the Unreleased changelog at closeout.
+
+## Scope check
+
+The accepted structure and offer trigger stand. The only new shipped content is the guide, the module registration and discoverability, and the scientific-operator pointer. This changes descriptive guidance and its packaging. It adds no project rules, benchmark tool, benchmark gate, or graph behavior. Use the existing reference model to check the prose. Separate examples, new model cases and benchmark studies are outside this pass.
+
+## Shown working
+
+- Read the full texts cited in the guide before relying on them. Use the design note's sources for reproducibility, warm-up, bias and choosing repeats. Check claims and any quoted adopter figure against the original source. Use the reference model's correctness checks and timing boundary to check whether the instructions lead to a repeatable design. Give the reader choices supported by the evidence rather than importing the reference model's run counts or a project's review threshold.
+- Use `python install/scaffold.py --manifest --config <profile>` with and without the module to verify the intended destination and absence from the default selection. Check the optional discovery path and confirm an explicit scratch adoption writes the guide and updates inventory and lock. Check the installer integrity and existing module fidelity coverage. Run the standing claim, link, snippet and neutrality checks under Cairn's Python 3.13. The guide adds no timing test to Cairn.
+
+## Plan costs
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
