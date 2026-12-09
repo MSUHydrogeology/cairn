@@ -125,8 +125,8 @@ def _check_rust_crates(project):
 
 def _check_r_packages(project):
     rows = (project / "packages.csv").read_text(encoding="utf-8").splitlines()
-    if rows[:1] != ["package,version,sha256"]:
-        raise AssertionError("packages.csv has no header package,version,sha256")
+    if rows[:1] != ["package,version,sha256,place"]:
+        raise AssertionError("packages.csv has no header package,version,sha256,place")
     found = {row.split(",")[0] for row in rows[1:]}
     if not found <= _R_PACKAGES or not {"jsonlite", "testthat"} <= found:
         raise AssertionError(f"packages.csv lists packages beyond jsonlite, testthat and what they load: {sorted(found - _R_PACKAGES)}")
