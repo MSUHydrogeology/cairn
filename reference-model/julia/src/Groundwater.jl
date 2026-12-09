@@ -124,13 +124,9 @@ function solve(model)
     end
     pumped_cell = min(count, Int(floor(coordinate)) + 1)  # one-based
 
-    transmissivity = [i <= split ? left_t : right_t for i in 1:count]
-    faces = [1 / (width / (2 * transmissivity[i]) + width / (2 * transmissivity[i+1])) for i in 1:count-1]
-    diagonal = fill(storage, count)
-    for (i, face) in enumerate(faces)
-        diagonal[i] += face
-        diagonal[i+1] += face
-    end
+    transmissivity = [fill(left_t, split); fill(right_t, count - split)]
+    faces = @. 1 / (width / (2 * transmissivity[1:end-1]) + width / (2 * transmissivity[2:end]))
+    diagonal = storage .+ [0.0; faces] .+ [faces; 0.0]
     source = fill(recharge * width, count)
     source[pumped_cell] -= pumping
     boundaries = Tuple{Int,Float64,Float64}[]
@@ -182,7 +178,7 @@ function solve(model)
     input_volume = dt * fsum(row[1] + row[2] + row[3] - row[4] for row in budget)
     volume_scale = dt * fsum(abs(value) for row in budget for value in row[1:4])
     within_balance(volume - input_volume, volume_scale) || throw(BalanceError("water balance failed over the full run"))
-    return Result([(i - 0.5) * width for i in 1:count], collect(Int, requested), heads, budget)
+    return Result(((1:count) .- 0.5) .* width, collect(Int, requested), heads, budget)
 end
 
 """The case dictionary of a JSON file (read with the package the Project.toml pins)."""
