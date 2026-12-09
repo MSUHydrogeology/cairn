@@ -1,7 +1,7 @@
 # Plan: Strengthen the Consumer
 
 **Source proposal**: dev/proposals/archive/2026-12-09-claude-strengthen-the-consumer.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`
@@ -129,6 +129,10 @@ All eleven findings are closed in the plan text above; none changes what the acc
 
 - Review 1: the adopter section is a `###` under step 6 before Progress, and the promises line is updated. 2: whichever plan lands second replaces from the current text. 3: each replacement now names its old sentence, and the stop list and protected-surface paragraph stay byte-for-byte. 4: `T` means the retirement commit where there is no tag, with the host check for `blob/<commit>/`. 5: step 1's wording covers rules, and the observations removals ride in the rule-cuts proposal the Maintainer decides.
 - Security S1: the exclusion is the protected-surface rule's list, not "security tests", and the paperwork ground never reaches an excluded test. S2: main checkout only, and the named exclusions plus the unrecoverable-deletion notice. S3: link repointing changes targets only. S4: configuration unchanged, collected at the candidate, module read from Cairn's commit. S5: the limit's edges are stated. S6: no change.
+
+## Response to the code review -- Claude Sonnet 5.5 (Implementation) -- 2026-12-09
+
+All four findings are closed at `959e387a5`, by exact replacement in the module. 1: the local-to-Cairn sentence now says the module itself is not shipped and a pass on another project follows "On an adopter". 2: step 2 defines `T` on a later tagless pass as the pass's starting commit. 3: `dev/reflections/` joins the untracked-file exclusions. 4: "scratch folder" is dropped, the bullet names `dev/measurement/` only, and the Consumer record is never a candidate. Rechecked: `claim_check` on the module is OK. The module is 3,747 words (`wc -w`). No changelog entry: the module is local and no adopter sees a change (`dev/rules/working-agreements.md` groups entries by what an adopter would notice). The board row's status is updated to built; the row is struck by the archive step.
 
 ## Implementation closeout -- Claude Sonnet 5.5 (Implementation) -- 2026-12-09
 
