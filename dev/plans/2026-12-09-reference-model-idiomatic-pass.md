@@ -1,7 +1,7 @@
 # Plan: Make each reference copy read like an expert wrote it (plan g)
 
 **Source proposal**: dev/proposals/2026-12-07-claude-reference-model-in-eight-more-languages.md
-**Status**: ready-to-implement
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`
@@ -100,18 +100,37 @@ Read at `06ecc8d86`: this plan, the MATLAB source, test (private helpers include
 
 ## Code review -- <reviewer> -- <YYYY-MM-DD>
 
-## Implementation closeout -- <agent> -- <YYYY-MM-DD>
+## Implementation closeout -- Claude Sonnet 5.5 (implementer) -- 2026-12-09
 
-Progress record (in progress; the closeout is completed when the plan is done).
+Record of the work, in order. Every graph run used the CLI's `test` with the interpreter `/Users/kendal30/Modeling/cairn-reference-runs/packages/python/bin/python` and the Maintainer's counts. The CLI has no route for `--new-environment`: where the graph stopped on a changed environment (MATLAB, Python), I ran `dev/tools/test_graph.py run --new-environment` once in that run repository with the same interpreter.
 
 - **MATLAB** `a2958456b` (its commit body says "WIP: tests pending"; this line replaces it): graph run in the MATLAB run repository with `--new-environment --maintainer-approved 5` (the CLI has no route for `--new-environment`; run it in the run repository with the CLI's interpreter): 5 files, 5 passed, 0 failed. `demo` CSVs byte-identical to the pre-change files. Benchmark medians in seconds, small / large: 0.00945 / 0.00859 before, 0.00251 / 0.00214 after (one run of five each). Fixed cost: the remaining time is the sparse Cholesky solve; `decomposition`'s per-solve condition estimate was ours to skip (`'CheckCondition', false`); `arguments` and `validateattributes` were not significant.
 - **Python** `486ce2bea`: NumPy arrays and SciPy `cholesky_banded` / `cho_solve_banded` (NumPy alone has no banded solver). Result shape, tests and `math.fsum` unchanged; `requirements.txt` holds versions only, hashes pending. Direct pytest (not the graph) with NumPy 2.2.4 / SciPy 1.15.2 under Python 3.12.9: 14 passed. Graph run not done: it refuses the whole graph (6 files) without `--maintainer-approved 6`.
 - **Python graph run** (CLI interpreter `packages/python/bin/python`, `--new-environment --maintainer-approved 6`, run in the run repository): 6 files, 6 passed. The README now says to run the CLI with that interpreter.
-- **R** `b3aab1650`, pins corrected in `ef9aadfd1`: whole-array assembly and `Matrix::bandSparse` / `Cholesky` / `solve` per step; `fsum` stays (the Cholesky solve changes the demo CSVs by at most 9e-15, inside the limits). `packages.csv` gains Matrix, grid and lattice from R's own library (SHA-256 of `Meta/package.rds`; no download). The version text must be the namespace's (`1.7-2`, `0.22-6`), which the first graph run showed; `tests/verify_reference_graph.py`'s allowed R set gained the three names. **The graph run of the first commit ended "nothing recorded: loaded R packages differ from packages.csv" because of the version text, so R has no recorded pass yet and needs a fresh whole-run approval (5 files).**
+- **R** `b3aab1650`, pins corrected in `ef9aadfd1`: whole-array assembly and `Matrix::bandSparse` / `Cholesky` / `solve` per step; `fsum` stays (the Cholesky solve changes the demo CSVs by at most 9e-15, inside the limits). `packages.csv` gains Matrix, grid and lattice from R's own library (SHA-256 of `Meta/package.rds`; no download). The version text must be the namespace's (`1.7-2`, `0.22-6`), which the first graph run showed; `tests/verify_reference_graph.py`'s allowed R set gained the three names. The first graph run ended "nothing recorded: loaded R packages differ from packages.csv" because of the version text. After `ef9aadfd1` the Maintainer approved one more whole run: 5 files, 5 passed, 0 failed.
 - **Rust** `dfdf3bc47`, **Fortran** `d1464f1e8`, **C** `9f1ee2768`, **C++** `c11263140`, **Julia** `a72757523`, **JavaScript** `d816277bc`: each passed its 5 files through the graph (`--maintainer-approved 5`), 5 passed, 0 failed. The passes are small by design: those copies were already idiomatic. Changes are listed in each commit body.
 - **Java**: Java was already written as an expert would; the pass's changes cost speed and were reverted. Its pass `3a3ad067e` (streams) and the partial fix `d65be2069` were measured slower than the original (large about 1.52 ms against 1.30 ms, small 0.242 against 0.233 ms, side by side), so a forward commit restores `reference-model/java` to the content of `3a3ad067e^`. The earlier Java graph pass no longer describes the code, and Java has no graph run on the restored code (the restored content is the original, which the graph last accepted before plan (g)); a fresh run needs its own approval.
+- **Java graph run on the restored code**, approved by the Maintainer, 5 files: 5 passed, 0 failed (5 stale, all green).
 - **Cross-language check** (my own comparison, not `tests/verify_reference_graph.py`, which runs graph work): `demo` `heads.csv` and `budget.csv` from all ten copies through the CLI; rows, headers and steps equal the Python copy's, and every value is within the SPEC.md limits.
-- **Not done / held:** the Python, Julia and Rust environment builds and the shared build tool are on hold by the Maintainer's redesign. The after-benchmark is the Maintainer's. Prose gates for the final closeout are run when the plan closes.
+- **Benchmark** (the coordinator's runs, `bench2/compare.json`, before and after medians in milliseconds, small / large; the "before" is the same-day baseline; Java's after figure is from before the restore, so it is moot):
+
+| Language | Before | After | After / before |
+|---|---:|---:|---:|
+| Python | 0.613 / 9.329 | 0.308 / 2.893 | 0.50 / 0.31 |
+| MATLAB | 9.447 / 8.592 | 2.285 / 2.233 | 0.24 / 0.26 |
+| R | 3.0 / 44.0 | 3.0 / 31.0 | 1.00 / 0.70 |
+| JavaScript | 1.140 / 4.757 | 1.246 / 4.566 | 1.09 / 0.96 |
+| Julia | 0.118 / 1.202 | 0.100 / 1.117 | 0.84 / 0.93 |
+| Rust | 0.099 / 1.350 | 0.082 / 1.190 | 0.83 / 0.88 |
+| C | 0.049 / 0.892 | 0.048 / 0.739 | 0.98 / 0.83 |
+| C++ | 0.093 / 1.110 | 0.062 / 0.708 | 0.67 / 0.64 |
+| Fortran | 0.107 / 1.425 | 0.132 / 0.957 | 1.23 / 0.67 |
+| Java | 0.234 / 1.236 | 0.306 / 1.768 | 1.31 / 1.43 (reverted; original code) |
+
+  Fortran's small case is 23 percent slower, but at 0.1 ms the limit is advisory and the large case is 33 percent faster. JavaScript small is 9 percent slower, within noise.
+- **Held, by the Maintainer's rulings:** the Python, Julia and Rust environment builds and the shared build tool (the Maintainer is redesigning the build as one tool with a file per language), so no scope delta is recorded here. The pinned Python environment was set up by the coordinator (`471fa5b14`, hash-pinned `requirements.txt`).
+- **Prose gates:** `claim_check.py` on this plan returns 0. `link_check.py` returns 0. `tests/check_cairn.py` was not run.
+- **Remaining:** none known. The specification, `cases/`, the runners, the launcher and `commands.json` were not edited; `tests/verify_reference_graph.py` gained `Matrix`, `grid` and `lattice` in its allowed R package set.
 
 
 ## Plan costs
