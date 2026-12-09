@@ -74,7 +74,8 @@ _JULIA_PACKAGES = {"Dates", "Groundwater", "JSON", "Logging", "Parsers", "Precom
 # The only packages the R copy's packages.csv may list: jsonlite, Matrix, testthat and what a green or red run of them loads.
 _R_PACKAGES = {"Matrix", "R6", "base", "brio", "cli", "compiler", "crayon", "datasets", "desc", "diffobj", "glue", "grDevices",
                "graphics", "grid", "jsonlite", "lattice", "magrittr", "methods", "pkgload", "rlang", "rprojroot", "stats", "testthat",
-               "tools", "utils", "waldo", "withr"}
+               "tools", "utils", "waldo", "withr", "callr", "digest", "evaluate", "fs", "lifecycle", "pkgbuild", "praise", "processx",
+               "ps"}
 
 
 # The only crates the Rust copy's Cargo.lock may list: serde_json and the crates it resolves to (names only; versions
