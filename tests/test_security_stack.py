@@ -942,6 +942,16 @@ class TestOrchestrator:
         with pytest.raises(orch.AuditDegraded):
             orch.integrity_preflight(root, lock)
 
+    def test_an_edited_repo_root_helper_fails_the_preflight(self, orch, tmp_path):
+        root, lock = self._adopter(tmp_path)
+        helper = root / "dev" / "tools" / "repo_root.py"
+        # A comment line keeps the file importable, so only the hash can object.
+        helper.write_text(helper.read_text(encoding="utf-8") + "\n# edited\n",
+                          encoding="utf-8")
+        with pytest.raises(orch.AuditDegraded,
+                           match="dev/tools/repo_root.py.*does not match its lockfile hash"):
+            orch.integrity_preflight(root, lock)
+
     def test_python_package_validation(self, orch, tmp_path):
         root, lock = self._adopter(tmp_path)
         assert orch.validate_python_package(root, lock).name == "mypkg"
