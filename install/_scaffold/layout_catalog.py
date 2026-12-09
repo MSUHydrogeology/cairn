@@ -90,7 +90,6 @@ LAYOUT_INSTALLS = (
     ('module:content-security', 'templates/modules/team-gated/content_scan_residuals.txt', 'dev/tools/content_scan_residuals.txt', True, 'templates/modules/team-gated/content_scan_residuals.txt', 'dev/.cairn/content_scan_residuals.txt'),
     ('module:content-security', 'templates/modules/team-gated/content_scan_roots.txt', 'scripts/content_scan_roots.txt', True, 'templates/modules/team-gated/content_scan_roots.txt', 'dev/.cairn/content_scan_roots.txt'),
     ('module:content-security', 'templates/modules/team-gated/content_scan_roots.txt', 'dev/tools/content_scan_roots.txt', True, 'templates/modules/team-gated/content_scan_roots.txt', 'dev/.cairn/content_scan_roots.txt'),
-    ('module:content-security', 'templates/modules/team-gated/content_scan_runner.py', 'scripts/content_scan_runner.py', True, 'templates/modules/team-gated/content_scan_runner.py', 'dev/tools/content_scan_runner.py'),
     ('module:content-security', 'templates/modules/team-gated/exact_replace.py', 'scripts/exact_replace.py', True, 'templates/modules/team-gated/exact_replace.py', 'dev/tools/exact_replace.py'),
     ('module:doc-drift-prevention', 'templates/modules/team-gated/link_check.py', 'scripts/link_check.py', True, 'templates/modules/team-gated/link_check.py', 'dev/tools/link_check.py'),
     ('module:portable-security-sweeps', 'templates/modules/team-gated/portable_security_policy.json', 'scripts/portable_security_policy.json', True, 'templates/modules/team-gated/portable_security_policy.json', 'dev/.cairn/portable_security_policy.json'),

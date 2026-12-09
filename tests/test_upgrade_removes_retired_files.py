@@ -1513,11 +1513,7 @@ def test_an_untouched_copy_of_the_old_graph_runner_is_removed_and_an_edited_one_
 
 
 @pytest.mark.parametrize("runner", [
-    # v0.3.0 to v0.7.0, the oldest layout the list carries. The kept, edited copy
-    # makes `upgrade --plan` stop: layout_catalog.py still maps this path to a
-    # dev/tools/ file no release ships now. Open; see the plan's closeout.
-    pytest.param("scripts/content_scan_runner.py", marks=pytest.mark.xfail(
-        strict=True, reason="layout row for the retired runner blocks the plan")),
+    "scripts/content_scan_runner.py",  # v0.3.0 to v0.7.0, the oldest layout the list carries
     "dev/tools/content_scan_runner.py",  # v0.8.0 to v0.10.1
 ])
 def test_an_untouched_content_scan_runner_is_removed_and_an_edited_one_is_kept_and_named(
