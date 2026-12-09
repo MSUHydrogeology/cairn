@@ -73,6 +73,14 @@ reads the `promises:` comment of a document or notebook. `reader_for` takes no
 configuration; the core reads a `.m` file only when `[tool.test_graph.plugins.matlab]` is
 set, so a `.m` file in a project without the plugin stays data.
 
+The command also loads `dev/tools/_session/` (the session tool's folder, beside
+`repo_root.py`) for the display escape, the link-refusing file reads and the atomic
+write it shares with `session.py`, the Meter and `prose_diff.py`. It stops with status 2
+and one named line when that folder is missing or linked. A name printed with a
+backslash, a bar, a tab or an invisible character shows escaped. The store refuses
+a Windows reparse point and a file that changes during a read, and its temporary
+files are named `.cairn-write-*`.
+
 `languages/<name>/runner.py` is one language's test runner, and `languages/__init__.py`
 has `runner_for(backend)`, the one lookup that names it. Python's is
 `languages/python/runner.py`, which starts pytest and loads the plug-in beside it

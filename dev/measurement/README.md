@@ -99,9 +99,11 @@ them.
   (usage counts, usage dates, model names and plan names) is built from the
   ledger when asked, and an older `dev/measurement/meter.json` export is no longer
   written or read. Where the system has file modes only you can read the
-  ledger. The ledger is written beside its place and renamed in, and a lock
-  left by a dead run is taken over
-  after 15 minutes, so a run killed mid-way can make the next say `ledger_busy` until then. `rebuild --json` takes the same path; neither is scheduled.
+  ledger. The ledger is written beside its place and renamed in (the temporary
+  file is named `.cairn-write-*`). The lock is renewed about once a minute while
+  a run goes on. A live run on this machine is never taken over; a lock whose run
+  died, or sits on another machine, is taken over once its lease is 15 minutes old,
+  so a run killed mid-way can make the next say `ledger_busy` until then. `rebuild --json` takes the same path; neither is scheduled.
   Counting starts at a source's first run: the Meter records where each log ends
   and counts nothing before that, and `rebuild` does not back-fill. Later runs
   resume from the last verified complete line and read limited earlier context
