@@ -1,7 +1,7 @@
 # Move the five project-settings files from `dev/tools/` to `dev/.cairn/`
 
 **Author**: Claude Sonnet 5.5 (Developer)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
@@ -82,3 +82,12 @@ Smaller points, no separate verdict needed:
 **Checked and fine**: all five files exist under `dev/tools/` and none yet under `dev/.cairn/`; the install entries in `config.py` lines 1781-1841 are all the old `dev/tools` paths; the five files are in the install map at both `v0.9.1` and `v0.10.1` (5 matches each in `config.py` at each tag); `dev/.cairn/` already holds `profile.yml`, `claim-check-allow.json`, `root-count-allow.json`, `scanner-check-allow.json`; the content scan already excludes only `dev/.cairn/base/`, so the moved settings stay inside the scan; the two policies differ as stated (adopter's is empty, Cairn's lists history); about 40 files name the names (41 outside archives and evidence by my `git grep`); Scope delta `preserved` is accurate.
 
 **Not checked**: whether `dev/.cairn/` is excluded by any adopter-side ignore or hook; the ten per-reader path joins in detail (step 1's job); any test; the template twins beyond the names above.
+
+## Decision -- Anthony Kendall (Maintainer) -- 2026-12-09
+
+**Tier**: standard
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> "I accept the settings-move proposal"
+
