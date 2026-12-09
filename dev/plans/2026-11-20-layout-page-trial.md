@@ -1,7 +1,7 @@
 # Plan: trial of the code layout page on modflow_tools
 
 **Source proposal**: `dev/proposals/archive/2026-11-20-claude-code-layout-page.md`
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-11-20
 **Rules that apply**: dev/rules/working-agreements.md, dev/rules/conventions.md
@@ -264,3 +264,32 @@ Asked in chat "run a second pair with a better task, or close the trial as it st
 > Go ahead with a second pair of runs
 
 What was put to the Maintainer with the question: three new tasks, written to be done by calling a shared tool from new code; then the same two runs and the blind count; the draft page is reused. Everything else in this plan stands: the selection rule, the same model for both runs, the data boundary, the counting rule and the leak search.
+
+## Implementation record, second pair -- Claude Fable 5.2 (Strategy, running the session) -- 2026-12-09
+
+The second pair also shows no difference: both agents called the shared tool from their new code, and neither wrote a copy. Unlike the first pair, this task could have drawn a copy. This record holds numbers and general words only.
+
+- **Copy.** Rebuilt from the same recorded commit with the same removals: 1,482 files exported, 674 kept.
+- **Tasks** (Claude Sonnet 5.5, medium tier, reading only the copy; the draft was not in the copy): three tasks, 268 words, and a key kept apart for the session. Each asks for a new function whose job a shared tool partly does; the three tools are in three modules and are called by 8, 7 and 9 other files, by the agent's search. The key notes, for the first task, that one existing file already holds a hand-written copy of that tool's job.
+- **Selection.** Task 1 was chosen: its tool is on the draft. Task 2's tool is not; task 3's is.
+- **The pair.** Two Claude Sonnet 5.5 agents got the same task file (identical bytes, 87 words) in separate throwaway repositories, with the same instructions as the first pair. The page went to one repository by a random draw. Both wrote a patch; neither was run or checked. Each changed one file, the same one: 14 lines added with the page, 15 without, none removed. Neither patch names the page's file.
+- **Counts** (Claude Sonnet 5.5, given the two patches under random labels and the tool promises, not the page or the key): new copies 0 and 0; calls to existing listed tools 1 and 1; all new functions 1 and 1. Its guess of which patch had the page was wrong again, on what it called weak evidence. My own recount, by searching each patch: one added function line each, one added call to the shared tool each, and no added line that uses the hashing library directly.
+- **Result.** No difference observed. The agent without the page found the shared tool and called it. A limit, mine: both agents put the new function in a file that already calls that tool, so the tool was in plain sight where they worked. A task whose natural home shows no sign of the tool would be a harder test; this set did not have one I could tell apart beforehand.
+- **Files.** The throwaway repositories and the copy are deleted. The trial folder now holds 17 files; the second pair added the tasks, the key, two patches and the counter's counts, and the instruction texts.
+- **Cost, as the harness reported:** tasks 68,814 tokens, 140 seconds; run with the page 59,956, 35 seconds; run without 59,438, 36 seconds; counter 54,007, 14 seconds; 242,215 in four agent runs. The code review used 94,229 tokens in 147 seconds.
+
+Not reviewed: the plan's one code review came before this pair, and a further review needs the Maintainer's word. No test was run, as the plan says.
+
+## Implementation closeout -- Claude Fable 5.2 (Strategy, running the session) -- 2026-12-09
+
+The trial ran as amended and gives two observations, both "no difference observed": across two pairs on one model, neither the agent with the draft page nor the agent without it wrote a copy of a shared tool. The first pair's task could not have drawn a copy; the second's could, and the agent without the page still found and called the tool. Two pairs on one project and one model cannot establish a general effect in either direction, as "Scope" says. What the trial does show: an agent can draft a 900-word page with the three lists from code alone in about two minutes, and the blind counter could not tell which patch had the page either time.
+
+Scope delta: unchanged from the plan (the human check is at the release cut, by the Maintainer's 2026-11-26 word), plus the second pair, added by the Maintainer's 2026-12-09 word.
+
+The leak search was run before this closeout over the plan, the board and this plan's commit messages, with a planted name found on each; its result is in this commit's message.
+
+- Remaining: the Maintainer's page-correction check on the draft, with the original 60-minute limit and stop rule; the draft's counts against the hand-kept account are recorded then, with the rule for counting a draft line that joins several tools (review finding 6). Home: the step 8 row of the v0.11 board, "Layout page: the Maintainer's correction check at the release cut".
+- Remaining: the private trial folder stays until that check, since it holds the draft; the Maintainer then decides whether to delete it. Home: the same board row.
+- Remaining: a pair on a task whose natural home shows no sign of the shared tool, and a pair on a second model. Not planned. Home: the same board row, as a note for the Maintainer to take up or drop at the check.
+
+**Elapsed**: about 16 minutes from the first copy to this closeout, by the clock. **Tokens**: 696,507 in ten trial agent runs and 94,229 in the code review; the coordinating session's own use is not visible to it.
