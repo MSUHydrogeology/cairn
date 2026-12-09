@@ -1277,9 +1277,9 @@ def _scan_tree(root: Path, *, flag: bool = False, stale: bool = False,
     return tool_dir / "content_scan.py"
 
 
-def _run_scan(script: Path, *args: str):
+def _run_scan(root: Path, script: Path, *args: str):
     return subprocess.run(
-        [sys.executable, str(script), *args], cwd=str(script.parents[2]),
+        [sys.executable, str(script), *args], cwd=str(root),
         env={**os.environ, "PYTHONPATH": ""}, capture_output=True, text=True,
         timeout=120)
 
@@ -1300,7 +1300,7 @@ class TestOneContentScanTool:
     ], ids=lambda v: v if isinstance(v, str) and v.isalpha() else None)
     def test_each_mode_exits_its_own_code(self, tmp_path, mode, setup, args, expected):
         script = _scan_tree(tmp_path, **setup)
-        done = _run_scan(script, *args)
+        done = _run_scan(tmp_path, script, *args)
         assert done.returncode == expected, done.stdout + done.stderr
         if mode == "dispatcher":
             result = json.loads(done.stdout)
@@ -1314,7 +1314,7 @@ class TestOneContentScanTool:
     ])
     def test_an_audit_mode_with_another_argument_scans_nothing(self, tmp_path, args):
         script = _scan_tree(tmp_path, flag=True)
-        done = _run_scan(script, *args)
+        done = _run_scan(tmp_path, script, *args)
         assert done.returncode == 2, done.stdout + done.stderr
         assert done.stdout == ""
         assert "[egress]" not in done.stderr and "[imperative" not in done.stderr
@@ -1325,7 +1325,7 @@ class TestOneContentScanTool:
         shutil.copy(TEMPLATES_ROOT / "skills" / "_lib" / "repo_root.py",
                     script.parent / "repo_root.py")
         assert not (script.parent / "git_read.py").exists()
-        done = _run_scan(script, "dev/doc.md")
+        done = _run_scan(tmp_path, script, "dev/doc.md")
         assert done.returncode == 0, done.stdout + done.stderr
 
         marker = tmp_path / "sibling-ran"
