@@ -157,3 +157,65 @@ def test_the_temporary_file_mode_is_set_on_the_open_descriptor_not_by_name(tmp_p
     lifecycle._write_replacing(target, b"new\n")
     assert target.read_bytes() == b"new\n"
     assert (target.stat().st_mode & 0o777) == 0o640
+
+
+# --- the read options the Meter and the graph use ----------------------------
+
+
+def _make_link(path, target):
+    from tests._windows_programs import make_symlink
+    make_symlink(path, target)
+
+
+def test_one_link_refuses_a_file_with_another_hard_link(tmp_path):
+    root = tmp_path.resolve()
+    first = root / "a.json"
+    first.write_bytes(b"{}")
+    assert lifecycle._read_regular_bytes(first, root=root, one_link=True) == b"{}"
+    os.link(first, root / "b.json")
+    assert lifecycle._read_regular_bytes(first, root=root) == b"{}"
+    with pytest.raises(OSError):
+        lifecycle._read_regular_bytes(first, root=root, one_link=True)
+
+
+def test_trusted_root_skips_the_folders_above_root_but_not_those_below(tmp_path):
+    real = tmp_path / "real"
+    (real / "account" / "inner").mkdir(parents=True)
+    (real / "account" / "file.json").write_bytes(b"1")
+    (real / "account" / "inner" / "file.json").write_bytes(b"2")
+    above = tmp_path / "above"
+    _make_link(above, real)
+    root = above / "account"
+    target = root / "file.json"
+    with pytest.raises(lifecycle.LifecycleError):
+        lifecycle._read_regular_bytes(target, root=root)
+    assert lifecycle._read_regular_bytes(target, root=root, trusted_root=True) == b"1"
+    # a link below the root is refused even with the option
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "file.json").write_bytes(b"3")
+    _make_link(real / "account" / "linked", outside)
+    with pytest.raises(lifecycle.LifecycleError):
+        lifecycle._read_regular_bytes(root / "linked" / "file.json", root=root, trusted_root=True)
+
+
+def test_follow_links_reads_through_a_link_to_a_regular_file_and_never_opens_a_pipe(tmp_path):
+    root = tmp_path.resolve()
+    (root / "real.toml").write_bytes(b"x = 1\n")
+    _make_link(root / "link.toml", root / "real.toml")
+    with pytest.raises(lifecycle.LifecycleError):
+        lifecycle._read_regular_bytes(root / "link.toml", root=root, trusted_root=True)
+    assert lifecycle._read_regular_bytes(
+        root / "link.toml", root=root, trusted_root=True, follow_links=True) == b"x = 1\n"
+    if hasattr(os, "mkfifo"):
+        os.mkfifo(root / "pipe")
+        _make_link(root / "pipelink", root / "pipe")
+        with pytest.raises(lifecycle.LifecycleError):  # refused unopened: a blocking open would hang here
+            lifecycle._read_regular_bytes(root / "pipelink", root=root, trusted_root=True, follow_links=True)
+
+
+def test_an_oversize_regular_file_raises_the_named_too_large_error(tmp_path):
+    root = tmp_path.resolve()
+    (root / "big").write_bytes(b"x" * 11)
+    with pytest.raises(lifecycle.RegularFileTooLarge):
+        lifecycle._read_regular_bytes(root / "big", 10, root=root)

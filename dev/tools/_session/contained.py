@@ -25,6 +25,10 @@ Promises:
 - Replace a destination by a fresh sibling, so a link made after the check is
   replaced, not followed.
 - Read only regular files, comparing what was opened with what was checked.
+- Refuse, on request, a read of a file with another hard link, and read through
+  a link to a regular file (never opening a file that is not regular).
+- Check only the root folder and what is below it, on request, instead of every
+  folder from the filesystem top down.
 """
 
 from __future__ import annotations
@@ -69,6 +73,17 @@ def _link_refusal(name: str, replace_with: str) -> str:
 _OPEN_NO_LINK = getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
 
 
+def _is_redirect(path: Path) -> bool:
+    """Whether *path* is a link or, on Windows, any reparse point (a junction too)."""
+    try:
+        info = os.lstat(path)
+    except OSError:
+        return False
+    return stat.S_ISLNK(info.st_mode) or bool(
+        getattr(info, "st_file_attributes", 0)
+        & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400))
+
+
 def _assert_not_linked(dst: Path, root: Path) -> None:
     """Fail closed unless writing *dst* stays inside *root* without crossing a link.
 
@@ -91,10 +106,10 @@ def _assert_not_linked(dst: Path, root: Path) -> None:
     folder = root
     for part in rel.parts[:-1]:
         folder = folder / part
-        if folder.is_symlink():
+        if _is_redirect(folder):
             raise LifecycleError(
                 _link_refusal(folder.relative_to(root).as_posix(), "folder"))
-    if dst.is_symlink():
+    if _is_redirect(dst):
         raise LifecycleError(_link_refusal(rel.as_posix(), "file or folder"))
     try:
         (dst.parent.resolve() / dst.name).relative_to(root_real)
@@ -153,12 +168,37 @@ def _redirect_or_reparse(info: os.stat_result) -> bool:
     return getattr(info, "st_reparse_tag", 0) in (0xA000000C, 0xA0000003)
 
 
+class RegularFileTooLarge(OSError):
+    """A regular file is longer than the read limit."""
+
+
 def _ordinary_path_components(
     path: Path, root: Path, *, leaf: str, allow_missing: bool = False,
+    trusted_root: bool = False, follow_links: bool = False,
 ) -> Optional[os.stat_result]:
-    """Verify path components with lstat only; never resolve through a redirect."""
+    """Verify path components with lstat only; never resolve through a redirect.
+
+    With *trusted_root* only *root* itself and what is below it are checked, not
+    the folders above it. With *follow_links* the leaf is judged by ``os.stat``
+    (the file that would be read), a link is allowed, and the folders are not
+    walked; a leaf that is not what *leaf* names is still refused.
+    """
     root = Path(os.path.abspath(root))
     path = Path(os.path.abspath(path))
+    if follow_links:
+        try:
+            info = os.stat(path)
+        except (FileNotFoundError, NotADirectoryError):
+            if allow_missing:
+                return None
+            raise FileNotFoundError(2, "no such file", encode_display(path.name)) from None
+        except OSError:
+            raise LifecycleError("path could not be verified: " + encode_display(path.name)) from None
+        if leaf == "regular" and not stat.S_ISREG(info.st_mode):
+            raise LifecycleError("path is not an ordinary file: " + encode_display(path.name))
+        if leaf == "directory" and not stat.S_ISDIR(info.st_mode):
+            raise LifecycleError("path is not an ordinary directory: " + encode_display(path.name))
+        return info
     try:
         relative = path.relative_to(root)
     except ValueError:
@@ -192,14 +232,19 @@ def _ordinary_path_components(
             )
         return info
 
-    # Check every component from the filesystem anchor through the project root.
-    parts = root.parts
-    current = Path(parts[0])
-    for part in parts[1:]:
-        current = current / part
-        info = inspect(current, ".", "directory")
-        if info is None:
+    # Check every component from the filesystem anchor through the project root
+    # (a trusted root: the root itself only).
+    if trusted_root:
+        if relative.parts and inspect(root, ".", "directory") is None:
             return None
+    else:
+        parts = root.parts
+        current = Path(parts[0])
+        for part in parts[1:]:
+            current = current / part
+            info = inspect(current, ".", "directory")
+            if info is None:
+                return None
 
     if not relative.parts:
         return inspect(root, ".", leaf)
@@ -228,29 +273,39 @@ def _stat_key(info: os.stat_result) -> tuple[int, ...]:
 
 def _read_regular_bytes(
     path: Path, limit: int | None = None, *, root: Path,
+    one_link: bool = False, trusted_root: bool = False, follow_links: bool = False,
 ) -> bytes:
     """Read one regular project file through verified ordinary path components.
 
     The optional byte limit is enforced before opening, while reading the
     descriptor, and against the descriptor and path metadata after reading.
     Missing names keep ``FileNotFoundError`` semantics; redirects, special
-    files, changed identities and oversized input raise ``OSError`` or a
-    ``LifecycleError`` without returning bytes.
+    files, changed identities and oversized input (``RegularFileTooLarge``)
+    raise ``OSError`` or a ``LifecycleError`` without returning bytes.
+
+    ``one_link=True`` refuses a file with another hard link. ``trusted_root=True``
+    checks *root* and what is below it, not the folders above it. ``follow_links=True``
+    reads through a link to a regular file and never opens anything that is not
+    regular (*root* is then not used).
     """
+    where = {"trusted_root": trusted_root, "follow_links": follow_links}
     if limit is not None and (type(limit) is not int or limit < 0):
         raise OSError("invalid read limit")
-    before = _ordinary_path_components(path, root, leaf="regular")
+    before = _ordinary_path_components(path, root, leaf="regular", **where)
     if before is None:
         raise OSError("not a regular file")
     if limit is not None and before.st_size > limit:
-        raise OSError("regular file exceeds read limit")
-    flags = os.O_RDONLY | _OPEN_NO_LINK | getattr(os, "O_NONBLOCK", 0)
+        raise RegularFileTooLarge("regular file exceeds read limit")
+    flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | (
+        getattr(os, "O_BINARY", 0) if follow_links else _OPEN_NO_LINK)
     fd = os.open(path, flags | getattr(os, "O_BINARY", 0))
     with os.fdopen(fd, "rb") as handle:
         opened = os.fstat(handle.fileno())
         if (not stat.S_ISREG(opened.st_mode) or _redirect_or_reparse(opened)
                 or _stat_key(opened) != _stat_key(before)):
             raise OSError("not the file that was checked")
+        if one_link and opened.st_nlink != 1:
+            raise OSError("file has another hard link")
         chunks: list[bytes] = []
         remaining = None if limit is None else limit + 1
         while remaining is None or remaining > 0:
@@ -263,12 +318,13 @@ def _read_regular_bytes(
                 remaining -= len(part)
         data = b"".join(chunks)
         after_fd = os.fstat(handle.fileno())
-    after_path = _ordinary_path_components(path, root, leaf="regular")
+    if limit is not None and len(data) > limit:
+        raise RegularFileTooLarge("regular file exceeds read limit")
+    after_path = _ordinary_path_components(path, root, leaf="regular", **where)
     if (after_path is None or _stat_key(after_fd) != _stat_key(opened)
             or _stat_key(after_path) != _stat_key(opened)
-            or len(data) != opened.st_size
-            or (limit is not None and len(data) > limit)):
-        raise OSError("regular file changed or exceeded read limit")
+            or len(data) != opened.st_size):
+        raise OSError("regular file changed during the read")
     return data
 
 

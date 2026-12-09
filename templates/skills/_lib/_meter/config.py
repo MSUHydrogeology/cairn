@@ -13,7 +13,7 @@ import hashlib
 import json
 import os
 import re
-import stat
+import sys
 try:
     import pwd
 except ImportError:  # vendor-ok: there is no account database module on Windows
@@ -339,9 +339,6 @@ _O_NONBLOCK = getattr(os, "O_NONBLOCK", 0)
 # check. Windows lacks them (no O_NOFOLLOW, no handle-relative open): it walks by path.
 _DIR_FD_WALK = bool(_O_NOFOLLOW and _O_DIRECTORY and os.open in os.supports_dir_fd
                     and os.scandir in os.supports_fd)
-# Windows reparse tags that redirect a folder or file: a symbolic link, a mount point.
-_REPARSE_REDIRECTS = frozenset({0xA000000C, 0xA0000003})
-_REPARSE_ATTRIBUTE = 0x400
 LOCK_TAKEOVER_SECONDS = 900
 
 
@@ -364,86 +361,37 @@ def _fixed_user_home():
         raise Unavailable from None
 
 
+def _kernel():
+    """The session kernel the launcher loaded for this package: the tree's one set of contained reads and writes."""
+    return sys.modules[__package__].__cairn_session__
+
+
 def _is_link(info):
     """True for a link or, on Windows, an entry the system redirects (link or mount point)."""
-    if stat.S_ISLNK(info.st_mode):
-        return True
-    attributes = getattr(info, "st_file_attributes", 0)
-    return bool(attributes & _REPARSE_ATTRIBUTE
-                and getattr(info, "st_reparse_tag", 0) in _REPARSE_REDIRECTS)
+    return _kernel()._redirect_or_reparse(info)
 
 
-def _read_limited(path, limit, reason="unavailable", *, nofollow=False):
-    """Read at most `limit` bytes from one open; a longer file is refused."""
+def _read_limited(path, limit, reason="unavailable"):
+    """Read at most `limit` bytes of one regular file, never through a link; a longer file is refused."""
+    path = Path(path)
     try:
-        fd = os.open(path, os.O_RDONLY | _O_BINARY | (_O_NOFOLLOW if nofollow else 0))
-        try:
-            chunks, total = [], 0
-            while True:
-                block = os.read(fd, min(64 * 1024, limit + 1 - total))
-                if not block:
-                    break
-                total += len(block)
-                if total > limit:
-                    raise Unavailable(reason)
-                chunks.append(block)
-        finally:
-            os.close(fd)
-        return b"".join(chunks)
-    except Unavailable:
-        raise
-    except (OSError, ValueError):
+        return _kernel()._read_regular_bytes(path, limit, root=path.parent, trusted_root=True)
+    except (OSError, ValueError, _kernel().LifecycleError):
         raise Unavailable(reason) from None
 
 
 def _read_account_json(path, limit, *, missing_ok, reason="config_invalid"):
-    """Read one account-owned config file <= `limit` without following links."""
+    """Read one account-owned config file <= `limit` without following links; a hard-linked file is refused."""
     path = Path(path)
     try:
-        parent_info = os.lstat(path.parent)
+        return _kernel()._read_regular_bytes(path, limit, root=path.parent, trusted_root=True,
+                                             one_link=True)
     except FileNotFoundError:
         if missing_ok:
             return None
         raise Unavailable(reason) from None
-    except (OSError, ValueError):
+    except (OSError, ValueError, _kernel().LifecycleError):
         raise Unavailable(reason) from None
-    if _is_link(parent_info) or not stat.S_ISDIR(parent_info.st_mode):
-        raise Unavailable(reason)
-    try:
-        target_info = os.lstat(path)
-    except FileNotFoundError:
-        if missing_ok:
-            return None
-        raise Unavailable(reason) from None
-    except (OSError, ValueError):
-        raise Unavailable(reason) from None
-    if _is_link(target_info) or not stat.S_ISREG(target_info.st_mode):
-        raise Unavailable(reason)
-    fd = -1
-    try:
-        fd = os.open(path, os.O_RDONLY | _O_BINARY | _O_NOFOLLOW | _O_NONBLOCK)
-        opened = os.fstat(fd)
-        if (not stat.S_ISREG(opened.st_mode)
-                or opened.st_nlink != 1
-                or (opened.st_dev, opened.st_ino) != (target_info.st_dev, target_info.st_ino)):
-            raise Unavailable(reason)
-        chunks, total = [], 0
-        while True:
-            block = os.read(fd, min(64 * 1024, limit + 1 - total))
-            if not block:
-                break
-            total += len(block)
-            if total > limit:
-                raise Unavailable(reason)
-            chunks.append(block)
-        return b"".join(chunks)
-    except Unavailable:
-        raise
-    except (OSError, ValueError):
-        raise Unavailable(reason) from None
-    finally:
-        if fd >= 0:
-            os.close(fd)
 
 
 def load_config(config_path):

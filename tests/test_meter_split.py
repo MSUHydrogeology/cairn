@@ -73,8 +73,9 @@ def _install(project: Path) -> Path:
     (project / "AGENTS.md").write_text("# agents\n", encoding="utf-8")
     for name in ("meter.py", "repo_root.py"):
         shutil.copy2(LIB / name, tools / name)
-    shutil.copytree(LIB / "_meter", tools / "_meter",
-                    ignore=shutil.ignore_patterns("__pycache__"))
+    for package in ("_meter", "_session"):
+        shutil.copytree(LIB / package, tools / package,
+                        ignore=shutil.ignore_patterns("__pycache__"))
     return tools
 
 
@@ -112,6 +113,15 @@ def test_a_launcher_at_another_path_gets_its_own_package(tmp_path):
 def test_a_missing_package_gives_the_closed_unavailable_receipt(tmp_path):
     tools = _install(tmp_path)
     shutil.rmtree(tools / "_meter")
+    _closed_receipt(_run(tools, "refresh", "--json"))
+
+
+@pytest.mark.parametrize("damage", ["missing", "linked"])
+def test_a_missing_or_linked_session_kernel_gives_the_closed_unavailable_receipt(tmp_path, damage):
+    tools = _install(tmp_path / "project")
+    shutil.rmtree(tools / "_session")
+    if damage == "linked":
+        make_symlink(tools / "_session", LIB / "_session")
     _closed_receipt(_run(tools, "refresh", "--json"))
 
 

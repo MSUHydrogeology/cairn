@@ -148,11 +148,14 @@ _ACCEPTED_REASON = 400
 def _is_plain(pathItem, pathParent):
     """Return True unless ``pathItem`` is a symlink or junction, or resolves outside ``pathParent``.
 
-    A path that does not exist is plain.
+    A path that does not exist is plain. The check is the session kernel's ``_assert_not_linked``.
     """
-    if pathItem.is_symlink() or pathItem.is_junction():
+    kernel = select._kernel()
+    try:
+        kernel._assert_not_linked(pathItem, pathParent)
+    except kernel.LifecycleError:
         return False
-    return not pathItem.exists() or pathItem.resolve().is_relative_to(pathParent.resolve())
+    return True
 
 
 def _store_is_plain(pathStore):
@@ -390,21 +393,20 @@ def _read_json(pathFile, limit, *, refuse_large=False):
     repeated keys and non-finite constants. With ``refuse_large``, report an
     oversized result separately from JSON that cannot be read.
     """
+    kernel = select._kernel()
     try:
-        if not (_is_plain(pathFile, pathFile.parent) and pathFile.is_file()):
-            return None
-        with pathFile.open('rb') as handle:
-            raw = None if os.fstat(handle.fileno()).st_size > limit else handle.read(limit + 1)
-        if raw is None or len(raw) > limit:
+        try:
+            raw = kernel._read_regular_bytes(pathFile, limit, root=pathFile.parent, trusted_root=True)
+        except kernel.RegularFileTooLarge:
             if refuse_large:
                 raise _StoredBoardError(f'the graph file exceeds the {limit}-byte read limit; '
-                                        'set it aside before rebuilding')
+                                        'set it aside before rebuilding') from None
             return None
         return json.loads(
             raw.decode('utf-8'), object_pairs_hook=_refuse_duplicates, parse_constant=_refuse_constant)
     except _StoredBoardError:
         raise
-    except (OSError, ValueError, RecursionError, MemoryError, UnicodeError, TypeError):
+    except (OSError, ValueError, RecursionError, MemoryError, UnicodeError, TypeError, kernel.LifecycleError):
         return None
 
 
@@ -1329,7 +1331,6 @@ def pytest_hash(root, *, config):
 
 
 _ENV_LINE = re.compile(r'\s*-\s*([A-Za-z0-9_.\-]+)')
-_CHUNK = 1024 * 1024
 _PARSE_LIMIT = 1024 * 1024
 
 
@@ -1339,13 +1340,14 @@ def _stat_regular(pathFile):
     ``os.stat`` follows links, so the file that would be read is the one judged. A file that is not
     regular (a FIFO, a folder) is never opened.
     """
+    kernel = select._kernel()
+    pathFile = Path(pathFile)
     try:
-        info = os.stat(pathFile)
-    except (FileNotFoundError, NotADirectoryError):
-        return 'absent'
-    except OSError:
+        info = kernel._ordinary_path_components(pathFile, pathFile.parent, leaf='regular', allow_missing=True,
+                                                follow_links=True)
+    except (OSError, kernel.LifecycleError):
         return 'bad'
-    return 'regular' if stat.S_ISREG(info.st_mode) else 'bad'
+    return 'absent' if info is None else 'regular'
 
 
 def _hash_file(pathFile):
@@ -1354,30 +1356,28 @@ def _hash_file(pathFile):
     A file that is not regular (a FIFO, a folder) is never opened and gives ``'unreadable'``.
     Nothing is executed.
     """
-    kind = _stat_regular(pathFile)
-    if kind != 'regular':
-        return 'absent' if kind == 'absent' else 'unreadable'
-    digest = hashlib.sha256()
+    kernel = select._kernel()
+    pathFile = Path(pathFile)
     try:
-        with open(pathFile, 'rb') as handle:
-            for chunk in iter(lambda: handle.read(_CHUNK), b''):
-                digest.update(chunk)
-    except OSError:
+        data = kernel._read_regular_bytes(pathFile, None, root=pathFile.parent, trusted_root=True, follow_links=True)
+    except FileNotFoundError:
+        return 'absent'
+    except (OSError, kernel.LifecycleError):
         return 'unreadable'
-    return digest.hexdigest()
+    return hashlib.sha256(data).hexdigest()
 
 
 def _read_capped(pathFile):
     """Return a regular file's bytes (at most 1 MiB), ``'absent'``, or None if it is not plain data."""
-    kind = _stat_regular(pathFile)
-    if kind != 'regular':
-        return 'absent' if kind == 'absent' else None
+    kernel = select._kernel()
+    pathFile = Path(pathFile)
     try:
-        with open(pathFile, 'rb') as handle:
-            data = handle.read(_PARSE_LIMIT + 1)
-    except OSError:
+        return kernel._read_regular_bytes(pathFile, _PARSE_LIMIT, root=pathFile.parent, trusted_root=True,
+                                          follow_links=True)
+    except FileNotFoundError:
+        return 'absent'
+    except (OSError, kernel.LifecycleError):
         return None
-    return None if len(data) > _PARSE_LIMIT else data
 
 
 def _tooling_line(line, config):

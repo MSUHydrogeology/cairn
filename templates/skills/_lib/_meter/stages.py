@@ -48,7 +48,7 @@ def _capture_project_stages(project):
                 return [], 0, "attribution_unavailable"
         if not stat.S_ISREG(info.st_mode):
             return [], 0, "attribution_unavailable"
-        raw = _read_limited(target, MAX_CLAIM_BYTES, "source_budget_exceeded", nofollow=True)
+        raw = _read_limited(target, MAX_CLAIM_BYTES, "source_budget_exceeded")
         lines = raw.splitlines(keepends=True)
         stages, skipped = _stage_snapshot(project["alias"], lines)
         return stages, skipped, "capture_gap" if not stages else "captured"

@@ -27,7 +27,7 @@ Promises:
 - Installs byte for byte as shipped, creating no consent file and no usage
   ledger.
 - Answers `unavailable` (closed receipt, exit 5, never `partial`) when its
-  `_meter/` folder is missing, linked or outside the tool folder.
+  `_meter/` or `_session/` folder is missing, linked or outside the tool folder.
 
 The components live in `_meter/`, loaded by path from this file's own folder.
 """
@@ -58,7 +58,9 @@ def _load_package():
     spec = importlib.util.spec_from_file_location("_cairn_meter_repo_root", helper)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    return module.load_package(tool_dir, "_meter", _PACKAGE_NAME)
+    session = module.load_package(tool_dir, "_session", _PACKAGE_NAME + "_session")
+    return module.load_package(tool_dir, "_meter", _PACKAGE_NAME,
+                               attrs={"__cairn_session__": session})
 
 
 def _closed_unavailable() -> int:
