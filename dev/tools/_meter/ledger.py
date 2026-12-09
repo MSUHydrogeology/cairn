@@ -21,6 +21,7 @@ from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
 from .config import (
+    _kernel,
     FOLD_AFTER_DAYS,
     FOLD_FORCE_EVENTS,
     LEDGER_LOCK_NAME,
@@ -73,44 +74,6 @@ from .pricing import (
 LEDGER_SCHEMA = "cairn-meter-ledger/9"
 _OLD_LEDGER_SCHEMAS = frozenset({"cairn-meter-ledger/3", "cairn-meter-ledger/4",
                                  "cairn-meter-ledger/5"})
-
-
-def _write_beside_and_rename(directory, name, data, reason, prefix):
-    """Write `data` to a new file in `directory`, then rename it over `name`.
-
-    The file is readable by the user alone where the system has file modes. A
-    failure leaves the old file and no temporary file, and gives only `reason`.
-    """
-    directory = Path(directory)
-    temporary = directory / (prefix + secrets.token_hex(16) + ".tmp")
-    fd = -1
-    renamed = False
-    try:
-        fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | _O_BINARY, 0o600)
-        offset = 0
-        while offset < len(data):
-            written = os.write(fd, data[offset:offset + 64 * 1024])
-            if written <= 0:
-                raise OSError
-            offset += written
-        os.fsync(fd)
-        os.close(fd)
-        fd = -1
-        os.replace(temporary, directory / name)
-        renamed = True
-    except (OSError, ValueError, TypeError):
-        raise Unavailable(reason) from None
-    finally:
-        if fd >= 0:
-            try:
-                os.close(fd)
-            except OSError:
-                pass
-        if not renamed:
-            try:
-                os.unlink(temporary)
-            except OSError:
-                pass
 
 
 def _meter_area(home):
@@ -185,7 +148,11 @@ def _atomic_replace_ledger(area, candidate):
         raise Unavailable("ledger_budget_exceeded")
     if _load_ledger(data) != candidate:
         raise Unavailable("ledger_invalid")
-    _write_beside_and_rename(area, LEDGER_NAME, data, "ledger_write_failed", ".ledger-")
+    kernel = _kernel()
+    try:
+        kernel._write_replacing(Path(area) / LEDGER_NAME, data, mode=0o600, sync=True)
+    except (OSError, ValueError, TypeError, kernel.LifecycleError):
+        raise Unavailable("ledger_write_failed") from None
     return "written"
 
 

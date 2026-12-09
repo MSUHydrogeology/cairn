@@ -385,6 +385,10 @@ class _StoredBoardError(ValueError):
     """A saved graph that must be left intact."""
 
 
+class _PublishRefused(Exception):
+    """A check just before the graph file is replaced refused; the old file stays."""
+
+
 def _read_json(pathFile, limit, *, refuse_large=False):
     """Return the parsed JSON of a plain regular file, or None if it is missing or not acceptable.
 
@@ -503,13 +507,9 @@ def _convert_format_11(pathStore, *, config, err):
     except OSError as error:
         backup.unlink(missing_ok=True)
         raise _StoredBoardError(f'the backup could not be written ({type(error).__name__}); nothing changed') from error
-    handleId, nameTemp = tempfile.mkstemp(dir=pathStore, suffix='.tmp')
     try:
-        with os.fdopen(handleId, 'wb') as handle:
-            handle.write(raw)
-        os.replace(nameTemp, pathBoard)
+        select._kernel()._write_replacing(pathBoard, raw, mode=0o600)
     except OSError as error:
-        Path(nameTemp).unlink(missing_ok=True)
         raise _StoredBoardError(f'the converted graph could not replace the saved file ({type(error).__name__}); '
                                 f'the original is kept as {backup.name}') from error
     print(f'converted the graph from format {_CONVERTED_FROM} to format {FORMAT}; the original is kept as {backup.name}',
@@ -784,63 +784,52 @@ def write_board(pathStore, pytestHash, change, err=None, *, config, prepare=None
     err = sys.stderr if err is None else err
     pathStore = Path(pathStore)
     pathBoard = pathStore / _GRAPH_NAME
-    pathTemp = None
     if not _store_is_plain(pathStore):
         print('nothing recorded: the store folder is not plain any more', file=err)
         return False
+
+    def before_replace():
+        if not _store_is_plain(pathStore):
+            raise _PublishRefused('the store folder is not plain any more')
+        if os.path.isdir(pathBoard):
+            raise _PublishRefused(f'a folder is at the graph file name {select._safe(str(pathBoard))}')
+        _read_store_file(pathBoard, for_write=True)
+        if prepare is not None:
+            prepare()
+        _read_store_file(pathBoard, for_write=True)
+
     try:
         with _writer_lock(pathStore):
             _convert_format_11(pathStore, config=config, err=err)
+            board = read_board(pathStore, pytestHash, config=config, refuse_newer=True)
+            if change(board) is False:
+                return False
+            board['format'] = FORMAT
+            board['pytestIni'] = pytestHash  # display only: the last settings-file hash a write saw; never compared
+            if not _valid_board(board, config=config):
+                print('nothing recorded: the new graph did not pass its own checks', file=err)
+                return False
             try:
-                handleId, nameTemp = tempfile.mkstemp(dir=pathStore, suffix='.tmp')
-                pathTemp = Path(nameTemp)
-                with os.fdopen(handleId, 'wb') as handle:
-                    board = read_board(pathStore, pytestHash, config=config, refuse_newer=True)
-                    if change(board) is False:
-                        return False
-                    board['format'] = FORMAT
-                    board['pytestIni'] = pytestHash  # display only: the last settings-file hash a write saw; never compared
-                    if not _valid_board(board, config=config):
-                        print('nothing recorded: the new graph did not pass its own checks', file=err)
-                        return False
-                    try:
-                        compact = _compact_board(board)
-                    except ValueError as error:
-                        print(f'nothing recorded: {error}', file=err)
-                        return False
-                    raw = json.dumps(compact, sort_keys=True, allow_nan=False, separators=(',', ':')).encode('utf-8')
-                    if len(raw) > _BOARD_LIMIT:
-                        print(f'nothing recorded: the new graph would exceed the {_BOARD_LIMIT}-byte read limit', file=err)
-                        return False
-                    handle.write(raw)
-                if not _store_is_plain(pathStore):
-                    print('nothing recorded: the store folder is not plain any more', file=err)
-                    return False
-                if os.path.isdir(pathBoard):
-                    print(f'nothing recorded: a folder is at the graph file name {select._safe(str(pathBoard))}', file=err)
-                    return False
-                _read_store_file(pathBoard, for_write=True)
-                if prepare is not None:
-                    prepare()
-                for attempt in range(_REPLACE_RETRIES + 1):
-                    _read_store_file(pathBoard, for_write=True)
-                    try:
-                        os.replace(pathTemp, pathBoard)
-                        break
-                    except PermissionError:
-                        if attempt == _REPLACE_RETRIES:
-                            print('nothing recorded: the graph file is in use', file=err)
-                            return False
-                        time.sleep(_REPLACE_PAUSE)
-                if published is not None:
-                    published()
-                return True
-            finally:
-                if _store_is_plain(pathStore) and pathTemp is not None:
-                    try:
-                        pathTemp.unlink(missing_ok=True)
-                    except OSError as error:
-                        print(f'test graph store cleanup failed: {type(error).__name__}', file=err)
+                compact = _compact_board(board)
+            except ValueError as error:
+                print(f'nothing recorded: {error}', file=err)
+                return False
+            raw = json.dumps(compact, sort_keys=True, allow_nan=False, separators=(',', ':')).encode('utf-8')
+            if len(raw) > _BOARD_LIMIT:
+                print(f'nothing recorded: the new graph would exceed the {_BOARD_LIMIT}-byte read limit', file=err)
+                return False
+            try:
+                select._kernel()._write_replacing(pathBoard, raw, mode=0o600, retries=_REPLACE_RETRIES,
+                                                  pause=_REPLACE_PAUSE, before_replace=before_replace)
+            except PermissionError:
+                print('nothing recorded: the graph file is in use', file=err)
+                return False
+            if published is not None:
+                published()
+            return True
+    except _PublishRefused as error:
+        print(f'nothing recorded: {error}', file=err)
+        return False
     except _StoredBoardError as error:
         print(f'nothing recorded: {error}', file=err)
         return False
@@ -2373,15 +2362,11 @@ def _write_recipe(store, recipe):
     data = json.dumps(recipe, sort_keys=True, allow_nan=False).encode('utf-8')
     if len(data) > _BOARD_LIMIT:
         raise OSError('the resume recipe exceeds the store limit')
-    handle, temporary = tempfile.mkstemp(dir=store, suffix='.tmp')
-    try:
-        with os.fdopen(handle, 'wb') as output:
-            output.write(data)
+    def check():
         if not _store_is_plain(store) or not _is_plain(target, store):
             raise OSError('the resume recipe path changed')
-        os.replace(temporary, target)
-    finally:
-        Path(temporary).unlink(missing_ok=True)
+
+    select._kernel()._write_replacing(target, data, mode=0o600, before_replace=check)
 
 
 def _pytest_settings(path):

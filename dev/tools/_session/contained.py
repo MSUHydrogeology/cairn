@@ -23,7 +23,9 @@ the skill-copy range; nothing here changes what a command does.
 Promises:
 - Refuse to write through a link or outside the project.
 - Replace a destination by a fresh sibling, so a link made after the check is
-  replaced, not followed.
+  replaced, not followed; on request set its mode, sync it, retry a refused
+  replace, or run a check before the replace that leaves the old file and no
+  temporary file when it raises.
 - Read only regular files, comparing what was opened with what was checked.
 - Refuse, on request, a read of a file with another hard link, and read through
   a link to a regular file (never opening a file that is not regular).
@@ -36,6 +38,7 @@ from __future__ import annotations
 import os
 import secrets
 import stat
+import time
 from pathlib import Path
 from typing import Optional
 
@@ -117,7 +120,10 @@ def _assert_not_linked(dst: Path, root: Path) -> None:
         raise LifecycleError(_OUTSIDE_REFUSAL + encode_display(rel.as_posix())) from None
 
 
-def _write_replacing(dst: Path, data: bytes) -> None:
+def _write_replacing(
+    dst: Path, data: bytes, *, mode: int | None = None, sync: bool = False,
+    retries: int = 0, pause: float = 0.05, before_replace=None,
+) -> None:
     """Put *data* at *dst* without ever opening *dst* itself for writing.
 
     The bytes go to a fresh sibling that is created exclusively, then one rename
@@ -125,7 +131,12 @@ def _write_replacing(dst: Path, data: bytes) -> None:
     a rename replaces a link instead of following it, so a link that appears
     after the caller's check is overwritten as a link, never written through.  A
     hard link is replaced the same way, which leaves the other name's bytes alone.
-    The permission bits of a regular file being replaced are kept.
+    The permission bits of a regular file being replaced are kept, unless *mode*
+    is given (it is set on the new file). *sync* flushes the bytes to disk before
+    the rename. *retries* repeats the rename that many more times, *pause*
+    seconds apart, while it is refused with ``PermissionError``. *before_replace*
+    is called after the bytes are written and before the rename; if it raises,
+    the old file stays and no temporary file is left.
     """
     kept_mode = None
     try:
@@ -135,19 +146,32 @@ def _write_replacing(dst: Path, data: bytes) -> None:
     except OSError:
         pass
     tmp = dst.with_name(".cairn-write-" + secrets.token_hex(8))
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | _OPEN_NO_LINK, 0o666)
+    new_mode = kept_mode if mode is None else mode
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | _OPEN_NO_LINK,
+                 0o666 if mode is None else mode)
     try:
         with os.fdopen(fd, "wb") as handle:
             handle.write(data)
-            if kept_mode is not None and hasattr(os, "fchmod"):
+            handle.flush()
+            if new_mode is not None and hasattr(os, "fchmod"):
                 # on the open descriptor, not by name: a name can be swapped for
                 # a link, a descriptor cannot
-                handle.flush()
                 try:
-                    os.fchmod(handle.fileno(), kept_mode)
+                    os.fchmod(handle.fileno(), new_mode)
                 except OSError:
                     pass
-        os.replace(tmp, dst)
+            if sync:
+                os.fsync(handle.fileno())
+        if before_replace is not None:
+            before_replace()
+        for attempt in range(retries + 1):
+            try:
+                os.replace(tmp, dst)
+                break
+            except PermissionError:
+                if attempt == retries:
+                    raise
+                time.sleep(pause)
     except BaseException:
         try:
             os.unlink(tmp)

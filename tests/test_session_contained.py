@@ -219,3 +219,54 @@ def test_an_oversize_regular_file_raises_the_named_too_large_error(tmp_path):
     (root / "big").write_bytes(b"x" * 11)
     with pytest.raises(lifecycle.RegularFileTooLarge):
         lifecycle._read_regular_bytes(root / "big", 10, root=root)
+
+
+# --- the write options the Meter and the graph use ----------------------------
+
+
+def test_a_hook_that_raises_leaves_the_old_file_and_no_temporary_file(tmp_path):
+    target = tmp_path / "board.json"
+    target.write_bytes(b"old")
+
+    def refuse():
+        raise OSError("planted refusal")
+
+    with pytest.raises(OSError, match="planted"):
+        lifecycle._write_replacing(target, b"new", before_replace=refuse)
+    assert target.read_bytes() == b"old"
+    assert [p.name for p in tmp_path.iterdir()] == ["board.json"]
+
+
+def test_a_replace_refused_once_succeeds_with_a_retry_and_fails_without_one(tmp_path, monkeypatch):
+    target = tmp_path / "board.json"
+    real = os.replace
+    calls = []
+
+    def flaky(src, dst):
+        calls.append(src)
+        if len(calls) == 1:
+            raise PermissionError("in use")
+        real(src, dst)
+
+    monkeypatch.setattr(os, "replace", flaky)
+    lifecycle._write_replacing(target, b"one", retries=1, pause=0)
+    assert target.read_bytes() == b"one" and len(calls) == 2
+    calls.clear()
+    with pytest.raises(PermissionError):
+        lifecycle._write_replacing(target, b"two")
+    assert target.read_bytes() == b"one"
+    assert [p.name for p in tmp_path.iterdir()] == ["board.json"]
+
+
+@pytest.mark.skipif(os.name == "nt", reason="file modes")
+def test_mode_is_set_on_the_new_file_over_the_kept_mode_and_sync_flushes_to_disk(tmp_path, monkeypatch):
+    target = tmp_path / "ledger.json"
+    target.write_bytes(b"old")
+    target.chmod(0o644)
+    synced = []
+    real_fsync = os.fsync
+    monkeypatch.setattr(os, "fsync", lambda fd: (synced.append(fd), real_fsync(fd))[1])
+    lifecycle._write_replacing(target, b"new", mode=0o600, sync=True)
+    assert (target.stat().st_mode & 0o777) == 0o600 and synced
+    lifecycle._write_replacing(target, b"newer")
+    assert (target.stat().st_mode & 0o777) == 0o600

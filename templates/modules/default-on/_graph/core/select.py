@@ -76,7 +76,6 @@ import statistics
 import stat
 import subprocess
 import sys
-import tempfile
 import tomllib
 import xml.etree.ElementTree
 from pathlib import Path
@@ -2967,34 +2966,33 @@ def init_table(start, *, plugin=None, setup=None, native_canaries=(), tests_root
         raise ValueError('pyproject.toml would exceed 64 KiB with the table')
     if parsed is not None and read_pyproject(root) != parsed:
         raise ValueError('pyproject.toml changed while init read it')
-    handle, temporary = tempfile.mkstemp(dir=root, prefix='.pyproject-', suffix='.tmp')
     made = False
+
+    def write_canary():
+        # The canary folder is written before the commit point (the replace); a failure
+        # before it removes the folder, so a rerun never meets a half-made canary.
+        nonlocal made
+        if created is None:
+            return
+        created.mkdir()
+        made = True
+        (created / 'test_canary.py').write_text(
+            '"""The test environment starts and the project imports.\n\n'
+            'Written by `test_graph.py init`: the graph runs tests/canary when the environment\n'
+            'changes. Put a few quick tests here instead if you like.\n"""\n'
+            'import importlib\n\n\n'
+            'def test_the_project_imports():\n'
+            f'    for name in {imports!r}:\n'
+            '        importlib.import_module(name)\n', encoding='utf-8')
+
     try:
-        with os.fdopen(handle, 'wb') as output:
-            output.write(data)
-        if parsed is not None:
-            os.chmod(temporary, stat.S_IMODE(os.lstat(target).st_mode))
-        if created is not None:
-            # The canary folder is written before the commit point (os.replace); a failure
-            # before it removes the folder, so a rerun never meets a half-made canary.
-            created.mkdir()
-            made = True
-            (created / 'test_canary.py').write_text(
-                '"""The test environment starts and the project imports.\n\n'
-                'Written by `test_graph.py init`: the graph runs tests/canary when the environment\n'
-                'changes. Put a few quick tests here instead if you like.\n"""\n'
-                'import importlib\n\n\n'
-                'def test_the_project_imports():\n'
-                f'    for name in {imports!r}:\n'
-                '        importlib.import_module(name)\n', encoding='utf-8')
-        os.replace(temporary, target)
+        _kernel()._write_replacing(target, data, mode=None if os.path.lexists(target) else 0o600,
+                                   before_replace=write_canary)
     except BaseException:
         if made:
             (created / 'test_canary.py').unlink(missing_ok=True)
             created.rmdir()
         raise
-    finally:
-        Path(temporary).unlink(missing_ok=True)
     return root, [path for path, _kind in roots], pythonpath, canaries[0] if canaries else None, created is not None
 
 
