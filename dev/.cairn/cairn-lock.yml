@@ -604,8 +604,9 @@
       "verbatim": true
     },
     {
+      "base_hash": "sha256:0e8e62b810a6348ce4256e29897fdcc83f3203517db0d66912c30d3f66130d87",
       "dst": "dev/tools/content_scan.py",
-      "hash": "sha256:0e8e62b810a6348ce4256e29897fdcc83f3203517db0d66912c30d3f66130d87",
+      "hash": "sha256:ef3084b6217b3c929f303590cbfeb0c55efeef333a5cb3d70985197f6b680ccb",
       "src": "modules/team-gated/content_scan.py",
       "verbatim": true
     },
