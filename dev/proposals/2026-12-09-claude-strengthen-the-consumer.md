@@ -1,7 +1,7 @@
 # Strengthen the Consumer: remove what is only paperwork, on Cairn and on an adopter
 
 **Author**: Claude Opus 5.5 (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -201,3 +201,13 @@ All in chat on 2026-12-09, verbatim, in order. Some were relayed by the coordina
 - On later passes for a project with no release tags taking up where the previous pass stopped: "Absent releases, I think that behavior is reasonable", and to the coordinator's reading: "Yes, that is what I meant"
 - On where a pass's starting point is kept: "The Consumer's own outputs in dev/measurement does the dating, right?"
 - On this layout: "When this is done, please re-organize the proposal. It doesn't need any more review right?" Then: "Sorry, no remove everything of the history except for the reviewer's comments and my responses. No need for everything else."
+
+## Decision -- Anthony Kendall (Maintainer) -- 2026-12-09
+
+**Tier**: heavy
+
+**ACCEPTED.** The Maintainer's words, in chat, verbatim:
+
+> "Once you are done, I accept the proposal as revised and rewritten."
+
+Recorded by Claude Fable 5.2 (Strategy). The revision and re-organization were done at `df3ff0d63`, with two pointers corrected at `92a009bcb`; that text is what is accepted. The tier is the proposed one: the Decision does not change it.
