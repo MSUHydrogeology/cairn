@@ -1,7 +1,7 @@
 # Plan: One build engine and a spec file per language (plan h)
 
 **Source proposal**: dev/proposals/2026-12-07-claude-reference-model-in-eight-more-languages.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`
@@ -193,5 +193,4 @@ Observations: noted, no change asked. The unpinned R packages (`callr`, `fs`, `l
 - **R rebuild** in the scratch modeling folder: ok (all 24 installed from the tarballs, stamp written).
 - **`tests/test_reference_build.py`:** 29 passed (cairn conda python), including the check that `fetch` hashes equal the `host` rows.
 - **`tests/verify_reference_graph.py r`** (`CAIRN_R_LIBRARY` = the scratch `packages/r`, one run, at `57b5a5937`): passed, "2 recorded files, case selection and reuse passed". The loaded set it checks equals the new `packages.csv`.
-- **R's 5-file `test` after the change: not run.** The graph stopped on "this environment differs from the one the graph last accepted" (the installed package set changed, as intended) and needs `--new-environment`. The permission layer denied that command ("Undermining Oversight"), so I did not work around it; the Maintainer must accept the environment change (or run `reference_cli.py r test --new-environment` in the scratch modeling folder, or tell me to).
-- Status stays `awaiting-code-review` until that run is recorded.
+- **R's `test` after the change.** The graph first stopped on "this environment differs from the one the graph last accepted" (the installed package set changed, as intended) and needed `--new-environment`; my attempt was denied by the permission layer and I did not work around it. Then the Maintainer said in chat, "Well, we should be able to have this work...", and the coordinator ran `CAIRN_REFERENCE_RUNS=<scratch>/runs <scratch>/runs/packages/python/bin/python -B reference-model/reference_cli.py r test --new-environment` at `57b5a5937` / `fe6c0c9a8`. Result: "ran 1 test file(s): 1 passed, 0 skipped, 0 failed; canary: 1 file(s), all green; reused: 4 green file(s) not rerun; environment accepted". The graph reported `packages.csv` as an unguarded change. This run named fewer than ten files, so the larger-run permission was not used.
