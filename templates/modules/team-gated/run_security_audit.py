@@ -9,9 +9,9 @@ library-only** command (no pytest, no dev dependency required to run it):
 
 1. **integrity preflight (SR-1)** -- before any pass, verify this apparatus and
    its policy inputs against the install lockfile. A self-audit launched from a
-   tree whose scanner / runner / allowlist / baseline / roots-manifest / gate
+   tree whose scanner / allowlist / baseline / roots-manifest / gate
    scripts are not lockfile-clean **refuses** rather than runs.
-2. **content-scan** (the content-security module's ``content_scan_runner.py``)
+2. **content-scan** (the content-security module's ``content_scan.py --audit`` pass)
    -- only when content-security is an installed module; loud NOT-APPLICABLE
    otherwise, never a silent clean.
 3. **bandit** -- static analysis over the adopter's ``python_package``.
@@ -69,7 +69,7 @@ Promises:
 - Reports unusable scanner output as degraded.
 - Passes, labelled clean below the threshold, a finding set that the
   adopter's threshold does not reach.
-- Installs with python-security alone, without the content-security runner.
+- Installs with python-security alone, without the content-security scanner.
 """
 from __future__ import annotations
 
@@ -96,7 +96,7 @@ _REPO_ROOT = Path(runpy.run_path(str(_ROOT_HELPER))["repo_root"]())
 
 _HERE = Path(__file__).resolve().parent
 _LOCKFILE = _REPO_ROOT / "dev" / ".cairn" / "cairn-lock.yml"
-_RUNNER = _HERE / "content_scan_runner.py"
+_RUNNER = _HERE / "content_scan.py"
 _TOOL_PREFIX = "dev/tools/"
 _SETTINGS_PREFIX = "dev/.cairn/"
 _GIT_READ_REL = "dev/tools/git_read.py"
@@ -117,7 +117,6 @@ _AGG_DEGRADED = 20
 _MODULE_APPARATUS = {
     "content-security": (
         (_TOOL_PREFIX + "content_scan.py"),
-        (_TOOL_PREFIX + "content_scan_runner.py"),
         (_SETTINGS_PREFIX + "content_scan_roots.txt"),
         (_SETTINGS_PREFIX + "content_scan_residuals.txt"),
         (_SETTINGS_PREFIX + "content_scan_allowlist.txt"),
@@ -190,7 +189,7 @@ def integrity_preflight(repo_root: Path, lock: dict) -> None:
     a lockfile record MUST exist and the on-disk file MUST be present, a regular
     file, and hash-match. A **missing record fails closed** (it is not skipped):
     otherwise a surviving clean record would let an unrecorded, tampered sibling
-    (e.g. content_scan_runner.py) load. Any failure -> DEGRADED; a self-audit
+    (e.g. content_scan.py) load. Any failure -> DEGRADED; a self-audit
     must not run from an unverified apparatus.
     """
     required = required_apparatus_dsts(lock)
@@ -821,18 +820,23 @@ def _load_runner(lock: dict):
     try:
         source = _RUNNER.read_bytes()
     except OSError as exc:
-        raise AuditDegraded("content runner source unavailable") from exc
+        raise AuditDegraded("content scanner source unavailable") from exc
     record = next((row for row in lock.get("files", [])
-                   if row.get("dst") == (_TOOL_PREFIX + "content_scan_runner.py")), None)
+                   if row.get("dst") == (_TOOL_PREFIX + "content_scan.py")), None)
     if record is None or record.get("hash") != "sha256:" + _sha256_hex(source):
-        raise AuditDegraded("content runner source does not match its lockfile hash")
-    spec = importlib.util.spec_from_file_location("content_scan_runner", _RUNNER)
+        raise AuditDegraded("content scanner source does not match its lockfile hash")
+    spec = importlib.util.spec_from_file_location("content_scan", _RUNNER)
     mod = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = mod
     # Feed verified bytes through the loader protocol without disk reads.
     spec.loader.get_code = lambda _name: compile(
         source, str(_RUNNER), "exec", dont_inherit=True)
     spec.loader.exec_module(mod)
+    if not callable(getattr(mod, "audit", None)) or not callable(
+            getattr(mod, "_print_summary", None)):
+        raise AuditDegraded(
+            "content_scan.py has no audit mode (a mixed tree: an older "
+            "scanner beside this orchestrator)")
     return mod
 
 
@@ -841,8 +845,8 @@ def run_injection_pass(repo_root: Path, lock: dict) -> tuple[str, int]:
 
     Returns ``(status, tier_contribution)``. content-security NOT in the
     installed roster -> ``("not-applicable", 0)`` (printed loudly, never a
-    silent clean). Selected but the runner is absent -> DEGRADED. Selected +
-    present -> the runner's 0/1/2/3 mapped to a tier (advisory findings (1)
+    silent clean). Selected but the scanner is absent -> DEGRADED. Selected +
+    present -> the scanner's audit-mode 0/1/2/3 mapped to a tier (advisory findings (1)
     contribute 0; scan-failure (2) / stale (3) contribute DEGRADED)."""
     if "content-security" not in lock.get("modules", []):
         # A not-applicable injection pass is INCOMPLETE coverage,
@@ -854,7 +858,7 @@ def run_injection_pass(repo_root: Path, lock: dict) -> tuple[str, int]:
         return "not-applicable", _AGG_INCOMPLETE
     if not _RUNNER.is_file():
         print("\n[injection] content-security is selected but "
-              "content_scan_runner.py is missing -- FAILING closed.",
+              "content_scan.py is missing -- FAILING closed.",
               file=sys.stderr)
         return "missing-runner", _AGG_DEGRADED
     runner = _load_runner(lock)
