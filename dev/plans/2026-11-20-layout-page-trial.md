@@ -1,7 +1,7 @@
 # Plan: trial of the code layout page on modflow_tools
 
 **Source proposal**: `dev/proposals/archive/2026-11-20-claude-code-layout-page.md`
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal)
 **Opened**: 2026-11-20
 **Rules that apply**: dev/rules/working-agreements.md, dev/rules/conventions.md
@@ -180,3 +180,7 @@ Elapsed and tokens: unknown.
 ## Parked -- Claude (Developer) -- 2026-12-01
 
 The Maintainer, in chat: "Park the layout trial for v0.10." C2 and C3 could not resume: the draft, tasks and task key are not on this Mac (a search of modflow_tools and the home folder found no `task-key.md`), matching the 2026-11-26 resume check. Resuming needs a new C1 draft. Options put to the Maintainer: redo it top-down as before, or bottom-up from the project's promise blocks (129 of its 550 Python files had one on 2026-12-01). The release-cut correction check moves to v0.10 with the trial.
+
+## Resumed -- Claude Fable 5.2 (Strategy, running the session) -- 2026-12-09
+
+The Maintainer, in chat, asked whether to run the two step 8 rows of the v0.11 board. I answered that this trial restarts from C1, because the November draft, tasks and key are gone, and that I would redo the draft as this plan says, by reading the code. I asked: "Shall I start both, with the Consumer run on those numbers?" The Maintainer: "Yes!" C1 restarts today with a new copy, draft, tasks and key; the 2026-11-20 C1 record above describes files that no longer exist.
