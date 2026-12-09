@@ -1,15 +1,15 @@
 # Record skill-compatibility as dated, attended trials
 
 **Author**: Claude Sonnet 5.5 (Developer)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: light
-**Plan review**: required(Internal)
+**Plan review**: none (light has no plan)
 **Opened**: 2026-12-09
-**Rules that apply**: bright lines only
+**Rules that apply**: bright lines only; touches the install lock (`dev/.cairn/cairn-lock.yml`) and a generated doc
 
 ## Decision summary
 
-Replace the fixture-only compatibility levels with recorded trials: each target in `templates/skills/_data/vendor_targets.yml` (and its `.agents/skills/_data/` copy) says either "tried" (date, Cairn commit, who ran it) or "not yet tried". The `native-claimed-unverified` and `native-tested` levels and the "only a fixture proves it" rule go. The generator renders the date, and the matrix test checks the new words.
+Replace the fixture-only compatibility levels with recorded trials: each target in `templates/skills/_data/vendor_targets.yml` (and its `.agents/skills/_data/` copy) gets a `tried` field: a trial record (date, the Cairn commit if it can be established, and a role) or `not yet`. `level` keeps only the route (`native`, `manual-fallback`, `unsupported`). The `native-claimed-unverified` and `native-tested` levels, `native-tested` under `auto_suppress`, and the "only a fixture proves it" wording go. The generator renders the date, and the matrix test checks the new words.
 
 ## Context
 
@@ -17,10 +17,10 @@ Today a target reaches `native-tested` only when an automated fixture proves it.
 
 ## Proposal
 
-* **Levels.** Each target records `tried` with the date, the Cairn commit and who ran it, or `not yet tried`. The two old levels and the fixture-only rule are removed from the data, the generator header and the fixture README.
+* **Levels.** `level` says the route only: `native`, `manual-fallback` or `unsupported`. A new `tried` field holds the trial record or `not yet`. The two old levels, `native-tested` under `auto_suppress` and the fixture-only wording are removed from the data, the generator header and the fixture README. `auto_suppress` keeps describing the mechanism (`declared-flag`, `cli-backstop-only`, `mitigated`).
 * **What a trial is.** An attended session-start run in that tool, reported by the Maintainer or someone they name. Nothing else counts.
 * **Generator and test.** `install/_scaffold/install.py` renders the date; `tests/test_skills_matrix.py` checks the new vocabulary (it lists the old levels today). No test is added for the prose.
-* **First records.** Claude Code, Antigravity and Codex: tried 2026-12-09. The commit is the one the Maintainer's run used, filled in at implementation. Other targets: not yet tried.
+* **First records.** Claude Code, Antigravity and Codex: tried 2026-12-09, role "Maintainer" (a role, never a personal name, since the file ships to adopters). The commit is recorded only if the Maintainer can establish it; otherwise the date alone, with no placeholder. Other targets: `not yet`.
 
 Cost to keep: a row edit when someone runs a trial. A trial says the tool worked on that date, not that it still does.
 
@@ -34,11 +34,11 @@ Keep the fixture rule (levels stay unreachable). Build fixtures per tool (reject
 
 ## Documentation / doctrine surface
 
-`templates/skills/_data/vendor_targets.yml` and its `.agents/skills/_data/` copy; the generator header of `docs/skills-compatibility.md` and its generator in `install/_scaffold/install.py`; `tests/fixtures/skills/README.md`; `tests/test_skills_matrix.py`. Descriptive layer per `dev/DOCUMENTATION_PLAN.md`; no methodology change.
+`templates/skills/_data/vendor_targets.yml` and its `.agents/skills/_data/` copy; the generator header of `docs/skills-compatibility.md` and its generator in `install/_scaffold/install.py`; `tests/fixtures/skills/README.md`; `tests/test_skills_matrix.py`; the regenerated `docs/skills-compatibility.md`; and the lock entry for the data copy in `dev/.cairn/cairn-lock.yml`, refreshed by its maintained command, not hand-edited. Descriptive layer per `dev/DOCUMENTATION_PLAN.md`; no methodology change.
 
 ## Evidence / verification plan
 
-Run `tests/test_skills_matrix.py` and regenerate `docs/skills-compatibility.md`; confirm the three trial rows show the date and no old level name remains (`git grep`). Not run here: a new trial in any tool.
+Run `tests/test_skills_matrix.py` and regenerate `docs/skills-compatibility.md`; refresh the lock with its maintained command; confirm the three trial rows show the date and that no fixture-only level or meaning remains (`git grep` for the old names and the fixture-proof wording). Not run here: a new trial in any tool.
 
 ## Signals the change is wrong
 
