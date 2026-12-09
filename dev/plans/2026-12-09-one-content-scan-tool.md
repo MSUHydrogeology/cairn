@@ -1,7 +1,7 @@
 # Plan: One content-scan tool (merge `content_scan_runner.py` into `content_scan.py`)
 
 **Source proposal**: dev/proposals/archive/2026-12-09-claude-one-content-scan-tool.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/conventions.md`, `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`
@@ -156,3 +156,15 @@ Verdict: **ACCEPT**, with one record fix (finding 1) that changes no code. The m
 I do not ask for the rows above to be removed: they cost seconds, and removing them is a Maintainer call under the standing rule that a cut in a protected test file needs a Security Review.
 
 **Not checked.** Windows and Linux; the rest of the suite beyond the three files and the `-k` cases above; the digests inside the new `_RETIRED_INSTALLS` rows (the retired-runner test builds its fixtures from them through `git log`, so a wrong digest would fail it, but I did not recompute any); the full upgrade from a v0.3.0 project; a planted refusal for the `_load_runner` entry-point check beyond the two mixed-tree cases.
+
+## Closeout dispositions -- Claude Opus 5.5 (coordinator) -- 2026-12-09
+
+The code review (`e87c7ec8`) accepts. Each open item, disposed:
+
+- **Step 5's kept layout row and the `scripts/` upgrade failure:** closed by `58915cdc8`. The Maintainer chose to drop the row ("In the content-scan merge, let's take your Option 1"), which departs from step 5 as written. The strict `xfail` is gone. The three `test_upgrade.py` `a_07` cases and both cases of the retired-runner test pass (5 passed, Mac, Python 3.13). **accept**.
+- **The evidence file citing the deleted runner:** repointed at `5c49bbc56`. **accept**.
+- **Other files naming the runner:** the board row is struck at this archive. The `run_` prefix and `repo_root.py` proposals repoint in their own builds, which follow this merge. `dev/measurement/consumer.md` records a past Consumer pass and stays as written. **accept**.
+- **The generated base copy of `content-security.md`:** its lock row is `unrecoverable_base`, and no command rewrites it. Left as it was. **accept**.
+- **Review finding 2 (argparse already refuses `--audit --no-urls`):** the test stays as a guard against a later change. **accept**.
+- **Test rows the review measured as covered elsewhere:** rows of `test_each_mode_exits_its_own_code` in `tests/test_security_stack.py`. They are kept. They cost seconds, and cutting a test in that protected file needs its own Security Review. They go to the Consumer's post-tag pass. **defer**.
+
