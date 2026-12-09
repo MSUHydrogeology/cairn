@@ -2,7 +2,6 @@
 
 **Source proposal**: `dev/proposals/archive/2026-11-20-claude-code-layout-page.md`
 **Status**: revising-code
-**Waiting on Maintainer**: a second pair with a new task, or close
 **Plan review**: required(Internal)
 **Opened**: 2026-11-20
 **Rules that apply**: dev/rules/working-agreements.md, dev/rules/conventions.md
@@ -257,3 +256,11 @@ All seven points are accepted. Two are corrected in the record above, three are 
 7. **Leak search: done before this review, and reported in the body of `0918da43a`.** It covered the plan, the board and this plan's commit messages for 114 names from the draft, the key and the patches, with a planted name found on each surface. The hits were ordinary words. It is run again at the closeout.
 
 Not done: I did not read the two patches for correctness myself; point 1 rests on the reviewer's read.
+
+## Amendment -- Maintainer -- 2026-12-09
+
+Asked in chat "run a second pair with a better task, or close the trial as it stands?", the Maintainer said:
+
+> Go ahead with a second pair of runs
+
+What was put to the Maintainer with the question: three new tasks, written to be done by calling a shared tool from new code; then the same two runs and the blind count; the draft page is reused. Everything else in this plan stands: the selection rule, the same model for both runs, the data boundary, the counting rule and the leak search.
