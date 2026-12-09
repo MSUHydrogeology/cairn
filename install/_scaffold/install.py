@@ -815,7 +815,7 @@ def render_compatibility_matrix(templates_root: Path) -> str:
         "<!-- GENERATED from templates/skills/_data/vendor_targets.yml by",
         "     install.scaffold.render_compatibility_matrix; hand edits are",
         "     replaced on the next render.  `Tried` is the date of an attended",
-        "     session-start run in that tool, or `not yet`; it says the tool",
+        "     session-start trial in that tool, or `not yet`; it says the tool",
         "     worked then, not that it still does. -->",
         "",
         "| Target | Tier | Format | Route | Tried | Auto-suppress |",
