@@ -50,6 +50,7 @@ def test_demo_tables(pytestconfig, monkeypatch, case_dir, load_case, tmp_path):
                              "well_out_m2_day", "storage_m2_day", "residual_m2_day"]
     assert len(heads) == len(case["output_steps"]) * case["cells"]
     assert len(budget) == case["steps"]
+    assert all(len(row) == len(head_header) for row in heads) and all(len(row) == len(budget_header) for row in budget)
     assert all(isfinite(float(value)) for row in (*heads, *budget) for value in row)
     for index, row in enumerate(heads):
         step = case["output_steps"][index // case["cells"]]
