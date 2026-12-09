@@ -1,10 +1,11 @@
 # Groundwater reference projects
 
 This folder is an internal Cairn test bed for one-dimensional confined
-groundwater flow. It has two native versions backed by one [specification](SPEC.md)
-and one `cases/` directory. The [Python](python/README.md) and
-[MATLAB](matlab/README.md) guides give their own solve, plot, test and benchmark
-commands.
+groundwater flow. It has four native versions backed by one [specification](SPEC.md)
+and one `cases/` directory. The [Python](python/README.md), [MATLAB](matlab/README.md),
+[JavaScript](javascript/README.md) and [Julia](julia/README.md) guides give their own solve, plot, test
+and benchmark commands. The graph runs the JavaScript and Julia tests on the Mac only; `CAIRN_NODE`,
+`CAIRN_JULIA` and `CAIRN_JULIA_DEPOT` name the host's Node, Julia and Julia package folder.
 
 ## Prepare a run repository
 
@@ -13,7 +14,7 @@ under `~/Modeling/cairn-reference-runs/`. The graph uses the repository that
 holds its local scripts and stores results in that repository's Git
 directory. Bash or Zsh can create an initial copy from committed inputs.
 Use the Cairn checkout that holds the model and fill in the two Git
-revisions. Use `python` on one invocation and `matlab` on the other.
+revisions. Use one language name per invocation: `python`, `matlab`, `javascript` or `julia`.
 
 ```bash
 (
@@ -70,6 +71,7 @@ Record the source and tool revisions, runtime versions, commands and native
 case counts with a verification run. Record each benchmark against its own
 runtime's measurements. Both exports use the installed graph from their own
 repository. On a licensed Mac, run the reusable check from the Cairn checkout
-with `python -B tests/verify_reference_graph.py python matlab`. It builds
-independent temporary repositories from the direct translations and checks
-that a tracked case edit invalidates only its guarding test file.
+with `python -B tests/verify_reference_graph.py python matlab javascript julia` (set `CAIRN_JULIA_DEPOT` for
+Julia). It builds independent temporary repositories from the direct translations and checks
+that a tracked case edit invalidates only its guarding test file; for JavaScript and Julia it also breaks
+the solver two ways (halved cell width, reversed recharge sign) and requires the affected tests to fail.

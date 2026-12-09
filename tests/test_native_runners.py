@@ -334,3 +334,52 @@ def test_plugin_names():
         assert tuple(plugins.PLUGINS[name].test_name(file) for file in files) == expected[name]
     assert plugins.PLUGINS["javascript"].declaration_extension == ".js"
     assert plugins.PLUGINS["julia"].declaration_extension == ".jl"
+
+
+def _julia():
+    return importlib.import_module("dev.tools._graph.languages.julia.runner")
+
+
+def test_julia_manifest_rules(tmp_path):
+    julia = _julia()
+    stdlib = tmp_path / "stdlib"
+    (stdlib / "Dates").mkdir(parents=True)
+    root = tmp_path / "checkout"
+    (root / "pkg").mkdir(parents=True)
+    pinned = {"deps": {"JSON": [{"version": "1.0.0", "git-tree-sha1": "ab"}], "Dates": [{"version": "1.11.0"}],
+                       "Mine": [{"path": "."}]}, "manifest_format": "2.1"}
+    pins = julia.check_manifest(root, "pkg", pinned, stdlib)
+    assert [name for name, _, _ in pins] == ["JSON"]
+    for entry in ({"JSON": [{"version": "1.0.0"}]}, {"Evil": [{"path": "../../elsewhere"}]},
+                  {"Evil": [{"path": str(tmp_path / "elsewhere")}]}):
+        with pytest.raises(ValueError):
+            julia.check_manifest(root, "pkg", {"deps": entry, "manifest_format": "2.1"}, stdlib)
+
+
+def test_julia_refuses_other_manifest_names(tmp_path):
+    julia = _julia()
+    for name in ("JuliaProject.toml", "JuliaManifest.toml", "Manifest-v1.13.toml", "LocalPreferences.toml"):
+        tracked = {f"reference-model/julia/{name}": ("0" * 40, None)}
+        with pytest.raises(ValueError):
+            layer.refuse_files(tracked, [f"reference-model/julia/{n}" for n in julia._REFUSED_NAMES])
+
+
+def test_julia_report_with_missing_case_is_failed(tmp_path):
+    julia = _julia()
+    runtime = {"bindir": "/opt/tool/bin", "version": "1.13.4"}
+    text = (f"commit\t{COMMIT}\nruntime\t/opt/tool/bin\t1.13.4\nfile\ttest/a.jl\t{tmp_path / 'test/a.jl'}\n"
+            "plan\ttest/a.jl\tone\nplan\ttest/a.jl\ttwo\ncase\ttest/a.jl\tone\tpassed\t0.1\nend\n")
+    request = _request(tmp_path, ("test/a.jl",))
+    evidence = julia.validate_report(text, request, {"r": 1}, runtime)
+    assert layer.failed(evidence) == 1
+
+
+def test_javascript_runner_refuses_other_node_majors(tmp_path, monkeypatch):
+    node = importlib.import_module("dev.tools._graph.languages.javascript.runner")
+    fake = tmp_path / "node"
+    fake.write_text("#!/bin/sh\necho v24.1.0\n")
+    fake.chmod(0o755)
+    monkeypatch.setenv("CAIRN_NODE", str(fake))
+    monkeypatch.setattr(sys, "platform", "darwin")
+    with pytest.raises(ValueError):
+        node.identity(tmp_path, config={"plugins": {"javascript": {"setup": "setup.js"}}})

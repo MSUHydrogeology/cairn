@@ -69,6 +69,50 @@ def _prepare(source, revision, language, work):
     return project
 
 
+# Two deliberate faults per new copy (halved cell width, reversed recharge sign): its affected test file must fail on each.
+_BREAKS = {
+    "javascript": ("src/groundwater.js", [("const width = length / count;", "const width = length / count / 2;"),
+                                            ("fill(recharge * width)", "fill(-recharge * width)")]),
+    "julia": ("src/Groundwater.jl", [("width = length_m / count\n", "width = length_m / count / 2\n"),
+                                      ("fill(recharge * width, count)", "fill(-recharge * width, count)")]),
+}
+
+# The only packages the Julia copy's manifest may list: JSON.jl and what it needs (names only; versions are pinned there).
+_JULIA_PACKAGES = {"Dates", "Groundwater", "JSON", "Logging", "Parsers", "PrecompileTools", "Preferences", "Printf",
+                   "Random", "SHA", "StructUtils", "TOML", "UUIDs", "Unicode"}
+
+
+def _check_breaks(project, language, probe):
+    """Break the solver two ways and require the affected test file to fail each time."""
+    name, edits = _BREAKS[language]
+    path = project / name
+    original = path.read_text(encoding="utf-8")
+    try:
+        for old, new in edits:
+            if original.count(old) != 1:
+                raise AssertionError(f"the fault site {old!r} is not unique in {name}")
+            path.write_text(original.replace(old, new), encoding="utf-8")
+            _git(project, "add", "--", name)
+            _git(project, "commit", "-qm", f"Break the solver: {new.strip()[:40]}")
+            try:
+                _graph(project, "test_graph", "run", "--files", probe["affected"])
+            except RuntimeError:
+                pass
+            else:
+                raise AssertionError(f"{probe['affected']} still passed with the fault {new!r}")
+            _git(project, "revert", "--no-edit", "HEAD")
+    finally:
+        if path.read_text(encoding="utf-8") != original:
+            raise AssertionError(f"{name} was not restored")
+
+
+def _check_julia_manifest(project):
+    manifest = tomllib.loads((project / "Manifest.toml").read_text(encoding="utf-8"))
+    found = {name for name in manifest.get("deps", {})}
+    if not found <= _JULIA_PACKAGES or "JSON" not in found:
+        raise AssertionError(f"the Julia manifest lists packages beyond JSON.jl and its needs: {sorted(found - _JULIA_PACKAGES)}")
+
+
 def _check_states(project, expected):
     """Read the exported project's installed graph and check exact file states."""
     source = """\
@@ -122,6 +166,10 @@ def verify(source, language):
         if case.read_bytes() != original:
             raise AssertionError("the fixture revert did not restore the case")
         _check_states(project, current)
+        if language == "julia":
+            _check_julia_manifest(project)
+        if language in _BREAKS:
+            _check_breaks(project, language, probe)
         print(f"{language}: {len(named)} recorded files, case selection and reuse passed at {revision}")
 
 

@@ -14,6 +14,8 @@ Notable changes to Cairn, newest first. The format follows
 
 ### Major changes
 
+- **Added** — The test graph now runs JavaScript (`node:test`) and Julia (`Test`) tests on the Mac, with a groundwater reference model in each (`reference-model/javascript`, `reference-model/julia`), a reader and a runner per language, and one shared launch layer (`languages/native.py`) that MATLAB's runner now uses too. Set `CAIRN_NODE`, `CAIRN_JULIA` and `CAIRN_JULIA_DEPOT` for the programs; the plugins run the branch's code with your rights and the JavaScript flags are not a sandbox. Saved MATLAB results rerun once, because the runner identity now includes the shared layer.
+
 - **Changed** — `dev/tools/test_graph_run.py` is gone: use `dev/tools/test_graph.py` for every graph command (`init`, `select`, `coverage`, `lookup`, `replay`, `status`, `run`, `certify`, `roster`). The graph's code now lives in the `dev/tools/_graph/` folder, so `test_graph_certify.py`, `test_graph_coverage.py`, `test_graph_environment.py`, `test_graph_roster.py` and `test_graph_plugins.py` are gone too. `upgrade --remove-retired` removes an unedited old copy of each.
 
 - **Changed** — Each language's test runner now lives in `dev/tools/_graph/languages/<name>/` behind one interface: the pytest plug-in `test_graph_plugin.py` is `languages/python/plugin.py`, and `test_graph_matlab.py` with its driver `test_graph_matlab_runner.m` are in `languages/matlab/`. Commands and results are unchanged, except that saved MATLAB results run once more because the runner's file changed. `upgrade --remove-retired` removes the three old files if you did not edit them.

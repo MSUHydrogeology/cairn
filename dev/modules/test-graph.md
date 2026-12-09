@@ -33,7 +33,7 @@ These findings do not change test selection or certification.
   package would hide it.
 
 A project can remove the module with `modules_remove: [test-graph]` in its profile.
-The module ships the registered Python and MATLAB runners together. Graph
+The module ships the registered Python, MATLAB, JavaScript and Julia runners together. Graph
 settings activate the native runners a project uses.
 
 ## Start
@@ -169,6 +169,33 @@ change, because their keys are now built from these facts.
 The existing graph commands apply to MATLAB and to mixed selections. The
 approved count covers their combined scope, including applicable canaries.
 `-n` controls pytest workers. The MATLAB path has been exercised on the Mac.
+
+## JavaScript and Julia tests
+
+JavaScript (`node:test`, files named `*.test.js`) and Julia (`Test`, files named `test_*.jl`) run on the
+Mac only. Add the plugin table the way MATLAB's is added, for example `init --plugin javascript --setup
+setup_groundwater.js --canary tests/public.test.js`. The setup file is a small source file that the tests
+include or import, and it guards every test. Both languages use the MATLAB reader's header form: a
+`Promises:` comment block on the file that owns the behavior and a `Guards:` list on the test, with `//`
+comments in JavaScript and `#` comments in Julia. Definitions count only at the top level, and a guard on one
+reruns on any edit to the whole definition, so a method belongs to its class. That selects more tests,
+never fewer.
+
+Host settings choose the programs, never the repository: `CAIRN_NODE` (the `node` program, default
+`/opt/homebrew/bin/node`, Node 26 only), `CAIRN_JULIA` (default `/opt/homebrew/bin/julia`) and
+`CAIRN_JULIA_DEPOT` (a depot folder you installed the packages into, outside the checkout). A run never
+downloads anything. Julia reads the setup folder's `Project.toml` and committed `Manifest.toml`: each
+non-standard package needs a tree hash, a `path` entry must stay inside the checkout, and a
+`JuliaProject.toml`, `JuliaManifest.toml`, versioned manifest or preferences file in that folder refuses the run.
+Julia does not re-hash a package tree when it loads it, so the depot's packages are trusted the way the MATLAB
+installation is; Pkg checks tree hashes at install. Skipped, todo and broken tests count as incomplete, never
+passed, and a requested file with no result counts as failed. JavaScript puts all requested files in one Node
+process, so one file's global state can reach another's and a hang ends the run.
+
+These plugins, like pytest and MATLAB, run the branch's code with your rights. The JavaScript flags
+(`node --permission`: reads limited to the checkout and one temporary folder, writes to that folder only, no
+network, child process or worker) stop honest mistakes and do not hold against malicious code. Julia has no such
+limit; its run protects only the packages it loads. Release collection is MATLAB-only for now.
 
 ## Cairn's own parts
 
