@@ -1,7 +1,7 @@
 # Plan: Shared helpers, group 3 (exact_replace, hook installer, code map, Meter walks, graph link checks)
 
 **Source proposal**: dev/proposals/2026-12-08-claude-one-set-of-shared-helpers.md
-**Status**: awaiting-plan-review
+**Status**: revising-plan
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`
