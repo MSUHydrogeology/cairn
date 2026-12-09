@@ -278,7 +278,7 @@ and publication stay with the Maintainer.
 
 **Doc drift.** Search the README, `docs/`, the shipped modules and the templates for rule wording that changed since the last release, and bring each into line. Rewrite, do not patch, a passage that describes a retired procedure.
 
-**Cheap checks before slow ones.** For each template changed since the last release, compare its local and shipped copies byte for byte. Run the prose gates on the changed text: `python dev/tools/claim_check.py <file>`, `python dev/tools/link_check.py <file>`, `python dev/tools/sync_doc_snippets.py --check <file>` and `python tests/quality_gate.py --sub neutrality`. This step runs no graph. Finish it before step 4, the first platform graph run. The whole-tree `python tests/check_cairn.py` runs only at the cut, as in [Checks to run](#checks-to-run).
+**Cheap checks before slow ones.** For each template changed since the last release, compare its local and shipped copies byte for byte. Run the prose gates on the changed text: `python dev/tools/claim_check.py <file>`, `python dev/tools/link_check.py <file>`, `python dev/tools/sync_doc_snippets.py --check <file>` and `python tests/quality_gate.py --sub neutrality`. Run `python dev/tools/link_check.py --release-boundary dev/release/keep.json` and read its report; it is advisory, so bring new `dev/` references in kept files to the Maintainer rather than stopping. This step runs no graph. Finish it before step 4, the first platform graph run. The whole-tree `python tests/check_cairn.py` runs only at the cut, as in [Checks to run](#checks-to-run).
 
 ### Step 2. Finish the content commits
 
