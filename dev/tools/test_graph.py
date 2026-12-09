@@ -6,6 +6,7 @@
   python test_graph.py select [BASE [HEAD]] [--long]
   python test_graph.py coverage [BASE [HEAD]] [--current]
   python test_graph.py lookup OWNER
+  python test_graph.py coupling [--strict]
   python test_graph.py replay --commits FILE [--junit FILE]
   python test_graph.py status
   python test_graph.py run [--preview] [--full] [--maintainer-approved N] [--retry] [-n N]

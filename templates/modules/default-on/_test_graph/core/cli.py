@@ -6,6 +6,7 @@
   python test_graph.py select [BASE [HEAD]] [--long]
   python test_graph.py coverage [BASE [HEAD]] [--current]
   python test_graph.py lookup OWNER
+  python test_graph.py coupling [--strict]
   python test_graph.py replay --commits FILE [--junit FILE]
   python test_graph.py status
   python test_graph.py run [--preview] [--full] [--maintainer-approved N] [--retry] [-n N]
@@ -30,11 +31,11 @@ import time
 from contextlib import nullcontext
 from pathlib import Path
 
-from . import launcher, plugins as test_graph_plugins, select
+from . import coupling, launcher, plugins as test_graph_plugins, select
 from .. import languages
 from . import store
 
-_SELECTOR_VERBS = ('init', 'select', 'coverage', 'lookup', 'replay')
+_SELECTOR_VERBS = ('init', 'select', 'coverage', 'lookup', 'replay', 'coupling')
 
 
 def _build_parser():
@@ -56,6 +57,9 @@ def _build_parser():
     coverage.add_argument('base', nargs='?')
     coverage.add_argument('head', nargs='?')
     coverage.add_argument('--current', action='store_true', help='report current gaps without comparing a base')
+    couple = sub.add_parser('coupling', help="report each test's private reach and missing guard list; starts no test")
+    couple.add_argument('--strict', action='store_true',
+                        help='exit 1 on private reach, a missing guard list or a scan failure')
     lookup = sub.add_parser('lookup', help='find tests for a source owner')
     lookup.add_argument('owner')
     replay = sub.add_parser('replay', help='measure select over a list of commits')
@@ -126,6 +130,12 @@ def _selector_command(args, out, err, start):
         print(f'refused: {error}', file=err)
         return 2
     root = config['root']
+    if args.verb == 'coupling':
+        try:
+            return coupling.report(root, config, out, strict=args.strict)
+        except (OSError, RuntimeError, ValueError, MemoryError) as error:
+            print(f'git failed: {type(error).__name__}', file=err)
+            return 2
     if args.verb == 'replay':
         return select._replay(root, args.commits, args.junit, out, err, config)
     if args.verb == 'coverage' and args.current and args.base is not None:
@@ -357,6 +367,7 @@ def main(argv=None, out=None, err=None, start=None):
     Status 3: a plain run on an empty graph, refused (the store folder is not made for it).
 
     Promises:
+    - ``coupling`` reports each test's private reach and missing guard list, language by language, and starts no test.
     - ``coverage`` reports candidate tests for implementation changes and
       diagnoses gaps in explicit guards. An incomplete comparison exits 2.
     - ``lookup`` explains each candidate test's explicit guard, resolved import

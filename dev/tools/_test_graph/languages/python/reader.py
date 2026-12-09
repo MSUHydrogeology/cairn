@@ -28,6 +28,7 @@ from .. import source_fact as _source_fact
 from ...core import facts
 
 ROLE = 'code'
+PRIVATE_REACH = True  # `public` follows the language's own rule, so `coupling` can count private reach
 
 _OPAQUE_ERRORS = facts.OPAQUE_ERRORS
 _SIZE_LIMIT_BYTES = facts.SIZE_LIMIT_BYTES
