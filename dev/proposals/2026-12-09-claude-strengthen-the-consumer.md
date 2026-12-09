@@ -301,7 +301,7 @@ So the `uncovered` test in `report` counts a declared guard of any of those form
 - *Archived plans* that no live file names are removed at the tag, as now.
   - Links to them are repointed in whatever form the project uses, on its own host, including in surviving records the link check reads.
   - A project with no release tag uses a retirement commit in place of the tag, with `git show <commit>:<path>` to recover a file. Whether the first-pass date sets that commit is open choice 1 in section 0.
-- *Tracked measurement and scratch files* that are old (last changed at or before the boundary) and unused (no live file or tool names them) are removed the same way, with a pointer line and `git show` recovery.
+- *Tracked measurement and scratch files* that are old (last changed at or before the boundary, or the first-pass date if open choice 1 goes that way) and unused (no live file or tool names them) are removed the same way, with a pointer line and `git show` recovery.
 - *Untracked files that are no longer needed*, ignored ones included, anywhere in the working tree.
   - Excluded: files a live file or tool names, Git's own folder, environments and caches that tools rebuild, and the pass's own evidence.
   - These have no copy in Git, so the pass shows the Maintainer a list (name, size, date) and deletes only what the Maintainer says yes to.
