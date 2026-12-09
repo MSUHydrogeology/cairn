@@ -614,13 +614,8 @@ def _list_worktree(root, config, err=None, *, declarations=False):
     for rootName in walked:
         if rootName + '/' in ignored:
             continue
-        pathTop = root
-        usable = True
-        for part in rootName.split('/'):
-            pathTop = pathTop / part
-            if pathTop.is_symlink() or pathTop.is_junction() or not pathTop.is_dir():
-                usable = False
-                break
+        pathTop = root.joinpath(*rootName.split('/'))
+        usable = pathTop.is_dir() and not _kernel().path_has_link(pathTop, root=root)
         stack = [pathTop] if usable else []
         while stack:
             pathFolder = stack.pop()
@@ -2841,12 +2836,7 @@ _INIT_SKIP = {'dev', 'docs', 'build', 'dist', 'node_modules'}  # and the tests f
 
 
 def _plain_folder(path):
-    try:
-        info = os.lstat(path)
-    except OSError:
-        return False
-    return stat.S_ISDIR(info.st_mode) and not getattr(info, 'st_file_attributes', 0) & getattr(
-        stat, 'FILE_ATTRIBUTE_REPARSE_POINT', 0)
+    return os.path.isdir(path) and not _kernel().is_link(path)
 
 
 def _init_testpaths(root, parsed):

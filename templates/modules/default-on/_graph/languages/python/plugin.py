@@ -46,6 +46,8 @@ import importlib.util
 import json
 import inspect
 import os
+import runpy
+import stat
 import sys
 from pathlib import Path
 
@@ -111,6 +113,19 @@ def pytest_addoption(parser):
     parser.getgroup('graph').addoption(
         '--graph-progress', action='store', default=None, dest='graph_progress',
         help='folder the promise graph plugin writes per-file progress to while pytest runs')
+    parser.getgroup('graph').addoption(
+        '--graph-tool-folder', action='store', default=None, dest='graph_tool_folder',
+        help='the folder that holds the Cairn tools; a worker loads the session kernel from it to write its report')
+
+
+def _session_kernel(folder):
+    """The session kernel from the tool folder the runner named: refused when the folder is missing or a link."""
+    info = os.lstat(folder)  # raises for a missing folder; the worker then writes no report
+    if not stat.S_ISDIR(info.st_mode) or stat.S_ISLNK(info.st_mode) or getattr(
+            info, 'st_file_attributes', 0) & getattr(stat, 'FILE_ATTRIBUTE_REPARSE_POINT', 0):
+        raise RuntimeError('the tool folder is not a plain folder')
+    api = runpy.run_path(str(Path(folder) / 'repo_root.py'))
+    return api['load_package'](Path(folder), '_session', '_cairn_graph_plugin_session')
 
 
 def _check_launch_targets(args, options):
@@ -194,11 +209,10 @@ def pytest_collection_finish(session):
     if folder and workerinput is not None:
         report = dict(_origin_report(config), collected=sorted(item.nodeid for item in session.items))
         try:
-            pathReport = Path(folder) / f"worker-{workerinput['workerid']}.json"
-            pathTemp = pathReport.with_suffix('.tmp')
-            pathTemp.write_text(json.dumps(report, allow_nan=False), encoding='utf-8')
-            os.replace(pathTemp, pathReport)
-        except (OSError, KeyError, TypeError, ValueError):
+            _session_kernel(config.getoption('graph_tool_folder'))._write_replacing(
+                Path(folder) / f"worker-{workerinput['workerid']}.json",
+                json.dumps(report, allow_nan=False).encode('utf-8'))
+        except (OSError, KeyError, TypeError, ValueError, RuntimeError):
             pass  # the runner then has no complete set of reports and saves nothing before the end
 
 

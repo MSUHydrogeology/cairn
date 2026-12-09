@@ -1639,14 +1639,8 @@ def _test_paths(root, tree, wanted=None, *, config):
         parts = path.split('/')
         if any(part in ('', '.', '..') for part in parts) or (wanted is not None and path not in wanted):
             continue
-        pathCurrent = Path(root)
-        plain = True
-        for part in parts:
-            pathCurrent = pathCurrent / part
-            if pathCurrent.is_symlink() or pathCurrent.is_junction():
-                plain = False
-                break
-        if plain and pathCurrent.is_file():
+        pathCurrent = Path(root).joinpath(*parts)
+        if pathCurrent.is_file() and not select._kernel().path_has_link(pathCurrent, root=Path(root)):
             paths.append(path)
     return paths
 

@@ -216,7 +216,7 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, certificat
             raise ValueError('per-file progress is for ordinary runs')
         pathProgress = pathTemp / 'progress'
         pathProgress.mkdir()
-        args += ['--graph-progress', str(pathProgress)]
+        args += ['--graph-progress', str(pathProgress), '--graph-tool-folder', str(select.tool_folder())]
 
         def watch():
             progress(pathProgress)

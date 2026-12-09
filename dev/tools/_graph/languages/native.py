@@ -87,11 +87,10 @@ def plain_file(root, name):
         raise ValueError('invalid native input path')
     path = Path(root).joinpath(*parts)
     try:
-        if path.resolve(strict=True) == path and not any(
-                Path(root).joinpath(*parts[:index]).is_junction() for index in range(1, len(parts) + 1)
-        ) and stat.S_ISREG(path.lstat().st_mode):
+        if (path.resolve(strict=True) == path and stat.S_ISREG(path.lstat().st_mode)
+                and not select._kernel().path_has_link(path, root=Path(root))):
             return path
-    except (OSError, RuntimeError):
+    except (OSError, RuntimeError):      # RuntimeError: the session kernel's refusal (a LifecycleError)
         pass
     raise ValueError('native input is missing or is not a plain file')
 
