@@ -452,7 +452,8 @@ _NEUTRALITY_FILE_SUFFIXES: dict[str, tuple[str, ...]] = {
     "docs": (".md",),
     "examples": (".md", ".yml", ".yaml"),
     "install": (".md",),
-    "templates": (".md", ".yml", ".yaml", ".py", ".m", ".toml", ".json", ".txt", ""),
+    "templates": (".md", ".yml", ".yaml", ".py", ".m", ".R", ".jl", ".js", ".java",
+                  ".c", ".h", ".f90", ".toml", ".json", ".txt", ""),
 }
 
 

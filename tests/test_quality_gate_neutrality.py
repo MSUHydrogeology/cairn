@@ -88,7 +88,8 @@ _LISTED_NAMES = (
     "Cursor", "Copilot", "Windsurf", "Cline", "OpenCode",
     "modflow_tools", "LHM",
 )
-_TEMPLATE_FILE_TYPES = (".md", ".yml", ".yaml", ".py", ".m", ".toml", ".json", ".txt")
+_TEMPLATE_FILE_TYPES = (".md", ".yml", ".yaml", ".py", ".m", ".R", ".jl", ".js", ".java",
+                        ".c", ".h", ".f90", ".toml", ".json", ".txt")
 
 
 _EACH_FILE_ONCE = "every file written fails once, on line 1"
