@@ -1,6 +1,6 @@
 # Module: Consumer prototype
 
-<!-- promises: Gives Cairn one after-tag Consumer procedure, including retirement checks for live references and recent work, its protected safeguards, four closeout checks, optional rule trial, and progress record. -->
+<!-- promises: Gives Cairn one after-tag Consumer procedure, including retirement checks for live references and recent work, its protected safeguards, four closeout checks, optional rule trial, and progress record. It also gives a first-pass date, a removal question for every test, rule and file in scope, and an adopter section. -->
 
 Follow the [post-tag trigger](../release/RELEASE_PROCESS.md#after-the-tag) on a clean committed tree. The pass does not perform the cut or change behavior.
 
@@ -88,6 +88,10 @@ python -B dev/tools/consumer.py check --base START --head CANDIDATE --evidence F
 ```
 
 The command checks paths and names in surviving guidance and maintained source, including bare test names, named test families, and links to removed rule sections. It compares rule lines in the root agent and security guides, collaboration guidance, and the live instructions under `dev/rules/`, `dev/modules/`, `docs/`, `install/`, `release/`, `templates/`, and `tests/`. Its output lists removed test IDs by host and covers the automated part of checks 2 and 3. The independent reviewer checks indirect guard references and decides whether all four checks passed. The command reads the Git objects and named evidence without editing the tree or executing tests.
+
+### On an adopter
+
+The checker runs only on Cairn. A pass on another project runs from Cairn's copy of this module at a named Cairn commit; the independent reviewer reads the module with `git show <commit>:dev/modules/consumer.md`, not from a copy in the project's tree. The record stays in the project, and only counts and findings come into Cairn. The reviewer makes checks 2 and 3 by direct comparison: for Python, the `pytest --collect-only` lists of both commits; for other languages, the test functions at both commits; and their own search for surviving references to removed tests and rules. The reviewer also runs `python dev/tools/test_graph.py coverage BASE HEAD`; confirms that the security tests from the start commit are still there, still marked and still collected at the candidate; and confirms that the configuration that marks, selects, skips or tiers tests (`guard_marker`, `skip_marker`, `skip_folder`, pytest `addopts` and deselect settings, and the security tier entry) is unchanged, or that each change is named in the record and treated as a cut. Where the project's guards are not Python markers, the record states that it has none.
 
 ### Progress
 
