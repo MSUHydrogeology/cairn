@@ -154,6 +154,8 @@ patterns = [
     "test_test_graph_ignored_worktree",
     "test_test_graph_matlab_reader",
     "test_test_graph_store",
+    "test_native_runners",
+    "test_compiled_runners",
     "test_vm_tool",
 ]
 
@@ -201,6 +203,7 @@ patterns = [
     "test_meter_split",
     "test_archive",
     "test_repo_root",
+    "test_package_loader",
     "test_replacement_tools",
     "test_rules_folder_offer",
     "test_reference_scripts",
