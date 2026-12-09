@@ -148,8 +148,8 @@ def toolchain(env_name, default, version_args, *, root, plain=False, check=None)
     Returns
     -------
     dict
-        ``path`` (the resolved program), ``sha256`` (its bytes), ``version`` (the text, or ``''``) and
-        ``version_sha256``.
+        ``path`` (the resolved program), ``sha256`` (its bytes), ``version`` (the first line of the output, or
+        ``''``), ``output`` (all of it) and ``version_sha256``.
     """
     value = os.environ.get(env_name)
     if value is None:
@@ -170,7 +170,7 @@ def toolchain(env_name, default, version_args, *, root, plain=False, check=None)
         raise ValueError(f'the program {env_name} names is unavailable') from error
     if check is not None:
         check(path)
-    identity = {'path': str(path), 'sha256': file_sha256(path), 'version': '', 'version_sha256': ''}
+    identity = {'path': str(path), 'sha256': file_sha256(path), 'version': '', 'version_sha256': '', 'output': ''}
     if version_args:
         with tempfile.TemporaryDirectory(prefix='cairn-version-') as folder:
             code, output, _ = run_child([str(path), *version_args], child_env(), Path(folder),
@@ -179,6 +179,7 @@ def toolchain(env_name, default, version_args, *, root, plain=False, check=None)
         if code or not text or not text.splitlines()[0].isprintable():
             raise ValueError(f'the program {env_name} names did not report its version')
         identity['version'] = text.splitlines()[0].strip()
+        identity['output'] = text
         identity['version_sha256'] = hashlib.sha256(output).hexdigest()
     return identity
 

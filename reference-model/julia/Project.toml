@@ -1,0 +1,10 @@
+name = "Groundwater"
+uuid = "b3a55f3e-5c1d-4c4e-9a0f-6d2f1e0c7a11"
+version = "0.0.0"
+
+[deps]
+JSON = "682c06a0-de6a-54ab-a142-c8b1cf79cde6"
+
+[compat]
+JSON = "1"
+julia = "1.10"
