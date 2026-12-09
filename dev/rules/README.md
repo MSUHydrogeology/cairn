@@ -20,4 +20,6 @@ missing.
 - [Development environments](development-environment.md): explicit macOS and
   Windows VM interpreter paths and the Windows SSH entry point.
 - [Custom session routines](custom_session_routines.md): session-end rules.
+- [Agent observations](agent_observations.md): what agents observed in sessions;
+  evidence for a rule or a fix, not rules.
 - [Planning board](planning-board.md): roadmap edits and Maintainer direction.

@@ -361,8 +361,8 @@ point that belongs in a proposal does not live in a reflection.
 ### Goodnight-time synthesis
 
 Agents describe problems and lessons in their ordinary private reflections.
-At handoff, the designated owner can paraphrase a lasting lesson in the
-project’s strategy note before the reflections are pruned. When several
+At handoff, the designated owner summarizes what they show in the
+project file `dev/rules/agent_observations.md` before the reflections are pruned. When several
 observations point to the same problem, the owner may bring them together
 in one proposal. The proposal explains the evidence without quoting private
 reflections. The Maintainer decides under the

@@ -46,6 +46,19 @@ the Maintainer's guarded prune, which they run in a terminal (step 3).
 
 ## 2. Judgment steps (yours, not the tool's)
 
+**Handoff owner: summarize the observations before the prune.** Read the
+written sections of each outstanding reflection in `dev/reflections/`, across
+all dates; reread one if you are unsure whether an owner has read it. Use only
+ignored, untracked regular files reached without following links, and skip
+usage attachments. Summarize what they show in
+`dev/rules/agent_observations.md`; create the file if it is absent. Write one
+short entry per problem: the observation in a sentence or two, in your own
+words, then its evidence in brief (the dates, and a commit or file where one
+shows it). When the problem is already there, add the new date to its entry;
+do not write a second one. Remove an entry that a rule, plan or issue has taken
+up. Leave out reflection text and private details. If reading or summarizing
+is unfinished, tell the Maintainer before the prune so it can wait.
+
 **Fill in the reflection** with what shipped, one useful lesson if there is
 one, and what comes next. Under “How Cairn worked”, consider what its rules,
 skills or tools helped with, what cost time and what was missing. Follow

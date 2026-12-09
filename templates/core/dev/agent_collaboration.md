@@ -472,9 +472,9 @@ writes the uncommitted next-session note. Refuse that note if its path,
 Reflection-only participants owe no test.
 
 Reflections are **per-agent and ephemeral** — they are pruned. A sub-agent
-hands its plan lessons to the coordinating session. A project that keeps a
-strategy note for reflection lessons can have its handoff owner paraphrase
-lasting lessons there before pruning. Use the existing proposal or board
+hands its plan lessons to the coordinating session. Before pruning, the
+handoff owner summarizes what the reflections show in
+`dev/rules/agent_observations.md`, as the session-end skill says. Use the existing proposal or board
 process for changes that need a decision or work. Keep reflection text private.
 
 <!-- cairn:slot reflections -->

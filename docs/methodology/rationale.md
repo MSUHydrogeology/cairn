@@ -485,8 +485,8 @@ Two surfaces qualify:
 For other problems, use recurrence or synthesis at handoff. Measurements
 under anchor 3 can help explain the problem and its effects.
 
-At handoff, the owner can draw on private reflections and paraphrase lasting
-lessons in a project strategy note. When a lesson warrants a change, the
+At handoff, the owner draws on private reflections and summarizes what they
+show in the project file `dev/rules/agent_observations.md`. When a lesson warrants a change, the
 proposal explains what happened and the Maintainer decides.
 
 ### The reference-instance doctrine harvest

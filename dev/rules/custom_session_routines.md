@@ -18,18 +18,6 @@ non-private instruction here to reoffer only on request. Otherwise add nothing.
 
 ## Goodnight
 
-**Designated handoff owner.** During handoff preparation, before filling in
-your own reflection, look across all dates in this checkout’s `dev/reflections/`.
-Use only ignored, untracked regular reflection files reached without following
-links. Read the written sections of each outstanding reflection. Reread a file
-if you are unsure whether an owner has read it. Skip usage attachments and keep
-reflection text private. Add each useful lesson in your own words to the
-[living takeaways note](../strategy/2026-12-05-claude-reflection-takeaways.md),
-using a paragraph or bullet. When a lesson recurs, update the existing explanation.
-Leave out private details.
-If you still have reflections to read or lessons to save, tell the Maintainer
-before the usual prune so it can wait.
-
 **Usage report, every goodnight (reflection-only included).** When Meter is
 installed, run `python dev/tools/meter.py refresh --report` once, or use the
 result if the session-end skill has already run it. On success, copy the day's

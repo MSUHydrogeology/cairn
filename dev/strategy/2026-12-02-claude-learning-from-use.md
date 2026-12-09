@@ -57,7 +57,7 @@ Measured on 2026-12-02 at `c04162d6`. I took handoff dates from `git log --grep=
 
 **2. Three routes for a lesson into shared files.**
 - **Corrections become working agreements the same day.** When the Maintainer corrects an agent, the agent proposes one working-agreement line carrying the dated quote, and adds it on the Maintainer's yes. Private memory keeps only personal preferences and the agent's own habits. Start with a one-time audit of each harness's existing memory against the repository.
-- **Recurring mistakes.** Before pruning, the owner paraphrases durable lessons in the [living strategy note](2026-12-05-claude-reflection-takeaways.md). An owner who recognizes a repeat can explain it in an ordinary proposal.
+- **Recurring mistakes.** Before pruning, the owner paraphrases durable lessons in the [agent observations file](../rules/agent_observations.md). An owner who recognizes a repeat can explain it in an ordinary proposal.
 - **Every session end also reflects on Cairn.** The reflection gains a fourth section, "How Cairn worked": what in Cairn's rules, skills or tools helped, got in the way, or was missing this session. The section is added to the skeleton that `dev/tools/session.py` writes (`_REFLECTION_SKELETON`), so every agent in every project sees it. In an adopter, a line there becomes a drafted issue for the person to review and file; the agent never files one itself. In Cairn, the owner can paraphrase a lasting lesson in the living note. (Maintainer, 2026-12-02: "Session end should trigger a reflection on the Cairn level, as well".)
 
 **3. Check that learning sticks.**

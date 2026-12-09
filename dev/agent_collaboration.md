@@ -378,8 +378,8 @@ Reflection-only participants owe no test.
 
 Reflections are **per-agent and ephemeral** — they are pruned. A sub-agent
 hands its plan lessons to the coordinating session. Before pruning, the handoff
-owner paraphrases lasting lessons in Cairn’s living strategy note, following
-[the Goodnight rule](rules/custom_session_routines.md#goodnight). Use the
+owner summarizes what the reflections show in the
+[agent observations file](rules/agent_observations.md), as the session-end skill says. Use the
 existing proposal or board process for changes that need a decision or work.
 
 The goodnight handoff is a status summary, a reflection, and — for the

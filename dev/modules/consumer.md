@@ -56,6 +56,8 @@ A step that cuts nothing records the list it checked and the reason for each kep
 
 Remove or combine a rule in `AGENTS.md`, `RULES.md`, `dev/rules/`, `dev/agent_collaboration.md` or a shipped template only through a Maintainer-approved proposal. Add no rule. Write the rule-cuts proposal on the pass branch so its links, Decision and cuts merge together. The developer who scribes the Maintainer's Decision records it in the proposal on the pass branch before any rule cut. Until the pass branch merges, files on the development branch name the proposal in words, not by link. After the Decision, make the cuts there by exact replacement.
 
+In the same proposal, list for removal each entry of `dev/rules/agent_observations.md` that a rule, plan or issue has taken up, and each entry with no new date since the previous pass. Name an entry that keeps recurring as a candidate for a rule; write no rule. Remove the listed entries after the Decision.
+
 **Output:** the proposal, its Decision and the rule sweep lines.
 
 ## 6. Close out

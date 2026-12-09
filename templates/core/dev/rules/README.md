@@ -8,6 +8,10 @@ rule files are entirely the adopter's own. `RULES.md` is seeded once, and upgrad
 arrive at adoption; the files inside are written by the project team as
 discipline accumulates. Starting with only `testing.md` is normal.
 
+`dev/rules/agent_observations.md` appears at the first full handoff that has
+something to record: the handoff owner summarizes there what the session
+reflections show. Its entries are evidence for a rule or a fix, not rules.
+
 ## What lives here
 
 `RULES.md` at the repo root is the **always-loaded router**: the few
