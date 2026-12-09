@@ -62,3 +62,18 @@ A language reader whose private rule marks public names private (or the reverse)
 ## Scope delta
 
 **Scope delta**: preserved
+
+## Review -- Claude Sonnet 5.5 (Internal proposal reviewer) -- 2026-12-09
+
+**Tier**: standard, proposal stage (read at `82654b0c0`; I read the files named below and ran no test)
+
+**Verdict: REVISE, small.** The aim is right and the standard tier fits: a plan is wanted, and the test graph is not a high-risk surface (`dev/agent_collaboration.md` > "Review rules"). One premise is wrong in a way that changes the size of step 3, and two things should be stated before the Decision.
+
+1. **The graph already has a per-language "public" answer, so the new `is_private(name)` mostly duplicates it.** `dev/tools/_graph/core/facts.py` lines 20-22 define `public` as the names, among a file's definitions and bound imports, "that the language treats as public (the rest are private)". The Python reader fills it (`dev/tools/_graph/languages/python/reader.py` line 760, from `_is_public` at line 461) and the shared reader for the other languages fills it from each definition's `public` flag (`dev/tools/_graph/languages/scan.py` lines 150 and 266). The proposal says each reader "adds one optional answer", which reads as new work in eight readers. Please recast step 3 as: use `public` as the one answer, check it per language against the rules the proposal lists, and add only what is missing. That keeps one answer, not two that can disagree (`dev/rules/conventions.md` reuse rule applies).
+2. **Python counts may change, and the proposal's own signal would catch it.** Today's tool counts a leading underscore as private. The reader's `_is_public` exempts dunder names such as `__init__` (line 456). If the report switches to `public`, a test reaching a dunder name moves from "private" to "public". Say which behaviour is kept, and either keep today's counts or record the change as intended.
+3. **Step 1 is already partly answered, and it decides whether the scope holds.** For the non-Python readers, `scan.py` (lines 267 and 275-276) returns empty `imports` and empty `rawModules` and `imported` for a test file; only `names` is filled. So for those languages "the names a test uses from project files" is not supplied today. The proposal allows for this ("anything missing is added"), but then the Decision accepts a plan for eight languages with the size unknown. Please state what happens if step 1 finds a language cannot link test to code: it should land as "private reach not checked" for that language, not stall the other seven. Step 3 already allows this; make it explicit for linking too.
+4. **Adopter reach is unstated.** The twin ships to adopters as `scripts/test_coupling.py` (`install/_scaffold/layout_catalog.py` line 100). Say whether an adopter has the graph package at the path the new tool would import from, or the tool is to run only where the module is installed.
+
+**Checked and fine**: the Maintainer's three quoted words match the proposal's scope (language independent, part of the graph, a plan covering the language set); the reader folder list matches the tree (c, cpp, fortran, java, javascript, julia, markdown, matlab, python, r, rust, harness); the "after the rename" order is stated and the rename Decision exists; the per-language fixture check (one private, one public name) tests against a fact the code did not compute; Scope delta `preserved` is accurate.
+
+**Not checked**: whether each language's private rule listed in step 3 is decidable from what its reader parses (that is step 1's job); any test; the template twin's differences, if any, from `dev/tools/test_coupling.py` beyond the equal line count (328 each).
