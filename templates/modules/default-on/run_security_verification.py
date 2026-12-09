@@ -337,7 +337,7 @@ _SETTINGS_PREFIX = "dev/.cairn/"
 _REGISTRY: dict[str, RegistryEntry] = {
     "content-security": RegistryEntry(
         module_id="content-security",
-        runner_repository_path=(_TOOL_PREFIX + "content_scan_runner.py"),
+        runner_repository_path=(_TOOL_PREFIX + "content_scan.py"),
         argv_mode=("--dispatcher",),
         policy_repository_path=None,
         child_schema_version="cairn.security.capability-result.v1",
@@ -351,7 +351,6 @@ _REGISTRY: dict[str, RegistryEntry] = {
         runner_binding_mode="immutable_digest",
         policy_binding_mode="none",
         additional_immutable_paths=(
-            (_TOOL_PREFIX + "content_scan.py"),
             (_SETTINGS_PREFIX + "content_scan_roots.txt"),
             (_SETTINGS_PREFIX + "content_scan_residuals.txt"),
             (_SETTINGS_PREFIX + "content_scan_allowlist.txt"),
