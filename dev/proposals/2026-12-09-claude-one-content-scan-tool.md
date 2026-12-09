@@ -1,7 +1,7 @@
 # One content-scan tool: merge `content_scan_runner.py` into `content_scan.py`
 
 **Author**: Claude Sonnet 5.5 (Developer)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
@@ -98,3 +98,12 @@ Foundations:
 2. **How does it fit the project?** It touches the dispatcher registry, the integrity roster and the lock, all trust surfaces, so the fit depends on R1 and R2.
 3. **Best alternative.** Merge, but keep `--dispatcher` and `--audit` as thin modes that load `git_read.py` lazily. That is the proposal with R2 closed.
 4. **What would show it wrong.** The dispatcher's JSON result or exit differs between the old runner and the merged file on the same tree, or plain scanning fails where `git_read.py` is absent.
+
+## Decision -- Anthony Kendall (Maintainer) -- 2026-12-09
+
+**Tier**: heavy
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> "I accept the content_scan merge"
+
