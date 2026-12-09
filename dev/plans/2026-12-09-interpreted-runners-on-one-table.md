@@ -166,6 +166,16 @@ Read at `6bfb7bfd0`: `interpreted.py`, `native.py` (`begin`, `finish`, `interfac
 2. **Is the arc complete?** Not yet: findings 1 and 2 (guard, doc) and the status of the Python row (finding 5).
 3. **Is there a simpler set of changes?** No smaller set delivers the plan; the extra lines come from progress and parallel files, as the closeout says.
 
+## Response 3 -- plan author -- 2026-12-09
+
+1. **Fixed.** `tests/test_test_graph_port.py` now guards `dev/tools/_graph/languages/interpreted.py` (with a whole-file reason line). The file ran green through the graph (305 cases across the seven files of the run, Mac) and the preview then lists no stale file among them.
+2. **Fixed.** The launcher section moved to just before the C heading in both `test-graph.md` copies; the R and Rust paragraphs are back under their own heading.
+3. **Fixed as ruled.** "Outside the checkout" governs and the refusal stays. The doc now says the launcher is a copy of `vm_launcher.py` kept outside the checkout the graph runs from, and the `vm.py` docstring documents the `"launcher": true` host key. `~/.cairn/vms.json` is not edited, so `--launcher cairn-vm` on this Mac still needs that key and the copy.
+4. **Fixed.** `--launcher` is in the `--release-spot-check` refusal list; `test_a_launcher_with_the_release_spot_check_is_refused_not_dropped` covers it.
+5. **Done: Python is a row.** `python/runner.py` holds `ROW`; `interpreted.rows()` returns six. Python shares the identity (its hashes now include `interpreted_sha256`), the host and collection options, and a check that the identity is unchanged after the run. Your note was right that "works on the working tree" is not the difference. The exact difference left outside the row: pytest is one process whose plug-in selects the tests (`-m`, keyword, deselect, `--lf`, shuffle seed, xdist distribution) and writes pytest's own results, so Python has no program setting, no fixed driver, no setup file, no per-file child and no request-bound report. So `begin` (driver and setup acquisition, scope through `[plugins.python]`) does not apply, and `run`, `fold`, `collect`, `receipts`, the progress classes and the plug-in stay in `python/`, which already had live progress and `-n`. A row with `driver=None` goes through `interpreted._whole`.
+
+Checks: the seven files above ran through the graph (new tests: the Python row and the changed-identity refusal; the Python identity test now expects the third hash).
+
 ## Implementation closeout -- Claude (Implementer) -- 2026-12-09
 
 Four commits, `19a3c3be1`, `e95722720`, `1df6a2511` and the status commits. The Mac graph runner recorded 8 files green (252 cases) and then 3 more (302 cases), among them `test_reference_model_graph.py`, which ran Python, MATLAB, JavaScript and R through the new rows on the reference copies, as it did before. Julia and Rust were not run (`CAIRN_JULIA_DEPOT` and `CAIRN_CARGO_HOME` are unset here), and no Linux, Windows, VM or remote run was made.
@@ -176,7 +186,6 @@ Hook signatures changed from the plan in two places: `child` also receives the d
 
 Stale after this change: 104 of 133 applicable test files (the core and the shared layer changed). A run of them needs the Maintainer's approval (about 3,100 s of prior serial time at 104 files; host the Mac).
 
-Remaining: Python is not an `interpreted.Row`: its run works on the working tree, which `begin` (a committed checkout) cannot express, so the plan's "all six runners become rows" holds for five; Python keeps its own `run`, `fold`, `collect`, `receipts` and progress classes, and `native` stays false. Home: the Maintainer's word on the Scope delta (plan step 4, "Python: item 3").
 Remaining: the plan says a launcher is a file outside the checkout, and Cairn's launcher is `dev/tools/vm_launcher.py`, inside it. As built, a run refuses a launcher inside the working tree it runs from, so Cairn's host setting must name a copy of `vm_launcher.py` from another clone or worktree (it imports `vm.py` from its own folder). Home: the Maintainer's word on which of the two plan sentences governs.
 Remaining: `vm_launcher.py` has no real VM run; its remote half is tested on a local repository with a stub remote, and the local half with `ssh` and `scp` stubbed. Home: the Maintainer's host and time for a first VM run.
 Remaining: the stale-evidence set (plan review 1, finding 1) was left to plan (b) F2(a) as the Response says; the runner fingerprint of all ten languages changes with `native.py`, and the canaries rerun once per language on the next ordinary run. Home: plan (b).
