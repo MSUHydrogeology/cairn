@@ -51,3 +51,19 @@ The core's hash check rejects the merged copy, the approved file count does not 
 ## Scope delta
 
 **Scope delta**: preserved. `vm.py graph` is replaced by the launcher route (**disposition**: accept).
+
+## Review -- Claude Sonnet 5.5 (Developer, proposal reviewer) -- 2026-12-09
+
+Read at `14935815a`. Nothing was run. I checked the proposal against `dev/tools/vm.py`, `dev/tools/vm_launcher.py`, `dev/modules/test-graph.md` and a `grep` for the two names. Findings only.
+
+**[R1] The record list misses the file that tests most of the launcher.** `tests/test_interpreted_rows.py` imports `dev.tools.vm_launcher` (line 39), names it in its header (line 9) and calls `launch_here`, `run`, `identity`, `check_basetemp` and the private `_unchanged` at lines 586 to 713. Item 4 names `tests/test_vm_tool.py` and two file lists but not this file. Also `tests/quality_gate_unused_def_whitelist.py` line 65 whitelists `pytest_load_initial_conftests`, which moves with the guard. Closes it: add both to item 4. The check plan runs only `test_vm_tool.py` and `test_notice_install.py`, so it would not run the tests that break; add `tests/test_interpreted_rows.py`.
+
+**[R2] "Self-contained, needs nothing beside it" is true of the local half only, and the proposal should say so.** The launcher's `run` ships a bundle and then runs `dev/tools/vm.py _run_here` from the VM's own checkout (`vm_launcher.py` `run`, the `remote_command` line), not from the hashed copy. So the hash covers what runs on this machine; the VM half is whatever `vm.py` the VM checkout holds. The merge keeps that, so it is no new risk, but the Risk sentence ("no more power than before") should state the split. A version-skew follows: after the merge the VM's checkout must already hold the new `vm.py` (with the `launch` route) before the first launcher run, or the remote half is the old one. Closes it: one line that `vm.py sync` precedes the first run, and the first-real-run row says so.
+
+**[R3] The `graph` removal check names the preview and file count but not the other two things `graph` does.** `vm.py graph` also passes `-n` from the host's `workers` key (default 2) and `--retry` (`vm.py` lines 375 to 392); the launcher path forwards only the arguments given to `test_graph.py run`. Closes it: add `-n` and `--retry` to the "reach the VM unchanged" check, or say the host `workers` setting is dropped on purpose.
+
+**[R4] The pytest guard's loading route should be named.** `tests/test_vm_tool.py` line 137 copies `vm_launcher.py` beside `vm.py` as "the guard pytest loads". After the merge pytest loads `vm.py` as a plugin, so everything `vm.py` runs at import time now runs inside every direct pytest on a VM. Say which entry loads it (the plugin option or a conftest) and that the import has no side effects beyond the guard.
+
+**[R5] Smaller points.** The 650-line figure is an estimate; the 720 total minus the removed `graph` and shared header should be shown or marked estimated. The `identity` hash changes on every edit to `vm.py`, not only the launcher, so each `vm.py` edit means refreshing the outside copy; state that this is the cost of one file.
+
+Record: the direction (one file, one graph route) is sound, and the Scope delta is stated and accepted by the author. No verdict; R1 and R2 should be folded in before the Decision.
