@@ -121,7 +121,7 @@ Read this section and its governing sources at the starting commit. Stop before 
 4. Keep credentials, keys, tokens and private data out of Git. If any are committed, stop and tell the Maintainer to revoke them. [AGENTS.md · Working tree and commits](../../AGENTS.md#working-tree-and-commits)
 5. Preserve all of Cairn’s framework anchors and the principles they express. Changing or retiring an anchor is a Maintainer strategy decision. [Guide Star · Framework anchors](../strategy/2026-05-14-claude-human-ai-team-development-framework.md#framework-anchors)
 
-Suggest simpler ways to uphold the anchors through the existing process, including eligible test consolidation. The independent reviewer judges preservation using the starting commit. Changing the safeguards requires a Maintainer Decision. A change involving a security guard also requires Security Review.
+Suggest removals or consolidations that uphold the anchors through the existing process. The independent reviewer judges preservation using the starting commit. Changing the safeguards requires a Maintainer Decision. A change involving a security guard also requires Security Review.
 
 ## Optional rule trial
 
