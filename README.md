@@ -42,6 +42,10 @@ the repository, so work can continue across sessions, tools, and collaborators.
 - A measure of what agentic work costs: with your consent, each plan records
   the AI usage and test time of every step, so you can see what drives the
   cost. [Measuring what agentic work costs](docs/measuring-costs.md)
+- A way for a project to learn from its own sessions: at the end of a session
+  each agent reflects, and what the reflections show is summarized in one
+  tracked file as evidence for the next rule or fix. A lesson is not left in
+  one tool's private memory. [Learning from each session](docs/learning-from-sessions.md)
 - Guidance for testing, documentation, security, and scientific-software practice.
 - A versioned record of decisions, unfinished work, and context for the next session.
 - Installation and update tools for adapting the method to a particular project.

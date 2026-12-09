@@ -150,6 +150,15 @@ issue on Cairn's issue tracker using the fold-back template.
 **Work-intent** — a record of the files an agent plans to edit, so concurrent
 agents can see overlaps before they edit. A claim is a signal, not a lock.
 
+**Reflection** — the short private note an agent writes at session end: what
+shipped, what went wrong, and how the method helped or got in the way. It is
+never committed, and it is pruned.
+
+**Agent observations** — the tracked file, `agent_observations.md` in
+`dev/rules/`, where the handoff owner summarizes what reflections show: one
+short entry per problem with its evidence. Its entries are evidence for a rule
+or a fix, not rules.
+
 **Twin** — a file Cairn both ships to you and uses on itself. The two copies
 must stay exactly identical, and a test checks that they do.
 

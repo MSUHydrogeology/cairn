@@ -101,7 +101,8 @@ from "my session is ending":
   surveys the session, posts a status summary, writes its own
   reflection (below), notes open threads, and **stops**.
 * **Designated full-handoff owner** — exactly one agent, named by
-  the Maintainer, additionally scrubs the roadmap boards, verifies
+  the Maintainer, additionally summarizes what the outstanding
+  reflections show (see *Goodnight-time synthesis*), scrubs the roadmap boards, verifies
   the docs and changelog, **rewrites the
   next session's starting plan from scratch** (see below), and
   lands the handoff commit.
@@ -335,7 +336,10 @@ shipped, what went well, what went wrong and the lesson, what
 threads remain open — to a per-session file in an untracked
 reflections directory. “How Cairn worked” asks what in its rules, skills or
 tools helped, cost time or was missing. Route lasting Maintainer corrections
-through the applicable shared rule or proposal. If the Maintainer wants to
+through the applicable shared rule or proposal. An agent that saved a note to
+its harness's private memory offers one that would guide other agents as a
+candidate for a shared rule, by the same route, and removes from that memory
+what a shared rule already states. If the Maintainer wants to
 share an adopter observation, prepare an issue draft stripped of private facts
 for them to file. The channel is:
 
@@ -351,9 +355,10 @@ for them to file. The channel is:
   pruned; durable observations migrate out into doctrine or the
   roadmap;
 * **a cross-agent handoff surface** — the full-handoff owner reads
-  the session-day's reflections — glob `dev/reflections/<date>-*.md`,
-  which gathers *every* session, not just the last writer's — to
-  understand every agent's experience before writing the next plan.
+  every outstanding reflection, across all dates and from *every*
+  session, not just the last writer's — to
+  understand every agent's experience before writing the next plan
+  and before the prune.
 
 A reflection is a retrospective, not a deliberation surface: a
 point that belongs in a proposal does not live in a reflection.
@@ -362,7 +367,18 @@ point that belongs in a proposal does not live in a reflection.
 
 Agents describe problems and lessons in their ordinary private reflections.
 At handoff, the designated owner summarizes what they show in the
-project file `dev/rules/agent_observations.md` before the reflections are pruned. When several
+project file `dev/rules/agent_observations.md` before the reflections are pruned.
+Each problem gets one short entry: the observation in a sentence or two, then
+its evidence in brief. A recurrence adds a date to the entry. The entries are
+evidence for a rule or a fix; they are not rules, and an entry leaves when a
+rule, plan or issue takes it up.
+
+This is how a project learns from its own sessions. A reflection is private
+and is pruned; a rule is public and lasts. The observations file sits between
+them, so what any agent learned, in any tool, reaches one tracked file that
+every later session and every reviewer can read, with private details left
+out. [Learning from each session](../learning-from-sessions.md) describes the
+value for an adopter. When several
 observations point to the same problem, the owner may bring them together
 in one proposal. The proposal explains the evidence without quoting private
 reflections. The Maintainer decides under the

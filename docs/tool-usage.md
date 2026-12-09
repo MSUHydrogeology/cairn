@@ -53,9 +53,13 @@ not authority to act. Decisions, tier changes and scope changes still require
 the appropriate Maintainer authority.
 
 To stop, ask: “Use session-end to reflect on this session.” The default is
-reflection-only. For a full handoff, explicitly designate its owner and request
-that handoff: the owner prepares the handoff and, after its required work,
-gives you the guarded prune command. Ending a session does not authorize a push.
+reflection-only: the agent writes a private reflection and offers you any note
+it saved to its tool's private memory that would guide other agents, as a
+candidate for a shared rule. For a full handoff, explicitly designate its owner and request
+that handoff: the owner summarizes what the outstanding reflections show in
+`agent_observations.md` in `dev/rules/`, prepares the handoff and, after its required work,
+gives you the guarded prune command. [Learning from each session](learning-from-sessions.md)
+explains what this is for. Ending a session does not authorize a push.
 Skill invocation syntax depends on your agent; the [compatibility guide](skills-compatibility.md)
 records what is supported and what remains unverified. Ordinary chatter alone
 does not invoke either skill.

@@ -49,6 +49,8 @@ New to Cairn? Start with the [quickstart](quickstart.md).
   how Cairn keeps an agent-written test suite narrow and fast.
 * [Measuring what agentic work costs](measuring-costs.md) -- the usage meter
   and each plan's cost table: what drives AI cost and how to read it.
+* [Learning from each session](learning-from-sessions.md) -- the session-end
+  routine: how what an agent learned becomes evidence for a rule or a fix.
 * [Upgrade through a conversation](tool-usage.md#upgrading-an-existing-install) and
   [start or end a session](tool-usage.md#starting-and-ending-a-session).
 
