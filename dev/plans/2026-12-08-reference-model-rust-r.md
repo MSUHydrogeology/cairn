@@ -1,5 +1,3 @@
-<!-- claim-check-allow: reference-model/r/, reference-model/rust/, tests/test_native_runners.py -->
-
 # Plan: Reference model in Rust and R, with a graph plugin each (plan c)
 
 **Source proposal**: dev/proposals/2026-12-07-claude-reference-model-in-eight-more-languages.md

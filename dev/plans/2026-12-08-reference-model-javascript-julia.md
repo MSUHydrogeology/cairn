@@ -1,5 +1,3 @@
-<!-- claim-check-allow: dev/tools/test_graph_native.py, reference-model/javascript/, reference-model/julia/, tests/test_native_runners.py -->
-
 # Plan: Reference model in JavaScript and Julia, with a graph plugin each (plan b)
 
 **Source proposal**: dev/proposals/2026-12-07-claude-reference-model-in-eight-more-languages.md
