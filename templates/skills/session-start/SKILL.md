@@ -176,6 +176,10 @@ whether they want a refusal remembered; record a non-private instruction in
 refusal suppresses future offers; reoffer only when asked. An unattended start
 makes no offer, private-source read or configuration write.
 
+### Optional rules-refresh offer
+
+At an attended session-start only: if your tool can re-read your role's rule files after it compacts its context and is not set up to (`AGENTS.md`, plus `dev/agent_collaboration.md` for a Developer or `OPERATOR.md` for an Operator), offer to set that up in your tool's local, uncommitted settings. If it is already set up, do nothing. Check your tool's own documentation rather than guessing, and say if it cannot.
+
 ## 4. Drain mode -- only when the arguments contain `--drain`
 
 `--drain` tells you to do the work, not only read about it, for this run. It lets

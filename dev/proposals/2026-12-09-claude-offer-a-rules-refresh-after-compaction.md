@@ -1,7 +1,7 @@
 # Offer to set up a rules refresh after the tool compacts its context
 
 **Author**: Claude Sonnet 5.5 (Developer)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: light
 **Plan review**: none (light has no plan)
 **Opened**: 2026-12-09
@@ -74,3 +74,12 @@ None; nothing was dropped.
 4. **What would show it wrong.** An agent writes a broken setting, or offers where the tool cannot do it and stays silent. The proposal names both.
 
 **Does any rule weaken or disappear?** No. Prose is added only.
+
+## Decision -- Anthony Kendall (Maintainer) -- 2026-12-09
+
+**Tier**: light
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> "Yes, I accept it as written"
+
