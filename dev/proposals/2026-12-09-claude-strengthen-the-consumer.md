@@ -253,10 +253,25 @@ So the `uncovered` test in `report` counts a declared guard of any of those form
 
 **Purpose.** For every test, rule and development file in scope, the Consumer asks: "should you be here, or are you just extra paperwork?" What cannot answer is removed, with oversight from an independent reviewer and, where removal is permanent or touches rules, from the Maintainer. Re-adding a wrongly removed item is cheaper than carrying too much, so the safety net is the restore line on each cut, not reluctance to cut. The Consumer never adds anything and never recommends adding anything. It never edits `dev/PLANNING.md` and never removes archived proposals or strategy notes. It stays local to Cairn: nothing ships to adopters.
 
+**0. What is old enough to judge: the boundary, or a first-pass date.** The Maintainer, in chat, 2026-12-09, verbatim: "I think that the boundary should only exist for projects where the Consumer has been run before. Before that, we should have it invoked with a date, determined by the agent from the maintainer". That answered the coordinator's question about the boundary, which on modflow_tools left 1,385 of 4,308 tests out of reach (newer than the boundary, or with history the pass could not trace).
+
+- *First pass on a project.* The agent asks the Maintainer for a date before the pass starts, and the record keeps it. A test or rule line introduced on or before that date is eligible. One introduced after it is kept as recent work. The date takes the place of the tag-derived boundary in step 1 and in sections 1 to 3. A project needs no release tag for this.
+- *Later passes.* The boundary stays as the module has it: items introduced after the previous pass's recorded boundary, or its date, and up to this pass's boundary.
+- *What this means for each project:*
+  - **Cairn** has had recorded passes (v0.9.1, v0.10.1), so its pass after the v0.11 tag keeps the boundary. By the module's rule that is `v0.10.0` (tagged 2026-12-05), covering tests introduced after `v0.9.0`, the previous pass's boundary, and up to `v0.10.0`.
+  - **modflow_tools** has had one pass, with boundary `v0.1.0`. Its pass branch is now in the history of the project's `0.3-dev` checkout, which I checked today. So it has "been run before" and keeps the boundary from now on. The 1,385 tests that pass left out stay out until a later boundary reaches them; the date rule does not reopen them.
+  - **LHM** has never had a pass and its local checkout has no tag, so its first pass, the v0.12 adopter trial if the Maintainer picks LHM, starts with a date the Maintainer gives.
+
+*Choices the Maintainer's words leave open.* I have not settled these; each needs the Maintainer's answer, at the latest when the first date is asked for.
+1. Does the date also set which files are old? The plan-retirement tag `T`, and "old" for measurement, scratch and untracked files (section 3), are separate from the test boundary today. My reading is that the date serves for them too on a first pass, but the words speak of the boundary only.
+2. What sets the boundary on a later pass for a project with no release tags, such as LHM? The module's rule needs tags. One option is another date from the Maintainer; another is the previous pass's starting commit.
+3. Does a project like modflow_tools, whose one pass left many recent tests out, get a date-based pass once to reach them, or wait for its boundary to move? The words say the boundary applies once the Consumer "has been run before", which points to waiting.
+4. Are items whose history cannot be traced still kept? On modflow_tools, the 1,385 kept tests mixed recent tests with untraced renames. The date answers only the recent ones. The module's rule that uncertain history keeps an item is unchanged unless the Maintainer says otherwise.
+
 **1. Tests: keep a test for the failures only it would catch.** A failure means something a caller, a user or a downstream result relies on going wrong. Tests are written as themes, not as one check per promise, so the judgment works the way the test graph does.
 
 - *Judge the theme first.* The graph's unit is the test file. Its `Guards:` list names the promise owners it protects. For each file, ask what failures it would catch that no kept file would. Then ask the same of each test inside it.
-- *Eligible.* Tests introduced at or before the boundary tag, as now. Excluded:
+- *Eligible.* Tests introduced on or before the first-pass date, or within the boundary on later passes (section 0). Excluded:
   - security tests, which still need their Security Review;
   - refusal and hostile-state tests, which stay exempt;
   - files an open plan is changing, and failing tests, which stay out.
@@ -285,7 +300,7 @@ So the `uncovered` test in `report` counts a declared guard of any of those form
 **3. Files.**
 - *Archived plans* that no live file names are removed at the tag, as now.
   - Links to them are repointed in whatever form the project uses, on its own host, including in surviving records the link check reads.
-  - A project with no release tag uses a boundary commit and a retirement commit the Maintainer names, with `git show <commit>:<path>` to recover a file.
+  - A project with no release tag uses a retirement commit in place of the tag, with `git show <commit>:<path>` to recover a file. Whether the first-pass date sets that commit is open choice 1 in section 0.
 - *Tracked measurement and scratch files* that are old (last changed at or before the boundary) and unused (no live file or tool names them) are removed the same way, with a pointer line and `git show` recovery.
 - *Untracked files that are no longer needed*, ignored ones included, anywhere in the working tree.
   - Excluded: files a live file or tool names, Git's own folder, environments and caches that tools rebuild, and the pass's own evidence.
@@ -330,6 +345,7 @@ Each record gives:
 On Cairn the checker makes checks 2 and 3. On the adopter the reviewer makes them by direct comparison, so that trial measures how well the reviewer's comparison holds. Check 4 stays an agent check by design.
 
 **6. Plans and tier.** Heavy, with one plan. No code changes, so the earlier split into a checker plan and a text plan is gone. The plan edits `dev/modules/consumer.md` only:
+- step 1's boundary, with the first-pass date (section 0), written to the Maintainer's answers on its open choices;
 - the test step (section 1): the failure question, theme judgment, the three grounds, the reviewer deciding unclear cases, and check 4 applying to overlap cuts only;
 - the rules step (section 2);
 - the files step (section 3);
