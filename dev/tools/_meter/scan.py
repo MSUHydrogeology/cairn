@@ -42,14 +42,13 @@ from .config import (
     MAX_SOURCE_FILES,
     TOOLS,
     Unavailable,
-    _DIR_FD_WALK,
     _O_BINARY,
     _O_DIRECTORY,
     _O_NOFOLLOW,
     _O_NONBLOCK,
     _digest,
     _fixed_user_home,
-    _is_link,
+    _kernel,
     _now_utc,
     _read_limited,
     load_config,
@@ -194,22 +193,19 @@ def _search_attribution_file(path, identity, allowance, names, overlap, dir_fd=N
         os.close(fd)
 
 
-def _open_search_folder(target, parent=None, identity=None):
-    """An open handle on a folder, or None. Never follows a link at `target`.
+def _open_search_folder(name, parent, identity):
+    """An open handle on the folder `name` inside the open folder `parent`, or None.
 
-    `target` is a name inside the open folder `parent`, or a path when there is
-    none. The handle must be a folder and, when `identity` (device, inode) is
-    given, the folder the listing saw. Only for platforms that have `_DIR_FD_WALK`.
+    Never follows a link at `name`. The handle must be a folder and the one the
+    listing saw (`identity`: device, inode). Only where the kernel's `DIR_FD_WALK` holds.
     """
     try:
-        fd = os.open(target, os.O_RDONLY | _O_DIRECTORY | _O_NOFOLLOW | _O_NONBLOCK,
-                     **({} if parent is None else {"dir_fd": parent}))
+        fd = os.open(name, os.O_RDONLY | _O_DIRECTORY | _O_NOFOLLOW | _O_NONBLOCK, dir_fd=parent)
     except (OSError, ValueError):
         return None
     try:
         opened = os.fstat(fd)
-        if stat.S_ISDIR(opened.st_mode) and (
-                identity is None or (opened.st_dev, opened.st_ino) == identity):
+        if stat.S_ISDIR(opened.st_mode) and (opened.st_dev, opened.st_ino) == identity:
             return fd
     except OSError:
         pass
@@ -253,6 +249,7 @@ def _conversation_project(source_root, conversation, projects, *,
                   for spelling in spellings) + 8
     counts, incomplete, capped = {}, False, False
     used = entries = 0
+    held = _kernel().DIR_FD_WALK
 
     def walk(folder, depth):
         # `folder` is an open handle (Mac, Linux) or a path (Windows).
@@ -266,7 +263,7 @@ def _conversation_project(source_root, conversation, projects, *,
                         capped = True
                         break
                     info = entry.stat(follow_symlinks=False)
-                    if not _is_link(info):
+                    if not _kernel()._linked(info):
                         listing.append((entry.name, entry.path, info))
         except (OSError, ValueError):
             incomplete = True
@@ -283,7 +280,7 @@ def _conversation_project(source_root, conversation, projects, *,
                 else:
                     folders.append((name, path, info))
             elif stat.S_ISREG(info.st_mode) and name.endswith(_ATTRIBUTION_SUFFIXES):
-                if _DIR_FD_WALK:
+                if held:
                     seen = (info.st_dev, info.st_ino)
                 else:
                     try:
@@ -293,9 +290,9 @@ def _conversation_project(source_root, conversation, projects, *,
                         continue
                     seen = (walked.st_dev, walked.st_ino)
                 hit, read, complete = _search_attribution_file(
-                    name if _DIR_FD_WALK else path, seen,
+                    name if held else path, seen,
                     max_bytes - used, names, overlap,
-                    dir_fd=folder if _DIR_FD_WALK else None)
+                    dir_fd=folder if held else None)
                 used += read
                 for alias in hit:
                     counts[alias] = counts.get(alias, 0) + 1
@@ -303,7 +300,7 @@ def _conversation_project(source_root, conversation, projects, *,
         for name, path, info in folders:
             if capped:
                 return
-            if not _DIR_FD_WALK:
+            if not held:
                 walk(path, depth + 1)
                 continue
             child = _open_search_folder(name, folder, (info.st_dev, info.st_ino))
@@ -315,21 +312,13 @@ def _conversation_project(source_root, conversation, projects, *,
             finally:
                 os.close(child)
 
-    if _DIR_FD_WALK:
-        handles = []
-        try:
-            for target in (source_root, "brain", conversation):
-                handle = _open_search_folder(target, handles[-1] if handles else None)
-                if handle is None:
-                    break
-                handles.append(handle)
-            if len(handles) == 3:
-                walk(handles[-1], 0)
-            else:
-                incomplete = True
-        finally:
-            for handle in handles:
-                os.close(handle)
+    if held:
+        try:        # each folder below the source folder's parent opens from its parent's handle
+            with _kernel().open_directory(Path(source_root, "brain", conversation),
+                                          root=Path(source_root).parent) as top:
+                walk(top, 0)
+        except (OSError, ValueError, _kernel().LifecycleError):
+            incomplete = True                 # a link, a missing folder, or no access
     else:
         walk(os.path.join(source_root, "brain", conversation), 0)
     if incomplete:

@@ -31,7 +31,7 @@ from .config import (
     Unavailable,
     _O_BINARY,
     _O_NOFOLLOW,
-    _is_link,
+    _kernel,
     _text,
 )
 
@@ -51,7 +51,7 @@ def _enumerate_jsonl(root):
                     name = entry.name
                     relative = f"{prefix}/{name}" if prefix else name
                     info = entry.stat(follow_symlinks=False)
-                    if _is_link(info):
+                    if _kernel()._linked(info):
                         continue
                     if stat.S_ISDIR(info.st_mode):
                         if depth >= MAX_SOURCE_ROOT_DEPTH:
@@ -89,7 +89,7 @@ def _enumerate_antigravity(root, *, log_filename="transcript.jsonl"):  # vendor-
         info = os.lstat(root)
     except (OSError, ValueError, TypeError):
         raise Unavailable from None
-    if _is_link(info) or not stat.S_ISDIR(info.st_mode):
+    if _kernel()._linked(info) or not stat.S_ISDIR(info.st_mode):
         raise Unavailable
     files, entries, waiting = [], 0, False
     brain = os.path.join(root, "brain")
@@ -99,7 +99,7 @@ def _enumerate_antigravity(root, *, log_filename="transcript.jsonl"):  # vendor-
         return files, entries, False
     except (OSError, ValueError):
         return files, entries, True
-    if _is_link(info) or not stat.S_ISDIR(info.st_mode):
+    if _kernel()._linked(info) or not stat.S_ISDIR(info.st_mode):
         return files, entries, False
     conversations = []
     try:
@@ -117,7 +117,7 @@ def _enumerate_antigravity(root, *, log_filename="transcript.jsonl"):  # vendor-
                 except OSError:
                     waiting = True
                     continue
-                if not _is_link(info) and stat.S_ISDIR(info.st_mode):
+                if not _kernel()._linked(info) and stat.S_ISDIR(info.st_mode):
                     conversations.append(name)
     except (OSError, ValueError):
         return files, entries, True
@@ -130,7 +130,7 @@ def _enumerate_antigravity(root, *, log_filename="transcript.jsonl"):  # vendor-
         logs = os.path.join(system, "logs")
         found = []
         try:
-            if any(_is_link(info) or not stat.S_ISDIR(info.st_mode)
+            if any(_kernel()._linked(info) or not stat.S_ISDIR(info.st_mode)
                    for info in (os.lstat(system), os.lstat(logs))):
                 continue
             entries += 1
@@ -139,7 +139,7 @@ def _enumerate_antigravity(root, *, log_filename="transcript.jsonl"):  # vendor-
             else:
                 relative = f"brain/{conversation}/.system_generated/logs/{log_filename}"
                 info = os.lstat(os.path.join(logs, log_filename))
-                if _is_link(info):
+                if _kernel()._linked(info):
                     found.append((relative, None))
                 elif stat.S_ISREG(info.st_mode):
                     found.append((relative, {
@@ -390,7 +390,7 @@ class _ApprovedLineStream:
             # The identity is read by name, as the folder walk reads it: on Windows a
             # handle and a name can report different change times for one file.
             named = os.lstat(full)
-            if self.context and (_is_link(named) or not stat.S_ISREG(named.st_mode)
+            if self.context and (_kernel()._linked(named) or not stat.S_ISREG(named.st_mode)
                                  or not os.path.samestat(named, opened)
                                  or named.st_size != opened.st_size):
                 reason = "source_changed"
@@ -501,7 +501,7 @@ class _ApprovedLineStream:
             if self.context:
                 final = os.fstat(file_fd)
                 named_after = os.lstat(full)
-                if (_is_link(named_after)
+                if (_kernel()._linked(named_after)
                         or not os.path.samestat(opened, final) or not os.path.samestat(opened, named_after)
                         or (final.st_size, final.st_mtime_ns, final.st_ctime_ns)
                         != (opened.st_size, opened.st_mtime_ns, opened.st_ctime_ns)

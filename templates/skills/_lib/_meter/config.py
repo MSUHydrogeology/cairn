@@ -335,10 +335,6 @@ _O_BINARY = getattr(os, "O_BINARY", 0)
 _O_NOFOLLOW = getattr(os, "O_NOFOLLOW", 0)
 _O_DIRECTORY = getattr(os, "O_DIRECTORY", 0)
 _O_NONBLOCK = getattr(os, "O_NONBLOCK", 0)
-# Mac and Linux walk a folder by open handles, so no path is read again after a
-# check. Windows lacks them (no O_NOFOLLOW, no handle-relative open): it walks by path.
-_DIR_FD_WALK = bool(_O_NOFOLLOW and _O_DIRECTORY and os.open in os.supports_dir_fd
-                    and os.scandir in os.supports_fd)
 LOCK_TAKEOVER_SECONDS = 900
 
 
@@ -364,11 +360,6 @@ def _fixed_user_home():
 def _kernel():
     """The session kernel the launcher loaded for this package: the tree's one set of contained reads and writes."""
     return sys.modules[__package__].__cairn_session__
-
-
-def _is_link(info):
-    """True for a link or, on Windows, an entry the system redirects (link or mount point)."""
-    return _kernel()._redirect_or_reparse(info)
 
 
 def _read_limited(path, limit, reason="unavailable"):

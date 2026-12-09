@@ -219,18 +219,6 @@ def _write_replacing(
         raise
 
 
-def _redirect_or_reparse(info: os.stat_result) -> bool:
-    """Whether an entry redirects path lookup on this platform."""
-    if stat.S_ISLNK(info.st_mode):
-        return True
-    attrs = getattr(info, "st_file_attributes", 0)
-    reparse = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)
-    if not attrs & reparse:
-        return False
-    # Windows follows these tags: symbolic links and mount points (junctions).
-    return getattr(info, "st_reparse_tag", 0) in (0xA000000C, 0xA0000003)
-
-
 class RegularFileTooLarge(OSError):
     """A regular file is longer than the read limit."""
 

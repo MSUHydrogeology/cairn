@@ -488,7 +488,7 @@ def _tracked_refusal(root, path):
             info = os.lstat(folder)
         except OSError:
             return 'refused'
-        if _kernel()._redirect_or_reparse(info):
+        if _kernel()._linked(info):
             return 'refused'
         if not stat.S_ISDIR(info.st_mode):
             return 'missing'
