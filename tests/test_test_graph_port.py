@@ -307,6 +307,23 @@ def test_init_and_the_table_refuse_unsafe_or_incomplete_setups(tmp_path, case):
     assert (root / "pyproject.toml").read_bytes() == before
 
 
+def test_the_board_read_follows_a_linked_store_folder_but_refuses_a_linked_file(tmp_path):
+    from dev.tools._graph.core import select, store as graph_store
+
+    config = select.load_config(ROOT / "dev/tools")
+    empty = graph_store._empty_board("0" * 64)
+    real = tmp_path / "real"
+    real.mkdir()
+    (real / graph_store._GRAPH_NAME).write_text(json.dumps(empty | {"keyTable": []}), encoding="utf-8")
+    linked_folder = tmp_path / "linked-folder"
+    linked_folder.symlink_to(real, target_is_directory=True)
+    assert not graph_store._board_file_reason(linked_folder, config=config)
+    (real / "elsewhere.json").write_text((real / graph_store._GRAPH_NAME).read_text(encoding="utf-8"), encoding="utf-8")
+    (real / graph_store._GRAPH_NAME).unlink()
+    (real / graph_store._GRAPH_NAME).symlink_to(real / "elsewhere.json")
+    assert graph_store._board_file_reason(real, config=config)
+
+
 def test_an_empty_board_says_why_with_fixed_text(tmp_path):
     from dev.tools._graph.core import select, store as graph_store
 

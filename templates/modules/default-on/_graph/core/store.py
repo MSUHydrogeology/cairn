@@ -102,7 +102,6 @@ _BOARD_LIMIT = 16 * 1024 * 1024
 _STUB_LIMIT = 4096
 _MAX_PATHS = 20000
 _MAX_FINGERPRINTS = 4
-_REPLACE_RETRIES = 5
 _REPLACE_PAUSE = 0.2
 _BLOB_ID = re.compile(r'[0-9a-f]{40}')
 _SNAPSHOT_NAME = re.compile(r'[0-9a-f]{64}')
@@ -403,7 +402,7 @@ def _read_json(pathFile, limit, *, refuse_large=False):
     kernel = select._kernel()
     try:
         try:
-            raw = kernel._read_regular_bytes(pathFile, limit, root=pathFile.parent, trusted_root=True)
+            raw = kernel._read_regular_bytes(pathFile, limit, root=pathFile.parent)
         except kernel.RegularFileTooLarge:
             if refuse_large:
                 raise _StoredBoardError(f'the graph file exceeds the {limit}-byte read limit; '
@@ -825,8 +824,7 @@ def write_board(pathStore, pytestHash, change, err=None, *, config, prepare=None
                 print(f'nothing recorded: the new graph would exceed the {_BOARD_LIMIT}-byte read limit', file=err)
                 return False
             try:
-                select._kernel()._write_replacing(pathBoard, raw, mode=0o600, retries=_REPLACE_RETRIES,
-                                                  pause=_REPLACE_PAUSE, before_replace=before_replace)
+                select._kernel()._write_replacing(pathBoard, raw, mode=0o600, before_replace=before_replace)
             except PermissionError:
                 if not checked:  # refused before the replace was tried: the generic refusal below
                     raise
@@ -1356,7 +1354,7 @@ def _hash_file(pathFile):
     kernel = select._kernel()
     pathFile = Path(pathFile)
     try:
-        data = kernel._read_regular_bytes(pathFile, None, root=pathFile.parent, trusted_root=True, follow_links=True)
+        data = kernel._read_regular_bytes(pathFile, None, root=pathFile.parent, follow_links=True)
     except FileNotFoundError:
         return 'absent'
     except (OSError, kernel.LifecycleError):
@@ -1369,7 +1367,7 @@ def _read_capped(pathFile):
     kernel = select._kernel()
     pathFile = Path(pathFile)
     try:
-        return kernel._read_regular_bytes(pathFile, _PARSE_LIMIT, root=pathFile.parent, trusted_root=True,
+        return kernel._read_regular_bytes(pathFile, _PARSE_LIMIT, root=pathFile.parent,
                                           follow_links=True)
     except FileNotFoundError:
         return 'absent'

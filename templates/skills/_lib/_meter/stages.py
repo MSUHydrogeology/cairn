@@ -39,7 +39,7 @@ def _capture_project_stages(project):
     try:
         for attempt in (1, 2):  # a log another session appends to can change during one read; read again once
             try:
-                raw = kernel._read_regular_bytes(target, MAX_CLAIM_BYTES, root=root, trusted_root=True)
+                raw = kernel._read_regular_bytes(target, MAX_CLAIM_BYTES, root=root)
                 break
             except kernel.RegularFileTooLarge:
                 raise Unavailable("source_budget_exceeded") from None

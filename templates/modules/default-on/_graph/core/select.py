@@ -517,7 +517,7 @@ def _read_tracked(root, path, readSource, *, reportRefusal=False):
     pathFile = Path(root) / path
     kernel = _kernel()
     try:
-        with kernel.open_regular(pathFile, root=root, trusted_root='below') as handle:
+        with kernel.open_regular(pathFile, root=root) as handle:
             digest = _blob_digest(os.fstat(handle.fileno()).st_size)
             content = handle.read(facts.SIZE_LIMIT_BYTES + 1) if readSource else b''
             digest.update(content)
