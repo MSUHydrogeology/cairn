@@ -140,6 +140,30 @@ Remaining: the Consumer trial on Cairn after the v0.11 tag. Home: the board's tr
 Remaining: the Consumer trial on a second adopter. Home: the board's trial row ("Consumer trial on a second adopter").
 Remaining: the coupling plan, if it lands after this one, re-reads step 3's `test_coupling.py` sentence before its exact replacement. Home: the plan's "Order with the test-coupling plan" paragraph.
 
+## Code review -- Claude Sonnet 5.5 (Reviewer, medium tier) -- 2026-12-09
+
+Reviewed commits: `2cb3f90e4` through `3021f56e5` on `0.11-dev`, read against the plan at `8b4797aec` and the accepted proposal.
+
+**Conclusion**: the module matches the plan, and the stop list, protected-surface paragraph and Safeguards are intact. Two wording gaps (1 and 2) should be closed before the v0.12 trials; 3 and 4 are small.
+
+What I checked: `git diff 4de0bf268 HEAD -- dev/modules/consumer.md` read in full (36 changed lines, all in the places the plan names); the stop-list sentence and "A step that cuts nothing" line occur once each and are identical to `4de0bf268`; the protected-surface paragraph is not in the diff; the Safeguards diff is the one sentence; no heading or anchor moved. I ran `claim_check.py dev/modules/consumer.md` (OK), `link_check.py` (OK), `board.py` (OK) and `tests/test_consumer.py` (20 passed). I ran no pass, no checker on an adopter and no planted cut, as the plan says.
+
+1. **Purpose paragraph contradicts the adopter section.** The new opening paragraph says the Consumer "stays local to Cairn: nothing ships to adopters", while step 1, step 5 and "On an adopter" run a pass on another project. An agent maximizing removal can read the paragraph as limiting the pass to Cairn, or as forbidding edits to a shipped template that step 5 permits through a proposal. Satisfier: replace "It stays local to Cairn: nothing ships to adopters." by exact replacement with wording that says the module itself is not shipped and that a pass on another project follows "On an adopter" (the proposal's own sentence, if it separates the two, gives the words).
+
+2. **Tagless later pass leaves `T` undefined.** Step 2 defines `T` for a project without a tag only "on a first pass" (the last commit on or before the date). Step 1 adds a tagless later pass, but step 2 says nothing for it, so the unit set, the `blob/T/` form and the `git show T:` pointer have no `T`. Satisfier: one sentence in step 2: on a later tagless pass `T` is the pass's starting commit (or the new date's last commit), whichever step 1 recorded.
+
+3. **Untracked-file exclusions miss `dev/reflections/`.** `.gitignore` lines 11 and 12 ignore it, it is neither harness configuration nor `dev/.cairn/`, and a live tool may not name it. It is a file class the list might offer for deletion. Satisfier: add it to the exclusions in step 2, or say it is covered by "named by a live file or tool", with `.gitignore` counted as one.
+
+4. **"Scratch folder" is undefined.** The tracked-files bullet removes "a tracked file under `dev/measurement/` or a scratch folder" when old and unused, but the module names no scratch folder, and the five tracked measurement files include `consumer.md`, the record itself. It survives only because the module links it. Satisfier: name `dev/measurement/` alone, or say what a scratch folder is, and state that the Consumer record is never a candidate.
+
+**Foundations**
+
+1. **What already exists?** The edit reuses the existing steps, anchors, checker pin and the graph's coverage reports; nothing is duplicated.
+2. **Is the arc complete?** Every plan step 2 to 6 item has a module home (read against the plan's map); the promises line names the date, the question and the adopter section. Gaps are findings 1 and 2.
+3. **Simpler?** One file, no code, no new test; no simpler set. The paperwork ground never reaching an excluded test is stated in step 4, which closes the Security Review's S1.
+
+**Not checked**: any run of a pass; how `consumer.py check` reads the new text beyond the unchanged tests; `tests/check_cairn.py`, whose six issues the closeout places in files this plan did not touch (I did not rerun it); the coupling plan's replacement of the `test_coupling.py` sentence.
+
 ## Plan costs
 
 <!-- The archive command fills this table from saved measurements. -->
