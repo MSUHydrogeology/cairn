@@ -48,3 +48,17 @@ Measured: runtime and "105 recorded file(s) match" above. After the change, run 
 ## Signals the change is wrong
 
 Commits blocked often by another writer's edits, or the check slowing noticeably as the lock grows.
+
+## Review -- Claude Sonnet 5.5 (Internal proposal reviewer) -- 2026-12-09
+
+**Tier**: light (read at `7a157bc89`; I ran `python install/verify_integrity.py --target .`, which reports 105 files match, exit 0; I read `tests/check_cairn.py` `main()` and `.git/hooks/pre-commit`; I did not edit the code or run `check_cairn.py`)
+
+**Verdict: REVISE.** The aim is right and the cost is small, but the proposal's central claim does not hold, so the change as written would not stop the seventeen misses.
+
+1. **`check_cairn.py` does not run on every commit.** The Rationale says "The gate already runs on every commit". The installed hook `.git/hooks/pre-commit` runs only `dev/tools/intent.py _precommit_check`. `core.hooksPath` is unset, and `git grep` finds no hook, rule or `AGENTS.md` line that calls `check_cairn.py` at commit time; `dev/rules/development-environment.md:13` mentions it only for `--layout-only`. So it runs when someone chooses to run it, the same as `verify_integrity.py` today. Adding the check there leaves the manual step in place. Fix before the Decision: either wire the lock check into a step that runs at commit (the existing `intent.py` pre-commit hook is the one place that does), or say plainly that this adds a check people must still remember, and drop "Alternatives: a separate hook ... when the existing gate can carry it", which rests on the same mistake.
+2. **Entry points the new call must cover or skip.** `main()` returns early in three places (layout errors, `--layout-only`, and `if not files: return 0` for explicit non-Markdown files). Say where the lock call goes and whether it also runs when explicit `files` are named, since that mode is "scoped to those files" by its own docstring. The proposal's "after its own checks" leaves this open.
+3. **Shared-tree rule needs a stated limit.** Point 4 accepts that another writer's uncommitted edit blocks my commit. With only a manual run (item 1) that is harmless; once wired to commit, it blocks every session in this shared tree while anyone's finalize is pending, and "no bypass flag" leaves no exit if the other writer is gone. Name who clears a stale row in that case.
+
+**Checked and fine**: the 0.12 s / 105 files figure reproduces; the failure message names a real flag (`--finalize`, `install/verify_integrity.py:540`); light is the right lane (no engine or adopter surface changes); the "do nothing" alternative is correctly rejected.
+
+**Not checked**: whether the `--finalize` command line in the message is the exact maintained spelling; the scratch-copy test in the Evidence plan.
