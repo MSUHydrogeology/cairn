@@ -206,9 +206,12 @@ def _run_order_independence(
 # the update.  Copilot, Windsurf, Cline and OpenCode were added on
 # 2026-10-18: they are coding-agent tools a project may use, so shipped
 # text must not name them any more than it names the others below.
+# Meta was removed on 2026-12-09: the word is also an ordinary folder and
+# code name (R keeps each installed package's metadata in ``Meta/``), so it
+# failed shipped code that names no vendor.
 _VENDOR_DENYLIST: frozenset[str] = frozenset({
     "Claude", "Codex",
-    "Anthropic", "OpenAI", "Google", "DeepMind", "Microsoft", "Meta",
+    "Anthropic", "OpenAI", "Google", "DeepMind", "Microsoft",
     "Gemini", "GPT", "Llama", "LLaMA",
     "Antigravity", "Cursor",
     "Copilot", "Windsurf", "Cline", "OpenCode",
