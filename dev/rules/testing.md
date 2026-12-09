@@ -24,7 +24,7 @@ The shipped file owns its promise. Exercise it through its public entry point or
 
 **How tightly to promise.** Promise what a caller, a user or a downstream result relies on: an output, a scientific or data invariant, a file or format others read, or a refusal that keeps bad input from corrupting data, misleading a result or weakening security. Input from outside the code, such as a user's argument, a configuration value or a data file, can earn a refusal promise; a value only the project's own code passes, such as a private helper's argument, does not. Keep those internal checks in the code without a `Promises:` line or a permanent test. Cairn's promise level is **outward**. The Maintainer may set **strict** for a project whose unchecked input could cause harm, such as code that controls equipment or decides about people: then every input check the code makes is a promise with one test per refusal class. The level changes what authors promise and test, not the test graph or its coverage report. It does not touch the refusal tests that `dev/rules/protected-surfaces.md` exempts.
 
-The callers embed a live digest for `dev/tools/git_read.py`, so it and its byte-identical `templates/skills/_lib/git_read.py` twin stay unchanged in the inventory.
+`dev/tools/git_read.py` and its byte-identical `templates/skills/_lib/git_read.py` twin change together, and each commit that edits them refreshes the twin and the `dev/.cairn/cairn-lock.yml` hash; the callers load the sibling by path and pin no digest of their own.
 
 ## Link the check to what it guards
 

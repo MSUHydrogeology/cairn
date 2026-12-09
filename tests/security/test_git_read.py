@@ -538,6 +538,10 @@ def test_old_git_admits_only_reviewed_metadata_config_and_index_list_forms(
          r"core\.filemode|core\.autocrlf|core\.eol|promisor|partialclone"),
         ("ls-files", "-z", "--cached", "--stage"),
         ("ls-files", "-z", "--", "literal.md"),
+        ("ls-files", "-z", "-s", "--", "tests"),
+        ("ls-files", "--others", "--ignored", "--exclude-standard", "--directory",
+         "-z", "--", "tests", "src"),
+        ("rev-parse", "--path-format=absolute", "--git-common-dir", "--show-toplevel"),
     )
     rejected = (
         ("diff", "--cached", "--name-only", "-z"),
@@ -549,6 +553,9 @@ def test_old_git_admits_only_reviewed_metadata_config_and_index_list_forms(
          r"core\.filemode|remote[.]origin[.]url|partialclone"),
         ("for-each-ref", "--format=%(objectname)"),
         ("config", "--list", "--global", "--includes", "--show-origin", "-z"),
+        ("ls-tree", "-r", "-z", "--full-tree", "HEAD"),
+        ("cat-file", "--batch"),
+        ("ls-files", "--others", "--ignored", "--exclude-standard", "-z", "--", "tests"),
     )
     if os.name == "nt":
         case, native_target = _native_old_git_case(tmp_path, monkeypatch, request)
@@ -2127,18 +2134,250 @@ def test_only_the_worker_hook_index_call_may_skip_the_version_probe(
                 if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
                 and node.func.id == "_argv"]
 
-    assert len(argv_calls(tree)) == 2
+    # The worker's two fixed operations that rebuild a Git command (hook-index and
+    # blob-batch) skip the probe: the parent probed before it built either request.
+    # The parent's two calls (_run_once and _blob_call) never skip it.
+    assert len(argv_calls(tree)) == 4
     worker_calls = argv_calls(functions["_windows_worker_run"])
-    assert len(worker_calls) == 1
-    keywords = worker_calls[0].keywords
-    assert len(keywords) == 1 and keywords[0].arg == "skip_version_probe"
-    assert (isinstance(keywords[0].value, ast.Constant)
-            and keywords[0].value.value is True)
-    parent_calls = argv_calls(functions["_run_once"])
-    assert len(parent_calls) == 1
-    assert all(keyword.arg != "skip_version_probe" for keyword in parent_calls[0].keywords)
+    assert len(worker_calls) == 2
+    for call in worker_calls:
+        keywords = call.keywords
+        assert len(keywords) == 1 and keywords[0].arg == "skip_version_probe"
+        assert (isinstance(keywords[0].value, ast.Constant)
+                and keywords[0].value.value is True)
+    for parent in ("_run_once", "_blob_call"):
+        parent_calls = argv_calls(functions[parent])
+        assert len(parent_calls) == 1
+        assert all(keyword.arg != "skip_version_probe" for keyword in parent_calls[0].keywords)
     arguments = functions["_argv"].args
     names = [argument.arg for argument in arguments.kwonlyargs]
     assert "skip_version_probe" in names
     default = arguments.kw_defaults[names.index("skip_version_probe")]
     assert isinstance(default, ast.Constant) and default.value is False
+
+
+def _real_git(repo: Path, *args: str, data: bytes | None = None) -> bytes:
+    environment = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull,
+                   "GIT_CONFIG_NOSYSTEM": "1", "GIT_AUTHOR_NAME": "t",
+                   "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
+                   "GIT_COMMITTER_EMAIL": "t@t"}
+    return subprocess.run(["git", "-c", "commit.gpgsign=false", "-C", str(repo), *args],
+                          input=data, capture_output=True, check=True, env=environment).stdout
+
+
+def _blob_repo(tmp_path: Path) -> tuple[Path, dict[str, str]]:
+    """A repository whose HEAD holds small files and nine 1 MiB files, with a replace ref and a promisor setting."""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _real_git(repo, "init", "-q")
+    (repo / "tests").mkdir()
+    (repo / "tests" / "small.py").write_text("ORIGINAL = 1\n")
+    (repo / "tests" / "empty.py").write_bytes(b"")
+    for number in range(9):
+        (repo / "tests" / f"big{number}.bin").write_bytes(bytes([number + 1]) * (1024 * 1024))
+    _real_git(repo, "add", ".")
+    _real_git(repo, "commit", "-qm", "one")
+    ids = {}
+    for line in _real_git(repo, "ls-tree", "-r", "HEAD").decode().splitlines():
+        meta, name = line.split("\t")
+        ids[name] = meta.split()[2]
+    other = _real_git(repo, "hash-object", "-w", "--stdin", data=b"REPLACED = 2\n").decode().strip()
+    _real_git(repo, "replace", ids["tests/small.py"], other)
+    _real_git(repo, "config", "remote.origin.url", str(tmp_path / "nowhere"))
+    _real_git(repo, "config", "remote.origin.promisor", "true")
+    return repo, ids
+
+
+def _git_at_least(repo: Path, version: tuple[int, int, int]) -> bool:
+    parsed = git_read.read_version(repo)
+    return (parsed.state == "completed"
+            and git_read._parse_version(parsed.stdout) >= version)
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="real Git unavailable")
+@pytest.mark.skipif(os.name == "nt", reason="Windows reads blobs through the worker; not run here")
+def test_read_blobs_returns_each_checked_blob_ignoring_replace_refs_and_promisor_settings(
+        tmp_path: Path) -> None:
+    repo, ids = _blob_repo(tmp_path)
+    if not _git_at_least(repo, (2, 45, 0)):
+        pytest.skip("object reads need Git 2.45")
+    missing = "0" * 40
+    wanted = [*ids.values(), missing]
+    # The nine files total 9 MiB: more than one 8 MiB output group.
+    blobs = git_read.read_blobs(repo, wanted, limit=2 * 1024 * 1024)
+    assert blobs[ids["tests/small.py"]] == b"ORIGINAL = 1\n"
+    assert blobs[ids["tests/empty.py"]] == b""
+    assert blobs[missing] is None
+    for number in range(9):
+        assert blobs[ids[f"tests/big{number}.bin"]] == bytes([number + 1]) * (1024 * 1024)
+    # A blob over the limit is None, unread; or a refusal that names it.
+    small = git_read.read_blobs(repo, wanted, limit=1024)
+    assert small[ids["tests/small.py"]] == b"ORIGINAL = 1\n"
+    assert small[ids["tests/big0.bin"]] is None
+    with pytest.raises(git_read.GitReadError) as refused:
+        git_read.read_blobs(repo, wanted, limit=1024, refuse_over_limit=True)
+    assert refused.value.args[0] == "blob-over-limit"
+    assert refused.value.args[1] in ids.values()
+    # A tree id is not a blob.
+    tree = _real_git(repo, "rev-parse", "HEAD^{tree}").decode().strip()
+    assert git_read.read_blobs(repo, [tree], limit=1024) == {tree: None}
+    assert git_read.read_blobs(repo, [], limit=1024) == {}
+
+
+# Declared exception (internal hook): Hook: wraps git_read._blob_call, the seam between the validated ids and the Git reply; a tampered object database cannot be made to answer with a wrong body from outside.
+@pytest.mark.skipif(shutil.which("git") is None, reason="real Git unavailable")
+@pytest.mark.skipif(os.name == "nt", reason="Windows reads blobs through the worker; not run here")
+def test_read_blobs_refuses_invalid_input_a_failed_batch_and_a_tampered_reply(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    repo, ids = _blob_repo(tmp_path)
+    if not _git_at_least(repo, (2, 45, 0)):
+        pytest.skip("object reads need Git 2.45")
+    good = ids["tests/small.py"]
+    for bad in ("HEAD", good.upper(), good[:39], good + "0", "-" + good[1:], good + "\nHEAD"):
+        with pytest.raises(git_read.GitReadError) as invalid:
+            git_read.read_blobs(repo, [good, bad], limit=1024)
+        assert str(invalid.value) == "invalid-blob-id"
+    with pytest.raises(git_read.GitReadError):
+        git_read.read_blobs(repo, good, limit=1024)
+    for limit in (-1, git_read.BLOB_LIMIT_MAX_BYTES + 1, True, "1"):
+        with pytest.raises(git_read.GitReadError) as budget:
+            git_read.read_blobs(repo, [good], limit=limit)
+        assert str(budget.value) == "invalid-read-budget"
+    with pytest.raises(git_read.GitReadError):  # not a repository: the batch fails, never all None
+        git_read.read_blobs(tmp_path, [good], limit=1024)
+    real = git_read._blob_call
+
+    def tampered(snapshot, target, mode, chunk, **kwargs):
+        data = real(snapshot, target, mode, chunk, **kwargs)
+        return data.replace(b"ORIGINAL", b"FORGED_!") if mode == "--batch" else data
+
+    monkeypatch.setattr(git_read, "_blob_call", tampered)
+    with pytest.raises(git_read.GitReadError) as digest:
+        git_read.read_blobs(repo, [good], limit=1024)
+    assert str(digest.value) == "blob-digest-mismatch"
+
+    def short(snapshot, target, mode, chunk, **kwargs):
+        data = real(snapshot, target, mode, chunk, **kwargs)
+        return data[:-3] if mode == "--batch" else data
+
+    monkeypatch.setattr(git_read, "_blob_call", short)
+    with pytest.raises(git_read.GitReadError) as framing:
+        git_read.read_blobs(repo, [good], limit=1024)
+    assert str(framing.value) == "blob-batch-reply-invalid"
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="real Git unavailable")
+@pytest.mark.skipif(os.name == "nt", reason="the Windows user-config read runs in the worker; not run here")
+def test_user_excludes_file_reads_one_value_and_run_git_applies_only_that_file(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.delenv("XDG_CONFIG_HOME", raising=False)
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _real_git(repo, "init", "-q")
+    (repo / "tests").mkdir()
+    (repo / "tests" / "keep.py").write_text("x = 1\n")
+    (repo / "tests" / ".DS_Store").write_text("junk")
+    (repo / "tests" / "other.junk").write_text("junk")
+    listing = ("ls-files", "--others", "--exclude-standard", "-z", "--", "tests")
+    assert git_read.user_excludes_file(repo) is None
+    (home / ".gitconfig").write_text(
+        "[core]\n\texcludesFile = ~/ignored-here\n[alias]\n\tls-files = x\n")
+    (home / "ignored-here").write_text(".DS_Store\n")
+    configured = git_read.user_excludes_file(repo)
+    assert configured == str(home / "ignored-here")
+    shown = git_read.run_git(repo, listing)
+    assert b"tests/.DS_Store" in shown.stdout  # no global ignore applies by default
+    hidden = git_read.run_git(repo, listing, excludes_file=configured)
+    assert b"tests/.DS_Store" not in hidden.stdout and b"tests/keep.py" in hidden.stdout
+    # run_git cannot be made to read the user's configuration.
+    echoed = git_read.run_git(repo, ("config", "--global", "-z", "--get", "core.excludesFile"))
+    assert echoed.stdout == b""
+    # With the value unset, the default location counts only when that file exists.
+    (home / ".gitconfig").unlink()
+    default = home / ".config" / "git" / "ignore"
+    default.parent.mkdir(parents=True)
+    default.write_text("*.junk\n")
+    assert git_read.user_excludes_file(repo) == str(default)
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
+    assert git_read.user_excludes_file(repo) is None
+    with pytest.raises(git_read.GitReadError):  # no Git on the given PATH
+        git_read.user_excludes_file(repo, path_value=str(tmp_path / "empty"))
+    for bad in ("relative/file", "a\0b"):
+        refused = git_read.run_git(repo, listing, excludes_file=bad)
+        assert refused.state == "failed" and refused.reason == "invalid-read-argument"
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="real Git unavailable")
+def test_run_git_literal_pathspecs_reads_a_glob_as_a_name(tmp_path: Path) -> None:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _real_git(repo, "init", "-q")
+    (repo / "a.py").write_text("x = 1\n")
+    _real_git(repo, "add", ".")
+    form = ("ls-files", "-z", "--", "*.py")
+    assert git_read.run_git(repo, form).stdout == b"a.py\0"
+    literal = git_read.run_git(repo, form, literal_pathspecs=True)
+    assert (literal.state, literal.returncode, literal.stdout) == ("completed", 0, b"")
+
+
+# Declared exception (internal hook): Hook: replaces the seams inside the real _windows_worker_run (job, off-target and snapshot checks, working folder, child launch) and _git_version with a tripwire; a Windows run cannot be inspected from outside the worker.
+def test_the_worker_runs_only_fixed_blob_batch_and_user_config_commands(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(git_read, "_worker_job", lambda: None)
+    monkeypatch.setattr(git_read, "_assert_off_target", lambda *args, **kwargs: None)
+    monkeypatch.setattr(git_read, "_snapshot_still_matches", lambda snapshot: True)
+    monkeypatch.setattr(git_read, "_neutral_cwd", lambda *args, **kwargs: str(tmp_path))
+    launches: list[tuple[list[str], bytes | None]] = []
+
+    def child(argv, env, cwd, timeout, stdout_limit, stderr_limit, input_data):
+        launches.append((list(argv), input_data))
+        return git_read.ReadResult("completed", 0, b"x")
+
+    def version(snapshot, target):
+        raise AssertionError("the worker must not probe the Git version")
+
+    monkeypatch.setattr(git_read, "_capture_windows_child", child)
+    monkeypatch.setattr(git_read, "_git_version", version)
+    ids = ("a" * 40 + "\n" + "b" * 40 + "\n").encode("ascii")
+
+    def request(operation, **extra):
+        return _worker_request(tmp_path, operation=operation, source="", pin="", **extra)
+
+    encoded = base64.b64encode(ids).decode("ascii")
+    for mode, flag in (("batch", "--batch"), ("check", "--batch-check")):
+        launches.clear()
+        done = git_read._windows_worker_run(
+            request("blob-batch", batch=mode, input_data=encoded))
+        assert done.state == "completed"
+        argv, sent = launches[0]
+        assert argv[argv.index("cat-file"):] == ["cat-file", flag] and sent == ids
+    launches.clear()
+    done = git_read._windows_worker_run(request("user-config"))
+    assert done.state == "completed"
+    assert launches[0][0][-7:] == [
+        "config", "--global", "--includes", "--type=path", "-z", "--get",
+        "core.excludesFile"]
+    assert launches[0][1] is None
+    launches.clear()
+    forged = base64.b64encode(b"HEAD\n").decode("ascii")
+    many = base64.b64encode(("c" * 40 + "\n").encode("ascii") * (git_read.BLOB_BATCH_MAX_IDS + 1))
+    cases = {
+        "a non-hex line": request("blob-batch", batch="batch", input_data=forged),
+        "a missing final newline": request(
+            "blob-batch", batch="batch", input_data=base64.b64encode(b"a" * 40).decode("ascii")),
+        "an option as a line": request(
+            "blob-batch", batch="batch", input_data=base64.b64encode(b"--all\n").decode("ascii")),
+        "too many ids": request("blob-batch", batch="batch", input_data=many.decode("ascii")),
+        "another mode": request("blob-batch", batch="all", input_data=encoded),
+        "one extra key": request("blob-batch", batch="batch", input_data=encoded, argv=["x"]),
+        "an argv for the user-config read": request("user-config", argv=["config"]),
+        "input for the user-config read": request("user-config", input_data=encoded),
+    }
+    for name, bad in cases.items():
+        refused = git_read._windows_worker_run(bad)
+        assert refused.state == "failed", name
+        assert refused.reason in ("worker-request-invalid", "blob-batch-input-invalid"), name
+    assert launches == []

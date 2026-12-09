@@ -471,7 +471,19 @@ metadata and index-discovery forms are permitted. An old Git that cannot meet
 the object-read floor does not read a missing object, run a remote helper or
 turn unavailable data into an empty result.
 
-On Windows, the helper uses an isolated, validated Python worker. The parent
+Two reads take more than a fixed form. `read_blobs` reads only 40-hex ids; it
+asks for sizes first, reads in groups that fit the 8 MiB output cap (one blob up
+to 256 MiB alone), and checks every blob's SHA-1 against its id, so a replaced or
+tampered object refuses. `user_excludes_file` reads one value, `core.excludesFile`,
+from the user's global Git configuration with a closed environment (`HOME` and
+`XDG_CONFIG_HOME`); the value only names a file that hides paths from a
+listing, and no other route through the helper reads the user's configuration.
+
+On Windows, the helper uses an isolated, validated Python worker. Its fixed
+operations (a read form, the hook-index read, the origin-config read, a blob
+batch and the user-config read) each rebuild their own Git command, and the
+worker refuses a request that carries any other key or, for a blob batch, any
+input that is not 40-hex ids one per line (at most 10,000). The parent
 reads the helper's own file at each worker start and hands the worker those
 bytes with a digest that only detects damage on the pipe; the worker checks
 that digest, installs a kill-on-close Windows Job before it starts Git, and fails before Git launch if Job setup is

@@ -605,7 +605,7 @@
     },
     {
       "dst": "dev/tools/git_read.py",
-      "hash": "sha256:47ccb9060688642c0624361d4c0f683f9a6a2ac954a3c64b45976362db8be721",
+      "hash": "sha256:3c0a8c7d9f0ddd941ad70ed61076628695db440b678f6c6bd5d31c0b42459a92",
       "src": "skills/_lib/git_read.py",
       "verbatim": true
     },
