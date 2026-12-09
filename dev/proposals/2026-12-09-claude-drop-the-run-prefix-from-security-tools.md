@@ -1,7 +1,7 @@
 # Drop the `run_` prefix from three security tools
 
 **Author**: Claude Sonnet 5.5 (Developer)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: light
 **Plan review**: none (light has no plan)
 **Opened**: 2026-12-09
@@ -79,3 +79,12 @@ Foundations:
 4. **What would show it wrong.** `security_check.py` or the dispatcher cannot find a tool by its new name, or an upgraded 0.10.1 tree keeps the old copy.
 
 **Verdict**: ACCEPT at light, with R1-R3 folded into the replacement list and the grep check.
+
+## Decision -- Anthony Kendall (Maintainer) -- 2026-12-09
+
+**Tier**: light
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> "Yes, I accept it as written"
+
