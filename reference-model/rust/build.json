@@ -1,6 +1,6 @@
 {
  "inputs": ["Cargo.lock"],
  "setup": [
-  {"argv": ["{cargo}", "fetch", "--locked"], "env": {"CARGO_HOME": "{store}"}}
+  {"argv": ["{cargo}", "fetch", "--locked"], "env": {"CARGO_HOME": "{store}", "RUSTC": "{rustc}"}}
  ]
 }
