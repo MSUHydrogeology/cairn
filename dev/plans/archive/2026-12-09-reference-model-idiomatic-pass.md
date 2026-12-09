@@ -1,7 +1,7 @@
 # Plan: Make each reference copy read like an expert wrote it (plan g)
 
 **Source proposal**: dev/proposals/2026-12-07-claude-reference-model-in-eight-more-languages.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`
@@ -181,6 +181,37 @@ Record of the work, in order. Every graph run used the CLI's `test` with the int
 
 ## Plan costs
 
+Overall coverage is unknown. Recent attribution recovery was partial. 11329 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| archive | claude-opus-5-5 | high | 1 | 55610.4 | none | unknown |
+| javascript | claude-sonnet-5-5 | medium | 56 | 2378994.9 | 114.3 s | unknown |
+| code review 2 | claude-opus-5-5 | high | 4 | 345830.8 | none | unknown |
+| code review 2 | claude-sonnet-5-5 | medium | 3 | 74781.9 | none | unknown |
+| code review | claude-sonnet-5-5 | medium | 12 | 573159.6 | none | unknown |
+| revise code | claude-opus-5-5 | high | 4 | 371415.6 | 37.9 s | unknown |
+| python canary parity | claude-opus-5-5 | high | 1 | 99025.8 | none | unknown |
+| code review | claude-opus-5-5 | high | 1 | 140089.6 | none | unknown |
+| implement | claude-opus-5-5 | high | 39 | 2758771.8 | none | unknown |
+| julia | claude-sonnet-5-5 | medium | 3 | 88374.4 | none | unknown |
+| cpp | claude-sonnet-5-5 | medium | 2 | 66595.6 | none | unknown |
+| c | claude-sonnet-5-5 | medium | 4 | 123929.6 | none | unknown |
+| java | claude-sonnet-5-5 | medium | 3 | 97016.2 | none | unknown |
+| fortran | claude-sonnet-5-5 | medium | 4 | 113802.2 | none | unknown |
+| rust | claude-sonnet-5-5 | medium | 4 | 129446.2 | none | unknown |
+| python | claude-sonnet-5-5 | medium | 32 | 1135868.7 | none | unknown |
+| matlab | claude-sonnet-5-5 | medium | 40 | 838877 | none | unknown |
+| implement | claude-sonnet-5-5 | medium | 8 | 226488.4 | none | unknown |
+| revise plan | claude-opus-5-5 | high | 6 | 447281.4 | 63.1 s | unknown |
+| plan review | claude-opus-5-5 | high | 6 | 472653.8 | none | unknown |
+| plan review | claude-sonnet-5-5 | medium | 21 | 357110.1 | none | unknown |
+| write plan | claude-opus-5-5 | high | 7 | 474986.8 | none | unknown |
+| write plan | claude-sonnet-5-5 | medium | 10 | 248970.1 | none | unknown |
+| dev&#47;proposals&#47;2026-12-07-claude-reference-model-in-eight-more-languages.md&#58; write plans &#40;c&#41; and &#40;d&#41; | claude-opus-5-5 | high | 16 | 1126491.2 | none | unknown |
+| dev&#47;proposals&#47;2026-12-07-claude-reference-model-in-eight-more-languages.md&#58; write plans &#40;c&#41; and &#40;d&#41; | claude-sonnet-5-5 | medium | 16 | 685568.3 | none | unknown |
+| dev&#47;proposals&#47;2026-12-07-claude-reference-model-in-eight-more-languages.md&#58; record Maintainer direction on packages | claude-opus-5-5 | high | 3 | 186577.4 | none | unknown |
+| dev&#47;proposals&#47;2026-12-07-claude-reference-model-in-eight-more-languages.md&#58; write plan &#40;b&#41; | claude-opus-5-5 | high | 8 | 441414.8 | none | unknown |
+| dev&#47;proposals&#47;2026-12-07-claude-reference-model-in-eight-more-languages.md&#58; write plan &#40;b&#41; | claude-sonnet-5-5 | medium | 22 | 699132.5 | none | unknown |
+
+Commits: 16 before the archive commit (changed the plan or name it).
