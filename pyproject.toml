@@ -152,6 +152,7 @@ patterns = [
     "test_module_merge",
     "test_module_merge_lockfile",
     "test_test_graph_ignored_worktree",
+    "test_test_graph_matlab_reader",
     "test_test_graph_store",
     "test_vm_tool",
 ]
@@ -175,7 +176,7 @@ patterns = [
     "test_skills_upgrade",
     "test_finalize_retired_living_state",
     "test_retire_wrapper",
-    "test_upgrade_documentation_plan_moved",
+    "test_forge_label_tool",
 ]
 
 # Several components together: installed modules and skills, the session and coordination tools, and
@@ -197,6 +198,7 @@ patterns = [
     "test_doc_drift_tools",
     "test_drift_surfacing",
     "test_meter",
+    "test_meter_split",
     "test_archive",
     "test_repo_root",
     "test_replacement_tools",
