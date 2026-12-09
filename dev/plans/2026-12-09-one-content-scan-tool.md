@@ -166,5 +166,5 @@ The code review (`e87c7ec8`) accepts. Each open item, disposed:
 - **Other files naming the runner:** the board row is struck at this archive. The `run_` prefix and `repo_root.py` proposals repoint in their own builds, which follow this merge. `dev/measurement/consumer.md` records a past Consumer pass and stays as written. **accept**.
 - **The generated base copy of `content-security.md`:** its lock row is `unrecoverable_base`, and no command rewrites it. Left as it was. **accept**.
 - **Review finding 2 (argparse already refuses `--audit --no-urls`):** the test stays as a guard against a later change. **accept**.
-- **Test rows the review measured as covered elsewhere:** rows of `test_each_mode_exits_its_own_code` in `tests/test_security_stack.py`. They are kept. They cost seconds, and cutting a test in that protected file needs its own Security Review. They go to the Consumer's post-tag pass. **defer**.
+- **Test rows the review measured as covered elsewhere:** rows of `test_each_mode_exits_its_own_code` in `tests/test_security_stack.py`. They are kept. They cost seconds, and cutting a test in that protected file needs its own Security Review. The Consumer's post-tag pass may cut them under its own Security Review. **wontfix**.
 
