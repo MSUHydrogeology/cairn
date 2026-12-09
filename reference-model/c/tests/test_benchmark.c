@@ -1,0 +1,38 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Anthony Kendall and the Cairn contributors
+// Guards:
+// - benchmarks/benchmark.c
+// - benchmarks/benchmark.h
+// - src/groundwater.c
+// - src/groundwater.h
+// - case-reader/case_json.c
+// - case-reader/case_json.h
+// - cases/benchmark.json
+// Whole-file guard reasons:
+// - The benchmark, solve and frozen workload cases define this run.
+#include <string.h>
+#include "benchmark.h"
+#include "support.h"
+
+CAIRN_CASE(small_and_large_workloads) {
+    bench_row rows[4];
+    int count = 0;
+    char path[1200], error[CJ_ERROR] = "";
+    case_path("benchmark.json", path, sizeof path);
+    REQUIRE(run_benchmark(path, rows, 4, &count, error) == 0);
+    REQUIRE(count == 2);
+    CAIRN_CHECK(!strcmp(rows[0].id, "bench-small") && !strcmp(rows[1].id, "bench-large"));
+    for (int r = 0; r < count; r++) {
+        double min = rows[r].seconds[0], max = rows[r].seconds[0];
+        CAIRN_CHECK(rows[r].repetitions == 5);
+        for (int i = 0; i < rows[r].repetitions; i++) {
+            CAIRN_CHECK(isfinite(rows[r].seconds[i]) && rows[r].seconds[i] > 0.0);
+            min = fmin(min, rows[r].seconds[i]);
+            max = fmax(max, rows[r].seconds[i]);
+        }
+        CAIRN_CHECK(rows[r].min == min && rows[r].max == max);
+        CAIRN_CHECK(rows[r].min <= rows[r].median && rows[r].median <= rows[r].max);
+    }
+}
+
+CAIRN_CLOSE()
