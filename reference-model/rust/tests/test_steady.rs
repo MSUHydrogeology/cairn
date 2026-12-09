@@ -74,7 +74,7 @@ fn recharge() {
     let heads = last_head(&model, &solution);
     assert!(closeto(heads, &expected, limit));
     let differences: Vec<f64> = heads.iter().zip(&continuum).map(|(h, c)| h - c).collect();
-    assert!(closeto(&differences, &vec![offset; 8], limit));
+    assert!(closeto(&differences, &[offset; 8], limit));
     let [left, right, ..] = last_rates(&solution);
     assert!(closeto(&[left, right], &[-0.5, -0.5], steady_limit(&model, &[-0.5, -0.5])));
     balance(&model, &solution);

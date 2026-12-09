@@ -13,7 +13,7 @@
 //   writes the positive-time profiles with labeled exact overlays.
 use serde_json::Value;
 use std::collections::BTreeMap;
-use std::fmt;
+use std::fmt::{self, Write as _};
 use std::fs;
 use std::path::Path;
 
@@ -170,14 +170,18 @@ pub fn solve(model: &Value) -> Result<Solution, Error> {
     }
     let pumped_cell = (coordinate.floor() as usize).min(count - 1); // zero-based
 
-    let transmissivity: Vec<f64> = (0..count).map(|i| if i < split { left_t } else { right_t }).collect();
-    let faces: Vec<f64> = (0..count - 1)
-        .map(|i| 1.0 / (width / (2.0 * transmissivity[i]) + width / (2.0 * transmissivity[i + 1])))
+    let transmissivity: Vec<f64> =
+        std::iter::repeat_n(left_t, split).chain(std::iter::repeat_n(right_t, count - split)).collect();
+    let faces: Vec<f64> = transmissivity
+        .windows(2)
+        .map(|pair| 1.0 / (width / (2.0 * pair[0]) + width / (2.0 * pair[1])))
         .collect();
     let mut diagonal = vec![storage; count];
-    for (i, face) in faces.iter().enumerate() {
-        diagonal[i] += face;
-        diagonal[i + 1] += face;
+    for (cell, face) in diagonal[1..].iter_mut().zip(&faces) {
+        *cell += face;
+    }
+    for (cell, face) in diagonal.iter_mut().zip(&faces) {
+        *cell += face;
     }
     let mut source = vec![recharge * width; count];
     source[pumped_cell] -= pumping;
@@ -219,7 +223,7 @@ pub fn solve(model: &Value) -> Result<Solution, Error> {
         let new = advance(&head);
         let ends: Vec<f64> = boundaries
             .iter()
-            .map(|&(cell, conductance, value)| if conductance != 0.0 { conductance * (value - new[cell]) } else { value })
+            .map(|&(cell, conductance, value)| if conductance == 0.0 { value } else { conductance * (value - new[cell]) })
             .collect();
         let (left, right) = (ends[0], ends[1]);
         let storage_rate = storage * fsum(new.iter().zip(&head).map(|(n, o)| n - o));
@@ -274,7 +278,7 @@ pub fn write_tables(model: &Value, solution: &Solution, destination: impl AsRef<
     let mut heads = format!("{HEAD_HEADER}\n");
     for step in &solution.steps {
         for (x, head) in solution.x_m.iter().zip(&solution.heads[step]) {
-            heads.push_str(&format!("{step},{},{},{}\n", text(*step as f64 * dt), text(*x), text(*head)));
+            let _ = writeln!(heads, "{step},{},{},{}", text(*step as f64 * dt), text(*x), text(*head));
         }
     }
     fs::write(destination.join("heads.csv"), heads).map_err(io)?;
@@ -282,7 +286,7 @@ pub fn write_tables(model: &Value, solution: &Solution, destination: impl AsRef<
     for (index, rates) in solution.budget.iter().enumerate() {
         let step = index + 1;
         let cells: Vec<String> = rates.iter().map(|rate| text(*rate)).collect();
-        budget.push_str(&format!("{step},{},{}\n", text(step as f64 * dt), cells.join(",")));
+        let _ = writeln!(budget, "{step},{},{}", text(step as f64 * dt), cells.join(","));
     }
     fs::write(destination.join("budget.csv"), budget).map_err(io)?;
     Ok(())
