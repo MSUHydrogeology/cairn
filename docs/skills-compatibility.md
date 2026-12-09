@@ -4,19 +4,19 @@
 
 <!-- GENERATED from templates/skills/_data/vendor_targets.yml by
      install.scaffold.render_compatibility_matrix; hand edits are
-     replaced on the next render.  Levels are CLAIMED-pending-fixture
-     (II3): a target is `native-tested` only once a fixture proves
-     install + invoke on it. -->
+     replaced on the next render.  `Tried` is the date of an attended
+     session-start run in that tool, or `not yet`; it says the tool
+     worked then, not that it still does. -->
 
-| Target | Tier | Format | Install/invoke level | Auto-suppress |
-|--------|------|--------|----------------------|---------------|
-| agents-native | alias | skill-md | native-claimed-unverified | declared-flag |
-| antigravity | alias | skill-md | native-claimed-unverified | cli-backstop-only |
-| claude-code | copy | skill-md | native-claimed-unverified | declared-flag |
-| codex | alias | skill-md | native-claimed-unverified | cli-backstop-only |
-| cursor | alias | skill-md | native-claimed-unverified | cli-backstop-only |
-| github-copilot | alias | skill-md | native-claimed-unverified | cli-backstop-only |
-| windsurf | alias | skill-md | native-claimed-unverified | cli-backstop-only |
+| Target | Tier | Format | Route | Tried | Auto-suppress |
+|--------|------|--------|-------|-------|---------------|
+| agents-native | alias | skill-md | native | not yet | declared-flag |
+| antigravity | alias | skill-md | native | 2026-12-09 | cli-backstop-only |
+| claude-code | copy | skill-md | native | 2026-12-09 | declared-flag |
+| codex | alias | skill-md | native | 2026-12-09 | cli-backstop-only |
+| cursor | alias | skill-md | native | not yet | cli-backstop-only |
+| github-copilot | alias | skill-md | native | not yet | cli-backstop-only |
+| windsurf | alias | skill-md | native | not yet | cli-backstop-only |
 
 ## Runtime copy refresh
 

@@ -40,12 +40,8 @@ pytestmark = pytest.mark.skipif(
     reason="templates/skills not available",
 )
 
-_VALID_LEVELS = {
-    "native-tested", "native-claimed-unverified", "manual-fallback", "unsupported",
-}
-_VALID_SUPPRESS = {
-    "native-tested", "declared-flag", "mitigated", "cli-backstop-only",
-}
+_VALID_LEVELS = {"native", "manual-fallback", "unsupported"}
+_VALID_SUPPRESS = {"declared-flag", "mitigated", "cli-backstop-only"}
 
 
 def test_committed_matrix_matches_generator():
@@ -54,3 +50,13 @@ def test_committed_matrix_matches_generator():
         "docs/skills-compatibility.md is stale -- regenerate it with "
         "render_compatibility_matrix (it is generated, not hand-edited)."
     )
+
+
+def test_targets_use_the_route_and_trial_vocabulary():
+    for row in load_vendor_targets(TEMPLATES_ROOT):
+        assert row["level"] in _VALID_LEVELS, row["target"]
+        assert row["auto_suppress"] in _VALID_SUPPRESS, row["target"]
+        tried = row["tried"]
+        assert tried == "not yet" or (
+            isinstance(tried, dict) and tried.get("date") and tried.get("by")
+        ), row["target"]

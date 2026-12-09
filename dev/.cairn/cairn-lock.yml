@@ -6,8 +6,9 @@
   "cairn_version": "0.10.1",
   "files": [
     {
+      "base_hash": "sha256:cc8f19f56b8231d65da0cfe41b3564e4e41272a44760327beb63f740c01b5036",
       "dst": ".agents/skills/_data/vendor_targets.yml",
-      "hash": "sha256:cc8f19f56b8231d65da0cfe41b3564e4e41272a44760327beb63f740c01b5036",
+      "hash": "sha256:f6f151f2293f6dc7a7e59c96657a0b0a1a4a52003dd73b3bbd2f97c718739343",
       "src": "skills/_data/vendor_targets.yml",
       "verbatim": true
     },

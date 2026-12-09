@@ -73,3 +73,17 @@ I read the proposal, both copies of `vendor_targets.yml` (identical by `cmp`), `
 
 > "Yes"
 
+
+## Implementation verification -- Claude Sonnet 5.5 (Developer) -- 2026-12-09
+
+Built as written. The two data copies (`templates/skills/_data/vendor_targets.yml`, `.agents/skills/_data/vendor_targets.yml`) are byte-identical (`cmp`). Every `level` is now `native`; each target has a `tried` field. The old `native-tested` meaning under `auto_suppress` is gone too (the Decision summary named it); `declared-flag` now reads "no run has shown it suppresses".
+
+**Trial records.** Claude Code, Antigravity and Codex: `{"date": "2026-12-09", "by": "Maintainer"}`. No commit is recorded: the Maintainer's report gave the date and the three tools, not the Cairn commit, and I could not establish one. `agents-native`, `github-copilot`, `cursor` and `windsurf`: `not yet`. `agents-native` is the shared read-path, not a tool, so no trial applies. The generated doc renders the date (and a commit if one is ever recorded).
+
+**Measured.**
+
+* `python -m pytest -q tests/test_skills_matrix.py`: 2 passed. One test is new: every row's `level`, `auto_suppress` and `tried` uses the new words. The existing test confirms `docs/skills-compatibility.md` matches the generator; I regenerated it with `render_compatibility_matrix`.
+* `git grep` for `native-tested`, `native-claimed-unverified`, "fixture PROVES", "only a fixture" and "CLAIMED-pending", outside proposals, archives and the CHANGELOG: no hits.
+* Lock: `python install/scaffold.py upgrade --target . --finalize .agents/skills/_data/vendor_targets.yml` advanced that one hash to `sha256:f6f151f2...9343`, which matches `shasum -a 256` of the file. The command also added a `base_hash` line holding the old hash; I left it as the tool wrote it.
+
+**Not run.** Any new trial in a tool; the rest of the test suite; `verify_integrity` passes for this file but reports 17 violations in other files (AGENTS.md, dev/measurement and others) that this change did not touch.

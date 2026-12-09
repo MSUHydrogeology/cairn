@@ -788,12 +788,21 @@ def load_vendor_targets(templates_root: Path) -> list[dict[str, Any]]:
     return list(data.get("targets", []))
 
 
+def _render_tried(tried) -> str:
+    """A trial record as its date (and commit when one is recorded), else
+    ``not yet``."""
+    if isinstance(tried, dict) and tried.get("date"):
+        commit = tried.get("commit")
+        return f"{tried['date']} ({commit})" if commit else str(tried["date"])
+    return "not yet"
+
+
 def render_compatibility_matrix(templates_root: Path) -> str:
     """Render the skills compatibility matrix from the vendor-targets table.
 
-    Generated, never hand-authored: the published level for
-    each target is the table's, and the table's levels are claimed-pending-
-    fixture until the harness verifies a target as ``native-tested``. The
+    Generated, never hand-authored: the published route (``level``) and
+    trial record (``tried``) for each target are the table's. A trial is an
+    attended session-start run, shown as its date or ``not yet``. The
     ``auto_suppress`` column makes the gap visible per target rather than
     buried in prose.  Deterministic (sorted by target) so the drift gate is
     stable."""
@@ -805,17 +814,18 @@ def render_compatibility_matrix(templates_root: Path) -> str:
         "",
         "<!-- GENERATED from templates/skills/_data/vendor_targets.yml by",
         "     install.scaffold.render_compatibility_matrix; hand edits are",
-        "     replaced on the next render.  Levels are CLAIMED-pending-fixture",
-        "     (II3): a target is `native-tested` only once a fixture proves",
-        "     install + invoke on it. -->",
+        "     replaced on the next render.  `Tried` is the date of an attended",
+        "     session-start run in that tool, or `not yet`; it says the tool",
+        "     worked then, not that it still does. -->",
         "",
-        "| Target | Tier | Format | Install/invoke level | Auto-suppress |",
-        "|--------|------|--------|----------------------|---------------|",
+        "| Target | Tier | Format | Route | Tried | Auto-suppress |",
+        "|--------|------|--------|-------|-------|---------------|",
     ]
     for r in rows:
         out.append(
             f"| {r['target']} | {r['tier']} | {r.get('format', '-')} "
-            f"| {r.get('level', '-')} | {r.get('auto_suppress', '-')} |"
+            f"| {r.get('level', '-')} | {_render_tried(r.get('tried'))} "
+            f"| {r.get('auto_suppress', '-')} |"
         )
     out += [
         "",
