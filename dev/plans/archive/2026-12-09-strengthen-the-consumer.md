@@ -1,7 +1,7 @@
 # Plan: Strengthen the Consumer
 
 **Source proposal**: dev/proposals/archive/2026-12-09-claude-strengthen-the-consumer.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`
@@ -39,7 +39,7 @@ Step 1 edits no file; steps 2 to 7 are one commit each, by exact replacement in 
 3. **Tests (proposal 2).** Exact replacements in steps 3, 4 and 6:
    - Step 3: "Record each class the test meets; a test that meets none, or whose sort is unclear, stays on the list unsorted." is replaced by the unclear-case rule (the independent reviewer keeps a test only by naming a failure that only it catches). "Read `python dev/tools/test_coupling.py` as one input; it is file-level and covers only private reach and missing promise lists, so read the test itself for the rest." is extended with the `coverage --current` guard rows, the theme question per test file and its `Guards:` list, and the sentence that where a project has few `Guards:` lists the reading carries the step and the record says so.
    - Step 4: after its opening sentence, add the three grounds (overlap with check 4 and a fault set agreed before the cut; paperwork, where the class is the evidence and check 4 does not apply; whole theme, one cut), that combining into a parametrized test stays allowed, the dated line with "restore if", the reviewer reading every cut, restores counted in the next window, and the afterwards check (`test_graph.py coverage BASE HEAD` shows no "new uncovered" row; the reviewer reads code without a promise). Step 4's "evidence (which names the sort class or the duplicate it relied on)" is kept.
-   - Exclusions, stated in step 4 beside the stop list, not in place of it: tests the [protected-surface rule](../rules/protected-surfaces.md) exempts (security-tier files, `native` marks, tests of high-risk surfaces, and tests named as guards by a release document, `install/SAFETY.md`, `install/_scaffold/SECURITY_MUTATIONS.md` or a shipped file), refusal and hostile-state tests, files an open plan is changing, and failing tests. The paperwork ground never applies to an excluded test.
+   - Exclusions, stated in step 4 beside the stop list, not in place of it: tests the [protected-surface rule](../../rules/protected-surfaces.md) exempts (security-tier files, `native` marks, tests of high-risk surfaces, and tests named as guards by a release document, `install/SAFETY.md`, `install/_scaffold/SECURITY_MUTATIONS.md` or a shipped file), refusal and hostile-state tests, files an open plan is changing, and failing tests. The paperwork ground never applies to an excluded test.
    - Step 6, check 4: "With one bounded fault set agreed before cuts, compare ..." gains "for each overlap cut".
 4. **Rules and files (proposal 3 and 4).**
    - Step 5: add that every rule line in scope gets the question, a line staying if a reader would otherwise get something wrong and no other line tells them; on an adopter only lines that differ from `dev/.cairn/base/` are in scope and doubtful installed lines are reported to Cairn; the agent-observations removals are listed in the same rule-cuts proposal, so the Maintainer's Decision on that proposal covers them. The sentence "Name an entry that keeps recurring as a candidate for a rule; write no rule." is deleted whole; "Add no rule." stands.
@@ -69,7 +69,7 @@ Signals the change is wrong: the stop list or the protected-surface paragraph of
 
 <!-- cairn:slot documentation-tier-home -->
 **Doc tier home rule** — route doc and doctrine changes by layer per
-[`dev/DOCUMENTATION_PLAN.md`](../DOCUMENTATION_PLAN.md):
+[`dev/DOCUMENTATION_PLAN.md`](../../DOCUMENTATION_PLAN.md):
 cross-cutting prescription → governing layer (`AGENTS.md`);
 deliberation about what to build → deliberation layer (`dev/`);
 description of the software as it is → descriptive layer (`docs/`). A
@@ -109,7 +109,7 @@ Reviewed commit: `4de0bf268` (plan body), with the Internal review at `148eace7c
 
 **Conclusion**: ready to implement after S1, S2, S4 and S5 are closed in the plan text; S3 can close during implementation. S6 needs no change.
 
-**[S1] The exclusion "security tests" is narrower than the rule it replaces, and the new paperwork ground has no fault check.** The module's step 4 today defers to the [protected-surface rule](../rules/protected-surfaces.md), whose exempt list is wider than the `security` tier: tests of any high-risk surface (installer, lockfile and manifests, templates, the interpreter binding, the portable sweep), `native` marks, and tests that a release document, `install/SAFETY.md`, `install/_scaffold/SECURITY_MUTATIONS.md` or a shipped file names as a guard. Plan step 3 lists only "security tests (still need their Security Review)". Under the paperwork ground, "a hash or exact bytes no code verifies" needs no check 4, and unclear cases now default to cut unless the reviewer names a failure. A test that pins a lockfile or install-manifest byte form, outside the `security` tier patterns, could leave as paperwork with no fault comparison and no Security Review. Satisfier: the exclusion bullet says "tests the protected-surface rule exempts (security-tier files, `native` marks, tests of high-risk surfaces and tests named as guards)" with the link, not "security tests"; and, as the Internal review's finding 3 also asks, the plan states that step 4's stop list and its protected-surface paragraph ("Removal, combination, rename or move ... requires its existing Security Review ... remain off limits to the Consumer even after Security Review") stay byte-for-byte. Add both to "Signals the change is wrong".
+**[S1] The exclusion "security tests" is narrower than the rule it replaces, and the new paperwork ground has no fault check.** The module's step 4 today defers to the [protected-surface rule](../../rules/protected-surfaces.md), whose exempt list is wider than the `security` tier: tests of any high-risk surface (installer, lockfile and manifests, templates, the interpreter binding, the portable sweep), `native` marks, and tests that a release document, `install/SAFETY.md`, `install/_scaffold/SECURITY_MUTATIONS.md` or a shipped file names as a guard. Plan step 3 lists only "security tests (still need their Security Review)". Under the paperwork ground, "a hash or exact bytes no code verifies" needs no check 4, and unclear cases now default to cut unless the reviewer names a failure. A test that pins a lockfile or install-manifest byte form, outside the `security` tier patterns, could leave as paperwork with no fault comparison and no Security Review. Satisfier: the exclusion bullet says "tests the protected-surface rule exempts (security-tier files, `native` marks, tests of high-risk surfaces and tests named as guards)" with the link, not "security tests"; and, as the Internal review's finding 3 also asks, the plan states that step 4's stop list and its protected-surface paragraph ("Removal, combination, rename or move ... requires its existing Security Review ... remain off limits to the Consumer even after Security Review") stay byte-for-byte. Add both to "Signals the change is wrong".
 
 **[S2] Deleting untracked files: where, and what is never on the list.** (a) Step 1 runs the pass in a `git worktree`; a fresh worktree has no untracked files except the pass's own, so the untracked-file sub-bullet either does nothing or reaches into the main checkout. The plan should say which tree it lists (the main checkout) and that the pass never lists or deletes in another worktree or another session's tree. (b) In this checkout the ignored files include `.claude/` and `.codex/` (harness permission settings and agent memory), `dev/intents.jsonl` (the claim log), `dev/.cairn/*.lock` and the skill-copy receipt, and `dev/reflections/`. The proposal's exclusion is "anything a live file or tool names"; these are named mainly by `.gitignore`, so whether they are excluded depends on whether `.gitignore` counts as a live file. Deleting `.claude/` would change the agent's own security settings, which no Maintainer yes on a file list should do by accident, and deleting a lock or the intent log breaks coordination for other sessions. The interpreter binding is a high-risk surface; it now lives in Git administration, and `.gitignore` still names the older `dev/.cairn/local-env.json`. On an adopter such as LHM, untracked files may also hold private data or credentials. Satisfier: the sub-bullet names these exclusions outright: harness and agent configuration folders, Cairn's local state under `dev/.cairn/` and `dev/intents.jsonl`, lock files, the interpreter binding, and any file that may hold credentials, keys or private data (judged by name and place; the pass does not open a file to build the list). Say also that the list the Maintainer sees states that a deleted untracked file cannot be recovered, and that the yes applies to the items named in that message only.
 
@@ -172,6 +172,43 @@ What I checked: `git diff 4de0bf268 HEAD -- dev/modules/consumer.md` read in ful
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Overall coverage is unknown. Recent attribution recovery was partial. 12416 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| code revision | claude-fable-5-2 | frontier | 4 | 400708.8 | none | unknown |
+| 7 | claude-sonnet-5-5 | medium | 8 | 172837.9 | none | unknown |
+| code review | claude-fable-5-2 | frontier | 3 | 324710.8 | none | unknown |
+| code review | claude-sonnet-5-5 | medium | 11 | 266310.3 | none | unknown |
+| plan revision and implementation | claude-fable-5-2 | frontier | 3 | 293548.6 | none | unknown |
+| 6 | claude-sonnet-5-5 | medium | 4 | 80631.1 | none | unknown |
+| 5 | claude-sonnet-5-5 | medium | 1 | 21135.6 | none | unknown |
+| 4 | claude-sonnet-5-5 | medium | 2 | 51113.3 | none | unknown |
+| 3 | claude-sonnet-5-5 | medium | 1 | 27212.3 | none | unknown |
+| 2 | claude-sonnet-5-5 | medium | 2 | 50241.9 | none | unknown |
+| 1 | claude-sonnet-5-5 | medium | 18 | 829169.8 | none | unknown |
+| plan review | claude-fable-5-2 | frontier | 7 | 716983.2 | none | unknown |
+| plan security review | claude-opus-5-5 | high | 6 | 257989.6 | none | unknown |
+| plan review | claude-opus-5-5 | high | 8 | 524182 | none | unknown |
+| plan review | claude-sonnet-5-5 | medium | 10 | 277213.8 | none | unknown |
+| plan drafting | claude-fable-5-2 | frontier | 6 | 920986.4 | none | unknown |
+| dev&#47;proposals&#47;2026-12-09-claude-strengthen-the-consumer.md&#58; Decision scribe | claude-fable-5-2 | frontier | 5 | 534399.4 | none | unknown |
+| dev&#47;proposals&#47;2026-12-09-claude-strengthen-the-consumer.md&#58; revision on the Maintainer&#39;s direction | claude-fable-5-2 | frontier | 73 | 7718950.6 | none | unknown |
+| dev&#47;proposals&#47;2026-12-09-claude-strengthen-the-consumer.md&#58; reorganize | claude-opus-5-5 | high | 9 | 861382.6 | none | unknown |
+| dev&#47;proposals&#47;2026-12-09-claude-strengthen-the-consumer.md&#58; settle-open-choices | claude-opus-5-5 | high | 5 | 390919.4 | none | unknown |
+| dev&#47;proposals&#47;2026-12-09-claude-strengthen-the-consumer.md&#58; maintainer-addition-6 | claude-opus-5-5 | high | 10 | 732740.8 | none | unknown |
+| dev&#47;proposals&#47;2026-12-09-claude-strengthen-the-consumer.md&#58; maintainer-addition-5 | claude-opus-5-5 | high | 5 | 1742611.6 | none | unknown |
+| dev&#47;proposals&#47;2026-12-09-claude-strengthen-the-consumer.md&#58; maintainer-addition-4 | claude-opus-5-5 | high | 9 | 751465 | none | unknown |
+| dev&#47;proposals&#47;2026-12-09-claude-strengthen-the-consumer.md&#58; maintainer-addition-3 | claude-opus-5-5 | high | 12 | 1925218.2 | none | unknown |
+| dev&#47;proposals&#47;2026-12-09-claude-strengthen-the-consumer.md&#58; maintainer-addition-2 | claude-opus-5-5 | high | 4 | 362824.6 | none | unknown |
+| dev&#47;proposals&#47;2026-12-09-claude-strengthen-the-consumer.md&#58; maintainer-addition | claude-opus-5-5 | high | 8 | 591420.2 | none | unknown |
+| dev&#47;proposals&#47;2026-12-09-claude-strengthen-the-consumer.md&#58; response | claude-opus-5-5 | high | 8 | 1151210.2 | none | unknown |
+| dev&#47;proposals&#47;2026-12-09-claude-strengthen-the-consumer.md&#58; bring to Decision | claude-fable-5-2 | frontier | 3 | 191122.2 | none | unknown |
+| dev&#47;proposals&#47;2026-12-09-claude-strengthen-the-consumer.md&#58; proposal | claude-opus-5-5 | high | 18 | 1067841.2 | none | unknown |
+| dev&#47;proposals&#47;2026-12-09-claude-strengthen-the-consumer.md&#58; review response | claude-fable-5-2 | frontier | 2 | 225717.2 | none | unknown |
+| dev&#47;proposals&#47;2026-12-09-claude-strengthen-the-consumer.md&#58; proposal review | claude-fable-5-2 | frontier | 5 | 522334.2 | none | unknown |
+| dev&#47;proposals&#47;2026-12-09-claude-strengthen-the-consumer.md&#58; proposal review | claude-sonnet-5-5 | medium | 15 | 382636.3 | none | unknown |
+| dev&#47;proposals&#47;2026-12-09-claude-strengthen-the-consumer.md&#58; proposal drafting | claude-fable-5-2 | frontier | 21 | 2392994.8 | none | unknown |
+| dev&#47;proposals&#47;2026-12-09-claude-strengthen-the-consumer.md&#58; proposal drafting | claude-opus-5-5 | high | 23 | 1472411.2 | none | unknown |
+
+Commits: 12 before the archive commit (changed the plan or name it).
