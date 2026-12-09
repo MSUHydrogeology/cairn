@@ -47,3 +47,20 @@ A tool breaks after its recorded date and nobody notices, so a stale "tried" mis
 ## Scope delta
 
 **Scope delta**: preserved
+
+## Review -- Claude Sonnet 5.5 (Internal reviewer) -- 2026-12-09
+
+Reviewed commit: `be6602752` (branch tip `e7cbf2694`; the proposal file is unchanged between them)
+
+**Tier**: light is fair. The change edits a data table, one doc generator and two test/README lists, adds no refusal and no place where outside input enters.
+
+I read the proposal, both copies of `vendor_targets.yml` (identical by `cmp`), `docs/skills-compatibility.md`, the generator at `install/_scaffold/install.py` lines 796-818, `tests/test_skills_matrix.py` lines 44-47, and `tests/fixtures/skills/README.md`, and I searched the repo for the old level names. I ran no tests and did not regenerate the doc.
+
+1. **A second `native-tested` remains.** The `auto_suppress` column also allows `native-tested` ("a fixture PROVES the harness suppresses model-invocation"), and `declared-flag` is defined as "not yet fixture-proven" (`test_skills_matrix.py` line 47; the `_doc` string in the data file). The proposal changes only `level`. After the change, `git grep native-tested` still finds hits, and the plan's "no old level name remains" check would fail or be waved through. Satisfier: say whether `auto_suppress` keeps its fixture-only meaning (a session-start trial does not show suppression, so keeping it is defensible) and then word the check as "no old `level` value remains".
+2. **The new vocabulary is only half stated.** The test's `level` list also holds `manual-fallback` and `unsupported`. The proposal says each target is "tried" or "not yet tried" but not what happens to a manual-tier or unsupported target (none exists today). Satisfier: one line saying those two stay as they are, or fold into the new words.
+3. **A shipped hash changes.** `dev/.cairn/cairn-lock.yml` pins `.agents/skills/_data/vendor_targets.yml` by sha256, and `docs/skills-compatibility.md` is generated. The plan's verification names neither. Satisfier: add "refresh the lock entry for the data copy with the maintained command" to the verification plan (not a one-off script).
+4. **"Who ran it" ships to adopters.** The data file goes to every adopter. Satisfier: record a role ("Maintainer") rather than a personal name.
+5. **The commit field must be real.** "Filled in at implementation" risks a placeholder. Satisfier: if the commit the run used cannot be established from the Maintainer, record the date only and say so, rather than guess a commit.
+6. **Header omits the manifest.** "Bright lines only" skips the lock/manifest surface named in finding 3. Satisfier: list it in the header; the tier stays light because the edit is data, not behavior.
+
+**Not checked:** the exact generator output after the edit, whether other tests read `level` (the search found only `test_skills_matrix.py`), and the Maintainer's three-tool claim beyond the proposal's quote.
