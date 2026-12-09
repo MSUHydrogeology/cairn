@@ -918,8 +918,7 @@ def check_layout(root: Path) -> list[str]:
         "dev/tools/consumer.py",
         "dev/tools/graph_release.py",
         "dev/tools/push_signed_release.sh",  # Maintainer-only release signing
-        "dev/tools/vm.py",  # this machine's test VMs; added 2026-12-01
-        "dev/tools/vm_launcher.py",  # Cairn's own graph launcher for the test VMs; never shipped
+        "dev/tools/vm.py",  # this machine's test VMs and Cairn's own graph launcher for them; never shipped
     })
     for path in tracked:
         if path.startswith("dev/tools/") and path not in owned:

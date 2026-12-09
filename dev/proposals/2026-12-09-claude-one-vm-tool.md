@@ -76,3 +76,19 @@ Record: the direction (one file, one graph route) is sound, and the Scope delta 
 
 > "Yes, I accept the VM proposal as written"
 
+
+## Implementation verification -- Claude Sonnet 5.5 (Developer) -- 2026-12-09
+
+Built as written on `0.11-dev`. Plain summary: `dev/tools/vm.py` now holds the launcher (`identity`, `run COMMIT -- ARGUMENT ...`, the remote worktree check, the process-group stop and the pytest guard); `vm_launcher.py` and `vm.py graph` are gone.
+
+**Measured.** `vm.py` is 643 lines (the proposal estimated about 650; `wc -l`). Tests run: `tests/test_vm_tool.py`, `tests/test_interpreted_rows.py`, `tests/test_notice_install.py` passed; `python tests/check_cairn.py` reports no issues. The `redundancy` sub-gate of `tests/quality_gate.py` lists no `vm.py` definition as unused (it reports other, older findings in other files, which I did not touch). Not run: the full suite, any VM run.
+
+**Choices the proposal left open.**
+- The checkout lookup (`repo_root.py`) moved from import time into `_repo_root()`, called only by `sync` and `current_branch`. Without it a copy kept outside the checkout would fail on import and the file would not be self-contained, and pytest's plugin import would run it. A new test imports a lone copy of the file from an empty folder.
+- `main` tells the two `run` forms apart by the second word: a 40 to 64 character hex commit goes to the launcher, anything else is a host name.
+- The route list in `_run_here` is now `run` and `launch`; `graph`, `selected_files` and the host `workers` key are gone (the key is dropped from the header example; a host file that still has it is read as before).
+- Record changes: both `test-graph.md` copies, the lock hash of `dev/modules/test-graph.md` (my line only), `dev/rules/development-environment.md`, the board row and first-real-run row in `dev/PLANNING.md`, the two never-shipped lists, the whitelist comment and the CHANGELOG line.
+
+**The four-argument check (item 3).** `core/launcher.py` `forwarded()` passes `--preview`, `--maintainer-approved`, `-n` and `--retry` to the launcher unchanged, so `graph` was removed. Difference to note: `graph` filled `-n` from the host's `workers` (default 2); through the launcher `-n` is whatever the `run` command gives (otherwise the graph's own default).
+
+**Remaining, home: the first-real-run board row.** The outside copy named by `CAIRN_LAUNCHER_CAIRN_VM` must be refreshed from this `vm.py` and the VM checkout synced before the first real run; neither was done here.

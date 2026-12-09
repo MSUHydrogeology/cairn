@@ -2,9 +2,8 @@
 
 Guards:
 - dev.tools.vm.remote_command
-- dev.tools.vm.selected_files
 - dev.tools.vm.load_hosts
-- dev.tools.vm.graph
+- dev.tools.vm.main
 - dev.tools.vm.clean
 - dev.tools.vm.check
 """
@@ -46,13 +45,6 @@ def test_windows_command_changes_drive_puts_the_prefix_first_on_path_and_quotes_
     assert '"a b"' in got and '"x&y"' in got
 
 
-def test_selected_files_reads_only_the_indented_launch_lines():
-    preview = ("preview: 2 initial test file(s)\n  refresh: 2 file(s)\n"
-               "    tests/test_b.py  guarded definition changed; prior 1s\n"
-               "    tests/test_a.py  own file edited\n  tests/not_a_launch.py\n")
-    assert sorted(vm.selected_files(preview)) == ["tests/test_a.py", "tests/test_b.py"]
-
-
 def test_load_hosts_refuses_a_missing_file_a_missing_key_and_an_unknown_os(tmp_path):
     with pytest.raises(ValueError, match="no host file"):
         vm.load_hosts(tmp_path / "absent.json")
@@ -67,21 +59,26 @@ def test_load_hosts_refuses_a_missing_file_a_missing_key_and_an_unknown_os(tmp_p
     assert vm.load_hosts(path) == {"linux": POSIX}
 
 
-def test_graph_runs_only_the_approved_count_and_passes_it_on(monkeypatch):
-    sent = []
+def test_main_sends_a_commit_to_the_launcher_and_a_host_name_to_the_remote_run(monkeypatch, capsys):
+    seen = []
+    monkeypatch.setattr(vm, "launch", lambda commit, arguments: seen.append(("launch", commit, arguments)) or 0)
+    monkeypatch.setattr(vm, "_run_remote", lambda host, words, route: seen.append((route, words)) or 0)
+    monkeypatch.setattr(vm, "load_hosts", lambda path=None: {"linux": POSIX})
+    monkeypatch.setattr(vm, "identity", lambda: {"name": "cairn-vm"})
+    commit = "a" * 40
+    assert vm.main(["run", commit, "--", "--preview"]) == 0
+    assert vm.main(["run", "linux", "--", "echo", "hi"]) == 0
+    assert vm.main(["identity"]) == 0
+    assert seen == [("launch", commit, ["--preview"]), ("run", ["echo", "hi"])]
+    assert json.loads(capsys.readouterr().out) == {"name": "cairn-vm"}
 
-    def ssh(host, command, *, capture=False):
-        sent.append(command)
-        preview = "  refresh: 2 file(s)\n    tests/test_a.py  own file edited\n    tests/test_b.py  no pass yet\n"
-        return subprocess.CompletedProcess(command, 0, preview, "")
 
-    monkeypatch.setattr(vm, "_ssh", ssh)
-    assert vm.graph(POSIX, 3, False) == 2 and len(sent) == 1
-    assert vm.graph(POSIX, 2, False) == 0
-    route, words = json.loads(base64.urlsafe_b64decode(shlex.split(sent[2])[-1]))
-    assert route == "graph"
-    assert words[-7:] == ["--maintainer-approved", "2", "-n", "2", "--files",
-                          "tests/test_a.py", "tests/test_b.py"]
+def test_the_file_imports_without_the_checkout_beside_it(tmp_path):
+    copy = tmp_path / "vm.py"
+    shutil.copy(Path(vm.__file__), copy)
+    done = subprocess.run([sys.executable, "-I", "-c", "import runpy, sys; runpy.run_path(sys.argv[1], run_name='x')", str(copy)],
+                          capture_output=True, text=True, check=False, cwd=tmp_path)
+    assert done.returncode == 0, done.stderr
 
 
 def test_clean_and_check_use_only_read_only_commands(monkeypatch):
@@ -134,7 +131,7 @@ def local_vm(tmp_path, monkeypatch):
     checkout = tmp_path / "checkout"
     tools = checkout / "dev/tools"
     tools.mkdir(parents=True)
-    shutil.copy(Path(vm.__file__).with_name("vm_launcher.py"), tools / "vm_launcher.py")  # the guard pytest loads
+    shutil.copy(Path(vm.__file__), tools / "vm.py")  # the guard pytest loads
     scratch = tmp_path / "scratch"
     scratch.mkdir()
     monkeypatch.chdir(checkout)

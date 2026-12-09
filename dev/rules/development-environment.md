@@ -163,7 +163,7 @@ Both VMs use one layout for the VM user `cairn`, shared with modflow_tools
 
 Use `python dev/tools/vm.py check <host>` to see the checkout commit, visible VM test processes, and latest graph run. It starts no tests. `vm.py clean <host>` checks for checkout changes and leaves all temporary folders alone.
 
-Use `vm.py graph <host>` or `vm.py run <host> -- {python} -m pytest …` for a verified private pytest folder. Other commands get a private default scratch folder and control any paths they choose explicitly. Cairn removes its own temporary folder after the command and reports the path if it cannot safely remove it.
+Run the graph on a VM one way: `python dev/tools/test_graph.py run --launcher cairn-vm …` (the host setting `CAIRN_LAUNCHER_CAIRN_VM` names a copy of `vm.py` kept outside the checkout; run `vm.py sync <host>` first and refresh the copy after each edit of `vm.py`). Use `vm.py run <host> -- {python} -m pytest …` for a verified private pytest folder. Other commands get a private default scratch folder and control any paths they choose explicitly. Cairn removes its own temporary folder after the command and reports the path if it cannot safely remove it.
 
 ## Windows VM
 

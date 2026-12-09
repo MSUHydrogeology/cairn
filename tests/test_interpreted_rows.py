@@ -6,7 +6,7 @@ Guards:
 - dev/tools/_graph/languages/interpreted.py
 - dev/tools/_graph/languages/native.py
 - dev/tools/_graph/core/launcher.py
-- dev/tools/vm_launcher.py
+- dev/tools/vm.py
 """
 from __future__ import annotations
 
@@ -36,7 +36,6 @@ ROOT = repository_root(Path(__file__))
 native = importlib.import_module("dev.tools._graph.languages.native")
 interpreted = importlib.import_module("dev.tools._graph.languages.interpreted")
 launcher = importlib.import_module("dev.tools._graph.core.launcher")
-vm_launcher = importlib.import_module("dev.tools.vm_launcher")
 vm = importlib.import_module("dev.tools.vm")
 store = importlib.import_module("dev.tools._graph.core.store")
 select = importlib.import_module("dev.tools._graph.core.select")
@@ -583,7 +582,7 @@ class _Input:
 def _launch(remote, command, **more):
     remote.root.mkdir(exist_ok=True)
     digest = hashlib.sha256(remote.bundle.read_bytes()).hexdigest()
-    return vm_launcher.launch_here([str(remote.bundle), remote.second, digest, "--", *command], remote.root, **more)
+    return vm.launch_here([str(remote.bundle), remote.second, digest, "--", *command], remote.root, **more)
 
 
 def test_the_remote_half_runs_the_command_in_a_worktree_of_the_requested_commit(remote):
@@ -599,7 +598,7 @@ def test_a_command_that_changes_the_worktree_gives_no_pass(remote):
 
 
 def test_a_head_that_is_not_the_requested_commit_gives_no_pass(remote, monkeypatch):
-    monkeypatch.setattr(vm_launcher, "_unchanged", lambda work, commit: False)
+    monkeypatch.setattr(vm, "_unchanged", lambda work, commit: False)
     assert _launch(remote, [sys.executable, "-c", "pass"]) == 3
 
 
@@ -621,19 +620,19 @@ def test_the_time_limit_ends_the_command(remote):
 
 
 def test_a_request_that_is_not_a_bundle_a_commit_a_hash_and_a_command_is_refused(remote):
-    assert vm_launcher.launch_here(["bundle", "not-a-commit", "0" * 64, "--", "x"], remote.root) == 2
-    assert vm_launcher.launch_here(["bundle", remote.second, "0" * 64, "x"], remote.root) == 2
+    assert vm.launch_here(["bundle", "not-a-commit", "0" * 64, "--", "x"], remote.root) == 2
+    assert vm.launch_here(["bundle", remote.second, "0" * 64, "x"], remote.root) == 2
 
 
 def test_a_bundle_whose_hash_differs_from_the_one_sent_gives_no_pass(remote):
     words = [str(remote.bundle), remote.second, "0" * 64, "--", sys.executable, "-c", "pass"]
-    assert vm_launcher.launch_here(words, remote.root) == 3
+    assert vm.launch_here(words, remote.root) == 3
 
 
 def test_the_payload_route_hands_the_launch_the_same_words_and_a_private_temp(monkeypatch, tmp_path):
     words = ["/remote/request.bundle", COMMIT, "--", "python", "dev/tools/test_graph.py", "run", "--files", "t.py"]
     seen = []
-    monkeypatch.setattr(vm_launcher, "launch_here", lambda received, root, *, env: seen.append((received, root, env)) or 0)
+    monkeypatch.setattr(vm, "launch_here", lambda received, root, *, env: seen.append((received, root, env)) or 0)
     (tmp_path / "scratch").mkdir()
     (tmp_path / "checkout").mkdir()
     monkeypatch.setattr(tempfile, "tempdir", str(tmp_path / "scratch"))
@@ -677,9 +676,9 @@ def test_the_local_half_sends_the_graph_command_only_through_the_payload_route(m
         sent.append(argv)
         return Child()
 
-    monkeypatch.setattr(vm_launcher.subprocess, "run", run)
-    monkeypatch.setattr(vm_launcher.subprocess, "Popen", popen)
-    code = vm_launcher.run(commit, ["--files", "tests/a & b.py", "$(x)"])
+    monkeypatch.setattr(vm.subprocess, "run", run)
+    monkeypatch.setattr(vm.subprocess, "Popen", popen)
+    code = vm.launch(commit, ["--files", "tests/a & b.py", "$(x)"])
     line = sent[0][-1]
     payload = line.rsplit(" ", 1)[1]
     route, words = json.loads(base64.urlsafe_b64decode(payload))
@@ -692,12 +691,12 @@ def test_the_local_half_sends_the_graph_command_only_through_the_payload_route(m
 def test_the_launcher_answers_its_name_host_and_file_hash(monkeypatch):
     host = {"ssh": "vm", "os": "posix", "checkout": "c", "transfer": "t", "python": "p"}
     monkeypatch.setattr(vm, "load_hosts", lambda path=None: {"one": host})
-    answer = vm_launcher.identity()
+    answer = vm.identity()
     assert answer == {"name": "cairn-vm", "host": "vm",
-                      "sha256": hashlib.sha256(Path(vm_launcher.__file__).read_bytes()).hexdigest()}
+                      "sha256": hashlib.sha256(Path(vm.__file__).read_bytes()).hexdigest()}
     monkeypatch.setattr(vm, "load_hosts", lambda path=None: {"one": host, "two": host})
     with pytest.raises(ValueError, match="launcher"):
-        vm_launcher.identity()
+        vm.identity()
 
 
 def test_the_pytest_guard_refuses_a_second_base_and_an_addopts_override(monkeypatch, tmp_path):
@@ -705,12 +704,12 @@ def test_the_pytest_guard_refuses_a_second_base_and_an_addopts_override(monkeypa
     base = tmp_path.resolve() / "base"
     monkeypatch.setenv("CAIRN_VM_PYTEST_BASETEMP", str(base))
     options = SimpleNamespace(basetemp=str(base), override_ini=None)
-    vm_launcher.check_basetemp(options, ["--basetemp", str(base), "--", "t.py"])
+    vm.check_basetemp(options, ["--basetemp", str(base), "--", "t.py"])
     for args, extra in ((["--", "t.py"], {}), (["--basetemp=a", "--basetemp", str(base)], {}),
                         (["--basetemp", str(base)], {"override_ini": ["addopts="]}),
                         (["--basetemp", str(base)], {"basetemp": str(tmp_path / "other")})):
         with pytest.raises(pytest.UsageError):
-            vm_launcher.check_basetemp(SimpleNamespace(**{**vars(options), **extra}), args)
+            vm.check_basetemp(SimpleNamespace(**{**vars(options), **extra}), args)
 
 
 # ---------------------------------------------------------------------------

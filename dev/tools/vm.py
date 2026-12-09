@@ -1,29 +1,40 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Work with Cairn's checkout on the test VMs: sync it, run a command, run the graph.
+"""Work with Cairn's checkout on the test VMs: sync it, run a command, and be the launcher that runs the graph there.
 
 The hosts are this machine's, so they live in ``~/.cairn/vms.json`` (or the file
 ``CAIRN_VMS`` names), one entry per host::
 
     {"linux": {"ssh": "linux-dev", "os": "posix",
                "checkout": "/home/cairn/Code/cairn", "transfer": "/home/cairn/Transfer",
-               "python": "/home/cairn/miniconda3/envs/cairn/bin/python3.13", "workers": 2},
+               "python": "/home/cairn/miniconda3/envs/cairn/bin/python3.13"},
      "windows": {"ssh": "cairn-windows", "os": "windows",
                  "checkout": "C:\\\\Users\\\\cairn\\\\Code\\\\cairn",
                  "transfer": "C:\\\\Users\\\\cairn\\\\Transfer",
                  "python": "C:\\\\ProgramData\\\\miniconda3\\\\envs\\\\cairn\\\\python.exe",
-                 "path_prefix": "C:\\\\Program Files\\\\Git\\\\usr\\\\bin", "workers": 2}}
+                 "path_prefix": "C:\\\\Program Files\\\\Git\\\\usr\\\\bin"}}
 
-The optional key ``"launcher": true`` marks the host ``vm_launcher.py`` sends ``test_graph.py run --launcher`` commands
-to; without it that tool uses the only host and refuses when there are several.
+The optional key ``"launcher": true`` marks the host this tool sends ``test_graph.py run --launcher`` commands to; without
+it the only host is used, and several hosts are refused.
+
+The graph runs on a VM one way: ``test_graph.py run --launcher cairn-vm ...``. The host setting
+``CAIRN_LAUNCHER_CAIRN_VM`` names a copy of this one file kept outside the checkout (``[tool.test_graph] launchers``
+lists the name); the graph hashes that copy before its first run and after each run. The copy needs nothing beside it.
+The VM half runs from the VM's own checkout (``dev/tools/vm.py _run_here``), so run ``sync`` before the first launcher
+run, and refresh the outside copy after each edit of this file (its SHA-256 is the launcher's identity). The preview
+(``--preview``), the approved file count (``--maintainer-approved``), ``-n`` and ``--retry`` are the graph's own ``run``
+arguments, and the launcher forwards them unchanged.
 
 Usage::
 
     python dev/tools/vm.py sync linux
     python dev/tools/vm.py run windows -- {python} -m pytest -q tests/security/test_git_read.py
     python dev/tools/vm.py check windows
-    python dev/tools/vm.py graph linux                          # preview: files and time
-    python dev/tools/vm.py graph linux --maintainer-approved N  # run the N files the preview selected
+
+Commands the core sends to the copy::
+
+    vm.py identity                          # one JSON line: name, host, SHA-256 of this file
+    vm.py run COMMIT -- ARGUMENT ...        # the graph's ``run`` arguments, run on the host at COMMIT
 
 Promises:
 - ``sync`` bundles the branch (default: the checkout's current one) with its tags, copies it to the host's transfer
@@ -34,12 +45,16 @@ Promises:
 - ``run`` runs one command in the VM checkout; ``{python}`` stands for the
   configured interpreter; on Windows the configured folder goes first on
   ``PATH`` for that command only. Each command gets its own default scratch
-  folder. Direct configured Python pytest and graph launches require an
+  folder. Direct configured Python pytest launches require an
   explicit owned pytest base. Cleanup touches only that invocation's folder.
-- ``graph`` previews the VM's graph and prints the selected files; it runs them
-  only with ``--maintainer-approved N``, where N is the number of files the
-  Maintainer approved, refuses when N differs from the selection, and passes N
-  on to the graph runner, which checks it again.
+  Importing this file only defines names (pytest loads it as a plugin on a VM).
+- ``identity`` answers the launcher's name, its host and the SHA-256 of this file, so the core can refuse a wrapper
+  whose target changes.
+- ``run COMMIT -- ARGUMENT ...`` (a hex commit, not a host name) sends COMMIT to the host in a bundle and runs the graph's
+  ``run`` arguments there, in a private worktree whose ``HEAD`` equals COMMIT with no change before and after;
+  otherwise the remote half exits 3 and the run gives no pass. A closed standard input, or the time limit, ends the
+  command's whole process group. No argument reaches a shell: the request travels as a base64 payload.
+- The pytest guard (below) refuses a second ``--basetemp``, an ``addopts`` override and a worker with another base.
 - ``check`` reports the checkout commit, visible test process count and last
   graph-run summary without changing the VM. It never displays process arguments.
 - ``clean`` reports checkout changes and leaves temporary folders alone.
@@ -54,19 +69,36 @@ import os
 import re
 import shlex
 import shutil
+import signal
 import stat
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 from pathlib import Path
-import runpy
-_ROOT_HELPER = Path(__file__).resolve().parent / "repo_root.py"
-if not _ROOT_HELPER.is_file():  # a template copy: the shared helper in templates/skills/_lib
-    _ROOT_HELPER = next(p for p in Path(__file__).resolve().parents if p.name == "templates").parent / "templates" / "skills" / "_lib" / "repo_root.py"
-_REPO_ROOT = Path(runpy.run_path(str(_ROOT_HELPER))["repo_root"]())
+
+try:
+    import pytest
+except ImportError:  # the local half and the commands run without pytest
+    pytest = None
 
 SSH_OPTIONS = ("-o", "ConnectTimeout=30", "-o", "ServerAliveInterval=60")
 KEYS = ("ssh", "os", "checkout", "transfer", "python")
+NAME = "cairn-vm"
+_COMMIT = re.compile(r"[a-f0-9]{40,64}\Z")  # a commit or a SHA-256 in hex
+_BASETEMP = "CAIRN_VM_PYTEST_BASETEMP"
+_SECONDS = 24 * 3600  # the whole graph on a VM: no real run takes a day
+_hookimpl = pytest.hookimpl if pytest is not None else (lambda **_: (lambda function: function))
+
+
+def _repo_root() -> Path:
+    """The checkout this tool is in; read only when a command needs it, so a copy kept elsewhere imports cleanly."""
+    import runpy  # noqa: PLC0415 (only the sync commands need the checkout)
+    helper = Path(__file__).resolve().parent / "repo_root.py"
+    if not helper.is_file():  # a template copy: the shared helper in templates/skills/_lib
+        helper = next(p for p in Path(__file__).resolve().parents if p.name == "templates").parent / "templates" / "skills" / "_lib" / "repo_root.py"
+    return Path(runpy.run_path(str(helper))["repo_root"]())
 
 
 def load_hosts(path: Path | None = None) -> dict:
@@ -126,7 +158,7 @@ def _scp_target(host: dict, name: str) -> str:
 
 def current_branch() -> str:
     """The branch this checkout is on; refuses a detached HEAD."""
-    name = subprocess.run(["git", "-C", str(_REPO_ROOT), "branch", "--show-current"],
+    name = subprocess.run(["git", "-C", str(_repo_root()), "branch", "--show-current"],
                           capture_output=True, text=True, check=True).stdout.strip()
     if not name:
         raise SystemExit("vm: the checkout is on a detached HEAD; pass --branch")
@@ -134,7 +166,7 @@ def current_branch() -> str:
 
 
 def sync(host: dict, branch: str) -> int:
-    root = _REPO_ROOT
+    root = _repo_root()
     short = subprocess.run(["git", "-C", str(root), "rev-parse", "--short=8", branch],
                            capture_output=True, text=True, check=True).stdout.strip()
     name = f"cairn-{short}.bundle"
@@ -302,6 +334,149 @@ def _raise_walk_error(error):
     raise error
 
 
+# ---------------------------------------------------------------------------
+# The pytest guard (direct pytest on a VM)
+# ---------------------------------------------------------------------------
+
+
+def check_basetemp(options, args):
+    """Refuse a run that does not use the one private base named by ``CAIRN_VM_PYTEST_BASETEMP``."""
+    expected = os.environ.get(_BASETEMP)
+    if expected is None:
+        return
+    path = Path(expected)
+    flags = args[:args.index("--")] if "--" in args else args
+    bases = sum(arg == "--basetemp" or arg.startswith("--basetemp=") for arg in flags)
+    overrides = getattr(options, "override_ini", None) or ()
+    if (bases != 1 or any(item.partition("=")[0].strip() == "addopts" for item in overrides)
+            or not path.is_absolute() or path.resolve() != path
+            or not options.basetemp or Path(options.basetemp) != path
+            or getattr(options, "tx", None) or getattr(options, "px", None)):
+        raise pytest.UsageError("managed VM pytest requires its single private temporary base")
+
+
+class DirectTempGuard:
+    @_hookimpl(wrapper=True, tryfirst=True)
+    def pytest_load_initial_conftests(self, early_config, args):
+        check_basetemp(early_config.known_args_namespace, args)
+        if not early_config.pluginmanager.hasplugin(__name__):
+            raise pytest.UsageError("managed VM pytest requires the temporary-base plugin")
+        return (yield)
+
+
+def managed_pytest_main():
+    """Start direct managed pytest with a guard that a plugin-name option cannot remove."""
+    if not os.environ.get(_BASETEMP):
+        raise SystemExit("managed VM pytest has no temporary base")
+    raise SystemExit(pytest.main(sys.argv[1:], plugins=[DirectTempGuard(), sys.modules[__name__]]))
+
+
+@_hookimpl(wrapper=True, tryfirst=True)
+def pytest_load_initial_conftests(early_config, args):
+    check_basetemp(early_config.known_args_namespace, args)
+    return (yield)
+
+
+def pytest_configure(config):
+    """Each local worker uses its own child of the base."""
+    expected = os.environ.get(_BASETEMP)
+    if expected is not None and hasattr(config, "workerinput"):
+        worker = Path(expected) / ("popen-" + config.workerinput["workerid"])
+        if not config.option.basetemp or Path(config.option.basetemp) != worker:
+            raise pytest.UsageError("managed VM pytest worker has a different temporary base")
+
+
+# ---------------------------------------------------------------------------
+# The remote half: one command in a private worktree of one commit
+# ---------------------------------------------------------------------------
+
+
+def _git(folder, *args):
+    return subprocess.run(["git", "-c", f"core.hooksPath={os.devnull}", "-C", str(folder), *args],
+                          capture_output=True, text=True, check=False)
+
+
+def _unchanged(work, commit):
+    """True when ``work``'s ``HEAD`` is ``commit`` and nothing differs from it."""
+    head = _git(work, "rev-parse", "HEAD")
+    status = _git(work, "status", "--porcelain", "--ignored=no")
+    return head.returncode == 0 and head.stdout.strip() == commit and status.returncode == 0 and not status.stdout.strip()
+
+
+def _stop(process):
+    try:
+        if os.name == "posix":
+            os.killpg(process.pid, signal.SIGKILL)
+        else:
+            process.kill()
+    except (ProcessLookupError, PermissionError, OSError):
+        pass
+
+
+def launch_here(words, root, *, env=None, seconds=_SECONDS):
+    """Run ``words[4:]`` (after ``--``) in a private worktree of the bundle's commit; return the exit status.
+
+    ``words`` is ``[bundle, commit, bundle SHA-256, '--', command ...]``. The checkout the command is run from (the
+    current folder) supplies the objects; ``root`` is the invocation's private folder, where the worktree is made and
+    removed. A bundle whose hash differs from the one sent is refused.
+    """
+    if len(words) < 5 or words[3] != "--" or not _COMMIT.fullmatch(words[1]) or not _COMMIT.fullmatch(words[2]):
+        print("launch: the request is not a bundle, a commit, a hash and a command", file=sys.stderr)
+        return 2
+    bundle, commit, command = words[0], words[1], words[4:]
+    try:
+        found = hashlib.sha256(Path(bundle).read_bytes()).hexdigest()
+    except OSError:
+        found = ""
+    if found != words[2]:
+        print("launch: the bundle on the host is not the one sent (SHA-256 differs)", file=sys.stderr)
+        return 3
+    fetched = _git(".", "fetch", "-q", bundle, f"refs/cairn-launch/{commit}")
+    work = Path(root) / "work"
+    if fetched.returncode or _git(".", "worktree", "add", "--detach", "-q", str(work), commit).returncode:
+        print("launch: the commit could not be placed in a private worktree", file=sys.stderr)
+        return 3
+    try:
+        if not _unchanged(work, commit):
+            print("launch: the private worktree is not the requested commit", file=sys.stderr)
+            return 3
+        env = {key: value for key, value in (os.environ if env is None else env).items()
+               if not key.startswith("CAIRN_VM_")}
+        process = subprocess.Popen(command, cwd=work, env=env, stdin=subprocess.PIPE,
+                                   start_new_session=os.name == "posix")
+        process.stdin.close()
+        gone = threading.Event()
+
+        def watch_input():  # the local side holds our standard input open for as long as it runs
+            try:
+                sys.stdin.buffer.read()
+            except (OSError, ValueError):
+                pass
+            if not gone.is_set():
+                _stop(process)
+
+        threading.Thread(target=watch_input, daemon=True).start()
+        deadline = time.monotonic() + seconds
+        try:
+            while process.poll() is None:
+                if time.monotonic() > deadline:
+                    _stop(process)
+                    print("launch: the command ran past its time limit", file=sys.stderr)
+                    break
+                time.sleep(0.05)
+        finally:
+            gone.set()
+            _stop(process)
+            process.wait()
+        if not _unchanged(work, commit):
+            print("launch: the private worktree changed during the command; no pass", file=sys.stderr)
+            return 3
+        return process.returncode
+    finally:
+        _git(".", "worktree", "remove", "--force", str(work))
+        _git(".", "worktree", "prune")
+
+
 def _configured_pytest(words: list[str]) -> int | None:
     """Find a direct '-m pytest' invocation through the configured interpreter."""
     executable = shutil.which(words[0])
@@ -319,7 +494,7 @@ def _run_here(payload: str) -> int:
         if not isinstance(request, list) or len(request) != 2:
             raise ValueError("invalid VM run request")
         route, words = request
-        if route not in ("run", "graph", "launch") or not isinstance(words, list) or not words:
+        if route not in ("run", "launch") or not isinstance(words, list) or not words:
             raise ValueError("invalid VM run request")
         if not all(isinstance(word, str) and "\0" not in word for word in words):
             raise ValueError("invalid VM command arguments")
@@ -339,20 +514,16 @@ def _run_here(payload: str) -> int:
             env.pop(key, None)
         direct = _configured_pytest(words) if route == "run" else None
         if route == "launch":
-            try:
-                from . import vm_launcher
-            except ImportError:  # run as a script: this file's folder is the first path entry
-                import vm_launcher
-            return vm_launcher.launch_here(words, root, env=env)
+            return launch_here(words, root, env=env)
         if direct is not None:
             base = str(root / "pytest")
             env["CAIRN_VM_PYTEST_BASETEMP"] = base
-            plugin = "dev.tools.vm_launcher"
+            plugin = "dev.tools.vm"
             words = [*words[:direct], "-c", f"from {plugin} import managed_pytest_main; managed_pytest_main()",
                      "-p", plugin, "--basetemp", base, *words[direct + 2:]]
         elif route == "run":
-            print("vm: private default scratch only. For enforced pytest isolation use graph "
-                  "or run the configured Python directly with -m pytest.", file=sys.stderr, flush=True)
+            print("vm: private default scratch only. For enforced pytest isolation "
+                  "run the configured Python directly with -m pytest.", file=sys.stderr, flush=True)
         return subprocess.run(words, env=env, check=False).returncode
     except OSError as error:
         print(f"vm: could not start command: {error}", file=sys.stderr)
@@ -367,29 +538,58 @@ def _run_remote(host: dict, words: list[str], route: str) -> int:
     return _ssh(host, remote_command(host, ["{python}", "dev/tools/vm.py", "_run_here", payload])).returncode
 
 
-def selected_files(preview_text: str) -> list[str]:
-    """The test files a graph preview lists for launch."""
-    return sorted(set(re.findall(r"(?m)^    (tests/\S+)", preview_text)))
+# ---------------------------------------------------------------------------
+# The local half: what the core runs
+# ---------------------------------------------------------------------------
 
 
-def graph(host: dict, approved: int | None, retry: bool) -> int:
-    runner = ["{python}", "dev/tools/test_graph.py", "run"]
-    preview = _ssh(host, remote_command(host, runner + ["--preview"]), capture=True)
-    text = preview.stdout + preview.stderr
-    files = selected_files(text)
-    for line in text.splitlines():
-        if not line.startswith("    tests/"):
-            print(line)
-    print(f"selected {len(files)} file(s)")
-    if not files or approved is None:
-        return preview.returncode
-    if approved != len(files):
-        print(f"graph: --maintainer-approved {approved} does not match the {len(files)} selected file(s); "
-              "nothing run", file=sys.stderr)
-        return 2
-    words = runner + ["--maintainer-approved", str(approved), "-n", str(host.get("workers", 2))]
-    words += (["--retry"] if retry else []) + ["--files", *files]
-    return _run_remote(host, words, "graph")
+def _launcher_host(hosts):
+    chosen = [host for host in hosts.values() if host.get("launcher") is True] or (
+        list(hosts.values()) if len(hosts) == 1 else [])
+    if len(chosen) != 1:
+        raise ValueError('name one host with "launcher": true in the host file')
+    return chosen[0]
+
+
+def identity():
+    """Return the answer to ``identity``: name, host and the SHA-256 of this file."""
+    host = _launcher_host(load_hosts())
+    return {"name": NAME, "host": host["ssh"], "sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
+
+
+def _bundle(commit, folder):
+    ref = f"refs/cairn-launch/{commit}"
+    if _git(".", "update-ref", ref, commit).returncode:
+        raise ValueError("the commit is not in this checkout")
+    try:
+        path = Path(folder) / f"cairn-launch-{commit[:12]}.bundle"
+        done = _git(".", "bundle", "create", str(path), ref)
+        if done.returncode:
+            raise ValueError("git could not bundle the commit")
+        return path
+    finally:
+        _git(".", "update-ref", "-d", ref)
+
+
+def launch(commit, arguments):
+    """Send COMMIT to the host and run the graph's ``run`` arguments there; return the exit status."""
+    host = _launcher_host(load_hosts())
+    with tempfile.TemporaryDirectory(prefix="cairn-launch-") as folder:
+        bundle = _bundle(commit, folder)
+        digest = hashlib.sha256(bundle.read_bytes()).hexdigest()
+        if subprocess.run(["scp", "-q", *SSH_OPTIONS, str(bundle), _scp_target(host, bundle.name)]).returncode:
+            print("launch: copy to the host failed", file=sys.stderr)
+            return 1
+    remote = _remote_path(host, bundle.name)
+    command = ["{python}", "dev/tools/test_graph.py", "run", *arguments]
+    words = [remote, commit, digest, "--", *[host["python"] if word == "{python}" else word for word in command]]
+    payload = base64.urlsafe_b64encode(json.dumps(["launch", words]).encode("ascii")).decode("ascii")
+    line = remote_command(host, ["{python}", "dev/tools/vm.py", "_run_here", payload])
+    child = subprocess.Popen(["ssh", *SSH_OPTIONS, host["ssh"], line], stdin=subprocess.PIPE)
+    try:  # the pipe stays open while we run: when it closes, the host ends the command
+        return child.wait()
+    finally:
+        child.stdin.close()
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -398,19 +598,24 @@ def main(argv: list[str] | None = None) -> int:
         return _check_here()
     if len(argv) == 2 and argv[0] == "_run_here":
         return _run_here(argv[1])
+    try:  # the commands the core sends to the launcher copy
+        if argv == ["identity"]:
+            print(json.dumps(identity()))
+            return 0
+        if len(argv) >= 3 and argv[0] == "run" and argv[2] == "--" and _COMMIT.fullmatch(argv[1]):
+            return launch(argv[1], argv[3:])
+    except (OSError, ValueError) as error:
+        print(f"launcher: {error}", file=sys.stderr)
+        return 2
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     sub = parser.add_subparsers(dest="command", required=True)
-    for name in ("sync", "run", "graph", "clean", "check"):
+    for name in ("sync", "run", "clean", "check"):
         p = sub.add_parser(name)
         p.add_argument("host")
         if name == "sync":
             p.add_argument("--branch", default=None, help="default: the checkout's current branch")
         if name == "run":
             p.add_argument("words", nargs=argparse.REMAINDER, help="-- then the command")
-        if name == "graph":
-            p.add_argument("--maintainer-approved", type=int, default=None, metavar="N",
-                           help="the number of files in the Maintainer's approval of this host's selection")
-            p.add_argument("--retry", action="store_true")
     args = parser.parse_args(argv)
     try:
         hosts = load_hosts()
@@ -423,8 +628,6 @@ def main(argv: list[str] | None = None) -> int:
     host = hosts[args.host]
     if args.command == "sync":
         return sync(host, args.branch or current_branch())
-    if args.command == "graph":
-        return graph(host, args.maintainer_approved, args.retry)
     if args.command == "check":
         return check(host)
     if args.command == "clean":
