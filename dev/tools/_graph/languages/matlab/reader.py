@@ -24,19 +24,12 @@ Promises:
   read that way.
 """
 
-from dataclasses import dataclass
-import hashlib
 import re
 
-from .. import source_fact as _source_fact
-from ...core import facts
+from .. import scan as shared, source_fact as _source_fact
 
 ROLE = 'code'
 PLUGIN = 'matlab'  # the core reads a ``.m`` file only when ``config['plugins']`` holds this name
-
-_SIZE_LIMIT_BYTES = facts.SIZE_LIMIT_BYTES
-_MODULE_PROMISE_UNIT = facts.MODULE_PROMISE_UNIT
-_PROMISE_SUFFIX = facts.PROMISE_SUFFIX
 
 
 # ---------------------------------------------------------------------------
@@ -44,18 +37,7 @@ _PROMISE_SUFFIX = facts.PROMISE_SUFFIX
 # ---------------------------------------------------------------------------
 
 
-@dataclass(frozen=True)
-class FileDeclarations:
-    promises: tuple[str, ...]
-    guards: tuple[str, ...]
-    calls: tuple[str, ...]
-
-
-_DECLARATION = re.compile(r'^(Promises|Guards|Calls):\s*(.*)$', re.IGNORECASE)
-_COMMENT_HEADING = re.compile(r'^[A-Za-z][\w -]*:\s*(.*)$')
 _ENTRY = re.compile(r'^(function|classdef)\b')
-_FILE_PATH_PART = re.compile(r'[A-Za-z0-9_+@.-]+')
-_MEMBER = re.compile(r'[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*')
 
 
 def _header_comments(lines):
@@ -77,67 +59,12 @@ def _header_comments(lines):
             return
 
 
-def _file_path(value):
-    parts = value.split('/')
-    return bool(value) and len(value) <= 240 and all(
-        _FILE_PATH_PART.fullmatch(part) and not part.startswith('.') and not part.endswith('.')
-        for part in parts
-    )
-
-
-def _guard_entry(value):
-    """Return True for a guard that names a file (``path``) or one definition of a file (``path::name``)."""
-    path, separator, member = value.partition('::')
-    return _file_path(path) and (not separator or bool(_MEMBER.fullmatch(member)))
-
-
-def _sections(comments):
-    """Return ``({section: [entries]}, [problem lines])`` for the lists in a block of comment text."""
-    sections, issues = {}, []
-    active = None
-    for line in comments:
-        declaration = _DECLARATION.fullmatch(line)
-        if declaration:
-            active = declaration[1].lower()
-            if active in sections or declaration[2]:
-                issues.append(line)
-            sections.setdefault(active, [])
-        elif _COMMENT_HEADING.fullmatch(line):
-            active = None
-        elif active and line:
-            if active == 'promises':
-                sections[active].append(line)
-            elif line.startswith('- ') and (
-                    _guard_entry(line[2:].strip()) if active == 'guards' else _file_path(line[2:].strip())):
-                sections[active].append(line[2:].strip())
-            else:
-                issues.append(line)
-    issues.extend(f'empty {name}' for name, found in sections.items() if not found)
-    return sections, issues
-
-
-def _normalized(lines):
-    return ' '.join(' '.join(lines).split())
-
-
-def _decode(raw):
-    """Return a source's text with LF line ends, or raise ValueError for bytes this reader does not read."""
-    if not isinstance(raw, bytes) or len(raw) > _SIZE_LIMIT_BYTES or b'\0' in raw:
-        raise ValueError('unreadable MATLAB source')
-    return raw.decode('utf-8-sig').replace('\r\n', '\n').replace('\r', '\n')
-
-
 def matlab_declarations(raw):
     """Read Promises, Guards and Calls from a file's opening comment block.
 
     A ``Guards:`` entry may be ``path/File.m::name``; the runner reads the file part of it.
     """
-    sections, issues = _sections(_header_comments(_decode(raw).split('\n')))
-    if issues:
-        raise ValueError('invalid MATLAB declaration: use "- exact/repository/file" lines, one list of each kind')
-    return FileDeclarations(tuple(sections.get('promises', ())),
-                            tuple(dict.fromkeys(sections.get('guards', ()))),
-                            tuple(dict.fromkeys(sections.get('calls', ()))))
+    return shared.declarations(_header_comments(shared.decode(raw).split('\n')))
 
 
 # ---------------------------------------------------------------------------
@@ -446,37 +373,16 @@ def _previous_line(tokens, k):
     return tokens[k][2]
 
 
-@dataclass
-class _Definition:
-    name: str
-    kind: str  # 'function' or 'class'
-    public: bool
-    own: frozenset  # the lines whose text is this definition's own (a class: not its methods)
-    owner: frozenset  # the lines a guard on this definition covers (a method: the class's own lines too)
-    promises: list  # the entries of its Promises list, or None
-    uses: frozenset  # the names its own text uses
-
-
-@dataclass
-class _Parsed:
-    code: list  # one entry per line: the line without its comment, or None
-    definitions: list
-    sections: dict  # the file header's lists
-    issues: list  # the header lines that could not be read
-    names: set
-    rest: frozenset  # the code lines outside every definition
-
-
 def _help_promises(comments):
     """Return the lines of the ``Promises:`` list in a help block, or None when it has none."""
     found, active = None, False
     for line in comments:
-        declaration = _DECLARATION.fullmatch(line)
+        declaration = shared.DECLARATION.fullmatch(line)
         if declaration:
             active = declaration[1].lower() == 'promises'
             if active:
                 found = [] if found is None else found
-        elif _COMMENT_HEADING.fullmatch(line):
+        elif shared.COMMENT_HEADING.fullmatch(line):
             active = False
         elif active and line:
             found.append(line)
@@ -490,7 +396,7 @@ def _scan(text):
         defs, klass = _structure(tokens, False)
     except _Unterminated:
         defs, klass = _structure(tokens, True)
-    sections, issues = _sections(_header_comments(lines))
+    sections, issues = shared.sections(_header_comments(lines))
     first = next((token for token in tokens if token[0] != 'nl'), None)
     form = ('classdef' if klass is not None else 'function' if first is not None and first[:2] == ('id', 'function')
             else 'script')
@@ -519,7 +425,7 @@ def _scan(text):
 
     found = []
     if klass is not None:
-        found.append(_Definition(klass['name'], 'class', True, classOwn, classLines, None, uses(classOwn)))
+        found.append(shared.Definition(klass['name'], 'class', True, classOwn, classLines, None, uses(classOwn)))
     for item in defs:
         inClass = item['inClass']
         name = f"{klass['name']}.{item['name']}" if inClass else item['name']
@@ -533,228 +439,23 @@ def _scan(text):
                     break
                 comments.append(line[1:].strip())
             promises = _help_promises(comments)
-        found.append(_Definition(name, 'function', item['access'] if inClass else item is entry, item['span'],
+        found.append(shared.Definition(name, 'function', item['access'] if inClass else item is entry, item['span'],
                                  item['span'] | classOwn if inClass else item['span'], promises, uses(item['span'])))
     covered = set()
     for item in found:
         covered |= item.own
     rest = frozenset(number for number, line in enumerate(code, 1) if line is not None) - covered
-    return _Parsed(code, found, sections, issues, names, rest)
+    return shared.Parsed(code, found, sections, issues, names, rest)
 
 
 @_source_fact
 def _parsed(raw):
     """Scan the exact bytes once; None when the file is refused."""
     try:
-        return _scan(_decode(raw))
+        return _scan(shared.decode(raw))
     except (ValueError, IndexError, KeyError, RecursionError, MemoryError):
         return None
 
 
-def _text(parsed, numbers):
-    """Return the code of the numbered lines (1-based) without comments, blank lines or indentation."""
-    return '\n'.join(parsed.code[number - 1] for number in sorted(numbers) if parsed.code[number - 1] is not None)
-
-
-def _sha(text):
-    return hashlib.sha256(text.encode('utf-8', 'surrogatepass')).hexdigest()
-
-
-def _promise_units(parsed):
-    """Return ``{promise unit: [normalized Promises text]}`` of the header and of each definition's help block."""
-    units = {}
-    header = parsed.sections.get('promises')
-    if header is not None:
-        units.setdefault(_MODULE_PROMISE_UNIT, []).append(_normalized(header))
-    for item in parsed.definitions:
-        if item.promises is not None:
-            units.setdefault(item.name + _PROMISE_SUFFIX, []).append(_normalized(item.promises))
-    return units
-
-
-# ---------------------------------------------------------------------------
-# What the core calls
-# ---------------------------------------------------------------------------
-
-
-def handles(path):
-    """Return True for a MATLAB source path (the core reads it only when the MATLAB plugin is configured)."""
-    return path.endswith('.m')
-
-
-def module_name(path, config):
-    """Return the name the index keys a MATLAB file by: its path (MATLAB has no dotted module names)."""
-    return path
-
-
-def is_special(name):
-    """Return False: no MATLAB method name needs a class-wide guard."""
-    return False
-
-
-def is_support(path, config):
-    """Return False: MATLAB has no shared test-support file the selector reads by name."""
-    return False
-
-
-def is_package_init(path):
-    """Return False: MATLAB has no package marker file."""
-    return False
-
-
-def plugin_candidates(folder, name):
-    """Return no paths: MATLAB has no plug-in registration."""
-    return ()
-
-
-def fixture_kinds(layout):
-    """Return no fixtures: MATLAB has no fixture registry."""
-    return {}
-
-
-def normalize_newlines(raw):
-    """Return the source with CRLF and bare CR line endings turned into LF."""
-    return raw.replace(b'\r\n', b'\n').replace(b'\r', b'\n')
-
-
-def summarize(path, raw, config, needles=(), *, declarations=False, isTest=False):
-    """Return the facts of one source file (see ``core/facts.py``), or None if it is opaque.
-
-    A non-test file whose opening lists cannot be read is opaque; a test file with such a line reports it in
-    ``guardIssues`` and keeps its readable entries.
-    """
-    parsed = _parsed(raw)
-    if parsed is None or parsed.issues and not isTest:
-        return None
-    kinds, refs = {}, {}
-    for item in parsed.definitions:
-        kinds.setdefault(item.name, item.kind)
-        if not isTest:
-            refs.setdefault(item.name, set()).update(item.uses)
-    summary = {
-        'path': path, 'kinds': kinds, 'topDefs': {name for name in kinds if '.' not in name}, 'refs': refs,
-        'public': {item.name for item in parsed.definitions if item.public},
-        'imports': {}, 'exports': set(), 'topNames': set(), 'allImports': [], 'chains': set(), 'dataNames': set(),
-        'commands': {}, 'calls': tuple(dict.fromkeys(parsed.sections.get('calls', ()))),
-    }
-    if declarations:
-        summary['declarations'] = {} if isTest else {
-            unit: list(found) for unit, found in _promise_units(parsed).items()}
-    if isTest:
-        summary.update(
-            promises=set(), fileGuards=set(parsed.sections.get('guards', ())), guardIssues=set(parsed.issues),
-            names=set(parsed.names), rawModules=set(), fixtureNames=set(), imported=set(), lists=set())
-        if declarations:
-            summary['absoluteImports'] = set()
-    return summary
-
-
-def definition_digests(raw, *, promises):
-    """Return ``(opaque, {unit key: digest})`` for a file; see ``core/facts.py``.
-
-    A definition's key is its name (a method's is ``Class.method``); the code outside every definition is one
-    ``@code:`` unit; a script's code is that unit.
-    """
-    if raw is None:
-        return False, {}
-    parsed = _parsed(raw) if len(raw) <= _SIZE_LIMIT_BYTES else None
-    if parsed is None:
-        return True, {}
-    texts = {}
-    if promises:
-        for unit, found in _promise_units(parsed).items():
-            texts.setdefault(unit, []).extend(found)
-    for item in parsed.definitions:
-        texts.setdefault(item.name, []).append(_text(parsed, item.own))
-    if parsed.rest:
-        text = _text(parsed, parsed.rest)
-        texts.setdefault('@code:' + hashlib.sha1(text.encode('utf-8', 'surrogatepass'), usedforsecurity=False)
-                         .hexdigest()[:12], []).append(text)
-    return False, {key: _sha('\n'.join(parts)) for key, parts in texts.items()}
-
-
-def block_digests(raw):
-    """Return ``{unit key: digest}`` of each promise block of a file, or an empty dictionary if it is opaque."""
-    parsed = _parsed(raw) if raw is not None and len(raw) <= _SIZE_LIMIT_BYTES else None
-    if parsed is None:
-        return {}
-    return {unit: _sha('\n'.join(found)) for unit, found in _promise_units(parsed).items()}
-
-
-def file_digest(path, raw, blob):
-    """Return the key value for a whole file: its comment-free digest, else its Git blob id ``blob``."""
-    parsed = _parsed(raw) if isinstance(raw, bytes) and len(raw) <= _SIZE_LIMIT_BYTES else None
-    if parsed is None:
-        return blob
-    return 'code:' + _sha(_text(parsed, range(1, len(parsed.code) + 1)))
-
-
-def declared_input(path, raw):
-    """Raise unless ``raw`` is a readable file whose every promise block is written out."""
-    parsed = _parsed(raw)
-    if parsed is None:
-        raise ValueError('unreadable MATLAB source')
-    if parsed.issues:
-        raise ValueError('invalid MATLAB declaration')
-    if not all(all(found) for found in _promise_units(parsed).values()):
-        raise ValueError('empty MATLAB promise declaration')
-
-
-def guard_declaration(raw, config):
-    """Read ``(symbol guards, file guards, unreadable lines)``; a ``path::name`` guard is a file guard."""
-    parsed = _parsed(raw) if raw is not None and len(raw) <= _SIZE_LIMIT_BYTES else None
-    if parsed is None:
-        return None
-    return set(), set(parsed.sections.get('guards', ())), set(parsed.issues)
-
-
-def source_layout(raw):
-    """Return the lines of a file and which of them each definition owns, or None if the file is opaque."""
-    parsed = _parsed(raw) if raw is not None and len(raw) <= _SIZE_LIMIT_BYTES else None
-    if parsed is None:
-        return None
-    owners, groups = {}, {}
-    for item in parsed.definitions:
-        owners.setdefault(item.name, set()).update(item.owner)
-        groups.setdefault(item.name, set()).update(item.own)
-    return {'parsed': parsed, 'owners': owners, 'groups': groups}
-
-
-def lines_hash(layout, numbers):
-    """Return the digest of the numbered lines (1-based) of a laid-out file, without comments or blank lines."""
-    return _sha(_text(layout['parsed'], numbers))
-
-
-def line_groups(layout):
-    """Partition a file's lines into entries, so that every line is in exactly one.
-
-    Returns ``({frozenset of names: set of line numbers}, rest line numbers)``: one entry for each definition (a
-    method apart from its class), and ``rest`` for the code none covers. A blank or comment-only line goes with
-    the entry above it.
-    """
-    groups = {frozenset((name,)): set(numbers) for name, numbers in layout['groups'].items()}
-    owner = {number: names for names, numbers in groups.items() for number in numbers}
-    rest, current = set(), None
-    for number, line in enumerate(layout['parsed'].code, 1):
-        if number in owner:
-            current = owner[number]
-        elif line is not None:
-            current = None
-            rest.add(number)
-        elif current is None:
-            rest.add(number)
-        else:
-            groups[current].add(number)
-    return groups, rest
-
-
-def owner_hash(layout, name):
-    """Return the digest of the lines guard ``name`` covers (a method: with its class's own lines), or None."""
-    numbers = layout['owners'].get(name)
-    return None if not numbers else _sha(_text(layout['parsed'], numbers))
-
-
-def test_hash(raw, layout):
-    """Return the digest of a test file's code without comments or blank lines."""
-    parsed = layout['parsed']
-    return _sha(_text(parsed, range(1, len(parsed.code) + 1)))
+matlab = shared.Reader(plugin=PLUGIN, suffix='.m', parse=_parsed)
+matlab.install(__name__)

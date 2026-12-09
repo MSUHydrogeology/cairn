@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import importlib
 import sys
+import textwrap
 from pathlib import Path
 
 import pytest
@@ -213,3 +214,123 @@ def test_request_lines_refuse_odd_text(tmp_path):
     assert b"file\ta\t/abs/a\n" in layer.request_lines(COMMIT, tmp_path, "d", "s", [("a", "/abs/a")])
     with pytest.raises(ValueError):
         layer.request_lines(COMMIT, tmp_path, "d", "s", [("a\tb", "/abs/a")])
+
+
+# ---------------------------------------------------------------------------
+# The registry and the readers
+# ---------------------------------------------------------------------------
+
+READERS = {
+    "javascript": {
+        "module": "dev.tools._graph.languages.javascript.reader", "suffix": ".js",
+        "test": "tests/a.test.js", "plain": "tests/helper.js", "setup": "setup_groundwater.js",
+        "source": """\
+            // Promises:
+            // - Solves the thing.
+            // Guards:
+            // - src/groundwater.js
+            import { solve } from './groundwater.js';
+            const pattern = /a\\/[/]b/g; // a pattern with a slash in a class
+            const text = `two
+            lines with { a brace`;
+            export function first(x) {
+              return x / 2; /* half */
+            }
+            export class Second { method() { return "}"; } }
+            const third = {
+              value: 1,
+            };
+            """,
+        "names": {"pattern", "first", "Second", "third"}, "comment": "// a new comment line\n",
+        "edit": ("x / 2", "x / 3"), "owner": "first", "broken": "function f() {\n",
+    },
+    "julia": {
+        "module": "dev.tools._graph.languages.julia.reader", "suffix": ".jl",
+        "test": "test/test_a.jl", "plain": "test/helper.jl", "setup": "setup_groundwater.jl",
+        "source": """\
+            # Promises:
+            # - Solves the thing.
+            # Guards:
+            # - src/Groundwater.jl
+            using Test
+            #= a block
+            #= nested =# comment =#
+            function first(x::Int)
+                y = x'
+                s = "a \\" quote" * \"\"\"tri
+            ple\"\"\"
+                if x > 1 && [1, 2][end] == 2
+                    return 1
+                end
+                return [i for i in 1:3 if i > 1]
+            end
+            second(x) = x + 1
+            module Inner
+              third() = 2
+            end
+            struct Fourth
+              a::Int
+            end
+            @testset "a" begin
+              @test first(1) == 1
+            end
+            """,
+        "names": {"first", "second", "Inner", "Fourth"}, "comment": "# a new comment line\n",
+        "edit": ("x + 1", "x + 2"), "owner": "second", "broken": "function f()\n  x = 1\n",
+    },
+}
+
+
+def _reader(language):
+    return importlib.import_module(READERS[language]["module"])
+
+
+@pytest.mark.parametrize("language", READERS)
+def test_reader_finds_top_level_definitions(language):
+    row = READERS[language]
+    source = textwrap.dedent(row["source"]).encode()
+    facts = _reader(language).summarize(row["test"], source, {}, isTest=True, declarations=True)
+    assert row["names"] <= set(facts["kinds"])
+    assert all("." not in name for name in facts["kinds"])
+    assert len(facts["fileGuards"]) == 1 and not facts["guardIssues"]
+
+
+@pytest.mark.parametrize("language", READERS)
+def test_reader_digests_follow_code_not_comments(language):
+    row = READERS[language]
+    reader = _reader(language)
+    source = textwrap.dedent(row["source"])
+    _, base = reader.definition_digests(source.encode(), promises=False)
+    commented = source + row["comment"]
+    assert reader.definition_digests(commented.encode(), promises=False)[1] == base
+    assert reader.file_digest(row["plain"], commented.encode(), "blob") == reader.file_digest(
+        row["plain"], source.encode(), "blob")
+    old, new = row["edit"]
+    _, edited = reader.definition_digests(source.replace(old, new).encode(), promises=False)
+    changed = {key for key in set(base) | set(edited) if base.get(key) != edited.get(key)}
+    assert row["owner"] in changed
+
+
+@pytest.mark.parametrize("language", READERS)
+def test_reader_refuses_unreadable_files(language):
+    row = READERS[language]
+    reader = _reader(language)
+    assert reader.summarize(row["plain"], row["broken"].encode(), {}) is None
+    assert reader.definition_digests(row["broken"].encode(), promises=False)[0]
+    assert reader.file_digest(row["plain"], row["broken"].encode(), "blob") == "blob"
+    bad_header = b"# Guards:\n# - not a path\n" if language == "julia" else b"// Guards:\n// - not a path\n"
+    assert reader.summarize(row["test"], bad_header, {}, isTest=True)["guardIssues"]
+    assert reader.summarize(row["plain"], bad_header, {}) is None
+
+
+def test_plugin_names():
+    plugins = importlib.import_module("dev.tools._graph.core.plugins")
+    cases = {"matlab": ("testSteady.m", "SteadyTest.m", "setup_groundwater.m", "helper.m"),
+             "javascript": ("series.test.js", "setup_groundwater.js", "test.js", "series.test.mjs"),
+             "julia": ("test_series.jl", "setup_groundwater.jl", "series_test.jl", "test_series.py")}
+    expected = {"matlab": (True, True, False, False), "javascript": (True, False, False, False),
+                "julia": (True, False, False, False)}
+    for name, files in cases.items():
+        assert tuple(plugins.PLUGINS[name].test_name(file) for file in files) == expected[name]
+    assert plugins.PLUGINS["javascript"].declaration_extension == ".js"
+    assert plugins.PLUGINS["julia"].declaration_extension == ".jl"

@@ -24,14 +24,23 @@ def _pytest_test(name):
     return name.endswith('.py') and (name.startswith('test_') or name.endswith('_test.py'))
 
 
-def _matlab_test(name):
-    stem = name.removesuffix('.m').casefold()
-    return name.endswith('.m') and (stem.startswith('test') or stem.endswith('test'))
+def _native_test(suffix, *, begins='', ends=''):
+    """Return the name test of a native plugin: a ``suffix`` file whose stem begins or ends with the given text.
+
+    The comparison ignores case, as MATLAB's ``test*.m`` and ``*Test.m`` always did.
+    """
+    def test(name):
+        stem = name.removesuffix(suffix).casefold()
+        return name.endswith(suffix) and bool(
+            (begins and stem.startswith(begins)) or (ends and stem.endswith(ends)))
+    return test
 
 
 PLUGINS = {
     'pytest': Plugin(_pytest_test),
-    'matlab': Plugin(_matlab_test, '.m'),
+    'matlab': Plugin(_native_test('.m', begins='test', ends='test'), '.m'),
+    'javascript': Plugin(_native_test('.js', ends='.test'), '.js'),
+    'julia': Plugin(_native_test('.jl', begins='test_'), '.jl'),
 }
 
 

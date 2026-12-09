@@ -1,0 +1,586 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Anthony Kendall and the Cairn contributors
+"""What the readers of the native languages share: the header parse, a table-driven scanner and the base reader.
+
+A language reader gives the core the facts ``core/facts.py`` describes. Three jobs are the same in every language
+and live here once:
+
+- The header parse reads the ``Promises:``, ``Guards:`` and ``Calls:`` lists of a file's opening comments. A language
+  gives its comment marker (and, for MATLAB, its own rule for where the block starts).
+- The scanner reads a source file with a small table (``Language``): comment markers, string forms and how a
+  definition begins and ends. It finds top-level definitions only (JavaScript ``function``, ``class``, ``const``;
+  Julia ``function``, ``struct``, ``module``, ``macro``, ``const``). A definition runs from its first line to the line
+  before the next top-level definition, so top-level statements after a definition belong to it and an edit to them
+  reruns that definition's guards (more tests, never fewer). A method belongs to its class. A file whose strings,
+  comments or brackets do not balance is refused (the facts call it opaque).
+- ``Reader`` turns any parser that returns a parsed file into the whole reader interface the core calls.
+
+This module only scans text. It never runs a language and never runs the code it reads.
+
+Promises:
+- A digest covers a definition's code without comments, blank lines or indentation, so an edit to only those changes
+  no digest of a file the scanner reads.
+- A promise digest changes only when the text of a ``Promises:`` list changes.
+- ``file_digest`` falls back to the Git blob id for a file the scanner cannot read.
+- A test file whose header cannot be read is refused (its facts record the unreadable lines).
+"""
+
+from dataclasses import dataclass
+import hashlib
+import re
+import sys
+
+from . import source_fact as _source_fact
+from ..core import facts
+
+SIZE_LIMIT_BYTES = facts.SIZE_LIMIT_BYTES
+_MODULE_PROMISE_UNIT = facts.MODULE_PROMISE_UNIT
+_PROMISE_SUFFIX = facts.PROMISE_SUFFIX
+
+
+# ---------------------------------------------------------------------------
+# The declarations in a file's opening comments
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class FileDeclarations:
+    promises: tuple[str, ...]
+    guards: tuple[str, ...]
+    calls: tuple[str, ...]
+
+
+DECLARATION = re.compile(r'^(Promises|Guards|Calls):\s*(.*)$', re.IGNORECASE)
+COMMENT_HEADING = re.compile(r'^[A-Za-z][\w -]*:\s*(.*)$')
+_FILE_PATH_PART = re.compile(r'[A-Za-z0-9_+@.-]+')
+_MEMBER = re.compile(r'[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*')
+
+
+def header_comments(lines, marker, skip=None):
+    """Read the first comment block of a file, after any shebang and any line ``skip`` matches.
+
+    ``marker`` is the line-comment marker. Blank lines before and inside the block are passed over; the block ends
+    at the first line that is not a comment.
+    """
+    started = False
+    for number, raw in enumerate(lines):
+        line = raw.strip()
+        if not line:
+            continue
+        if line.startswith(marker) and not (number == 0 and line.startswith('#!')):
+            started = True
+            yield line[len(marker):].strip()
+        elif number == 0 and line.startswith('#!') or not started and skip is not None and skip.match(line):
+            continue
+        else:
+            return
+
+
+def file_path(value):
+    parts = value.split('/')
+    return bool(value) and len(value) <= 240 and all(
+        _FILE_PATH_PART.fullmatch(part) and not part.startswith('.') and not part.endswith('.')
+        for part in parts
+    )
+
+
+def guard_entry(value):
+    """Return True for a guard that names a file (``path``) or one definition of a file (``path::name``)."""
+    path, separator, member = value.partition('::')
+    return file_path(path) and (not separator or bool(_MEMBER.fullmatch(member)))
+
+
+def sections(comments):
+    """Return ``({section: [entries]}, [problem lines])`` for the lists in a block of comment text."""
+    found, issues = {}, []
+    active = None
+    for line in comments:
+        declaration = DECLARATION.fullmatch(line)
+        if declaration:
+            active = declaration[1].lower()
+            if active in found or declaration[2]:
+                issues.append(line)
+            found.setdefault(active, [])
+        elif COMMENT_HEADING.fullmatch(line):
+            active = None
+        elif active and line:
+            if active == 'promises':
+                found[active].append(line)
+            elif line.startswith('- ') and (
+                    guard_entry(line[2:].strip()) if active == 'guards' else file_path(line[2:].strip())):
+                found[active].append(line[2:].strip())
+            else:
+                issues.append(line)
+    issues.extend(f'empty {name}' for name, entries in found.items() if not entries)
+    return found, issues
+
+
+def normalized(lines):
+    return ' '.join(' '.join(lines).split())
+
+
+def decode(raw):
+    """Return a source's text with LF line ends, or raise ValueError for bytes this reader does not read."""
+    if not isinstance(raw, bytes) or len(raw) > SIZE_LIMIT_BYTES or b'\0' in raw:
+        raise ValueError('unreadable source')
+    return raw.decode('utf-8-sig').replace('\r\n', '\n').replace('\r', '\n')
+
+
+def declarations(comments):
+    """Read Promises, Guards and Calls from a block of header comment text."""
+    found, issues = sections(comments)
+    if issues:
+        raise ValueError('invalid declaration: use "- exact/repository/file" lines, one list of each kind')
+    return FileDeclarations(tuple(found.get('promises', ())),
+                            tuple(dict.fromkeys(found.get('guards', ()))),
+                            tuple(dict.fromkeys(found.get('calls', ()))))
+
+
+# ---------------------------------------------------------------------------
+# The parsed file and the base reader
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class Definition:
+    name: str
+    kind: str  # 'function' or 'class'
+    public: bool
+    own: frozenset  # the lines whose text is this definition's own (a class: not its methods)
+    owner: frozenset  # the lines a guard on this definition covers (a method: the class's own lines too)
+    promises: list  # the entries of its Promises list, or None
+    uses: frozenset  # the names its own text uses
+
+
+@dataclass
+class Parsed:
+    code: list  # one entry per line: the line without its comment, or None
+    definitions: list
+    sections: dict  # the file header's lists
+    issues: list  # the header lines that could not be read
+    names: set
+    rest: frozenset  # the code lines outside every definition
+
+
+def _text(parsed, numbers):
+    """Return the code of the numbered lines (1-based) without comments, blank lines or indentation."""
+    return '\n'.join(parsed.code[number - 1] for number in sorted(numbers) if parsed.code[number - 1] is not None)
+
+
+def _sha(text):
+    return hashlib.sha256(text.encode('utf-8', 'surrogatepass')).hexdigest()
+
+
+def _promise_units(parsed):
+    """Return ``{promise unit: [normalized Promises text]}`` of the header and of each definition's help block."""
+    units = {}
+    header = parsed.sections.get('promises')
+    if header is not None:
+        units.setdefault(_MODULE_PROMISE_UNIT, []).append(normalized(header))
+    for item in parsed.definitions:
+        if item.promises is not None:
+            units.setdefault(item.name + _PROMISE_SUFFIX, []).append(normalized(item.promises))
+    return units
+
+
+class Reader:
+    """The reader interface of ``core/facts.py`` over one language's parser.
+
+    ``parse(raw)`` returns a ``Parsed`` or None for a file it refuses (it should be memoized with ``source_fact``).
+    ``plugin`` is the plugin name and ``suffix`` the source suffix; ``describe`` names the language in a message.
+    """
+
+    ROLE = 'code'
+
+    def __init__(self, *, plugin, suffix, parse):
+        self.PLUGIN = plugin
+        self.suffix = suffix
+        self.parse = parse
+
+    def install(self, module_name):
+        """Publish the interface as the module-level names of the reader module ``module_name``."""
+        module = sys.modules[module_name]
+        module.ROLE = self.ROLE
+        module.PLUGIN = self.PLUGIN
+        for name in ('handles', 'module_name', 'is_special', 'is_support', 'is_package_init', 'plugin_candidates',
+                     'fixture_kinds', 'normalize_newlines', 'summarize', 'definition_digests', 'block_digests',
+                     'file_digest', 'declared_input', 'guard_declaration', 'source_layout', 'lines_hash',
+                     'line_groups', 'owner_hash', 'test_hash'):
+            setattr(module, name, getattr(self, name))
+
+    def _parsed(self, raw):
+        if not isinstance(raw, bytes) or len(raw) > SIZE_LIMIT_BYTES:
+            return None
+        return self.parse(raw)
+
+    def handles(self, path):
+        """Return True for a source path of this language (the core reads it only with the plugin configured)."""
+        return path.endswith(self.suffix)
+
+    def module_name(self, path, config):
+        """Return the name the index keys a file by: its path (these languages have no dotted module names)."""
+        return path
+
+    def is_special(self, name):
+        """Return False: no method name needs a class-wide guard."""
+        return False
+
+    def is_support(self, path, config):
+        """Return False: there is no shared test-support file the selector reads by name."""
+        return False
+
+    def is_package_init(self, path):
+        """Return False: there is no package marker file."""
+        return False
+
+    def plugin_candidates(self, folder, name):
+        """Return no paths: there is no plug-in registration."""
+        return ()
+
+    def fixture_kinds(self, layout):
+        """Return no fixtures: there is no fixture registry."""
+        return {}
+
+    def normalize_newlines(self, raw):
+        """Return the source with CRLF and bare CR line endings turned into LF."""
+        return raw.replace(b'\r\n', b'\n').replace(b'\r', b'\n')
+
+    def summarize(self, path, raw, config, needles=(), *, declarations=False, isTest=False):
+        """Return the facts of one source file (see ``core/facts.py``), or None if it is opaque.
+
+        A non-test file whose opening lists cannot be read is opaque; a test file with such a line reports it in
+        ``guardIssues`` and keeps its readable entries.
+        """
+        parsed = self._parsed(raw)
+        if parsed is None or parsed.issues and not isTest:
+            return None
+        kinds, refs = {}, {}
+        for item in parsed.definitions:
+            kinds.setdefault(item.name, item.kind)
+            if not isTest:
+                refs.setdefault(item.name, set()).update(item.uses)
+        summary = {
+            'path': path, 'kinds': kinds, 'topDefs': {name for name in kinds if '.' not in name}, 'refs': refs,
+            'public': {item.name for item in parsed.definitions if item.public},
+            'imports': {}, 'exports': set(), 'topNames': set(), 'allImports': [], 'chains': set(), 'dataNames': set(),
+            'commands': {}, 'calls': tuple(dict.fromkeys(parsed.sections.get('calls', ()))),
+        }
+        if declarations:
+            summary['declarations'] = {} if isTest else {
+                unit: list(found) for unit, found in _promise_units(parsed).items()}
+        if isTest:
+            summary.update(
+                promises=set(), fileGuards=set(parsed.sections.get('guards', ())), guardIssues=set(parsed.issues),
+                names=set(parsed.names), rawModules=set(), fixtureNames=set(), imported=set(), lists=set())
+            if declarations:
+                summary['absoluteImports'] = set()
+        return summary
+
+    def definition_digests(self, raw, *, promises):
+        """Return ``(opaque, {unit key: digest})`` for a file; see ``core/facts.py``.
+
+        A definition's key is its name (a method's is ``Class.method``); the code outside every definition is one
+        ``@code:`` unit; a script's code is that unit.
+        """
+        if raw is None:
+            return False, {}
+        parsed = self._parsed(raw)
+        if parsed is None:
+            return True, {}
+        texts = {}
+        if promises:
+            for unit, found in _promise_units(parsed).items():
+                texts.setdefault(unit, []).extend(found)
+        for item in parsed.definitions:
+            texts.setdefault(item.name, []).append(_text(parsed, item.own))
+        if parsed.rest:
+            text = _text(parsed, parsed.rest)
+            texts.setdefault('@code:' + hashlib.sha1(text.encode('utf-8', 'surrogatepass'), usedforsecurity=False)
+                             .hexdigest()[:12], []).append(text)
+        return False, {key: _sha('\n'.join(parts)) for key, parts in texts.items()}
+
+    def block_digests(self, raw):
+        """Return ``{unit key: digest}`` of each promise block of a file, or an empty dictionary if it is opaque."""
+        parsed = self._parsed(raw) if raw is not None else None
+        if parsed is None:
+            return {}
+        return {unit: _sha('\n'.join(found)) for unit, found in _promise_units(parsed).items()}
+
+    def file_digest(self, path, raw, blob):
+        """Return the key value for a whole file: its comment-free digest, else its Git blob id ``blob``."""
+        parsed = self._parsed(raw)
+        if parsed is None:
+            return blob
+        return 'code:' + _sha(_text(parsed, range(1, len(parsed.code) + 1)))
+
+    def declared_input(self, path, raw):
+        """Raise unless ``raw`` is a readable file whose every promise block is written out."""
+        parsed = self._parsed(raw)
+        if parsed is None:
+            raise ValueError('unreadable source')
+        if parsed.issues:
+            raise ValueError('invalid declaration')
+        if not all(all(found) for found in _promise_units(parsed).values()):
+            raise ValueError('empty promise declaration')
+
+    def guard_declaration(self, raw, config):
+        """Read ``(symbol guards, file guards, unreadable lines)``; a ``path::name`` guard is a file guard."""
+        parsed = self._parsed(raw) if raw is not None else None
+        if parsed is None:
+            return None
+        return set(), set(parsed.sections.get('guards', ())), set(parsed.issues)
+
+    def source_layout(self, raw):
+        """Return the lines of a file and which of them each definition owns, or None if the file is opaque."""
+        parsed = self._parsed(raw) if raw is not None else None
+        if parsed is None:
+            return None
+        owners, groups = {}, {}
+        for item in parsed.definitions:
+            owners.setdefault(item.name, set()).update(item.owner)
+            groups.setdefault(item.name, set()).update(item.own)
+        return {'parsed': parsed, 'owners': owners, 'groups': groups}
+
+    def lines_hash(self, layout, numbers):
+        """Return the digest of the numbered lines (1-based) of a laid-out file, without comments or blank lines."""
+        return _sha(_text(layout['parsed'], numbers))
+
+    def line_groups(self, layout):
+        """Partition a file's lines into entries, so that every line is in exactly one.
+
+        Returns ``({frozenset of names: set of line numbers}, rest line numbers)``: one entry for each definition
+        (a method apart from its class), and ``rest`` for the code none covers. A blank or comment-only line goes
+        with the entry above it.
+        """
+        groups = {frozenset((name,)): set(numbers) for name, numbers in layout['groups'].items()}
+        owner = {number: names for names, numbers in groups.items() for number in numbers}
+        rest, current = set(), None
+        for number, line in enumerate(layout['parsed'].code, 1):
+            if number in owner:
+                current = owner[number]
+            elif line is not None:
+                current = None
+                rest.add(number)
+            elif current is None:
+                rest.add(number)
+            else:
+                groups[current].add(number)
+        return groups, rest
+
+    def owner_hash(self, layout, name):
+        """Return the digest of the lines guard ``name`` covers (a method: with its class's own lines), or None."""
+        numbers = layout['owners'].get(name)
+        return None if not numbers else _sha(_text(layout['parsed'], numbers))
+
+    def test_hash(self, raw, layout):
+        """Return the digest of a test file's code without comments or blank lines."""
+        parsed = layout['parsed']
+        return _sha(_text(parsed, range(1, len(parsed.code) + 1)))
+
+
+# ---------------------------------------------------------------------------
+# The table-driven scanner
+# ---------------------------------------------------------------------------
+
+
+class Refused(ValueError):
+    """The scanner cannot read the file."""
+
+
+@dataclass(frozen=True)
+class Language:
+    """One language's scanning table.
+
+    ``comment`` is the line-comment marker; ``block`` the ``(open, close)`` of block comments or None, and ``nested``
+    whether they nest. ``quotes`` are the one-line string quotes, ``multiline`` the quotes whose strings may span
+    lines (JavaScript's backtick, Julia's ``"``), ``triple`` the quote that may be tripled, ``tick`` the mark that is
+    a character literal or an adjoint (Julia's ``'``) and ``regex`` whether ``/`` may start a pattern. ``openers`` are the words that start a
+    block closed by ``end`` (empty: blocks are the braces). ``starts`` are ``(pattern, kind)`` pairs matched on a
+    top-level line; the pattern's ``name`` group names the definition. ``skip`` matches the lines a header may
+    follow (``import`` and ``module`` lines).
+    """
+
+    plugin: str
+    suffix: str
+    comment: str
+    block: tuple = None
+    nested: bool = False
+    quotes: str = '\'"'
+    triple: str = ''
+    tick: str = ''
+    multiline: str = ''
+    regex: bool = False
+    openers: frozenset = frozenset()
+    starts: tuple = ()
+    skip: re.Pattern = None
+
+
+_WORD = re.compile(r'[A-Za-z_$][\w$]*(?:!(?!=))?')
+_IDENT = re.compile(r'[A-Za-z_$][\w$]*')
+_VALUE_END = re.compile(r'[\w$)\]}"\'`]')
+_REGEX_AFTER = frozenset(('return', 'typeof', 'case', 'in', 'of', 'delete', 'void', 'throw', 'yield', 'await'))
+_OPEN, _CLOSE = '([{', ')]}'
+
+
+def _strip(text, language):
+    """Return ``(code, top)`` for the lines of a file.
+
+    ``code`` holds each line without its comments (strings stay), or None for a blank or comment-only line; ``top``
+    says which lines start at the top level (no open bracket, block, string or comment).
+    """
+    lines = text.split('\n')
+    code, top = [], []
+    brackets = blocks = 0
+    state = None  # None, ('comment', depth), ('string', quote, triple)
+    previous = ''  # the last significant character of the code so far
+    last_word = ''
+    for raw in lines:
+        top.append(state is None and brackets == 0 and blocks == 0)
+        out = []
+        i, n = 0, len(raw)
+        while i < n:
+            if state is not None and state[0] == 'comment':
+                close = raw.find(language.block[1], i)
+                opener = raw.find(language.block[0], i) if language.nested else -1
+                if opener != -1 and (close == -1 or opener < close):
+                    state = ('comment', state[1] + 1)
+                    i = opener + len(language.block[0])
+                elif close == -1:
+                    i = n
+                else:
+                    i = close + len(language.block[1])
+                    state = None if state[1] == 1 else ('comment', state[1] - 1)
+                continue
+            if state is not None:  # inside a string
+                _, quote, triple = state
+                if triple:
+                    end = raw.find(quote * 3, i)
+                    out.append(raw[i:] if end == -1 else raw[i:end + 3])
+                    i = n if end == -1 else end + 3
+                    if end != -1:
+                        state, previous = None, '"'
+                    continue
+                j = i
+                while j < n and raw[j] != quote:
+                    j += 2 if raw[j] == '\\' else 1
+                if j >= n:
+                    out.append(raw[i:])
+                    i = n
+                    if quote not in language.multiline and not raw.endswith('\\'):
+                        raise Refused('an unterminated string')
+                else:
+                    out.append(raw[i:j + 1])
+                    i = j + 1
+                    state, previous = None, '"'
+                continue
+            c = raw[i]
+            if language.block and raw.startswith(language.block[0], i):
+                state = ('comment', 1)
+                i += len(language.block[0])
+                continue
+            if raw.startswith(language.comment, i):
+                break
+            if c in ' \t\f\v':
+                out.append(c)
+                i += 1
+                continue
+            if c == language.triple and raw.startswith(c * 3, i):
+                out.append(c * 3)
+                state = ('string', c, True)
+                i += 3
+                continue
+            if c in language.quotes or c in language.multiline:
+                out.append(c)
+                state = ('string', c, False)
+                i += 1
+                continue
+            if c in language.tick and not _VALUE_END.match(previous or ' '):
+                end = raw.find(c, i + 1 + (raw[i + 1:i + 2] == '\\'))
+                if end != -1:  # a character literal; otherwise the mark stands alone
+                    out.append(raw[i:end + 1])
+                    previous = '"'
+                    i = end + 1
+                    continue
+            if c == '/' and language.regex and (not previous or previous in '(,=:[!&|?{};+-*%<>~^'
+                                                  or last_word in _REGEX_AFTER):
+                j, inside = i + 1, False
+                while j < n and (inside or raw[j] != '/'):
+                    if raw[j] == '\\':
+                        j += 1
+                    elif raw[j] == '[':
+                        inside = True
+                    elif raw[j] == ']':
+                        inside = False
+                    j += 1
+                if j < n:
+                    out.append(raw[i:j + 1])
+                    i = j + 1
+                    previous, last_word = '"', ''
+                    continue
+            if c.isalpha() or c in '_$':
+                word = _WORD.match(raw, i)[0]
+                attached = i > 0 and raw[i - 1] in '.:@$'  # a field, a symbol or a macro, never a keyword
+                if language.openers and brackets == 0 and not attached:
+                    if word in language.openers:
+                        blocks += 1
+                    elif word == 'end':
+                        blocks -= 1
+                        if blocks < 0:
+                            raise Refused('an end with no block')
+                out.append(word)
+                i += len(word)
+                previous, last_word = word[-1], word
+                continue
+            if c in _OPEN:
+                brackets += 1
+            elif c in _CLOSE:
+                brackets -= 1
+                if brackets < 0:
+                    raise Refused('an unbalanced bracket')
+            out.append(c)
+            previous = c
+            last_word = ''
+            i += 1
+        line = ''.join(out).strip()
+        code.append(line or None)
+    if state is not None:
+        raise Refused('an unclosed string or comment')
+    if brackets or blocks:
+        raise Refused('an unclosed bracket or block')
+    return code, top
+
+
+def table_parser(language):
+    """Return ``parse(raw)`` for a language table: a memoized function giving a ``Parsed`` or None."""
+    starts = [(re.compile(pattern), kind) for pattern, kind in language.starts]
+
+    @_source_fact
+    def parse(raw):
+        try:
+            text = decode(raw)
+            code, top = _strip(text, language)
+            lines = text.split('\n')
+            found, issues = sections(header_comments(lines, language.comment, language.skip))
+        except (ValueError, IndexError, RecursionError, MemoryError):
+            return None
+        begins = []
+        for number, line in enumerate(code, 1):
+            if line is None or not top[number - 1]:
+                continue
+            for pattern, kind in starts:
+                match = pattern.match(line)
+                if match:
+                    begins.append((number, match['name'], kind))
+                    break
+        names = {name for line in code if line for name in _IDENT.findall(line)}
+        definitions, covered = [], set()
+        for index, (first, name, kind) in enumerate(begins):
+            last = begins[index + 1][0] - 1 if index + 1 < len(begins) else len(code)
+            span = frozenset(range(first, last + 1))
+            covered |= span
+            uses = frozenset(word for number in span if code[number - 1] for word in _IDENT.findall(code[number - 1]))
+            definitions.append(Definition(name, kind, True, span, span, None, uses))
+        rest = frozenset(number for number, line in enumerate(code, 1) if line is not None) - covered
+        return Parsed(code, definitions, found, issues, names, rest)
+
+    return parse
