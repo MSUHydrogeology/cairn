@@ -240,7 +240,7 @@ class Build:
              self.harness]))
         sdk = runtime['sdk']['path'] if 'sdk' in runtime else None
         self.system = [Path(item).resolve() for item in (
-            *(Path(tool['path']).parents[1] for tool in runtime.get('tools', {}).values()), *([sdk] if sdk else []))]
+            *(Path(os.path.normpath(os.path.join(tool['path'], os.pardir, os.pardir))) for tool in runtime.get('tools', {}).values()), *([sdk] if sdk else []))]
         self.count = 0
 
     def child(self, argv, cwd, kind='compile', env=None):

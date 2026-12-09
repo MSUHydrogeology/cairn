@@ -540,14 +540,6 @@
       "paths": [
         "dev/tools/test_graph_native.py"
       ]
-    },
-    "dev/plans/2026-12-08-reference-model-c-cpp-fortran-java.md": {
-      "paths": [
-        "dev/tools/_graph/languages/harness",
-        "reference-model/case-reader/",
-        "reference-model/java/",
-        "tests/test_compiled_runners.py"
-      ]
     }
   }
 }

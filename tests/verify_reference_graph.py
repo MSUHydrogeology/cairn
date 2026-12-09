@@ -50,14 +50,17 @@ def _graph(project, tool, *args):
 
 def _prepare(source, revision, language, work):
     source_path = f"reference-model/{language}"
+    shared = ["reference-model/case-reader"] if language in _SHARED_READER else []
     archive = _git(source, "archive", "--format=tar", revision, "--",
-                   source_path, "reference-model/cases", "reference-model/SPEC.md")
+                   source_path, "reference-model/cases", "reference-model/SPEC.md", *shared)
     with tarfile.open(fileobj=io.BytesIO(archive), mode="r:") as contents:
         contents.extractall(work, filter="data")
     reference = work / "reference-model"
     project = reference / language
     shutil.move(reference / "cases", project / "cases")
     shutil.move(reference / "SPEC.md", project / "SPEC.md")
+    if shared:
+        shutil.move(reference / "case-reader", project / "case-reader")
     profile = work / "profile.yml"
     profile.write_text("project_name: Groundwater graph verification\nmodules:\n  - test-graph\n",
                        encoding="utf-8")
@@ -69,6 +72,9 @@ def _prepare(source, revision, language, work):
     return project
 
 
+# The copies that read cases through the one shared C reader, which a run repository carries as case-reader/.
+_SHARED_READER = ("c", "cpp", "fortran")
+
 # Two deliberate faults per new copy (halved cell width, reversed recharge sign): its affected test file must fail on each.
 _BREAKS = {
     "javascript": ("src/groundwater.js", [("const width = length / count;", "const width = length / count / 2;"),
@@ -79,6 +85,14 @@ _BREAKS = {
                                      ("rep(recharge * width, count)", "rep(-recharge * width, count)")]),
     "rust": ("src/lib.rs", [("let width = length_m / count as f64;", "let width = length_m / count as f64 / 2.0;"),
                             ("vec![recharge * width; count]", "vec![-recharge * width; count]")]),
+    "c": ("src/groundwater.c", [("const double width = model->length_m / (double)count, dt", "const double width = model->length_m / (double)count / 2.0, dt"),
+                                ("source[i] = model->recharge_m_day * width;", "source[i] = -model->recharge_m_day * width;")]),
+    "cpp": ("src/groundwater.cpp", [("const double width = m.length_m / static_cast<double>(n), dt", "const double width = m.length_m / static_cast<double>(n) / 2.0, dt"),
+                                    ("source(n, m.recharge_m_day * width)", "source(n, -m.recharge_m_day * width)")]),
+    "fortran": ("src/groundwater.f90", [("    width = m%length_m / real(n, dp)\n", "    width = m%length_m / real(n, dp) / 2.0_dp\n"),
+                                        ("    source = m%recharge_m_day * width\n", "    source = -m%recharge_m_day * width\n")]),
+    "java": ("src/Groundwater.java", [("final double width = m.lengthM / n, dt", "final double width = m.lengthM / n / 2.0, dt"),
+                                      ("source[i] = m.rechargeMDay * width;", "source[i] = -m.rechargeMDay * width;")]),
 }
 
 # The only packages the Julia copy's manifest may list: JSON.jl and what it needs (names only; versions are pinned there).
@@ -146,6 +160,67 @@ def _check_r_packages(project):
         raise AssertionError(f"packages.csv lists packages beyond jsonlite, testthat and what they load: {sorted(found - _R_PACKAGES)}")
 
 
+def _tool(name, *fallbacks):
+    found = shutil.which(name) or next((path for path in fallbacks if os.access(path, os.X_OK)), None)
+    if not found:
+        raise AssertionError(f"{name} was not found on this host")
+    return found
+
+
+def _build_app(project, language, out):
+    """Build the copy's command line program in a run repository, by the commands in its README; return the argv."""
+    sdk = _run(project, "xcrun", "--show-sdk-path").decode().strip()
+    cc = [_tool("cc"), "-isysroot", sdk, "-std=c11", "-O2", "-ffp-contract=off", "-Isrc", "-Icase-reader", "-Ibenchmarks"]
+    exe = str(out / "groundwater")
+    if language == "c":
+        _run(project, *cc, "-o", exe, "app/main.c", "src/groundwater.c", "case-reader/case_json.c", "benchmarks/benchmark.c", "-lm")
+    elif language == "cpp":
+        _run(project, *cc, "-c", "-o", str(out / "case_json.o"), "case-reader/case_json.c")
+        _run(project, _tool("c++"), "-isysroot", sdk, "-std=c++17", "-O2", "-ffp-contract=off", "-Isrc", "-Icase-reader",
+             "-Ibenchmarks", "-o", exe, "app/main.cpp", "src/groundwater.cpp", "benchmarks/benchmark.cpp", str(out / "case_json.o"), "-lm")
+    elif language == "fortran":
+        gfortran = _tool("gfortran", "/opt/homebrew/bin/gfortran")
+        _run(project, *cc, "-c", "-o", str(out / "case_json_c.o"), "case-reader/case_json.c")
+        names = ["case-reader/case_json.f90", "src/groundwater.f90", "src/groundwater_output.f90", "benchmarks/benchmark.f90", "app/main.f90"]
+        for name in names:
+            _run(project, gfortran, "-cpp", "-ffree-line-length-none", "-O2", "-ffp-contract=off", "-J", str(out), "-I", str(out),
+                 "-c", "-o", str(out / (Path(name).stem + ".o")), name)
+        _run(project, gfortran, "-o", exe, str(out / "case_json_c.o"), *(str(out / (Path(n).stem + ".o")) for n in names), "-lm")
+    else:
+        gson = os.environ.get("CAIRN_GSON") or str(Path.home() / ".local/share/gson/gson-2.15.0.jar")
+        classes = out / "classes"
+        classes.mkdir()
+        sources = [str(path) for folder in ("src", "benchmarks", "app") for path in sorted((project / folder).glob("*.java"))]
+        _run(project, _tool("javac"), "--release", "11", "-proc:none", "-d", str(classes), "-cp", gson, *sources)
+        return [_tool("java"), "-cp", f"{classes}:{gson}", "Main"]
+    return [exe]
+
+
+def _rows(path):
+    return [line.split(",") for line in path.read_text(encoding="utf-8").splitlines()]
+
+
+def _check_tables(source, project, language):
+    """Run the copy on cases and compare its tables with the Python copy's within the SPEC.md agreement limits."""
+    with tempfile.TemporaryDirectory(prefix=f"cairn-tables-{language}-") as directory:
+        out = Path(directory)
+        argv = _build_app(project, language, out)
+        env = {**os.environ, "PYTHONPATH": str(source / "reference-model/python/src")}
+        for name in ("demo.json", "verification/mixed-pump.json"):
+            mine, theirs = out / f"mine-{Path(name).stem}", out / f"python-{Path(name).stem}"
+            _run(project, *argv, "run", f"cases/{name}", str(mine))
+            subprocess.run([sys.executable, "-B", "-m", "groundwater", "run", str(source / "reference-model/cases" / name), str(theirs)],
+                           check=True, env=env, capture_output=True)
+            for table, limits in (("heads.csv", (0, 1e-12, 1e-12, 1e-9)), ("budget.csv", (0, 1e-12, *([1e-8] * 6)))):
+                a, b = _rows(mine / table), _rows(theirs / table)
+                if a[0] != b[0] or len(a) != len(b):
+                    raise AssertionError(f"{language} {name} {table}: the header or the row count differs from the Python copy")
+                for row_a, row_b in zip(a[1:], b[1:]):
+                    for index, limit in enumerate(limits):
+                        if abs(float(row_a[index]) - float(row_b[index])) > limit:
+                            raise AssertionError(f"{language} {name} {table}: {row_a} differs from the Python copy {row_b}")
+
+
 def _check_states(project, expected):
     """Read the exported project's installed graph and check exact file states."""
     source = """\
@@ -205,6 +280,8 @@ def verify(source, language):
             _check_r_packages(project)
         if language == "rust":
             _check_rust_crates(project)
+        if language in _SHARED_READER or language == "java":
+            _check_tables(source, project, language)
         if language in _BREAKS:
             _check_breaks(project, language, probe)
         print(f"{language}: {len(named)} recorded files, case selection and reuse passed at {revision}")

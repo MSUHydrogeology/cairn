@@ -1,0 +1,172 @@
+"""The compiled runners (C, C++, Fortran, Java) with no toolchain installed: reports, compile inputs, refusals and identity.
+
+Guards:
+- dev/tools/_graph/languages/build.py
+"""
+from __future__ import annotations
+
+import importlib
+from pathlib import Path
+
+import pytest
+
+build = importlib.import_module("dev.tools._graph.languages.build")
+shared = importlib.import_module("dev.tools._graph.languages.native")
+
+COMMIT = "a" * 40
+EXPECTED = {"path": "/opt/tool/bin/tool", "version": "tool 1.0"}
+# One row per language: the test file the graph would run and the origin the report names for it.
+FILES = {"c": "tests/test_a.c", "cpp": "tests/test_a.cpp", "fortran": "tests/test_a.f90", "java": "tests/ATest.java"}
+
+
+def _config(language):
+    return {"toolFolder": "dev/tools", "roots": [{"path": "tests", "kind": "tests"}, {"path": "src", "kind": "code"}],
+            "plugins": {language: {"tests": "tests", "setup": "setup_groundwater.c", "canaries": []}}}
+
+
+def _text(language, *, planned=("one", "two"), cases=(("one", "passed"), ("two", "passed")), name=None, origin=None, extra=""):
+    name = name or FILES[language]
+    out = [f"commit\t{COMMIT}", f"runtime\t{EXPECTED['path']}\t{EXPECTED['version']}", f"file\t{name}\t{origin or '/checkout/' + name}"]
+    out += [f"plan\t{name}\t{case}" for case in planned]
+    out += [f"case\t{name}\t{case}\t{outcome}\t0.5" for case, outcome in cases]
+    return ("\n".join(out) + "\n" + extra + "end\n").encode()
+
+
+def _validate(language, raw, code=0):
+    name = FILES[language]
+    report = build.read_report(raw, code, name, COMMIT, EXPECTED)
+    request = {"commit": COMMIT, "collect_only": False, "root": "/checkout",
+               "files": [{"path": name, "absolute": "/checkout/" + name}]}
+    return shared.validate_report(report, request, EXPECTED, {}, {"r": 1}, backend=language)
+
+
+@pytest.mark.parametrize("language", FILES)
+def test_good_report_passes_and_a_crash_fails_the_rest(language):
+    evidence = _validate(language, _text(language))
+    assert shared.failed(evidence) == 0
+    cut = _text(language, cases=(("one", "passed"),)).removesuffix(b"end\n")
+    crashed = _validate(language, cut, code=139)
+    assert shared.failed(crashed) == 1
+    assert shared.fold(crashed)[0][FILES[language]]["outcome"] == "fail"
+
+
+@pytest.mark.parametrize("language", FILES)
+@pytest.mark.parametrize("defect", ["malformed", "foreign-file", "no-plan-line", "duplicate-case", "foreign-origin", "unplanned-case"])
+def test_planted_reports_give_no_pass(language, defect):
+    raw = _text(language)
+    if defect == "malformed":
+        raw = raw.replace(b"case\t", b"case\t\t", 1)
+    elif defect == "foreign-file":
+        raw = _text(language, name="tests/other.c")
+    elif defect == "no-plan-line":
+        raw = _text(language, planned=("one",))
+    elif defect == "duplicate-case":
+        raw = _text(language, cases=(("one", "passed"), ("one", "passed")))
+    elif defect == "foreign-origin":
+        raw = _text(language, origin="/elsewhere/" + FILES[language])
+    elif defect == "unplanned-case":
+        raw = _text(language, cases=(("one", "passed"), ("ghost", "passed")))
+    with pytest.raises(ValueError):
+        _validate(language, raw)
+
+
+@pytest.mark.parametrize("language", FILES)
+def test_a_planned_case_with_no_row_is_failed(language):
+    evidence = _validate(language, _text(language, cases=(("one", "passed"),)))
+    assert shared.failed(evidence) == 1
+
+
+def test_dependency_lists_are_read_and_inputs_outside_are_refused(tmp_path):
+    inside, outside = tmp_path / "checkout", tmp_path / "elsewhere"
+    inside.mkdir()
+    outside.mkdir()
+    (inside / "a.h").write_text("")
+    (outside / "b.h").write_text("")
+    text = f"x.o: {inside}/a.c \\\n {inside}/a.h {outside}/b.h\n"
+    assert build.dependencies(text)[1:] == [f"{inside}/a.h", f"{outside}/b.h"]
+    assert build.dependencies(f"a.mod x.o: {inside}/a.h\n") == [f"{inside}/a.h"]
+    allowed = {(inside / "a.h").resolve()}
+    folders = [(tmp_path / "build").resolve()]
+    assert build.check_inputs([str(inside / "a.h")], allowed, folders)
+    with pytest.raises(ValueError):  # an absolute include outside the checkout
+        build.check_inputs([str(outside / "b.h")], allowed, folders)
+    with pytest.raises(ValueError):  # a ../ include that leaves the checkout
+        build.check_inputs([str(inside / ".." / "elsewhere" / "b.h")], allowed, folders)
+    with pytest.raises(ValueError):  # a header that is missing
+        build.check_inputs([str(inside / "gone.h")], allowed, folders)
+    with pytest.raises(ValueError):
+        build.dependencies("not a dependency list")
+
+
+def test_tracked_module_and_precompiled_files_are_refused():
+    sha = ("0" * 40, None)
+    with pytest.raises(ValueError):
+        shared.refuse_files({"reference-model/fortran/src/groundwater.mod": sha}, build.ROWS["fortran"].forbidden)
+    with pytest.raises(ValueError):
+        shared.refuse_files({"reference-model/c/src/a.h.gch": sha}, build.ROWS["c"].forbidden)
+    with pytest.raises(ValueError):
+        shared.refuse_files({"reference-model/java/src/module-info.java": sha}, build.ROWS["java"].forbidden)
+    shared.refuse_files({"src/groundwater.f90": sha}, build.ROWS["fortran"].forbidden)
+
+
+def test_a_source_outside_the_code_roots_is_not_compiled():
+    tracked = {name: ("0" * 40, None) for name in ("src/b.c", "src/a.c", "tests/test_a.c", "tools/x.c", "src/a.h", "src/notes.txt")}
+    assert build.tracked_sources(tracked, _config("c"), build.ROWS["c"]) == ["src/a.c", "src/b.c"]
+    assert build.tracked_sources(tracked, _config("fortran"), build.ROWS["fortran"]) == ["src/a.c", "src/b.c"]
+
+
+def test_a_compiler_override_variable_does_not_reach_a_child(monkeypatch):
+    monkeypatch.setenv("CCC_OVERRIDE_OPTIONS", "x-O0 +-Wl,-rpath,/tmp")
+    monkeypatch.setenv("CPATH", "/tmp")
+    monkeypatch.setenv("DYLD_INSERT_LIBRARIES", "/tmp/x.dylib")
+    env = shared.child_env({"TMPDIR": "/tmp/scratch"})
+    assert not {"CCC_OVERRIDE_OPTIONS", "CPATH", "DYLD_INSERT_LIBRARIES"} & set(env)
+    assert env["TMPDIR"] == "/tmp/scratch"
+
+
+def test_a_host_that_is_not_a_mac_is_refused(monkeypatch):
+    monkeypatch.setattr(shared.sys, "platform", "linux")
+    for language in FILES:
+        with pytest.raises(ValueError, match="Mac"):
+            build.identity(language, Path("/checkout"), config=_config(language))
+
+
+def test_java_class_path_holds_only_the_two_jars_and_the_build_folder(tmp_path):
+    state = object.__new__(build.Build)
+    state.runtime = {"junit": {"path": "/host/junit.jar"}, "gson": {"path": "/host/gson.jar"}, "javac_path": "/host/javac"}
+    seen = []
+    state.child = lambda argv, cwd, kind="compile", env=None: (seen.append([str(part) for part in argv]) or (0, ""))
+    (tmp_path / "META-INF").mkdir()
+    (tmp_path / "junit-platform.properties").write_text("junit.jupiter.extensions.autodetection.enabled=true\n")
+    state.compile_java(tmp_path, ["/checkout/src/A.java"])
+    argv = seen[0]
+    assert argv[argv.index("-cp") + 1] == "/host/junit.jar:/host/gson.jar"
+    assert "-proc:none" in argv and argv[argv.index("--release") + 1] == "11"
+    assert str(tmp_path) not in argv[argv.index("-cp") + 1]
+
+
+def test_an_edit_to_the_build_file_a_harness_file_or_the_layer_changes_every_identity(tmp_path):
+    config = {"toolFolder": "dev/tools"}
+    names = {"native": shared.NATIVE_PATH, "build": build.BUILD_PATH, "driver": build.HARNESS + "/cairn_test.c",
+             "header": build.HARNESS + "/cairn_test.h", "fortran": build.HARNESS + "/cairn_test.f90", "bridge": "_graph/languages/c/runner.py"}
+    for name in names.values():
+        path = tmp_path / "dev/tools" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("one\n")
+    files = {key: name for key, name in names.items() if key != "native"}
+    base = shared.source_hashes(tmp_path, config, **files)
+    for key, name in names.items():
+        path = tmp_path / "dev/tools" / name
+        path.write_text("two\n")
+        changed = shared.source_hashes(tmp_path, config, **files)
+        assert changed[f"{key}_sha256"] != base[f"{key}_sha256"]
+        path.write_text("one\n")
+    assert shared.source_hashes(tmp_path, config, **files) == base
+
+
+def test_a_header_is_a_plain_file_guarded_by_its_blob_id():
+    select = importlib.import_module("dev.tools._graph.core.select")
+    config = {"rootFiles": (), "kinds": {"src/": "code", "tests/": "tests"}, "plugins": {"c": {"tests": "tests"}}}
+    assert select._kind("src/groundwater.h", config) == "code"
+    assert select._code_reader("src/groundwater.h", config) is None  # no reader: compared by blob id
+    assert select._code_reader("src/groundwater.c", config) is not None

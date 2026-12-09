@@ -33,7 +33,7 @@ These findings do not change test selection or certification.
   package would hide it.
 
 A project can remove the module with `modules_remove: [test-graph]` in its profile.
-The module ships the registered Python, MATLAB, JavaScript, Julia, R and Rust runners together. Graph
+The module ships the registered Python, MATLAB, JavaScript, Julia, R, Rust, C, C++, Fortran and Java runners together. Graph
 settings activate the native runners a project uses.
 
 ## Start
@@ -205,6 +205,32 @@ the run refuses `.cargo`, `build.rs`, `[patch]`, path and git dependencies, `har
 from the crates cargo resolves (`CAIRN_CARGO`, `CAIRN_RUSTC`, and `CAIRN_CARGO_HOME`, a folder you fetched the crates
 into). The locked crates' build scripts and the compiled tests run unsandboxed with your rights, and cargo checks a
 crate's checksum when it unpacks it, so that folder is trusted as Julia's depot is. Release collection is MATLAB-only for now.
+
+## C, C++, Fortran and Java tests
+
+C (`tests/test_*.c`), C++ (`tests/test_*.cpp`), Fortran (`tests/test_*.f90`) and Java (JUnit 5, `tests/*Test.java`) run
+on the Mac only, through one build step (`languages/build.py`). Add the plugin table as for the others, for example
+`init --plugin c --setup setup_groundwater.c --canary tests/test_public.c`. The graph compiles each requested test file
+with the setup file and every tracked source of the plugin's code roots, in place by absolute path, into a new build
+folder outside the checkout. It builds every requested file before any test runs. A small harness
+(`languages/harness/cairn_test.c`, `.h`, `.f90`, or for Java `CairnJUnitDriver.java`) registers the cases, runs them and
+writes the report. Headers (`.h`) are plain files under a code root: an edit selects the tests whose `Guards:` list
+names them, by the file's content. Each test file has a `Guards:` list in the plugin's comment form (`//`, or `!` in
+Fortran). Definitions count at the top level (a class for Java), so a guard reruns on any edit to the whole
+definition.
+
+Host settings choose the programs, never the repository: `CAIRN_CC`, `CAIRN_CXX` (default: Apple clang through
+`xcrun`), `CAIRN_FC` (default `/opt/homebrew/bin/gfortran`), `CAIRN_JAVA` and `CAIRN_JAVAC` (JDK 11), `CAIRN_JUNIT`
+(default `~/.local/share/junit/junit-platform-console-standalone-1.13.4.jar`) and `CAIRN_GSON` (default
+`~/.local/share/gson/gson-2.15.0.jar`, used by the Java reference model). Each jar's SHA-256 joins the identity; a run
+never downloads anything. Compiler flags are fixed (C11, C++17, `-O2 -ffp-contract=off`, `javac --release 11
+-proc:none`), and gfortran's runtime libraries link statically so the test depends only on system libraries. The
+compile refuses an input that is not a file on the command line, a tracked source or header under the code roots, the
+harness, the build folder or the toolchain and SDK folders, and refuses a tracked `.mod`, `.gch` or `module-info.java`.
+Skipped and aborted tests count as incomplete, and a crash fails every case it did not report.
+
+Compiled tests and the JVM run with your rights and can read any file and use the network; the compile check stops
+an include from outside the checkout and does not sandbox the running program. Release collection is MATLAB-only.
 
 ## Cairn's own parts
 
