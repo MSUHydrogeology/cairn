@@ -1775,22 +1775,23 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
         # The stdlib-only
         # advisory runner + its policy inputs (audited-roots manifest,
         # reviewed-residual baseline, URL allowlist).  All verbatim -- code +
-        # policy data, not token-substituted templates.  The runner resolves
-        # its policy siblings from its own dev/tools/ directory.
+        # policy data, not token-substituted templates.  The policy inputs
+        # install into dev/.cairn/ with the project's other settings; the
+        # tools find them through repo_root.settings_dir().
         InstallSpec("team-gated/content_scan_runner.py",
                     "dev/tools/content_scan_runner.py", verbatim=True),
         InstallSpec("team-gated/content_scan_roots.txt",
-                    "dev/tools/content_scan_roots.txt", verbatim=True),
+                    "dev/.cairn/content_scan_roots.txt", verbatim=True),
         InstallSpec("team-gated/content_scan_residuals.txt",
-                    "dev/tools/content_scan_residuals.txt", verbatim=True),
+                    "dev/.cairn/content_scan_residuals.txt", verbatim=True),
         InstallSpec("team-gated/content_scan_allowlist.txt",
-                    "dev/tools/content_scan_allowlist.txt", verbatim=True),
+                    "dev/.cairn/content_scan_allowlist.txt", verbatim=True),
         InstallSpec("team-gated/prose_diff.py",
                     "dev/tools/prose_diff.py", verbatim=True),
         InstallSpec("team-gated/exact_replace.py",
                     "dev/tools/exact_replace.py", verbatim=True),
         InstallSpec("team-gated/prose_roots.txt",
-                    "dev/tools/prose_roots.txt", verbatim=True),
+                    "dev/.cairn/prose_roots.txt", verbatim=True),
     ],
     # The Python security gate stack (
     # surface 3).  Team-gated + opt-in -- never default-on, and never
@@ -1838,7 +1839,7 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
         InstallSpec("team-gated/run_portable_security_sweeps.py",
                     "dev/tools/run_portable_security_sweeps.py", verbatim=True),
         InstallSpec("team-gated/portable_security_policy.json",
-                    "dev/tools/portable_security_policy.json", verbatim=True),
+                    "dev/.cairn/portable_security_policy.json", verbatim=True),
     ],
     "adopter-release": [
         InstallSpec("team-gated/adopter-release.md", "dev/modules/adopter-release.md"),

@@ -333,6 +333,7 @@ class RegistryEntry:
 # state in the lockfile.
 # ---------------------------------------------------------------------------
 _TOOL_PREFIX = "dev/tools/" if _HERE.name == "tools" and _HERE.parent.name == "dev" else "scripts/"
+_SETTINGS_PREFIX = "dev/.cairn/"
 _REGISTRY: dict[str, RegistryEntry] = {
     "content-security": RegistryEntry(
         module_id="content-security",
@@ -351,9 +352,9 @@ _REGISTRY: dict[str, RegistryEntry] = {
         policy_binding_mode="none",
         additional_immutable_paths=(
             (_TOOL_PREFIX + "content_scan.py"),
-            (_TOOL_PREFIX + "content_scan_roots.txt"),
-            (_TOOL_PREFIX + "content_scan_residuals.txt"),
-            (_TOOL_PREFIX + "content_scan_allowlist.txt"),
+            (_SETTINGS_PREFIX + "content_scan_roots.txt"),
+            (_SETTINGS_PREFIX + "content_scan_residuals.txt"),
+            (_SETTINGS_PREFIX + "content_scan_allowlist.txt"),
             (_TOOL_PREFIX + "git_read.py" if _TOOL_PREFIX == "dev/tools/" else "tools/git_read.py"),
         ),
     ),

@@ -948,6 +948,7 @@ def _is_project_sweep_policy(record: dict[str, Any]) -> bool:
         record.get("verbatim") is True
         and record.get("src") == "modules/team-gated/portable_security_policy.json"
         and record.get("dst") in (
+            "dev/.cairn/portable_security_policy.json",
             "dev/tools/portable_security_policy.json",
             "scripts/portable_security_policy.json",
         )

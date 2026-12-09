@@ -3181,7 +3181,7 @@ def cmd_verify_version_support(args: argparse.Namespace) -> int:
 
 
 def _default_policy_path() -> Path:
-    return Path(__file__).resolve().parent / "portable_security_policy.json"
+    return Path(_ROOT_API["settings_dir"]()) / "portable_security_policy.json"
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -3195,7 +3195,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--target", default=".",
                         help="repository to sweep (default: the current directory)")
     parser.add_argument("--policy", default=None,
-                        help="policy document (default: the runner's sibling)")
+                        help="policy document (default: dev/.cairn/portable_security_policy.json)")
     parser.add_argument("--json", action="store_true",
                         help="emit the deterministic JSON summary")
     parser.add_argument(

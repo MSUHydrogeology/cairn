@@ -887,12 +887,13 @@ def test_direct_cut_sweep_uses_only_the_candidate_policy(tmp_path, monkeypatch):
     (repo / "dev" / "tools").mkdir(parents=True)
     (repo / "dev" / "release").mkdir()
     src_runner = security_check.CAIRN_ROOT / "dev" / "tools" / "run_portable_security_sweeps.py"
-    src_policy = security_check.CAIRN_ROOT / "dev" / "tools" / "portable_security_policy.json"
+    src_policy = security_check.CAIRN_ROOT / "dev" / ".cairn" / "portable_security_policy.json"
     src_git_read = security_check.CAIRN_ROOT / "dev" / "tools" / "git_read.py"
     (repo / "dev" / "tools" / "run_portable_security_sweeps.py").write_bytes(
         src_runner.read_bytes()
     )
-    (repo / "dev" / "tools" / "portable_security_policy.json").write_bytes(
+    (repo / "dev" / ".cairn").mkdir()
+    (repo / "dev" / ".cairn" / "portable_security_policy.json").write_bytes(
         src_policy.read_bytes()
     )
     (repo / "dev" / "release" / "portable_security_policy.json").write_bytes(
@@ -901,6 +902,10 @@ def test_direct_cut_sweep_uses_only_the_candidate_policy(tmp_path, monkeypatch):
     (repo / "dev" / "tools" / "git_read.py").write_bytes(
         src_git_read.read_bytes()
     )
+    (repo / "dev" / "tools" / "repo_root.py").write_bytes(
+        (security_check.CAIRN_ROOT / "dev" / "tools" / "repo_root.py").read_bytes()
+    )
+    (repo / "AGENTS.md").write_text("", encoding="utf-8")
     (repo / "a.txt").write_text("clean\n", encoding="utf-8")
     _setup_git("add", "-A", cwd=repo)
     _setup_git("commit", "-qm", "init", cwd=repo)

@@ -95,8 +95,9 @@ _ROOT_API = runpy.run_path(str(_ROOT_HELPER))
 _REPO_ROOT = Path(_ROOT_API["repo_root"]())
 _GIT_PATH = Path(_ROOT_API["tool_dir"]()) / "git_read.py"
 _CONTENT_SCAN = _HERE / "content_scan.py"
-_ROOTS_MANIFEST = _HERE / "content_scan_roots.txt"
-_RESIDUAL_BASELINE = _HERE / "content_scan_residuals.txt"
+_SETTINGS = Path(_ROOT_API["settings_dir"]())
+_ROOTS_MANIFEST = _SETTINGS / "content_scan_roots.txt"
+_RESIDUAL_BASELINE = _SETTINGS / "content_scan_residuals.txt"
 
 
 def _load_verified_git_read():

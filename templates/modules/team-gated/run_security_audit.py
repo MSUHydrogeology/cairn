@@ -98,6 +98,7 @@ _HERE = Path(__file__).resolve().parent
 _LOCKFILE = _REPO_ROOT / "dev" / ".cairn" / "cairn-lock.yml"
 _RUNNER = _HERE / "content_scan_runner.py"
 _TOOL_PREFIX = "dev/tools/"
+_SETTINGS_PREFIX = "dev/.cairn/"
 _GIT_READ_REL = "dev/tools/git_read.py"
 
 # Aggregate exit tiers -- a DISTINCT space (never collides with a component's
@@ -117,9 +118,9 @@ _MODULE_APPARATUS = {
     "content-security": (
         (_TOOL_PREFIX + "content_scan.py"),
         (_TOOL_PREFIX + "content_scan_runner.py"),
-        (_TOOL_PREFIX + "content_scan_roots.txt"),
-        (_TOOL_PREFIX + "content_scan_residuals.txt"),
-        (_TOOL_PREFIX + "content_scan_allowlist.txt"),
+        (_SETTINGS_PREFIX + "content_scan_roots.txt"),
+        (_SETTINGS_PREFIX + "content_scan_residuals.txt"),
+        (_SETTINGS_PREFIX + "content_scan_allowlist.txt"),
         _GIT_READ_REL,
     ),
     "python-security": (

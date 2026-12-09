@@ -18,6 +18,7 @@ Guards:
 - install._scaffold.install.install_modules
 - install._scaffold.config._MODULE_MAPPINGS
 - templates/modules/team-gated/content_scan.py
+- templates/skills/_lib/repo_root.py
 - templates/modules/team-gated/prose_diff.py
 - templates/modules/team-gated/exact_replace.py
 - templates/modules/team-gated/prose_roots.txt
@@ -26,6 +27,7 @@ Guards:
 
 Whole-file guard reasons:
 templates/modules/team-gated/content_scan.py — the test exercises every detection pattern of the scanner and reads the file for raw invisible code points.
+templates/skills/_lib/repo_root.py — the installed scanner finds its allowlist through this file's settings_dir, and the test reads that allowlist from the installed tree.
 templates/modules/team-gated/prose_diff.py — the test compares the installed copy byte for byte with this file.
 templates/modules/team-gated/exact_replace.py — the test compares the installed copy byte for byte with this file.
 templates/modules/team-gated/prose_roots.txt — the test compares the installed copy byte for byte with this file.
@@ -186,11 +188,29 @@ def test_content_security_module_installs_scanner_verbatim(tmp_path: Path) -> No
     )
     assert result.returncode == 1, result.stdout + result.stderr
     assert "imperative-override" in result.stdout + result.stderr
-    for name in ("prose_diff.py", "exact_replace.py", "prose_roots.txt"):
+    for name, folder in (("prose_diff.py", "tools"), ("exact_replace.py", "tools"),
+                         ("prose_roots.txt", ".cairn"), ("content_scan_roots.txt", ".cairn"),
+                         ("content_scan_residuals.txt", ".cairn"),
+                         ("content_scan_allowlist.txt", ".cairn")):
         source = CAIRN_ROOT / "templates" / "modules" / "team-gated" / name
-        destination = tmp_path / "dev" / "tools" / name
+        destination = tmp_path / "dev" / folder / name
         assert destination.is_file(), f"{name} not installed"
         assert destination.read_bytes() == source.read_bytes(), f"{name} not installed verbatim"
+        assert not (tmp_path / "dev" / "tools" / name).exists() or folder == "tools"
+    # The scanner reads its allowlist from dev/.cairn/: present, a listed domain is quiet;
+    # absent, it reads as no allowlist and the same URL flags.
+    url_file = tmp_path / "url.md"
+    url_file.write_text("See https://allowed.example.test/page for details.\n", encoding="utf-8")
+    allowlist = tmp_path / "dev" / ".cairn" / "content_scan_allowlist.txt"
+    allowlist.write_text("allowed.example.test\n", encoding="utf-8")
+    quiet = subprocess.run([sys.executable, str(installed), "url.md"], cwd=tmp_path,
+                           text=True, capture_output=True, check=False)
+    assert quiet.returncode == 0, quiet.stdout + quiet.stderr
+    allowlist.unlink()
+    flagged = subprocess.run([sys.executable, str(installed), "url.md"], cwd=tmp_path,
+                             text=True, capture_output=True, check=False)
+    assert flagged.returncode == 1, flagged.stdout + flagged.stderr
+    assert "suspicious-url" in flagged.stdout + flagged.stderr
     assert (tmp_path / "dev" / "modules" / "content-security.md").is_file()
 
 

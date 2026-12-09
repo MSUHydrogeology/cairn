@@ -15,6 +15,8 @@ Promises:
 - Return the root for a known place whose root holds ``AGENTS.md``.
 - Return the folder that holds the tools (``tool_dir``) from the same place
   and with the same checks, however deep the caller sits.
+- Return the folder that holds the project's settings files (``settings_dir``,
+  ``dev/.cairn/`` under the root) from the same place and with the same checks.
 - Raise ``FileNotFoundError`` for an unknown place or a root without
   ``AGENTS.md``.
 - Load a private package folder of a tool folder (``load_package``) once, only
@@ -71,6 +73,11 @@ def repo_root() -> Path:
 def tool_dir() -> Path:
     """Return the folder that holds the installed Cairn tools."""
     return _place()[0]
+
+
+def settings_dir() -> Path:
+    """Return the ``dev/.cairn/`` folder that holds the project's settings files."""
+    return _place()[1] / "dev" / ".cairn"
 
 
 def load_package(tool_dir, package: str, module_name: str, *, attrs=None):

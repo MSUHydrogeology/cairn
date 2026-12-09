@@ -62,12 +62,42 @@
       "verbatim": false
     },
     {
+      "dst": "dev/.cairn/content_scan_allowlist.txt",
+      "hash": "sha256:0b7dbb33a5bf3271bb4c0883c5c20d5f343aae649ffe95abcf07af8958194afd",
+      "src": "modules/team-gated/content_scan_allowlist.txt",
+      "verbatim": true
+    },
+    {
+      "dst": "dev/.cairn/content_scan_residuals.txt",
+      "hash": "sha256:49ba1709fe519dd52205c1a64e36e14e723135bef3a358e1a7464d8c814146cd",
+      "src": "modules/team-gated/content_scan_residuals.txt",
+      "verbatim": true
+    },
+    {
+      "dst": "dev/.cairn/content_scan_roots.txt",
+      "hash": "sha256:19e5c5477519460bf60346c41704cafd32c28ab8ef18df53cbfdd5a94a9984ac",
+      "src": "modules/team-gated/content_scan_roots.txt",
+      "verbatim": true
+    },
+    {
       "dst": "dev/.cairn/model-selection-mapping.yml",
       "hash": "sha256:189b389d8bc8ff75bbdb3185c21068af7d8c7892480f65f878969784a41e403e",
       "living_state": true,
       "src": "modules/team-gated/model_selection_mapping_stub.yml",
       "unrecoverable_base": true,
       "verbatim": false
+    },
+    {
+      "dst": "dev/.cairn/portable_security_policy.json",
+      "hash": "sha256:e2ae83943fa4bbe05c0e4597ba1d5cb133914d89b72b3cc45afec4ddcfaad1b1",
+      "src": "modules/team-gated/portable_security_policy.json",
+      "verbatim": true
+    },
+    {
+      "dst": "dev/.cairn/prose_roots.txt",
+      "hash": "sha256:aa9cf883ce04e5deeb3b66151acab45f77f9f9ef1179d4f0344ce1464219ea3a",
+      "src": "modules/team-gated/prose_roots.txt",
+      "verbatim": true
     },
     {
       "dst": "dev/.cairn/scanner-check-allow.json",
@@ -569,31 +599,13 @@
     },
     {
       "dst": "dev/tools/content_scan.py",
-      "hash": "sha256:bed65dc33a213595e4390119222d0219eb931f7c5ab52d25a4e7882023f9fe58",
+      "hash": "sha256:0e8e62b810a6348ce4256e29897fdcc83f3203517db0d66912c30d3f66130d87",
       "src": "modules/team-gated/content_scan.py",
       "verbatim": true
     },
     {
-      "dst": "dev/tools/content_scan_allowlist.txt",
-      "hash": "sha256:0b7dbb33a5bf3271bb4c0883c5c20d5f343aae649ffe95abcf07af8958194afd",
-      "src": "modules/team-gated/content_scan_allowlist.txt",
-      "verbatim": true
-    },
-    {
-      "dst": "dev/tools/content_scan_residuals.txt",
-      "hash": "sha256:49ba1709fe519dd52205c1a64e36e14e723135bef3a358e1a7464d8c814146cd",
-      "src": "modules/team-gated/content_scan_residuals.txt",
-      "verbatim": true
-    },
-    {
-      "dst": "dev/tools/content_scan_roots.txt",
-      "hash": "sha256:19e5c5477519460bf60346c41704cafd32c28ab8ef18df53cbfdd5a94a9984ac",
-      "src": "modules/team-gated/content_scan_roots.txt",
-      "verbatim": true
-    },
-    {
       "dst": "dev/tools/content_scan_runner.py",
-      "hash": "sha256:95ef1822b8452476280f3aa12d96ba9c7797747f347f92459442274efa1403b5",
+      "hash": "sha256:d0c6b5f0a2d3579b2e366fd80bacfca2e0c7e114208eb1d424e8a0a2c11c6544",
       "src": "modules/team-gated/content_scan_runner.py",
       "verbatim": true
     },
@@ -628,32 +640,20 @@
       "verbatim": true
     },
     {
-      "dst": "dev/tools/portable_security_policy.json",
-      "hash": "sha256:e2ae83943fa4bbe05c0e4597ba1d5cb133914d89b72b3cc45afec4ddcfaad1b1",
-      "src": "modules/team-gated/portable_security_policy.json",
-      "verbatim": true
-    },
-    {
       "dst": "dev/tools/prose_diff.py",
-      "hash": "sha256:4dedea8b2e60ecee745f97975e5bec35004b99157b4deb3448426c465f0e139a",
+      "hash": "sha256:0f2c60ffaa32d2bd68957f45dc7effce7c5a3321c9431697dd6a20bc28c1c5aa",
       "src": "modules/team-gated/prose_diff.py",
       "verbatim": true
     },
     {
-      "dst": "dev/tools/prose_roots.txt",
-      "hash": "sha256:aa9cf883ce04e5deeb3b66151acab45f77f9f9ef1179d4f0344ce1464219ea3a",
-      "src": "modules/team-gated/prose_roots.txt",
-      "verbatim": true
-    },
-    {
       "dst": "dev/tools/repo_root.py",
-      "hash": "sha256:daf43d376f3164486646b838f2bc875ca17c23e7dc341aa8746601f72394f1fd",
+      "hash": "sha256:11e59587e131cca26a5175464b41d0e6f22b8cce608c828339b28b85db3c2769",
       "src": "skills/_lib/repo_root.py",
       "verbatim": true
     },
     {
       "dst": "dev/tools/run_portable_security_sweeps.py",
-      "hash": "sha256:2fc4baf1814676c3a0a7a66a5df5567f22c6c4f0713994dcaba5ab94b4271e25",
+      "hash": "sha256:a4c95321a71d8355c87106ece15f22ec9a2f0d226496f204ff30ad949646854c",
       "src": "modules/team-gated/run_portable_security_sweeps.py",
       "verbatim": true
     },

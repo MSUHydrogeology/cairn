@@ -35,7 +35,7 @@ What it flags (each a ``pattern_id`` usable in a suppression marker):
   destination (a URL or an ``@`` address).
 * ``suspicious-url`` -- a non-allowlisted external ``http(s)`` URL, in
   files scanned with ``scan_urls=True`` (executed templates).  The
-  allowlist is configurable (``dev/tools/content_scan_allowlist.txt``, one
+  allowlist is configurable (``dev/.cairn/content_scan_allowlist.txt``, one
   domain per line) so a legitimate domain is added without editing code.
 * ``unicode-zero-width`` -- zero-width characters (U+200B-200D, U+FEFF).
   A leading U+FEFF at file index 0 is a benign byte-order mark and is
@@ -164,13 +164,22 @@ from __future__ import annotations
 
 import argparse
 import re
+import runpy
 import sys
 import unicodedata
 from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 
-_DEFAULT_ALLOWLIST = Path(__file__).resolve().parent / "content_scan_allowlist.txt"
+_HERE = Path(__file__).resolve().parent
+
+
+def _default_allowlist() -> Path:
+    """The project's URL allowlist, ``content_scan_allowlist.txt`` in ``dev/.cairn/``."""
+    helper = _HERE / "repo_root.py"
+    if not helper.is_file():  # a team-gated source copy: the shared helper in templates/skills/_lib
+        helper = next(p for p in _HERE.parents if p.name == "templates") / "skills" / "_lib" / "repo_root.py"
+    return Path(runpy.run_path(str(helper))["settings_dir"]()) / "content_scan_allowlist.txt"
 
 
 # --------------------------------------------------------------------------
@@ -361,7 +370,7 @@ def load_url_allowlist(path: Path | None = None) -> set[str]:
     """Load allowed URL domains, one per line (``#`` comments, blanks
     ignored).  Missing file -> empty set.  Lets a legitimate domain be
     added without editing the scanner."""
-    target = path if path is not None else _DEFAULT_ALLOWLIST
+    target = path if path is not None else _default_allowlist()
     try:
         text = target.read_text(encoding="utf-8")
     except (OSError, FileNotFoundError):
@@ -887,7 +896,7 @@ def main(argv: list[str] | None = None) -> int:
                              "discussion prose that legitimately cites URLs).")
     parser.add_argument("--allowlist", type=Path, default=None,
                         help="URL-domain allowlist file (default: "
-                             "content_scan_allowlist.txt beside this script).")
+                             "content_scan_allowlist.txt in dev/.cairn/).")
     args = parser.parse_args(argv)
 
     if not args.files:

@@ -10,6 +10,7 @@ a quiet result means something.
 
 Guards:
 - templates/skills/_lib/git_read.py
+- templates/skills/_lib/repo_root.py
 - dev/tools/git_read.py
 - templates/modules/team-gated/content_scan_runner.py
 - templates/modules/team-gated/content_scan.py
@@ -403,13 +404,13 @@ def test_content_scan_runner_refuses_a_git_inside_the_repository(
     # Positive control for: the runner running a repository-supplied `git` to list the audited set.
     lab = Lab(tmp_path)
     files: dict[str, bytes | str] = {"dev/doc.md": "# A clean doc\n"}
-    for name in ("content_scan_runner.py", "content_scan.py", "content_scan_allowlist.txt"):
+    for name in ("content_scan_runner.py", "content_scan.py"):
         rel, data = _source(layout, name)
         files[rel] = data
+    files["dev/.cairn/content_scan_allowlist.txt"] = (TEAM / "content_scan_allowlist.txt").read_bytes()
     runner_rel, _ = _source(layout, "content_scan_runner.py")
-    folder = runner_rel.rsplit("/", 1)[0]
-    files[f"{folder}/content_scan_roots.txt"] = "# content-scan-roots v1\ndev\n"
-    files[f"{folder}/content_scan_residuals.txt"] = "# content-scan-residual-baseline v1\n"
+    files["dev/.cairn/content_scan_roots.txt"] = "# content-scan-roots v1\ndev\n"
+    files["dev/.cairn/content_scan_residuals.txt"] = "# content-scan-residual-baseline v1\n"
     helper_rel, helper = _helper(layout)
     files[helper_rel] = helper
     repo = lab.repo("repo", files)
@@ -438,13 +439,14 @@ def _prose_repo(lab: Lab) -> tuple[Path, str]:
     helper = INSTALLED_HELPER.read_bytes()
     files: dict[str, bytes | str] = {
         "AGENTS.md": "Keep every tool output bounded. This protects the user.\n",
-        "dev/tools/content_scan_roots.txt": "# content-scan-roots v1\n!AGENTS.md\n",
+        "dev/.cairn/content_scan_roots.txt": "# content-scan-roots v1\n!AGENTS.md\n",
         "dev/tools/git_read.py": helper,
         "templates/skills/_lib/git_read.py": SOURCE_HELPER.read_bytes(),
     }
     for layout in LAYOUTS:
         files.update(_kernel_files(layout))
-    for name in ("prose_diff.py", "prose_roots.txt", "exact_replace.py"):
+    files["dev/.cairn/prose_roots.txt"] = (TEAM / "prose_roots.txt").read_bytes()
+    for name in ("prose_diff.py", "exact_replace.py"):
         files[f"dev/tools/{name}"] = (TEAM / name).read_bytes()
         files[f"templates/modules/team-gated/{name}"] = (TEAM / name).read_bytes()
     files["dev/.cairn/cairn-lock.yml"] = "# fixture\n" + json.dumps({"files": [
@@ -560,11 +562,10 @@ def test_portable_sweep_refuses_a_git_inside_the_repository_and_a_hostile_config
     # Positive control for: the sweep selecting and running a repository-supplied `git`, or scanning past a config that names programs.
     lab = Lab(tmp_path)
     tool_rel, tool_bytes = _source(layout, "run_portable_security_sweeps.py")
-    folder = tool_rel.rsplit("/", 1)[0]
     helper_rel, helper = _helper(layout)
     repo = lab.repo("repo", {
         "README.md": "# readme\n", tool_rel: tool_bytes, helper_rel: helper,
-        f"{folder}/portable_security_policy.json":
+        "dev/.cairn/portable_security_policy.json":
             (TEAM / "portable_security_policy.json").read_bytes()})
     hostile_bin = lab.arm(repo)
     stub_dir = lab.base / "stub-bin"

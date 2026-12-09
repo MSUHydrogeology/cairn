@@ -514,3 +514,53 @@ def test_heal_layout_prints_no_token_name_from_the_lock_that_is_not_plain(layout
     lock = scaffold.read_lockfile(target)
     assert lock["tokens"]["claim_check_command"] == "python dev/tools/claim_check.py"
     assert lock["tokens"]["evil\x1b]0;x\x07"] == "python scripts/claim_check.py"
+
+
+SETTINGS = ("prose_roots.txt", "portable_security_policy.json")
+SETTINGS_MODULES = {"prose_roots.txt": "content-security",
+                    "portable_security_policy.json": "portable-security-sweeps"}
+
+
+@pytest.mark.parametrize("old_place", ("scripts", "dev/tools"))
+def test_settings_files_move_to_dev_cairn_from_either_old_place(tmp_path, capsys, old_place):
+    """A 0.7 adopter (scripts/) and a 0.9.1 or 0.10.1 adopter (dev/tools/) each
+    keep an edit to a settings file when it moves to dev/.cairn/ in one hop."""
+    source, target = tmp_path / "source", tmp_path / "target"
+    for root in (source, target):
+        root.mkdir()
+        _git(root, "init", "-q")
+    original = {name: f"# original {name}\n".encode() for name in SETTINGS}
+    latest = {name: f"# latest {name}\n".encode() for name in SETTINGS}
+    edited = {name: f"# edited {name}\n".encode() for name in SETTINGS}
+    revisions = {}
+    for label, place, contents in (("old", old_place, original), ("new", "dev/.cairn", latest)):
+        modules = {}
+        for name in SETTINGS:
+            modules.setdefault(SETTINGS_MODULES[name], []).append(
+                f"InstallSpec('team-gated/{name}', '{place}/{name}', verbatim=True)")
+            _put(source, f"templates/modules/team-gated/{name}", contents[name])
+        body = ", ".join(f"{k!r}: [{', '.join(v)}]" for k, v in modules.items())
+        _put(source, "install/_scaffold/config.py", (
+            "_CORE_MAPPINGS: tuple = ()\n_SKILLS_MAPPINGS: tuple = ()\n"
+            f"_MODULE_MAPPINGS: dict = {{{body}}}\n").encode("utf-8"))
+        revisions[label] = _commit(source, f"settings at {place}")
+    lock = {"schema": 1, "cairn_commit": revisions["old"], "modules": sorted(set(SETTINGS_MODULES.values())),
+            "profile": {"preset": "solo-greenfield"}, "files": []}
+    for name in SETTINGS:
+        _put(target, f"{old_place}/{name}", edited[name])
+        lock["files"].append({"src": f"modules/team-gated/{name}", "dst": f"{old_place}/{name}",
+                              "verbatim": True, "base_hash": _digest(original[name]),
+                              "hash": _digest(edited[name])})
+    _put(target, LOCK, json.dumps(lock).encode("utf-8"))
+    _commit(target, "pre-move project")
+    args = ("--cairn-root", str(source), "--target", str(target))
+    assert scaffold.main(["upgrade", *args, "--stage", "--to", "HEAD"]) == 0
+    digest = _receipt(capsys)
+    assert scaffold.main(["upgrade", *args, "--apply", "--migration-receipt", digest,
+                          "--to", "HEAD"]) == 0
+    records = {row["dst"]: row for row in scaffold.read_lockfile(target)["files"]}
+    for name in SETTINGS:
+        assert (target / "dev/.cairn" / name).read_bytes() == edited[name]
+        assert not (target / old_place / name).exists()
+        assert records[f"dev/.cairn/{name}"]["hash"] == _digest(edited[name])
+        assert f"{old_place}/{name}" not in records

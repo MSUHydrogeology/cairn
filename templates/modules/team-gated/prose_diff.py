@@ -184,10 +184,16 @@ def _manifest(helper, root: str, tree, path: str, sentinel: str, bang: bool):
 
 
 
+# Where a committed tree held each file. The working tree has one place per file
+# (``dev/.cairn/`` for the two manifests, ``dev/tools/`` for this tool); the older
+# places stay listed so a tree from before a move still reads.
+_MANIFEST_PLACES = ("scripts", "dev/tools", "dev/.cairn")
+_TOOL_PLACES = ("scripts", "dev/tools")
 _POLICY_PATHS = tuple(
     f"{prefix}/{name}"
-    for prefix in ("scripts", "dev/tools")
+    for prefix in _MANIFEST_PLACES
     for name in ("content_scan_roots.txt", "prose_roots.txt", "prose_diff.py")
+    if name != "prose_diff.py" or prefix in _TOOL_PLACES
 )
 
 
@@ -195,7 +201,7 @@ def _tree_roots(helper, root: str, tree):
     """Read one complete manifest pair from this committed tree."""
     names = ("content_scan_roots.txt", "prose_roots.txt")
     pairs = [tuple(f"{prefix}/{name}" for name in names)
-             for prefix in ("scripts", "dev/tools")]
+             for prefix in _MANIFEST_PLACES]
     present = [path for pair in pairs for path in pair if path in tree]
     if len(present) != 2 or not any(all(path in tree for path in pair) for pair in pairs):
         started = [pair for pair in pairs if any(path in tree for path in pair)]

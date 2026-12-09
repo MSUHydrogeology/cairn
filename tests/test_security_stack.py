@@ -32,6 +32,7 @@ Guards:
 - templates/modules/team-gated/run_portable_security_sweeps.py
 - templates/modules/team-gated/sync_doc_snippets.py
 - templates/skills/_lib/git_read.py
+- templates/skills/_lib/repo_root.py
 - templates/skills/_lib/session.py
 - templates/modules/team-gated/python-security.md
 
@@ -407,15 +408,15 @@ def _run_installed_audit(root: Path, cwd: Path, *, cache_marker: Path | None = N
 
 def _seed_apparatus(root: Path) -> None:
     """A minimal scanned repo: the apparatus under scripts/, a manifest naming
-    dev/, a sentinel-bearing empty baseline, and one tracked dev/*.md file."""
+    dev/, a sentinel-bearing empty baseline, and one tracked dev/*.md file.  The three settings files sit in dev/.cairn/, the tool in scripts/."""
     (root / "scripts").mkdir(parents=True, exist_ok=True)
-    (root / "dev").mkdir(parents=True, exist_ok=True)
+    (root / "dev" / ".cairn").mkdir(parents=True, exist_ok=True)
     shutil.copy(_SCAN_SRC, root / "scripts" / "content_scan.py")
     shutil.copy(_TEAM_GATED / "content_scan_allowlist.txt",
-                root / "scripts" / "content_scan_allowlist.txt")
-    (root / "scripts" / "content_scan_roots.txt").write_text(
+                root / "dev" / ".cairn" / "content_scan_allowlist.txt")
+    (root / "dev" / ".cairn" / "content_scan_roots.txt").write_text(
         "# content-scan-roots v1\ndev\n", encoding="utf-8")
-    (root / "scripts" / "content_scan_residuals.txt").write_text(
+    (root / "dev" / ".cairn" / "content_scan_residuals.txt").write_text(
         "# content-scan-residual-baseline v1\n", encoding="utf-8")
     (root / "dev" / "doc.md").write_text("# A clean doc\n", encoding="utf-8")
 
@@ -549,8 +550,8 @@ class TestRunnerExitContract:
     def _run(self, csr, root):
         return csr.audit(
             root,
-            root / "scripts" / "content_scan_roots.txt",
-            root / "scripts" / "content_scan_residuals.txt",
+            root / "dev" / ".cairn" / "content_scan_roots.txt",
+            root / "dev" / ".cairn" / "content_scan_residuals.txt",
         )
 
     def test_clean_is_zero(self, csr, tmp_path):
@@ -559,7 +560,7 @@ class TestRunnerExitContract:
         assert code == 0
         # The manifest itself is in the audited set.
         rels = {p.relative_to(tmp_path).as_posix() for p in files}
-        assert "scripts/content_scan_roots.txt" in rels
+        assert "dev/.cairn/content_scan_roots.txt" in rels
 
 
     def test_finding_is_advisory_one(self, csr, tmp_path):
@@ -574,10 +575,11 @@ class TestRunnerExitContract:
         # A manifest root with no tracked text -> zero files -> exit 2.
         _git_repo(tmp_path)
         (tmp_path / "scripts").mkdir()
+        (tmp_path / "dev" / ".cairn").mkdir(parents=True)
         shutil.copy(_SCAN_SRC, tmp_path / "scripts" / "content_scan.py")
-        (tmp_path / "scripts" / "content_scan_roots.txt").write_text(
+        (tmp_path / "dev" / ".cairn" / "content_scan_roots.txt").write_text(
             "# content-scan-roots v1\ndocs\n", encoding="utf-8")  # docs/ absent
-        (tmp_path / "scripts" / "content_scan_residuals.txt").write_text(
+        (tmp_path / "dev" / ".cairn" / "content_scan_residuals.txt").write_text(
             "# content-scan-residual-baseline v1\n", encoding="utf-8")
         _git_commit_all(tmp_path)
         code, *_ = self._run(csr, tmp_path)
@@ -595,7 +597,7 @@ class TestRunnerExitContract:
     def test_stale_baseline_is_three(self, csr, tmp_path):
         _git_repo(tmp_path); _seed_apparatus(tmp_path)
         # A reviewed entry for content that does not exist -> STALE -> exit 3.
-        (tmp_path / "scripts" / "content_scan_residuals.txt").write_text(
+        (tmp_path / "dev" / ".cairn" / "content_scan_residuals.txt").write_text(
             "# content-scan-residual-baseline v1\n"
             "dev/gone.md:homoglyph:0123456789ab  # [sci-unit] not present\n",
             encoding="utf-8")
@@ -610,7 +612,7 @@ class TestRunnerExitContract:
         # one detector under content-scan-url-classification.
         (tmp_path / "AGENTS.md").write_text(
             "see https://github.com/evil/x for details\n", encoding="utf-8")
-        (tmp_path / "scripts" / "content_scan_roots.txt").write_text(
+        (tmp_path / "dev" / ".cairn" / "content_scan_roots.txt").write_text(
             "# content-scan-roots v1\ndev\nAGENTS.md\n", encoding="utf-8")
         _git_commit_all(tmp_path)
         code, _files, all_flags, _new, _stale = self._run(csr, tmp_path)
@@ -622,7 +624,7 @@ class TestRunnerExitContract:
         # when an optional/healthy root contributes files (a missing required
         # root silently shrinks coverage otherwise).
         _git_repo(tmp_path); _seed_apparatus(tmp_path)
-        (tmp_path / "scripts" / "content_scan_roots.txt").write_text(
+        (tmp_path / "dev" / ".cairn" / "content_scan_roots.txt").write_text(
             "# content-scan-roots v1\ndev\n!MISSING_REQUIRED.md\n",
             encoding="utf-8")
         _git_commit_all(tmp_path)
@@ -632,7 +634,7 @@ class TestRunnerExitContract:
     def test_required_root_present_passes(self, csr, tmp_path):
         # The healthy counterpart: a required root that exists + contributes.
         _git_repo(tmp_path); _seed_apparatus(tmp_path)
-        (tmp_path / "scripts" / "content_scan_roots.txt").write_text(
+        (tmp_path / "dev" / ".cairn" / "content_scan_roots.txt").write_text(
             "# content-scan-roots v1\n!dev\n", encoding="utf-8")
         _git_commit_all(tmp_path)
         code, *_ = self._run(csr, tmp_path)
@@ -645,10 +647,10 @@ class TestRunnerExitContract:
         import time  # noqa: PLC0415
         _git_repo(tmp_path); _seed_apparatus(tmp_path); _git_commit_all(tmp_path)
         files = csr.audited_text_files(
-            tmp_path, tmp_path / "scripts" / "content_scan_roots.txt")
+            tmp_path, tmp_path / "dev" / ".cairn" / "content_scan_roots.txt")
         code, *_ = csr.run_content_scan(
             files, tmp_path,
-            tmp_path / "scripts" / "content_scan_residuals.txt",
+            tmp_path / "dev" / ".cairn" / "content_scan_residuals.txt",
             deadline=time.monotonic() - 1.0)
         assert code == 2
 
@@ -706,7 +708,7 @@ class TestRunnerGitBoundary:
 
         monkeypatch.setenv("GIT_DIR", str(other / ".git"))
         files = csr.audited_text_files(
-            target, target / "scripts" / "content_scan_roots.txt")
+            target, target / "dev" / ".cairn" / "content_scan_roots.txt")
         rels = {path.relative_to(target).as_posix() for path in files}
         assert "dev/doc.md" in rels
         assert "dev/redirected.md" not in rels
@@ -715,7 +717,7 @@ class TestRunnerGitBoundary:
     def test_resolved_git_is_reported_once(self, csr, tmp_path, capsys):
         _git_repo(tmp_path); _seed_apparatus(tmp_path); _git_commit_all(tmp_path)
         csr.audited_text_files(
-            tmp_path, tmp_path / "scripts" / "content_scan_roots.txt")
+            tmp_path, tmp_path / "dev" / ".cairn" / "content_scan_roots.txt")
         out = capsys.readouterr().out
         assert out.count("content_scan: Git executable ") == 1
         assert "provenance not authenticated" in out
@@ -782,7 +784,7 @@ class TestRunnerUrlRoleBoundary:
             "Reference: https://docs.invalid/x\n", encoding="utf-8")
         (root / "mystery.md").write_text(
             "Reference: https://unknown.invalid/x\n", encoding="utf-8")
-        (root / "scripts" / "content_scan_roots.txt").write_text(
+        (root / "dev" / ".cairn" / "content_scan_roots.txt").write_text(
             "# content-scan-roots v1\n"
             "# Reference: https://manifest.invalid/x\n"
             "AGENTS.md\ndev\ndocs\nmystery.md\n",
@@ -794,8 +796,8 @@ class TestRunnerUrlRoleBoundary:
         self._mixed_tree(tmp_path)
         code, _files, all_flags, new_flags, _stale = csr.audit(
             tmp_path,
-            tmp_path / "scripts" / "content_scan_roots.txt",
-            tmp_path / "scripts" / "content_scan_residuals.txt",
+            tmp_path / "dev" / ".cairn" / "content_scan_roots.txt",
+            tmp_path / "dev" / ".cairn" / "content_scan_residuals.txt",
         )
         assert code == 1 and new_flags
         by_rule = {
@@ -804,8 +806,8 @@ class TestRunnerUrlRoleBoundary:
             for rule in ("suspicious-url", "egress")
         }
         assert by_rule["suspicious-url"] == {
-            "AGENTS.md", "mystery.md", "scripts/content_scan_roots.txt",
-        }
+            "AGENTS.md", "mystery.md",
+        }  # the manifest sits in dev/.cairn/, so its URL reads as prose, not as an instruction
         assert by_rule["egress"] == {"dev/egress.md"}
         assert "dev/doc.md" not in set.union(*by_rule.values())
         assert "docs/guide.md" not in set.union(*by_rule.values())
@@ -850,7 +852,7 @@ class TestContentPolicyReconciliation:
         _git_commit_all(tmp_path)
         lock_before = _read_lock(tmp_path)
         by_dst_before = {r["dst"]: r for r in lock_before["files"]}
-        policy_rel = "dev/tools/content_scan_allowlist.txt"
+        policy_rel = "dev/.cairn/content_scan_allowlist.txt"
         policy_path = tmp_path / policy_rel
         old_base_hash = by_dst_before[policy_rel].get("base_hash")
         policy_path.write_text(
@@ -1065,7 +1067,8 @@ class TestOrchestrator:
         # Positive control: the trusted source runner can audit an untouched
         # adopter tree before its installed helper is changed.
         root, lock = self._adopter(tmp_path)
-        clean_code, clean_files, *_ = csr.audit(root)
+        clean_code, clean_files, *_ = csr.audit(root, root / "dev" / ".cairn" / "content_scan_roots.txt",
+                                  root / "dev" / ".cairn" / "content_scan_residuals.txt")
         assert clean_code in (0, 1) and clean_files
 
         marker = tmp_path / "substituted-helper-executed"
@@ -1077,7 +1080,8 @@ class TestOrchestrator:
 
         # A source-tree runner loads its own helper. It can still
         # audit the target, but must not execute the target's substituted copy.
-        source_code, source_files, *_ = csr.audit(root)
+        source_code, source_files, *_ = csr.audit(root, root / "dev" / ".cairn" / "content_scan_roots.txt",
+                                  root / "dev" / ".cairn" / "content_scan_residuals.txt")
         assert source_code in (0, 1) and source_files
         assert not marker.exists()
 
@@ -1233,7 +1237,8 @@ class TestModuleMatrix:
         assert _install_modules(tmp_path, ["content-security"],
                                 python_package=None) == 0
         assert (tmp_path / "dev" / "tools" / "content_scan_runner.py").is_file()
-        assert (tmp_path / "dev" / "tools" / "content_scan_roots.txt").is_file()
+        assert (tmp_path / "dev" / ".cairn" / "content_scan_roots.txt").is_file()
+        assert not (tmp_path / "dev" / "tools" / "content_scan_roots.txt").exists()
         assert not (tmp_path / "dev" / "tools" / "run_security_audit.py").exists()
 
     def test_python_security_alone_installs_orchestrator_not_runner(self, tmp_path):
