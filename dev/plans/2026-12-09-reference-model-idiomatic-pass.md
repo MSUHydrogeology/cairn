@@ -175,7 +175,7 @@ Record of the work, in order. Every graph run used the CLI's `test` with the int
 - **Prose gates:** `claim_check.py` on this plan returns 0. `link_check.py` returns 0. `tests/check_cairn.py` was run with no issues.
 - **Julia graph run** on the code of `496cc04ee` (checkout at `6661c07f4`), approved by the Maintainer (\"Approve the Julia and Python verifier runs\"), through the CLI with `--maintainer-approved 5`: 5 files, 5 passed, 0 failed, 0 reused (5 stale, all green); about 23 s.
 - **Python verifier run** (`tests/verify_reference_graph.py python`, the same approval, one run, `packages/python/bin/python`, checkout at `6661c07f4`): passed, \"3 recorded files, case selection and reuse passed\"; about 10 s. The Python fault sites (`source = np.full(count, recharge * width)` and its negation) were found once each and each fault made the affected test file fail.
-- **Remaining:** Python canary parity, which waits on dev/proposals/2026-12-09-claude-graph-trusts-what-the-project-trusts.md. Home: the Maintainer's word.
+- **Remaining:** Python canary parity, which waits on dev/proposals/2026-12-09-claude-graph-trusts-what-the-project-trusts.md. Home: that proposal, accepted at `7b3545ceb`; its plan carries the change.
 - The specification, `cases/`, the runners, the launcher and `commands.json` were not edited; `tests/verify_reference_graph.py` gained `Matrix`, `grid` and `lattice` in its allowed R package set.
 
 
