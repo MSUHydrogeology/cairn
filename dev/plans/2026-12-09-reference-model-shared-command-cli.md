@@ -48,7 +48,22 @@ Plan (e) of the proposal, as the Maintainer directed on 2026-12-09: "My point ab
 - Prose gates on edited Markdown: `claim_check.py`, `link_check.py`, `tests/check_cairn.py`.
 - Not run: Linux and Windows (refused), release certification.
 
-## Plan review -- <reviewer> -- <YYYY-MM-DD>
+## Plan review -- Internal reviewer (Claude) -- 2026-12-09
+
+Read at `00a6f2e5d` against `native.py`, `languages/build.py`, `verify_reference_graph.py` and the Fortran, Java and MATLAB READMEs. No test run. Findings only.
+
+1. **The `test` action has no content.** The READMEs' test step is the graph (`test_graph.py run`), which the plan keeps out of the command file. Nothing says what a C, C++, Fortran, Java, Rust, R or Julia `test` entry runs. The placeholder list has no `{junit}` (Java's tests need `CAIRN_JUNIT` and `CAIRN_GSON`), no test-file list and no `{rustc}`. "Each command is first read from its copy's README" cannot be followed for `test`. Name what each `test` entry runs (a direct compile-and-run per file, or a call into the graph's runner) and add the placeholders it needs, or drop `test` from the action list.
+2. **Steps cannot be written as the plan says.** The Java build is `javac ... src/*.java benchmarks/*.java app/*.java`, and the C family adds `-isysroot "$(xcrun --show-sdk-path)"` (as `_build_app` does). With "no shell", a glob and a command substitution have no form. Add a `{sdk}` placeholder (reuse `build._sdk`) and either a `{glob:...}` placeholder or explicit file lists. Without these the Blocks paragraph would send C, C++ and Java back to the Maintainer on day one.
+3. **"The file cannot choose the program" is too strong.** The first word is fixed, but the arguments are free: `javac -processorpath`, `java -javaagent`, `node --require`, `cargo --config` or a `build.rs`, `cc -Xlinker`/`-fplugin`. In a run repository `commands.json` is a tracked file, so a changed file can run code with the user's rights. Either state this as accepted (the test code already runs with the user's rights, as the READMEs say) or add an allowed-flag check. Security Review should rule on it.
+4. **Which `commands.json` is read is not stated.** Say it is the file beside `reference_cli.py`, and what `--project` does when the project holds a different copy. The verifier exports both files (step 3), so a mismatch is possible.
+5. **`--all` behavior on failure is not stated.** If MATLAB or gfortran is missing, does `--all` stop, skip with a message, or continue and exit non-zero at the end? `run_all.sh` today continues. Pick one and add it to test (c).
+6. **Resolution depends on host settings the plan does not list.** `toolchain` needs a `default` for `{cc}` and `{cxx}` (`build.py` finds them with `xcrun --find`) and for `{fc}` (`/opt/homebrew/bin/gfortran`); the plan says the CLI keeps no second table. Say the CLI imports those defaults from `build.py`, not that it rewrites them. Also each `toolchain` call runs the program once for its version; resolve only the tools an action names, so `plot` does not need MATLAB.
+7. **`{revision}` default.** `git rev-parse --short HEAD` fails in an exported run repository with no `.git`. Say what it does then (refuse, or require `--revision`).
+8. **Reuse.** `build.py` already compiles C, C++, Fortran and Java with its own flag tables (`_FLAGS`) and the commands now appear in `commands.json` too. The plan keeps the two independent for the adopter reason. That is sound for the graph, but record the flags as written twice and add a check (in `test_reference_cli.py` or the verifier) that the CLI's flags and the graph's flags agree for the shared roles, or the Maintainer's "three copies" count stays at two.
+9. **Order of work.** The header says this starts after plan (b)'s step 8 closes. The tree shows plan (b)'s fixer still editing `reference-model/*/tests`, `cli.js`, `Groundwater.jl` and `main.jl`, and an untracked `javascript/src/command.js`. Step 2 edits READMEs only, so overlap is small, but the plan should say it claims the READMEs, `verify_reference_graph.py` and `reference-model/README.md` only after (b)'s fixer releases them.
+10. **Length.** The plan is about 1,350 words against the 1,000-word target; "What exists" and "Scope check" repeat the proposal's Maintainer quotes and could point to the proposal instead.
+11. **Tests (d).** "`--dry-run` output equals the steps written in the file" checks the printer against the file, not the file against what runs today. This is acceptable because the Mac run in "Shown working" is the real check, but say so, as the plan does for the entry check.
+
 
 ## Code review -- <reviewer> -- <YYYY-MM-DD>
 
