@@ -48,10 +48,10 @@ ROOT = repository_root(Path(__file__))
 TOOLS = ROOT / "dev/tools"
 TOP_KEYS = {"artifacts", "includes_archive", "roadmap_read", "roadmap_waits", "schema",
             "skipped_symlinks"}
-ARTIFACT_KEYS = {"archived", "id", "in_brief", "kind", "opened", "path", "plan_review", "review",
+ARTIFACT_KEYS = {"archived", "id", "in_brief", "kind", "opened", "path", "plan_review",
                  "source_proposal", "status", "title", "waiting_on_maintainer"}
 
-PROPOSAL = ("# Proposal: Faster loader\n\n**Status**: awaiting-decision\n**Review**: usual\n"
+PROPOSAL = ("# Proposal: Faster loader\n\n**Status**: awaiting-decision\n"
             "**Opened**: 2026-01-01\n**In brief**: Make the loader faster.\n\n## Context\nWhy.\n")
 PLAN = ("# Plan: Loader\n\n**Status**: ready-to-implement\n"
         "**Source proposal**: dev/proposals/archive/2026-01-01-source.md\n"
@@ -59,7 +59,7 @@ PLAN = ("# Plan: Loader\n\n**Status**: ready-to-implement\n"
         "**In brief**: Build the loader.\n\n"
         "## Plan review -- Reviewer -- 2026-01-06\n**Verdict**: ACCEPT\n\nEvidence recorded.\n\n"
         "## Decision\nBuild it.\n")
-SOURCE = ("# Source\n\n**Status**: accepted\n**Review**: usual\n"
+SOURCE = ("# Source\n\n**Status**: accepted\n\n"
           "## Review -- Reviewer -- 2026-01-02\n**Verdict**: SHIP\n\nEvidence recorded.\n\n"
           "## Decision -- Maintainer -- 2026-01-04\n**Tier**: standard\n**ACCEPTED.** Authority.\n")
 ARCHIVED = "# Old idea\n\n**Status**: archived\n**Opened**: 2025-01-01\n\n## Body\n"
@@ -155,10 +155,8 @@ def _heavy_plan_route(tree, source=SOURCE):
     if active.exists():
         active.unlink()
     if "**Plan review**:" not in source:
-        review_line = next(line for line in source.splitlines()
-                           if line.startswith("**Review**:"))
         source = source.replace(
-            review_line, review_line + "\n**Plan review**: "
+            "**Status**: accepted", "**Status**: accepted\n**Plan review**: "
             "required(Internal + Internal Security Review)")
     tree.add("dev/proposals/archive/2026-01-01-source.md", source.replace(
         "**Tier**: standard", "**Tier**: heavy"))
@@ -203,17 +201,39 @@ def test_next_routes_heavy_plan_through_ordinary_then_plan_security_review(tree)
         "start or continue the reviewed plan")
 
 
-def test_next_checks_explicit_proposal_security_obligation_on_heavy_plan(tree):
-    source = SOURCE.replace("**Review**: usual", "**Review**: usual + Security Review")
+LEGACY = ("**Review**: usual + Security Review\n")
+SEC = ("\n## Security Review -- Reviewer -- 2026-01-03\n"
+       "**Verdict**: ACCEPT\n\nEvidence recorded.\n")
+
+
+def test_next_ignores_a_legacy_review_line_and_extra_review_sections(tree):
+    active = tree.root / "dev/proposals/2026-01-01-loader.md"
+    reviewed = PROPOSAL.replace("**Opened**", LEGACY + "**Opened**") + (
+        "\n## Review -- Reviewer -- 2026-01-02\n**Verdict**: SHIP\n\nEvidence.\n") + SEC
+    # awaiting-decision: reviewed, so it waits for the Maintainer (no conflict stop)
+    tree.add("dev/proposals/2026-01-01-loader.md", reviewed)
+    assert "Maintainer Decision required" in tree.board("--next").stdout
+    # accepted: routes on, with no evidence-conflict stop
+    tree.add("dev/proposals/2026-01-01-loader.md", reviewed.replace(
+        "awaiting-decision", "accepted") + (
+        "\n## Decision -- Maintainer -- 2026-01-04\n**Tier**: standard\n"
+        "**ACCEPTED.** Authority.\n"))
+    out = tree.board("--next").stdout
+    assert "conflict" not in out and "lacks required review" not in out
+    # plan routing: a legacy source proposal with the line and a Security section
+    active.unlink()
+    source = SOURCE.replace("**Status**: accepted",
+                            "**Status**: accepted\n" + LEGACY) + SEC
     _heavy_plan_route(tree, source)
-    stopped = tree.board("--next").stdout
-    assert "source proposal lacks required review evidence" in stopped
-    source += ("\n## Security Review -- Reviewer -- 2026-01-03\n"
-               "**Verdict**: ACCEPT\n\nEvidence recorded.\n")
-    tree.add("dev/proposals/archive/2026-01-01-source.md", source.replace(
-        "**Tier**: standard", "**Tier**: heavy"))
     assert tree.board("--next").stdout.strip() == (
         "NEXT (reviewer, medium): dev/plans/2026-01-05-loader.md -- review")
+
+
+def test_next_a_security_review_alone_does_not_count_as_the_review(tree):
+    only_security = PROPOSAL.replace("awaiting-decision", "awaiting-review") + SEC
+    tree.add("dev/proposals/2026-01-01-loader.md", only_security)
+    assert tree.board("--next").stdout.strip() == (
+        "NEXT (reviewer, medium): dev/proposals/2026-01-01-loader.md -- review")
 
 
 def test_next_preserves_conflicting_decision_and_ambiguous_join_stops(tree):
@@ -223,8 +243,8 @@ def test_next_preserves_conflicting_decision_and_ambiguous_join_stops(tree):
     assert "Decision outcome is ambiguous" in tree.board("--next").stdout
     _heavy_plan_route(tree)
     active_source = SOURCE.replace(
-        "**Review**: usual",
-        "**Review**: usual\n**Plan review**: "
+        "**Status**: accepted",
+        "**Status**: accepted\n**Plan review**: "
         "required(Internal + Internal Security Review)")
     tree.add("dev/proposals/2026-01-02-heavy.md", active_source.replace(
         "**Tier**: standard", "**Tier**: heavy"))
@@ -256,8 +276,8 @@ def test_next_keeps_heavy_work_without_plan_stopped(tree):
 def test_next_routes_heavy_source_with_plan_security_obligation_to_author(tree):
     (tree.root / "dev/proposals/2026-01-01-loader.md").unlink()
     source = SOURCE.replace("**Tier**: standard", "**Tier**: heavy")
-    source = source.replace("**Review**: usual",
-                            "**Review**: usual\n**Plan review**: "
+    source = source.replace("**Status**: accepted",
+                            "**Status**: accepted\n**Plan review**: "
                             "required(Internal + Internal Security Review)")
     tree.add("dev/proposals/2026-01-02-heavy.md", source)
     assert tree.board("--next").stdout.strip() == (
@@ -268,8 +288,8 @@ def test_next_routes_heavy_source_with_plan_security_obligation_to_author(tree):
 def test_next_stops_heavy_source_with_conflicting_plan_review_obligation(tree):
     (tree.root / "dev/proposals/2026-01-01-loader.md").unlink()
     source = SOURCE.replace("**Tier**: standard", "**Tier**: heavy")
-    source = source.replace("**Review**: usual",
-                            "**Review**: usual\n**Plan review**: required(Internal)")
+    source = source.replace("**Status**: accepted",
+                            "**Status**: accepted\n**Plan review**: required(Internal)")
     tree.add("dev/proposals/2026-01-02-heavy.md", source)
     assert "requires a plan Security Review obligation" in tree.board("--next").stdout
 

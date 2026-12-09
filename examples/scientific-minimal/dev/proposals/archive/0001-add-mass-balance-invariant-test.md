@@ -2,7 +2,6 @@
 
 **Author**: Maintainer
 **Status**: accepted
-**Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-05-28

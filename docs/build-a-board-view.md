@@ -32,7 +32,6 @@ A **view** is any web page, table, or summary panel built from the board's outpu
 | `title` | string or null | The first `# ` line above the first `## ` heading, or `null` when absent |
 | `in_brief` | string or null | The explicit legacy `In brief` header, or the first line of the Decision summary or Build summary; `null` when neither supplies a value |
 | `status` | string or null | The `**Status**:` header line, as written |
-| `review` | string or null | The `**Review**:` header line, as written |
 | `plan_review` | string or null | The `**Plan review**:` header line, as written |
 | `opened` | string or null | The `**Opened**:` header line, as written |
 | `source_proposal` | string or null | The `**Source proposal**:` header line, as written |

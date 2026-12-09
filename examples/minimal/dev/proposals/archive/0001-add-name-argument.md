@@ -2,7 +2,6 @@
 
 **Author**: Maintainer
 **Status**: accepted
-**Review**: usual
 **Proposed tier**: light
 **Plan review**: not required(one function and one test; implemented and archived in one commit)
 **Opened**: 2026-05-22
