@@ -1,7 +1,7 @@
 # One committed keep list per adopter release, and the existing release-boundary check reads it
 
 **Author**: Claude Sonnet 5.5 (Developer)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: light
 **Plan review**: none (light has no plan)
 **Opened**: 2026-12-09
@@ -25,8 +25,8 @@ I tried the existing check on Cairn's own flat list converted to the two-array f
 
 ## Proposal
 
-1. `link_check.py --release-boundary` also accepts the flat keep list (a JSON array). Every tracked path outside `dev/` that the list does not select is development. The object form stays valid for projects that want to classify each path by name. Same selectors, same incomplete rule for an unmatched selector, same `AGENTS.md` exemption; `AGENTS.md` must still be kept. One added unit test covers the array form.
-2. `adopter-release.md` step 2 tells the adopter to commit the list in the project (the example's path is the home), and to run `python dev/tools/link_check.py --release-boundary <list>` on it before approving the candidate. It states the one exception in a sentence. The example file stays flat, so it now works with the check.
+1. `link_check.py --release-boundary` also accepts the flat keep list (a JSON array). Every tracked path outside `dev/` that the list does not select is development. The object form stays valid for projects that want to classify each path by name. Same selectors, same incomplete rule for an unmatched selector, same `AGENTS.md` exemption; `AGENTS.md` must still be kept. The report also prints one line counting kept and development files, so a forgotten keep entry shows. One unit test covers the array form; I add an unmatched-selector case only if the array form reaches that rule by a different branch than the object form, because the existing case covers a shared branch.
+2. `adopter-release.md` step 2 tells the adopter to commit the list in the project (the example's path is the home), and to run `python dev/tools/link_check.py --release-boundary <list>` on it before approving the candidate. It states the one exception in a sentence, and one more: every `dev/` path is development, and a keep selector under `dev/` is reported as an overlap. The example list gains `AGENTS.md`, which the check requires kept; it stays flat.
 3. Cairn runs the check on `dev/release/keep.json` once before a release; no new gate, since the report stays advisory as the doc-drift page already says.
 
 The module change is prose; I add no test for it. Cost to keep: one input branch in an existing function.
@@ -47,7 +47,7 @@ The check, the exemption and the archive builder's list already exist. What is m
 
 ## Evidence / verification plan
 
-Run the check on `dev/release/keep.json` and on the example list; read the report; run `tests/` for the link checker and `python tests/check_cairn.py`. No scientific result is touched. I did not run any of this yet. `link_check.py` is not a high-risk surface and the change adds no new outside input beyond a second shape of the JSON file it already reads, so I took the lighter lane.
+Run the check on `dev/release/keep.json` and on the example list; read the report; run `tests/` for the link checker and `python tests/check_cairn.py`. No scientific result is touched. I did not run any of this yet. `link_check.py` is not a high-risk surface and the change adds no new outside input beyond a second shape of the JSON file it already reads, so I took the lighter lane. The check runs on an adopter-style copy of the example with real paths. `templates/modules/team-gated/link_check.py` is the twin and changes with `dev/tools/link_check.py`; the lock rows for `link_check.py` and `doc-drift-prevention.md` are refreshed with the project's maintained lock command.
 
 ## Signals the change is wrong
 
@@ -55,22 +55,4 @@ An adopter gives the array form a list that omits a path they meant to keep, and
 
 ## Scope delta
 
-**Scope delta**: preserved. #75's open items (the list and the check) are both delivered; items 2 and 3 of its original text are outside this proposal's request and not opened here.
-
-## Review -- Claude Sonnet 5.5 (Internal reviewer) -- 2026-12-09
-
-Reviewed commit: `b59195231` (branch tip; the proposal file is unchanged there)
-
-**Tier**: light is fair. The change adds one accepted shape of a JSON file the check already reads, no refusal and no new outside input.
-
-I read the proposal, `release_boundary()` in `dev/tools/link_check.py` (lines 1243-1352), `dev/release/keep.json`, the example keep list, `adopter-release.md`, the `--release-boundary` paragraph in both copies of `doc-drift-prevention.md`, and the lock entries. I ran nothing.
-
-1. **The example list fails the check as written.** The example holds `LICENSE`, `README.md` and `RULES.md` only. The check reports INCOMPLETE when `AGENTS.md` is not kept, and also for any selector matching no tracked path. The proposal's step 2 says "the example file stays flat, so it now works with the check", and the verification plan runs the check on the example. Neither holds unless `AGENTS.md` is added. Satisfier: add `AGENTS.md` to the example (the module already says to keep the rules entry) and word the verification as "an adopter's copy with its real paths", since the example's other entries will not match in a different tree.
-2. **The tool has a second copy and a lock pin.** `templates/modules/team-gated/link_check.py` is byte-identical to `dev/tools/link_check.py` (`cmp`), and `dev/.cairn/cairn-lock.yml` pins both `link_check.py` and `doc-drift-prevention.md` by hash. The proposal names the docs copies but not the tool copy or the lock. Satisfier: list the tool template, and say the lock entries are refreshed with the maintained command, not a one-off script.
-3. **Silent omission is the real risk, and the "Signals" paragraph accepts it.** In the array form a path left off the list becomes development and is never scanned, so a missing keep entry looks CLEAN. This is the same list the archive builder uses, so what ships still matches what is checked; the gap is only an adopter forgetting a path they wanted. Satisfier: have the array form print one line counting kept and development paths, so a surprising count is visible, or say plainly that none is added and why. This is cheaper than the "unclassified" report the Signals section reserves.
-4. **"Outside `dev/`" needs one sentence.** The code treats every `dev/` path as development and flags a keep selector under `dev/` as an overlap. Say that in the module sentence so an adopter whose list names a `dev/` file understands the incomplete report.
-5. **The unit test.** One test for the array form is enough; add that it also covers a keep selector matching nothing in array form (the incomplete path), since that is the check's only guard against a stale list.
-
-**Not checked:** the check's actual output on `dev/release/keep.json`, whether other tests assert the object-only error message ("scope must contain exactly kept and development"), and Windows behavior.
-
-**Verdict**: ACCEPT with changes 1 and 2 made before implementation; 3 to 5 are small and may be folded in at the author's choice.
+**Scope delta**: preserved. #75's items 2 and 3 (the agent entry sentence and the `RULES.md` run-rule sections) are already in `adopter-release.md` step 3, so this proposal closes #75 in full.
