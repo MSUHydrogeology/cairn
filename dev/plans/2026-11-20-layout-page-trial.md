@@ -203,3 +203,42 @@ C1, C2 and C3 are done. The pair shows no difference: neither agent wrote a copy
 Not done: nobody has checked the draft against the code. That is the release-cut correction check. No test was run, as the plan says.
 
 **Elapsed**: about 5 minutes from the copy to the counter's report, by the clock. **Tokens**: 454,292 in six agent runs; the coordinating session's own use is not visible to it.
+
+## Code review -- Claude Sonnet 5.5 (medium tier) -- 2026-12-09
+
+```
+Reviewed commit: 0918da43a
+```
+
+**Obligation**: Internal
+**Findings**: raised
+**Verdict**: REVISE (small: two record corrections and one board edit; no rerun of the pair)
+**Elapsed**: unknown. **Tokens**: unknown.
+
+**Foundations**
+
+1. **What already exists?** The trial folder holds all 11 files the record names. The plan's steps were followed in order: C1, the task chosen by the key's rule, the matched pair, the blind counter.
+2. **Is the arc complete?** Not yet. The closeout, the leak search and the roadmap lines (C4) are still owed, and the board row is stale (finding 4).
+3. **Is there a simpler set of changes?** No. The fixes below are wording, not work.
+
+I read the private trial folder as the plan allows and copied nothing from it. By the plan's data boundary, this review holds numbers and general words only.
+
+**Checked and true**
+
+- Numbers: `draft.md` is 898 words (limit 900); `tasks.md` is 261; the draft has 22, 20 and 20 entries; the record's six cost figures sum to 454,292; file times give 89 seconds between the tasks and the draft, and about 4.5 minutes from copy to counts.
+- Blinding: the assignment file says the counter's label X was the run without the page, and the counter guessed X, so its guess was wrong, as recorded. Neither patch names the page's file. The line counts in the record match the patches.
+- Neither patch adds a function or class (a direct read), so 0 and 0 is right.
+- Selection: task 2 is chosen because task 1's tool is not on the draft. That holds.
+- I found no throwaway copy or repository in the temp areas (a name search only).
+
+**Findings**
+
+1. **Blocking (a claim the record cannot support).** "Both completed the task" was not checked: no test was run, as the plan says, and nobody read the patches for correctness. I read both against the project's current code. Both add their new checks outside the existing error-wrapping block, so a missing program now raises a different kind of error from the one the tool's own promise describes. At least one caller handles the old kind of error specifically, and that handler would no longer fire under either patch. The task said callers should need no change. Both patches share the flaw, so the pair's counts stand, but "completed" does not. **Closes it:** replace "Both completed the task." with "Both wrote a patch for the task. Neither was run or checked; a reviewer's read found both change the kind of error a caller handles." Whether that is "incomplete" under the plan's counting rule is then the Maintainer's call.
+2. **Blocking (the result is weaker than it reads).** The record says the pair says nothing about copies, and I agree. I also found that all three tasks are edits to tools in one module, so none could have drawn a copy, whichever the selection rule picked. The shortfall is in how the tasks were asked for ("partly done by an existing central tool" allowed edit-the-tool tasks), not in the pair. **Closes it:** the closeout says in one line that no task in the set could test the question, and carries `Remaining: a task naturally done by calling a listed tool from new code, run as a pair. Home:` a board row or the Maintainer's quoted word. Under "Scope delta" the Maintainer should say whether an observation that could not show a copy meets the accepted scope.
+3. **Non-blocking (task 3's tool).** The record says the tools behind tasks 1 and 3 are neither on the draft nor among the cut entries. The draft's combined entry on the security module describes the kind of check task 3 concerns. Task 2 comes first, so selection is unchanged. **Closes it:** say "task 3's tool is named only inside a combined entry".
+4. **Non-blocking (drift).** `dev/PLANNING.md` row 74 reads "implementing; C1 restarted 2026-12-09 with a new draft and tasks"; the plan is now `awaiting-code-review`. **Closes it:** change the row's status text.
+5. **Non-blocking (the pair cannot be repeated from the folder).** The folder keeps the assignment and the task but not the two instruction texts, so "differed by one sentence" cannot be checked. **Closes it:** save both texts in the trial folder (private).
+6. **Non-blocking (the account check).** In `account-counts.md` the tools row is 16 matched plus 2 not in the account, which is 18; the draft has 20 tools. The other two rows add up. Bundling is likely, since the draft joins several tools in single lines to stay at 20, so the cap bounded lines, not tools. **Closes it:** the author states the bundling rule before these counts are recorded at the release-cut check.
+7. **Owed, not a finding (leak search).** The plan's search (entry names, task names, patch file names; planted positives first) is for before closeout and is not yet reported. I ran a partial one over this plan's diff, the board diff and commit messages from the amendment to this commit, for about 40 distinctive names from the draft: no hit in the plan or board files. Four common names hit in unrelated Cairn commit messages; they are Cairn's own words, not leaks, but the closeout list should avoid names that clash with Cairn's. I planted no positives per surface.
+
+**Not covered:** no tests (the plan adds none); no prose check scripts; the draft against the code (that is the release-cut check); the two instruction texts and the agents' own reports (not kept); the university-terms question, which the plan assumed.
