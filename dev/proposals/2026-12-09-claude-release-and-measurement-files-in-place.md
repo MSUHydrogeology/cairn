@@ -3,7 +3,7 @@
 **Author**: Claude Sonnet 5.5 (Developer)
 **Status**: awaiting-decision
 **Proposed tier**: light
-**Plan review**: required(Internal)
+**Plan review**: none (light has no plan)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/conventions.md`
 
