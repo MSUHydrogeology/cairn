@@ -1,7 +1,7 @@
-# Ship the VM tool as `remote.py`: an optional module for SSH hosts, VMs and WSL
+# Ship the VM tool as `remote.py`: an optional `remote` module for SSH hosts, VMs and WSL
 
 **Author**: Claude Sonnet 5.5 (Developer)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
@@ -9,11 +9,10 @@
 
 ## Decision summary
 
-Ship `dev/tools/vm.py` (merged at `f52f7ca0b`) to adopters as an optional module, renamed `remote.py`, so a team can sync a checkout to another machine and run the test graph there over SSH, in a VM or in WSL. Before it ships: generic wording, a direct WSL connection, and the pytest temporary-folder guard extended to the graph's other languages.
+Ship `dev/tools/vm.py` (merged at `f52f7ca0b`) to adopters as its own optional module, `remote`, renamed `remote.py`, so a team can sync a checkout to another machine and run the test graph there over SSH, in a VM or in WSL. Before it ships: generic wording, a WSL connection, and a decision on the direct-pytest guard for the other languages.
 
 Proposed paths:
-- `dev/tools/remote.py` (renamed from `dev/tools/vm.py`)
-- `templates/modules/team-gated/remote.py` (the shipped copy; the module is optional like the other team-gated ones)
+- `dev/tools/remote.py` (renamed from `dev/tools/vm.py`; source copy `templates/modules/team-gated/remote.py`, where the optional modules' sources live)
 - `dev/modules/remote.md` (the module page)
 - `tests/test_remote_tool.py` (renamed from `tests/test_vm_tool.py`)
 
@@ -27,49 +26,54 @@ Proposed paths:
 
 > "It should probably be called remote.py"
 
-`vm.py` (643 lines, `wc -l`) is Cairn's one tool for working on the test VMs. Its header says "Cairn's checkout", its examples use this Mac's hosts, it connects only over SSH, and its pytest guard (`managed_pytest_main`, the plugin that forces one private `--basetemp`) applies only to direct Python pytest. Nothing of it has shipped.
+> "Let's start shipping it as part of a remote module"
+
+`vm.py` (643 lines, `wc -l`) is Cairn's tool for the test VMs. Its header says "Cairn's checkout", its examples use this Mac's hosts, it connects only over SSH, and its pytest guard (`managed_pytest_main`) covers direct Python pytest only. Nothing of it has shipped.
 
 ## Proposal
 
-1. **Rename, whole.** `vm.py` becomes `dev/tools/remote.py` (shipped copy `templates/modules/team-gated/remote.py`), because it now covers SSH hosts, VMs and WSL. Renamed with it: the launcher name `cairn-vm` to `cairn-remote`; `CAIRN_LAUNCHER_CAIRN_VM` to `CAIRN_LAUNCHER_CAIRN_REMOTE`; the `CAIRN_VM_*` environment names to `CAIRN_REMOTE_*` (and `CAIRN_VMS` to `CAIRN_REMOTES`); `~/.cairn/vms.json` to `~/.cairn/remotes.json`; the pytest plugin module `dev.tools.vm` to `dev.tools.remote`; `tests/test_vm_tool.py` to `tests/test_remote_tool.py`; and every reference in `dev/`, `tests/`, `install/` and `CHANGELOG.md` (found by `git grep -E 'vm\.py|cairn-vm|CAIRN_VM|vms\.json|tools\.vm'`; count taken at implementation). No upgrade step: `vm.py` never shipped. Cairn's own outside copy of the launcher and the VM checkouts move to the new name at the first run (`sync`, then refresh the copy).
-2. **Wording.** The docstring and examples become generic ("the project checkout", hosts named `linux`, `windows`, `wsl`); nothing names this Mac's hosts or "Cairn's checkout". The host-file path example stays as the default.
-3. **WSL.** A host entry may set `"wsl": "<distribution>"` in place of `"ssh"`. The tool then reaches the host with `wsl.exe -d <distribution> --exec ...`, no shell, the same base64 request payload as the SSH route. Everything after the connection (bundle, hash check, private worktree, process-group stop) is shared; only the transport function differs. Not yet measured: whether the bundle copy can use the Windows path to the WSL file system or needs `wsl.exe` to read it. The plan settles this on a real WSL host before any claim that WSL works; if no WSL host is available to test, the entry ships marked untested and the module page says so.
-4. **The pytest guard and other languages.** Today the guard covers Python only. The Maintainer's rule is "Parity. Python doesn't get special treatment." Proposal: extend it, so a direct run of any language the graph supports (each under `dev/tools/_graph/languages/<name>/`) gets a private scratch folder (`TMPDIR`, `TEMP`, `TMP` already point at the per-command folder for every command) and refuses a second override of that folder. Where a language has no temporary-folder option for a runner to override (to be checked per language from its runner, not assumed), the guard is the environment alone and the module page says that is all it enforces. If the per-language check shows the Python guard has no real counterpart, the plan states that for each language and the guard stays Python-only with the reason written, which is the other branch of the Maintainer's rule, not an exception to it.
-5. **Install.** One optional module `remote`: an install-map entry in `install/_scaffold/layout_catalog.py` (one row for `remote.py`, with its `templates/` twin as other shipped tools have), a module page `dev/modules/remote.md` with its template twin, and the lock row in `dev/.cairn/cairn-lock.yml`, regenerated by the install and sync commands, not edited by hand. The module has no dependency on the graph module except to be a launcher for it; it works alone for `sync`, `run` and `check`.
-6. **Order against the `_graph/` to `_test_graph/` rename** (`dev/proposals/2026-12-09-claude-rename-graph-package-to-test-graph.md`, accepted, light). That rename starts after shared-helpers group 3 is archived. This work goes after the `_test_graph` rename is done: `remote.py` itself names no `_graph` path today (only `test_graph.py`), but its pytest-plugin and per-language guard (item 4) and the module page read the package layout, and writing them once against the final name avoids a second edit. If the `_test_graph` rename is delayed, only item 4's paths wait; items 1 to 3 and 5 can go first, and the rename's own count then includes `remote.py` and its tests when it runs.
+1. **Rename, whole.** `vm.py` becomes `dev/tools/remote.py`. Renamed with it: `cairn-vm` to `cairn-remote`; `CAIRN_LAUNCHER_CAIRN_VM` to `CAIRN_LAUNCHER_CAIRN_REMOTE`; `CAIRN_VM_*` to `CAIRN_REMOTE_*` and `CAIRN_VMS` to `CAIRN_REMOTES`; `~/.cairn/vms.json` to `remotes.json`; the plugin module `dev.tools.vm` to `dev.tools.remote`; the test file; and every reference. **Live count** (`git grep -E 'vm\.py|cairn-vm|CAIRN_VM|vms\.json|tools\.vm|test_vm_tool' -- . ':!dev/plans/archive' ':!dev/proposals/archive' ':!dev/strategy/archive'`, read at `594677c3f`): 78 lines in 17 files, 66 lines in 16 files without this proposal. They include `tests/check_cairn.py` (~920) and `tests/test_notice_install.py` (~53), which list `dev/tools/vm.py` as never shipped, and `pyproject.toml` (`launchers = ["cairn-vm"]`, three lines). The plan takes its list from that scan. No upgrade step: `vm.py` never shipped. Cairn's own outside launcher copy and the VM checkouts move to the new name at the first run (`sync`, then refresh the copy).
+2. **Wording.** Generic docstring and examples (hosts `linux`, `windows`, `wsl`; "the project checkout"). `test_notice_install.py` and `check_cairn.py` change direction: `dev/tools/remote.py` leaves the never-shipped lists and is owned by the new module's install row.
+3. **WSL, end to end.** Today every command but one runs as a shell string `cd <checkout> && <line>` through `ssh`, `sync` copies with `scp`, `load_hosts` requires an `ssh` key and `identity()` reports it. WSL therefore changes four places, not one function:
+   * `load_hosts` accepts exactly one of `ssh` or `wsl` per host, and `identity()` reports whichever is set.
+   * The transport takes the same shell string: `wsl.exe -d <distro> -- sh -c '<string>'`, so `cd ... &&` keeps working and the SSH path is unchanged.
+   * The bundle is copied without `scp`: the host's `transfer` folder is a path the Windows side can write (`\\wsl$\<distro>\...`), written with an ordinary file copy; the existing SHA-256 comparison on both ends is kept.
+   * The base64 payload route is unchanged.
+   Not measured: whether the `\\wsl$` copy and `sh -c` quoting work as written; the plan settles it on a real WSL host, and if none is available the `wsl` key ships marked untested on the module page.
+4. **The direct-pytest guard and the other languages.** The reviewer found that the runners for Rust, Julia, R, JavaScript and the build runner already set `TMPDIR` themselves, and `remote.py run` already points `TMPDIR`, `TEMP` and `TMP` at the per-command folder. The Python guard exists only because it runs inside pytest and can see a second `--basetemp`; a guard for `cargo`, `Rscript` or `julia` would mean reading each tool's arguments, and no refused command is known. So no guard code is added. The module page states that the direct-pytest guard is the only language-specific part, and why: the other languages have no checked option to refuse. The plan checks each remaining language's runner (not yet read); a runner that does not set `TMPDIR` is fixed in that runner, not here. This reads the Maintainer's "Parity. Python doesn't get special treatment." (said of the graph's runners) as satisfied by every language getting the same private scratch folder; the Maintainer can say otherwise.
+5. **Install: a module named `remote`.** An optional module, a new entry beside `content-security` and `test-graph` in the module table of `install/_scaffold/config.py` (its `InstallSpec` for `team-gated/remote.py` to `dev/tools/remote.py` and `team-gated/remote.md` to `dev/modules/remote.md`, plus its one-line description row). The installer tables: `config.py` is primary, since it holds each module's files; `layout_catalog.py` is used only by `upgrade.py` (lines ~4814 and ~5266) to map an old path to a new one, so a file with no earlier location needs no row there. I read those uses, not the whole upgrade path; the plan confirms it with `python tests/check_cairn.py` (it reports an unused template when a file is in neither). The lock row is regenerated by the install commands.
+6. **Relation to `test-graph`.** `remote` is separate and optional. The graph works without it (local is its default); `remote` is one launcher the graph can call, and it also works alone for `sync`, `run` and `check`. An adopter adds `launchers = ["cairn-remote"]` to `[tool.test_graph]` and sets `CAIRN_LAUNCHER_CAIRN_REMOTE` themselves; the installer writes neither, and the module page says so. `dev/modules/test-graph.md` (~246) and its template twin are rewritten generically ("a launcher such as the `remote` module's tool is a copy kept outside the checkout"), not just renamed.
+7. **`sync` and the host's own copy.** `sync` ends by importing `install._scaffold.install.write_local_env` from the host checkout; an adopter checkout has no `install/`, so that step would fail after the merge. It is removed from `remote.py`: `sync` ends after the fast-forward and says the host's interpreter binding is the adopter's own step (the plan names the adopter's command, which I have not traced). The host runs the `remote.py` in its own checkout (`launch` calls `dev/tools/remote.py _run_here` there), so `sync` comes before the first launcher run and after each edit of the tool, the same rule as in Cairn.
+8. **Order against the `_test_graph` rename** (`dev/proposals/2026-12-09-claude-rename-graph-package-to-test-graph.md`, accepted, light). That rename starts after shared-helpers group 3 is archived; this work goes after it, so the module page and the plugin line (`-p dev.tools.remote`) are written once against final names. If the rename is delayed, only the paths that name the package wait.
 
-**What it touches.** `dev/tools/vm.py`, `tests/test_vm_tool.py`, `tests/test_interpreted_rows.py` (it imports the launcher), `tests/quality_gate_unused_def_whitelist.py` (the plugin hook entry), `dev/modules/test-graph.md` and its template twin, `dev/rules/development-environment.md`, `dev/PLANNING.md`, `install/_scaffold/layout_catalog.py` and the lock file.
-
-**Risks.** The tool runs commands on other machines and executes a hashed local copy: it is on the install contract and the executable-trust surfaces, so the plan carries an Internal Security Review. A rename that misses one environment name fails silently (the setting is read as unset), so the plan tests that each old name is gone and each new name is read. WSL adds a second transport whose quoting rules differ from SSH.
-
-**Cost to keep.** One more module and one tool with three transports (SSH, WSL, and the local launcher route); the per-language guard adds a small runner hook per language.
+**What it touches.** The 17 files above, `install/_scaffold/config.py`, and the lock file. **Risks.** The tool runs commands on other machines, so it is on the install contract and executable-trust surfaces (Internal Security Review). The hash covers only the local copy; the code that runs on the host is whatever the last `sync` put in its checkout. A missed environment name fails silently (read as unset), so the plan tests each old name is gone and each new one is read. **Cost to keep.** One module, one tool, two transports (SSH, WSL).
 
 ## Rationale
 
-The Maintainer's projects use VMs, SSH and WSL, so the tool has more than one user once it is generic. The graph already needs a launcher to run on a machine other than the author's, and this one is written, merged and tested. Shipping it costs wording, one transport and an install entry; writing a second launcher for each adopter costs more.
+The Maintainer's projects use VMs, SSH and WSL, and the graph needs a launcher to run on another machine. This one is written and tested; shipping it costs wording, a transport change and an install entry, while one launcher per adopter costs more.
 
 ## Alternatives considered
 
-* Keep it Cairn-only: the Maintainer asked for it generic.
-* Keep the name `vm.py`: wrong for SSH-only and WSL hosts.
-* Ship SSH only and leave WSL: the Maintainer named WSL; it is a second transport function, not a second tool.
-* Leave the guard Python-only without checking: the Maintainer's parity rule says to check first.
+* Keep it Cairn-only, or keep the name `vm.py`: against the Maintainer's direction.
+* SSH only, no WSL: the Maintainer named WSL; it is a four-place change (item 3), not one function, but bounded.
+* A guard for every language: no refused command is known (item 4).
+* Fold it into `test-graph`: the graph works without it, so a separate optional module costs adopters less.
 
 ## Documentation / doctrine surface
 
-Shipped tool and its module page (descriptive layer, `dev/modules/` and its template twin); `dev/rules/development-environment.md` and `dev/modules/test-graph.md` by exact replacement of the names; `CHANGELOG.md`. No `docs/methodology/` change and no rule is weakened. Install contract (layout catalog, lock) changes by one module.
+The new module page and its source copy; `dev/modules/test-graph.md` and its template twin (generic rewrite); `dev/rules/development-environment.md` by exact replacement; `CHANGELOG.md`. No `docs/methodology/` change; no rule is weakened. The install contract changes by one module.
 
 ## Evidence / verification plan
 
-Measured: `vm.py` is 643 lines (`wc -l`, at `a53120a7d`). Not measured: the reference count for the rename, WSL behaviour, and which languages have a temporary-folder option; each is a first step of the plan. Checks to run at implementation: scoped `tests/test_remote_tool.py`, `tests/test_interpreted_rows.py`, the layout and upgrade tests, `python tests/check_cairn.py`, `python install/scaffold.py --dry-run` listing the new module, a `git grep` for the old names returning 0 outside archives, a real SSH run, and a real WSL run (or the untested mark). No scientific result is touched. Not run: anything, since this is a proposal.
+Measured: 643 lines (`wc -l`); the 78-line, 17-file reference count (command above, `594677c3f`). Not measured: WSL behaviour, the remaining languages' `TMPDIR`, the adopter's interpreter-binding command. Checks at implementation: scoped `tests/test_remote_tool.py`, `tests/test_interpreted_rows.py`, `tests/test_notice_install.py`, the layout and upgrade tests, `python tests/check_cairn.py`, `python install/scaffold.py --dry-run` listing the module, a scan returning 0 old names outside archives, a real SSH run and a real WSL run (or the untested mark). No scientific result is touched. Not run: anything, since this is a proposal.
 
 ## Signals the change is wrong
 
-A real WSL host cannot be driven without a shell, so the no-shell promise breaks; the per-language guard blocks a legitimate runner; or an adopter's install cannot find the module after the layout entry.
+WSL cannot be driven through `sh -c` without exposing a quoting hole; `sync` still needs `install/` on an adopter host; or a language's runner turns out not to set `TMPDIR`.
 
 ## Scope delta
 
-None yet.
+**Scope delta**: degraded. The proposal's first draft extended the guard to other languages; item 4 drops that code, **disposition**: guard (a module-page statement stands in for it, and the Maintainer may ask for more).
 
 ## Review -- Claude Sonnet 5.5 (Developer, proposal reviewer) -- 2026-12-09
 
