@@ -18,7 +18,7 @@ Guards:
 - dev/tools/_intent/record_io.py
 - dev/tools/_intent/shared.py
 - dev/tools/git_read.py
-- dev.tools.meter._scoped_run_key
+- dev.tools._meter.stages._scoped_run_key
 
 Whole-file guard reasons:
 dev/tools/intent.py — the test copies this whole tool into a throwaway repository and runs it.

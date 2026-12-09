@@ -12,20 +12,20 @@ Run from the repository root:
 
 Guards:
 - templates.skills._lib.session.main
-- templates.skills._lib.session.cmd_session_start
-- templates.skills._lib.session._in_flight
-- templates.skills._lib.session._in_flight_items
-- templates.skills._lib.session._in_flight_status_advisory
-- templates.skills._lib.session._status_advisory
-- templates.skills._lib.session._status_of
-- templates.skills._lib.session._split_lines
-- templates.skills._lib.session._safe_field
-- templates.skills._lib.session.encode_display
-- templates.skills._lib.session.encode_display_path
-- templates.skills._lib.session._escape_code_point
-- templates.skills._lib.session._display_unsafe_code_point
-- templates.skills._lib.session._DISPLAY_SYNTAX_CHARS
-- templates.skills._lib.session._resolve_interpreter
+- templates.skills._lib._session.start.cmd_session_start
+- templates.skills._lib._session.git_state._in_flight
+- templates.skills._lib._session.git_state._in_flight_items
+- templates.skills._lib._session.git_state._in_flight_status_advisory
+- templates.skills._lib._session.git_state._status_advisory
+- templates.skills._lib._session.git_state._status_of
+- templates.skills._lib._session.git_state._split_lines
+- templates.skills._lib._session.shared._safe_field
+- templates.skills._lib._session.encoder.encode_display
+- templates.skills._lib._session.encoder.encode_display_path
+- templates.skills._lib._session.encoder._escape_code_point
+- templates.skills._lib._session.encoder._display_unsafe_code_point
+- templates.skills._lib._session.encoder._DISPLAY_SYNTAX_CHARS
+- templates.skills._lib._session.interpreter._resolve_interpreter
 
 Not guarded: the rest of `session.py` (handoff lock, reflections, pruning, meter
 refresh, skill-copy healing). The test runs `session-start` past them but
