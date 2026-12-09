@@ -1,7 +1,7 @@
 # One set of shared helpers for the session tool, the test graph, the Meter and the other tools
 
 **Author**: Claude Sonnet 5.5 (Developer)
-**Status**: awaiting-review
+**Status**: accepted
 **Review**: usual + Security Review (the shared code is the trust root of file reads, writes, locks, Git and interpreter choice; the reviewer may raise or lower)
 **Proposed tier**: heavy as a whole, tiered by group (recommended, see the Proposal: group 1 standard; groups 2 and 3 heavy with a Security Review line each; splitting into plans is for the Decision)
 **Plan review**: required(Internal + Internal Security Review)
@@ -175,3 +175,11 @@ The body above is consolidated in place at one revision. Nothing was run.
 - **R8 accepted.** Print the encoder's output without `!r`; eight lines named in D3.
 - **R9 accepted.** The interpreter moves to group 2 with its own Security Review line.
 - **R10 accepted.** The groups and their tiers are in item 5.
+
+## Decision -- Maintainer (scribed by Claude Opus 5.5) -- 2026-12-08
+
+**Tier**: heavy
+
+**ACCEPTED** as consolidated at `748012e70`, as three plans in order, each at its own tier: group 1 (display escape, package loaders, the Meter's and graph's reads and writes, the Meter lock onto `HandoffLock`) standard; group 2 (Git reads onto `git_read.py`, a public `resolve_interpreter`) heavy, with a Security Review; group 3 (`exact_replace.py`, the hook installer, `_intent/shared.py`, `code_map.py`) heavy, with a Security Review. The Tier line above is the highest of the three. Accepting includes the edit to `dev/rules/testing.md` that lets `git_read.py` gain its additive options. The Maintainer's words, verbatim:
+
+> "Accept the shared-helpers proposal with those tiers"
