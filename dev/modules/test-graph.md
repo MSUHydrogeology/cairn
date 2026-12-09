@@ -1,8 +1,3 @@
-<!-- claim-check-allow: dev/tools/vm_launcher.py -->
-<!-- ^ Adopter-safety: this module doc names Cairn's own `dev/tools/vm_launcher.py`,
-     which exists in Cairn but not in an adopter tree. The directive travels with the
-     rendered copy so every installed adopter passes its own claim checker. -->
-
 # Module: test-graph
 
 <!-- promises: Lists the test graph's installed tools, what they need, the first steps, its read-only coverage report, and which commands are Cairn's own. -->
@@ -241,7 +236,7 @@ results this host's own graph made. Local is the default. The names a run may pi
 executable file outside the checkout the graph runs from (a copy kept elsewhere, so a branch cannot edit its own launcher). The launcher answers `identity` with its name, its host and the SHA-256 of its own
 file, and `run COMMIT -- ARGUMENT ...` runs the command. It receives only the scrubbed environment the runners use.
 Its hash is read before its first run and again after, and what it returns (an exit code and text) is outside input.
-Cairn's own launcher is a copy of `dev/tools/vm_launcher.py` kept outside the checkout; it sends the commit to a test VM through `vm.py`'s encoded command route,
+Cairn's own launcher is a copy of its development tool `vm_launcher.py` kept outside the checkout; it sends the commit to a test VM through `vm.py`'s encoded command route,
 fails unless the VM's private worktree is that commit with no change before and after, and ends the command there when
 this side ends.
 
