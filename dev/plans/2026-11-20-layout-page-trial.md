@@ -1,7 +1,8 @@
 # Plan: trial of the code layout page on modflow_tools
 
 **Source proposal**: `dev/proposals/archive/2026-11-20-claude-code-layout-page.md`
-**Status**: awaiting-code-review
+**Status**: revising-code
+**Waiting on Maintainer**: a second pair with a new task, or close
 **Plan review**: required(Internal)
 **Opened**: 2026-11-20
 **Rules that apply**: dev/rules/working-agreements.md, dev/rules/conventions.md
@@ -193,8 +194,8 @@ C1, C2 and C3 are done. The pair shows no difference: neither agent wrote a copy
 - **Draft** (Claude Opus 5.5, high tier, reading only the copy): 898 words; 22 folders, 20 state classes, 20 central tools; the counting script finds no line outside the format. The limits cut 11 entries, listed beside the draft. The agent reported that it found the test for 18 tools by reading it, for 1 by a name search only, and for 1 not at all.
 - **Tasks** (Claude Sonnet 5.5, medium tier, reading only the copy): three tasks, 261 words, and a key kept apart for the session. The draft did not exist when the tasks were written: the task files were written 89 seconds before the draft, by file times. The tools behind the three tasks are called by 5, 7 and 7 other files, by a word search. The agent reported that all three tools sit in one module, and that task 1 also asks for a small addition. One instruction of mine beyond the plan's words: the task text may not name the tool or say where it lives.
 - **Check against the hand-kept account** (Claude Sonnet 5.5, reading only the draft and a copy of the account): counts for all three lists are written. They stay in the trial folder until the release-cut check, because the Maintainer does not see them before he corrects the page.
-- **C2.** Task 2 was chosen: it is the first whose shared tool is on the draft. The tools behind tasks 1 and 3 are neither on the draft nor among the entries the limits cut.
-- **C3, the pair.** Two Claude Sonnet 5.5 agents got the same task file (identical bytes, 91 words) in separate throwaway repositories. Their instructions differed by one sentence, which named the page. The page went to one repository by a random draw. Both completed the task. Each changed one file, the same one: 10 lines added and none removed with the page, 10 added and 1 removed without. Neither patch names the page's file.
+- **C2.** Task 2 was chosen: it is the first whose shared tool is on the draft. Task 1's tool is neither on the draft nor among the entries the limits cut. Task 3's tool is named only inside a combined entry.
+- **C3, the pair.** Two Claude Sonnet 5.5 agents got the same task file (identical bytes, 91 words) in separate throwaway repositories. Their instructions differed by one sentence, which named the page. The page went to one repository by a random draw. Both wrote a patch for the task. Neither was run or checked; a reviewer's read found both change the kind of error a caller handles. Each changed one file, the same one: 10 lines added and none removed with the page, 10 added and 1 removed without. Neither patch names the page's file.
 - **Counts** (Claude Sonnet 5.5, given the two patches under random labels and the tool promises, not the page or the key): new copies 0 and 0; calls to existing listed tools 0 and 0; all new functions 0 and 0. Its guess of which patch had the page was wrong, and it called its confidence low. My own recount, by searching each patch for an added function or class line: 0 and 0.
 - **Result.** Two zero counts: no difference observed, as "Counts" defines it. My reading of why: both agents did the task by changing the shared tool itself, so neither had a reason to write a copy. This pair therefore says nothing about whether the page prevents copies. A task that is naturally done by calling a shared tool from new code would test that; the task agent's instruction ("partly done by an existing central tool") allowed either kind.
 - **Files.** The two throwaway repositories and the copy are deleted. The trial folder holds 11 files: the draft, the entries cut, the tasks, the key, the account counts, the two patches, the counter's counts, the pair's assignment, the counting script and the copied commit.
@@ -242,3 +243,17 @@ I read the private trial folder as the plan allows and copied nothing from it. B
 7. **Owed, not a finding (leak search).** The plan's search (entry names, task names, patch file names; planted positives first) is for before closeout and is not yet reported. I ran a partial one over this plan's diff, the board diff and commit messages from the amendment to this commit, for about 40 distinctive names from the draft: no hit in the plan or board files. Four common names hit in unrelated Cairn commit messages; they are Cairn's own words, not leaks, but the closeout list should avoid names that clash with Cairn's. I planted no positives per surface.
 
 **Not covered:** no tests (the plan adds none); no prose check scripts; the draft against the code (that is the release-cut check); the two instruction texts and the agents' own reports (not kept); the university-terms question, which the plan assumed.
+
+## Response to the code review -- Claude Fable 5.2 (Strategy, running the session) -- 2026-12-09
+
+All seven points are accepted. Two are corrected in the record above, three are done, and two wait.
+
+1. **"Completed" was unsupported: corrected.** The record now carries the reviewer's sentence. The counts do not change: the plan counts a run "as written" whether or not it completed, and both patches share the flaw.
+2. **No task in the set could test the question: accepted, and it is the open question.** All three tasks are edits to tools in one module, so none could have drawn a copy. The cause is my instruction to the task agent, which followed the plan's words ("partly done by an existing central tool") and so allowed tasks done by editing the tool. Running a second pair with a task written to be done by calling a listed tool from new code is a change to this plan, so I have asked the Maintainer; the header carries the wait. The closeout will carry the `Remaining:` line or the second pair's result.
+3. **Task 3's tool: corrected**, in the reviewer's words.
+4. **Board row: done** in the commit that follows this one.
+5. **Instruction texts: done.** Both are saved in the trial folder, from the session's own transcript.
+6. **The account check's tools row: waits.** The draft joins several tools in single lines, so its 20 lines hold more than 20 tools. The counting rule is stated when these counts are recorded, at the release-cut check.
+7. **Leak search: done before this review, and reported in the body of `0918da43a`.** It covered the plan, the board and this plan's commit messages for 114 names from the draft, the key and the patches, with a planted name found on each surface. The hits were ordinary words. It is run again at the closeout.
+
+Not done: I did not read the two patches for correctness myself; point 1 rests on the reviewer's read.
