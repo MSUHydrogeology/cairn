@@ -134,11 +134,12 @@ def _jar(env_name, default, root):
 
 def _jdk(root):
     """Return the identity of the JDK's ``java`` and ``javac`` (one ``bin``), its home and its version."""
-    java = shared.toolchain('CAIRN_JAVA', _java_bin, ['-XshowSettings:properties', '-version'], root=root)
+    java = shared.toolchain('CAIRN_JAVA', _java_bin, ['-version'], root=root)  # a fixed text; the settings list varies
+    properties = _ask([java['path'], '-XshowSettings:properties', '-version'])
     javac = shared.toolchain('CAIRN_JAVAC', str(Path(java['path']).with_name('javac')), ['--version'], root=root)
     if Path(javac['path']).parent != Path(java['path']).parent:
         raise ValueError('javac must come from the same bin folder as java')
-    found = {name: value.strip() for name, value in _PROPERTY.findall(java['output'])}
+    found = {name: value.strip() for name, value in _PROPERTY.findall(properties)}
     if set(found) != {'java.home', 'java.version'} or not found['java.version'].startswith('11.'):
         raise ValueError('the Java plugin needs a JDK 11 that reports java.home and java.version')
     return {'java': java, 'javac': javac, 'reported': found['java.home'], 'version': found['java.version']}
@@ -258,10 +259,14 @@ class Build:
         """Check a compiler's dependency list, and verify against the commit the tracked inputs it names."""
         allowed = {Path(name).resolve() for name in line}
         prefixes = tuple(_prefix(entry['path']) for entry in self.config['roots'])
-        for name in self.tracked:
-            if name.startswith(prefixes) and PurePosixPath(name).suffix in (*self.row.headers, *self.row.sources):
+        for name, entry in self.tracked.items():  # a link (entry[1] set) is never allowed: it may point outside
+            if entry[1] is None and name.startswith(prefixes) and PurePosixPath(name).suffix in (
+                    *self.row.headers, *self.row.sources):
                 allowed.add(self.root.joinpath(*name.split('/')).resolve())
         folders = [self.build.resolve(), self.harness.resolve(), *self.system]
+        # A name the compiler lists without a folder (a module it built, ``case_json.mod``) is relative to the build
+        # folder, where the compile ran; ``../x`` still leaves that folder and is refused.
+        listed = [name if os.path.isabs(name) else os.path.join(self.build, name) for name in listed]
         for path in check_inputs(listed, allowed, folders):
             if path.is_relative_to(self.root):
                 self.verify(path.relative_to(self.root).as_posix())

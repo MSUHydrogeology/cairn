@@ -226,7 +226,7 @@ Host settings choose the programs, never the repository: `CAIRN_CC`, `CAIRN_CXX`
 never downloads anything. Compiler flags are fixed (C11, C++17, `-O2 -ffp-contract=off`, `javac --release 11
 -proc:none`), and gfortran's runtime libraries link statically so the test depends only on system libraries. The
 compile refuses an input that is not a file on the command line, a tracked source or header under the code roots, the
-harness, the build folder or the toolchain and SDK folders, and refuses a tracked `.mod`, `.gch` or `module-info.java`.
+harness, the build folder or the toolchain and SDK folders, and refuses a tracked `.mod`, `.smod`, `.gch`, `.pch` or `module-info.java` and counts a tracked link as no source or header.
 Skipped and aborted tests count as incomplete, and a crash fails every case it did not report.
 
 Compiled tests and the JVM run with your rights and can read any file and use the network; the compile check stops

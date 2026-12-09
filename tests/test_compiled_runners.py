@@ -170,3 +170,37 @@ def test_a_header_is_a_plain_file_guarded_by_its_blob_id():
     assert select._kind("src/groundwater.h", config) == "code"
     assert select._code_reader("src/groundwater.h", config) is None  # no reader: compared by blob id
     assert select._code_reader("src/groundwater.c", config) is not None
+
+
+def _state(tmp_path, tracked):
+    root = tmp_path / "checkout"
+    (root / "src").mkdir(parents=True, exist_ok=True)
+    build_folder = tmp_path / "build"
+    build_folder.mkdir(exist_ok=True)
+    state = object.__new__(build.Build)
+    state.root, state.build, state.harness, state.system = root, build_folder, tmp_path / "harness", []
+    state.config, state.row, state.verified, state.tracked = _config("c"), build.ROWS["c"], set(), tracked
+    state.verify = lambda name: state.verified.add(name)
+    return state, root, build_folder
+
+
+def test_a_module_the_compiler_lists_by_a_relative_name_is_read_in_the_build_folder(tmp_path):
+    state, root, folder = _state(tmp_path, {})
+    (folder / "case_json.mod").write_text("")
+    (tmp_path / "other.mod").write_text("")
+    state.check(["case_json.mod"], [])
+    with pytest.raises(ValueError):
+        state.check(["../other.mod"], [])
+    with pytest.raises(ValueError):
+        state.check(["gone.mod"], [])
+
+
+def test_a_tracked_link_to_a_header_outside_the_checkout_is_refused(tmp_path):
+    state, root, folder = _state(tmp_path, {"src/good.h": ("0" * 40, None), "src/evil.h": ("0" * 40, "120000")})
+    outside = tmp_path / "outside.h"
+    outside.write_text("")
+    (root / "src/good.h").write_text("")
+    (root / "src/evil.h").symlink_to(outside)
+    state.check([str(root / "src/good.h")], [])
+    with pytest.raises(ValueError):
+        state.check([str(root / "src/evil.h")], [])

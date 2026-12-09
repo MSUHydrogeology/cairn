@@ -38,7 +38,7 @@ static void line(const char *kind, const char *a, const char *b, const char *c, 
 
 void cairn_register(const char *name, void (*body)(void)) {
     if (count == MAX_CASES) { fputs("cairn_test: too many cases\n", stderr); exit(2); }
-    cases[count].name = name;
+    cases[count].name = strdup(name);  // the caller (Fortran) may pass a temporary
     cases[count++].body = body;
 }
 
@@ -55,7 +55,7 @@ int cairn_open(const char *origin, const char *version) {
 }
 
 void cairn_begin(const char *name) {
-    current = name;
+    current = strdup(name);
     current_failed = current_skipped = 0;
     started = clock();
 }

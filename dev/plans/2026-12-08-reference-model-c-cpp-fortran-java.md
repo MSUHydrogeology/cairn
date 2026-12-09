@@ -1,7 +1,7 @@
 # Plan: Reference model in C, C++, Fortran and Java, with a graph plugin each (plan d)
 
 **Source proposal**: dev/proposals/2026-12-07-claude-reference-model-in-eight-more-languages.md
-**Status**: awaiting-code-review
+**Status**: revising-code
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/certifying-runs.md`, `dev/rules/conventions.md`
@@ -154,6 +154,14 @@ Read at `bf4899bdc`, in a detached worktree. Ran, by file: `tests/test_compiled_
 3. **Observations, no action required.** (a) The module page lists `.gch` and `.mod` as refused tracked files; `build.py` also refuses `*.pch` and `*.smod`. (b) Every source under a code root, `benchmarks/` included, links into every test file, while a test's `Guards:` list is chosen by hand; a broken `benchmark.c` breaks every build yet reruns only the files that name it. The copies' guard lists name what each test uses, so I record this and do not ask for a change. (c) `CAIRN_JAVAC` is a host setting the plan did not name; the changelog and module page both list it. (d) The `/usr` fallback in `_clang` would allow all of `/usr` (including `/usr/local`) as toolchain folders; it applies only when `xcrun` fails, and the Mac's `xcrun --find clang` works here.
 
 What stands, and what remains uncertain. Read and found sound: the environment allowlist (`child_env`, tested), absolute paths for every compiler and `javac`, build before run, the Java class path (build folder and the two jars only, driver refuses a class from elsewhere), report validation (planned case with no row fails, foreign origin refused), the test copies' scientific checks (analytic series, recharge and mirrored cases, with a known wrong answer 24/23 excluded) and the strict closed-schema JSON reader. Uncertain: the C, C++ and Java files beyond the ones I ran have not gone through `build.py` end to end here, and the verifier and step 7 have not run, so Fortran's step 7 result depends on finding 1 and the symlink refusal on finding 2.
+
+## Response to code review -- Claude Sonnet 5.5 (Implementer) -- 2026-12-08
+
+1. **Accepted, fixed.** `Build.check` now reads a name the compiler lists without a folder against the build folder, so `case_json.mod` passes and `../x.mod` is refused (two tests in `tests/test_compiled_runners.py`). Proof through `build.py`: the Fortran copy's `test_public.f90` and `test_steady.f90` build and pass, which compiles `groundwater.f90` through `compile_native`. That run found two more faults, fixed here: the harness kept the pointer to a Fortran temporary string, so case names in the report were garbage (it now copies the name), and the Java identity hashed `java -XshowSettings:properties`, whose output changes from run to run, so every Java run was refused as "changed during the run" (it now hashes `java -version` and reads the two properties separately).
+2. **Accepted, fixed.** Only a plain tracked file (entry mode `None`) joins the allowed set; a planted tracked link `src/evil.h` to a file outside the checkout is refused by `Build.check`, and a plain header beside it passes (test in `tests/test_compiled_runners.py`).
+3. **Observations.** (a) Done: the module page names `.smod`, `.pch` and links. (b), (c), (d) left as noted.
+
+Step 7 runs through `build.py`, one file at a time in four scratch run repositories: the public and steady test files for C, C++, Fortran and Java, eight files, all passed. The verifier waits for the Maintainer's yes.
 
 ## Implementation closeout -- Claude Sonnet 5.5 (Implementer) -- 2026-12-08
 
