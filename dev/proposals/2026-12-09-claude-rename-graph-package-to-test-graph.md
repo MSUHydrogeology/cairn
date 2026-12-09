@@ -66,3 +66,16 @@ Any remaining import or path error that names `_graph` after the rename, or the 
 ## Scope delta
 
 **Scope delta**: preserved
+
+## Review -- Claude Sonnet 5.5 (Internal proposal reviewer) -- 2026-12-09
+
+**Tier**: light (read at `d673a2c74`; I re-ran the count command and read the code lines named below; no test run)
+
+**Verdict: ACCEPT, with two small notes for the plan-less implementer.** The rename is worth doing now. `_graph` first appears under `## Unreleased` in `CHANGELOG.md`; the newest tag is `v0.9.1`, so no release holds the old name. The count command matches the proposal: at `d673a2c74` it returns 612 lines in 53 files. The 7-line, 1-file difference from the stated 605/52 is this proposal itself, committed after the count was read. Inside the two packages it returns 44 lines in 20 files, as stated.
+
+1. **Two kinds of hit are not plain name swaps.** `dev/tools/_graph/core/store.py:1676` (and its template twin) calls `parts.index('_graph')` on a path split into parts, so it depends on the folder name, not on an import. `reference-model/reference_cli.py:249` lists `dev/tools/_graph/` as a path to remove during an upgrade. The same replacement works for the first. For the second, say in the commit which name the list should hold, because an upgrade can start from an unreleased revision that has the old folder. The proposal's last `git grep` returning 0 lines would force the choice, and the implementer should state it rather than pass the check silently.
+2. **Names that merely contain `_graph` are correctly left alone.** I searched for `_graph_` and `x_graph` forms outside `test_graph`/`graph_release`. They are different names (`_whole_graph`, `_translate_stored_graph`, `_graph_origins`, `_graph_skip_source`), so the whole-word pattern does not catch them, and none needs a change.
+
+**Checked and fine**: the exclusions (archives, `graph_release.py`) match the stated reasons; the generated-files rule (`dev/.cairn/` regenerated, not hand-edited) is the right one; the Evidence plan names checks that would catch a miss; no rule or high-risk surface changes, so light is the correct lane; Scope delta `preserved` is accurate.
+
+**Not checked**: any test, the install dry-run, or whether group 3's archive date leaves the plan step unblocked.
