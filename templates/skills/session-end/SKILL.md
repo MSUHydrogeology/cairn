@@ -56,7 +56,13 @@ the note is never committed.
 
 Keep the reflection private and untracked. Bring a lasting Maintainer
 correction to the existing shared rule or proposal through its approval
-route. In an adopting project, prepare a short issue draft about Cairn if the
+route. If you saved anything to your harness's private memory this session,
+check each item. One that would guide other agents on this project is a
+candidate for a shared rule: offer it as you would a lasting correction,
+through the same approval route. Remove from the memory any item a shared rule
+already states, so your copy cannot drift from the project's. Keep only
+personal preferences and your own habits in the memory.
+In an adopting project, prepare a short issue draft about Cairn if the
 Maintainer asks to share the observation. Remove private facts and leave
 filing to the person. Share the lesson, never the reflection text.
 
