@@ -1,7 +1,7 @@
 # Plan: Shared helpers, group 1 (loaders, display escape, reads, writes, Meter lock)
 
 **Source proposal**: dev/proposals/2026-12-08-claude-one-set-of-shared-helpers.md
-**Status**: ready-to-implement
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`
@@ -90,7 +90,40 @@ The body is consolidated in place. Nothing was run.
 - **5 accepted.** One behaviour-change list in step 6; the upgrade note copies it.
 - **6 accepted.** No timing run (it writes the user's ledger); the lease is renewed during the scan every 60 seconds, so no hold time needs measuring.
 
-## Implementation closeout -- <agent> -- <YYYY-MM-DD>
+## Implementation closeout -- Claude Sonnet 5.5 (Developer) -- 2026-12-08
+
+Commits: step 2 `94f3bd32f`, step 3 `56893360c`, steps 4 to 6 and the module pages in the commits that follow them, and `3dd93966e` (more sharing and the CHANGELOG upgrade note, which copies the behaviour-change list). Status went from ready-to-implement to awaiting-code-review in one commit; no separate `implementing` commit was made.
+
+**Step 1, taken after the fact.** "Before" is a detached worktree of `6a678550f`, "after" is the tree at `717365b9c` (the last of steps 2 to 6; the Meter reads in `3dd93966e` came later and passed `test_meter`).
+- Meter: a start refresh, a refresh with a Codex, Claude and Antigravity log, and a repeat, on one synthetic home with fixed clocks. Receipts and the project export are byte-identical. The ledger differs only in each log's `ino`, `mtime_ns` and `ctime_ns` (file-system values that change on every run); no other field. Ledger mode `0o600` and only `ledger.json` left in the folder, both times.
+- Graph: `select_tests` and `result_keys` over the 20 commit pairs ending at `6a678550f`: all 20 equal (hashes of both outputs).
+- Planted name with a backslash, bar, tab and invisible code point: before `refused: "'a\\b|c\td\u200be'" is not a commit here`; after `refused: a\x5cb\x7cc\x09d\u200be is not a commit here` (D3).
+- `import` time: `session` 0.04 s before and after; `meter` 0.051 s before and 0.070 s after (it now loads `_session` too).
+- Wall time, per group of files (per-file times were not taken): five graph files 124.1 s before, 135.4 s (step 3), 138.1 s (step 4), 141.1 s (step 5); six session and Meter files 10.8 s before, 10.6 s after. The select run over 20 pairs took 381 s before and 378 s after. The five graph files take about 10% longer; I did not find where.
+
+**Found outside scope, with a Home.**
+- `_intent/record_io.py` (own temporary file, `O_EXCL` and `os.replace`, near line 829) and `exact_replace.py` (`.cairn-replace-*.tmp`): Home: proposal group 3.
+- `_intent/shared.py` and `_intent/hooks.py` (own link and reparse checks): Home: proposal group 3 (already named there).
+- `git_read.py` (`_checked_bytes`, `_is_reparse`) and `_session/skill_copies.py` (`_assert_fanout_contained`) and `_session/contained._has_symlink_component`: Home: proposal group 2.
+- The graph's tracked-file read in `select.py` (`_read_tracked`, a streaming digest with no size cap), the link checks in `core/store.py` (listing, near line 1640), `languages/python/runner.py`, `languages/python/environment.py` and `languages/matlab/runner.py` (`_read`, `_plain_open`): Home: a new group 4 under this proposal for graph-internal reads; it needs a streaming option on the shared read, so it is the Maintainer's to open or decline.
+- `languages/python/plugin.py` writes a worker report by temporary file and `os.replace`; it runs inside pytest without the session kernel: Home: group 4.
+- The Meter's streaming and directory-walk reads (`_meter/linereader.py`, `_meter/scan.py`, `_O_NOFOLLOW` and `_DIR_FD_WALK`): Home: group 4. The graph's writer lock stays (proposal item 2).
+
+**Consequence of `_kernel()`, checked.** The graph now needs `_session/` and an `AGENTS.md` above the tool folder. `~/Modeling/cairn-reference-runs/matlab/dev/tools` holds `_graph/`, `repo_root.py`, `test_coupling.py` and `test_graph.py` and no `_session/`; the repository has no `AGENTS.md`. Today it still runs, because its copy of the graph is the old one (`select` run in place printed its usual line, nothing written). I copied that repository's tracked files to the scratchpad, put this tree's graph files over them and ran `select`: it refused with exit 2 (`test graph: the session kernel (_session/ beside the tools) is missing or linked; refusing to run (... has no AGENTS.md ...)`); with an `AGENTS.md` added it refused again for the missing `_session/`; with both it ran. So a refresh of that repository must copy `_session/` and add an `AGENTS.md`. The first line says "missing or linked" even when the cause is a missing `AGENTS.md`; the cause is in the parentheses. I did not edit that repository.
+
+**Where the code differs from the plan text.**
+- The eight `{_safe(x)!r}` lines lost their quotes (plan: "without `!r`").
+- `trusted_root` checks the root folder itself as well as what is below it; `follow_links` does not use `root`.
+- `write_board` re-reads the stored graph once before the first replace, not before each retry.
+- `LockHeld` lives in `_session/shared.py` beside `LifecycleError`, because `lock.py` binds its imports last.
+- A lock whose payload is missing `heartbeat_at` takes the file's age; an explicit `0.0` still means expired.
+- The Meter reads of `intents.jsonl` and the project price file also moved onto the shared read (more sharing, above).
+
+**Remaining.**
+- Not run: Windows and Linux; a full Meter refresh against a real ledger; the whole suite; the install and upgrade tests beyond `test_module_merge_lockfile`, `test_lockfile_provenance`, `test_skills_install`, `test_session_split`. I did not check that `_session/` installs before the graph in a fresh adopter tree.
+- `dev/modules/test-graph.md`'s lock row (non-verbatim) and `dev/measurement/README.md`'s were left as they were.
+- `tests/check_cairn.py` still reports one issue that predates this work (line 100 of `dev/measurement/README.md` cites the retired Meter export file).
+- Old claims by `claude-e4f56026` from the finished split-session plan remain in the intent log; I released none.
 
 ## Plan costs
 
