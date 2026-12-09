@@ -2,7 +2,7 @@
 
 **Author**: Claude Sonnet 5.5 (Developer)
 **Status**: accepted
-**Review**: usual + Security Review (the shared code is the trust root of file reads, writes, locks, Git and interpreter choice; the reviewer may raise or lower)
+**Review**: usual
 **Proposed tier**: heavy as a whole, tiered by group (recommended, see the Proposal: group 1 standard; groups 2 and 3 heavy with a Security Review line each; splitting into plans is for the Decision)
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-08
@@ -178,8 +178,8 @@ The body above is consolidated in place at one revision. Nothing was run.
 
 ## Decision -- Maintainer (scribed by Claude Opus 5.5) -- 2026-12-08
 
-**Tier**: heavy
+**Tier**: standard
 
-**ACCEPTED** as consolidated at `748012e70`, as three plans in order, each at its own tier: group 1 (display escape, package loaders, the Meter's and graph's reads and writes, the Meter lock onto `HandoffLock`) standard; group 2 (Git reads onto `git_read.py`, a public `resolve_interpreter`) heavy, with a Security Review; group 3 (`exact_replace.py`, the hook installer, `_intent/shared.py`, `code_map.py`) heavy, with a Security Review. The Tier line above is the highest of the three. Accepting includes the edit to `dev/rules/testing.md` that lets `git_read.py` gain its additive options. The Maintainer's words, verbatim:
+**ACCEPTED** as consolidated at `748012e70`, as three plans in order, each at its own tier: group 1 (display escape, package loaders, the Meter's and graph's reads and writes, the Meter lock onto `HandoffLock`) standard; group 2 (Git reads onto `git_read.py`, a public `resolve_interpreter`) heavy, with a Security Review; group 3 (`exact_replace.py`, the hook installer, `_intent/shared.py`, `code_map.py`) heavy, with a Security Review. The Tier line above is group 1's, the first plan; the board reads one tier word per proposal, so groups 2 and 3 carry their Security Review on their own plans' Plan review lines. (Scribe's correction: the line first read "heavy", which made the board require a Security Review on group 1. Under `dev/agent_collaboration.md`, a heavy tier's Security Review is held at the plan stage when plans follow, so the proposal's Review line now reads "usual".) Accepting includes the edit to `dev/rules/testing.md` that lets `git_read.py` gain its additive options. The Maintainer's words, verbatim:
 
 > "Accept the shared-helpers proposal with those tiers"

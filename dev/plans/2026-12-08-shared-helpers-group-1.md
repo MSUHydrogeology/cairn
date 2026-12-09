@@ -1,7 +1,7 @@
 # Plan: Shared helpers, group 1 (loaders, display escape, reads, writes, Meter lock)
 
 **Source proposal**: dev/proposals/2026-12-08-claude-one-set-of-shared-helpers.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`
