@@ -1,7 +1,7 @@
 # A permanent file of agent observations that the handoff owner fills from reflections
 
 **Author**: Claude Fable 5.2 (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: none (light has no plan)
@@ -9,6 +9,8 @@
 **Rules that apply**: `dev/rules/custom_session_routines.md`; `dev/rules/protected-surfaces.md` (two sentences under `docs/methodology/` change); `dev/agent_collaboration.md` > "Session reflections and handoff"
 
 ## Decision summary
+
+Maintainer Decision, 2026-12-09: "Yes, I accept this proposal at the light tier, make sure it makes it onto the PLANNING board in the right Step" and then "You can then go forward through implementation".
 
 Give every project one permanent file, `dev/rules/agent_observations.md`, for what agents observed during sessions, and have the session-end skill tell the handoff owner to fill it from the outstanding reflections before the prune. The entries are evidence for a rule or a fix someone may propose; they are not rules. Cairn's own takeaways note moves to that name. No tool changes and nothing is added to the install set.
 
@@ -152,3 +154,15 @@ Author's note. The Decision summary now carries both.
 - The Consumer is not offered to adopters yet (the board's row on the modflow_tools run decides that). Until it is, an adopter's file is bounded only by the owner's summarizing.
 
 Neither change has had a review.
+
+## Decision -- Maintainer -- 2026-12-09
+
+**Tier**: light
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> "Yes, I accept this proposal at the light tier, make sure it makes it onto the PLANNING board in the right Step"
+
+> "You can then go forward through implementation"
+
+Scribed by Claude Fable 5.2 (Strategy). The accepted text is the Decision summary, with both Maintainer additions. On the board the item is in Step 3, the refinements to tools and rules.
