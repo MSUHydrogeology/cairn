@@ -1,7 +1,7 @@
 # Plan for the benchmarking guide
 
 **Source proposal**: dev/proposals/archive/2026-12-07-claude-benchmarking-guide.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/planning-board.md`, `dev/rules/working-agreements.md`
@@ -21,9 +21,9 @@ Ship an optional guide that helps scientific projects design and interpret their
 
 ## The work
 
-1. **Guide.** Write about 400 words in `templates/modules/team-gated/benchmarking.md` around the claim, case, method, comparison and record. Help the adopter choose a scientific workload and fixed inputs or a recorded seed, vary a meaningful size, and check a known answer outside the timed interval. Explain what a synthetic workload cannot establish about real workloads. Name the timing boundary and help the reader decide whether to include setup, file I/O or runtime startup. Separate wall time from peak memory and name what the memory tool counts.
-2. **Comparison.** Help the adopter choose between component and whole-model measurements, record the machine, runtime, relevant settings and revision, and compare like with like. Explain warm-up, repeated runs, run-to-run spread and avoiding concurrent loads. For an expensive one-off, record one sample and the spread of comparable step times if available. That spread describes variation within the run. Ask the project to decide when to run benchmarks and how to flag a change given measured noise. The developer reports a slowdown for the Maintainer to weigh. Keep a compact record shape in the guide, raw results outside Git and test folders, and only shareable headline measurements in the tracked baseline.
-3. **Install and offer.** Register `benchmarking` in the existing module mapping and discovery table. Keep selection explicit and use the existing optional-module paths. Put the evidence for a useful offer in discovery and the pointer from the scientific-operator guide: an existing benchmark folder or marker, or a change or plan that states a speed or memory effect. Follow the existing triggered-module precedent for the generic fresh-install board offer. Use the generated module inventory and manifests rather than creating a second registry. Update the Unreleased changelog at closeout.
+1. **Guide.** Write about 400 words in `templates/modules/team-gated/benchmarking.md` around the claim, case, method, comparison and record. Help the adopter choose a scientific workload and fixed inputs or a recorded seed, vary a meaningful size, and check a known answer outside the timed interval. Record failures and exclude their timings from the speed comparison. Explain what a synthetic workload cannot establish about real workloads. Name the timing boundary and help the reader decide whether to include setup, file I/O or runtime startup. Separate wall time from peak memory and name what the memory tool counts.
+2. **Comparison.** Help the adopter choose between component and whole-model measurements, choose and record a reference machine, record the runtime, settings and revision, and compare like with like. Explain warm-up, repeated runs, run-to-run spread and avoiding concurrent loads. For an expensive one-off, record one sample and the spread of comparable step times if available. That spread describes variation within the run. Ask the project when to run benchmarks relative to validation and how to flag a change given measured noise. Flags are advisory and the developer reports them for the Maintainer to weigh. Use modflow_tools' 25% warning as one project's example. Keep a compact record shape in the guide, raw results outside Git and test folders, and only shareable headline measurements in the tracked baseline.
+3. **Install and offer.** Register `benchmarking` in the existing module mapping and discovery table in `install/_scaffold/config.py`. The generic optional-module guidance in `dev/agent_collaboration.md` routes agents to the source when a task reveals a concrete need. Add a short source pointer in `install/BOOTSTRAP.md` and a conditional pointer in the scientific-operator guide. Name the offer signals there: a benchmark folder or marker, or a change or plan that states a speed or memory effect. Keep the general module catalogue and explicit adoption route, with no new trigger detector. Update the Unreleased changelog at closeout.
 
 ## Scope check
 
@@ -32,7 +32,7 @@ The accepted structure and offer trigger stand. The only new shipped content is 
 ## Shown working
 
 - Read the full texts cited in the guide before relying on them. Use the design note's sources for reproducibility, warm-up, bias and choosing repeats. Check claims and any quoted adopter figure against the original source. Use the reference model's correctness checks and timing boundary to check whether the instructions lead to a repeatable design. Give the reader choices supported by the evidence rather than importing the reference model's run counts or a project's review threshold.
-- Use `python install/scaffold.py --manifest --config <profile>` with and without the module to verify the intended destination and absence from the default selection. Check the optional discovery path and confirm an explicit scratch adoption writes the guide and updates inventory and lock. Check the installer integrity and existing module fidelity coverage. Run the standing claim, link, snippet and neutrality checks under Cairn's Python 3.13. The guide adds no timing test to Cairn.
+- Use `python install/scaffold.py --manifest --config <profile>` with and without the module to verify the intended destination and absence from the default selection. Follow the offer guidance for an adopter with only a benchmark marker, one with no signal and one with only scientific-operator installed. Confirm an explicit scratch adoption writes the guide and updates inventory and lock. Check the installer integrity and existing module fidelity coverage. Run the standing claim, link, snippet and neutrality checks under Cairn's Python 3.13. The guide adds no timing test to Cairn.
 
 ## Plan costs
 
@@ -54,3 +54,7 @@ The accepted structure and offer trigger stand. The only new shipped content is 
 2. **State what a flagged result means.** The accepted proposal's part 4 makes a speed or memory threshold advisory. Its first Maintainer addition asks the project to name its reference machine and decide when to benchmark relative to validation. Step 2 should state each point explicitly. Step 1 should also say what happens when the correctness check fails. The Python reference benchmark raises before returning a report if a result fails its known-answer check. The guide should exclude that timing from comparisons and record why.
 
 **Maintainer briefing.** The measurement method follows the shared protocol and leaves the science choices with adopters. The open point is where an adopter discovers the offer. The existing point-of-need guidance can carry it if the source description names the trigger and remains discoverable without scientific-operator.
+
+## Plan review response — Codex — 2026-12-09
+
+Both findings are addressed above. The source pointer makes the offer discoverable even when the Operator guide is absent. The comparison records advisory performance flags and keeps failed solves out of the timing comparison. The project chooses its reference machine and the order of the two activities.
