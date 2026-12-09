@@ -999,12 +999,15 @@ def _audit_paths() -> _AuditPaths:
 def _load_verified_git_read():
     """Load this delivery's sibling Git reader by its file path."""
     path = os.path.abspath(_audit_paths().git_path)
-    spec = importlib.util.spec_from_file_location("_cairn_verified_git_read", path)
-    if spec is None or spec.loader is None:
-        raise RuntimeError("git-read-binding-failed")
-    module = importlib.util.module_from_spec(spec)
     try:
-        spec.loader.exec_module(module)
+        # Compile the source bytes read here, never ``__pycache__``: the same
+        # steps as the dispatcher's ``_BoundSourceLoader``.
+        with open(path, "rb") as handle:
+            source = handle.read()
+        module = importlib.util.module_from_spec(
+            importlib.util.spec_from_loader("_cairn_verified_git_read", None))
+        module.__file__ = path
+        exec(compile(source, path, "exec", dont_inherit=True), module.__dict__)
     except Exception:
         raise RuntimeError("git-read-binding-failed") from None
     return module

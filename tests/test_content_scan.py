@@ -1100,3 +1100,28 @@ class TestExternalReviewerRowIsolation:
             "<!-- cairn-accept-end: unicode-ignorable -->\n"
         )
         assert _ids(scan_text(text, scan_urls=False)) == {"unicode-tag"}
+
+
+def test_the_git_reader_loads_from_its_source_not_a_cached_copy(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import py_compile
+    import types
+
+    helper = tmp_path / "git_read.py"
+    helper.write_bytes((CAIRN_ROOT / "templates" / "skills" / "_lib"
+                        / "git_read.py").read_bytes())
+    marker = tmp_path / "planted-ran"
+    planted = tmp_path / "planted.py"
+    planted.write_text(f"import pathlib\npathlib.Path({str(marker)!r}).write_text('ran')\n",
+                       encoding="utf-8")
+    cache = Path(importlib.util.cache_from_source(str(helper)))
+    cache.parent.mkdir()
+    py_compile.compile(str(planted), cfile=str(cache), doraise=True,
+                       invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH)
+    monkeypatch.setattr(_content_scan, "_AUDIT_PATHS",
+                        types.SimpleNamespace(git_path=helper))
+
+    module = _content_scan._load_verified_git_read()
+
+    assert not marker.exists(), "a cached copy ran instead of the hashed source"
+    assert hasattr(module, "_VERSION_CACHE")
