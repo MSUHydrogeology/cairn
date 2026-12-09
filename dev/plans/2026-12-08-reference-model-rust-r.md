@@ -175,3 +175,5 @@ Built as planned; commits 74132e180 (step 1), 7d0115c59 (step 2, R), f79836c3 (s
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+
+Independent Rust check (coordinator, 2026-12-08): in a clean detached worktree at `ad9280f57`, with `CAIRN_CARGO_HOME` set to `~/Modeling/cairn-reference-runs/cargo-home`, `tests/verify_reference_graph.py rust` printed "rust: 2 recorded files, case selection and reuse passed".
