@@ -1,7 +1,7 @@
 # Strengthen the Consumer so it runs on an adopter's repository
 
 **Author**: Claude Opus 5.5 (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Make the Consumer (Cairn's pass that removes redundant tests, rules and old plans) run on an adopter's own layout, and give its test step a duplicate screen that compares test bodies; build it now in v0.11 step 8, then test it on Cairn's own pass after the v0.11 tag and on a second adopter's repository (LHM suggested) in v0.12. The Consumer stays local: nothing ships to adopters, and no safeguard changes.
+Make the Consumer (Cairn's pass that removes redundant tests, rules and old plans) run on an adopter's own layout, and give its test step a duplicate screen that compares test bodies; build it now in v0.11 step 8, then test it on Cairn's own pass after the v0.11 tag and on a second adopter's repository (LHM suggested) in v0.12. The Consumer stays local and nothing ships to adopters. The module's Safeguards section is unchanged, but the checker, one of the Consumer's protected controls, gains an adopter mode, so the checker work is heavy tier.
 
 ## Context
 
@@ -27,24 +27,26 @@ I also surveyed LHM read-only (its `master` at `6a25b1bc4`, on Cairn 0.10.1; cou
 **A. The checker reads the project's own layout.** These fix finding 1 and the LHM gaps.
 
 1. *Test files* are the ones the test graph already recognizes from the project's `[tool.test_graph]` roots and its language plugins, not files under `tests/` only. LHM's tests folder under `dev/` then counts.
-2. *Collections* (the before-and-after lists of test IDs) may come from the graph's own case collection for any language it runs, MATLAB included, as `path::name`; `pytest --collect-only` stays for Python. The plan confirms which graph command lists cases without running them.
-3. *An explicit adopter mode.* In it, Cairn's three protected files are not required in the project, because the pass runs from Cairn's copy at a Cairn commit the record names. In their place the checker guards the project's own security tests: those carrying the graph's `guard_marker` (modflow_tools: `security`, 56 tests in the pass) or in a roster `security` tier, whichever the project declares. None may be removed, and the configuration lines that declare them must be unchanged. A project that declares neither, as LHM today, has no protected test set, and the record says so. Adopter mode refuses to run on a tree that holds Cairn's own checker, so Cairn's own passes keep today's checks unchanged.
-4. *The reference search* (check 2) also reads the package and code roots `[tool.test_graph]` declares, so a removed test named in `lhm/` or `modflow_tools/` source is caught.
+2. *Collections* (the before-and-after lists of test IDs). Python keeps `pytest --collect-only`. The graph has no command that lists MATLAB or other non-Python cases without running them (the reviewer checked its commands; case names come back from execution), and adding one is out of scope. So for a non-Python language the list is static: the graph's language reader lists each test file's test functions as `path::name` at both commits. Check 3 for that language then compares functions, not parametrized cases, and the record says so. The independent reviewer confirms the static list against one real run on a sample of files before relying on it.
+3. *An explicit adopter mode*, `--adopter --cairn-commit <full id>`. Cairn's three protected files are not required in the project, because the pass runs from Cairn's copy. That copy is checked by machine, not only named: the checker refuses unless its own `consumer.py` and the module page are byte-identical to those files at the named Cairn commit, read from Cairn's repository with `git_read`. A tree counts as Cairn's when any of the three protected files exists at the start commit; adopter mode refuses such a tree, so Cairn's own passes keep today's checks unchanged.
+   In place of Cairn's files, adopter mode guards the project's own security tests: those carrying the graph's `guard_marker` (modflow_tools: `security`, 56 tests in the pass) or in a roster `security` tier, whichever the project declares. The guarded set is taken at the start commit. Each guarded test must still be collected, and still carry the marker, at the candidate, so stripping the marker and then removing the test is refused. The `guard_marker`, `skip_marker`, `skip_folder` and `skip_plugin` keys of `[tool.test_graph]` and any roster `security` entry must be unchanged. The marker is read from Python source only, so non-Python tests have no machine guard; the record says so, as it says LHM declares no guarded tests at all today.
+4. *The reference search* (check 2) reads the package and code roots `[tool.test_graph]` declares, so a removed test named in `lhm/` or `modflow_tools/` source is caught. It also recognizes non-Python tests: its path and bare-name patterns use the graph plugins' test-file extensions and naming, not only `.py` paths and `test_`/`Test` names, so a removed MATLAB test named in source or a changelog is refused.
 
-**B. A maintained candidate list** (finding 3). `consumer.py candidates --boundary <commit>` lists test functions at the boundary and the start using the graph's language readers (Python and MATLAB), applies the module's history rule (same path and name, or moved with the same body), groups exact duplicates by the reader's existing body key (the function's code without comments or docstrings), ranks near pairs by body similarity rather than text overlap, and writes the list under ignored `dev/measurement/`. Sorting against the testing rule stays the agent's read. Cairn's v0.10.1 pass and the modflow_tools pass each wrote their own one-off scan; this replaces them with one command. I assume, from the record's description of the duplicate as "same statements, same fixture", that a body key would have grouped it; I have not run one.
+**B. A maintained candidate list** (finding 3). `consumer.py candidates --boundary <commit>` lists test functions at the boundary and the start using the graph's language readers (Python and MATLAB), applies the module's history rule (same path and name, or moved with the same body), groups exact duplicates by a body key that leaves out the function's name, comments and docstring, ranks near pairs by similarity of those same name-free bodies rather than by text overlap, and writes the list under ignored `dev/measurement/`. The reader's existing digest cannot serve as the key, because it includes the function name, so two copies under different names differ (the reviewer's probe); the name-free key is a new helper beside the reader's. For MATLAB the plan reuses the MATLAB reader's digest if it already leaves the name out, and otherwise adds the same helper. Sorting against the testing rule stays the agent's read. Cairn's v0.10.1 pass and the modflow_tools pass each wrote their own one-off scan; this replaces them with one command.
+   Measured on the two known duplicates (a Python AST comparison I ran, with the name and docstring left out): the modflow_tools pair, at the parent of its cut, has identical bodies, so the key groups it. Cairn's v0.10.1 pair, at the parent of `017751453`, does not: one copy names a local variable that the other writes inline. So the exact key finds the first and only the near-pair ranking can find the second; both are needed.
 
 **C. Procedure fixes in `dev/modules/consumer.md`** (findings 2 and 4, LHM's tags).
 
-1. *Plan links.* Commit 2 rewrites each link to a removed plan in whatever form the project uses (relative, or `blob/<branch>/`) to the tag address on the project's own host; Commit 1 also repoints, not only annotates, links in any surviving record the link check reads.
+1. *Plan links.* Commit 2 rewrites each link to a removed plan in whatever form the project uses (relative, or `blob/<branch>/`) to the tag address on the project's own host. Commit 1 changes too: today it only appends a pointer line, and it will also repoint links in any surviving record the link check reads. The plan tests that change with `link_check.py` on a fixture.
 2. *No tags.* When a project has no release tag, the Maintainer names a boundary commit and a retirement commit, and the recovery form is `git show <full commit>:<path>`.
 3. *Rule step on an adopter.* Only project-owned lines are in scope: lines that differ from the installer's base copy under `dev/.cairn/base/`. Redundancy in Cairn-installed text is reported to Cairn as an issue, not cut locally. A project without an agent-observations file records "none".
 4. *An "On an adopter" section*: run from Cairn's copy at a named Cairn commit, keep the record in the project, and bring only counts and findings into Cairn.
 
-**D. Measurement in the two trials** (finding 5 and cost). Each trial pass plants three bad cuts on a throwaway branch: an unrecorded removal and, where the project has one, removal of a security test, which the checker must refuse; and a cut whose fault no kept test catches, which check 4 must refuse. Cost is read with the Meter where it can read the sessions, otherwise from the harness as before, labelled so.
+**D. Measurement in the two trials** (finding 5 and cost). Each trial pass plants bad cuts on a throwaway branch: an unrecorded removal, which the checker must refuse; and a cut whose fault no kept test catches, which check 4 must refuse. The adopter trial also plants, where the project has guarded tests, the removal of one and the stripping of one's marker followed by its removal, both of which the checker must refuse. On Cairn those security cases are already refused by today's mode, so they test nothing new there and run only on the adopter. Cost is read with the Meter where it can read the sessions, otherwise from the harness as before, labelled so.
 
-**The trials.** In v0.12 the post-v0.11-tag pass, which the release procedure puts on the next board, runs the strengthened Consumer on Cairn; a second pass runs on an adopter the Maintainer names (LHM suggested). Each adopter run needs its own approval of host, file count and time, as on modflow_tools. If both passes run the checker with no hand-made checks and every planted bad cut is refused, offering the Consumer becomes a fair question for a separate proposal; otherwise it stays local.
+**The trials.** In v0.12 the post-v0.11-tag pass, which the release procedure puts on the next board, runs the strengthened Consumer on Cairn; a second pass runs on an adopter the Maintainer names (LHM suggested). Each adopter run needs its own approval of host, file count and time, as on modflow_tools. If both passes make checks 2 and 3 with the checker and none by hand, and every planted bad cut is refused, offering the Consumer becomes a fair question for a separate proposal; otherwise it stays local. Check 4, the fault comparison, stays an agent check by design and does not count as a hand-made check.
 
-**Fit and cost.** Two plans: (1) the checker changes, A1 to A4, which alter a Consumer protected control, so heavy, with Security Review at the plan; (2) the candidate command and the module text, B and C. D belongs to the trial passes. The checker gains one mode and one command, and the module one section; both reuse the graph's configuration reader, plugins and body key rather than copying them. The risk is a looser path in a safety check; the explicit mode, its refusal on Cairn's tree and tests of each refusal bound it. Board rows: one in v0.11 step 8 for the build, two in v0.12 for the trials; the coordinator words them.
+**Fit and cost.** Two plans. (1) The checker changes, A1 to A4, with the module's "Run the checker" text that describes them. They alter what a Consumer protected control accepts, so this plan has Security Review at the plan stage. (2) The candidate command and the module text, B and C. The command is a separate read-only subcommand that shares no path with `check` and changes nothing it accepts; C edits steps 2 and 5 and adds the adopter section, and touches neither the Safeguards section nor the step 6 checks. So plan 2 takes the lighter lane, internal plan review only; if its review finds it reaching the checks or the Safeguards, it gains the Security Review too. D belongs to the trial passes. The checker gains one mode and one command, and the module one section; both reuse the graph's configuration reader, plugins and readers rather than copying them. The risk is a looser path in a safety check; the explicit mode, the byte check of the running copy, its refusal on Cairn's tree and tests of each refusal bound it. Board rows: the v0.11 step 8 row for the build exists (`6753135bc`); the coordinator adds the two v0.12 trial rows at the Decision.
 
 ## Rationale
 
@@ -63,11 +65,11 @@ The Maintainer wants the Consumer strong enough to judge again on evidence. The 
 
 ## Evidence / verification plan
 
-Measured: the modflow_tools numbers above are from Cairn's record and the project's record on its `consumer-020` branch; the LHM numbers are my counts today with `git ls-files`, `git tag` and `grep` at `6a25b1bc4`. The checker's limits are from reading `dev/tools/consumer.py` at `e16df4eaa`; I did not run it.
+Measured: the modflow_tools numbers above are from Cairn's record and the project's record on its `consumer-020` branch; the LHM numbers are my counts today with `git ls-files`, `git tag` and `grep` at `6a25b1bc4`. The checker's limits are from reading `dev/tools/consumer.py` at `e16df4eaa`; I did not run it. The two duplicate-pair results in B are from a short Python AST comparison I ran on 2026-12-09 at the parents of the two cuts; it was not the proposed command.
 
-The plans add checker tests where a bug would mislead: adopter mode refuses removal of a guard-marked test; it refuses to run on Cairn's tree; a layout with tests under `dev/` and a MATLAB collection is accepted; Cairn's own mode refuses as today. The candidate command is tested on a fixture with one exact duplicate under different comments, which it must group, and one same-shape pair with different inputs, which it must not. The trials' planted bad cuts are the end-to-end check. No scientific result is touched.
+The plans add checker tests where a bug would mislead: adopter mode refuses removal of a guard-marked test, and refuses a marker stripped and then the test removed; it refuses a changed `guard_marker` or skip key; it refuses when its running copy differs from the named Cairn commit; it refuses a tree holding any one of Cairn's three protected files; a removed MATLAB test named in a source file is refused; a layout with tests under `dev/` and a static MATLAB list is accepted; Cairn's own mode refuses as today. The candidate command is tested on a pair that differs only in name, comments and docstring, which it must group, and on one same-shape pair with different inputs, which it must not. The trials' planted bad cuts are the end-to-end check. No scientific result is touched.
 
-Not run: the checker, the graph collection on LHM, any test.
+Not run: the checker, any listing on LHM, any test. Not checked: whether the MATLAB reader's digest leaves the name out, and which `.m` files in LHM are tests.
 
 ## Signals the change is wrong
 
@@ -79,6 +81,11 @@ Not run: the checker, the graph collection on LHM, any test.
 ## Decisions the Maintainer must make
 
 1. Accept the proposal at heavy tier. The adopter for the second trial is decided at its run approval in v0.12, not now.
+
+## Scope delta
+
+**Scope delta**: degraded
+- Non-Python collections were to come from the graph's own case collection; they are now static function lists, because no list-only graph command exists. **disposition**: accept (the record names the coarser comparison; a graph list command is a separate proposal if a trial shows the need).
 
 ## Review -- Claude Sonnet 5.5 (Reviewer) -- 2026-12-09
 
@@ -107,3 +114,18 @@ I read the proposal, `dev/tools/consumer.py` (unchanged since `e16df4eaa`, so it
 **What holds**: layout reading from the graph's roots (A1) and the explicit mode (A3) fit anchor 17 better than copying files; the candidate command replaces two one-off scans and reuses the reader; the trials are properly separated from the build and carry planted failures, which the first adopter pass lacked; no shipped file changes.
 
 **Not checked**: LHM's counts; whether `.m` files under LHM's `dev/` tests folder are test files; the checker's behavior on a real MATLAB collection; whether the MATLAB reader's digest ignores names.
+
+## Response -- Claude Opus 5.5 (Strategy) -- 2026-12-09
+
+All seven findings and the tier note are accepted and folded into the body above; the header and summary are rewritten. Nothing is declined.
+
+- **Tier note and 6a.** The summary and "Fit and cost" now say the Safeguards section is unchanged and the checker, a protected control, changes.
+- **1.** Accepted. B now names a new name-free body key beside the reader's digest, and the test pair differs only in name, comments and docstring. I ran the lookup asked for, as a short AST comparison with the name and docstring left out: the modflow_tools duplicate has identical bodies and would be grouped; Cairn's v0.10.1 duplicate (parent of `017751453`) would not, because one copy names a local variable the other writes inline. So the exact key alone misses a real duplicate, and the near-pair ranking stays in B for that case. Whether the MATLAB reader's digest leaves the name out is left to the plan, with a new helper if it does not.
+- **2.** Accepted the reviewer's first option: non-Python lists are static `path::name` function lists from the graph's readers, confirmed by the reviewer against one real run on a sample; check 3 for those languages compares functions, and the record says so. A graph list-only command is out of scope (Scope delta).
+- **3.** Accepted. A4 now makes the path and bare-name patterns use the graph plugins' extensions and naming, with a test that a removed `.m` test named in source is refused.
+- **4.** Accepted. Adopter mode takes `--cairn-commit` and refuses unless its running `consumer.py` and module page equal that commit's blobs; a tree is Cairn's when any of the three protected files exists at the start; both have tests, including a tree with only one of the files.
+- **5.** Accepted. The guarded set is taken at the start, each must be collected and marked at the candidate, the marker and three skip keys must be unchanged, D plants "strip the marker, then remove", and the record states that non-Python tests have no machine guard.
+- **6b.** Accepted: C1 says it changes step 2's Commit 1 and is tested with `link_check.py` on a fixture. **6c.** Plan 2 takes the lighter lane: the candidate command is a separate read-only subcommand and C stays outside Safeguards and the step 6 checks, and the module's "Run the checker" text moves to plan 1 with the checker changes it describes. If plan 2's review finds it reaching either, it gains the Security Review.
+- **7.** Accepted. The security planted cuts run only on the adopter; check 4 stays an agent check by design; the step 8 row exists at `6753135bc`, and the coordinator adds the two v0.12 rows at the Decision.
+
+Status: `awaiting-decision`. The one decision for the Maintainer is acceptance at heavy tier.
