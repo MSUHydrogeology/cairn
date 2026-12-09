@@ -2,6 +2,7 @@
 function tests = testValidation
 % Guards:
 % - src/groundwater_solve.m
+% - src/groundwater_columns.m
 % - cases/validation/two-zone.json
 % - cases/validation/observations.csv
 % - tests/private/groundwater_test_case_path.m
@@ -18,10 +19,11 @@ observations = readtable(groundwater_test_case_path('validation', 'observations.
 
 holdout = observations(observations.split == "holdout", :);
 testCase.assertEqual(height(holdout), 6);
-final = heads(heads.step == model.steps, :);
-[matched, indices] = ismember(holdout.x_m, final.x_m);
+[~, ~, headColumn] = groundwater_columns;
+final = heads(heads(:, headColumn.step) == model.steps, :);
+[matched, indices] = ismember(holdout.x_m, final(:, headColumn.x_m));
 testCase.assertTrue(all(matched));
-rmse = sqrt(mean((final.head_m(indices) - holdout.observed_head_m).^2));
+rmse = sqrt(mean((final(indices, headColumn.head_m) - holdout.observed_head_m).^2));
 testCase.verifyLessThanOrEqual(rmse, 0.125);
 testCase.verifyEqual(rmse, 0.0524402658411, 'AbsTol', 1e-9);
 verify_groundwater_balance(testCase, model, heads, budget);

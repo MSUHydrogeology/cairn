@@ -3,6 +3,7 @@ function tests = testBenchmark
 % Guards:
 % - benchmarks/groundwater_benchmark.m
 % - src/groundwater_solve.m
+% - src/groundwater_columns.m
 % - cases/benchmark.json
 % - tests/private/groundwater_test_case_path.m
 % Whole-file guard reasons:

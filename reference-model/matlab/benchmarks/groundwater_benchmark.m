@@ -13,6 +13,7 @@ exactHeads = [0.266529629940, 0.263696260131];
 headLimits = [0.005, 0.0015];
 volumeLimits = [0.0004, 0.00012];
 exactVolume = 0.0436176191392;
+[~, ~, headColumn, budgetColumn] = groundwater_columns;
 
 fprintf('MATLAB %s (%s)\n', version, computer);
 fprintf('Cairn revision: %s\nHardware: %s\nOS: %s\n', ...
@@ -30,11 +31,11 @@ for workload = 1:numel(suite.cases)
         [heads, budget] = groundwater_solve(model);
         seconds(repetition) = toc(started);
 
-        rates = budget{:, 3:7};
-        residual = max(abs(budget.residual_m2_day) ./ max(1, sum(abs(rates), 2)));
+        rates = budget(:, budgetColumn.left_in_m2_day:budgetColumn.storage_m2_day);
+        residual = max(abs(budget(:, budgetColumn.residual_m2_day)) ./ max(1, sum(abs(rates), 2)));
         assert(residual <= 1e-9, 'groundwater:BenchmarkBalance', ...
             '%s budget exceeds the per-step residual limit.', model.id);
-        final = heads.head_m(heads.step == model.steps);
+        final = heads(heads(:, headColumn.step) == model.steps, headColumn.head_m);
         midpointHead = final(model.cells / 2);
         assert(abs(midpointHead - exactHeads(workload)) <= headLimits(workload), ...
             'groundwater:BenchmarkHead', '%s midpoint-adjacent head exceeds the limit.', model.id);

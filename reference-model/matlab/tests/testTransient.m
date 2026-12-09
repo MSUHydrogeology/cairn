@@ -2,6 +2,7 @@
 function tests = testTransient
 % Guards:
 % - src/groundwater_solve.m
+% - src/groundwater_columns.m
 % - cases/verification/refinement.json
 % - tests/private/groundwater_test_case_path.m
 % - tests/private/verify_groundwater_balance.m
@@ -39,18 +40,19 @@ end
 
 function errors = refinement_errors(testCase, trials)
 errors = zeros(1, numel(trials));
+[headNames, ~, headColumn] = groundwater_columns;
 for index = 1:numel(trials)
     model = trials(index);
     [heads, budget] = groundwater_solve(model);
-    final = heads(heads.step == model.steps, :);
-    testCase.assertEqual(height(final), model.cells);
-    testCase.verifyEqual(final.time_day, repmat(0.1, model.cells, 1), 'AbsTol', 1e-12);
-    x = final.x_m;
+    final = heads(heads(:, headColumn.step) == model.steps, :);
+    testCase.assertSize(final, [model.cells, numel(headNames)]);
+    testCase.verifyEqual(final(:, headColumn.time_day), repmat(0.1, model.cells, 1), 'AbsTol', 1e-12);
+    x = final(:, headColumn.x_m);
     expected = 1 - x;
     for k = 1:16
         expected = expected - 2 * sin(k * pi * x) * exp(-(k * pi)^2 * 0.1) / (k * pi);
     end
-    errors(index) = max(abs(final.head_m - expected));
+    errors(index) = max(abs(final(:, headColumn.head_m) - expected));
     verify_groundwater_balance(testCase, model, heads, budget);
 end
 end
