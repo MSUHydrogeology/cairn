@@ -652,6 +652,37 @@ _RETIRED_INSTALLS: tuple[
           '977b5250abed59badd06b4940dccd39324644705',
           '9dff9c56cac6ffff8665d32e12fa39a316d29718'),
      )),
+    ('modules/team-gated/content_scan_runner.py',
+     'dev/tools/content_scan_runner.py',
+     True,
+     (
+         ('19aff8e43b6554416f92cc6d519201121ccf7ca9d533b320616bb7f71bb57dcb',
+          'd59a4268ba287d02cabf404def9a5faa694dda61',
+          'a7c9a8ec4bf3b10ebf069c52c9546e80d1cf63f2'),
+         ('e429b2a7af29e9aabb963098ae84e499b32b81a8229ad6a12339dd09d4cf4ebb',
+          '93c0967675bcc4a6c5e801a44d48be3052b0cd69',
+          '6ceb19e168348f075680e7af134c0f214d28accc'),
+         ('bd273f7ca9cea07d09c1ba50221d1740184f5d27217517d82adb5dca30fd8239',
+          'fe661f18d16aa062d7b161d9e79ad5da3ae2bee8',
+          '7b84f5d0acd85c70e22261366582357534034a40'),
+     )),
+    ('modules/team-gated/content_scan_runner.py',
+     'scripts/content_scan_runner.py',
+     True,
+     (
+         ('7a9416ee3a5b24bd445040e992e7eaff32318428d519eef80d155e0596bdde4c',
+          '12ec2ad28f22a7d3d9c19ce67e78d86cc625757a',
+          '4532b7f1a7621a08cc731ee359feb485d534071d'),
+         ('dc34b74062c4b69a0b5667a74904e120cb949717453e80e581bc68344bc696a1',
+          '012d5d9e1963a90889817685affd9774846f232c',
+          '68af40dc5ecfefa288be48dcf23c014559c98b11'),
+         ('ac5ce77b4b509ba001ab3566613a86e828d2c4165ef6f6643766b2de820c055a',
+          'ecce3465e5e655c9a920210f832886234eeae92e',
+          '681cd7141991a95c1d6549c2dee5cad6d7d10167'),
+         ('9357158f8926cb70463a6ca5727d19be68dc07c3c00f13033e959d9b886f58d1',
+          '2f9fda2ba410077e2523547b8ef3c055257ea61d',
+          'f2d9fad9eebac58120021ced2f85c42e07815e2c'),
+     )),
     ('modules/default-on/incident-trackers.md',
      'dev/modules/incident-trackers.md',
      False,
@@ -1772,14 +1803,11 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
                     "dev/modules/content-security.md"),
         InstallSpec("team-gated/content_scan.py",
                     "dev/tools/content_scan.py", verbatim=True),
-        # The stdlib-only
-        # advisory runner + its policy inputs (audited-roots manifest,
-        # reviewed-residual baseline, URL allowlist).  All verbatim -- code +
-        # policy data, not token-substituted templates.  The policy inputs
-        # install into dev/.cairn/ with the project's other settings; the
-        # tools find them through repo_root.settings_dir().
-        InstallSpec("team-gated/content_scan_runner.py",
-                    "dev/tools/content_scan_runner.py", verbatim=True),
+        # The audit's policy inputs (audited-roots manifest,
+        # reviewed-residual baseline, URL allowlist).  All verbatim -- policy
+        # data, not token-substituted templates.  They install into dev/.cairn/
+        # with the project's other settings; the tools find them through
+        # repo_root.settings_dir().
         InstallSpec("team-gated/content_scan_roots.txt",
                     "dev/.cairn/content_scan_roots.txt", verbatim=True),
         InstallSpec("team-gated/content_scan_residuals.txt",
