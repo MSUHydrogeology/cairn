@@ -64,6 +64,9 @@ shows. Escalate an unexplained difference without widening the tolerance.
    user documentation for the explanation and keep the command and run rule
    aligned when the interface changes.
 
+If the benchmarking module is installed, its guide helps design speed or
+memory comparisons.
+
 ## Private run record
 
 Store the full record in the approved private location with the run. If a

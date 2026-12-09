@@ -187,6 +187,10 @@ data, network exposure, and untrusted local input even for a small project.
 For a legacy project, follow the [bounded assessment](phase-0/project-profile-legacy.md#module-selection-signals)
 before recommending a profile. Keep the code and its layout in place.
 
+Consider the optional [benchmarking guide](../templates/modules/team-gated/benchmarking.md)
+when a project has a benchmark folder or marker, or a change or plan states a
+speed or memory effect. It helps the project design a case and baseline.
+
 Full presets use the actual agent-team answer for the `dual-review` gate.
 `scientific-starter` has a fixed roster. Other presets set defaults; `modules_add:`
 and `modules_remove:` adjust on top of it (apply adds, then removes —
