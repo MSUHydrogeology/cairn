@@ -27,6 +27,8 @@ slopeLimit = 2 * headLimit / (model.length_m / model.cells);
 testCase.verifyEqual(slope(sameLeft), -ones(1, 1), 'AbsTol', slopeLimit);
 testCase.verifyEqual(slope(sameRight), -ones(5, 1) / 3, 'AbsTol', slopeLimit);
 testCase.verifyEqual(budget{end, 3:4}, [1, -1], 'AbsTol', steady_limit(model, [1, -1]));
+% The arithmetic-mean interface flux 24/23 is the known wrong answer and must fail this limit.
+testCase.verifyGreaterThan(abs(24 / 23 - budget{end, 3}), steady_limit(model, [1, -1]));
 verify_groundwater_balance(testCase, model, heads, budget);
 end
 
@@ -55,7 +57,7 @@ testCase.verifyEqual(budget{end, 3:4}, [-0.5, -0.5], 'AbsTol', steady_limit(mode
 verify_groundwater_balance(testCase, model, heads, budget);
 end
 
-function testMixedAndMirroredPump(testCase)
+function testMixedPumpAndMirroredPump(testCase)
 [model, heads, budget] = solve_case('mixed-pump');
 [mirror, mirroredHeads, mirroredBudget] = solve_case('mirrored-pump');
 final = heads(heads.step == model.steps, :);
@@ -116,6 +118,7 @@ function testClosedRecharge(testCase)
 model = load_case('recharge');
 model.left = struct('kind', 'inflow', 'value', 0);
 model.right = model.left;
+model.output_steps = 0:model.steps;
 [heads, budget] = groundwater_solve(model);
 expected = 2 + (0.25 / 0.125) * heads.time_day;
 testCase.verifyEqual(heads.head_m, expected, 'AbsTol', steady_limit(model, expected));

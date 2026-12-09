@@ -12,7 +12,7 @@ function tests = testPublic
 tests = functiontests(localfunctions);
 end
 
-function testDemoTablesAndPlot(testCase)
+function testDemoTables(testCase)
 casePath = groundwater_test_case_path('demo.json');
 model = jsondecode(fileread(casePath));
 outputDir = tempname;
@@ -45,6 +45,15 @@ verify_groundwater_balance(testCase, model, heads, budget);
 [expectedHeads, expectedBudget] = groundwater_solve(model);
 testCase.verifyEqual(heads{:,:}, expectedHeads{:,:});
 testCase.verifyEqual(budget{:,:}, expectedBudget{:,:});
+end
+
+function testDemoPlot(testCase)
+casePath = groundwater_test_case_path('demo.json');
+model = jsondecode(fileread(casePath));
+outputDir = tempname;
+mkdir(outputDir);
+testCase.addTeardown(@rmdir, outputDir, 's');
+[heads, ~] = groundwater_solve(model);
 
 png = fullfile(outputDir, 'heads.png');
 fig = groundwater_plot(casePath, png);
@@ -86,4 +95,28 @@ testCase.addTeardown(@close, earlyFig);
 lines = findobj(earlyFig, 'Type', 'line');
 testCase.verifyNumElements(lines, 3);
 testCase.verifyNumElements(findobj(lines, 'DisplayName', 'Exact, t = 0.025 days'), 1);
+end
+
+function testInvalidCases(testCase)
+casePath = groundwater_test_case_path('demo.json');
+fields = {'interface_m', 'output_steps', 'storativity'};
+values = {0.51, [0, 64, 64], NaN};
+for index = 1:numel(fields)
+    model = jsondecode(fileread(casePath));
+    model.(fields{index}) = values{index};
+    testCase.verifyError(@() groundwater_solve(model), ?MException, fields{index});
+end
+overflow = jsondecode(fileread(casePath));
+overflow.dt_day = 1e308;
+overflow.steps = 2;
+overflow.output_steps = [0, 2];
+overflow.left.value = 0;
+testCase.verifyError(@() groundwater_solve(overflow), 'groundwater:FinalTime');
+% The public run command refuses the same case before it creates its output directory.
+outputDir = tempname;
+overflowPath = [tempname '.json'];
+writelines(string(jsonencode(overflow)), overflowPath);
+testCase.addTeardown(@delete, overflowPath);
+testCase.verifyError(@() groundwater_run(overflowPath, outputDir), 'groundwater:FinalTime');
+testCase.verifyFalse(isfolder(outputDir));
 end

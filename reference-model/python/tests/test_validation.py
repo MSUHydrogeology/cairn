@@ -6,28 +6,31 @@ Guards:
 - groundwater.solve
 - cases/validation/two-zone.json
 - cases/validation/observations.csv
+- tests/support.py
 
 Whole-file guard reasons:
-cases/validation/two-zone.json — the score uses the solution for this complete fitted case.
-cases/validation/observations.csv — this table supplies both holdout membership and observed heads.
+The solve, fitted case, fixed split and shared checks determine the held-out score.
 """
 
 import csv
 from math import sqrt
 
-import pytest
-
 from groundwater import solve
+from support import balance, closeto
 
 
 def test_validation(load_case, case_dir):
     case = load_case("validation/two-zone.json")
     result = solve(case)
-    predictions = dict(zip(result.x_m, result.heads[case["steps"]], strict=True))
+    heads = result.heads[case["steps"]]
     with (case_dir / "validation/observations.csv").open(encoding="utf-8", newline="") as stream:
-        errors = [predictions[float(row["x_m"])] - float(row["observed_head_m"])
-                  for row in csv.DictReader(stream) if row["split"] == "holdout"]
-    assert len(errors) == 6
+        holdout = [row for row in csv.DictReader(stream) if row["split"] == "holdout"]
+    assert len(holdout) == 6
+    errors = []
+    for row in holdout:
+        assert float(row["x_m"]) in result.x_m, f"no cell center at {row['x_m']}"
+        errors.append(heads[result.x_m.index(float(row["x_m"]))] - float(row["observed_head_m"]))
     rmse = sqrt(sum(error**2 for error in errors) / len(errors))
     assert rmse <= 0.125
-    assert rmse == pytest.approx(0.0524402658411, abs=1e-9, rel=0)
+    closeto(rmse, 0.0524402658411, 1e-9)
+    balance(case, result)

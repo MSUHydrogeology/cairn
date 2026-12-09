@@ -10,7 +10,7 @@ function tests = testTransient
 tests = functiontests(localfunctions);
 end
 
-function testSpaceRefinement(testCase)
+function testSpace_4_8_16(testCase)
 study = read_study();
 testCase.verifyEqual({study.space.id}, {'space-4', 'space-8', 'space-16'});
 errors = refinement_errors(testCase, study.space);
@@ -22,7 +22,7 @@ testCase.verifyGreaterThan(errors(end), 0.001);
 fprintf('Space errors (m): %s; ratios: %s\n', mat2str(errors, 9), mat2str(ratios, 9));
 end
 
-function testTimeRefinement(testCase)
+function testTime_4_8_16(testCase)
 study = read_study();
 testCase.verifyEqual({study.time.id}, {'time-4', 'time-8', 'time-16'});
 errors = refinement_errors(testCase, study.time);

@@ -5,6 +5,7 @@ function [heads, budget] = groundwater_solve(model)
 % - Accept a case struct with the geometry, sources and boundary data in SPEC.md.
 % - Use the two half-cell resistances at each face and pump from one cell.
 % - Return every requested head profile and one signed water budget per step.
+% - Refuse a case whose final time (steps times dt_day) is not finite, and any other invalid field.
 % - Enforce per-step and integrated water-balance limits before returning.
 arguments
     model (1, 1) struct
@@ -17,6 +18,8 @@ positiveFields = {'length_m', 'thickness_m', 'storativity', 'k_left_m_day', ...
 for name = positiveFields
     validateattributes(model.(name{1}), {'double'}, {'scalar', 'real', 'finite', 'positive'});
 end
+assert(isfinite(model.steps * model.dt_day), 'groundwater:FinalTime', ...
+    'The final time (steps times dt_day) must be finite.');
 finiteFields = {'interface_m', 'initial_head_m', 'recharge_m_day'};
 for name = finiteFields
     validateattributes(model.(name{1}), {'double'}, {'scalar', 'real', 'finite'});

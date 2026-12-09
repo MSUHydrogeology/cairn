@@ -18,8 +18,8 @@ from a case JSON file to run in memory. Its result contains cell centers
 `x_m`, a `heads` mapping keyed by output step, and `budget` rate tuples in
 CSV column order after the step and time columns.
 
-With pytest available, run the native verification and synthetic validation
-tests.
+With pytest available, run the native tests (public, steady, transient, benchmark and validation files) and
+both benchmark workloads.
 
 ```sh
 python -B -m pytest -p no:cacheprovider
@@ -30,7 +30,7 @@ and case data. Include the import canary in the first run.
 
 ```sh
 python -B dev/tools/test_graph.py select
-python -B dev/tools/test_graph.py run --files tests/canary/test_import.py tests/test_series.py tests/test_recharge.py
+python -B dev/tools/test_graph.py run --files tests/canary/test_import.py tests/test_public.py tests/test_steady.py
 python -B dev/tools/test_graph.py status
 ```
 

@@ -75,8 +75,13 @@ def _prepare(source, revision, language, work):
 # The copies that read cases through the one shared C reader, which a run repository carries as case-reader/.
 _SHARED_READER = ("c", "cpp", "fortran")
 
-# Two deliberate faults per new copy (halved cell width, reversed recharge sign): its affected test file must fail on each.
+# Two deliberate faults per copy (halved cell width, reversed recharge sign): its affected test file must fail on each.
 _BREAKS = {
+    "python": ("src/groundwater/__init__.py", [("width = length / count\n", "width = length / count / 2\n"),
+                                                ("source = [recharge * width] * count", "source = [-recharge * width] * count")]),
+    "matlab": ("src/groundwater_solve.m", [("d = model.length_m / n;", "d = model.length_m / n / 2;"),
+                                            ("source = repmat(model.recharge_m_day * d, n, 1);",
+                                             "source = repmat(-model.recharge_m_day * d, n, 1);")]),
     "javascript": ("src/groundwater.js", [("const width = length / count;", "const width = length / count / 2;"),
                                             ("fill(recharge * width)", "fill(-recharge * width)")]),
     "julia": ("src/Groundwater.jl", [("width = length_m / count\n", "width = length_m / count / 2\n"),

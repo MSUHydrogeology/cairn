@@ -4,15 +4,17 @@ function results = run_groundwater_tests
 % - Run the expected native tests and fail on missing or incomplete outcomes.
 expected = [
     "testBenchmark/testSmallAndLargeWorkloads"
-    "testPublic/testDemoTablesAndPlot"
+    "testPublic/testDemoTables"
+    "testPublic/testDemoPlot"
+    "testPublic/testInvalidCases"
     "testSteady/testSeries"
     "testSteady/testEqualZones"
     "testSteady/testRecharge"
-    "testSteady/testMixedAndMirroredPump"
+    "testSteady/testMixedPumpAndMirroredPump"
     "testSteady/testWellFace"
     "testSteady/testClosedRecharge"
-    "testTransient/testSpaceRefinement"
-    "testTransient/testTimeRefinement"
+    "testTransient/testSpace_4_8_16"
+    "testTransient/testTime_4_8_16"
     "testValidation/testHeldOutHeadScore"
 ];
 results = runtests(fileparts(mfilename('fullpath')));

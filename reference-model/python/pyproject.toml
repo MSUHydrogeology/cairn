@@ -1,14 +1,15 @@
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = ["src", "benchmarks"]
 
 [tool.test_graph]
 roots = [
     {path = "tests", kind = "tests"},
     {path = "src", kind = "code"},
     {path = "cases", kind = "code"},
+    {path = "benchmarks", kind = "code"},
 ]
-pythonpath = ["src"]
+pythonpath = ["src", "benchmarks"]
 pytest_config = "pyproject.toml"
 root_files = ["SPEC.md"]
 text_guards = false
@@ -29,6 +30,6 @@ guard_marker = ""
 
 [tool.cairn_reference]
 canary = "tests/canary/test_import.py"
-affected = "tests/test_series.py"
-unaffected = "tests/test_demo.py"
+affected = "tests/test_steady.py"
+unaffected = "tests/test_public.py"
 case = "cases/verification/series.json"

@@ -1,7 +1,7 @@
 # Plan: Reference model in JavaScript and Julia, with a graph plugin each (plan b)
 
 **Source proposal**: dev/proposals/2026-12-07-claude-reference-model-in-eight-more-languages.md
-**Status**: ready-to-archive
+**Status**: implementing
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-08
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/certifying-runs.md`, `dev/rules/conventions.md`
@@ -63,6 +63,7 @@ One commit per step. Order: 1, 2, then 3 and 4, then 5. Each commit refreshes th
 Doctrine surface: module pages and changelog; no `AGENTS.md` or rule change.
 
 **Blocks.** A missing toolchain or a framework that cannot report cases returns to the Maintainer with the cause; the other language goes on. A package that is not the language's obvious choice needs an ask first.
+8. **Python and MATLAB tests match the other languages (Maintainer, 2026-12-09, via the eight-languages proposal at 7381bcb65: "I think the Python and MATLAB tests should match exactly. Please rewrite them.").** Rewrite `reference-model/python/tests` and `reference-model/matlab/tests` to the layout of the JavaScript and C copies: five files (public, steady, transient, benchmark, validation) in each language's naming form and the same 13 cases with the same names, checks and limits (demo tables, demo plot, invalid cases; series, equal-zones, recharge, mixed-pump and mirrored-pump, well-face, closed-recharge; space-4/8/16, time-4/8/16; validation; small and large workloads). Python: no parametrize that changes the case count; the import canary stays. MATLAB: demo tables and plot become two cases and an invalid-input case is added. Before the old files go, every old check is compared with the new layout and each one dropped is named with its reason in the closeout. `run_groundwater_tests.m` (its roster), both READMEs, the two `pyproject.toml` files, `reference-model/README.md` and `tests/verify_reference_graph.py` (Python and MATLAB break-the-solver entries) follow the new names.
 
 ## Scope check
 

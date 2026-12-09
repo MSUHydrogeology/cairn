@@ -1,6 +1,11 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
-"""Time fresh in-memory solves and check each result outside the timed region."""
+"""Time fresh in-memory solves and check each result outside the timed region.
+
+Promises:
+- run_benchmark returns, per workload case, five wall times with their median, minimum and maximum, after checking
+  the per-step budget, the head and two measures of stored water outside the timed region.
+"""
 
 import argparse
 import json
@@ -66,6 +71,11 @@ def _benchmark(case, warmups, repetitions):
     }
 
 
+def run_benchmark(workload):
+    """Time fresh in-memory solves of each workload case and check every result; return one row per case."""
+    return [_benchmark(case, workload["warmups"], workload["repetitions"]) for case in workload["cases"]]
+
+
 def _main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("case", type=Path, help="shared benchmark.json")
@@ -74,7 +84,7 @@ def _main():
     args = parser.parse_args()
     workload = json.loads(args.case.read_text(encoding="utf-8"))
     warmups, repetitions = workload["warmups"], workload["repetitions"]
-    rows = [_benchmark(case, warmups, repetitions) for case in workload["cases"]]
+    rows = run_benchmark(workload)
     print(json.dumps({
         "hardware": args.hardware,
         "os": platform.platform(),
