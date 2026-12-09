@@ -138,3 +138,5 @@ Observations, not findings:
 2. Accepted: the `claim-check-allow` comment the reviewer added covers the old plug-in path in "What exists", which names the file as it was. `claim_check.py` on this plan is the check for the commit.
 
 Observations: the base copy of the module page is refreshed by the lock rebuild at release; the MATLAB runner loading the store is accepted (it needs `classify_file`).
+
+Remaining: run `tests/test_test_graph_port.py`, `tests/test_test_graph_store.py`, `tests/test_test_graph_ignored_worktree.py`, `tests/contract/test_test_graph_roster.py`, `tests/test_reference_model_graph.py`, `tests/test_vm_tool.py`, `tests/test_scaffold.py`, `tests/test_upgrade_removes_retired_files.py` and `tests/check_cairn.py`; the scratch install check of the new and retired rows. Home: the batch run after the board's Step 3, and the MATLAB rerun for the runner's bridge digest.
