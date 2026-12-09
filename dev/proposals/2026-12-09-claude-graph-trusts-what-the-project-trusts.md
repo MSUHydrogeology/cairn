@@ -25,36 +25,49 @@ Let a project name its own build (CMake, Make or a script) and its own compilers
 
 > "Yes, write the proposal"
 
+> "The Python interpreter used for the Cairn part might be totally different from whatever the project uses for its own production code"
+
 Today the compiled-language graph ignores the project's build. `dev/tools/_graph/languages/build.py` finds compilers from host settings only (`CAIRN_CC` and its siblings), compiles each test file with a fixed command line and refuses any compiler input it cannot place. The R runner accepts packages only from R's own library. A project that already builds with CMake cannot use the graph as it builds. Read at `2fd813a88`; no run.
 
 ## Proposal
 
 **Principle.** The shipped graph runs what the project runs and records exactly what it used. Where the record cannot be exact, the result says so instead of the run being refused. The graph keeps only refusals that protect something outside the project's own trust: the user's credentials, other users' data, publishing.
 
-**1. A project names its build.** In `[tool.test_graph]`, a compiled language may name a build (a CMake configure-and-build, a `make` target, or a script) and its compilers. The graph runs it in its private checkout, into a fresh build folder outside the checkout, with the same bounded children and environment (`native.child_env`) it uses now. The build is project code run with the user's rights, as pytest already is.
+**This reverses a stated design.** The module page (`dev/modules/test-graph.md`, lines 185 and 245, and its `templates/` twin) and the `build.py` promise block say "Host settings choose the programs, never the repository". This proposal reverses that for compilers, the build and the Python interpreter, and the page changes with it.
 
-**2. What is recorded.**
-- **Runner fingerprint:** the path, version and SHA-256 of each compiler and linker actually used. A change needs a canary first, as a Python environment change does today.
-- **Result keys:** the build files (`CMakeLists.txt`, `Makefile`, the script) and the `[tool.test_graph]` build settings are inputs. A change reruns the tests that depend on them.
-- **Compiler inputs:** every file the compiler read (its dependency list). A tracked input is checked against the commit. An untracked or outside-the-checkout input, and any download the build made, is named in the result and not refused.
+**1. A project names its build.** In `[tool.test_graph]`, a compiled language may name a build (a CMake configure-and-build, a `make` target, or a script) and its compilers. The graph runs it in its private checkout, into a fresh build folder outside the checkout, through `run_child` with `native.child_env`, so the credentials the graph strips stay stripped. The build is project code run with the user's rights, as pytest already is.
 
-**3. Inventory of today's refusals.** Mark = my proposal; the Security Review rules on each row.
+**2. Precedence and recording.**
+- **One rule:** the project's table names the compilers; a host setting (`CAIRN_CC` and siblings) is used only where the project names none. A compiler inside the checkout is a project input: its hash goes into the result keys, not the runner fingerprint, so editing it reruns its dependents and does not force a canary on every commit.
+- **Runner fingerprint:** the path, version and SHA-256 of each compiler and linker outside the checkout. A change needs a canary first, as a Python environment change does today.
+- **Result keys:** the build files (`CMakeLists.txt`, `Makefile`, the script) and the build settings.
+- **Mechanism.** The graph sets `CC`, `CXX` and `FC` to a recording wrapper around the chosen compiler. The wrapper logs each invocation (program, arguments) and the compiler's dependency list for it. CMake and Make honour these variables; a script that calls a compiler by its own path does not. That is a limit, stated next.
+- **What stays unseen.** A script or CMake step can still read files that are not compiler inputs (generators, `find_package`, `~/.cmake`), run a compiler by absolute path past the wrapper, or download (`FetchContent`, `curl`). The graph has no detector for these. A build that runs a compiler the wrapper did not log, or whose log shows an input that is untracked or outside the checkout, is **inexact**. Beyond that, the graph can say only what the wrapper saw, not that nothing else was read. Script builds are therefore likely inexact; a plain CMake or Make build that uses `CC`/`CXX`/`FC` is the case the record can cover.
+- **An inexact result** is stored and shown, marked inexact, rerun every time, and never certifies. A test shows an untracked input does exactly that.
 
-| Refusal | Where | Mark |
-|---|---|---|
-| Compilers from host settings only | `build.py` `_compiler`, `_TOOL_HOSTS` | **Drop** as the only source; the project table names them, a host setting may still override. Hashes stay recorded. |
-| Program inside the checkout refused | `native.toolchain` | **Drop**; a tracked program is project code. Record its hash. |
-| JDK/JUnit/Gson jars from host settings, never fetched | `build.py` `_jdk`, `_jar` | **Drop** host-only; a fetch is named in the result. |
-| Compiler input outside checkout/harness/toolchain refused | `build.py` `check_inputs` | **Drop** the refusal, **keep** the check as the recorded list. |
-| Tracked `.mod`, `.smod`, `.gch`, `.pch` refused | `build.py` `Row.forbidden` | **Drop**; they are inputs, so they are recorded. |
-| R: packages only from R's own library | `r/runner.py` `check_loaded` | **Drop**; a library the project names is accepted. Record each loaded package's version and checksum. |
-| R: loaded set must equal `packages.csv` | `r/runner.py` | **Change** to record-only; a difference is named in the result. |
-| R: tracked `.Rprofile`/`.Renviron`/`Makevars`, test-folder `helper*`/`setup*` refused | `r/runner.py` | **Drop** the tracked-file refusals (project code). **Keep** `--vanilla` and no user library, which keep the user's own `~/.Rprofile` and `~/.Renviron` (credentials) out. |
-| Mac only; release collection refused | `native.refuse_host`, `refuse_collect` | **Keep**; neither is a trust refusal (a platform limit; collection is a separate surface). |
-| Child environment stripped, working folder outside checkout, time and output bounds | `native.child_env`, `run_child` | **Keep**; protects the user's credentials and the host. |
-| Report origin and commit checks; no pass for an unlisted case | `native.validate_report`, `finish` | **Keep**; this is what makes the record exact. |
+**3. Inventory of today's refusals.** Each Drop or Change row gives the attacker (always a contributor whose branch the graph runs), the input they control, the harm, and whether the project's own tests could already do it. Under the Maintainer's principle a row is dropped only where they could. **Every Drop and Change row below needs the Maintainer's ruling at the Decision.**
 
-**What could go wrong.** A hostile project could now name a hostile compiler. It could equally name a hostile test, which the graph already runs with the user's rights; the new surface adds no reach. The kept refusals (environment, credentials, publishing) are what bound it. Cost to keep: fewer refusal paths to maintain, one config schema to document.
+| Refusal (where) | Input and harm | Tests could already? | Mark |
+|---|---|---|---|
+| Compilers host-only (`build.py` `_compiler`) | Config names a compiler; it runs with the user's rights | Yes: a test runs any program | **Drop**; host setting stays the fallback |
+| Program inside checkout (`native.toolchain`) | A program that changes with the commit it judges; the harm is a meaningless fingerprint, not an attack | Yes | **Drop**; hash goes in result keys (rule above) |
+| Jars host-only, never fetched (`_jdk`, `_jar`) | Config names a jar or fetch; code runs | Yes | **Drop**; a fetch makes the result inexact |
+| Input outside checkout refused (`check_inputs`) | `#include` of a host file (for example a secret) compiled into the test | Yes: test code reads any file | **Drop** the refusal; the input is logged and the result inexact |
+| Tracked `.mod`/`.smod`/`.gch`/`.pch` (`Row.forbidden`) | A committed prebuilt file stands in for source | Yes: a commit can hold any binary | **Drop**; tracked, so in the commit and the keys |
+| Python runs only in the tools' interpreter (`python/runner.py`, the `sys.executable` check in `launch_pytest`) | Config names an interpreter; it runs with the user's rights | Yes: a test runs any program | **Drop**; the project interpreter is fingerprinted |
+| R: library only R's own (`check_loaded`) | A library path puts other code in R | Yes: `library()` of a tracked path | **Drop**, but the named library must be absolute, outside the checkout, and not under the user's home or `R_LIBS_USER` |
+| R: loaded set equals `packages.csv` | A package outside the pinned list | Yes | **Change**: a difference changes the result key and marks it inexact |
+| R: tracked `.Rprofile`/`.Renviron`/`Makevars`, `helper*`/`setup*` | Project R code run at start | Yes | **Drop** these; **keep** `--vanilla` and no user library, which keep the user's own `~/.Rprofile` and `~/.Renviron` out |
+
+**Python.** Today the Python row starts pytest only as `sys.executable -m pytest` (`dev/tools/_graph/languages/python/runner.py`, `launch_pytest` and `start_pytest`), so a project's tests must run in whatever interpreter runs Cairn's tools. This proposal gives the Python row a program setting like every other row:
+- The project's table names the project's interpreter; the host record says where it is, used only where the project names none (the rule in section 2).
+- pytest and the graph's plug-in run in that interpreter. Cairn's tools stay on their own.
+- The project interpreter's path, version and SHA-256 go into the runner fingerprint: a change means canary first, as for a compiler.
+- The plug-in needs two things from it: a Python at least as new as the oldest the plug-in supports, and pytest installed there. I have not measured that floor; the plan measures it (with the repository's `vermin` floor check) and states it in the module page. An interpreter below it, or with no pytest, is a stated refusal before any test runs.
+
+**Kept unchanged:** Mac only and release collection (neither is a trust refusal); the stripped child environment, working folder outside the checkout and time and output bounds (the user's credentials and the host); the report origin and commit checks and "no pass for an unlisted case" (what makes the record exact).
+
+**What could go wrong.** A hostile project could now name a hostile compiler or interpreter. It could equally name a hostile test, which the graph already runs with the user's rights. The kept refusals bound what it can reach. Cost to keep: fewer refusal paths, one config schema, one wrapper.
 
 ## Relation to plan (h)
 
@@ -68,11 +81,12 @@ A threshold stricter than the project's own gives no protection (the project alr
 
 - **Do nothing.** Compiled projects keep the fixed command lines; each new build system needs graph code.
 - **Keep host-only compilers, add the project's build.** Two sources of truth for what ran; stricter than the project.
-- **Refuse unrecorded inputs.** Exact, but turns a recordable fact into a failed run.
+- **Refuse unrecorded inputs.** Exact, but turns a recordable fact into a failed run; the inexact-result rule gives the same safety without it.
+- **Project names, host pins.** The host keeps an expected hash per compiler. One more source of truth; offered to the Maintainer as the stricter option.
 
 ## Documentation / doctrine surface
 
-Graph module page and `build.py`, `native.py` and `r/runner.py` promise blocks (exact replacement); `templates/` twin of any shipped file; the `[tool.test_graph]` schema reference. This is protected-surface work: the Security Review rules on the inventory. `AGENTS.md` is unchanged. Doc tier: descriptive layer and tool promise blocks.
+Graph module page (the "Host settings choose the programs" lines change) and `build.py`, `native.py`, `r/runner.py` and `python/runner.py` promise blocks (exact replacement); `templates/` twin of any shipped file; the `[tool.test_graph]` schema reference. The test graph is not a high-risk surface (`dev/rules/protected-surfaces.md`); heavy tier is proposed because project config now selects the programs run. The Security Review rules on the inventory at the plan stage, after the Maintainer's rulings. `AGENTS.md` is unchanged. Doc tier: descriptive layer and tool promise blocks.
 
 ## Evidence / verification plan
 
@@ -80,7 +94,12 @@ Not measured yet. Plan: tests with no toolchain and no network, using a stub com
 - a project-named compiler is hashed into the fingerprint and a swap changes it;
 - a build-file change changes the dependent result keys and no others;
 - an untracked input is named in the result, not refused;
-- the kept refusals still fire (environment stripped, user `~/.Renviron` not read).
+- an untracked input gives a stored, inexact, always-rerun result that never certifies;
+- a build that reads an environment variable the graph strips (a planted credential) does not see it;
+- a tracked `.Rprofile` in the working folder is not read under `--vanilla` (a direct run);
+- an R library under the user's home is refused;
+- pytest runs in a project interpreter other than the tools', whose version appears in the fingerprint; one without pytest or below the floor is refused before any test runs;
+- the kept refusals still fire.
 
 One check against a value the code did not compute: a two-compiler build whose known stub version strings must appear in the fingerprint, which would catch a wrong or swapped compiler recorded as the first. Not run: no real CMake or Make run until the plan.
 
@@ -126,3 +145,11 @@ A result whose record omits a file or compiler that ran; a change to a build fil
 **Not checked.** I ran no code and no graph. I did not read `r/runner.py` beyond `check_loaded`, did not verify the `Row.forbidden` contents, and did not read plan (h); its overlap with `r/runner.py` is taken from the proposal's own description.
 
 **What I would approve.** The project-names-its-build core, once F1 (Maintainer disposition per dropped row), F2 and F3 (a stated meaning for an inexact result and a detection mechanism, or a narrower promise) and F4 (one precedence rule) are settled in the text. F5 to F7 can close in the plan.
+
+## Response -- Claude Sonnet 5.5 (Developer) -- 2026-12-09
+
+**F1: accepted.** Section 3 gives input, harm and whether tests could already do it for every Drop and Change row, and marks each for the Maintainer's ruling at the Decision. **F2: accepted.** An inexact result is stored, shown, rerun every time and never certifies; a test is listed. **F3: accepted.** The mechanism is `CC`, `CXX` and `FC` set to a recording wrapper; what a script or download can still do unseen is stated, and that is what makes a result inexact. **F4: accepted.** One precedence rule (project first, host only where it names none); a compiler inside the checkout is a result-key input. **F5: accepted.** The library rule, the key change on a package difference and the `--vanilla` check are in. **F6: accepted.** Credential-variable and R-library planted-input tests added. **F7: accepted.** The sentence is corrected. The module page reversal is stated plainly in the Proposal.
+
+**Addition, 2026-12-09:** the Maintainer's Python-interpreter words, the Python paragraph, its inventory row and its test were added.
+
+**Scope delta**: preserved.
