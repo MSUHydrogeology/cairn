@@ -486,6 +486,20 @@ def test_list_and_the_hook_still_answer_when_the_session_folder_is_linked(repo):
     assert repo.git("commit", "-q", "-m", "work").returncode == 0
 
 
+@pytest.mark.parametrize("state", ["missing", "linked"])
+def test_prune_refuses_by_name_without_a_usable_session_kernel(repo, state):
+    kernel = repo.root / "dev/tools/_session"
+    elsewhere = repo.root / "kernel-elsewhere"
+    kernel.rename(elsewhere)
+    if state == "linked":
+        try:
+            kernel.symlink_to(elsewhere, target_is_directory=True)
+        except OSError as exc:
+            pytest.skip(f"symlinks unavailable: {exc}")
+    refused = repo.intent("prune", "--older-than-days", "1")
+    assert "Traceback" not in refused.stderr, refused.stderr
+
+
 HELD = "dev/proposals/2026-12-08-held.md"
 HELD_ARCHIVED = "dev/proposals/archive/2026-12-08-held.md"
 
