@@ -14,7 +14,6 @@ import json
 import os
 import re
 import time
-import secrets
 from fractions import Fraction
 from decimal import Decimal
 from datetime import datetime, timezone, timedelta
@@ -37,11 +36,9 @@ from .config import (
     RETAINED_EVENT_TARGET,
     TOOLS,
     Unavailable,
-    _O_BINARY,
     _counter,
     _digest,
     _now_utc,
-    _read_limited,
     _reject_constant,
     _safe_alias,
     _strip_remote,
@@ -88,57 +85,45 @@ def _meter_area(home):
     return area
 
 
+_LEASE_BEAT_SECONDS = 60
+_LEASE = {"lock": None, "beat": 0.0}
+
+
 def _take_lock(area):
-    """A plain lock file holding this run's token; a dead run's lock is taken over after 15 minutes."""
+    """Take the ledger lock: the session kernel's lease lock at `ledger.lock`, owner-only.
+
+    A live holder on this host is never taken over; a lock from another host or a dead
+    holder is reclaimed once its lease is `LOCK_TAKEOVER_SECONDS` old.
+    """
+    kernel = _kernel()
     path = Path(area) / LEDGER_LOCK_NAME
-    token = secrets.token_hex(16).encode("ascii")
-
-    def make():
-        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | _O_BINARY, 0o600)
-        try:
-            if os.write(fd, token) != len(token):
-                raise OSError
-        except OSError:
-            os.close(fd)
-            fd = -1
-            os.unlink(path)               # no empty lock is left behind
-            raise
-        finally:
-            if fd >= 0:
-                os.close(fd)
-
+    lock = kernel.HandoffLock(Path(area), "meter", path=path, mode=0o600,
+                              foreign_after=LOCK_TAKEOVER_SECONDS)
     try:
-        try:
-            make()
-            return token
-        except FileExistsError:
-            pass
-        info = os.lstat(path)
-        if time.time() - info.st_mtime < LOCK_TAKEOVER_SECONDS:
-            raise Unavailable("ledger_busy")
-        first = _read_limited(path, 256, "ledger_busy")
-        if _read_limited(path, 256, "ledger_busy") != first:
-            raise Unavailable("ledger_busy")
-        os.unlink(path)
-        try:
-            make()
-        except FileExistsError:
-            raise Unavailable("ledger_busy") from None
-        return token
-    except Unavailable:
-        raise
-    except OSError:
+        lock.acquire()
+    except kernel.LockHeld:
+        raise Unavailable("ledger_busy") from None
+    except (kernel.LifecycleError, OSError):
         raise Unavailable("ledger_unavailable") from None
+    _LEASE["lock"], _LEASE["beat"] = lock, time.monotonic()
+    return lock
 
 
-def _release_lock(area, token):
-    """Remove the lock only if this run made it and it still holds this run's token."""
-    path = Path(area) / LEDGER_LOCK_NAME
-    try:
-        if _read_limited(path, 256) == token:
-            os.unlink(path)
-    except (OSError, Unavailable):
-        pass
+def _beat():
+    """Renew the lease of the held ledger lock when a minute has passed since the last renewal."""
+    lock = _LEASE["lock"]
+    if lock is not None and time.monotonic() - _LEASE["beat"] >= _LEASE_BEAT_SECONDS:
+        _LEASE["beat"] = time.monotonic()
+        try:
+            lock.heartbeat()
+        except OSError:
+            pass
+
+
+def _release_lock(lock):
+    """Release the ledger lock; the file is removed only if this run's lock is still the one at the path."""
+    _LEASE["lock"] = None
+    lock.release()
 
 
 def _atomic_replace_ledger(area, candidate):

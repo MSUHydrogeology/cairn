@@ -87,6 +87,7 @@ from .ledger import (
     _parse_start,
     _project_export_bytes,
     _recover_retained,
+    _beat,
     _release_lock,
     _set_aside_old_ledger,
     _start_stamp,
@@ -698,6 +699,7 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
                 raise Unavailable("source_budget_exceeded")
         first_batch = len(batches)
         for relative, enumerated in files:
+            _beat()
             file_key = _digest("cursor", source["alias"], relative)
             old = previous.get(file_key)
             if enumerated is None:
@@ -1085,7 +1087,7 @@ def _refresh_ledger(home, *, report_current_directory=None, recover_recent=False
                 "coverage": "unknown"}
     finally:
         if token is not None:
-            _release_lock(area, token)
+            _release_lock(token)
 
 
 _REFRESH_REASONS = frozenset({

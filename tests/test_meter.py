@@ -1218,3 +1218,21 @@ def test_claude_append_links_a_retained_child_after_the_parent_result(tmp_path, 
     events = saved_meter_state(setup)["events"]
     assert len(events) == 2
     assert all(row["delegation"] is None and "delegation_conflict" in row["reasons"] for row in events)
+
+
+def test_the_ledger_lock_is_busy_for_a_live_holder_and_renewed_by_a_long_run(tmp_path, monkeypatch):
+    namespace = runpy.run_path(str(METER), run_name="meter_lock_test")
+    take, release, beat = namespace["_take_lock"], namespace["_release_lock"], namespace["_beat"]
+    area = tmp_path / "meter"
+    area.mkdir(mode=0o700)
+    held = take(area)
+    assert ((area / "ledger.lock").stat().st_mode & 0o777) == 0o600
+    with pytest.raises(namespace["Unavailable"]) as busy:   # this process is alive: never taken over
+        take(area)
+    assert busy.value.reason == "ledger_busy"
+    first = json.loads((area / "ledger.lock").read_text())["heartbeat_at"]
+    namespace["_LEASE"]["beat"] -= 61   # a minute has passed since the last renewal
+    beat()
+    assert json.loads((area / "ledger.lock").read_text())["heartbeat_at"] >= first
+    release(held)
+    assert not (area / "ledger.lock").exists()

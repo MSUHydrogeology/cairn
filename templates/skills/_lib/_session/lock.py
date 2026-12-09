@@ -3,15 +3,20 @@
 
 """The handoff lock: one handoff at a time, held by a live process.
 
-``HandoffLock`` writes a lock file under ``dev/.cairn/`` with the holder's
-process id and a lease, renews it while the handoff runs and releases it at the
-end. Moved whole from ``session.py``; nothing here changes what a command does.
+``HandoffLock`` writes a lock file under ``dev/.cairn/`` (or at a path the
+caller names, with a mode it names) with the holder's process id and a lease,
+renews it while the work runs and releases it at the end. The Meter's ledger
+lock is one too.
 
 Promises:
 - Refuse a second handoff while a live holder keeps the lock, even past the
   lease time.
 - Refuse to write the lock through a link.
-- Release the lock when the handoff ends.
+- Release the lock when the handoff ends, and never remove a lock that another
+  holder has since made at the same path.
+- Reclaim a lock held on another host only when the caller names a
+  ``foreign_after`` time and the lease is older than it; a live holder on this
+  host is never taken over.
 """
 
 from __future__ import annotations
@@ -106,13 +111,19 @@ class HandoffLock:
     leases all **fail closed**; a genuinely stuck lock needs manual cleanup.
 
     Used as a context manager so the lockfile is removed on **both clean exit
-    and unexpected exception**.
+    and unexpected exception**. *path* (default: ``handoff.lock`` in the state
+    folder), *mode* and *foreign_after* (seconds; a lease older than that is
+    reclaimed even from another host, never from a live holder on this one)
+    let another caller, such as the Meter's ledger lock, use the same rules.
     """
 
-    def __init__(self, root: Path, agent: str) -> None:
-        self.path = _state_dir(root) / "handoff.lock"
+    def __init__(self, root: Path, agent: str, *, path: Optional[Path] = None,
+                 mode: int = 0o644, foreign_after: Optional[float] = None) -> None:
+        self.path = _state_dir(root) / "handoff.lock" if path is None else Path(path)
         self.agent = agent
         self._root = root
+        self._mode = mode
+        self._foreign_after = foreign_after
         self._fd: Optional[int] = None
 
     def _payload(self) -> dict:
@@ -131,7 +142,7 @@ class HandoffLock:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         try:
             self._fd = os.open(
-                self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644
+                self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, self._mode
             )
         except FileExistsError:
             self._reclaim_or_refuse()
@@ -146,19 +157,31 @@ class HandoffLock:
         holder_pid = existing.get("pid")
         holder_host = existing.get("host")
         agent = existing.get("agent", "?")
-        heartbeat = float(existing.get("heartbeat_at") or 0)
+        try:
+            if "heartbeat_at" in existing:
+                heartbeat = float(existing["heartbeat_at"] or 0)
+            else:  # a lock still being written, or unreadable: its age is the file's
+                heartbeat = self.path.stat().st_mtime
+        except (OSError, TypeError, ValueError):
+            heartbeat = time.time()
+        age = time.time() - heartbeat
 
         same_host = holder_host == socket.gethostname()
-        lease_expired = (time.time() - heartbeat) > _HANDOFF_LEASE_SECONDS
+        lease_expired = age > _HANDOFF_LEASE_SECONDS
         provably_dead = (
             same_host and isinstance(holder_pid, int)
             and not _pid_alive(holder_pid)
         )
+        foreign_expired = (
+            not same_host and self._foreign_after is not None
+            and age > self._foreign_after
+        )
 
-        if provably_dead and lease_expired:
+        if (provably_dead and lease_expired) or foreign_expired:
             # The only sanctioned reclaim: proof of death AND an expired lease.
             _warn(
-                f"reclaiming a stale handoff lock (dead pid {holder_pid}, agent "
+                f"reclaiming a stale handoff lock (pid {encode_display(str(holder_pid))} on "
+                f"{encode_display(str(holder_host))}, agent "
                 f"{encode_display(str(agent))}, lease expired)."
             )
             try:
@@ -166,11 +189,11 @@ class HandoffLock:
             except OSError:
                 pass
             self._fd = os.open(
-                self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644
+                self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, self._mode
             )
             return
 
-        raise LifecycleError(
+        raise LockHeld(
             f"a full handoff is already in progress (agent "
             f"{encode_display(str(agent))}, pid {encode_display(str(holder_pid))} on "
             f"{encode_display(str(holder_host))}) -- refusing a concurrent handoff to "
@@ -189,13 +212,19 @@ class HandoffLock:
             os.write(self._fd, json.dumps(self._payload()).encode("utf-8"))
 
     def release(self) -> None:
+        """Close the lock and remove the file only if it is still the one this lock made."""
         if self._fd is not None:
+            try:
+                held = os.fstat(self._fd)
+            except OSError:
+                held = None
             try:
                 os.close(self._fd)
             finally:
                 self._fd = None
             try:
-                self.path.unlink()
+                if held is not None and os.path.samestat(held, os.lstat(self.path)):
+                    self.path.unlink()
             except OSError:
                 pass
 
@@ -211,4 +240,4 @@ class HandoffLock:
 # calls between components resolves once every definition exists.
 from .contained import _assert_not_linked  # noqa: E402
 from .encoder import encode_display, encode_display_path  # noqa: E402
-from .shared import LifecycleError, _state_dir, _warn  # noqa: E402
+from .shared import LifecycleError, LockHeld, _state_dir, _warn  # noqa: E402

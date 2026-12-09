@@ -297,3 +297,60 @@ def test_the_heartbeat_leaves_a_whole_current_payload_each_time(tmp_path):
         lock.release()
     assert second["agent"] == "short" and second["pid"] == first["pid"]
     assert second["heartbeat_at"] >= first["heartbeat_at"]
+
+
+# --- the options the Meter's ledger lock uses ---------------------------------
+
+
+def _held(path, **fields):
+    import socket
+    body = {"pid": os.getpid(), "host": socket.gethostname(), "agent": "other",
+            "acquired_at": 0.0, "heartbeat_at": 0.0}
+    body.update(fields)
+    path.write_text(json.dumps(body), encoding="utf-8")
+
+
+@pytest.mark.skipif(os.name == "nt", reason="file modes")
+def test_a_lock_at_a_named_path_has_the_named_mode_and_is_released(tmp_path):
+    path = tmp_path / "ledger.lock"
+    lock = lifecycle.HandoffLock(tmp_path, "meter", path=path, mode=0o600).acquire()
+    assert (path.stat().st_mode & 0o777) == 0o600
+    lock.release()
+    assert not path.exists()
+
+
+def test_a_lock_from_another_host_is_reclaimed_only_past_foreign_after(tmp_path, capsys):
+    path = tmp_path / "ledger.lock"
+    _held(path, host="some-other-host", heartbeat_at=time.time() - 1000)
+    with pytest.raises(lifecycle.LockHeld):  # no bound named: another host's lock is never reclaimed
+        lifecycle.HandoffLock(tmp_path, "meter", path=path).acquire()
+    with pytest.raises(lifecycle.LockHeld):  # lease younger than the bound
+        lifecycle.HandoffLock(tmp_path, "meter", path=path, foreign_after=2000).acquire()
+    lock = lifecycle.HandoffLock(tmp_path, "meter", path=path, foreign_after=900).acquire()
+    assert "reclaiming a stale" in capsys.readouterr().err
+    lock.release()
+
+
+def test_a_live_holder_on_this_host_is_never_taken_over_whatever_foreign_after_says(tmp_path):
+    path = tmp_path / "ledger.lock"
+    _held(path)  # this process: alive, lease long expired
+    with pytest.raises(lifecycle.LockHeld):
+        lifecycle.HandoffLock(tmp_path, "meter", path=path, foreign_after=1).acquire()
+
+
+def test_a_killed_holder_with_an_expired_lease_is_reclaimed(tmp_path):
+    path = tmp_path / "ledger.lock"
+    _held(path, pid=_dead_pid())
+    lock = lifecycle.HandoffLock(tmp_path, "meter", path=path, foreign_after=900).acquire()
+    lock.release()
+
+
+def test_a_reclaimed_holder_does_not_remove_the_new_holders_lock(tmp_path):
+    path = tmp_path / "ledger.lock"
+    first = lifecycle.HandoffLock(tmp_path, "meter", path=path).acquire()
+    path.unlink()  # the lock is reclaimed and a second holder makes its own
+    second = lifecycle.HandoffLock(tmp_path, "meter", path=path).acquire()
+    first.release()
+    assert path.exists()
+    second.release()
+    assert not path.exists()

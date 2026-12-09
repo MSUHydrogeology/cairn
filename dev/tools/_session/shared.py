@@ -136,6 +136,10 @@ class LifecycleError(RuntimeError):
     """
 
 
+class LockHeld(LifecycleError):
+    """A lock is held by another holder and may not be taken."""
+
+
 def _tool_folder() -> Path:
     """The folder holding the installed tools, as ``repo_root.tool_dir()`` named it.
 
