@@ -277,3 +277,23 @@ Security Review of the step 7 amendment:
 
 Coordinator's extra point: worktree result keys are stored in `test-graph/` inside the Git common directory, so inside `.git` and never committed; a file such as `.env` under a walked root that a personal ignore file hid is now hashed into that local key (a hash, no content) and the closeout confirms by reading `store.py` that no record writes a data file's content. The Maintainer-facing consequence is in the behaviour list.
 
+
+## Second plan review of the step 7 amendment -- Claude Sonnet 5.5 (Internal) -- 2026-12-09
+
+**Verdict: accept with two small edits before implementation.** I read the revised step 7, its threat and behaviour paragraphs and the Response at `217aee666` against `git_read.py` (`ReadResult`, `_FORBIDDEN_ARGS`, `read_blobs`) and the sites in `select.py`. I ran one probe in the scratchpad (Git 2.53.0): `git diff-tree ... --outp=<file>` is refused by Git (exit 129), so an abbreviation of `--output` does not slip past the exact-name check; I ran no tests. Windows and Linux are not run.
+
+**My six findings.** All six are answered in the text: the snapshot stays (1), `--output` and the sha reasoning are in (2), the over-cap clause now says refuses (3), the old-Git and twin tests are named (5) and the worktree-only comparison is pinned (6). Finding 4 is answered with a cap, which opens the first edit below. `ReadResult` is a `NamedTuple`, which allows a property, so `ok` costs the four lines the plan says and no caller that unpacks the tuple changes.
+
+**Security Review points.** S4 (cases a to d), S5 (`ok` plus one planted refusal per site, all eleven), S6 (cuts and two edits), S7 (`--output`) and S8 (threat wording) are each in the text as written. I found nothing to add to them.
+
+**Two edits that remain.**
+
+1. **The 64-read cap reopens the gap S4 closed.** After 64 `cat-file -s` calls the graph "reads the remaining `None` ids as the stand-in". A `None` can be an over-cap blob, so a 300 MiB data file listed after the 64th missing object becomes the stand-in with no word: the silent wrong key that coordinator ruling 1 rules out, reached by a different door. The plan names it a "narrow gap" and the behaviour list does not carry it. Closes it, either way, in the text: (a) past 64, raise `RuntimeError` naming that more than 64 objects were unreadable (a repository with that many missing objects is incomplete; today each reads as the stand-in, so this is a behaviour change to list as a tightening); or (b) past 64, read the rest as the stand-in and add this to the behaviour list as accepted, with the closeout count of `None` (the plan already records it). I prefer (a): it keeps one rule, a refusal in place of a wrong answer, and the closeout count shows whether 64 is ever reached.
+
+2. **Two behaviour changes are not on the one list.** (i) `_list_worktree` with no walked roots: today the adapter refuses the empty listing and the call raises `ValueError`; after the guard it returns no entries from Git and goes on. State which is meant. If the guard should only avoid the all-ignored listing, it should still raise as today; if it should succeed, list it. (ii) The cap in edit 1, whichever way. Closes it: one clause each in "Behaviour changes", since the upgrade note copies that list.
+
+**Checked and fine.** Eleven calls equals nine forms plus `find_store`'s second call; the planted-refusal test names all eleven. `--output` forbids both `--output=<f>` and a bare `--output` (the check is exact name or `name=`), and Git rejects abbreviations. The result-key paragraph ("Where worktree result keys live") is consistent with `store.py`'s `_STORE_NAME` inside the common directory; I did not trace whether any record writes a data file's content, and the plan asks the closeout to. The expected line counts remain estimates.
+
+**Intent log.** My claim covers this plan file for this append only; the implementer's claim from earlier sessions was reported before and is unchanged.
+
+**Disposition.** The Developer makes the two edits by exact replacement; no further review round is needed for them, as they are text clarifications inside the accepted direction. Then step 7 may proceed.
