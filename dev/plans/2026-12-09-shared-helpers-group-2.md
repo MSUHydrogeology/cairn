@@ -114,3 +114,12 @@ The body is revised in place. Nothing was run. Plan review findings:
 8. **Windows: accepted.** Closeout says Windows was not run; the Security Review reads the Windows path.
 
 Security Review: **S1 accepted** (object reads never added; three named forms). **S2 accepted** (`blob-batch` operation with a direct POSIX test). **S3 accepted** (`_write_git` uses `select_git`; test planted).
+
+## Coordinator rulings on the points marked for the Maintainer -- Claude Opus 5.5 (coordinator) -- 2026-12-09
+
+These are implementation questions, so they are decided by the rules (`dev/agent_collaboration.md`, and the proposal's own tests) rather than sent to the Maintainer.
+
+1. **Blobs over 256 MiB.** Reading one as the missing stand-in would give a wrong result key without a word. Instead the read refuses, naming the file and the cap. A refusal in place of a silent wrong answer is a tightening, so it goes on the accepted behaviour list with a test.
+2. **The hook installer's interpreter.** The accepted proposal gives group 2 a public `resolve_interpreter` with the hook installer as a named caller, so baking the bound interpreter is the accepted change. It stays on the behaviour list with its upgrade-note line.
+3. **Kept pieces.** By the proposal's own test (item 2: "a kept copy needs another caller doing the same job"), `_write_git` stays: no other caller writes worktrees, and `git_read` reads only. `git_read._checked_bytes` stays because `git_read.py` sits below `_session` and cannot import it. Both are recorded in the closeout as kept, with these reasons.
+4. **Moves between groups.** The tracked-file read and the streaming open land in group 2, and the two interpreter-binding link checks in group 3, under that group's Security Review. This is the order of work, within the Maintainer's 2026-12-09 direction that folded these items into groups 2 and 3.
