@@ -99,3 +99,14 @@ Open questions for the Maintainer: none.
 **ACCEPTED** as written at `cf25d428c`, with the review's two wording items (`ddd676b46`, F1 and F2) made during implementation; this proposal is the implementation record. (Scribe's correction: the Plan review line first read `required(Internal)`; a light proposal has no plan, so it now reads `not required(no plan: light tier)`.) The Maintainer's words, verbatim:
 
 > "Yes, accept it as written"
+
+## Implementation verification -- Claude Sonnet 5.5 -- 2026-12-09
+
+Implemented in `26271196c` and `6661c07f4`.
+
+* **Code.** `_needs_approval` is now `len(launches) > limit`; the whole-graph refusal is gone from `_scope_refusal`; the "with the named --files" suffix shows only for named runs (F1). `store.py` and its `templates/` twin were edited alike. `_whole_graph` stays: the resume hint and the approved-run exemption still use it (F3).
+* **Docs (F2).** `docs/testing.md`, `dev/rules/testing.md` and its twin, `dev/modules/test-graph.md` and its twin, and `tests/README.md` now name `ROUTINE_RUN_FILE_THRESHOLD` (10 by default) and drop the whole-graph clause. `claim_check.py` returned 0 on each.
+* **Tests** (`tests/test_test_graph_port.py`). The preview test now covers a whole graph at the limit (no approval), over the limit (refused, no "named --files"), and a moved limit (10, 5 and 4); a named run still shows "named --files". The `--full` test now expects the routine-limit message. The named-resume test sets a one-file limit, since its five-file run no longer needs approval by itself.
+* **Run.** `test_graph.py run --files tests/test_test_graph_port.py` with the `cairn` environment: 166 passed. An earlier run had one failure (the resume test above), fixed in `6661c07f4`.
+* **Certification untouched.** `git grep` for `_needs_approval`, `_whole_graph` and `_scope_refusal` in `dev/tools/graph_release.py` finds nothing, and the file is unchanged since the Decision.
+* **Not run.** Other test files, the full suite and certification. The graph reported `dev/modules/test-graph.md`, `dev/rules/testing.md`, `docs/testing.md` and `tests/README.md` as unguarded by any test (prose only).
