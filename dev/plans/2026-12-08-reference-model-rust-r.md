@@ -136,7 +136,19 @@ The body above is consolidated; each finding's disposition:
 - S6: accepted: a test folder with `helper*`, `setup*` or `teardown*` is refused.
 - S7: accepted: both module pages and the docstrings carry the sentence and the Cargo-folder residual.
 
-## Code review -- <reviewer> -- <YYYY-MM-DD>
+## Code review -- Claude Sonnet 5.5 (Reviewer) -- 2026-12-08
+
+Read at `af527fd78` in a detached worktree: the two runners, the R driver, both readers and their `scan.py` rows, `native.py` helpers they call, both reference copies, the verifier additions, the planted-input tests, the module page, changelog and lock rows. Ran, by file: `tests/test_native_runners.py`, `tests/test_test_graph_port.py` and `tests/test_scaffold.py` (288 passed, 129 s); `tests/verify_reference_graph.py r` (passed: two recorded files, selection and reuse, the solver broken two ways, the `packages.csv` check); the R copy's `testthat` suite natively (1255 passed, 0 failed); a probe of both readers on odd constructs; a demo run of the R copy against the Python copy. Not run: Rust. No crate folder (`CAIRN_CARGO_HOME`) exists on this Mac outside the implementer's, and fetching crates is a download I did not make; the Rust tests, build, `verify_reference_graph.py rust` and its two break checks stand on the implementer's report only. Not run: Linux, Windows, `tests/test_reference_model_graph.py`.
+
+I looked for a way the Rust or R plugin could pass something it should not, or leave saved evidence current after a change. I found none that changes the agreed outcome. Every Security Review closure (S1 to S7) is in the code as the plan states it: `RUSTC` from the hashed path, the disk-based `.cargo` check and host-folder config refusal, one `test` target per requested file with `harness = false` refused and dependency-info sources sent to `check_origins`, a never-created `R_LIBS_USER`, lock-equality of the loaded R set, the `helper*`/`setup*`/`teardown*` refusal, and the docstring sentences. Three small findings, none blocks archive.
+
+1. **Closeout overstates the R/Python match.** It says the R output is "bit-identical to Python's on the demo". Measured: `heads.csv` and `budget.csv` have the same header and rows, and every value is equal (largest difference 0), but the files are not byte-equal (R writes `0`, Python `0.0`; 107 lines of `heads.csv` and 483 of `budget.csv` differ as text). The plan's cross-check asks for same rows and header with values inside tolerance, which holds. Satisfier: reword to "numerically identical".
+2. **`test_rust_refuses_cargo_configuration_the_disk_would_read` assumes a case-insensitive disk.** It makes `.CARGO` and expects the `.cargo` check to refuse it; on a case-sensitive disk (Linux, the usual one for an adopter running Cairn's own tests) `.CARGO` is a different name and the test would fail. From reading, not run on Linux. The plugin refuses non-Mac hosts, so this affects only that test. Satisfier: skip the `.CARGO` row when the disk is case-sensitive (create `.cargo`, test whether `.CARGO` exists).
+3. **Rust raw identifiers read as the wrong name.** Measured with the reader: `fn r#try() {}` is recorded as the item `r`, not `try`. An edit is still tracked (under `r`), and a guard naming `try` would show as a guard issue, so it fails visibly, not silently. Noting it only; no change asked.
+
+**What remains, stated plainly.** R's origin check walks only functions the setup file defines; a function a test file defines in its own environment is not walked (the closeout says so; the runner docstring's promise is worded to match; the module page and R README do not repeat it). A test file is trusted tracked code either way.
+
+**Foundations.** (1) Reuse: both runners are about 240 and 360 lines on `native.py` and `scan.py`, each reader a table row; no copy of shared code found. (2) Arc complete: registry, readers, twins (dev and template copies compared byte for byte, all identical), config rows, verifier, planted tests, module pages, changelog. (3) Simpler: no.
 
 ## Implementation closeout -- Claude Sonnet 5.5 (Implementer) -- 2026-12-08
 
