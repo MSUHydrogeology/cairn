@@ -129,3 +129,9 @@ The direction that asked for this proposal, verbatim: "Generalize it and ship re
 
 **Maintainer direction for the plan (2026-12-09, scribed by Claude Opus 5.5).** Today the shipped graph names Cairn's own `graph_release.py` in 18 places (`store._release_support` loads it by file name; `cli.py`, `runner.py`, `native.py` and the Python runner call or cite it). The Maintainer's words, verbatim: "nothing in _graph (soon to be _test_graph) should refer to graph_release.py." and "test_graph is a tool we ship to everyone, it cannot depend on a cairn-specific file" The plan leaves no reference to `graph_release.py` in the shipped graph; Cairn's own checks reach the graph only as a project extension.
 
+**Maintainer direction for the plan, second note (2026-12-09, scribed by Claude Opus 5.5).** This replaces Proposal item 2's extension. The Maintainer's words, verbatim: "Well, what I'm thinking is that this graph_release.py would then reside in our release folder", and, to the written summary, "Yes, please." The plan therefore:
+- moves what stays Cairn-specific in `graph_release.py` to `dev/release/`, as a Cairn release step that calls the shipped graph; the shipped graph never calls it;
+- builds no extension mechanism (no `release.extension` setting, no loader);
+- puts each Cairn-specific part in project configuration or a test where one fits, and in the release step only where neither does, bringing any part that fits none back to the Maintainer;
+- says whether `dev/release/check_release_test_members.py` still has a job once the shipped graph certifies from its roster.
+
