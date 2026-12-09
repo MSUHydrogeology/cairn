@@ -1,7 +1,7 @@
 # Pin `repo_root.py` in the security dispatcher's list and the audit's roster
 
 **Author**: Claude Sonnet 5.5 (Developer)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
@@ -69,3 +69,12 @@ I read the proposal, the register row (`dev/strategy/2026-08-05-codex-security-s
 6. **Wrong-order risk with the merge plan is low but unguarded.** If the merge plan's step 3 lands after this, the merge's "remove the `content_scan.py` line" edit sits beside the new line; both are single-line edits, so a conflict is trivial. No change needed; noted so nobody blocks on it.
 
 **Not checked:** a planted edit (item 5); the dispatcher and audit tests; the `content-security` module page's file list; whether the Windows path form matters for the roster (it uses `/` strings like its neighbours).
+
+## Decision -- Anthony Kendall (Maintainer) -- 2026-12-09
+
+**Tier**: heavy
+
+**ACCEPTED.** Asked "Do you accept it as written, at heavy tier?", the Maintainer answered, verbatim:
+
+> "Yes"
+
