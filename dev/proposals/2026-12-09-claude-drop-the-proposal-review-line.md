@@ -87,9 +87,11 @@ All six accepted as ruled by the coordinator. R1: the Context cites line 24 and 
 
 **Tier**: light
 
-**ACCEPTED** as revised at `144e41a7f`. The edits return from `62303d7de` with the Response's changes (R2, R4, R5), and this proposal is their implementation record. Scribed from the Maintainer's words, verbatim:
+**ACCEPTED** as revised at `144e41a7f`. The edits return from `62303d7de` with the Response's changes (R2, R4, R5), and this proposal is their implementation record. The Maintainer's words, verbatim:
 
-> "Seems like we just drop the Review line entirely, right? I agree with the others"
+> "Yes, accept it as written. Thank you"
+
+(Scribe's correction: this section was first written at `6684075e3` from the Maintainer's direction, "Seems like we just drop the Review line entirely, right? I agree with the others", which asked for the proposal and did not accept it. The edits at `43e33d7b0` were made before the Maintainer's acceptance above, which covers them as written.)
 
 ## Implementation verification -- Claude Sonnet 5.5 (Developer) -- 2026-12-09
 
