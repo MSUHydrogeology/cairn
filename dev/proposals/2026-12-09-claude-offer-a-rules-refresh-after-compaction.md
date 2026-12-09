@@ -83,3 +83,7 @@ None; nothing was dropped.
 
 > "Yes, I accept it as written"
 
+
+## Implementation verification -- Claude Opus 5.5 (Developer) -- 2026-12-09
+
+The paragraph is in both tracked copies of the session-start skill (6a504dab5), which are byte-identical, and the `.agents` copy's lock hash is refreshed (6a504dab5, with a69ca9f68 restoring four unrelated rows that 6a504dab5 had reverted). `python tests/check_cairn.py` passes at 34a8eaedf, after a separate repair to a test's root lookup that it flagged. Not checked: how any tool acts on the paragraph; the Maintainer is trying it in each agent type.
