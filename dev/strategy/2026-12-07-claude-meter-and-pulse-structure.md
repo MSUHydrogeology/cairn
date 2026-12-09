@@ -3,7 +3,7 @@
 **Author**: Strategy (Claude)
 **Model**: claude-opus-5-5
 **Date**: 2026-12-07
-**Status**: draft
+**Status**: promoted (→ dev/plans/archive/2026-12-08-meter-and-pulse-split.md)
 **Type**: design-exploration
 **Surfaces this would feed**: a v0.11 plan for the `dev/PLANNING.md` row "Revisit the Meter and the Pulse tool" (v0.11 step 1); the v0.10.1 row for [#112](https://github.com/MSUHydrogeology/cairn/issues/112) only where noted
 
@@ -219,5 +219,5 @@ ledger and consent file are unchanged."
 - **Slimming the ledger check:** about 740 lines re-check a file only the
   Meter writes. A version check, a shape check and a digest kept beside the
   ledger might save ~400 lines. Existing ledgers still need one full check.
-  The proposal settles this.
-- **J4:** is a per-session cost wanted, beyond project totals?
+  The proposal settles this. Disposition: the plan's step 7 (4b) was marked droppable and was dropped; the full ledger check stays.
+- **J4:** is a per-session cost wanted, beyond project totals? Disposition: yes; built as the "This session" table in `report.py` (plan code review C1).

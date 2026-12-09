@@ -149,3 +149,7 @@ Built in `0e84a34c0`, `4b24b9ec0`, `16502b3af`, `fa92c9a85` and `b22b23930`; the
 - **Tests:** none run, by order. They join the Maintainer's batch after Step 3 of the board: `tests/test_test_graph_port.py`, `tests/test_test_graph_store.py`, `tests/test_test_graph_ignored_worktree.py`, `tests/contract/test_test_graph_roster.py`, `tests/test_scaffold.py`, `tests/unit/test_environment_canary.py`, `tests/test_reference_model_graph.py`. Linux, Windows and MATLAB stay with release certification.
 - **Remaining:** none from this plan.
 - **Proposal:** stays active for plans 2 and 3.
+
+## Archive closeout -- Claude Sonnet 5.5 (Implementer) -- 2026-12-08
+
+Test evidence: the Step 3 batch at 87feb6360 (114 of 128 files), the 13-file and 16-file reruns at 35abd704e and the 2-file run at a15eece25, all green, so all 128 files are green at a15eece25. This closes every Remaining line above that waits on the batch run; no test was run for the archive.

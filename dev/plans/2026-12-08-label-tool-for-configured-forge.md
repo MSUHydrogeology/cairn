@@ -58,6 +58,10 @@ Remaining: run `tests/test_forge_label_tool.py`, `tests/test_issue_capture_boots
 
 Batch-run fixes (2026-12-08): the fixtures of three test files named no forge, so the install correctly wrote neither label tool. `tests/test_issue_capture_bootstrap.py` now puts `forge:` in its profile (gitlab for `glab`, github for `gh`); `tests/test_manifest.py` sets `forge: github` and asks `install_manifest(..., forge="github")`; `tests/test_reference_scripts.py::test_upgrade_adds_missing_files_for_selected_module` copies the profile to `dev/.cairn/profile.yml`, where the upgrade reads the forge. No change to the install code. The new test file's roster tier is recorded with the tiers commit.
 
+## Archive closeout -- Claude Sonnet 5.5 (Implementer) -- 2026-12-08
+
+Test evidence: the Step 3 batch at 87feb6360 (114 of 128 files), the 13-file and 16-file reruns at 35abd704e and the 2-file run at a15eece25, all green, so all 128 files are green at a15eece25. This closes every Remaining line above that waits on the batch run; no test was run for the archive.
+
 ## Plan costs
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |

@@ -177,6 +177,12 @@ C1 accepted and built, not dropped. The report now has a "This session" table by
 
 C2 accepted: each held-back check now has a `Remaining:` line with its Home. Both README slips fixed by exact replacement: a refused price file does mark the report incomplete, and the `waits` and `wait.by_plan_step` mentions are gone. Steps 6 and 7 stay as dropped, as the review found no scope loss.
 
+## Archive closeout -- Claude Sonnet 5.5 (Implementer) -- 2026-12-08
+
+Test evidence: the Step 3 batch at 87feb6360 (114 of 128 files), the 13-file and 16-file reruns at 35abd704e and the 2-file run at a15eece25, all green, so all 128 files are green at a15eece25. This closes every Remaining line above that waits on the batch run; no test was run for the archive.
+
+Closeout check (b), breaking one function per component and seeing a test fail, was not run; the green batch and the code review are the evidence, and it has no further home.
+
 ## Plan costs
 
 <!-- The archive command fills this table from saved measurements. -->

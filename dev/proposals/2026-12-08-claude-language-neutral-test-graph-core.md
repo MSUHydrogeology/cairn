@@ -158,3 +158,7 @@ The graph calls these and changes none of them, so the trust parts of the split 
 **ACCEPTED** at the standard tier, as revised by the Responses: four plans (1a, 1b, 2, 3), one `test_graph.py` command, reuse of the shared helpers, plans 1b and 2 after the `session.py` split. Standard tier: no Security Review.
 
 > Yes, add it, then accept at standard tier.
+
+## Archive closeout -- Claude Sonnet 5.5 (Implementer) -- 2026-12-08
+
+All four plans (1a, 1b, 2, 3) are archived with this proposal, which closes issue #116. Test evidence: the Step 3 batch at 87feb6360 (114 of 128 files), the 13-file and 16-file reruns at 35abd704e and the 2-file run at a15eece25, all green, so all 128 files are green at a15eece25. No test was run for the archive. The one licensed MATLAB rerun remains with plan 3 and plan 2: Remaining: the rerun. Home: the next MATLAB graph batch on the Mac, which needs no yes (Maintainer, 2026-12-08).

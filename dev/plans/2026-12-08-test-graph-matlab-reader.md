@@ -124,3 +124,9 @@ Not run: every test file (including the new reader test), any MATLAB run, Linux 
 **Held runs (batch follows).** `test_test_graph_port.py`, `test_test_graph_store.py`, `contract/test_test_graph_roster.py`, `test_reference_model_graph.py`, `test_scaffold.py`, `test_test_graph_matlab_reader.py`; `tests/check_cairn.py`; the base-copy refresh of the module page at release.
 
 **Batch-run fix (2026-12-08): roster tiers.** `tests/contract/test_test_graph_roster.py::test_every_cairn_test_file_is_in_exactly_one_tier` named three test files with no tier: `test_test_graph_matlab_reader` (this plan; unit), `test_forge_label_tool` (workflow) and `test_meter_split` (integration), each added to `pyproject.toml`'s `[tool.test_graph_roster]` with the other plans' files. Behind it sat a pattern that places no file, `test_upgrade_documentation_plan_moved`, whose test was removed in `b218efc09`; it is gone from the workflow tier.
+
+## Archive closeout -- Claude Sonnet 5.5 (Implementer) -- 2026-12-08
+
+Test evidence: the Step 3 batch at 87feb6360 (114 of 128 files), the 13-file and 16-file reruns at 35abd704e and the 2-file run at a15eece25, all green, so all 128 files are green at a15eece25. This closes every Remaining line above that waits on the batch run; no test was run for the archive.
+
+Remaining: the one licensed MATLAB rerun (saved MATLAB results rerun once because their keys changed). Home: the next MATLAB graph batch on the Mac, which needs no yes (Maintainer, 2026-12-08).

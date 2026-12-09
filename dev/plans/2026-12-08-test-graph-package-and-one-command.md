@@ -116,3 +116,7 @@ Built in `ada4fb786` and `b5a93ad02`; the code-review fix is in the closeout com
 - **Remaining:** `certify` on an empty graph calls `_older_board_note`, which is defined nowhere. It was undefined before this plan (`test_graph_run.py` at `67ae74504`, line 4053), so this plan did not cause it. It is a cheap defect left open here; it has no board row yet. *Closed by `0e84a34c0` (plan 1b); this line is stale.*
 - **Batch-run fixes (2026-12-08):** two failures came from this plan's files. (1) `tests/test_notice_install.py::test_every_template_py_source_carries_spdx_header`: the five `_graph/**/__init__.py` files were empty and so carried no SPDX header; each now holds the two header lines in the template and in `dev/tools/_graph/`, and the five lock hashes are refreshed. (2) `tests/test_test_graph_port.py::test_a_whole_file_guard_names_a_file_with_a_promise_block`: `test_graph.py` and `_graph/core/cli.py` are guarded whole and had no `Promises:` block; each (both copies, lock hashes refreshed) now has one that states what the file does, not a new rule. The claim-check directive lines in this plan moved to `dev/.cairn/claim-check-allow.json`.
 - **Proposal:** stays active for plans 1b, 2 and 3.
+
+## Archive closeout -- Claude Sonnet 5.5 (Implementer) -- 2026-12-08
+
+Test evidence: the Step 3 batch at 87feb6360 (114 of 128 files), the 13-file and 16-file reruns at 35abd704e and the 2-file run at a15eece25, all green, so all 128 files are green at a15eece25. This closes every Remaining line above that waits on the batch run; no test was run for the archive.

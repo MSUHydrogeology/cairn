@@ -137,6 +137,10 @@ Dispositions for the code review (d2770f4a8):
 1. **Upgrader line-ending check for `_session/`.** None added. The upgrader's CRLF message exists for `git_read.py`, which it loads to run Git; the `_session/` files carry no pinned digest, so a Windows-line-ending copy is not refused for its bytes (code review's reading). Why `git_read.py` fails to load with Windows line endings was not traced here; a Windows clone is exercised at release certification on the Windows host.
 2. **Step 10's remaining test files.** Deferred by the Maintainer, 2026-12-08: "I think we should wait on test runs until after we complete Step 3". The graph selects 56 files for `d6be0ce61..HEAD`; they run in one batch once Step 3 is complete, and this plan archives after that run passes. The same run checks the implementer's report that `tests/test_session_routines.py::test_handoff_prunes_the_intent_surface` already failed at `d6be0ce61`.
 
+## Archive closeout -- Claude Sonnet 5.5 (Implementer) -- 2026-12-08
+
+Test evidence: the Step 3 batch at 87feb6360 (114 of 128 files), the 13-file and 16-file reruns at 35abd704e and the 2-file run at a15eece25, all green, so all 128 files are green at a15eece25. This closes every Remaining line above that waits on the batch run; no test was run for the archive.
+
 ## Plan costs
 
 <!-- The archive command fills this table from saved measurements. -->

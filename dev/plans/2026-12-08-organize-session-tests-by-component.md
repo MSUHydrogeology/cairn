@@ -103,6 +103,10 @@ No test file was run (Maintainer order, 2026-12-08).
 
 Remaining: run `tests/test_session_interpreter.py`, `test_session_launcher_security.py`, `test_session_launcher.py`, `test_session_handoff.py`, `test_session_lock.py`, `test_session_encoder.py`, `test_session_contained.py`, `test_session_skill_copies.py` and `test_session_kernel.py` through the graph runner, then `check_release_test_members.py` on that report. Home: the test batch run after Step 3 of the split plan (Maintainer order, 2026-12-08).
 
+## Archive closeout -- Claude Sonnet 5.5 (Implementer) -- 2026-12-08
+
+Test evidence: the Step 3 batch at 87feb6360 (114 of 128 files), the 13-file and 16-file reruns at 35abd704e and the 2-file run at a15eece25, all green, so all 128 files are green at a15eece25. This closes every Remaining line above that waits on the batch run; no test was run for the archive.
+
 ## Plan costs
 
 <!-- The archive command fills this table from saved measurements. -->

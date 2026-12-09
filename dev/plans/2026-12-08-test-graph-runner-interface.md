@@ -139,3 +139,9 @@ Observations, not findings:
 Observations: the base copy of the module page is refreshed by the lock rebuild at release; the MATLAB runner loading the store is accepted (it needs `classify_file`).
 
 Remaining: run `tests/test_test_graph_port.py`, `tests/test_test_graph_store.py`, `tests/test_test_graph_ignored_worktree.py`, `tests/contract/test_test_graph_roster.py`, `tests/test_reference_model_graph.py`, `tests/test_vm_tool.py`, `tests/test_scaffold.py`, `tests/test_upgrade_removes_retired_files.py` and `tests/check_cairn.py`; the scratch install check of the new and retired rows. Home: the batch run after the board's Step 3, and the MATLAB rerun for the runner's bridge digest.
+
+## Archive closeout -- Claude Sonnet 5.5 (Implementer) -- 2026-12-08
+
+Test evidence: the Step 3 batch at 87feb6360 (114 of 128 files), the 13-file and 16-file reruns at 35abd704e and the 2-file run at a15eece25, all green, so all 128 files are green at a15eece25. This closes every Remaining line above that waits on the batch run; no test was run for the archive.
+
+Remaining: the one licensed MATLAB rerun (saved MATLAB results rerun once because their keys changed). Home: the next MATLAB graph batch on the Mac, which needs no yes (Maintainer, 2026-12-08).
