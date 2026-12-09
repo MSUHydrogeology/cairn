@@ -1,7 +1,7 @@
 # Put the release push script in `dev/release/` and the Consumer record in `dev/measurement/`
 
 **Author**: Claude Sonnet 5.5 (Developer)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: light
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
@@ -27,9 +27,9 @@ Proposed paths: `dev/release/push_signed_release.sh`, `dev/measurement/consumer.
 
 1. `git mv` both files.
 2. Repoint the live references, found by `git grep` (history, archives and earlier proposals keep the old paths as a record):
-   - for the script: `dev/release/RELEASE_PROCESS.md` line 382 (also the usage line inside the script, which names only the file, so no change there), `tests/check_cairn.py` line 920 and `tests/test_notice_install.py` line 53 (lists that name the path);
-   - for the record: `_RECORD` in `dev/tools/consumer.py` (line 28) and `RECORD` in `tests/test_consumer.py` (line 33), `dev/modules/consumer.md` (lines 33 and 47, relative links), `dev/release/RELEASE_PROCESS.md` line 474, `dev/release/README.md` line 11 (the link is dropped from the release index and added to the measurement `README.md` if it lists files), `dev/PLANNING.md` lines 26 and 64.
-3. Check: `link_check.py`, `claim_check.py` on each changed file, `tests/test_consumer.py`, and a final `git grep` for the old paths that finds only history.
+   - for the script: `dev/release/RELEASE_PROCESS.md` line 382 (the usage line inside the script names only the file, so no change there). Delete the script's entry in `tests/check_cairn.py` (about line 920) and in `_OWN_ONLY_SCRIPTS` in `tests/test_notice_install.py` (about line 53): both lists are exceptions for Cairn-only tools inside `dev/tools/`, and the script leaves that folder;
+   - for the record: `_RECORD` in `dev/tools/consumer.py` (line 28) and `RECORD` in `tests/test_consumer.py` (line 33), `dev/modules/consumer.md` (lines 33 and 47, relative links), `dev/release/RELEASE_PROCESS.md` line 474, `dev/PLANNING.md` lines 26 and 65 (the link keeps `#scientific-fixture-trial`), and `dev/release/README.md` line 11 (the entry is removed). Add no entry to `dev/measurement/README.md`, which keeps no file list. The record's own `../modules/consumer.md` link still resolves after the move, so it stays unchanged.
+3. Check: `link_check.py`, `claim_check.py` on each changed file, `tests/test_consumer.py`, and a final `git grep` for the old paths in which every remaining hit is in `dev/plans/archive/`, `dev/strategy/archive/`, `dev/proposals/` or a dated row of the Consumer record.
 
 Neither file is in an install map (measured: no match in `install/` or `templates/`), so adopters get nothing and no layout move is needed. Cost to keep: none.
 
