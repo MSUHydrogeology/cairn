@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Make the Consumer (Cairn's pass that removes redundant tests, rules and old plans) run on an adopter's own layout, and give its test step a duplicate screen that compares test bodies; build it now in v0.11 step 8, and have it also retire old measurement and scratch files that nothing uses; then test it on Cairn's own pass after the v0.11 tag and on a second adopter's repository (LHM suggested) in v0.12. The Consumer never edits `dev/PLANNING.md`, never removes archived proposals or strategy notes, and never adds or recommends adding anything: it only finds what can be removed. The Consumer stays local and nothing ships to adopters. The module's Safeguards section is unchanged, but the checker, one of the Consumer's protected controls, gains an adopter mode, so the checker work is heavy tier.
+The Consumer asks every eligible test, rule and file "should you be here, or are you just extra paperwork?" and removes what cannot answer, with light oversight; this proposal makes it do that and makes it run on an adopter's repository. Build it now in v0.11 step 8; test it in v0.12 on Cairn's own pass after the v0.11 tag and on a second adopter (LHM suggested). It stays local, never edits `dev/PLANNING.md`, never removes archived proposals or strategy notes, and never adds or recommends adding. It changes the checker, the test-cut grounds and one Safeguards sentence, so it is heavy tier. The consolidated statement at the end of this file is the proposal as it now stands.
 
 ## Context
 
@@ -165,3 +165,57 @@ Folded in, by the author (Claude Opus 5.5, Strategy):
 - **The step 6 suggestion is withdrawn by the coordinator**: the coordinating Strategy session withdraws its suggestion that the Consumer take on the step 6 read from `dev/release/RELEASE_PROCESS.md`, because that read checks removals and is not a search for things to remove.
 
 Status stays `awaiting-decision`; the one decision is still acceptance at heavy tier, which now also changes one Safeguards sentence.
+
+## Maintainer addition (third) -- 2026-12-09
+
+The Maintainer, in chat, verbatim, relayed by the coordinating Strategy session:
+
+> "I think you got ahead of me a bit on the Consumer proposal. I want the Consumer to look at tests skeptically, asking the question "should you be here, or are you just extra paperwork"? It should do that for rules, and it should remove files, both archived plans and untracked files that are no longer needed. Obviously it needs a bit of oversight too, but the risk of removing something that we have to add back in is far lower than the real pain of having built up too much stuff so that we cannot function properly. Agents are far too inclined to add, and not enough to subtract."
+
+What I take from it, by the author (Claude Opus 5.5, Strategy). The earlier text was mostly about making the Consumer run on another layout. The Maintainer's point is what the Consumer does once it runs: it should doubt each item and remove what cannot justify itself, with oversight but without the caution that let it cut 1 of 2,923 eligible tests on modflow_tools.
+
+The fact that matters most is finding 3 of the [adopter pass](../measurement/consumer.md#adopter-pass-on-modflow_tools): "No test in a sorted class was cut, because no kept test was shown to catch the same fault." Check 4 asks that a kept test catch the same fault as the removed one. That fits a duplicate. It cannot fit a test that is paperwork, such as one that pins wording nothing promises, because there is no fault worth catching and so no kept test to show. As written, the module cannot remove the very tests the Maintainer means. The consolidated statement below gives such tests their own removal ground.
+
+The earlier body, the Response and the two earlier additions stay above as history. **Scope delta**: preserved; nothing is dropped, and the test-cut grounds and file scope widen. Where they differ from what follows, the consolidated statement governs.
+
+## The proposal as it now stands -- consolidated -- 2026-12-09
+
+**Purpose.** For every test, rule and development file in scope, the Consumer asks: "should you be here, or are you just extra paperwork?" What cannot answer is removed, with oversight from an independent reviewer and, where removal is permanent or touches rules, from the Maintainer. Re-adding a wrongly removed item is cheaper than carrying too much, so the restore line on each cut, not a reluctance to cut, is the safety net. The Consumer never adds anything and never recommends adding anything. It never edits `dev/PLANNING.md`, a high-interaction surface, and never removes archived proposals or strategy notes, which are lasting records. It stays local to Cairn: nothing ships to adopters.
+
+**1. Tests.** A test introduced at or before the boundary tag is eligible, as now. Security tests (marked, or in a security tier) still need their Security Review, refusal and hostile-state tests stay exempt, and files an open plan is changing and failing tests stay out. Each eligible test stays only if it checks a stated promise, under [the testing rule](../rules/testing.md#where-promises-live), that no kept test also checks. Otherwise it is cut on one of two grounds:
+
+- *Duplicate.* A kept test checks the same promise. Check 4, the fault comparison, applies as today.
+- *Paperwork.* The test checks no stated promise and meets one of the testing rule's classes: it pins wording, a count or an order that nothing promises; it pins a hash or exact bytes that no code verifies; it follows a past bug's path; or it asserts a private function's output. Check 4 does not apply, because no fault needs catching. The evidence is the class and the promise the test does not check, and close-out check 1 (every public promise keeps a passing public check) still holds.
+
+A test whose class or promise is unclear goes to the independent reviewer, who keeps it only if they can name the promise it checks; it is no longer kept automatically. Every cut has its dated record line with a "restore if" condition, the reviewer reads every cut before closeout, and the next window's restores are counted as the measure of what over-cutting cost.
+
+A maintained command, `consumer.py candidates --boundary <commit>`, lists the eligible tests with the graph's language readers (Python and MATLAB). It groups exact duplicates by a body key that leaves out the name, comments and docstring, and ranks near pairs by the similarity of those same bodies. Sorting into classes stays the agent's read. On the two known duplicates, that key groups the modflow_tools pair and misses Cairn's v0.10.1 pair (one copy names a local variable the other writes inline), so both the key and the ranking are kept.
+
+**2. Rules.** Every rule line in scope gets the same question, not only repeated lines: a line stays if a reader would otherwise get something wrong and no other line tells them. Cuts still go through a rule-cuts proposal the Maintainer decides, which is the oversight. On an adopter only project-owned lines are in scope, meaning lines that differ from the installer's base copy under `dev/.cairn/base/`. Cairn-installed lines the pass doubts are reported to Cairn as candidates for removal there. Entries in the agent-observations file that a rule, plan or issue has taken up, or that have no new date since the last pass, are removed. The module's sentence "Name an entry that keeps recurring as a candidate for a rule" is deleted.
+
+**3. Files.**
+
+- *Archived plans* that no live file names are removed at the tag, as now. Links to them are repointed in whatever form the project uses, on its own host, and also in surviving records the link check reads. A project with no release tag uses a boundary commit and a retirement commit the Maintainer names, with `git show <commit>:<path>` as the recovery form.
+- *Tracked measurement and scratch files* that are old (last changed at or before the boundary) and unused (no live file or tool names them) are removed the same way, with a pointer line and `git show` recovery.
+- *Untracked files that are no longer needed*, ignored ones included, anywhere in the working tree. This excludes files a live file or tool names (ledgers, logs, settings), Git's own folder, environments and caches that tools rebuild, and the pass's own evidence. These have no copy in Git, so the pass shows the Maintainer a list (name, size, date) and deletes what the Maintainer says yes to. That one list is the oversight for permanent removals.
+
+**4. Running on an adopter.** These are the fixes the modflow_tools pass showed it needs, and that LHM would need too.
+
+- The checker finds test files through the test graph's own configuration and language plugins, not only under `tests/`.
+- Python test lists come from `pytest --collect-only`. Other languages use static `path::name` function lists from the graph's readers, which the reviewer confirms against one real run on a sample.
+- The checker gains an explicit adopter mode, `--adopter --cairn-commit <id>`. It refuses unless its own code and the module page match that Cairn commit byte for byte. It refuses on Cairn's own tree.
+- In adopter mode the checker guards the project's security tests, taken at the start commit. Each must still be collected and still marked at the end, and the marker and skip settings must not change.
+- The reference search covers the project's own code folders and recognizes test names in every language the graph reads.
+- A module section explains how to run from Cairn's copy, keep the record in the project and bring only counts and findings into Cairn.
+
+**5. Trials in v0.12.** Cairn's own pass after the v0.11 tag, then a pass on an adopter the Maintainer names (LHM suggested), each with its own run approval. Each pass plants bad cuts on a throwaway branch that the checks must refuse: an unrecorded removal, and a duplicate cut whose fault no kept test catches. On the adopter it also plants removal of a guarded test, and stripping a test's marker before removing it. Each record gives cuts by ground (duplicate, paperwork, files, rules), the reviewer's keeps, cost (from the Meter where it can read the sessions) and, one window later, restores. Checks 2 and 3 are made by the checker on both passes; check 4 stays an agent check by design.
+
+**6. Plans and tier.** Heavy.
+
+- *Plan 1* has Security Review at the plan stage, because it changes what the Consumer's protected controls accept: the checker (section 4), the test-cut grounds and check 4's scope (section 1), and the Safeguards sentence "Suggest simpler ways to uphold the anchors..." The plan rewrites that sentence as "Suggest removals or consolidations that uphold the anchors through the existing process." Accepting this proposal is the Maintainer Decision that sentence needs.
+- *Plan 2* has internal review: the candidate command and the module text for rules (section 2), files (section 3) and the adopter section.
+- The board's v0.11 step 8 row exists; the coordinator adds the two v0.12 trial rows at the Decision.
+
+**What would show it wrong.** Many restores in the next window; a planted bad cut that passes; a public promise left without a passing check after a paperwork cut; a deleted untracked file that was needed and that the Maintainer was not shown; or a trial that still needs a hand-made check 2 or 3.
+
+**Decision asked of the Maintainer.** Accept this consolidated statement at heavy tier.
