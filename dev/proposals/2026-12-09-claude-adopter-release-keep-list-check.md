@@ -65,3 +65,13 @@ An adopter gives the array form a list that omits a path they meant to keep, and
 
 > "Yes, I do"
 
+## Implementation verification
+
+Built as written. Measured, 2026-12-09:
+
+- `link_check.py --release-boundary` now accepts a flat JSON array (`dev/tools/link_check.py` and its twin `templates/modules/team-gated/link_check.py`, identical). Every tracked path outside `dev/` that the list does not select is development. The object form is unchanged. Both forms print one count line ("N kept file(s), M development file(s) outside dev/"). The array form reaches the unmatched-selector, overlap and `AGENTS.md` rules by the same branches as the object form, so I added no separate unmatched-selector case.
+- New test `test_release_boundary_accepts_flat_keep_list` covers a clean run with counts, a `dev/` citation in a kept file, a list missing `AGENTS.md`, and a keep entry under `dev/` (overlap). `tests/test_doc_drift_tools.py` and the `-k "link or boundary or drift"` slice of `tests/test_upgrade_module_additions.py`: 81 passed, 1 skipped (a Windows-only test).
+- On `dev/release/keep.json` the report says 334 kept and 363 development files outside `dev/`, 0 incomplete, 1689 `dev reference` findings in 163 kept files and 10 exempt `AGENTS.md` pointers. The findings come mostly from shipped install and template files that name the adopter's own `dev/` tree (largest: `install/_scaffold/config.py` 267, `layout_catalog.py` 117, `install/UPGRADE.md` 65). I did not triage them; the report stays advisory, as the proposal said. They are a separate decision, not a defect of this change.
+- The example list on an adopter-style copy (four kept files plus a stub `dev/README.md`) classified 4 kept, 1 development and 1 exempt pointer; the run was INCOMPLETE only because my stub `dev/README.md` has no tree section.
+- Lock rows for `dev/tools/link_check.py` and `dev/modules/doc-drift-prevention.md` refreshed with `upgrade --finalize`. `adopter-release.md` has no lock row.
+- `python tests/check_cairn.py` exits 1 on two items that are not in my files: a path in group 3's plan (`dev/plans/2026-12-09-shared-helpers-group-3.md:327`) and an instruction-comment finding in `docs/skills-compatibility.md:5`. I did not run the rest of the test suite.

@@ -19,7 +19,13 @@ actions.
    Include the software or data, how to use it, its license and notices, and
    the citation files your project uses. Leave the deliberation tree, private
    evidence, scratch files and repository administration outside the archive.
-   Check links and path references in kept files against that boundary.
+   Commit the list in the project; the example's file name is its home. Before
+   approving the candidate, run
+   `python dev/tools/link_check.py --release-boundary <list>` on it. The check
+   reports kept files that cite a `dev/` path. One exception: `AGENTS.md` is
+   kept and may cite `dev/` only to point at the development rules. Every
+   `dev/` path is development, and a keep entry under `dev/` is reported as an
+   overlap.
 3. In the kept README and the first user-guide page, give agents a direct
    entry. For example, write “Agents: read `RULES.md`, then this guide.” In
    `RULES.md`, identify the sections that contain the run rules users need.

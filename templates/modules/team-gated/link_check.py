@@ -1247,8 +1247,11 @@ def release_boundary(root: Path, scope_path: Path) -> int:
     try:
         rel = scope_path if not scope_path.is_absolute() else scope_path.relative_to(root)
         scope = json.loads(_boundary_read(root, rel.as_posix()))
+        flat = isinstance(scope, list)
+        if flat:
+            scope = {'kept': scope, 'development': []}
         if not isinstance(scope, dict) or set(scope) != {'kept', 'development'}:
-            raise ValueError('scope must contain exactly kept and development')
+            raise ValueError('scope must be a keep-list array or contain exactly kept and development')
         selectors = {}
         for key in ('kept', 'development'):
             if not isinstance(scope[key], list):
@@ -1266,16 +1269,21 @@ def release_boundary(root: Path, scope_path: Path) -> int:
             if not any(matches(path, selector) for path in paths):
                 incomplete.append(f'unmatched {group} selector: {selector}')
     kept = []
+    developed = 0
     for path in paths:
         if path.startswith('dev/'):
             if any(matches(path, x) for x in selectors['kept']):
                 incomplete.append(f'overlapping classification: {path}')
             continue
         classes = [key for key in selectors if any(matches(path, x) for x in selectors[key])]
+        if flat and not classes:
+            classes = ['development']
         if len(classes) != 1:
             incomplete.append(f'unclassified or overlapping: {path}')
         elif classes[0] == 'kept':
             kept.append(path)
+        else:
+            developed += 1
     if 'AGENTS.md' not in kept:
         incomplete.append('AGENTS.md must be tracked and kept')
     directories = set()
@@ -1346,6 +1354,7 @@ def release_boundary(root: Path, scope_path: Path) -> int:
         print(f'  FINDING {item}')
     for item in sorted(incomplete):
         print(f'  INCOMPLETE {item}')
+    print(f'release-boundary: {len(kept)} kept file(s), {developed} development file(s) outside dev/')
     status = 'INCOMPLETE' if incomplete else ('WITH FINDINGS' if findings else 'CLEAN')
     print(f'release-boundary: {status}; {len(findings)} finding(s), {len(incomplete)} incomplete, {exempt} AGENTS.md pointer(s) exempt')
     return 2 if incomplete else 0

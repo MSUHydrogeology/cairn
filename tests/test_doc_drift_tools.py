@@ -1015,6 +1015,40 @@ def test_installed_release_boundary_report(tmp_path: Path):
     assert bound.returncode == 2 and 'INCOMPLETE' in bound.stdout
 
 
+def test_release_boundary_accepts_flat_keep_list(tmp_path: Path):
+    import json
+
+    root = tmp_path / 'project'
+    root.mkdir()
+    assert _scaffold(root, ['doc-drift-prevention']) == 0
+    checker = root / 'dev/tools/link_check.py'
+    subprocess.run(['git', 'init', '-q', str(root)], check=True)
+    def write(path, text):
+        target = root / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text)
+    write('AGENTS.md', 'Development: dev/tools/link_check.py\n')
+    write('dev/README.md', '## The tree\n\n| Path | Purpose |\n|---|---|\n| `tools/` | Tools |\n')
+    write('dev/tools/README.md', 'Tools.\n')
+    write('kept.md', 'A kept document.\n')
+    write('private.md', 'Not shipped.\n')
+    keep = root / 'keep.json'
+    keep.write_text(json.dumps(['AGENTS.md', 'kept.md']))
+    subprocess.run(['git', '-C', str(root), 'add', '-f', 'AGENTS.md', 'kept.md', 'private.md', 'keep.json', 'dev/README.md', 'dev/tools/README.md'], check=True)
+    def run():
+        return subprocess.run([sys.executable, str(checker), '--root', str(root), '--release-boundary', 'keep.json'], cwd=tmp_path, text=True, capture_output=True)
+    clean = run()
+    assert clean.returncode == 0 and 'CLEAN' in clean.stdout
+    assert '2 kept file(s), 2 development file(s) outside dev/' in clean.stdout
+    write('kept.md', '[development](dev/tools/README.md)\n')
+    assert 'dev reference: kept.md:1' in run().stdout
+    write('kept.md', 'A kept document.\n')
+    keep.write_text(json.dumps(['kept.md']))
+    assert run().returncode == 2 and 'AGENTS.md must be tracked and kept' in run().stdout
+    keep.write_text(json.dumps(['AGENTS.md', 'dev/tools/README.md']))
+    assert 'overlapping classification: dev/tools/README.md' in run().stdout
+
+
 def test_project_tests_can_use_both_locations_and_release_without_dev(tmp_path: Path):
     root = tmp_path / 'project'
     (root / 'tests').mkdir(parents=True)
