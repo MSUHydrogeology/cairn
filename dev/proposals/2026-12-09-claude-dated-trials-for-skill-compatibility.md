@@ -1,7 +1,7 @@
 # Record skill-compatibility as dated, attended trials
 
 **Author**: Claude Sonnet 5.5 (Developer)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: light
 **Plan review**: none (light has no plan)
 **Opened**: 2026-12-09
@@ -64,3 +64,12 @@ I read the proposal, both copies of `vendor_targets.yml` (identical by `cmp`), `
 6. **Header omits the manifest.** "Bright lines only" skips the lock/manifest surface named in finding 3. Satisfier: list it in the header; the tier stays light because the edit is data, not behavior.
 
 **Not checked:** the exact generator output after the edit, whether other tests read `level` (the search found only `test_skills_matrix.py`), and the Maintainer's three-tool claim beyond the proposal's quote.
+
+## Decision -- Anthony Kendall (Maintainer) -- 2026-12-09
+
+**Tier**: light
+
+**ACCEPTED.** Asked "do you accept the dated-trials proposal as written?", the Maintainer answered, verbatim:
+
+> "Yes"
+
