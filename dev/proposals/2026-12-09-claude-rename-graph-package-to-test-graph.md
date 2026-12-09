@@ -1,7 +1,7 @@
 # Name the graph package `_test_graph`, to match `test_graph.py`
 
 **Author**: Claude Sonnet 5.5 (Developer)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: light
 **Plan review**: none (light has no plan)
 **Opened**: 2026-12-09
@@ -79,3 +79,12 @@ Any remaining import or path error that names `_graph` after the rename, or the 
 **Checked and fine**: the exclusions (archives, `graph_release.py`) match the stated reasons; the generated-files rule (`dev/.cairn/` regenerated, not hand-edited) is the right one; the Evidence plan names checks that would catch a miss; no rule or high-risk surface changes, so light is the correct lane; Scope delta `preserved` is accurate.
 
 **Not checked**: any test, the install dry-run, or whether group 3's archive date leaves the plan step unblocked.
+
+## Decision -- Anthony Kendall (Maintainer) -- 2026-12-09
+
+**Tier**: light
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> "Yes, I accept it as written"
+
