@@ -371,6 +371,19 @@ def test_a_linked_artifact_is_named_and_never_read(tree):
     assert "symbolic link, not read" in out.stdout and "Outside" not in out.stdout
 
 
+def test_next_refuses_a_linked_requested_root(tree, tmp_path):
+    elsewhere = tmp_path / "linked-root"
+    try:
+        make_symlink(elsewhere, tree.root)
+    except OSError:
+        pytest.skip("links are not available here")
+    (tree.root / "dev/proposals/2026-01-01-loader.md").unlink()   # the plan route reads the claims
+    subprocess.run(["git", "commit", "-qam", "drop"], cwd=tree.root, env=tree.env, check=True)
+    assert tree.board("--next", "--root", str(tree.root)).stdout.startswith("NEXT (implementer")
+    linked = tree.board("--next", "--root", str(elsewhere))
+    assert "linked path" in linked.stdout + linked.stderr and "Traceback" not in linked.stderr
+
+
 def test_json_and_maintainer_views_cannot_be_combined(tree):
     assert tree.board("--json", "--maintainer").returncode == 2
 

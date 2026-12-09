@@ -135,7 +135,7 @@ def test_the_text_of_a_read_error_is_printed_encoded(tmp_path):
 @pytest.mark.native("posix")
 def test_the_text_of_an_inspect_error_is_printed_encoded(tmp_path):
     root = _repo(tmp_path)
-    _bind(root, "/tmp/" + "a" * 300 + "ㅤ" + "/python")
+    _bind(root, f"{tmp_path.resolve()}/" + "a" * 300 + "ㅤ" + "/python")
     with pytest.raises(lifecycle.LifecycleError, match="could not be inspected") as caught:
         lifecycle.resolve_interpreter(root)
     _assert_inert(str(caught.value))

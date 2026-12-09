@@ -466,6 +466,26 @@ def test_hook_commands_refuse_by_name_without_a_usable_session_kernel(repo, stat
     assert not (repo.root / ".git/hooks/post-commit").exists()
 
 
+@pytest.mark.skipif(os.name == "nt", reason="the hook is a shell script")
+def test_list_and_the_hook_still_answer_when_the_session_folder_is_linked(repo):
+    assert repo.intent("install-hook").returncode == 0
+    repo.write("dev/a.md")
+    assert repo.intent("claim", "--files", "dev/a.md", "--action", "edit").returncode == 0
+    kernel = repo.root / "dev/tools/_session"
+    elsewhere = repo.root / "kernel-elsewhere"
+    kernel.rename(elsewhere)
+    try:
+        kernel.symlink_to(elsewhere, target_is_directory=True)
+    except OSError as exc:
+        pytest.skip(f"symlinks unavailable: {exc}")
+    listed = repo.intent("list")
+    assert "Traceback" not in listed.stderr, listed.stderr
+    assert listed.returncode == 0 and "dev/a.md" in listed.stdout
+    assert "session kernel missing or linked" in listed.stderr
+    repo.git("add", "dev/a.md")
+    assert repo.git("commit", "-q", "-m", "work").returncode == 0
+
+
 HELD = "dev/proposals/2026-12-08-held.md"
 HELD_ARCHIVED = "dev/proposals/archive/2026-12-08-held.md"
 

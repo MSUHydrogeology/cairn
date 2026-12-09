@@ -210,7 +210,7 @@ def _meter_refresh_before_prune(root: Path, interpreter: str) -> str | None:
     tool_rel = _tool_rel()
     meter_tool = root / tool_rel / "meter.py"
     try:
-        if (_path_has_link_or_reparse(meter_tool)
+        if (path_has_link(meter_tool)
                 or not stat.S_ISREG(os.lstat(meter_tool).st_mode)):
             return None
     except (OSError, LifecycleError):
@@ -313,7 +313,7 @@ def _meter_report_after_refresh(root: Path, interpreter: str) -> List[str] | Non
     """
     meter_tool = root / _tool_rel() / "meter.py"
     try:
-        if (_path_has_link_or_reparse(meter_tool)
+        if (path_has_link(meter_tool)
                 or not stat.S_ISREG(os.lstat(meter_tool).st_mode)):
             return None
     except (OSError, LifecycleError):
@@ -384,10 +384,10 @@ def _prune_intents(root: Path, interpreter: str, days: int, *,
     dotgit = root / ".git"
     try:
         main_checkout = (
-            not _path_has_link_or_reparse(dotgit)
+            not path_has_link(dotgit)
             and stat.S_ISDIR(os.lstat(dotgit).st_mode)
         )
-    except OSError:
+    except (OSError, LifecycleError):
         main_checkout = False
     if not main_checkout:
         _emit("skipping intent prune: this is not a verified main checkout")
@@ -570,17 +570,14 @@ def _do_full_handoff(root: Path, args: argparse.Namespace) -> int:
 
 # Names from components that import this one are bound last, so a cycle of
 # calls between components resolves once every definition exists.
-from .contained import _assert_not_linked  # noqa: E402
+from .contained import _assert_not_linked, path_has_link  # noqa: E402
 from .encoder import (  # noqa: E402
     _decode_child_output,
     _encode_child_output,
     encode_display,
 )
 from .end import _reflections_dir  # noqa: E402
-from .interpreter import (  # noqa: E402
-    _path_has_link_or_reparse,
-    resolve_interpreter,
-)
+from .interpreter import resolve_interpreter  # noqa: E402
 from .lock import HandoffLock  # noqa: E402
 from .shared import (  # noqa: E402
     LifecycleError,

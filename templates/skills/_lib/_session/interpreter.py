@@ -50,7 +50,7 @@ def _probe_interpreter(interp: Path) -> str:
     on an unreadable parent, so guarding only the ``stat()`` probe would leave
     that case an uncaught traceback.
     """
-    if _has_symlink_component(interp):        # may raise OSError
+    if path_has_link(interp):        # may raise OSError or LifecycleError
         return "symlinked"
     try:
         interp.stat()
@@ -219,7 +219,7 @@ def resolve_interpreter(root: Path) -> Tuple[str, str]:
     if cfg is None:
         _warn_missing_binding_once()
         return sys.executable, "fallback"
-    if _path_has_link_or_reparse(cfg):
+    if path_has_link(cfg):
         raise LifecycleError("Git interpreter binding path contains a link or reparse point; refusing to run a sub-tool")
     try:
         cfg_stat = os.lstat(cfg)
@@ -273,7 +273,7 @@ def resolve_interpreter(root: Path) -> Tuple[str, str]:
         )
     try:
         shape = _probe_interpreter(interp)
-    except (OSError, ValueError) as exc:       # EACCES / ELOOP / ENAMETOOLONG / a
+    except (OSError, ValueError, LifecycleError) as exc:       # EACCES / ELOOP / ENAMETOOLONG / a
         # string that cannot be a path (a lone surrogate)
         raise LifecycleError(
             f'{shown_cfg}: "interpreter" could not be inspected '
@@ -304,22 +304,6 @@ def resolve_interpreter(root: Path) -> Tuple[str, str]:
         _warn_untrusted_once(untrusted)
         return sys.executable, "fallback-untrusted"
     return str(interp), "local-env.json"
-
-
-def _path_has_link_or_reparse(path: Path) -> bool:
-    """Check each named component without following links or Windows junctions."""
-    cur = Path(path.anchor)
-    for part in path.parts[1:]:
-        cur = cur / part
-        try:
-            if cur.is_symlink():
-                return True
-            isjunction = getattr(os.path, "isjunction", None)
-            if isjunction and isjunction(cur):
-                return True
-        except OSError as exc:
-            raise LifecycleError("Git interpreter binding path could not be inspected") from exc
-    return False
 
 
 def _git_binding_path(root: Path) -> Optional[Path]:
@@ -385,7 +369,7 @@ def _read_git_pointer(root: Path, dotgit: Path) -> Path:
     if not pointer.is_absolute():
         pointer = dotgit.parent / pointer
     pointer = Path(os.path.abspath(pointer))
-    if _path_has_link_or_reparse(pointer):
+    if path_has_link(pointer):
         raise LifecycleError(".git pointer target contains a link or reparse point")
     try:
         if not stat.S_ISDIR(os.stat(pointer).st_mode):
@@ -397,7 +381,7 @@ def _read_git_pointer(root: Path, dotgit: Path) -> Path:
 
 # Names from components that import this one are bound last, so a cycle of
 # calls between components resolves once every definition exists.
-from .contained import _has_symlink_component  # noqa: E402
+from .contained import path_has_link  # noqa: E402
 from .encoder import encode_display, encode_display_path  # noqa: E402
 from .shared import (  # noqa: E402
     LifecycleError,

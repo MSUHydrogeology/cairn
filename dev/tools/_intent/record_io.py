@@ -59,8 +59,7 @@ from pathlib import Path
 from typing import Dict, Iterator, List, Optional, Sequence
 
 from .shared import (
-    INTENTS_LOG_PATH, _SHARED_INTENTS_LOG_PATH, _has_link_or_reparse,
-    _kernel, claim_covers, claim_entry, claim_name,
+    INTENTS_LOG_PATH, _SHARED_INTENTS_LOG_PATH, _kernel, claim_covers, claim_entry, claim_name,
 )
 
 
@@ -88,6 +87,14 @@ STAGE_RESERVED_NAMES = frozenset({
 
 _HEX64_RE = re.compile(r"[0-9a-f]{64}")
 
+
+
+def _linked(path: Path) -> bool:
+    """Whether a link lies on the path; a missing or linked session kernel refuses like a linked path."""
+    try:
+        return _kernel().path_has_link(path)
+    except RuntimeError as exc:           # LifecycleError: kernel unusable, or the path cannot be checked
+        raise OSError(f"cannot check the path for links: {exc}") from exc
 
 def validate_stage_name(value: object, *, field: str = "name") -> str:
     """Validate and return a safe POSIX-relative plan or step name.
@@ -240,7 +247,7 @@ def append_record(
     # The CLI also passes the cached default explicitly. Never recreate its
     # shared parent after import, or follow a replacement link there.
     if target == _SHARED_INTENTS_LOG_PATH:
-        if _has_link_or_reparse(target.parent) or not target.parent.is_dir():
+        if _linked(target.parent) or not target.parent.is_dir():
             raise OSError("shared claims directory is missing or linked; refusing append")
     else:
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -445,7 +452,7 @@ def read_log(log_path: Optional[Path] = None, *, strict: bool = False
     """
     target = log_path if log_path is not None else INTENTS_LOG_PATH
     if strict:
-        if _has_link_or_reparse(target):
+        if _linked(target):
             raise OSError("claims ledger path is missing or linked")
         try:
             before = os.lstat(target)
@@ -458,7 +465,7 @@ def read_log(log_path: Optional[Path] = None, *, strict: bool = False
         fd = os.open(target, flags)
         try:
             opened = os.fstat(fd)
-            if _has_link_or_reparse(target):
+            if _linked(target):
                 raise OSError("claims ledger path changed or is linked")
             after = os.lstat(target)
             identity = (before.st_dev, before.st_ino)

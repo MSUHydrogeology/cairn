@@ -328,7 +328,11 @@ def _next_claims(root: Path):
     if engine is None:
         return None
     trusted_root = Path(engine._REPO_ROOT).resolve()
-    if engine.shared._has_link_or_reparse(root):
+    try:
+        linked = engine.shared._kernel().path_has_link(root)
+    except RuntimeError as exc:  # the session kernel is missing or linked, or the path cannot be checked
+        raise _NextStop("requested root could not be checked") from exc
+    if linked:
         raise _NextStop("requested root contains a linked path")
     if root.resolve() != trusted_root:
         raise _NextStop("foreign root has no verified claims resolver")

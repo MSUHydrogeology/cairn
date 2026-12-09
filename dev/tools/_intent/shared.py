@@ -57,25 +57,6 @@ def _kernel():
     return _KERNEL
 
 
-def _has_link_or_reparse(path: Path) -> bool:
-    """Check every existing component without following it first."""
-    # absolute() retains both links and '..' for the component walk.
-    path = path.absolute()
-    current = Path(path.anchor)
-    for part in path.parts[1:]:
-        current = current / part
-        try:
-            info = os.lstat(current)
-        except OSError:
-            return True
-        if stat.S_ISLNK(info.st_mode):
-            return True
-        attrs = getattr(info, "st_file_attributes", 0)
-        if attrs & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400):
-            return True
-    return False
-
-
 def _absolute_pointer(value: str, base: Path) -> Path:
     path = Path(value)
     if not path.is_absolute():
@@ -93,9 +74,13 @@ def _shared_intents_path() -> tuple[Path, Optional[str]]:
     local = root / "dev" / "intents.jsonl"
     dotgit = root / ".git"
     try:
-        if (_has_link_or_reparse(_CLAIMS_ORIGIN)
-                or _has_link_or_reparse(root) or dotgit.is_symlink()
-                or (dotgit.exists() and _has_link_or_reparse(dotgit))):
+        linked = _kernel().path_has_link
+    except RuntimeError:
+        return local, "session kernel missing or linked"
+    try:
+        if (linked(_CLAIMS_ORIGIN)
+                or linked(root) or dotgit.is_symlink()
+                or (dotgit.exists() and linked(dotgit))):
             return local, "checkout or .git path contains a link or reparse point"
         mode = os.lstat(dotgit).st_mode
         if stat.S_ISDIR(mode):
@@ -106,25 +91,25 @@ def _shared_intents_path() -> tuple[Path, Optional[str]]:
         if len(lines) != 1 or not lines[0].startswith("gitdir: "):
             return local, ".git pointer is malformed"
         admin = _absolute_pointer(lines[0][len("gitdir: "):], root)
-        if _has_link_or_reparse(admin) or not admin.is_dir():
+        if linked(admin) or not admin.is_dir():
             return local, "worktree administration path is missing or linked"
         admin = Path(os.path.abspath(admin))
         commondir_file = admin / "commondir"
-        if _has_link_or_reparse(commondir_file) or not commondir_file.is_file():
+        if linked(commondir_file) or not commondir_file.is_file():
             return local, "worktree commondir is missing or linked"
         common_text = commondir_file.read_text(encoding="utf-8").strip()
         common = _absolute_pointer(common_text, admin)
-        if _has_link_or_reparse(common) or not common.is_dir():
+        if linked(common) or not common.is_dir():
             return local, "common Git directory is missing or linked"
         common = Path(os.path.abspath(common))
         expected_parent = common / "worktrees"
         if _path_key(admin.parent) != _path_key(expected_parent) or not admin.name:
             return local, "administration path is not <common>/worktrees/<name>"
         backpointer = admin / "gitdir"
-        if _has_link_or_reparse(backpointer) or not backpointer.is_file():
+        if linked(backpointer) or not backpointer.is_file():
             return local, "worktree back-pointer is missing or linked"
         back = _absolute_pointer(backpointer.read_text(encoding="utf-8").strip(), admin)
-        if _has_link_or_reparse(back):
+        if linked(back):
             return local, "worktree back-pointer target is missing or linked"
         if _path_key(back) != _path_key(dotgit):
             return local, "worktree back-pointer does not name this .git file"
@@ -132,10 +117,10 @@ def _shared_intents_path() -> tuple[Path, Optional[str]]:
         if common.name != ".git" or _path_key(main / ".git") != _path_key(common):
             return local, "common directory is not the main checkout's .git"
         dev = main / "dev"
-        if _has_link_or_reparse(main) or _has_link_or_reparse(dev) or not dev.is_dir():
+        if linked(main) or linked(dev) or not dev.is_dir():
             return local, "main checkout is missing or its dev directory is absent/linked"
         return main / "dev" / "intents.jsonl", None
-    except (OSError, UnicodeError, ValueError):
+    except (OSError, UnicodeError, ValueError, RuntimeError):  # RuntimeError: the kernel could not check a path
         return local, "Git pointer chain could not be verified"
 
 #: Default location of the active intent log (gitignored).

@@ -450,22 +450,6 @@ def _create_text_exclusive(path: Path, text: str) -> None:
         handle.write(text)
 
 
-def _has_symlink_component(path: Path) -> bool:
-    """True if `path` or any of its parents is a symlink.
-
-    The interpreter trust root must not be reachable through a symlink (leaf or
-    parent), since a symlink can be retargeted out-of-band to redirect which
-    binary runs.
-    """
-    cur = path
-    while True:
-        if cur.is_symlink():
-            return True
-        if cur.parent == cur:
-            return False
-        cur = cur.parent
-
-
 def _assert_fanout_contained(dst: Path, target: Path) -> None:
     """Refuse a fan-out destination reached through a **symlinked parent** or
     resolving **outside** *target*.  ``dst`` itself may be the symlink we

@@ -641,7 +641,7 @@ def test_a_not_executable_refusal_names_the_path_only_in_encoded_form(tmp_path):
 
 @pytest.mark.native("posix")
 def test_a_could_not_inspect_refusal_names_the_path_only_in_encoded_form(tmp_path):
-    root = _bound_project(tmp_path, "/tmp/" + "a" * 300 + _NASTY + "/python")
+    root = _bound_project(tmp_path, f"{tmp_path.resolve()}/" + "a" * 300 + _NASTY + "/python")
     with pytest.raises(lifecycle.LifecycleError, match="could not be inspected") as caught:
         lifecycle.resolve_interpreter(root)
     _assert_inert(str(caught.value))
