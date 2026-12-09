@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-The Consumer asks every eligible test, rule and file "should you be here, or are you just extra paperwork?" and removes what cannot answer, with light oversight; this proposal makes it do that and makes it run on an adopter's repository. Build it now in v0.11 step 8; test it in v0.12 on Cairn's own pass after the v0.11 tag and on a second adopter (LHM suggested). It stays local, never edits `dev/PLANNING.md`, never removes archived proposals or strategy notes, and never adds or recommends adding. It changes the checker, the test-cut grounds and one Safeguards sentence, so it is heavy tier. The consolidated statement at the end of this file is the proposal as it now stands.
+The Consumer asks every eligible test, rule and file "should you be here, or are you just extra paperwork?" and removes what cannot answer, with light oversight. For tests it keeps a test for the failures only it would catch, judging each test file as a theme through the test graph's `Guards:` lists and existing read-only reports. This proposal makes it do that and makes it run on an adopter's repository. Build it now in v0.11 step 8; test it in v0.12 on Cairn's own pass after the v0.11 tag and on a second adopter (LHM suggested). It stays local, never edits `dev/PLANNING.md`, never removes archived proposals or strategy notes, and never adds or recommends adding. It changes the checker, the test-cut grounds and one Safeguards sentence, so it is heavy tier. The current statement at the end of this file is the proposal as it now stands.
 
 ## Context
 
@@ -178,7 +178,7 @@ The fact that matters most is finding 3 of the [adopter pass](../measurement/con
 
 The earlier body, the Response and the two earlier additions stay above as history. **Scope delta**: preserved; nothing is dropped, and the test-cut grounds and file scope widen. Where they differ from what follows, the consolidated statement governs.
 
-## The proposal as it now stands -- consolidated -- 2026-12-09
+## Consolidated statement (superseded by the current statement at the end) -- 2026-12-09
 
 **Purpose.** For every test, rule and development file in scope, the Consumer asks: "should you be here, or are you just extra paperwork?" What cannot answer is removed, with oversight from an independent reviewer and, where removal is permanent or touches rules, from the Maintainer. Re-adding a wrongly removed item is cheaper than carrying too much, so the restore line on each cut, not a reluctance to cut, is the safety net. The Consumer never adds anything and never recommends adding anything. It never edits `dev/PLANNING.md`, a high-interaction surface, and never removes archived proposals or strategy notes, which are lasting records. It stays local to Cairn: nothing ships to adopters.
 
@@ -219,3 +219,117 @@ A maintained command, `consumer.py candidates --boundary <commit>`, lists the el
 **What would show it wrong.** Many restores in the next window; a planted bad cut that passes; a public promise left without a passing check after a paperwork cut; a deleted untracked file that was needed and that the Maintainer was not shown; or a trial that still needs a hand-made check 2 or 3.
 
 **Decision asked of the Maintainer.** Accept this consolidated statement at heavy tier.
+
+## Maintainer addition (fourth) -- 2026-12-09
+
+The Maintainer, in chat, verbatim, relayed by the coordinating Strategy session: "So, I can envision a whole bunch of tests that "check the same promise" because tests aren't written as promise-checks. They are often conceptual, or thematic, right?" The coordinator answered that the rule should rest on failures, not on a promise per test: keep a test for the failures only it would catch, and judge a theme as a group. The Maintainer: "I am willing to try that out, yes. Could you please refresh yourself about the promise graph testing that we have here, and make sure that this proposal really reflects what we are trying to do?"
+
+What I read, by the author (Claude Opus 5.5, Strategy): [the testing rule](../rules/testing.md) and [the test-graph module page](../modules/test-graph.md) at `5c49bbc56`, and the guard comparison in `dev/tools/_test_graph/core/coverage.py`. What they say, and what it changes:
+
+- **Testing here is for less work, not more.** The rule opens with the Maintainer's words that the goal is "less work on testing (or its machinery) and more work on the actual code itself". The consolidated statement's per-test promise question and its new `candidates` command both pull the other way. The current statement drops the command.
+- **The graph's unit is the test file, which is a theme.** Each test file declares in its `Guards:` list the promise owners it protects, and runs and turns green as a file. So the graph already records what each theme is there for, and which owners several themes guard. The test step now judges a file as a group first.
+- **The rule already lists the paperwork classes** under "Where promises live": a hash or exact bytes no code verifies, a past bug's path, a private function's output, wording, a count or an order nothing promises. Its reason fits the failure framing: such a test "fails on every edit" and "cannot say what broke". It catches change, not failure.
+- **Two read-only reports already exist and start no tests.** `test_coupling.py` lists private reach, and the rule calls it "a review prompt, not a deletion list". `test_graph.py coverage --current` lists guard coverage per owner.
+- **A guard check already exists for afterwards.** From reading `coverage.py`, not by running it, `coverage BASE HEAD` reports a `new uncovered` row, and exits 1, for a declaration that had an explicit guard at the base and has none at the head. So it catches an owner whose last explicit guard a cut removed. It does not see owners guarded only by a broader folder or file guard.
+
+The coordinator's counts, checked by me with both reports at `5c49bbc56`, no tests started:
+- `test_coupling.py`: 154 Python test files, 56 with private reach (608 reaches in all), and 1 without a promise list.
+- `coverage --current`: 1,404 guard-coverage rows (732 broader-folder, 414 broader-file, 225 no-guard, 18 explicit, and 15 that combine a broader guard with an import), plus 79 missing-file-promise, 38 missing-symbol-promise and 23 private-symbol-promise rows.
+
+On the adopters, a search for a `Guards:` header today found it in 283 of modflow_tools' 283 Python test files, in 62 of LHM's 361, and in none of LHM's MATLAB files. So on LHM the graph says little about what each theme guards, and the test step there rests mostly on reading. I did not run either report on an adopter.
+
+**Scope delta**: degraded for one unit. The `consumer.py candidates` command is withdrawn. **disposition**: accept. The guard data and the two existing reports narrow the comparison to tests that guard the same owners. The measured duplicates showed an exact body key finds only one of the two known pairs anyway.
+
+## The proposal as it now stands -- current -- 2026-12-09
+
+**Purpose.** For every test, rule and development file in scope, the Consumer asks: "should you be here, or are you just extra paperwork?" What cannot answer is removed, with oversight from an independent reviewer and, where removal is permanent or touches rules, from the Maintainer. Re-adding a wrongly removed item is cheaper than carrying too much, so the safety net is the restore line on each cut, not reluctance to cut. The Consumer never adds anything and never recommends adding anything. It never edits `dev/PLANNING.md` and never removes archived proposals or strategy notes. It stays local to Cairn: nothing ships to adopters.
+
+**1. Tests: keep a test for the failures only it would catch.** A failure means something a caller, a user or a downstream result relies on going wrong. Tests are written as themes, not as one check per promise, so the judgment works the way the test graph does.
+
+- *Judge the theme first.* The graph's unit is the test file. Its `Guards:` list names the promise owners it protects. For each file, ask what failures it would catch that no kept file would. Then ask the same of each test inside it.
+- *Eligible.* Tests introduced at or before the boundary tag, as now. Excluded:
+  - security tests, which still need their Security Review;
+  - refusal and hostile-state tests, which stay exempt;
+  - files an open plan is changing, and failing tests, which stay out.
+- *Three grounds for a cut:*
+  - **Overlap.** Kept tests catch the same failures, within the file or in another file guarding the same owners. Check 4 applies as today: a fault set is agreed before the cut, and the kept tests must catch each fault.
+  - **Paperwork.** The test catches no failure that matters. It fails on a correct rewrite rather than on a wrong result, because it is one of the testing rule's classes: a hash or exact bytes no code verifies; a past bug's path; a private function's output; or wording, a count or an order nothing promises. There is no failure to compare, so check 4 does not apply. The evidence is the class.
+  - **Whole theme.** When every test in a file is overlap or paperwork, the file goes as one cut, and its `Guards:` entries go with it.
+
+  Combining tests into one parametrized test stays allowed.
+- *Unclear cases.* A test whose worth is unclear goes to the independent reviewer, who keeps it only by naming a failure that only it catches.
+- *Inputs, all existing and read-only:*
+  - `coverage --current`'s guard-coverage rows: which files guard which owners. Owners guarded by several files are where overlap is likely.
+  - `test_coupling.py`: private reach, which prompts the private-output question.
+  - Reading the tests.
+
+  No new Consumer command is added. Where a project has few `Guards:` lists, as LHM today, the reading carries the step, and the record says so.
+- *Afterwards.* `coverage BASE HEAD`, which the rule already asks for at handoff, must show no `new uncovered` row. That is the machine part of closeout check 1 (every public promise keeps a passing public check) for owners with explicit guards. The reviewer reads the rest.
+- *Record.* Every cut has its dated line with a "restore if" condition. The reviewer reads every cut before closeout. Restores in the next window are counted as the measure of what over-cutting cost.
+
+**2. Rules.** Every rule line in scope gets the same question, not only repeated lines. A line stays if a reader would otherwise get something wrong and no other line tells them.
+- Cuts still go through a rule-cuts proposal the Maintainer decides, which is the oversight.
+- On an adopter, only project-owned lines are in scope: lines that differ from the installer's base copy under `dev/.cairn/base/`. Cairn-installed lines the pass doubts are reported to Cairn as candidates for removal there.
+- Agent-observations entries that a rule, plan or issue has taken up, or that have no new date since the last pass, are removed.
+- The module's sentence "Name an entry that keeps recurring as a candidate for a rule" is deleted.
+
+**3. Files.**
+- *Archived plans* that no live file names are removed at the tag, as now.
+  - Links to them are repointed in whatever form the project uses, on its own host, including in surviving records the link check reads.
+  - A project with no release tag uses a boundary commit and a retirement commit the Maintainer names, with `git show <commit>:<path>` to recover a file.
+- *Tracked measurement and scratch files* that are old (last changed at or before the boundary) and unused (no live file or tool names them) are removed the same way, with a pointer line and `git show` recovery.
+- *Untracked files that are no longer needed*, ignored ones included, anywhere in the working tree.
+  - Excluded: files a live file or tool names, Git's own folder, environments and caches that tools rebuild, and the pass's own evidence.
+  - These have no copy in Git, so the pass shows the Maintainer a list (name, size, date) and deletes only what the Maintainer says yes to.
+
+**4. Running on an adopter.**
+- The checker finds test files through the test graph's configuration and language plugins, not only under `tests/`.
+- Python test lists come from `pytest --collect-only`. Other languages use static `path::name` function lists from the graph's readers, which the reviewer checks against one real run on a sample of files.
+- The checker gains an explicit adopter mode, `--adopter --cairn-commit <id>`.
+  - It refuses unless its own code and the module page match that Cairn commit byte for byte, and it refuses on Cairn's own tree.
+  - It guards the project's security tests, taken at the start commit: each must still be collected and still marked at the end, and the marker and skip settings must not change.
+- The checker's search for surviving references covers the project's own code folders and recognizes test names in every language the graph reads.
+- A module section explains how to run from Cairn's copy, keep the record in the project, and bring only counts and findings into Cairn.
+
+**5. Trials in v0.12.** Two passes, each with its own run approval:
+- Cairn's own pass after the v0.11 tag;
+- a pass on an adopter the Maintainer names (LHM suggested).
+
+Each pass plants bad cuts on a throwaway branch, and the checks must refuse them:
+- an unrecorded removal;
+- an overlap cut whose fault no kept test catches;
+- a paperwork cut that leaves an explicitly guarded owner with no guard, which `coverage BASE HEAD` must flag;
+- on the adopter only, the removal of a guarded security test, and the stripping of a test's marker before removing it.
+
+Each record gives:
+- cuts by ground (overlap, paperwork, whole theme, files, rules);
+- the reviewer's keeps;
+- cost, from the Meter where it can read the sessions;
+- one window later, the restores.
+
+Checks 2 and 3 are made by the checker on both passes. Check 4 stays an agent check by design.
+
+**6. Plans and tier.** Heavy.
+- *Plan 1* has Security Review at the plan stage, because it changes what the Consumer's protected controls accept:
+  - the checker (section 4);
+  - the test-cut grounds and check 4's scope (section 1);
+  - the Safeguards sentence "Suggest simpler ways to uphold the anchors...", which the plan rewrites as "Suggest removals or consolidations that uphold the anchors through the existing process."
+
+  Accepting this proposal is the Maintainer Decision that sentence needs.
+- *Plan 2* has internal review: the module text for rules (section 2), files (section 3) and the adopter section.
+- The board's v0.11 step 8 row exists. The coordinator adds the two v0.12 trial rows at the Decision.
+
+**What would show it wrong.**
+- Many restores in the next window.
+- A planted bad cut passes.
+- A promise owner is left without a passing check after a cut.
+- An untracked file is deleted that was needed and that the Maintainer was not shown.
+- A trial still needs a hand-made check 2 or 3.
+- Theme judgment on a project with few `Guards:` lists turns out too slow to be worth it.
+
+**Not checked.**
+- `coverage BASE HEAD` on a real cut: I read its code and did not run it.
+- Either report on an adopter.
+- Whether LHM's MATLAB tests carry guards in some other form.
+
+**Decision asked of the Maintainer.** Accept this current statement at heavy tier.
