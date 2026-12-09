@@ -1,16 +1,19 @@
 # Plan: Make each reference copy read like an expert wrote it (plan g)
 
 **Source proposal**: dev/proposals/2026-12-07-claude-reference-model-in-eight-more-languages.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`
 
-The proposal stays active until it is archived; heavy tier (Decision 2026-12-07). Implementation follows plan (e); it also waits for plan (f) to land or be dropped, because both touch the five interpreted copies' tests and runners.
+The proposal stays active until it is archived; heavy tier (Decision 2026-12-07). Implementation starts after plans (e) and (f) land, and this plan edits no runner, launcher or CLI. If a pass would need one, the plan returns to the Maintainer first.
+
+Proposed paths:
+- `reference-model/python/requirements.txt`
 
 ## Build summary
 
-Each of the ten reference copies is read once by an agent briefed as an expert in that language and edited where it departs from that language's usual style, starting with MATLAB, whose solve builds two tables on every call that only the CSV writer needs.
+Each of the ten reference copies is read once by an agent briefed as an expert in that language and edited where it departs from that language's usual style; Python, MATLAB and R also stop looping inside a time step, and MATLAB's solve stops building two tables that only the CSV writer needs.
 
 ## What exists
 
@@ -23,7 +26,9 @@ Source sizes (lines, solver plus run, output and plot files): Python 352, JavaSc
 Two things I have seen, one measured and one only read:
 
 - **MATLAB (measured by the coordinator).** `groundwater_solve` returns two tables. Building them took 9.4 of 13.8 ms (small case) and 6.6 of 11.2 ms (large case), medians of 5 on this Mac with R2026a. The other nine copies return plain arrays and format them only when the CSV is written. About 4.5 ms of fixed cost is unexplained. The tests, `groundwater_plot.m` and the benchmark read table columns (`heads.step`, `heads.head_m`, `budget.time_day`), so they change with it.
-- **R (read, not measured).** `groundwater_solve.R` hand-writes a running-sum routine (`fsum`) and a tridiagonal solve in `for` loops. Whether each is needed for the specification's tolerances, or whether R's vectorised or base routines serve as well, is the first question the R pass answers. Not assumed.
+- **R (read, not measured).** `groundwater_solve.R` hand-writes `fsum`, an exact running sum (Shewchuk), and a tridiagonal solve in `for` loops.
+
+**The Maintainer's vectorization direction (2026-12-09, in the proposal at `1ea97218f`), verbatim:** "Make sure you're not looping in Python, MATLAB, or R, unless you must. Use vectorized code". In those three copies the work inside a time step (assembly, the tridiagonal solve, the budget and the outputs) uses whole-array operations and the language's built-in solver: MATLAB's sparse matrix and `\`, R's `Matrix` package, NumPy for Python (SciPy's banded solver only if needed). The loop over time steps stays.
 
 Baseline benchmark medians (seconds, small / large case, revision `ee33e72fb`, file `/private/tmp/claude-501/s/527265470736/scratchpad/bench/medians.json`):
 
@@ -44,24 +49,28 @@ The benchmark is a check on change, not a goal: no copy is tuned for speed at th
 
 ## The work
 
-One commit per language, by exact replacement, one agent per language in turn (not a fan-out). The brief per language is one line: "act as an expert [language] programmer; edit this copy where it departs from that language's usual style; keep behavior, tests and CSV bytes." Each pass looks at: the language's standard data structures and library routines in place of hand-written ones, naming and layout the language's community expects, error handling its way, build and package files in their usual form, and comments. A pass changes nothing it cannot justify in one line in the commit body.
+One commit per language, by exact replacement, one agent per language in turn (not a fan-out). The brief per language is one line: "act as an expert [language] programmer; edit this copy where it departs from that language's usual style; keep behavior, tests and CSV bytes. Function names, step order and the numerical method match `SPEC.md` and the other copies; a change is allowed only inside a function." Each pass looks at: the language's standard data structures and library routines in place of hand-written ones, naming and layout the language's community expects, error handling its way, build and package files in their usual form, and comments. A pass changes nothing it cannot justify in one line in the commit body.
 
-1. **MATLAB first.** `groundwater_solve` returns `[heads, budget]` as numeric arrays (one row per head record, one per step) with the column order from `SPEC.md`. The tables are built where the CSV is written: `groundwater_run.m` takes the column names from one constant list and writes the arrays. Update `groundwater_plot.m`, the five test files and the benchmark to the arrays. Then profile the remaining ~4.5 ms fixed cost with MATLAB's profiler and fix what is in our code; if it is MATLAB start-up or `arguments`/`validateattributes` overhead, say so in the commit body and leave it.
-2. **The other nine** in order of size: Rust, Fortran, Java, C, C++, R, Julia, JavaScript, Python.
-3. **Re-time.** Run each copy's benchmark as the coordinator did for the baseline and put before and after medians in the closeout. A copy that got more than 20% slower on either case is explained or reverted for that change.
-4. **Reference docs.** Each copy's README and `reference-model/README.md` change only if a command or a function's return shape changed. No other doctrine surface. The runners and `commands.json` should not need edits; if a pass would need one, the plan returns here first.
+1. **MATLAB first.** `groundwater_solve` returns `[heads, budget]` as numeric arrays (one row per head record, one per step) in the column order of `SPEC.md`. That order is written once, in a small function in `matlab/src/` that returns the two name lists; `groundwater_run.m` (which writes the header and builds a table only for the CSV), `groundwater_plot.m`, the tests and the benchmark all take their column indexes from it. Update `groundwater_plot.m`, the five test files, `reference-model/matlab/tests/private/verify_groundwater_balance.m` and the benchmark. `testPublic.m` reads the CSVs back with `readtable`; that stays. Then profile the remaining ~4.5 ms fixed cost with MATLAB's profiler and fix what is in our code; if it is MATLAB start-up or `arguments`/`validateattributes` overhead, say so in the commit body and leave it.
+2. **Vectorize Python and R** (MATLAB's solve is step 1).
+   - *Python.* NumPy arrays for assembly, budget and outputs, and SciPy's banded solver only if NumPy alone cannot do the tridiagonal solve. `math.fsum` stays (it takes arrays). NumPy (and SciPy if used) are pinned dependencies of the Python copy: pins go in a committed `reference-model/python/requirements.txt` with exact versions and file hashes, and are installed once into a host-set environment folder outside the repository, as the Julia, R and Rust packages are. Neither is installed in `/Users/kendal30/conda_envs/cairn` today (I checked). The implementer names the versions then; I do not guess them here. Nothing downloads during a run. A download is allowed by the Maintainer's 2026-12-08 direction on obvious standard packages.
+   - *R.* The `Matrix` package for the sparse system and solve, added to `r/packages.csv` with its version and sha256 and installed like the other packages. `fsum` is a loop that the cross-language check needs for its exact sums, so it stays. It is replaced only if that check passes without it, and the commit body records which way it went.
+3. **The other seven** in order of size: Rust, Fortran, Java, C, C++, Julia, JavaScript.
+4. **Each pass runs its own tests first.** Before each language's commit, that language's native tests (at most five files) pass through the graph runner, and the commit body gives the count.
+5. **Re-time with the shared CLI.** Use plan (e)'s `benchmark` action from `commands.json`. Take the "before" again in the same session and revision just before the passes, since the file above is the earlier measure. Put before and after medians in the closeout. A copy more than 20% slower on either case is explained or reverted for that change. For copies under about 0.2 ms (C, C++, Fortran, Rust, Julia), judge by the minimum of five runs, and the 20% limit is advisory there.
+6. **Reference docs.** Each copy's README and `reference-model/README.md` change only if a command or a function's return shape changed. No other doctrine surface. The runners and `commands.json` are not edited.
 
-Changing a source file makes its guarded tests stale in the graph by design; the recorded run under Shown working re-runs them.
+What goes stale is what the edited files feed. A runner change reruns only the canaries (plan (b), F2(a)); saved per-file results stay current. The graph's own preview gives the real count for the final run.
 
 ## Scope check
 
-New plan (g) under this proposal, at its heavy tier, on the Maintainer's words quoted above. The coordinator's MATLAB measurement is folded in as step 1. "Not like crazy detailed" is read as one expert pass per language, no second round unless a test fails.
+New plan (g) under this proposal, at its heavy tier, on the Maintainer's words quoted above and the vectorization direction. The coordinator's MATLAB measurement is folded in as step 1. "Not like crazy detailed" is read as one expert pass per language, no second round unless a test fails.
 
 ## Shown working
 
-- Each copy's own native tests pass unchanged in meaning (MATLAB's with array access in place of table columns), through the graph runner and recorded: ten languages, five files each, 50 files. That is over ten files, so host, file list and time go to the Maintainer before the run (MATLAB's batch needs no yes, per standing note). Case counts and passes equal the pre-change run.
+- Each copy's own native tests pass unchanged in meaning (MATLAB's with array access in place of table columns), through the graph runner and recorded: ten languages, up to five files each, up to 50 files, or fewer by the graph's preview. That is over ten files, so host, file list and time go to the Maintainer before the run (MATLAB's batch needs no yes, per standing note). Case counts and passes equal the pre-change run.
 - The cross-language check in `tests/verify_reference_graph.py`: every copy's `heads.csv` and `budget.csv` equal the Python copy's within the specification's limits, and MATLAB's CSVs are byte-identical to its pre-change files on `demo`.
-- Before and after benchmark medians as in step 3. MATLAB's goal: the 9.4 and 6.6 ms table cost gone; I expect about 4 to 7 ms per call and will report the number, not the expectation.
+- Before and after benchmark medians as in step 5. MATLAB's goal: the 9.4 and 6.6 ms table cost gone; I expect about 4 to 7 ms per call and will report the number, not the expectation.
 - Prose gates `claim_check.py`, `link_check.py` and `tests/check_cairn.py` for this document. Not run: Linux and Windows (refused), release certification.
 
 ## Plan review -- Claude (Internal plan reviewer) -- 2026-12-09
@@ -81,6 +90,16 @@ Read at `06ecc8d86`: this plan, the MATLAB source, test (private helpers include
 1. **What already exists?** The nine other copies already return plain arrays; the MATLAB change matches them. The shared `commands.json` and `reference_cli.py` (plan (e)) are the right tools for the benchmark.
 2. **Is the arc complete?** Not yet: findings 2 (private helper and column order) and 4 (benchmark source). The READMEs need no edit unless a command changes, as the plan says; MATLAB's README line 15 does not mention table returns.
 3. **Is there a simpler set of changes?** The MATLAB array change is the one measured gain (9.4 and 6.6 ms). The other nine passes have no measured problem, so the plan could drop to MATLAB plus R alone and stop; the Maintainer asked for all ten, so I keep it, and finding 6 bounds the risk.
+
+## Response -- Claude Sonnet 5.5 (plan author) -- 2026-12-09
+
+1. **`fsum` (R).** Fixed: stays; replaced only if the cross-language check passes without it, result recorded. Python keeps `math.fsum`.
+2. **MATLAB columns.** Fixed: one small function in `matlab/src/` holds the order; `verify_groundwater_balance.m` is on the list.
+3. **Tests before each commit.** Fixed (step 4).
+4. **Benchmark source.** Fixed: plan (e)'s `benchmark` action, baseline retaken in session, min-of-five and an advisory 20% under about 0.2 ms (step 5).
+5. **Tier.** No Security Review, and `required(Internal)` stays. `dev/agent_collaboration.md` gives heavy review to changes in what a high-risk surface does or accepts. The reference copies' own code is not such a surface, and this plan edits no runner, launcher or CLI. The Python and R package installs are the one new input; they follow the Maintainer's package direction and the existing pin-and-host-folder pattern.
+6. **Brief.** Fixed: bound to `SPEC.md` names, step order and method; changes inside functions only.
+7. **Dependency.** Fixed: starts after (e) and (f), edits no runners; the staleness text is corrected as the coordinator ruled.
 
 ## Code review -- <reviewer> -- <YYYY-MM-DD>
 
