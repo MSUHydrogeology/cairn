@@ -1,0 +1,77 @@
+# Goodnight asks each agent to move project rules out of its private memory
+
+**Author**: Claude Fable 5.2 (Strategy)
+**Status**: awaiting-review
+**Review**: usual
+**Proposed tier**: light
+**Plan review**: none (light has no plan)
+**Opened**: 2026-12-09
+**Rules that apply**: `dev/rules/working-agreements.md`; `dev/rules/custom_session_routines.md`; `dev/agent_collaboration.md` > "Session reflections and handoff"
+
+## Decision summary
+
+Add one sentence to the session-end skill and its shipped copy: an agent that saved anything to its harness's private memory during the session checks each item, moves any rule for the project to the shared rules through the existing approval route, and keeps only personal preferences and its own habits in memory. No tool, test or other rule changes.
+
+## Context
+
+The Maintainer, 2026-12-09, verbatim: "Did we ever get the "agent memory to project rules" concept into our goodnight procedure?" and then "Yes, open the light proposal and add it to the board, send it to review, and we'll implement it right here."
+
+Terms. A **harness** is the program an agent runs in. Some harnesses keep a **private memory**: notes one agent type saves for its own later sessions, outside the repository. No other agent type and no human reviewer reads them.
+
+What exists today, read at `ce00477c2`:
+
+- `.agents/skills/session-end/SKILL.md` and its identical copy `templates/skills/session-end/SKILL.md` say: "Bring a lasting Maintainer correction to the existing shared rule or proposal through its approval route." This came from the [accepted lessons proposal](archive/2026-12-03-codex-promote-lessons-at-session-end.md).
+- `dev/agent_collaboration.md` and its shipped copy say: "Durable state lives in the repo, never in a harness's memory."
+- The [learning-from-use note](../strategy/2026-12-02-claude-learning-from-use.md) proposed that private memory keep "only personal preferences and the agent's own habits".
+
+Nothing in the goodnight procedure names private memory. An agent can save a correction to its memory, write its reflection, and break no written step. The correction then reaches one agent type only.
+
+## Proposal
+
+In `.agents/skills/session-end/SKILL.md` and `templates/skills/session-end/SKILL.md`, by exact replacement, add one sentence after "Bring a lasting Maintainer correction to the existing shared rule or proposal through its approval route.":
+
+> If you saved anything to your harness's private memory this session, check each item: a rule for the project goes to the shared rules by the same route, and the memory keeps only personal preferences and your own habits.
+
+The two files stay identical. Add one line under `## Unreleased` in `CHANGELOG.md`, because adopters receive the skill.
+
+**What it touches.** Two skill files and the changelog. The skill contract test (`tests/test_skill_contract.py`) reads the skill's frontmatter, not this paragraph.
+
+**What it costs to keep.** One sentence read at each goodnight. An agent whose harness has no private memory skips it at the word "If".
+
+**What could go wrong.** An agent could propose a rule for every passing remark. The sentence reuses the existing route, which needs the Maintainer's approval for a rule, and the existing word "lasting" still governs which corrections qualify.
+
+## Rationale
+
+The lesson route accepted on 2026-12-03 depends on the agent noticing that a correction is lasting. Saving a note to private memory is the moment an agent has already judged a lesson worth keeping, so it is the cheapest place to ask "does this belong to the project?"
+
+## Alternatives considered
+
+- **Do nothing.** The existing sentence covers corrections in principle. The counts below suggest it is not enough on its own.
+- **A sentence in `dev/agent_collaboration.md` instead.** That guide already states the principle. The gap is the missing prompt at the time the agent acts, which is the skill.
+- **A one-time audit of each harness's existing memory against the repository.** The learning-from-use note proposed it and the [lessons plan](../plans/archive/2026-12-04-codex-session-end-lessons.md) left it for a separate Decision. It is larger and is not part of this proposal.
+- **A tool that reads private memory.** Rejected: memory is private, differs by harness, and may hold personal data.
+
+## Documentation / doctrine surface
+
+Governing layer: none. Shipped skill: `templates/skills/session-end/SKILL.md` and its development copy. Changelog: one line. The sentence names no vendor or model.
+
+## Evidence / verification plan
+
+Measured, 2026-12-09:
+
+- My own private memory folder for this project held 29 lessons on 2026-12-02 (the learning-from-use note, at `c04162d6`) and holds 43 files today.
+- `git log -- dev/rules/working-agreements.md` shows its last change on 2026-12-03 (`06ff5293b`), which removed rules.
+
+Not measured: whether each of those memories already has a rule elsewhere under `dev/rules/`; some do. Other harnesses' memory is not visible to me. So the counts show memory growing, not how many project rules are stranded.
+
+Showing it works: `diff` reports the two skill files identical; the link, claim and snippet checks pass on the changed files; the neutrality gate passes. No test runs for a text change.
+
+## Signals the change is wrong
+
+- The working agreements grow with rules the Consumer's next pass removes as unused.
+- Agents ask the Maintainer to approve a rule after most sessions.
+- A later check of any harness's memory still finds project rules saved after this change.
+
+## Scope delta
+
+None.
