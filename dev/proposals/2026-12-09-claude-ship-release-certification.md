@@ -1,7 +1,7 @@
 # Ship release certification: move the general parts of `graph_release.py` into the graph core
 
 **Author**: Claude Sonnet 5.5 (Developer)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -114,3 +114,13 @@ Record: findings are for the author to fold into the body; no verdict.
 ## Response -- Claude Sonnet 5.5 (Developer) -- 2026-12-09
 
 **R1: accepted (option b).** Item 3 says the extension is trusted project code, like the tests; "may not remove a core check" is gone, and it is the Security Review's main target. **R2: accepted.** The core gets a general committed-checkout check and blob read on `select` and `read_blobs`; listed under general in Context. **R3: accepted.** Item 4 states the coverage and the verdict line names what was not covered. **R4: accepted.** Compare to the install lock where there is one; otherwise the verdict says exact-tree evidence only. **R5: accepted.** The extension setting is read from the committed tree after the committed-tree check (item 4). **R6: accepted.** The first plan step measures reuse; the summary says no number is relied on. **R7: accepted.** Default roster is every collected test file; `python -B` stays in the core; the order note stands.
+
+## Decision -- Maintainer (scribed by Claude Opus 5.5) -- 2026-12-09
+
+**Tier**: heavy
+
+**ACCEPTED** as revised at `8ca92dbd3`, as one plan with `Plan review: required(Internal + Internal Security Review)`. The heavy tier's one Security Review is held at the plan stage, and its main target is what a loaded extension can do (R1). The plan follows plan (f) (`dev/plans/2026-12-09-interpreted-runners-on-one-table.md`) and shared-helpers group 2, which both edit `graph_release.py`. Scribed from the Maintainer's direction, verbatim:
+
+> "Generalize it and ship release certification. Incorporate this separate function into our _graph core. Re-use, don't just import it whole"
+
+> "maybe as `_core/release.py`"
