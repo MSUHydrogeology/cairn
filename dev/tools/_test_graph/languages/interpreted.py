@@ -29,6 +29,8 @@ file and the total longer.
 Promises:
 - Find each program from host settings only (``native.toolchain``) and bind its hashes, the row's facts and this
   file into the evidence identity.
+- Run a row's ``verify(root, paths)`` after the commit and forbidden-file checks and before any child starts; a
+  ``ValueError`` from it ends the run with no child started.
 - Give every child the environment its row builds from ``native.child_env`` and the row's argument list.
 - Parse every report with the strict ``native.parse_lines``; a row's ``filter`` takes lines out before the parse and
   hands them to its ``after`` check, so no language's report may carry a line nobody checks.
