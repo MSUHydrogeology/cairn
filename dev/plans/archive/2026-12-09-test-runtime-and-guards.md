@@ -1,7 +1,7 @@
 # Plan: Audit test runtime and guard scope
 
 **Source proposal**: dev/proposals/archive/2026-12-09-codex-test-runtime-and-guards.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`
@@ -12,7 +12,7 @@ Reduce repeated test time and unnecessary reruns where a bounded comparison show
 
 ## What exists
 
-The [accepted audit proposal](../proposals/archive/2026-12-09-codex-test-runtime-and-guards.md) records saved timings for 170 files at `d3d863a02`. The Python runner reports summed pytest phase time per file. The local run log also records elapsed run time. These describe different quantities, and neither supplies a comparable baseline for a changed subset on its own. The current graph can report guard coverage and selected files without starting tests. Read these records and public entry points before considering a test change. Add no audit tooling.
+The [accepted audit proposal](../../proposals/archive/2026-12-09-codex-test-runtime-and-guards.md) records saved timings for 170 files at `d3d863a02`. The Python runner reports summed pytest phase time per file. The local run log also records elapsed run time. These describe different quantities, and neither supplies a comparable baseline for a changed subset on its own. The current graph can report guard coverage and selected files without starting tests. Read these records and public entry points before considering a test change. Add no audit tooling.
 
 ## The work
 
@@ -26,7 +26,7 @@ The [accepted audit proposal](../proposals/archive/2026-12-09-codex-test-runtime
 
 <!-- cairn:slot documentation-tier-home -->
 **Doc tier home rule** — route doc and doctrine changes by layer per
-[`dev/DOCUMENTATION_PLAN.md`](../DOCUMENTATION_PLAN.md):
+[`dev/DOCUMENTATION_PLAN.md`](../../DOCUMENTATION_PLAN.md):
 cross-cutting prescription → governing layer (`AGENTS.md`);
 deliberation about what to build → deliberation layer (`dev/`);
 description of the software as it is → descriptive layer (`docs/`). A
@@ -124,6 +124,21 @@ The 44 stale timings and four missing timings remain visible in the inventory. N
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Overall coverage is unknown. Recent attribution recovery was partial. 13635 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| closeout | gpt-6.2-sol | high | 4 | 338545.6 | none | unknown |
+| code-review | gpt-6.2-sol | high | 8 | 690297.4 | none | unknown |
+| 4 | gpt-6.2-sol | high | 12 | 893191 | none | unknown |
+| 3 | gpt-6.2-sol | high | 11 | 858325.8 | none | unknown |
+| 1 | gpt-6.2-sol | high | 17 | 613647 | none | unknown |
+| review-response | gpt-6.2-sol | high | 12 | 318826.8 | none | unknown |
+| plan-review | gpt-6.1-terra | medium | 14 | 49659.6 | none | unknown |
+| dev&#47;proposals&#47;2026-12-09-codex-test-runtime-and-guards.md&#58; plan | gpt-6.2-sol | high | 36 | 886067.2 | none | unknown |
+| dev&#47;proposals&#47;2026-12-09-codex-test-runtime-and-guards.md&#58; decision | gpt-6.2-sol | high | 6 | 117468 | none | unknown |
+| dev&#47;proposals&#47;2026-12-09-codex-test-runtime-and-guards.md&#58; proposal-response | gpt-6.2-sol | high | 21 | 2005838 | none | unknown |
+| dev&#47;proposals&#47;2026-12-09-codex-test-runtime-and-guards.md&#58; Proposal Review | gpt-6.2-sol | high | 9 | 136344 | none | unknown |
+| dev&#47;proposals&#47;2026-12-09-codex-test-runtime-and-guards.md&#58; proposal | gpt-6.2-sol | high | 22 | 1889574.6 | none | unknown |
+
+Commits: 8 before the archive commit (changed the plan or name it).
