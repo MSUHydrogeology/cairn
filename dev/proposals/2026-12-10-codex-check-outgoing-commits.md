@@ -1,0 +1,48 @@
+# Check outgoing commits before pushing
+
+**Author**: Codex Sol (proposal author)
+**Status**: awaiting-review
+**Proposed tier**: light
+**Plan review**: none (light)
+**Opened**: 2026-12-10
+**Rules that apply**: `dev/rules/protected-surfaces.md` and `dev/agent_collaboration.md` under “Review rules” and “Working tree and commits”.
+
+## Decision summary
+
+Make the pre-push confidentiality check inspect each commit the push would send.
+
+## Context
+
+The [accepted push rule](archive/2026-12-08-claude-simplify-the-push-rule.md) asks agents to confirm that pushed commits hold no credentials or private data. Sweep B on commit `3b62af674e654cba537c14c73414a8adffaebca3` found that the specified `git diff <upstream>..HEAD --stat` reports file names and counts, and shows only the net difference between the two trees.
+
+## Proposal
+
+In “Ordered remote actions” in both collaboration files named below, replace the one sentence beginning “Before pushing, run the applicable pre-commit checks” with these two sentences:
+
+> Before pushing, run the applicable pre-commit checks. Privately review each commit the push would send for credentials or private data, including changes removed by a later commit.
+
+Keep the existing push authorization, branch rules and prohibitions. This is light work because it corrects a prose instruction for the existing check, without changing enforcement or who may push.
+
+## Rationale
+
+A push sends commits, so a file added and then removed can still appear in the history that leaves the machine. Reading each commit gives the agent evidence for the check the Maintainer already accepted.
+
+## Alternatives considered
+
+Keeping the diffstat leaves the check unable to see contents. Reading one full diff between the same two endpoints shows content still present but still misses content removed by a later commit.
+
+## Documentation / doctrine surface
+
+Make the same exact replacement in [`dev/agent_collaboration.md`](../agent_collaboration.md#ordered-remote-actions) and [`templates/core/dev/agent_collaboration.md`](../../templates/core/dev/agent_collaboration.md#ordered-remote-actions). The self-hosted and installed instructions each state the pre-push check where the agent follows it.
+
+## Evidence / verification plan
+
+I created two outgoing commits in a local fixture. The first added a harmless marker and the second removed it. The net diffstat was zero bytes, and the per-commit patches showed the marker. After the edit, compare both rule paragraphs with their prior versions to confirm the exact replacement, then run the applicable prose gates and the clean-candidate Sweep B checks.
+
+## Signals the change is wrong
+
+A reader can satisfy the wording by checking only the tip or the net changes, or the edit changes who can authorize a push.
+
+## Scope delta
+
+**Scope delta**: preserved.
