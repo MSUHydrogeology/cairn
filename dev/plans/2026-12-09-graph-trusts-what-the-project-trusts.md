@@ -4,7 +4,6 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-09-claude-graph-trusts-what-the-project-trusts.md
 **Status**: ready-to-implement
-**Waiting on Maintainer**: step 7: remove the Mac-only refusal?
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`
@@ -21,7 +20,7 @@ A project can name its own compilers, its own build and its own Python interpret
 
 - **Runner fold** (`dev/plans/2026-12-09-fold-runner-execute-steps.md`) lands **first**. It deletes Python's second launch branch (`_whole` in `interpreted.py`) and moves Rust's and MATLAB's start-up into shared helpers. My steps 4 and 7 edit `launch_pytest`, `start_pytest`, `Row.refuse_host` and `Row.refuse_collect`, so they start from the files as the fold leaves them. Steps 0 to 3 do not touch the fold's code.
 - **Project environment** (`dev/plans/2026-12-09-establish-the-project-environment.md`): its loader and reader (steps 2 and 3, `dev/tools/_session/environment.py` and the split in `interpreter.py`) land **before** this plan, so step 1 reads one more source (the host record) instead of leaving a hook. Its other steps are independent. Its step 8 (a joint test of a changed recorded interpreter) waits for this plan.
-- **Release certification** (`dev/plans/2026-12-09-ship-release-certification.md`) lands **after** this plan. Its step 3 is built against the collection rule that my step 7 leaves; step 7 therefore waits on nothing in that plan, and that plan takes parity as it finds it.
+- **Release certification** (`dev/plans/2026-12-09-ship-release-certification.md`) lands **after** this plan. This plan changes no collection rule (step 7 is dropped), so that plan starts from release collection as it stands.
 - **The test-coupling build** (live; uncommitted edits in `dev/tools/_test_graph/core/coupling.py`, `core/facts.py`, `languages/scan.py` and the `c`, `cpp`, `javascript` and `r` `reader.py` files, with their `templates/` twins, and `tests/test_test_graph_coupling.py`). This plan edits none of those files. It does edit `languages/r/runner.py` (not `reader.py`), `core/select.py` and `core/store.py`, which the coupling build may also touch; every step re-reads `git status` and the claims first and takes the claim before editing.
 
 **Shared files, by sibling**
@@ -60,6 +59,20 @@ Proposed paths:
 - `templates/modules/default-on/_test_graph/languages/harness/cairn_cc_wrap.py`
 - `tests/test_test_graph_project_trust.py`
 - `dev/tools/_session/environment.py` (the environment plan's, read here, not written)
+
+## Maintainer direction
+
+On the held step 7 question ("Remove the Mac-only refusal for JavaScript, Julia, R and Rust, with the platform recorded in each result?"), the Maintainer answered, verbatim, 2026-12-09:
+
+> "Well, there's windows too"
+
+> "What would we add Linux and not Windows?"
+
+> "I would prefer that only MATLAB and Python run on all three platforms. In part, I don't want to have that much extra infrastructure for likely a few tiny failures"
+
+> "And running all those extra tests is not small"
+
+So JavaScript, Julia, R and Rust keep their Mac-only refusal, and step 7 is dropped. Their reason, as I read it: each language opened on another platform is another set of certification runs on that host at every release, and the infrastructure to keep them running. The question that "Yes, widen group 3 that way" answered is still not in the repository; this answer replaces any reliance on it.
 
 ## Contract
 
@@ -100,15 +113,15 @@ Doctrine surface: the descriptive layer (`dev/modules/test-graph.md` and its twi
 
 **Step 6. R (rows 9, 10, 11).** The named library must be absolute, outside the checkout, and not under the user's home or `R_LIBS_USER`, compared with `native.same_folder` (not `is_relative_to`) and refused before any file call if it begins with two slashes or backslashes (see "Contract"). A difference between the loaded set and `packages.csv` changes the result key and is recorded, not refused; the result certifies like any other (the Decision). Tracked `.Rprofile`, `.Renviron`, `Makevars` and `helper*`/`setup*` refusals go; `--vanilla` and no user library stay. Files: `languages/r/runner.py`, twins. (R's test-folder refusal also moves in the fold plan's "spec step"; coordinate the claim.) Planted case: an R library named by the upper-cased home path is refused.
 
-**Step 7. Runner parity: host and collection. HELD for the Maintainer's answer; steps 0 to 6 and 8 do not wait on it.** Waits on nothing in release certification, which lands after this plan. The proposal's Decision cites the Maintainer's reply "Yes, widen group 3 that way" for this step. I cannot tell that it covers it. The question that reply answered is not in the repository. The words are recorded in `dev/plans/archive/2026-12-09-shared-helpers-group-3.md` (line 173) as the answer to a proposal to widen the shared-helpers **group 3** plan with seven survey findings, and none of those seven is about host or collection refusals; the proposal's Decision says only that "the same reply covered this item". "Group 3" there is the shared-helpers plan's group 3, not a list of runners. So the step is held, and this is the question to put to the Maintainer: "Remove the Mac-only refusal for JavaScript, Julia, R and Rust, with the platform recorded in each result?" **If yes:** remove `Row.refuse_host` and `Row.refuse_collect` and the matching `check_host` and `no_collect` arguments; a host other than the Mac runs and the runtime record names the platform. **Windows stays refused** for the four rows (`os.name == 'nt'`), because `run_child` cannot bound a child there (it uses `os.killpg`, `os.pread`, `pass_fds` and `start_new_session`, all POSIX-only; read, not run); Linux is allowed and untested here. The module page says which. **Collection:** one rule in one place, a row that supplies `collect` offers it and any other says so in one message; no new collection ability is added, and release certification (after this plan) builds on that rule. Files: `languages/interpreted.py`, `languages/native.py`, the six runners, twins. Planted case: a table-driven test that every runner follows the one host and collection rule, and that `os.name == 'nt'` is refused for the four rows.
+**Step 7. Dropped by the Maintainer.** Runner parity (host and collection) is removed from this plan; see "Maintainer direction". JavaScript, Julia, R and Rust keep their Mac-only refusal and their refusal of release collection; Python and MATLAB are unchanged. The accepted proposal asks for no collection change apart from hosts (the collection wording came only with the parity direction), so none is kept. The number is not reused.
 
 **Step 8. Documents.** Replace the "Host settings choose the programs, never the repository" paragraphs (lines 199 and 263 of the module page and twin) and the promise blocks of `build.py`, `native.py`, `r/runner.py`, `python/runner.py` and `interpreted.py`; update the `[tool.test_graph]` schema reference in the module page; say plainly that the plan reverses a stated design. The page claims no more than the code does: "credentials stay stripped" holds for native children only, since ordinary Python runs pass the whole environment except a few named variables (`python/runner.py` line 241).
 
 ## Scope check
 
-Same as the proposal as the Decision accepted it: all eleven inventory rows as marked, plus runner parity, with the **inexact-result rule withdrawn**. The Maintainer's words, verbatim: "I accept it as written, all eleven rows, but do not do the inexact results thing. Frankly testing isn't that important, and certifying a release isn't the same thing as certifying there are no bugs. If it's good enough for the maintainer (who, if they are using compiled languages are likely not novices) it's good enough for Cairn testing. They can tighten it if they want." And for parity: "Yes, widen group 3 that way". So no result is marked inexact; the proposal's evidence items about inexact, always-rerun and never-certifying results are dropped, and replaced by the checks below. **Scope delta**: none beyond the Decision. The rows are mapped to steps: 1 to 3 (compilers, in-checkout program, jars) in step 1, 4 and 5 (outside input, prebuilt files) in step 3, 6 (Python interpreter) in step 4, 7 and 8 (`pytest_config`, Python canary) in step 5, 9 to 11 (R) in step 6.
+Same as the proposal as the Decision accepted it: all eleven inventory rows as marked, with the **inexact-result rule withdrawn**. The Maintainer's words, verbatim: "I accept it as written, all eleven rows, but do not do the inexact results thing. Frankly testing isn't that important, and certifying a release isn't the same thing as certifying there are no bugs. If it's good enough for the maintainer (who, if they are using compiled languages are likely not novices) it's good enough for Cairn testing. They can tighten it if they want." Runner parity was added by direction and has since been removed (below). So no result is marked inexact; the proposal's evidence items about inexact, always-rerun and never-certifying results are dropped, and replaced by the checks below. **Scope delta**: one removal. Host parity (runner parity, step 7) is removed from the plan, with the Maintainer's words as the allowance ("Maintainer direction" below); nothing else differs from the Decision. The rows are mapped to steps: 1 to 3 (compilers, in-checkout program, jars) in step 1, 4 and 5 (outside input, prebuilt files) in step 3, 6 (Python interpreter) in step 4, 7 and 8 (`pytest_config`, Python canary) in step 5, 9 to 11 (R) in step 6.
 
-**Open question for the Maintainer** (one, held on step 7 only): "Remove the Mac-only refusal for JavaScript, Julia, R and Rust, with the platform recorded in each result?" (Windows stays refused.) `strict_inputs` is kept as a recommendation that follows the Maintainer's "They can tighten it if they want"; the contract and program naming are settled in "Contract".
+**Open questions:** none. `strict_inputs` is kept as a recommendation that follows the Maintainer's "They can tighten it if they want"; the contract and program naming are settled in "Contract".
 
 ## Shown working
 
@@ -125,7 +138,6 @@ Tests with no network and no real CMake, in `tests/test_test_graph_project_trust
 - a non-Python project (MATLAB or another row) with no pytest installed and no `pytest_config` entry runs and records its results;
 - a Python copy whose canary is its public test runs that file first after an environment change;
 - (dropped: the "kept refusals still fire" bullet re-tested code this plan does not edit; the credential case above stays.)
-- step 7 only, if the Maintainer answers yes: every runner follows the same host and collection rule, and `os.name == 'nt'` is refused for the four rows, by one table-driven test;
 - the planted cases named in steps 1, 2, 4 and 6 (a tracked stub compiler run under `certify` leaves no marker; an upper-cased home path for the R library is refused; `//example.invalid/share/cc` is refused before any file call; two same-stem test files get two outputs; a project interpreter with other packages passes the environment check on its own).
 
 **Not run:** a real CMake build (none installed here); a non-Mac host. Say so in the closeout. The existing `tests/test_reference_build.py` and the graph's own tests run for the touched languages only, scoped first; `tests/test_test_graph_port.py` took over 17 minutes in full on 2026-12-09, so it is not started unasked.
@@ -257,8 +269,10 @@ Every finding is answered. The plan is revised in place and set to ready-to-impl
 - **A table-named path in a folder other local users can write** (for example `/tmp/cc` or `/Users/Shared/rlib`) runs whatever another account puts there, with the user's rights. Not refused, by the Maintainer's principle that the graph trusts no more strictly than the project: the project's own build would run that program too. The compiler's hash in the fingerprint notices a swap (canary first) and then runs it; the R library has no hash. Host settings the user sets are not affected.
 - The remainder (R1, R2) as above.
 
-**Scope delta**: preserved. The one held item is step 7, for the reason in finding 5.
+**Scope delta**: one removal, host parity (step 7), allowed by the Maintainer's words in "Maintainer direction". Everything else preserved.
 
+
+**Update after the Maintainer's answer (2026-12-09).** Step 7 is dropped and the `Waiting on Maintainer` line is removed; the plan stays ready-to-implement. Response items above that mention step 7 (plan review 5, Security Review 5) are kept as the record: the Windows `run_child` finding no longer applies because no row is opened to Linux or Windows. Scope delta recorded in "Scope check". Tests for step 7, including the `os.name == 'nt'` table test, are removed.
 
 ## Code review -- <reviewer> -- <YYYY-MM-DD>
 
