@@ -965,3 +965,32 @@ def test_claude_append_links_a_retained_child_after_the_parent_result(tmp_path, 
     events = saved_meter_state(setup)["events"]
     assert len(events) == 2
     assert all(row["delegation"] is None and "delegation_conflict" in row["reasons"] for row in events)
+
+
+def test_the_saved_ledger_is_read_through_a_linked_account_folder(tmp_path, monkeypatch, capsys):
+    """Promises:
+
+    - The Meter reads its saved ledger when its account folder is a link, so a person who links that folder keeps their ledger.
+    - A saved ledger over the read limit is refused: no report is built from it.
+    """
+    setup = Setup(tmp_path)
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json", now=START)
+    assert code == 0, out
+    meter = setup.home / ".cairn/meter"
+    real = tmp_path / "real-meter"
+    meter.rename(real)
+    meter.symlink_to(real, target_is_directory=True)
+    assert read_export(setup)["project_alias"] == "sample"
+    namespace = runpy.run_path(str(METER), run_name="meter_link_test")
+    live = namespace["plan_costs"].__globals__
+    live["_fixed_user_home"] = lambda: setup.home
+    saved = live["MAX_LEDGER_BYTES"]
+    live["MAX_LEDGER_BYTES"] = 1
+    namespace["_forward_patches"]()
+    try:
+        report, _note, reason = namespace["plan_costs"](setup.project, False)
+    finally:
+        live["MAX_LEDGER_BYTES"] = saved   # the launcher loads its package once; put the limit back
+        namespace["_forward_patches"]()
+    assert report is None and reason
+

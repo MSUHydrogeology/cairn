@@ -2,15 +2,14 @@
 """What the Meter's configuration reader accepts and refuses.
 
 The consent file's reader settings take their defaults when absent and refuse a
-value the reader cannot use; a bad Windows folder map makes the whole file invalid;
-and the ledger is read through a linked account folder.
+value the reader cannot use, and a bad Windows folder map makes the whole file invalid.
 
 Guards:
 - dev/tools/_meter/config.py
 - dev/tools/meter.py
 
 Whole-file guard reasons:
-dev/tools/_meter/config.py — every test validates or reads through this file.
+dev/tools/_meter/config.py — every test validates a config through this file.
 dev/tools/meter.py — every test loads the launcher with `runpy` and calls the names it forwards.
 """
 
@@ -64,21 +63,3 @@ def test_a_bad_workdir_map_makes_the_whole_config_invalid(maps):
     namespace = runpy.run_path(str(METER), run_name="meter_cfg_test")
     with pytest.raises(Exception):
         namespace["validate_config_bytes"](_base_config(workdir_maps=maps))
-
-
-def test_the_ledger_is_read_through_a_linked_account_folder(tmp_path):
-    """Promises:
-
-    - The ledger is read when the Meter's account folder is a link, so a person who links that folder keeps their ledger.
-    - A ledger file over the read limit is refused rather than read.
-    """
-    namespace = runpy.run_path(str(METER), run_name="meter_link_test")
-    real = tmp_path / "real"
-    real.mkdir()
-    (real / "ledger.json").write_bytes(b"{}")
-    (tmp_path / "meter").symlink_to(real, target_is_directory=True)
-    kernel = namespace["_kernel"]()   # the ledger read: a link is followed, a file over its limit is refused
-    assert kernel.read_regular_bytes(tmp_path / "meter" / "ledger.json", 100,
-                                      root=tmp_path / "meter", follow_links=True) == b"{}"
-    with pytest.raises(kernel.RegularFileTooLarge):
-        kernel.read_regular_bytes(tmp_path / "meter" / "ledger.json", 1, root=tmp_path / "meter", follow_links=True)
