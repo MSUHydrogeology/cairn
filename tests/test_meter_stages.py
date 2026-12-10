@@ -68,6 +68,10 @@ def test_the_stage_read_follows_a_linked_project_root_but_refuses_a_linked_folde
 
 
 def test_an_append_to_the_work_log_during_the_read_does_not_drop_the_stage_capture(tmp_path):
+    """Promises:
+
+    - A step recorded in the work log is still captured when the log grows while the Meter reads it, so a refresh does not lose the step.
+    """
     setup = Setup(tmp_path)
     setup.stage(run_key("claude", "session", CLAUDE_SESSION), "C2")
     namespace = runpy.run_path(str(METER), run_name="meter_append_test")
