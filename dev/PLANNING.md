@@ -13,7 +13,7 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 ## Waiting on you
 
 - **Waiting on Maintainer**: Turn on the security settings for Cairn's repository on GitHub (step 1 of the accepted host security proposal).
-- **Waiting on Maintainer**: Two one-time checks from the release-preflight note: is GitHub's release immutability on for Cairn, and does Zenodo's v0.10.1 record preserve the release ZIP?
+- **Waiting on Maintainer**: Confirm GitHub's repository release immutability setting and the v0.10.1 archive findings. [Public release evidence](release/evidence/v0.10.1-publication-metadata-2026-12-10.md)
 - **Waiting on Maintainer**: Decide the next move for the architecture recommendation search after its approved retry missed the replay threshold. [Plan](plans/2026-12-09-architecture-outline-and-comparison.md)
 - **Waiting on Maintainer**: Decide the protected-check repair for the source-only loaders Bandit flags and the missing session environment layout entry. [Proposal](proposals/2026-12-10-codex-restore-v011-protected-release-checks.md)
 - **Waiting on Maintainer**: Decide how the Windows roster should handle the POSIX-only cases in the two runner test files. [Windows runner plan](plans/archive/2026-12-09-shared-windows-runner.md)
