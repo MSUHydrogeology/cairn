@@ -1,7 +1,7 @@
 # Plan: Ship the VM tool as the optional `remote` module
 
 **Source proposal**: dev/proposals/archive/2026-12-09-claude-ship-the-vm-tool.md
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`, `dev/rules/development-environment.md`
@@ -171,3 +171,11 @@ I refreshed both executable copies and synced `1c4eed307` to Linux and Windows. 
 The [shared Windows runner plan](archive/2026-12-09-shared-windows-runner.md) closes the missing Windows graph result. I synced `48dfa540b` to the Windows ARM64 test host. The preview exited 0 and selected only `tests/unit/test_environment_canary.py`. The real run exited 0. All six cases passed in 4.08 seconds with Python 3.13.17 and pytest 9.0.3. I read the host's format-12 graph store and verified a passing file record at that commit with zero skipped cases. The graph's private checkout and the remote launcher's private checkout were gone. I did not run a full graph update or test WSL.
 
 **Remaining:** The remote tool reported `PermissionError` while removing the outer scratch folder after the successful run. I inspected that one folder without modifying it. It held 71 files, 58 folders and 6 links, including 14 read-only Git object files created by pytest fixtures. I did not identify the precise failed deletion. Resolve the outer scratch cleanup before closing this plan. Home: Step 3 of this plan and the [remote board row](../PLANNING.md).
+
+## Windows scratch cleanup -- Codex (Implementation) -- 2026-12-09
+
+I reproduced `WinError 5` with one synthetic read-only file on Windows ARM64 with Python 3.13.17. `8515eff61` verifies each parent and the file through Windows handles before deleting the read-only name inside the run folder. The regular cleanup and redirected-path checks still apply. Unlinking preserves the attributes on any other hard links.
+
+At `8515eff61`, the Windows probe exercised the remote tool's cleanup routine. It removed an owned read-only file and the scratch link to a second file, and preserved that file's outside hard link, contents and read-only attribute. I also planted a directory junction after the walk, pointing to the outside hard link. Cleanup refused to follow it and left that file intact. The earlier retained canary folder was left in place. Six existing focused cleanup checks passed on macOS with Python 3.13.13.
+
+I synced `8515eff61` to both configured hosts. The source and the two executable copies in `~/Modeling/Cairn/launchers` matched at SHA-256 `0531ad610e32e6d6fa45c9a997cccf897220bb49da35c43ef01ee9f441d4e380`. The refreshed Windows launcher preview exited 0 for the same named file and selected zero files for refresh. The earlier real run remains the recorded pass. I did not repeat the Linux trial or run a full graph update. No WSL host was configured, so real WSL quoting and launchers started on Windows remain unverified.
