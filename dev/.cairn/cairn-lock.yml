@@ -697,6 +697,7 @@
       "verbatim": true
     },
     {
+      "base_hash": "sha256:b03b3023a5a6beddcfa1bdff1de9e50545bd297a17ec9dda32611dc6be274230",
       "dst": "dev/tools/sync_doc_snippets.py",
       "hash": "sha256:3ba0a0137d3f0d656273197604438d4ae4e17ecb316788df5919d2581b04d9af",
       "src": "modules/team-gated/sync_doc_snippets.py",
