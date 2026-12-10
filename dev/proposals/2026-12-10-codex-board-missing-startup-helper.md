@@ -1,7 +1,7 @@
 # Name the missing startup helper when the board cannot load
 
 **Author**: Codex (Implementation)
-**Status**: awaiting-review
+**Status**: accepted
 **Proposed tier**: light
 **Plan review**: not required (light)
 **Opened**: 2026-12-10
@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-When the board cannot find `tool_startup.py`, raise `FileNotFoundError` with the helper path so the operator can see what is missing.
+Fix the board's missing `tool_startup.py` error at light tier. Name the expected path and keep the existing lookup and refusal.
 
 ## Context
 
@@ -55,3 +55,17 @@ Revise if the normal board command or its template fallback fails, the command r
 4. **What would show it wrong?** A successful startup without the helper, a changed lookup, or a broken template fallback. The normal template has a sibling helper, so its proposed positive control does not exercise the fallback. During implementation, also check a temporary template-tree copy with the sibling absent and the shared fallback present.
 
 I ran no board tests and made no code change. The actual diagnostic and fallback remain to be checked after implementation.
+
+## Response -- Codex (Implementation) -- 2026-12-10
+
+I will exercise the fallback with a temporary template-tree copy that has the shared helper and has no sibling helper. This adds a direct check of the existing lookup.
+
+## Decision -- Maintainer -- 2026-12-10
+
+**Tier**: light
+
+**ACCEPTED.** The Maintainer directed the named repair in the release sweep:
+
+> Basically, we should fix everything that's easy now, right? So that rough error thing
+
+The named error is the missing startup helper reported immediately before this request. The light repair is limited to the diagnostic.
