@@ -5,22 +5,35 @@ Guards:
 - dev/tools/code_map.py
 """
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 from tests._repo_root import repository_root
 
-SCRIPT = repository_root(Path(__file__)) / "dev/tools/code_map.py"
+
+@pytest.fixture(scope="module")
+def run_map(tmp_path_factory):
+    source = repository_root(Path(__file__)) / "dev/tools"
+    root = tmp_path_factory.mktemp("code-map-tools")
+    (root / "AGENTS.md").write_text("# Fixture\n")
+    tools = root / "dev" / "tools"
+    # Isolated child interpreters can write bytecode beside the copied tools.
+    shutil.copytree(source, tools, ignore=shutil.ignore_patterns("__pycache__"))
+    script = tools / "code_map.py"
+
+    def run(root, *args):
+        result = subprocess.run([sys.executable, "-I", str(script), "--root", str(root), *args],
+                                capture_output=True, timeout=65, check=False)
+        return result, json.loads(result.stdout)
+
+    return run
 
 
-def run_map(root, *args):
-    result = subprocess.run([sys.executable, "-I", str(SCRIPT), "--root", str(root), *args],
-                            capture_output=True, timeout=65, check=False)
-    return result, json.loads(result.stdout)
-
-
-def test_outline_planned_and_recommend(tmp_path):
+def test_outline_planned_and_recommend(tmp_path, run_map):
     (tmp_path / "api.py").write_text(
         'def read_data():\n    """Read data records."""\n    return 1\n'
         'def _read_copy():\n    """Read data records."""\n    return 1\n')
@@ -41,7 +54,7 @@ def test_outline_planned_and_recommend(tmp_path):
     assert any(x["name"] == "read_data" for group in result["recommendations"]["folders"] for x in group["leads"])
 
 
-def test_outline_escapes_controls_after_cut(tmp_path):
+def test_outline_escapes_controls_after_cut(tmp_path, run_map):
     (tmp_path / "api.py").write_text(
         'def public():\n    """' + 'x' * 195 + '\u202e\U000e0041\x1b' + 'z' * 10 + '"""\n    pass\n',
         encoding="utf-8",
@@ -53,7 +66,7 @@ def test_outline_escapes_controls_after_cut(tmp_path):
     assert summary.endswith('zz')
 
 
-def test_outline_finds_relative_module_attribute(tmp_path):
+def test_outline_finds_relative_module_attribute(tmp_path, run_map):
     package = tmp_path / "pkg"
     package.mkdir()
     (package / "api.py").write_text('def _helper(): pass\n')
@@ -65,7 +78,7 @@ def test_outline_finds_relative_module_attribute(tmp_path):
         ("pkg/api.py", "_helper")]
 
 
-def test_promise_precedes_docstring_fallback(tmp_path):
+def test_promise_precedes_docstring_fallback(tmp_path, run_map):
     (tmp_path / "api.py").write_text(
         'def public():\n    """Fallback text.\n\n    Promises:\n    - Preferred text.\n    """\n    pass\n')
     process, result = run_map(tmp_path, "--outline")
