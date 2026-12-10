@@ -242,3 +242,17 @@ Remaining: run the real reference CLI `matlab test` and `rust test` on isolated 
 ### Reference CLI checks -- Codex (Implementation) -- 2026-12-09
 
 I ran `reference_cli.py rust test --new-environment` and `reference_cli.py matlab test --new-environment` from `969e531b` on macOS with Python 3.13.13. Each command exported the committed graph to a separate disposable run repository and passed all five named test files. Both runs recorded one canary pass and four more file passes, with zero reused results. MATLAB succeeded after the sandboxed invocation failed at Qt startup and the same scoped command ran with host access. The shared reference repositories were left in place. No full Cairn graph update or certification ran.
+
+## Code review -- Codex (Code Reviewer) -- 2026-12-10
+
+Reviewed at `04f4d9984`. Verdict: **REVISE** for the missing public-function promises below. I found no behavioral defect in the fold by the checks described here.
+
+**Finding:** `native.begin` and `interpreted.run` changed in `849be1acc`, but neither function has a `Promises:` block. The code-review template requires one on every changed public function. Add blocks describing their actual public behavior, including the driverless launch and the row's own result, and refresh their shipped twins. `native.acquisition`, `scratch_env`, `run_unit`, `read_locked` and `read_places` have blocks at the reviewed commit.
+
+**Evidence:** I read the accepted proposal, the prior review and disposition, the Maintainer direction, the Python fold diff and the Rust and MATLAB helper diff. Python's driverless launch still binds committed bridge and native inputs, checks distinct bounded files, and rechecks the launch after the row returns. Rust preserves its three cargo calls and their individual error handling; MATLAB uses the shared child and scratch environment. The earlier review checked the R verification order and reader move; the later disposition records the R wiring assertion and its planted removal. I checked that the five changed runner and shared files match their shipped twins. The implementer's recorded isolated reference CLI runs report five Rust files and five MATLAB files passed without reuse. The scoped Python port results and committed-input refusal are recorded above. These are reported results; I did not rerun them.
+
+**Foundations:** Existing `native.run_child`, `child_env`, acquisition and post-run checks supply the shared mechanisms. The callers, twins and reference export are covered by the recorded changes and checks. The Maintainer directed both helper folds despite their added lines and accepted committed Python inputs. I found no smaller existing helper that supplies both the row limits and unit stop check.
+
+**planned symbols checked:** `scratch_env`, `run_unit`, `Row.verify`, `read_locked`, `read_places`, and the existing `begin` and `acquisition` extensions. The plan predates the planned-symbol table. I searched the graph and reference model for child, environment and package-reader names; the search found `native.run_child`, `child_env`, `read_locked` and `read_places` as known positives. `_check_batch` is private and used within `native.py`.
+
+**Limits:** I did not run the language toolchains, Python port cases, full graph, certification, Windows or Linux. I did not perform a further Security Review. I did not run a code-shape recommendation; the code-map tool requires a separate run. The previously recorded `--lf` correction describes an existing refusal, not a new option.
