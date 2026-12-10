@@ -1,7 +1,7 @@
 # Plan: The plan's symbol list, the reviewer's check and the release-cut recommendations
 
 **Source proposal**: dev/proposals/archive/2026-12-09-claude-strengthen-the-architecture-module.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/conventions.md`, `dev/rules/testing.md`
@@ -10,7 +10,7 @@ Standard tier, as the Decision fixed it (the Maintainer, 2026-12-09: "Yes, I acc
 
 ## Build summary
 
-The Maintainer accepted advisory recommendation quality for v0.11 on 2026-12-10. In steps 3–5, report what the recommendation search found and missed. Its measured ranking is a baseline for v0.12. A low recommendation score alone does not block a release. The separate plan-author comparison retains its own check. [Decision and replay](archive/2026-12-09-architecture-outline-and-comparison.md#scope-check)
+The Maintainer accepted advisory recommendation quality for v0.11 on 2026-12-10. In steps 3–5, report what the recommendation search found and missed. Its measured ranking is a baseline for v0.12. A low recommendation score alone does not block a release. The separate plan-author comparison retains its own check. [Decision and replay](2026-12-09-architecture-outline-and-comparison.md#scope-check)
 
 The plan template asks each plan to list the symbols it will add and what they would reuse, the code review records what was checked against that list, and sweep G ranks concrete consolidation recommendations at each release cut.
 
@@ -48,7 +48,7 @@ Not run by this plan's author: anything.
 
 <!-- cairn:slot documentation-tier-home -->
 **Doc tier home rule** — route doc and doctrine changes by layer per
-[`dev/DOCUMENTATION_PLAN.md`](../DOCUMENTATION_PLAN.md):
+[`dev/DOCUMENTATION_PLAN.md`](../../DOCUMENTATION_PLAN.md):
 cross-cutting prescription → governing layer (`AGENTS.md`);
 deliberation about what to build → deliberation layer (`dev/`);
 description of the software as it is → descriptive layer (`docs/`). A
@@ -96,7 +96,7 @@ Two independent agents used the current Code Map and an archive of `35abd704e` o
 | Bounded Git reads | `git_read.py::run_git` | Yes |
 | Checkout interpreter | `_session/interpreter.py::_resolve_interpreter` | Yes |
 
-I counted 3 of 7 chosen homes against the [shared-helpers reference](../proposals/archive/2026-12-08-claude-one-set-of-shared-helpers.md). That count excludes alternatives. The author ran `python -I dev/tools/code_map.py --root ARCHIVE --planned JOBS`. The measured run completed in 24.12 seconds with zero diagnostics. The report records code reading in addition to the ranked output, so the count measures the author workflow.
+I counted 3 of 7 chosen homes against the [shared-helpers reference](../../proposals/archive/2026-12-08-claude-one-set-of-shared-helpers.md). That count excludes alternatives. The author ran `python -I dev/tools/code_map.py --root ARCHIVE --planned JOBS`. The measured run completed in 24.12 seconds with zero diagnostics. The report records code reading in addition to the ranked output, so the count measures the author workflow.
 
 The sweep reviewer ran `python -I dev/tools/code_map.py --root ARCHIVE --recommend` in 40.61 seconds with zero diagnostics. Code Map sampled candidates under its comparison budget and emitted 9,890 leads across 34 folders. The reviewer read the top lead per folder and made no actionable reuse recommendation, a score of 0 of 7 against the same reference. That result is for the bounded review and gives no estimate of all reuse candidates in the archive. The reviewer recorded each rejection privately. No extra tests ran.
 
@@ -106,9 +106,22 @@ The plan-author score falls below the four-of-seven threshold in step 5. The Mai
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Overall coverage is unknown. Recent attribution recovery was partial. 14333 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| prose-gate-repair | gpt-6.1-terra | medium | 43 | 523452.8 | none | unknown |
+| decision | gpt-6.2-sol | high | 4 | 313707.6 | none | unknown |
+| record independent replays | gpt-6.2-sol | high | 23 | 1817845 | none | unknown |
+| blind sweep replay | gpt-6.1-terra | medium | 36 | 229246.2 | none | unknown |
+| independent prose implementation review | gpt-6.1-terra | medium | 8 | 47631.6 | none | unknown |
+| blind plan-author replay | gpt-6.1-terra | medium | 27 | 137431.8 | none | unknown |
+| sweep-and-record | gpt-6.1-terra | medium | 11 | 77563.8 | none | unknown |
+| module-text | gpt-6.1-terra | medium | 5 | 31556.6 | none | unknown |
+| reviewer-check | gpt-6.1-terra | medium | 4 | 25038.6 | none | unknown |
+| plan-template | gpt-6.1-terra | medium | 6 | 36693.8 | none | unknown |
+
+Commits: 14 before the archive commit (changed the plan or name it).
 
 ## Response to the plan review -- Claude Sonnet 5.5 (Implementation) -- 2026-12-09
 
