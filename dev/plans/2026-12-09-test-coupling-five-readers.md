@@ -1,7 +1,7 @@
 # Plan: Complete test coupling for five readers
 
 **Source proposal**: dev/proposals/archive/2026-12-09-claude-test-coupling-in-the-test-graph.md
-**Status**: ready-to-implement
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/conventions.md`, `dev/rules/testing.md`
@@ -96,7 +96,12 @@ Pending implementation.
 
 ## Implementation closeout
 
-Pending implementation.
+The five readers now supply the supported source facts and links recorded in their implementation evidence below. Fortran resolves module visibility, `USE` and descendant ancestry; Java resolves project package and class identities; Julia follows local module includes and public declarations; MATLAB resolves source-proven class and caller-relative access; Rust uses snapshot Cargo metadata and module links. Unsupported or ambiguous cases identified below give an unavailable answer rather than a measured zero. The shared snapshot inputs retain their file identities, select affected tests, and feed result keys and coverage. The per-language reference replay lists and toolchain limits are recorded below.
+
+A further Fortran different-owner check exposed an ancestor false positive: a renamed `USE` member from a different module was counted as a private ancestor member because its remote spelling occurred in the `USE` statement. The correction in `4f653f2e` excludes `USE` declarations from ancestor-use detection. The existing public case now imports `other_entry => other_call`, where `other_call` is also a private ancestor member, and expects one private reach for the actually reached ancestor member. The integrated Python 3.13.13 case passed (1 passed in 3.30 seconds); gfortran accepted the aliased fixture with `-fsyntax-only` on this Mac. The correction needs independent code review with the rest of the work.
+
+The committed family comparison `coverage dace4aad6 2e78a994` exited 1: it reported four new uncovered entries in intervening work, `dev/.cairn/base/dev/modules/README.md`, `dev/.cairn/base/dev/modules/remote.md`, `dev/modules/README.md`, and `dev/tools/_session/environment.py:set_host`, as well as existing repository-wide advisories. The first three belong to module documentation and the last to environment work, outside this reader implementation. The comparison reported callers and guards for the coupling, Git-read, MATLAB-reader and project-trust tests; the first two and project-trust were also changed tests. Output is in `/private/tmp/cairn-five-reader-coverage-2e78.txt` for this session. The later Fortran correction changes only that reader and its already listed coupling fixture; it does not change these comparison claims. No full graph refresh or certification ran.
+
 
 ## Plan costs
 
