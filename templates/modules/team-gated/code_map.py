@@ -27,6 +27,7 @@ if not sys.flags.isolated:
 
 import argparse
 import ast
+import base64
 import collections
 import contextlib
 import io
@@ -55,6 +56,7 @@ PARSER_SECONDS = 30.0
 COMMAND_SECONDS = 60.0
 _WORKER_SCAN = "--_scan-worker"
 _WORKER_PARSE = "--_parse-worker"
+_WORKER_READERS = "--_readers-worker"
 
 
 def _json_bytes(value: Any) -> bytes:
@@ -672,6 +674,94 @@ def _parse_file(data: bytes, node_limit: int, symbol_limit: int,
     return result, elapsed
 
 
+def _reader_worker() -> int:
+    """Read supplied source bytes with the readers installed beside this tool."""
+    request = json.load(sys.stdin)
+    here = os.path.dirname(os.path.abspath(__file__))
+    try:
+        loader = runpy.run_path(os.path.join(here, "repo_root.py"))["load_package"]
+        package = loader(here, "_test_graph", "_cairn_code_map_graph")
+        import importlib
+        languages = importlib.import_module(package.__name__ + ".languages")
+    except (OSError, RuntimeError, ImportError) as exc:
+        return _write_result({"error": str(exc), "files": []})
+    config = {"plugins": {name: {} for name in (
+        "matlab", "javascript", "julia", "rust", "r", "c", "cpp", "fortran", "java")},
+        "testsPrefix": "tests/", "rootFiles": [], "packagePrefix": "",
+        "packageName": "", "kinds": {}, "pythonpath": []}
+    deadline = time.monotonic() + request["seconds"]
+    rows = []
+    remaining_symbols = request["symbol_limit"]
+
+    def timed_out(_signum, _frame):
+        raise TimeoutError("reader time limit")
+
+    if os.name == "posix":
+        signal.signal(signal.SIGALRM, timed_out)
+    for item in request["files"]:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            rows.append({"path": item["path"], "error": "reader batch time limit"})
+            continue
+        try:
+            if os.name == "posix":
+                signal.setitimer(signal.ITIMER_REAL, min(PER_FILE_SECONDS, remaining))
+            reader = languages.reader_for(item["path"])
+            if reader is None or getattr(reader, "ROLE", None) != "code":
+                rows.append({"path": item["path"], "error": "no code reader"})
+                continue
+            raw = base64.b64decode(item["data"], validate=True)
+            facts = reader.summarize(item["path"], raw, config, declarations=True)
+            if facts is None:
+                raise ValueError("reader refused source")
+            kinds = facts["kinds"]
+            if len(kinds) > remaining_symbols:
+                raise ValueError("symbol limit reached")
+            remaining_symbols -= len(kinds)
+            public = sorted(facts["public"] & kinds.keys())
+            rows.append({"path": item["path"], "kinds": kinds, "public": public,
+                         "declarations": facts.get("declarations", {})})
+        except Exception as exc:
+            rows.append({"path": item["path"], "error": str(exc)[:200]})
+        finally:
+            if os.name == "posix":
+                signal.setitimer(signal.ITIMER_REAL, 0)
+    return _write_result({"files": rows})
+
+
+def _reader_lines(files: list[tuple[str, bytes]], seconds: float,
+                  symbol_limit: int) -> dict[str, Any]:
+    """Run one isolated reader batch, returning checked JSON or a diagnostic."""
+    request = {"seconds": max(0.0, seconds - 0.1), "symbol_limit": symbol_limit, "files": [
+        {"path": path, "data": base64.b64encode(data).decode("ascii")}
+        for path, data in files]}
+    try:
+        process = subprocess.run(
+            [sys.executable, "-I", os.path.abspath(__file__), _WORKER_READERS],
+            input=_json_bytes(request), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            timeout=max(0.01, seconds), check=False,
+            env={"PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"})
+        result = json.loads(process.stdout.decode("ascii"))
+        if (not isinstance(result, dict) or not isinstance(result.get("files"), list)
+                or any(not isinstance(row, dict) or not isinstance(row.get("path"), str)
+                       or ("error" in row and not isinstance(row["error"], str))
+                       or ("error" not in row and (
+                           not isinstance(row.get("kinds"), dict)
+                           or not all(isinstance(k, str) and isinstance(v, str)
+                                      for k, v in row["kinds"].items())
+                           or not isinstance(row.get("public"), list)
+                           or not all(isinstance(name, str) for name in row["public"])
+                           or not isinstance(row.get("declarations"), dict)
+                           or not all(isinstance(k, str) and isinstance(v, list)
+                                      and all(isinstance(line, str) for line in v)
+                                      for k, v in row["declarations"].items())))
+                       for row in result["files"])):
+            raise ValueError("invalid reader result")
+        return result
+    except (subprocess.TimeoutExpired, UnicodeError, ValueError, json.JSONDecodeError) as exc:
+        return {"error": str(exc)[:200], "files": []}
+
+
 def _file_record(relative: str, info: os.stat_result | int) -> dict[str, Any]:
     size = info.st_size if isinstance(info, os.stat_result) else info
     suffix = os.path.splitext(relative)[1].lower()
@@ -1172,6 +1262,8 @@ def main(argv: list[str] | None = None) -> int:
         return _parse_source_worker()
     if len(sys.argv) > 1 and sys.argv[1] == _WORKER_SCAN:
         return scan_worker()
+    if len(sys.argv) > 1 and sys.argv[1] == _WORKER_READERS:
+        return _reader_worker()
     parser = argparse.ArgumentParser(
         prog="code_map", description="Bounded filesystem map and reuse leads.")
     parser.add_argument("--root", default=".", help="filesystem root to inspect")
