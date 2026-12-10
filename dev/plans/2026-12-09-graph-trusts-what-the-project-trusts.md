@@ -54,12 +54,6 @@ A project can name its own compilers, its own build and its own Python interpret
 - `build.read_log(path)`: read the wrapper's log (a regular file, no link, bounded) into inputs and compilers.
 - `interpreted.python_program(config, root)`: the project interpreter's identity (path, version, SHA-256), with the floor and pytest check.
 
-Proposed paths:
-- `dev/tools/_test_graph/languages/harness/cairn_cc_wrap.py`
-- `templates/modules/default-on/_test_graph/languages/harness/cairn_cc_wrap.py`
-- `tests/test_test_graph_project_trust.py`
-- `dev/tools/_session/environment.py` (the environment plan's, read here, not written)
-
 ## Maintainer direction
 
 On the held step 7 question ("Remove the Mac-only refusal for JavaScript, Julia, R and Rust, with the platform recorded in each result?"), the Maintainer answered, verbatim, 2026-12-09:
