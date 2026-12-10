@@ -69,6 +69,8 @@ The recommendation draft stopped at the accepted threshold. On the `35abd704e` a
 
 One retry is authorized. Rank candidates by relevant words before spending the same comparison budget on full scoring. Keep the same seven jobs and the four-of-seven threshold. If the retry still falls short, stop and preserve the result.
 
+**Retry result.** The approved retry reached 1 of the same 7 targets in 45.38 seconds. It completed with no diagnostics and 996,008 comparisons. A separate run on an archive of `782d20c78` took 46.58 seconds and exited 1. Its 12,335 leads across 52 folders are incomplete because the parser deadline stopped analysis and the reader batch was unavailable. The full evidence and exact uncommitted patch are in `/private/tmp/cairn-bounded-repair.Lay6Gz/`. The author reversed that patch and checked both code-map files against step 4. Steps 5 and 6 and the second architecture plan remain open. No further retry or step 6 tests ran.
+
 ## Scope check
 
 Same as the proposal for its tool parts (A, and the tool parts of B and D); the plan template, module text and sweep G go to plan 2. The deferred follow-up (moving the readers out of the test graph) stays on the board and is not started. No file is added to the install table.
