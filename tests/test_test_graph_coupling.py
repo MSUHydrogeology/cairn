@@ -1,0 +1,230 @@
+"""The graph's coupling report: which tests reach a project file's private names, and which lack a guard list.
+
+Guards:
+- dev/tools/_test_graph/core/coupling.py
+- dev/tools/_test_graph/core/cli.py
+- dev/tools/_test_graph/languages/python/reader.py
+- dev/tools/_test_graph/languages/matlab/reader.py
+
+Whole-file guard reasons:
+dev/tools/_test_graph/core/coupling.py -- every case runs the report through the one command and reads its output.
+dev/tools/_test_graph/core/cli.py -- the cases call the `coupling` verb through the parser, with and without `--strict`.
+dev/tools/_test_graph/languages/python/reader.py -- the report counts names from the facts this reader gives; a change to its public rule changes the counts.
+dev/tools/_test_graph/languages/matlab/reader.py -- the not-checked case reads a MATLAB test through this reader.
+
+Promises:
+- Advisory mode exits 0 and strict mode exits 1 when a test reaches a private name, lacks a guard list or cannot be read.
+- A test reaches a private name only through a name its target file defines and its reader does not list as public.
+- A fixture or helper under the tests root, a test in a nested repository or virtual environment and a `test_*.py` tool outside the tests root are not reported.
+- For each language whose reader states what is public (python, c, cpp, javascript, r), a test that reaches one private and one public name of a project file, and one name the file does not define, has a private reach of one.
+- A language whose reader does not say which names are private prints "private reach not checked" and no number, and the other languages still report.
+- The report starts no test and changes no file.
+"""
+import io
+import json
+import os
+import subprocess
+
+import pytest
+
+from dev.tools._test_graph.core import cli
+
+TABLE = """[tool.test_graph]
+roots = [{path = "tests", kind = "tests"}, {path = "lib", kind = "code"}, {path = "dev", kind = "code"}]
+root_files = []
+pytest_config = "pyproject.toml"
+watched_distributions = []
+canary_folders = ["unit"]
+broad_folders = []
+reexport_module = ""
+dispatch_file = ""
+dispatch_prefix = ""
+skip_marker = ""
+skip_folder = ""
+skip_plugin = ""
+guard_marker = ""
+program_folders = []
+home_files = []
+deps_skip_extras = []
+deps_skip_packages = []
+programs = []
+"""
+MATLAB_TABLE = """
+[tool.test_graph.plugins.matlab]
+tests = "tests"
+setup = "setup.m"
+canaries = ["tests/testCanary.m"]
+"""
+GUARDED = '"""Fixture.\n\nGuards:\n- lib/mod.py\n"""\n'
+MODULE = (
+    "def shown():\n    return 1\n\n\ndef _hidden():\n    return 2\n\n\ndef __getattr__(name):\n    return name\n\n\n"
+    "class Box:\n    def put(self):\n        pass\n\n    def _store(self):\n        pass\n"
+)
+REACH = (
+    GUARDED + "from lib import mod\nfrom lib.mod import Box, _hidden, shown\n\n_hidden()\nmod._hidden()\nmod._hidden()\n"
+    "mod.shown()\nmod.__getattr__('x')\nmod._absent()\nBox._store\nshown()\n"
+)
+
+
+def _git(root, *args):
+    subprocess.run(
+        ["git", "-c", "commit.gpgsign=false", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.test",
+         *args], cwd=root, check=True, capture_output=True)
+
+
+def _project(tmp_path, files, matlab=False):
+    """Write a repository from ``{path: text}``, with the graph table, and commit it."""
+    root = tmp_path / "project"
+    root.mkdir(parents=True)
+    layout = {
+        "pyproject.toml": TABLE + (MATLAB_TABLE if matlab else ""),
+        "lib/__init__.py": "", "lib/mod.py": MODULE,
+        "tests/unit/test_canary.py": GUARDED + "import lib\n", "dev/tools/run.py": "VALUE = 1\n", **files,
+    }
+    for path, text in layout.items():
+        target = root / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding="utf-8", newline="\n")
+    _git(root, "init", "-q")
+    _git(root, "add", "-f", "-A")
+    _git(root, "commit", "-qm", "fixture")
+    return root
+
+
+def _run(root, *args):
+    out, err = io.StringIO(), io.StringIO()
+    status = cli.main(["coupling", *args], out, err, root)
+    rows = {}
+    for line in out.getvalue().splitlines():
+        if line.startswith("{") and "language" in line:
+            row = json.loads(line)
+            rows[row["path"]] = row
+    return status, rows, out.getvalue(), err.getvalue()
+
+
+def test_the_fixture_project_reports_the_written_counts_and_dunder_names_stay_public(tmp_path):
+    root = _project(tmp_path, {"tests/test_reach.py": REACH, "tests/test_bare.py": "from lib import mod\nmod._hidden()\n"})
+    status, rows, text, _ = _run(root)
+    assert status == 0
+    # `_hidden` (imported and by attribute: one name) and the private method `Box._store`; the dunder
+    # `__getattr__` is public and `_absent` is not defined by the file.
+    assert rows["tests/test_reach.py"]["private_reach"] == 2
+    assert rows["tests/test_bare.py"] == {
+        "language": "python", "missing_promises": True, "path": "tests/test_bare.py", "private_reach": 1}
+    assert rows["tests/unit/test_canary.py"]["private_reach"] == 0
+    assert "markdown: not applicable" in text
+
+
+def test_advisory_exits_zero_and_strict_exits_one_on_each_kind_of_finding(tmp_path):
+    clean = _project(tmp_path / "a", {"tests/test_ok.py": GUARDED + "from lib import mod\nmod.shown()\n"})
+    assert _run(clean, "--strict")[0] == 0
+    reach = _project(tmp_path / "b", {"tests/test_r.py": GUARDED + "from lib import mod\nmod._hidden()\n"})
+    assert (_run(reach)[0], _run(reach, "--strict")[0]) == (0, 1)
+    bare = _project(tmp_path / "c", {"tests/test_b.py": "from lib import mod\nmod.shown()\n"})
+    assert (_run(bare)[0], _run(bare, "--strict")[0]) == (0, 1)
+    broken = _project(tmp_path / "d", {"tests/test_broken.py": "def broken(:\n"})
+    status, _, text, _ = _run(broken, "--strict")
+    assert status == 1 and "Scan failures:" in text and _run(broken)[0] == 0
+
+
+def test_failures_name_the_file_with_an_escaped_name(tmp_path):
+    name = "test_line break.py"
+    root = _project(tmp_path, {f"tests/{name}": "def broken(:\n"})
+    _, _, text, _ = _run(root)
+    failure = text.split("Scan failures:\n", 1)[1]
+    assert json.dumps("unreadable:tests/" + name, ensure_ascii=True) in failure
+    assert " " not in text
+
+
+def test_helpers_nested_trees_and_tools_outside_the_tests_root_are_not_reported(tmp_path):
+    files = {
+        "tests/helper.py": "def _secret():\n    pass\n",
+        "tests/test_uses_helper.py": GUARDED + "import helper\nfrom tests import helper as h\nh._secret()\n",
+        "tests/wt/.git": "gitdir: elsewhere\n", "tests/wt/test_copy.py": "from lib import mod\nmod._hidden()\n",
+        "tests/env/pyvenv.cfg": "", "tests/env/test_copy.py": "from lib import mod\nmod._hidden()\n",
+        "dev/tools/test_tool.py": "from lib import mod\nmod._hidden()\n",
+    }
+    root = _project(tmp_path, files)
+    _, rows, _, _ = _run(root)
+    assert rows["tests/test_uses_helper.py"]["private_reach"] == 0
+    assert set(rows) == {"tests/test_uses_helper.py", "tests/unit/test_canary.py"}
+
+
+def test_a_language_that_cannot_say_what_is_private_prints_no_number_and_others_still_report(tmp_path):
+    files = {
+        "setup.m": "function setup\nend\n", "tests/testCanary.m": "% Guards:\n% - lib/mod.py\nr = 1;\n",
+        "tests/test_r.py": GUARDED + "from lib import mod\nmod._hidden()\n",
+    }
+    root = _project(tmp_path, files, matlab=True)
+    status, rows, text, _ = _run(root)
+    assert status == 0
+    assert rows["tests/test_r.py"]["private_reach"] == 1
+    matlab = rows["tests/testCanary.m"]
+    assert matlab["language"] == "matlab" and matlab["private_reach"] is None and matlab["missing_promises"] is False
+    assert "matlab: 1 test file(s); private reach not checked" in text
+
+
+def test_the_report_writes_no_file_and_starts_no_test(tmp_path):
+    root = _project(tmp_path, {"tests/test_probe.py": GUARDED + "open('ran', 'w')\n"})
+    before = sorted(str(path.relative_to(root)) for path in root.rglob("*") if ".git" not in path.parts)
+    assert _run(root)[0] == 0
+    after = sorted(str(path.relative_to(root)) for path in root.rglob("*") if ".git" not in path.parts)
+    assert before == after and not (root / "ran").exists()
+    assert subprocess.run(["git", "status", "--porcelain"], cwd=root, capture_output=True, text=True).stdout == ""
+    assert not os.path.lexists(root / "tests" / "__pycache__")
+
+
+# language: (plugin folder, setup file, setup text, code file, code text, test file, test text, counted)
+_LANGUAGES = {
+    "c": ("c", "setup.c", "// setup\n", "lib/lib.c",
+          "// Promises:\n// - x\nstatic int hidden(void) { return 1; }\nint shown(void) { return 2; }\n",
+          "tests/c/test_lib.c",
+          "// Guards:\n// - lib/lib.c\n#include \"../../lib/lib.h\"\nint main(void) { return hidden() + shown() + other(); }\n",
+          True),
+    "cpp": ("cpp", "setup.cpp", "// setup\n", "lib/lib.cpp",
+            "// Promises:\n// - x\nstatic int hidden() { return 1; }\nint shown() { return 2; }\n",
+            "tests/cpp/test_lib.cpp",
+            "// Guards:\n// - lib/lib.cpp\n#include \"../../lib/lib.h\"\nint main() { return hidden() + shown() + other(); }\n",
+            True),
+    "javascript": ("javascript", "setup.js", "// setup\n", "lib/lib.js",
+                   "// Promises:\n// - x\nexport function shown() { return 1; }\nfunction hidden() { return 2; }\n",
+                   "tests/javascript/lib.test.js",
+                   "// Guards:\n// - lib/lib.js\nimport * as lib from \"../../lib/lib.js\";\nlib.shown(); lib.hidden(); lib.other();\n",
+                   True),
+    "r": ("r", "setup.R", "# setup\n", "lib/lib.R",
+          "# Promises:\n# - x\nshown <- function() 1\n.hidden <- function() 2\n",
+          "tests/r/test-lib.R",
+          "# Guards:\n# - lib/lib.R\nsource(\"../../lib/lib.R\")\nshown(); .hidden(); other()\n", True),
+    "fortran": ("fortran", "setup.f90", "! setup\n", "lib/lib.f90",
+                "! Promises:\n! - x\nmodule lib\ncontains\nsubroutine shown()\nend subroutine shown\nend module lib\n",
+                "tests/fortran/test_lib.f90", "! Guards:\n! - lib/lib.f90\nprogram t\nuse lib\nend program t\n", False),
+    "java": ("java", "Setup.java", "// setup\n", "lib/Lib.java", "// Promises:\n// - x\npublic class Lib { }\n",
+             "tests/java/LibTest.java", "// Guards:\n// - lib/Lib.java\npublic class LibTest { Lib a; }\n", False),
+    "julia": ("julia", "setup.jl", "# setup\n", "lib/lib.jl", "# Promises:\n# - x\nshown() = 1\n",
+              "tests/julia/test_lib.jl", "# Guards:\n# - lib/lib.jl\nshown()\n", False),
+    "matlab": ("matlab", "setup.m", "function setup\nend\n", "lib/lib.m",
+               "% Promises:\n% - x\nfunction r = lib()\nr = 1;\nend\n",
+               "tests/matlab/testLib.m", "% Guards:\n% - lib/lib.m\nr = lib();\n", False),
+    "rust": ("rust", "setup.rs", "// setup\n", "lib/lib.rs", "// Promises:\n// - x\npub fn shown() {}\nfn hidden() {}\n",
+             "tests/rust/test_lib.rs", "// Guards:\n// - lib/lib.rs\nfn t() { shown(); hidden(); }\n", False),
+}
+
+
+@pytest.mark.parametrize("language", sorted(_LANGUAGES))
+def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_path, language):
+    plugin, setup, setup_text, code, code_text, test, test_text, counted = _LANGUAGES[language]
+    table = (f'\n[tool.test_graph.plugins.{plugin}]\ntests = "tests/{plugin}"\nsetup = "{setup}"\n'
+             f'canaries = ["{test}"]\n')
+    root = _project(tmp_path, {setup: setup_text, code: code_text, test: test_text})
+    (root / "pyproject.toml").write_text(TABLE + table, encoding="utf-8")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-qm", "plugin")
+    status, rows, text, err = _run(root)
+    assert status == 0, err
+    row = rows[test]
+    assert row["language"] == language and row["missing_promises"] is False
+    if counted:
+        assert row["private_reach"] == 1  # the private name, not the public one or the one the file lacks
+    else:
+        assert row["private_reach"] is None
+        assert f"{language}: 1 test file(s); private reach not checked" in text
