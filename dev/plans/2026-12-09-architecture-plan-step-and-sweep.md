@@ -1,7 +1,7 @@
 # Plan: The plan's symbol list, the reviewer's check and the release-cut recommendations
 
 **Source proposal**: dev/proposals/archive/2026-12-09-claude-strengthen-the-architecture-module.md
-**Status**: implementing
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/conventions.md`, `dev/rules/testing.md`
@@ -100,7 +100,7 @@ I counted 3 of 7 chosen homes against the [shared-helpers reference](../proposal
 
 The sweep reviewer ran `python -I dev/tools/code_map.py --root ARCHIVE --recommend` in 40.61 seconds with zero diagnostics. Code Map sampled candidates under its comparison budget and emitted 9,890 leads across 34 folders. The reviewer read the top lead per folder and made no actionable reuse recommendation, a score of 0 of 7 against the same reference. That result is for the bounded review and gives no estimate of all reuse candidates in the archive. The reviewer recorded each rejection privately. No extra tests ran.
 
-The plan-author score falls below the four-of-seven threshold in step 5. The Maintainer's earlier decision accepts the ranking tool as advisory. The remaining decision is whether to accept the measured plan-author workflow on the same terms for v0.11.
+The plan-author score falls below the four-of-seven threshold in step 5. The Maintainer's earlier decision accepts the ranking tool as advisory. See the final decision below for both workflows.
 
 ## Plan costs
 
@@ -131,3 +131,9 @@ Revised in place; status now ready-to-implement. Plan 2 still starts after plan 
 **Findings:** None.
 
 **What remains uncertain:** The plan-author replay reached three of seven historical homes, below the plan's threshold. Its acceptance is the Maintainer's decision. I did not verify the external historical links or repeat the reported checks.
+
+## Decision on the blind replays -- Maintainer -- 2026-12-10
+
+> Accept both as advisory for v0.11
+
+The plan-author comparison and release sweep may ship with the recorded recall results. The ranking improvement stays on the v0.12 board.
