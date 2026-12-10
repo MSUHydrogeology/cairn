@@ -1,7 +1,7 @@
 # Plan for the Cairn release-boundary report
 
 **Source proposal**: dev/proposals/archive/2026-12-09-codex-release-boundary-context.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`, `dev/rules/planning-board.md`
@@ -12,9 +12,9 @@ Report confirmed Cairn checkout dependencies first and summarize adopter and amb
 
 ## What exists
 
-The [link checker](../tools/link_check.py) already owns keep selection, bounded checkout reads, reference extraction, folder checks and incomplete results. Its shipped twin is verbatim. The installer at [scaffold.py](../../install/scaffold.py) exposes the published manifest, with one row per installed destination. A template source can have several destinations. The [release checklist](../release/RELEASE_PROCESS.md#step-1-bring-the-docs-in-line) calls the original release report.
+The [link checker](../../tools/link_check.py) already owns keep selection, bounded checkout reads, reference extraction, folder checks and incomplete results. Its shipped twin is verbatim. The installer at [scaffold.py](../../../install/scaffold.py) exposes the published manifest, with one row per installed destination. A template source can have several destinations. The [release checklist](../../release/RELEASE_PROCESS.md#step-1-bring-the-docs-in-line) calls the original release report.
 
-The proposal records the baseline on the current keep list and the two context errors in the documentation-plan paste blocks. In those blocks the module guide is the source, and the plan and proposal templates are the link's final locations. The local module guide already differs intentionally from its template, so patch the matching text in each copy. The [ZIP checker](../release/build_release_zip.py) is a separate gate.
+The proposal records the baseline on the current keep list and the two context errors in the documentation-plan paste blocks. In those blocks the module guide is the source, and the plan and proposal templates are the link's final locations. The local module guide already differs intentionally from its template, so patch the matching text in each copy. The [ZIP checker](../../release/build_release_zip.py) is a separate gate.
 
 ## The work
 
@@ -33,9 +33,23 @@ The accepted work is the Cairn advisory report and the confirmed documentation r
 
 ## Plan costs
 
+Overall coverage is unknown. Recent attribution recovery was partial. 13063 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| archive | gpt-6.2-sol | high | 1 | 84780.2 | none | unknown |
+| closeout | gpt-6.2-sol | high | 3 | 259752.6 | none | unknown |
+| lock-and-changelog | gpt-6.2-sol | high | 6 | 520789 | none | unknown |
+| final-verification | gpt-6.2-sol | high | 26 | 2229756.8 | none | unknown |
+| code-review-response | gpt-6.2-sol | high | 26 | 2174986 | 83.6 s | unknown |
+| implementation-evidence | gpt-6.2-sol | high | 24 | 1903618.4 | none | unknown |
+| prose-and-lock | gpt-6.2-sol | high | 27 | 2135541.2 | 91.3 s | unknown |
+| report-and-checks | gpt-6.2-sol | high | 8 | 683893 | none | unknown |
+| plan-review-response | gpt-6.2-sol | high | 3 | 226862.2 | none | unknown |
+| open-plan | gpt-6.2-sol | high | 38 | 2735013.2 | none | unknown |
+| dev&#47;proposals&#47;2026-12-09-codex-release-boundary-context.md&#58; decision | gpt-6.2-sol | high | 5 | 386091.6 | none | unknown |
+
+Commits: 10 before the archive commit (changed the plan or name it).
 
 ## Plan review by Codex (GPT-6.2 Sol, Internal) on 2026-12-09
 
@@ -48,7 +62,7 @@ The accepted work is the Cairn advisory report and the confirmed documentation r
 3. **Is there a simpler set?** The focused indexed fixture can check the affected references and both views in the existing command. The adopter fixture already covers folder and index refusals.
 
 1. **Bind the manifest to the checkout and its row format.** `install/_scaffold/install.py` defines `install_manifest` with source/destination pairs and `format_manifest` with tab-separated destination, source and mode columns. A source is relative to `templates/`. Specify the fixed checkout-local launcher and input binding, require a nonempty published manifest, and preserve all rows for a source. If using the CLI, validate its columns and report an incomplete result for invalid output. The existing public fixture can exercise a launcher failure and a mismatched checkout separately, since those failures arise before and after different reads.
-2. **Recognize an enclosed link destination.** The patterns at the top of `dev/tools/link_check.py` capture the angle brackets in `[target](<../dev/README.md>)`. Given a file in the documentation directory, my probe resolved the plain spelling to `dev/README.md` and the enclosed spelling to `docs/<../dev/README.md>`. The fallback pattern found neither. Strip a matched enclosing pair when resolving a parsed link in Cairn mode. Use the enclosed form for the source link planted on a line with an adopter reference in the current fixture.
+2. **Recognize an enclosed link destination.** The patterns at the top of `dev/tools/link_check.py` capture the angle brackets in `[target](../<../dev/README.md>)`. Given a file in the documentation directory, my probe resolved the plain spelling to `dev/README.md` and the enclosed spelling to `docs/<../dev/README.md>`. The fallback pattern found neither. Strip a matched enclosing pair when resolving a parsed link in Cairn mode. Use the enclosed form for the source link planted on a line with an adopter reference in the current fixture.
 3. **Define what a compact report calls clean.** The existing `release_boundary` status uses only its findings and incomplete lists. In Cairn mode, require a visible review status when an unresolved or Cairn-only group is nonempty, even if there are no confirmed links or folder findings. Count a line once in each group it reaches. Label mapped targets as possible installer destinations because the full manifest includes files from modules a particular adopter may omit. The reviewer can then tell whether silence means no established dependency or whether paths still need judgment.
 
 ## Plan review response by Codex on 2026-12-09
@@ -74,7 +88,7 @@ The accepted work is the Cairn advisory report and the confirmed documentation r
 2. **Is the arc complete?** The compact summary, detailed view, incomplete result, repaired paste passages and release procedure are present. The two gaps below affect what the program reports and whether the graph can identify the check.
 3. **Is there a simpler set?** Extend the existing positive fixture and correct its narrow guard. The two public functions carry promise blocks and the new private helpers have no external callers.
 
-1. **An enclosed checkout link with a space disappears.** In `dev/tools/link_check.py` at lines 127, 129 and 1304–1308, the existing token patterns split on whitespace before the Cairn classifier strips enclosing angle brackets. In the public probe, `[control](<../dev/README.md>)` reported a Cairn checkout reference. The report omitted both `[notes](<../dev/review notes.md>)` and `[notes ref]: <../dev/review notes.md>`, even with the target in the index. Capture an enclosed destination before the bare-target case in the Cairn report for both links and reference definitions. Use a spaced checkout target in the same public fixture and retain the adopter command's parsing.
+1. **An enclosed checkout link with a space disappears.** In `dev/tools/link_check.py` at lines 127, 129 and 1304–1308, the existing token patterns split on whitespace before the Cairn classifier strips enclosing angle brackets. In the public probe, `[control](../<../dev/README.md>)` reported a Cairn checkout reference. The report omitted both `[notes](<../dev/review notes.md>)` and `[notes ref]: <../dev/review notes.md>`, even with the target in the index. Capture an enclosed destination before the bare-target case in the Cairn report for both links and reference definitions. Use a spaced checkout target in the same public fixture and retain the adopter command's parsing.
 2. **The test graph cannot resolve the new guard.** The implementer's isolated graph coverage run reported the dotted `dev.release.report_boundary.main` guard unresolved. It is declared in `tests/test_doc_drift_tools.py` at line 14. Use the path-qualified symbol `dev/release/report_boundary.py::main` and confirm coverage resolves it.
 
 ## Code review response by Codex on 2026-12-09
