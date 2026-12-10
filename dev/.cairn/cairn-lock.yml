@@ -118,7 +118,7 @@
     },
     {
       "dst": "dev/PLANNING.md",
-      "hash": "sha256:019a1ae12312ce025baec7e5ec47b49e7bc983b50a8462a85edac6093ac2cdb9",
+      "hash": "sha256:f616fdfefc4cd319d8a24119fe4d3f797c51f714cb7b67ffa9149dd18c65754e",
       "living_state": true,
       "src": "core/dev/PLANNING.md",
       "unrecoverable_base": true,
@@ -744,6 +744,29 @@
       "src": "core/dev/upstream/foldback.md",
       "unrecoverable_base": true,
       "verbatim": false
+    },
+    {
+      "base_cache": "dev/.cairn/base/dev/modules/remote.md",
+      "base_hash": "sha256:4e5b900980ab3b9d74732feba77f2aaddc62daf2789c65922e6c4b1fa3473c4f",
+      "dst": "dev/modules/remote.md",
+      "hash": "sha256:4e5b900980ab3b9d74732feba77f2aaddc62daf2789c65922e6c4b1fa3473c4f",
+      "src": "modules/team-gated/remote.md",
+      "verbatim": false
+    },
+    {
+      "base_hash": "sha256:17f1ff47be47d5ad72e817ac41db095b166594f0cc1563755e9dd44eb691bb18",
+      "dst": "dev/tools/remote.py",
+      "hash": "sha256:17f1ff47be47d5ad72e817ac41db095b166594f0cc1563755e9dd44eb691bb18",
+      "src": "modules/team-gated/remote.py",
+      "verbatim": true
+    },
+    {
+      "base_cache": "dev/.cairn/base/dev/modules/README.md",
+      "base_hash": "sha256:fa65f2729790ecb57194cd7c91cbd2d34979707717fcdaf450219b390b5bb88f",
+      "dst": "dev/modules/README.md",
+      "hash": "sha256:dc64c4f92cc85aa70c2edab8c2473b738865aa9b7c298be6ca7ade6c6c1baed3",
+      "src": "core/dev/modules/README.md",
+      "verbatim": false
     }
   ],
   "migrated": true,
@@ -758,6 +781,7 @@
     "model-selection",
     "portable-security-sweeps",
     "reflections",
+    "remote",
     "security-review",
     "security-verification",
     "test-graph",

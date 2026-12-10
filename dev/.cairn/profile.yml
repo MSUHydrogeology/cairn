@@ -24,3 +24,4 @@ modules_add:
   - security-review          # real trust boundary: file I/O, path handling, YAML/module parsing
   - examples-gallery         # examples/ ships runnable code; others adopt Cairn
   - portable-security-sweeps # takes on two host executable trust roots: gitleaks + git
+  - remote                   # syncs and runs the graph on Cairn's test VMs
