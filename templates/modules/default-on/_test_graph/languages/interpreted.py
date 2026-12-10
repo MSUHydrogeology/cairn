@@ -16,8 +16,8 @@ own and stop honest mistakes; they do not hold against malicious code.
 Python is a row too, with the one difference that is technical: pytest is a single process whose plug-in selects the
 tests (``-m``, keyword, deselect, ``--lf``, the shuffle seed, xdist's distribution) and writes pytest's own results, so
 it has no program setting, no fixed driver, no setup file, no per-file child and no request-bound report. It also runs
-the working tree, while ``native.begin`` needs a committed HEAD and a driver and setup hash that Python's identity does
-not have; moving it onto that path would change which code is tested and what the evidence binds. Its row
+on an uncommitted tree, while ``native.begin`` needs a committed HEAD (and a driver and setup hash that Python's
+identity does not have); moving it onto that path would end running on uncommitted work. Its row
 (``driver`` is None) gets the shared identity (this file's hash included), the host and runtime-unchanged checks, and
 its own ``execute``; its plug-in, results checks, progress, ``-n`` and release collection stay in ``python/``.
 

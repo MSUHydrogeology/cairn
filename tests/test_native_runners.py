@@ -788,6 +788,7 @@ def test_r_refuses_a_copy_without_packages_csv(tmp_path, monkeypatch):
 
 def test_r_refuses_files_testthat_runs_for_the_folder(tmp_path):
     r = _r()
+    assert r.ROW.verify is r.refuse_test_folder_files  # the row runs the refusal, not only the function
     (tmp_path / "tests").mkdir()
     (tmp_path / "tests" / "support.R").write_text("")
     r.refuse_test_folder_files(tmp_path, ["tests/test-a.R"])
