@@ -5,13 +5,10 @@ A throwaway account home with one project and one folder of logs per provider, t
 realistic small usage log each provider writes, and the helpers that run the Meter
 command the way a person does. The test files import from here; this file holds no test.
 
-Promises:
-- `Setup` builds an isolated account home, project and provider log folders, and writes the
-  consent file (unless told not to) so a refresh reads only what that file approves.
-- `run_meter` runs the launcher's `main` with the given arguments in that sandbox and returns
-  its exit code and printed output; any limit it was given is put back afterwards.
-- `read_export` and `refresh_after_work` return the project's usage aggregate as the Meter
-  builds it from its ledger.
+`Setup` builds an isolated account home, project and provider log folders, and writes the
+consent file (unless told not to). `run_meter` runs the launcher's `main` in that sandbox and
+gives back its exit code and output. This file states no promise of its own; each test file
+states what it checks.
 """
 
 import io
