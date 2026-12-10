@@ -124,7 +124,76 @@ def _plugin_file(root, config):
     return Path(root).joinpath(*filter(None, config['toolFolder'].split('/')), *_PLUGIN_PARTS[:-1], _PLUGIN_PARTS[-1] + '.py')
 
 
-def launch_pytest(argv, *, cwd, env, watch=None, **options):
+_PROJECT_BOOTSTRAP = (
+    'import importlib.util,json,os,sys,pytest\n'
+    'sys.path[:0]=json.loads(sys.argv[1])\n'
+    'spec=importlib.util.find_spec(sys.argv[2])\n'
+    'if spec is None or not os.path.samefile(spec.origin,sys.argv[3]):\n'
+    '    raise SystemExit("pytest graph plug-in is outside the acquisition")\n'
+    'raise SystemExit(pytest.main(sys.argv[4:]))\n')
+_PROJECT_PROBE = (
+    'import json,runpy,sys\n'
+    'if sys.version_info[:2] < (3,10):\n'
+    '    print(json.dumps({"refusal":"project Python must be at least 3.10"}))\n'
+    '    raise SystemExit(0)\n'
+    'try:\n'
+    '    import pytest\n'
+    'except ImportError:\n'
+    '    print(json.dumps({"refusal":"project Python must have pytest installed"}))\n'
+    '    raise SystemExit(0)\n'
+    'measurement=runpy.run_path(sys.argv[1])["measure"](sys.argv[2:])\n'
+    'version=".".join(map(str,sys.version_info[:3]))\n'
+    'print(json.dumps({"version":version,"measurement":measurement}))\n')
+
+
+def _project_measurement(measured, watched):
+    if not (isinstance(measured, dict) and set(measured) == {'roots', 'versions'}
+            and isinstance(measured['roots'], list) and len(measured['roots']) <= 4
+            and all(isinstance(path, str) and 0 < len(path) <= 1024 and path.isprintable()
+                    and Path(path).is_absolute() and not path[:2] in ('//', '\\\\', '/\\', '\\/')
+                    for path in measured['roots'])
+            and isinstance(measured['versions'], dict) and set(measured['versions']) == set(watched)):
+        return False
+    return all(value is None or (isinstance(value, list) and len(value) == 2
+                                and isinstance(value[0], str) and 0 < len(value[0]) <= 128
+                                and value[0].isprintable() and value[1] in measured['roots'])
+               for value in measured['versions'].values())
+
+
+def observe_project_python(root, config, project):
+    """Measure the selected Python and watched packages for an execution.
+
+    Promises:
+    - In a bounded isolated child, check the Python floor and pytest before running any tests.
+    - Return the selected interpreter's watched measurement, after rechecking its binding.
+    """
+    watched = config.get('watched_distributions', ())
+    with tempfile.TemporaryDirectory(prefix='cairn-python-probe-') as folder:
+        code, raw, _ = shared.run_child(
+            [str(project['path']), '-I', '-B', '-c', _PROJECT_PROBE,
+             str(Path(test_graph_environment.__file__).resolve()), *watched],
+            shared.child_env(), Path(folder), {'seconds': 30, 'output': 64 * 1024})
+    if code:
+        raise ValueError('project Python could not report its version, pytest and watched distributions')
+    try:
+        observed = json.loads(raw)
+    except (ValueError, UnicodeError) as error:
+        raise ValueError('project Python did not report a usable measurement') from error
+    if isinstance(observed, dict) and observed.get('refusal') in (
+            'project Python must be at least 3.10', 'project Python must have pytest installed'):
+        raise ValueError(observed['refusal'])
+    if not (isinstance(observed, dict) and set(observed) == {'version', 'measurement'}
+            and isinstance(observed['version'], str) and re.fullmatch(r'[0-9]{1,3}(?:\.[0-9]{1,3}){2}', observed['version'])
+            and _project_measurement(observed['measurement'], watched)):
+        raise ValueError('project Python did not report a usable measurement')
+    if tuple(map(int, observed['version'].split('.')[:2])) < (3, 10):
+        raise ValueError('project Python must be at least 3.10')
+    if interpreted.python_program(config, root) != project:
+        raise ValueError('project Python changed during its version and package check')
+    return observed
+
+
+def launch_pytest(argv, *, cwd, env, watch=None, project=None, **options):
     """Launch the fixed Python/pytest entry point with the caller's bound inputs.
 
     The shared bounded child runs it: a time limit (``_SECONDS``), an output cap (``_OUTPUT``) and a kill of the whole
@@ -133,6 +202,8 @@ def launch_pytest(argv, *, cwd, env, watch=None, **options):
     propagates.
     """
     prefixes = ([sys.executable, '-m', 'pytest'], [sys.executable, '-B', '-m', 'pytest'])
+    if project is not None:
+        prefixes = ([str(project), '-I', '-B', '-c', _PROJECT_BOOTSTRAP],)
     if not any(argv[:len(prefix)] == prefix for prefix in prefixes) or 'shell' in options:
         raise ValueError('the launch needs the active interpreter and pytest module')
     _RUN_TOTALS['launched'] = True
@@ -142,10 +213,11 @@ def launch_pytest(argv, *, cwd, env, watch=None, **options):
 
 
 def start_pytest(root, paths, workers=None, markExpr=None, *, config, certificate=False, collect_only=False,
-                 initial=False, shuffle_seed=None, approved_scope=False, progress=None):
+                 initial=False, shuffle_seed=None, approved_scope=False, progress=None, bound=None):
     """Start pytest once on ``paths`` and return ``(exit status, parsed results or None)``.
 
-    The only place that starts pytest. The argument list is fixed: ``sys.executable -m pytest``
+    The only place that starts pytest. It runs ``sys.executable -m pytest`` unless the project selected its own
+    Python, which starts an isolated bootstrap. The fixed pytest arguments start
     with ``-c <root>/<pytest_config>``, ``--rootdir``, ``--confcutdir <root>/<tests root>``,
     ``-p no:<skip_plugin>`` (when the table names one), the plugin (the tool's folder as a dotted module
     name), a results file in a new temporary folder, the package or code roots' import names,
@@ -182,6 +254,7 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, certificat
       outside 1 to 64, a shuffle seed that is not a bounded integer on a serial
       release execution, and a ``-m`` text the table does not allow.
     - Run the child without ``PYTEST_ADDOPTS`` or ``PYTEST_PLUGINS``.
+    - Run a configured project interpreter in isolated mode with the acquired graph plug-in.
     """
     root = Path(root)
     if workers is not None and not (isinstance(workers, int) and not isinstance(workers, bool)
@@ -195,12 +268,26 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, certificat
     markExpr = _mark_expr(config) if markExpr is None else markExpr
     if markExpr not in allowed:
         raise ValueError('-m text is not one the table allows')
+    project = interpreted.python_program(config, root)
+    if project and certificate:
+        raise ValueError('release receipt acquisition requires the tools’ installed pytest')
+    prefix = [sys.executable, '-m', 'pytest']
+    if project:
+        if bound is not None and bound.get('project_python') != project['binding']:
+            raise ValueError('project Python changed after acquisition')
+        if (config.get('project_python_stamp') or {}).get('binding') != project['binding']:
+            observe_project_python(root, config, project)
+        plugin = _plugin_file(root, config)
+        shared.committed_file(root, shared.head_tracked(root), plugin.relative_to(root).as_posix())
+        import_roots = [str(root / entry) for entry in config.get('pythonpath', ())] + [str(root)]
+        prefix = [str(project['path']), '-I', '-B', '-c', _PROJECT_BOOTSTRAP, json.dumps(import_roots),
+                  plugin_module(config), str(plugin)]
     pathTemp = Path(tempfile.mkdtemp(prefix='test-graph-'))  # under the process's TMPDIR
     pathResults = pathTemp / 'results.json'
     originArgs = (['--graph-package', config['packageName']] if config['packagePrefix'] else [
         arg for name in config['codeRootNames'] for arg in ('--graph-code-root', name)])
     args = [
-        sys.executable, '-m', 'pytest', '-c', str(root / config['pytest_config']), '--rootdir', str(root),
+        *prefix, '-c', str(root / config['pytest_config']), '--rootdir', str(root),
         '--confcutdir', str(root.joinpath(*config['testsPrefix'].split('/')[:-1])),
         *(['-p', 'no:' + config['skip_plugin']] if config['skip_plugin'] else []), '-p', plugin_module(config),
         '--graph-results', str(pathResults), '--graph-workers', str(workers or 0), *originArgs, '-m', markExpr,
@@ -251,7 +338,11 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, certificat
     if folderPackage and config['packageName'] != folderPackage:
         env[_PACKAGE_ALIAS] = json.dumps([config['packageName'], str(root.joinpath(folderPackage).resolve())])
     try:
-        done = launch_pytest(args, cwd=str(root), env=env, check=False, stdin=subprocess.DEVNULL, watch=watch)
+        launch_options = {} if project is None else {'project': project['path']}
+        done = launch_pytest(args, cwd=str(root), env=env, check=False, stdin=subprocess.DEVNULL, watch=watch,
+                             **launch_options)
+        if project and interpreted.python_program(config, root) != project:
+            raise ValueError('project Python changed during pytest execution')
         return done.returncode, _load_results(pathResults)
     finally:
         shutil.rmtree(pathTemp, ignore_errors=True)
@@ -572,8 +663,10 @@ def _execute(unit):
     """Start pytest once on the unit's files (the row's own run: pytest selects and reports for itself)."""
     options, launch = dict(unit.options), unit.launch
     names = [name for name, _ in unit.files]
+    if 'project_python' in launch.runtime:
+        launch.verified.add(_plugin_file(launch.root, launch.config).relative_to(launch.root).as_posix())
     return start_pytest(launch.root, names, options.pop('workers'), options.pop('mark', None), config=launch.config,
-                        collect_only=launch.collect_only, **options)
+                        collect_only=launch.collect_only, bound=launch.runtime, **options)
 
 
 ROW = interpreted.Row('python', 'pytest', None, None, None, _BRIDGE_PATH, None, None, refuse_host=False,

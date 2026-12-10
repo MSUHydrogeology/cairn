@@ -63,6 +63,19 @@ def measure(watched):
                 if not pathRoot.is_absolute():
                     raise ValueError('non-absolute interpreter installation path')
                 roots.add(pathRoot.resolve())
+    except (OSError, RuntimeError, TypeError, UnicodeError) as error:
+        raise ValueError('could not read watched distribution metadata') from error
+    return measure_roots(versions, roots)
+
+
+def measure_roots(watched, roots):
+    """Read watched metadata in the supplied, already approved installation directories.
+
+    Promises:
+    - Use the same absence and ambiguity checks as the interpreter measurement.
+    """
+    versions = dict.fromkeys(sorted(watched))
+    try:
         for pathRoot in sorted(roots):
             try:
                 entries = list(pathRoot.iterdir())

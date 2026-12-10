@@ -204,7 +204,8 @@ def _named_in_folder(path, folder):
     return any(os.path.samefile(part, folder) for part in (path, *path.parents)) or same_folder(path, folder)
 
 
-def project_program(value, env_name, default, *, root, section='compilers', name=None, executable=True):
+def project_program(value, env_name, default, *, root, section='compilers', name=None, executable=True,
+                    preserve_argv=False):
     """Resolve a project program or its host fallback without running it.
 
     Promises:
@@ -212,6 +213,7 @@ def project_program(value, env_name, default, *, root, section='compilers', name
     - Bind checkout-relative files to their committed bytes; refuse absolute
       checkout paths and resolve bare names only on the fixed absolute PATH.
     - Return the resolved path and a tracked name, or None for a host file.
+    - With ``preserve_argv``, preserve the checked spelling of a host program's path.
     """
     if value is not None and (not isinstance(value, str) or not value or not value.isprintable()):
         raise ValueError('program name must be printable text')
@@ -248,7 +250,7 @@ def project_program(value, env_name, default, *, root, section='compilers', name
         raise ValueError('an absolute program path may not lie inside the checkout')
     if not path.is_file() or executable and not os.access(path, os.X_OK):
         raise ValueError('program is not an executable regular file' if executable else 'file is not regular')
-    return path, None
+    return (given if preserve_argv else path), None
 
 
 def toolchain(env_name, default, version_args, *, root, plain=False, check=None, selected=None):

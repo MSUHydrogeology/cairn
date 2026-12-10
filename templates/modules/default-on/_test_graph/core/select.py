@@ -1853,14 +1853,18 @@ def _edited_owner_tests(oldTree, newTree, config):
     entries also distinguish a caller's promise input from a body change.
     """
     keys = []
+    pythonInput = _python_input(config)
     for tree in (oldTree, newTree):
         ids = _Ids((path, hashlib.sha1(raw, usedforsecurity=False).hexdigest()) for path, raw in tree.items())
+        if pythonInput in tree and re.fullmatch(rb'[a-f0-9]{40}', tree[pythonInput]):
+            ids[pythonInput] = tree[pythonInput].decode('ascii')
         keys.append(result_keys(tree, ids, config))
     picked, unverified, guarded = set(), set(), set()
     for test, current in keys[1].items():
         stored = keys[0].get(test, {})
         wanted = lambda held: {name: value for name, value in held.items()
-                               if name.startswith(('body:', 'file:', 'plugin:', 'prebuilt:'))}
+                               if name.startswith(('body:', 'file:', 'plugin:', 'prebuilt:'))
+                               or pythonInput and name == 'input:' + pythonInput}
         if key_mismatch(wanted(stored), wanted(current)):
             picked.add(test)
         for name, value in current.items():
@@ -2347,6 +2351,7 @@ def result_keys(tree, ids, config):
     - Include reader-requested metadata dependencies; absent or unreadable inputs cannot reuse saved results.
     - Bind tracked prebuilt compiler inputs to the languages that can read them.
     - Require fresh compiler results when a project enables strict input checks.
+    - Bind a checkout-relative Python interpreter to Python tests by its committed bytes.
     """
     codeTree = {path: raw for path, raw in tree.items() if _is_code_path(path, config)}
     allPaths = {path for path in tree if _kind(path, config) is not None}
@@ -2444,6 +2449,9 @@ def result_keys(tree, ids, config):
     calls, unreadable = _plugin_calls(tree, config) if config.get('plugins') else ({}, set())
     pluginGuards = _plugin_test_guards(tree, config) if config.get('plugins') else {}
     inputPaths = {path for name, entry in config.get('plugins', {}).items() for path in _plugin_inputs(name, entry)}
+    pythonInput = _python_input(config)
+    if pythonInput:
+        inputPaths.add(pythonInput)
     inputIds = {ids[path] for path in inputPaths if path in ids and re.fullmatch(_HEX40, ids[path])}
     root = config.get('root')
     missing = {blob for blob in inputIds if (str(root), blob) not in _INPUT_DIGESTS}
@@ -2467,10 +2475,13 @@ def result_keys(tree, ids, config):
                 keys[test]['prebuilt:' + name] = prebuiltDigests[name]
             if config['plugins'][name].get('strict_inputs', False):
                 keys[test]['strict_inputs'] = 'true'
-            for path in _plugin_inputs(name, config['plugins'][name]):
-                blob = ids.get(path, '')
-                digest = _INPUT_DIGESTS.get((str(root), blob))
-                keys[test]['input:' + path] = digest if digest else 'unverified:' + blob
+        paths = _plugin_inputs(name, config['plugins'][name]) if name in config.get('plugins', {}) else ()
+        if name == 'pytest' and pythonInput:
+            paths = (pythonInput,)
+        for path in paths:
+            blob = ids.get(path, '')
+            digest = _INPUT_DIGESTS.get((str(root), blob))
+            keys[test]['input:' + path] = digest if digest else 'unverified:' + blob
     edges, _resolutions, _tokens, issues = coverage._index_guards(
         index, allPaths, coverage._owner_names(index), plugin_guards=pluginGuards)
     layouts = {}
@@ -2627,7 +2638,7 @@ _CONFIG_LIST = 32
 _CONFIG_KINDS = {'package': 'walked', 'tests': 'walked', 'code': 'code', 'plain': 'plain',
                  'listed': 'listed', 'declared': 'declared'}
 _OPTIONAL_CONFIG_KEYS = {'watched_distributions', 'unread_folders', 'unread_files', 'text_guards', 'pythonpath',
-                         'plugins', 'launchers'}
+                         'plugins', 'launchers', 'python_interpreter'}
 _CONFIG_KEYS = {
     'roots': list, 'root_files': list, 'reexport_module': str, 'dispatch_file': str, 'dispatch_prefix': str,
     'skip_marker': str, 'skip_folder': str, 'skip_plugin': str, 'guard_marker': str,
@@ -2652,6 +2663,11 @@ def _plugin_inputs(name, entry):
         return set()
     method = getattr(languages.runner_for(name), 'project_inputs', None)
     return method(entry) if method else set()
+
+
+def _python_input(config):
+    path = config.get('python_interpreter', '')
+    return path if '/' in path and not os.path.isabs(path) else None
 
 
 def _config_text(value, key, pattern, empty=False):
@@ -2774,6 +2790,15 @@ def _validate_table(table):
             raise ValueError(f'{key}: the key is absent')
         if not isinstance(table[key], kind) or isinstance(table[key], bool):
             raise ValueError(f'{key}: must be {"text" if kind is str else "a list"}')
+    if 'python_interpreter' in table:
+        value = table['python_interpreter']
+        if not isinstance(value, str) or not value or len(value) > _CONFIG_STRING or not value.isprintable():
+            raise ValueError('python_interpreter: use a printable program name or path')
+        if len(value) >= 2 and value[0] in '/\\' and value[1] in '/\\':
+            raise ValueError('python_interpreter: network paths are not allowed')
+        if not os.path.isabs(value) and ('\\' in value or ':' in value
+                or any(part in ('', '.', '..') for part in value.split('/'))):
+            raise ValueError('python_interpreter: use a plain checkout-relative path')
     key = 'watched_distributions'
     watched = table.get(key, [])
     if not isinstance(watched, list) or len(watched) > _CONFIG_LIST:
@@ -2945,11 +2970,11 @@ def read_pyproject(folder):
 def settings_hash(table):
     """Return the hash of the settings that can change a test's result: the environment fingerprint's part.
 
-    The table minus ``_CLERICAL_KEYS`` and ``watched_distributions`` (the runner binds the measured
-    distributions separately), as sorted JSON. A key not named there counts.
+    The table minus ``_CLERICAL_KEYS`` and the settings bound directly in Python's environment
+    fingerprint, as sorted JSON. A key not named there counts.
     """
     kept = {key: value for key, value in table.items()
-            if key not in _CLERICAL_KEYS and key != 'watched_distributions'}
+            if key not in _CLERICAL_KEYS and key not in ('watched_distributions', 'python_interpreter')}
     return hashlib.sha256(json.dumps(kept, sort_keys=True).encode('utf-8')).hexdigest()
 
 
@@ -2996,6 +3021,8 @@ def load_config(start):
     plugins = table.get('plugins', {})
     rootFiles = frozenset(table['root_files']) | {entry['setup'] for entry in plugins.values()} | {
         path for name, entry in plugins.items() for path in _plugin_inputs(name, entry)}
+    if pythonInput := _python_input(table):
+        rootFiles |= {pythonInput}
     config = dict(table, packagePrefix='', packageName='', rootFiles=rootFiles)
     config['root'] = folder
     config['toolFolder'] = '/'.join(toolParts)

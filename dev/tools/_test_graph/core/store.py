@@ -48,6 +48,8 @@ Promises:
   ``graph_release.py`` is not installed.
 - The local run log records observed additional compiler inputs and the wrapper's
   compiler order. These observations do not change the run's verdict.
+- A project Python's admitted version and watched installation can be checked
+  without starting the interpreter when the installation roots can be verified.
 - The plug-in and imported code come from the configured checkout. A package-free
   run checks the controller and every worker, with each reported module confined
   to its own code folder. Missing evidence or another folder's path is refused.
@@ -1541,6 +1543,7 @@ def _runner_identity_key(backend):
 
 
 _NATIVE_ONLY_FINGERPRINT = '@runner:no-pytest'
+_PROJECT_PYTHON_FINGERPRINT = '@runner:pytest'
 
 
 def _fingerprint_programs(fingerprint):
@@ -1557,10 +1560,19 @@ def _environment_scope(fingerprint, backends):
     if '@runner:' not in value:
         return fingerprint
     programs = _fingerprint_programs(fingerprint)
+    python = programs.get(_PROJECT_PYTHON_FINGERPRINT)
+    project = isinstance(python, dict)
     kept = {key: identity for key, identity in programs.items()
-            if not key.startswith('@runner:') or key.removeprefix('@runner:') in backends}
+            if not key.startswith('@runner:') or key.removeprefix('@runner:') in backends
+            or key == _PROJECT_PYTHON_FINGERPRINT and project and not backends}
     if kept == programs:
         return fingerprint
+    if (backends and project and isinstance(python.get('settings'), str)
+            and isinstance(python.get('tools_python'), str)):
+        return {**fingerprint, 'python': python['tools_python'], 'config': python['settings'],
+                'programs': json.dumps(kept, sort_keys=True)}
+    if project and _PROJECT_PYTHON_FINGERPRINT in kept:
+        return {**fingerprint, 'programs': json.dumps(kept, sort_keys=True, separators=(',', ':'))}
     return {**fingerprint, 'programs': json.dumps(kept, sort_keys=True)}
 
 
@@ -2264,6 +2276,24 @@ def _binding(value):
 def _ordinary_fingerprint(root, *, config, measured=None):
     """Add installed-package evidence without changing the graph's digest fields."""
     fingerprint = environment_fingerprint(root, config=config)
+    if _uses_pytest(config) and config.get('python_interpreter'):
+        stamp = config.get('project_python_stamp')
+        if stamp is None:
+            fingerprint['python'] = 'project Python (unmeasured)'
+            return fingerprint
+        if measured is None:
+            project = _project_python(root, config)
+            if project['binding'] != stamp['binding']:
+                raise ValueError('project Python changed since its last observation')
+            measured = config.get('project_python_measurement') if stamp['roots'] is None else None
+            if measured is None:
+                measured = _replay_project_python(project, config, stamp)
+        programs = _fingerprint_programs(fingerprint)
+        programs[_PROJECT_PYTHON_FINGERPRINT] = stamp
+        fingerprint['python'] = stamp['version']
+        fingerprint['programs'] = json.dumps(programs, sort_keys=True, separators=(',', ':'))
+        if len(fingerprint['programs']) > 4096:
+            raise ValueError('the project Python observation exceeds the environment record limit')
     if _uses_pytest(config) and config.get('watched_distributions'):
         measured = _measure_environment(config) if measured is None else measured
         fingerprint['config'] = _binding([config['settingsHash'], test_graph_environment.identity(measured)])
@@ -2426,6 +2456,89 @@ def _measure_environment(config):
     return measured
 
 
+def _project_python(root, config):
+    from ..languages import interpreted
+
+    return interpreted.python_program(config, root)
+
+
+def _python_install_prefixes(project):
+    """Installation prefixes to which a saved scheme path may refer."""
+    launch, target = project['path'].parent.resolve(), project['target'].parent
+    return launch, launch.parent, target, target.parent
+
+
+def _python_root(parts, prefixes):
+    """Resolve a relative scheme descriptor without following path aliases or leaving its installation."""
+    if not (isinstance(parts, list) and len(parts) == 2 and type(parts[0]) is int and 0 <= parts[0] < len(prefixes)
+            and isinstance(parts[1], str) and len(parts[1]) <= 240 and '\\' not in parts[1]):
+        raise ValueError('unusable project Python installation root')
+    parent = prefixes[parts[0]]
+    names = parts[1].split('/')
+    if (parent == parent.parent or names[-1].casefold() not in ('site-packages', 'dist-packages')
+            or any(name in ('', '.', '..') or not name.isprintable() or ':' in name for name in names)):
+        raise ValueError('unusable project Python installation root')
+    path = parent.joinpath(*names)
+    if select._kernel().path_has_link(path, root=parent) or path.resolve() != path:
+        raise ValueError('the project Python installation root changed')
+    return path
+
+
+def _capture_project_python(config, project, observed):
+    """Store version and package-scheme descriptors without storing names from the host filesystem."""
+    prefixes = _python_install_prefixes(project)
+    paths = []
+    for entry in observed['measurement']['roots']:
+        root = Path(entry)
+        for index, prefix in enumerate(prefixes):
+            if root != prefix and root.is_relative_to(prefix):
+                parts = [index, root.relative_to(prefix).as_posix()]
+                try:
+                    usable = _python_root(parts, prefixes) == root
+                except (OSError, RuntimeError, ValueError):
+                    continue
+                if usable:
+                    paths.append(parts)
+                    break
+        else:
+            paths = None
+            break
+    return {'binding': project['binding'], 'version': observed['version'], 'roots': paths,
+            'tools_python': f'{sys.version_info.major}.{sys.version_info.minor}', 'settings': config['settingsHash']}
+
+
+def _replay_project_python(project, config, stamp):
+    """Recheck a recorded interpreter and its current watched metadata without executing it."""
+    if not (isinstance(stamp, dict) and set(stamp) == {'binding', 'version', 'roots', 'tools_python', 'settings'}
+            and isinstance(stamp['version'], str) and re.fullmatch(r'[0-9]{1,3}(?:\.[0-9]{1,3}){2}', stamp['version'])
+            and isinstance(stamp['roots'], list) and len(stamp['roots']) <= 4
+            and stamp['settings'] == config['settingsHash']):
+        raise ValueError('there is no matching project Python observation')
+    if project is None or project['binding'] != stamp['binding']:
+        raise ValueError('project Python changed since its last observation')
+    prefixes = _python_install_prefixes(project)
+    roots = [_python_root(parts, prefixes) for parts in stamp['roots']]
+    watched = config.get('watched_distributions', ())
+    if bool(watched) != bool(roots) or len(roots) != len(set(roots)):
+        raise ValueError('the project Python observation has no usable installation roots')
+    return test_graph_environment.measure_roots(watched, roots)
+
+
+def _read_project_python(root, config, board):
+    """Return the matching stamp with a measurement only when it can be revalidated passively."""
+    project = _project_python(root, config)
+    for accepted in sorted(board['fingerprints'], key=lambda row: row['seq'], reverse=True):
+        stamp = _fingerprint_programs(accepted).get(_PROJECT_PYTHON_FINGERPRINT)
+        if (isinstance(stamp, dict) and stamp.get('binding') == project['binding']
+                and stamp.get('settings') == config['settingsHash']):
+            try:
+                measured = _replay_project_python(project, config, stamp)
+            except (OSError, RuntimeError, ValueError):
+                return stamp, None
+            return stamp, measured
+    return None, None
+
+
 def _is_admitted(board, fingerprint, *, pytest=None):
     """Use the existing acceptance stamps for only the runners used by this selection."""
     if board.get('format', FORMAT) < 8:
@@ -2439,7 +2552,8 @@ def _is_admitted(board, fingerprint, *, pytest=None):
                           for entry in entries):
         return False
     native = {key.removeprefix('@runner:') for key in programs
-              if key.startswith('@runner:') and key != _NATIVE_ONLY_FINGERPRINT}
+              if key.startswith('@runner:') and key != _NATIVE_ONLY_FINGERPRINT
+              and (key != _PROJECT_PYTHON_FINGERPRINT or not isinstance(programs[key], dict))}
     return all(any(_environment_scope(entry, (backend,)) == _environment_scope(fingerprint, (backend,))
                    for entry in entries) for backend in native)
 
@@ -2581,7 +2695,7 @@ def _environment_change_notice(board, fingerprint):
               'the canary files run first.')
 
 
-def _prepare_run(root, full, options, resume, out, err, config, *, named=None):
+def _prepare_run(root, full, options, resume, out, err, config, *, named=None, preview=False):
     """Use one read-only plan for previews and launches, for the requested files."""
     why = '' if config.get('plugins') else _startup_refusal(Path(root), config)
     if why:
@@ -2593,7 +2707,8 @@ def _prepare_run(root, full, options, resume, out, err, config, *, named=None):
         return None, 4
     pytestHash = pytest_hash(root, config=config)
     try:
-        _translate_stored_graph(pathStore, config=config, err=err)
+        if not (preview and config.get('python_interpreter')):
+            _translate_stored_graph(pathStore, config=config, err=err)
         board = read_board(pathStore, pytestHash, config=config, refuse_newer=True)
     except _StoredBoardError as error:
         print(f'nothing recorded: {error}', file=err)
@@ -2613,13 +2728,30 @@ def _prepare_run(root, full, options, resume, out, err, config, *, named=None):
             print(f'nothing recorded: {why}', file=err)
             return None, 4
     try:
-        measured = _measure_environment(config) if _uses_pytest(config) else None
+        if _uses_pytest(config) and config.get('python_interpreter'):
+            if preview:
+                stamp, measured = _read_project_python(root, config, board)
+                if measured is None:
+                    if stamp and stamp.get('roots') is None:
+                        print('preview: the project Python installation cannot be checked without execution', file=out)
+                    stamp = None
+            else:
+                project = _project_python(root, config)
+                observed = runner_for('pytest').observe_project_python(root, config, project)
+                stamp = _capture_project_python(config, project, observed)
+                measured = observed['measurement']
+                if stamp['roots'] is not None and measured != _replay_project_python(project, config, stamp):
+                    raise ValueError('the project Python watched distributions changed during measurement')
+            config = {**config, 'project_python_stamp': stamp, 'project_python_measurement': measured}
+        else:
+            measured = _measure_environment(config) if _uses_pytest(config) else None
         fingerprint = _ordinary_fingerprint(root, config=config, measured=measured)
     except (ValueError, OSError, RuntimeError) as error:
         print(f'environment not accepted: {select._safe(str(error))}', file=err)
         return None, 4
     admitted = _is_admitted(board, fingerprint)
-    if not admitted and not full and board['fingerprints'] and not config.get('ordinaryNewEnvironment'):
+    if (not admitted and not full and board['fingerprints'] and not config.get('ordinaryNewEnvironment')
+            and not (preview and config.get('python_interpreter'))):
         print(_environment_change_notice(board, fingerprint), file=err)
         return None, 3
     tree, ids = pluginInputs if pluginInputs is not None else select.read_worktree(root, config, err)
@@ -3101,7 +3233,7 @@ def _run_ordinary(root, full, workers, out, err, retry=False, spot=None, seed=No
         return 2
     head = None if preview else select._verify_revision(root, 'HEAD')
     options = {'retry': retry, 'spot': spot, 'seed': seed, 'workers': workers}
-    plan, refusal = _prepare_run(root, full, options, resume, out, err, config, named=named)
+    plan, refusal = _prepare_run(root, full, options, resume, out, err, config, named=named, preview=preview)
     if plan is None:
         return refusal
     limit = python_reader.test_file_limit(Path(root), 'ROUTINE_RUN_FILE_THRESHOLD', default=10)
@@ -3474,7 +3606,15 @@ def certify_command(root, board, pathStore, out, err, *, config):
     files = _on_host(board_report(board, tree, ids, config=config), config)['files']
     try:
         config = _scope_plugins(config, files)
-        environment = _is_admitted(board, _ordinary_fingerprint(root, config=config))
+        if _uses_pytest(config) and config.get('python_interpreter'):
+            stamp, measured = _read_project_python(root, config, board)
+            if stamp and stamp.get('roots') is None:
+                print('the project Python installation cannot be checked without execution', file=out)
+            config = {**config, 'project_python_stamp': stamp if measured is not None else None}
+            environment = measured is not None and _is_admitted(
+                board, _ordinary_fingerprint(root, config=config, measured=measured))
+        else:
+            environment = _is_admitted(board, _ordinary_fingerprint(root, config=config))
     except (OSError, RuntimeError, ValueError):
         environment = False
     rows, counts = [], dict.fromkeys(('green', 'skipped', 'failed', 'stale', 'no record'), 0)

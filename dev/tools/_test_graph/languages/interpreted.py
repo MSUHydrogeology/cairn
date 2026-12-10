@@ -15,7 +15,8 @@ own and stop honest mistakes; they do not hold against malicious code.
 
 Python is a row too, with the one difference that is technical: pytest is a single process whose plug-in selects the
 tests (``-m``, keyword, deselect, ``--lf``, the shuffle seed, xdist's distribution) and writes pytest's own results, so
-it has no program setting, no fixed driver, no setup file, no per-file child and no request-bound report. Its row
+it has no fixed driver, no setup file, no per-file child and no request-bound report. It accepts a project Python
+setting; the other interpreted rows use host programs. Its row
 (``driver`` and ``expected`` are None) gets the shared launch: the identity (this file's hash included), the host
 and collection refusals, the committed acquisition and test files (a graph run needs them committed, like every
 language), and the commit, runtime and input checks after the run. Its own ``execute(unit)`` starts pytest; its
@@ -26,8 +27,8 @@ request file, start-up script and preferences folder), and start their children 
 here, as the other rows do through ``_child``.
 
 Promises:
-- Find each program from host settings only (``native.toolchain``) and bind its hashes, the row's facts and this
-  file into the evidence identity.
+- Bind host programs (``native.toolchain``) or the selected project Python, the row's facts and this file into the
+  evidence identity.
 - Run a row's ``verify(root, paths)`` after the commit and forbidden-file checks and before any child starts; a
   ``ValueError`` from it ends the run with no child started.
 - Start every child through ``run_unit`` with the row's limits and the unit's stop check; ``scratch_env`` gives the
@@ -42,6 +43,7 @@ Promises:
 
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from dataclasses import dataclass, field
+import hashlib
 import importlib
 import json
 from pathlib import Path
@@ -129,8 +131,11 @@ def identity(row, root, *, config):
     if row.refuse_host:
         shared.refuse_host()
     root = Path(root).resolve()
-    if row.env is None:  # pytest runs under the graph's own interpreter: no program to find
-        facts = {}
+    if row.env is None:
+        project = python_program(config, root) if row.plugin == 'python' else None
+        facts = {'project_python': project['binding']} if project else {}
+        if project and project['tracked']:
+            facts['project_inputs'] = [project['tracked']]
     else:
         program = shared.toolchain(row.env, row.default, row.probe, root=root, plain=row.plain, check=row.check)
         if row.version is not None and not row.version.fullmatch(program['version']):
@@ -138,6 +143,36 @@ def identity(row, root, *, config):
         facts = row.identity_facts(root, config, program)
     files = {'bridge': row.bridge, **({} if row.driver is None else {'driver': row.driver})}
     return {**facts, **shared.source_hashes(root, config, interpreted=INTERPRETED_PATH, **files)}
+
+
+def python_program(config, root):
+    """Return a selected Python's launch path and checkout-stable binding, or None.
+
+    Promises:
+    - Preserve the executable spelling needed by virtual environments, and bind its bytes and venv settings.
+    - Confirm tracked programs against the commit without executing them or consulting the tools binding.
+    """
+    value = config.get('python_interpreter')
+    if value is None:
+        return None
+    path, tracked = shared.project_program(value, 'CAIRN_PYTHON', None, root=root,
+                                           section='interpreters', name='python', preserve_argv=True)
+    target = path.resolve(strict=True)
+    if tracked and target != path:
+        raise ValueError('the tracked Python executable changed while binding')
+    sha = shared.file_sha256(target)
+    folder = path.parent.resolve()
+    layout = []
+    for directory in (folder, folder.parent):
+        try:
+            data = shared.select._kernel().read_regular_bytes(directory / 'pyvenv.cfg', 64 * 1024, root=directory)
+        except FileNotFoundError:
+            data = b''
+        layout.append(hashlib.sha256(data).hexdigest())
+    if path.resolve(strict=True) != target:
+        raise ValueError('project Python changed while binding')
+    binding = hashlib.sha256(json.dumps([tracked or str(path), tracked or str(target), sha, layout]).encode()).hexdigest()
+    return {'path': path, 'target': target, 'tracked': tracked, 'binding': binding}
 
 
 def _report(row, raw, request):
