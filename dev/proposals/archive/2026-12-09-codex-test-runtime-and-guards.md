@@ -5,7 +5,7 @@
 **Proposed tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
-**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
+**Rules that apply**: [Testing](../../rules/testing.md), [Protected surfaces](../../rules/protected-surfaces.md)
 
 ## Decision summary
 
@@ -13,7 +13,7 @@ Inventory saved timings and run bounded experiments on the three named candidate
 
 ## Context
 
-The [v0.11 board](../PLANNING.md) calls for an audit after the test reorganization. I read saved timings for 170 files in Cairn's macOS test-graph store. At `d3d863a02`, `tests/test_test_graph_port.py` recorded 1,288.6 seconds and failed. `tests/test_upgrade.py` recorded 935.9 seconds and passed. `tests/test_upgrade_module_additions.py` recorded 248.0 seconds and passed. I did not rerun those files. A failed run and a passing run time different work, so the figures rank candidates but cannot establish an improvement.
+The [v0.11 board](../../PLANNING.md) calls for an audit after the test reorganization. I read saved timings for 170 files in Cairn's macOS test-graph store. At `d3d863a02`, `tests/test_test_graph_port.py` recorded 1,288.6 seconds and failed. `tests/test_upgrade.py` recorded 935.9 seconds and passed. `tests/test_upgrade_module_additions.py` recorded 248.0 seconds and passed. I did not rerun those files. A failed run and a passing run time different work, so the figures rank candidates but cannot establish an improvement.
 
 `tests/test_test_graph_port.py` contains cases that start the graph in a fresh Python process and cases that call the graph API directly. A process start is part of the promise when a case exercises interpreter relaunch, environment isolation or command-line behavior. A process start that merely reaches the same graph API can add setup cost without strengthening the assertion. The board also records that few guards name an exact symbol. Those counts alone cannot tell which guards should change.
 

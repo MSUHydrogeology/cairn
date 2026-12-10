@@ -1,0 +1,71 @@
+# Plan: Audit test runtime and guard scope
+
+**Source proposal**: dev/proposals/archive/2026-12-09-codex-test-runtime-and-guards.md
+**Status**: awaiting-plan-review
+**Plan review**: required(Internal)
+**Opened**: 2026-12-09
+**Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`
+
+## Build summary
+
+Reduce repeated test time and unnecessary reruns where a bounded comparison shows a saving and preserves the existing promises.
+
+## What exists
+
+The [accepted audit proposal](../proposals/archive/2026-12-09-codex-test-runtime-and-guards.md) records saved timings for 170 files at `d3d863a02`. The Python runner reports summed pytest phase time per file. The local run log also records elapsed run time. These describe different quantities, and neither supplies a comparable baseline for a changed subset on its own. The current graph can report guard coverage and selected files without starting tests. Read these records and public entry points before considering a test change. Add no audit tooling.
+
+## The work
+
+1. **Inventory.** At the starting commit, list every tracked test file in Cairn's configured graph roster. Match each file to its saved timing, commit, outcome and host where known. Mark the timing usable, stale or missing. Use saved figures to choose experiments. Record all remaining timing gaps with their scope and leave files outside the named experiments unrun. Record the inventory or its totals and the named decisions here. Keep raw local outputs in scratch.
+2. **Choose existing cases.** Inspect `tests/test_test_graph_port.py`, `tests/test_upgrade.py` and `tests/test_upgrade_module_additions.py`. Before timing, record at most six existing case names across those files, the promise each checks, and what setup, Git activity, process, install or host boundary it needs. Keep the graph's two-worker case on its real subprocess route and keep the existing linked-path refusals and native host scope. A possible test deletion goes in an audit finding with its test name and reason. Any removal needs a follow-on proposal that lists the tests and the applicable review. Every existing test stays in this experiment.
+3. **Measure a performance question.** State the proposed fixture or invocation saving before running. Use a comparable passing measurement first. If it is missing, time the same named cases once on each of two isolated copies with matching interpreter, host, workers, fixture inputs and comparable load. Compare elapsed wall time separately from pytest phase time. Cap the combined experiment at 12 minutes of elapsed time, including both sides. Stop choosing new cases once the six-case or time limit is reached. Keep a runtime change only if the matched group still passes and saves at least 10 percent and two seconds. Record a gap when a comparable pair cannot fit. These measurements are performance experiments. Routine change checks retain their existing run limits and do not need a separate baseline.
+4. **Narrow guards where the owner is clear.** Start in the three experiment files. Name the owning promise and any other source needed by the case. Use read-only selection on an edit to the promised behavior and an unrelated edit the broad guard used to select. Check the selection of every separate dependency named for the guard. Keep the broader guard where the test's use of multiple owners requires it. Preserve all protected checks and their input, host and process boundaries.
+5. **Close.** Record kept changes, measured savings, guard effects, unmeasured files and any named possible removals. List each test edit and what failure remains observable through the same public promise. If no small experiment meets the threshold, close with the inventory, reasons and remaining gaps. Any new test needs a separate full justification and the Maintainer's approval before it is written.
+
+**Doctrine surface.** None. The changes are limited to existing tests and their guard declarations in the three named files. No graph behavior, shipped runtime, template or governing rule changes.
+
+<!-- cairn:slot documentation-tier-home -->
+**Doc tier home rule** — route doc and doctrine changes by layer per
+[`dev/DOCUMENTATION_PLAN.md`](../DOCUMENTATION_PLAN.md):
+cross-cutting prescription → governing layer (`AGENTS.md`);
+deliberation about what to build → deliberation layer (`dev/`);
+description of the software as it is → descriptive layer (`docs/`). A
+plan's *Scope* must name the doctrine-surface touched (or an explicit
+"no doctrine surface").
+<!-- cairn:end documentation-tier-home -->
+
+## Scope check
+
+The proposal's standard-tier Decision authorizes streamlining and useful guard narrowing. Removing tests is secondary and needs a proposal that lists each case. New tests require full justification and prior approval. Broader coverage is outside the audit's objective. There is no independent scientific check in the accepted audit scope.
+
+## Shown working
+
+Record the inventory denominator, named cases, elapsed and phase time as available, passing outcomes, protected inputs kept, and selection evidence for each guard changed. A case that loses its promised failure, protected boundary or necessary selection keeps its existing setup or guard. Use no whole-file or whole-graph refresh as part of this plan.
+
+<!-- cairn:slot acceptance-doc-tooling -->
+Run the standing claim, link, snippet and neutrality gates for the plan and related prose. Record inherited failures separately.
+<!-- cairn:end acceptance-doc-tooling -->
+
+<!-- cairn:slot verification-commands -->
+Use Cairn's canonical Python and the scoped timing and selection commands recorded per experiment. Run the committed `coverage BASE HEAD` handoff if the audit changes test source or guards.
+<!-- cairn:end verification-commands -->
+
+## Plan review
+
+Pending independent Internal review.
+
+## Code review
+
+Pending implementation.
+
+## Implementation closeout
+
+Pending implementation.
+
+## Plan costs
+
+<!-- The archive command fills this table from saved measurements. -->
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
