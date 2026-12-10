@@ -11,7 +11,7 @@ Guards:
 - install._scaffold.cli.main
 - install._scaffold.install.install_modules
 - install._scaffold.config._MODULE_MAPPINGS
-- dev.release.report_boundary.main
+- dev/release/report_boundary.py::main
 - templates/modules/team-gated/link_check.py
 - templates/modules/team-gated/sync_doc_snippets.py
 - templates/skills/_lib/git_read.py
@@ -1067,9 +1067,11 @@ def test_cairn_release_report_distinguishes_checkout_and_installed_paths(tmp_pat
     write("dev/tools/README.md", "Tools.\n")
     write("dev/tools/worker.py", "# source checkout worker\n")
     write("dev/internal.md", "Cairn development notes.\n")
+    write("dev/review notes.md", "Cairn review notes.\n")
     write("templates/guide.md",
-          "[installed](../tools/worker.py) and [checkout](<../dev/README.md>)\n"
-          "[unknown](../tools/unknown.py)\n")
+          "[installed](../tools/worker.py) and [checkout](<../dev/review notes.md>)\n"
+          "[unknown](../tools/unknown.py)\n"
+          "[review]: <../dev/review notes.md>\n")
     write("templates/mixed.md", "[mixed](../tools/worker.py)\n")
     write("docs/guide.md", "`dev/tools/worker.py`\n`dev/internal.md`\n")
     write("examples/one/README.md", "[example](dev/notes.md)\n")
@@ -1091,7 +1093,7 @@ def test_cairn_release_report_distinguishes_checkout_and_installed_paths(tmp_pat
     subprocess.run(["git", "-C", str(root), "init", "-q"], check=True)
     subprocess.run(["git", "-C", str(root), "add", "-f", "AGENTS.md", "dev/README.md",
                     "dev/tools/README.md", "dev/tools/worker.py", "dev/internal.md",
-                    "templates", "docs", "examples"], check=True)
+                    "dev/review notes.md", "templates", "docs", "examples"], check=True)
 
     def run(*args: str, cwd: Path = root) -> subprocess.CompletedProcess[str]:
         return subprocess.run([sys.executable, "-B", str(caller), *args], cwd=cwd,
@@ -1100,6 +1102,7 @@ def test_cairn_release_report_distinguishes_checkout_and_installed_paths(tmp_pat
     compact = run()
     assert compact.returncode == 0, compact.stdout + compact.stderr
     assert "FINDING Cairn checkout reference: templates/guide.md:1" in compact.stdout
+    assert "FINDING Cairn checkout reference: templates/guide.md:3" in compact.stdout
     assert "possible adopter destination:" in compact.stdout
     assert "kept example reference:" in compact.stdout
     assert "Cairn-only literal:" in compact.stdout

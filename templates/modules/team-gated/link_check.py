@@ -1245,6 +1245,8 @@ def _boundary_selector(value: object) -> str:
 
 _BOUNDARY_LITERAL = re.compile(r'(?<![\w/])dev[\\/][\w.\-/\\]*')
 _BOUNDARY_CAIRN = re.compile(r'`(cairn[\\/]dev(?:[\\/][^`]*)?)`', re.IGNORECASE)
+_BOUNDARY_LINK_RE = re.compile(r'!?\[[^\]]*\]\(\s*(<[^>]+>|[^)\s]+)(?:\s+"[^"]*")?\s*\)')
+_BOUNDARY_REFDEF_RE = re.compile(r'^\s*\[[^\]]+\]:\s*(<[^>]+>|\S+)')
 _CHECKOUT_REFERENCE = 'Cairn checkout reference'
 _ADOPTER_REFERENCE = 'possible adopter destination'
 _EXAMPLE_REFERENCE = 'kept example reference'
@@ -1301,8 +1303,8 @@ def _boundary_context_references(
     references: dict[str, set[str]] = {}
     malformed = False
     literal_text = list(line)
-    links = list(_LINK_RE.finditer(line))
-    if definition := _REFDEF_RE.match(line):
+    links = list(_BOUNDARY_LINK_RE.finditer(line))
+    if definition := _BOUNDARY_REFDEF_RE.match(line):
         links.append(definition)
     for match in links:
         target = match[1]
