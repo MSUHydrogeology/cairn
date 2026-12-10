@@ -2,9 +2,9 @@
 
 <!-- promises: Gives Cairn one after-tag Consumer procedure, including retirement checks for live references and recent work, its protected safeguards, four closeout checks, optional rule trial, and progress record. It also gives a first-pass date, a removal question for every test, rule and file in scope, and an adopter section. -->
 
-Follow the [post-tag trigger](../release/RELEASE_PROCESS.md#3-after-the-tag) on a clean committed tree. The pass does not perform the cut or change behavior.
+Run a pass after each release tag, on a clean committed tree. The pass does not perform the cut or change behavior.
 
-For every test, rule and development file in scope, the Consumer asks: "should you be here, or are you just extra paperwork?" What cannot answer is removed. The Consumer never adds anything and never recommends adding anything. This does not restrict restoring a cut, stopping for the Maintainer under Safeguards or step 6, or reporting a problem found during the pass. It never edits `dev/PLANNING.md`, and never removes archived proposals or strategy notes, which are lasting records. The module itself stays local to Cairn and is not shipped to adopters; a pass on another project follows "On an adopter" in step 6. The restore line on each cut is the safety net; an independent reviewer, and the Maintainer where removal is permanent or touches rules, give oversight.
+For every test, rule and development file in scope, the Consumer asks: "should you be here, or are you just extra paperwork?" What cannot answer is removed. The Consumer never adds anything and never recommends adding anything. This does not restrict restoring a cut, stopping for the Maintainer under Safeguards or step 6, or reporting a problem found during the pass. It never edits `dev/PLANNING.md`, and never removes archived proposals or strategy notes, which are lasting records. A pass on another project follows "On an adopter" in step 6. The restore line on each cut is the safety net; an independent reviewer, and the Maintainer where removal is permanent or touches rules, give oversight.
 
 ## 1. Start
 
