@@ -14,7 +14,7 @@ Notable changes to Cairn, newest first. The format follows
 
 ### Major changes
 
-- **Added** — The optional [remote module](dev/modules/remote.md) syncs a checkout to an SSH or WSL host and runs commands or the test graph there. A macOS launcher saved Python test results on a Windows VM. WSL quoting and launchers started on Windows remain unverified.
+- **Added** — The optional [remote module](templates/modules/team-gated/remote.md) syncs a checkout to an SSH or WSL host and runs commands or the test graph there. A macOS launcher saved Python test results on a Windows VM. WSL quoting and launchers started on Windows remain unverified.
 - **Removed** — The remote tool's Python-only pytest guard is gone. Commands receive a private default scratch folder; pytest options and tools that choose another folder can override it.
 
 - **Fixed** — The security dispatcher now checks `repo_root.py` against the lockfile before it starts the content scan, and refuses to run if the file is edited, unrecorded, linked or missing. The Python security audit's preflight reports DEGRADED for an edited or unrecorded `repo_root.py`, but the audit loads that file before its preflight runs, so it only detects drift; a missing file stops the audit at import with no verdict line. Separately, the content scan, `link_check.py`, `sync_doc_snippets.py`, `portable_security_sweeps.py`, `prose_diff.py`, the session kernel and the `measurements.py` template now compile `git_read.py` from its source bytes, so a planted bytecode cache file can no longer replace the checked source.
