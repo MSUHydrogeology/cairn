@@ -205,7 +205,7 @@ def _named_in_folder(path, folder):
 
 
 def project_program(value, env_name, default, *, root, section='compilers', name=None, executable=True,
-                    preserve_argv=False):
+                    preserve_argv=False, environment_root=None):
     """Resolve a project program or its host fallback without running it.
 
     Promises:
@@ -214,6 +214,8 @@ def project_program(value, env_name, default, *, root, section='compilers', name
       checkout paths and resolve bare names only on the fixed absolute PATH.
     - Return the resolved path and a tracked name, or None for a host file.
     - With ``preserve_argv``, preserve the checked spelling of a host program's path.
+    - Use ``environment_root`` for the caller's local record when supplied. An absolute program
+      must lie outside the caller and the acquisition. Tracked programs come from the acquisition.
     """
     if value is not None and (not isinstance(value, str) or not value or not value.isprintable()):
         raise ValueError('program name must be printable text')
@@ -225,8 +227,9 @@ def project_program(value, env_name, default, *, root, section='compilers', name
         if executable and not os.access(path, os.X_OK):
             raise ValueError('project program is not executable')
         return path, value
+    caller = root if environment_root is None else Path(environment_root).resolve()
     if value is not None and not Path(value).is_absolute():
-        record = select._kernel().read_environment(root).get(section, {}).get(name or value, {})
+        record = select._kernel().read_environment(caller).get(section, {}).get(name or value, {})
         entry = record.get('value')
         if os.environ.get(env_name):
             value = os.environ[env_name]
@@ -246,7 +249,7 @@ def project_program(value, env_name, default, *, root, section='compilers', name
     if not given.is_absolute():
         raise ValueError(f'{env_name} must name an absolute program')
     path = given.resolve(strict=True)
-    if _named_in_folder(given, root):
+    if _named_in_folder(given, root) or caller != root and _named_in_folder(given, caller):
         raise ValueError('an absolute program path may not lie inside the checkout')
     if not path.is_file() or executable and not os.access(path, os.X_OK):
         raise ValueError('program is not an executable regular file' if executable else 'file is not regular')

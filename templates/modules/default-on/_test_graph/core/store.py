@@ -3265,6 +3265,8 @@ def _run_ordinary(root, full, workers, out, err, retry=False, spot=None, seed=No
     try:
         if head is None:
             raise ValueError('commit the test inputs before running the graph')
+        # The private checkout supplies the code. The caller still supplies its host settings.
+        plan.config = dict(plan.config, environment_root=root)
         with _ordinary_checkout(root, head, plan, plan.config, err) as acquisition:
             return _execute_ordinary(root, acquisition, head, plan, full, limit, approved, out, err)
     except (ValueError, OSError) as error:

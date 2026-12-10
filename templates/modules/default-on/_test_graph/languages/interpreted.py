@@ -151,12 +151,14 @@ def python_program(config, root):
     Promises:
     - Preserve the executable spelling needed by virtual environments, and bind its bytes and venv settings.
     - Confirm tracked programs against the commit without executing them or consulting the tools binding.
+    - Resolve host-record choices from the caller during an ordinary private acquisition.
     """
     value = config.get('python_interpreter')
     if value is None:
         return None
-    path, tracked = shared.project_program(value, 'CAIRN_PYTHON', None, root=root,
-                                           section='interpreters', name='python', preserve_argv=True)
+    path, tracked = shared.project_program(value, 'CAIRN_PYTHON', None, root=root, section='interpreters',
+                                           name='python', preserve_argv=True,
+                                           environment_root=config.get('environment_root'))
     target = path.resolve(strict=True)
     if tracked and target != path:
         raise ValueError('the tracked Python executable changed while binding')
