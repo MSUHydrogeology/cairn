@@ -1,7 +1,7 @@
 # Plan: Fold the interpreted runners' own execute steps into the shared row
 
 **Source proposal**: dev/proposals/archive/2026-12-09-claude-fold-runner-execute-steps.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/conventions.md`, `dev/rules/testing.md`
@@ -104,7 +104,7 @@ Same as the proposal: preserved. Four readings, for the reviewer to confirm. (1)
 
 <!-- cairn:slot documentation-tier-home -->
 **Doc tier home rule** — route doc and doctrine changes by layer per
-[`dev/DOCUMENTATION_PLAN.md`](../DOCUMENTATION_PLAN.md):
+[`dev/DOCUMENTATION_PLAN.md`](../../DOCUMENTATION_PLAN.md):
 cross-cutting prescription → governing layer (`AGENTS.md`);
 deliberation about what to build → deliberation layer (`dev/`);
 description of the software as it is → descriptive layer (`docs/`). A
@@ -129,9 +129,29 @@ All six points accepted and written into the steps above; none needed a plan rew
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Overall coverage is unknown. Recent attribution recovery was partial. 13423 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| archive | gpt-6.2-sol | high | 4 | 252575.6 | none | unknown |
+| reference-evidence | gpt-6.2-sol | high | 22 | 1373094.4 | none | unknown |
+| code-review-disposition | gpt-6.1-terra | medium | 19 | 172166.2 | none | unknown |
+| reference-export-defect | gpt-6.1-terra | medium | 9 | 70286.2 | none | unknown |
+| 3 | gpt-6.2-sol | high | 71 | 1102732.8 | none | unknown |
+| 3 | claude-sonnet-5-5 | medium | 31 | 846434.4 | none | unknown |
+| 2 | claude-sonnet-5-5 | medium | 62 | 1722698.1 | none | unknown |
+| 7 | claude-sonnet-5-5 | medium | 15 | 719749 | none | unknown |
+| answer code review | claude-opus-5-5 | high | 10 | 905378.8 | none | unknown |
+| code review | claude-opus-5-5 | high | 2 | 199822 | none | unknown |
+| code-review | claude-sonnet-5-5 | medium | 13 | 260205.4 | none | unknown |
+| 6 | claude-sonnet-5-5 | medium | 4 | 76920.9 | none | unknown |
+| 5 | claude-sonnet-5-5 | medium | 26 | 539095.9 | none | unknown |
+| 4 | claude-sonnet-5-5 | medium | 13 | 217386.3 | none | unknown |
+| 1 | claude-sonnet-5-5 | medium | 13 | 270233.6 | none | unknown |
+| plan review response | claude-sonnet-5-5 | medium | 5 | 126366.5 | none | unknown |
+| plan review | claude-opus-5-5 | high | 1 | 164773.8 | none | unknown |
+
+Commits: 16 before the archive commit (changed the plan or name it).
 
 ## Plan review -- Internal (Developer role, Sonnet 5.5) -- 2026-12-09
 

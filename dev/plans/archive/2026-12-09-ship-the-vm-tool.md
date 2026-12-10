@@ -1,7 +1,7 @@
 # Plan: Ship the VM tool as the optional `remote` module
 
 **Source proposal**: dev/proposals/archive/2026-12-09-claude-ship-the-vm-tool.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`, `dev/rules/development-environment.md`
@@ -48,7 +48,7 @@ Independent scientific check: none; no scientific result is touched.
 
 <!-- cairn:slot documentation-tier-home -->
 **Doc tier home rule** — route doc and doctrine changes by layer per
-[`dev/DOCUMENTATION_PLAN.md`](../DOCUMENTATION_PLAN.md):
+[`dev/DOCUMENTATION_PLAN.md`](../../DOCUMENTATION_PLAN.md):
 cross-cutting prescription → governing layer (`AGENTS.md`);
 deliberation about what to build → deliberation layer (`dev/`);
 description of the software as it is → descriptive layer (`docs/`). A
@@ -62,9 +62,28 @@ Prose gates: `python tests/check_cairn.py` and `python dev/tools/link_check.py`.
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Overall coverage is unknown. Recent attribution recovery was partial. 13423 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| windows-cleanup-evidence | gpt-6.2-sol | high | 11 | 700880 | none | unknown |
+| 3-windows-scratch | gpt-6.2-sol | high | 10 | 342408.2 | none | unknown |
+| windows-scratch-draft | gpt-6.2-sol | high | 12 | 334821.6 | none | unknown |
+| 8 | gpt-6.2-sol | high | 162 | 13111835.2 | none | unknown |
+| 7 | gpt-6.2-sol | high | 17 | 1341041.6 | none | unknown |
+| 7 | gpt-6.1-terra | medium | 66 | 285515 | none | unknown |
+| 6 | gpt-6.2-sol | high | 42 | 3134609.6 | none | unknown |
+| 5 | gpt-6.2-sol | high | 78 | 3754623.8 | none | unknown |
+| 4 | gpt-6.2-sol | high | 73 | 1983405.2 | none | unknown |
+| 3 | gpt-6.2-sol | high | 93 | 2167056.4 | none | unknown |
+| 2 rename whole | claude-sonnet-5-5 | medium | 100 | 3432113.8 | none | unknown |
+| 1 before and measured | claude-sonnet-5-5 | medium | 20 | 351542.4 | none | unknown |
+| implement | claude-opus-5-5 | high | 3 | 285803.6 | none | unknown |
+| answer-reviews | claude-sonnet-5-5 | medium | 7 | 166655.7 | none | unknown |
+| open-plan | claude-sonnet-5-5 | medium | 9 | 342009 | none | unknown |
+| plan review | claude-opus-5-5 | high | 2 | 158226 | none | unknown |
+
+Commits: 16 before the archive commit (changed the plan or name it).
 
 ## Plan review -- Internal (Developer role, Sonnet 5.5) -- 2026-12-09
 
@@ -168,9 +187,9 @@ I refreshed both executable copies and synced `1c4eed307` to Linux and Windows. 
 
 ## Windows canary and review response -- Codex -- 2026-12-09
 
-The [shared Windows runner plan](archive/2026-12-09-shared-windows-runner.md) closes the missing Windows graph result. I synced `48dfa540b` to the Windows ARM64 test host. The preview exited 0 and selected only `tests/unit/test_environment_canary.py`. The real run exited 0. All six cases passed in 4.08 seconds with Python 3.13.17 and pytest 9.0.3. I read the host's format-12 graph store and verified a passing file record at that commit with zero skipped cases. The graph's private checkout and the remote launcher's private checkout were gone. I did not run a full graph update or test WSL.
+The [shared Windows runner plan](2026-12-09-shared-windows-runner.md) closes the missing Windows graph result. I synced `48dfa540b` to the Windows ARM64 test host. The preview exited 0 and selected only `tests/unit/test_environment_canary.py`. The real run exited 0. All six cases passed in 4.08 seconds with Python 3.13.17 and pytest 9.0.3. I read the host's format-12 graph store and verified a passing file record at that commit with zero skipped cases. The graph's private checkout and the remote launcher's private checkout were gone. I did not run a full graph update or test WSL.
 
-**Remaining:** The remote tool reported `PermissionError` while removing the outer scratch folder after the successful run. I inspected that one folder without modifying it. It held 71 files, 58 folders and 6 links, including 14 read-only Git object files created by pytest fixtures. I did not identify the precise failed deletion. Resolve the outer scratch cleanup before closing this plan. Home: Step 3 of this plan and the [remote board row](../PLANNING.md).
+**Remaining:** The remote tool reported `PermissionError` while removing the outer scratch folder after the successful run. I inspected that one folder without modifying it. It held 71 files, 58 folders and 6 links, including 14 read-only Git object files created by pytest fixtures. I did not identify the precise failed deletion. Resolve the outer scratch cleanup before closing this plan. Home: Step 3 of this plan and the [remote board row](../../PLANNING.md).
 
 ## Windows scratch cleanup -- Codex (Implementation) -- 2026-12-09
 
