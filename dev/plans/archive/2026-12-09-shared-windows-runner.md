@@ -1,10 +1,10 @@
 # Plan: Restore the shared Windows test runner
 
 **Source proposal**: dev/proposals/archive/2026-12-09-codex-shared-windows-runner.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
-**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), [Certifying runs](../rules/certifying-runs.md)
+**Rules that apply**: [Testing](../../rules/testing.md), [Protected surfaces](../../rules/protected-surfaces.md), [Certifying runs](../../rules/certifying-runs.md)
 
 ## Build summary
 
@@ -14,13 +14,13 @@ Restore bounded Python test execution and saved graph results on Windows through
 
 - `run_child` in `dev/tools/_test_graph/languages/native.py` holds the timeout, merged output cap, watcher, process-group cleanup and optional report descriptor. `launch_pytest` in `dev/tools/_test_graph/languages/python/runner.py` uses it with live echo and without a report descriptor. Python's existing result file then goes through the graph's usual validation. The adopted copy lives under `templates/modules/default-on/_test_graph/languages/native.py`.
 - `install_worker_job` in `dev/tools/code_map.py` and `_worker_job` in `dev/tools/git_read.py` create an unnamed Windows Job Object, set kill-on-close and enroll a trusted worker before it runs the requested work. Reuse those ordering and handle patterns. Their current interfaces own their tool's worker and cannot confirm that all descendants of this launcher have exited. Keep the Windows adapter private to `native.py`; importing the protected Git or code-map machinery would add unrelated policy and an installed dependency.
-- The [remote plan](2026-12-09-ship-the-vm-tool.md#implementation-and-host-evidence-partial-2026-12-09) records a Windows preview that exited 0 and a real run that exited 4 with WinError 32 and no graph result at `1c4eed307`. A disposable native Windows child probe then hit missing `os.pread` and missing `os.killpg`. The probe confirms a launcher defect. The process holding the checkout during the remote failure has not been identified.
+- The [remote plan](../2026-12-09-ship-the-vm-tool.md#implementation-and-host-evidence-partial-2026-12-09) records a Windows preview that exited 0 and a real run that exited 4 with WinError 32 and no graph result at `1c4eed307`. A disposable native Windows child probe then hit missing `os.pread` and missing `os.killpg`. The probe confirms a launcher defect. The process holding the checkout during the remote failure has not been identified.
 
 ## The work
 
 1. **Prepare and contain the Windows launch.** Keep the work in `native.py` and its byte-identical twin. Keep one public `run_child` and one polling and watcher loop. The Windows branch starts a fixed trusted helper with the active Python in isolated mode and a gate on its input. The helper waits before it starts the requested program. The parent creates and owns an unnamed, non-inheritable job with kill-on-close and no breakaway permission, assigns the helper, and releases the gate only after assignment succeeds. A closed gate means exit without starting the program. Keep the target's original arguments, environment, working directory and input bytes. Pass those as data, with the target input separate from the gate. Use the private temporary directory for file-backed inputs so a blocked startup cannot hang the supervisor on a large pipe write. Keep Windows API bindings, the fixed helper and the protocol private to the owner module. Use only the standard library. Preserve target exit status and distinguish a target that could not start from a target that returned a nonzero code.
 2. **Bound output and cleanup.** On Windows use an independently opened reader of the merged output file. Seek the reader only, check size before each bounded echo and after descendant cleanup, and advance the read cursor by bytes actually read. Retain watcher cadence and the timeout while output arrives. Preserve POSIX `pread`, `start_new_session`, process-group cleanup and report descriptor. The Windows branch refuses `report=True` before a launch. On any Windows exit path, terminate the owned job as needed and, while holding its handle, check that its active-process count is zero within a finite cleanup deadline. Reap the helper and close handles before reading final output or deleting files. If launch, assignment, termination or confirmation fails, report the failure and return no result. An already assigned remote-service process may allow a nested job. If Windows refuses enrollment, exit before releasing the gate. Handle an exception between starting and enrolling the helper by closing the gate and reaping it within the cleanup budget. Do not rely on closing a job handle alone to prove that termination has finished.
-3. **Coordinate and ship.** Claim both native files only after coordinating their edits with [graph-trusts](2026-12-09-graph-trusts-what-the-project-trusts.md). Read its latest committed edits before changing the pair. State the public launcher promises in its docstring and edit `tests/test_native_runners.py` only to keep a permanent test needed to guard a public promise that existing tests miss. Keep the POSIX report check and the graph's existing independent check triggers. At handoff run the read-only `test_graph.py coverage BASE HEAD` on the committed change and resolve incomplete comparison evidence.
+3. **Coordinate and ship.** Claim both native files only after coordinating their edits with [graph-trusts](../2026-12-09-graph-trusts-what-the-project-trusts.md). Read its latest committed edits before changing the pair. State the public launcher promises in its docstring and edit `tests/test_native_runners.py` only to keep a permanent test needed to guard a public promise that existing tests miss. Keep the POSIX report check and the graph's existing independent check triggers. At handoff run the read-only `test_graph.py coverage BASE HEAD` on the committed change and resolve incomplete comparison evidence.
 
 ## Scope check
 
@@ -37,9 +37,24 @@ The Maintainer accepted the standard-tier proposal in `7c6f735bc`. The Windows P
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Overall coverage is unknown. Recent attribution recovery was partial. 13344 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| archive | gpt-6.2-sol | high | 3 | 55901.6 | none | unknown |
+| implementation-evidence | gpt-6.2-sol | high | 7 | 112438.8 | none | unknown |
+| code-review-fix | gpt-6.2-sol | high | 18 | 290091.2 | none | unknown |
+| implementation | gpt-6.2-sol | high | 41 | 662501.2 | none | unknown |
+| code-review | gpt-6.1-terra | medium | 6 | 32489.4 | none | unknown |
+| plan-review | gpt-6.1-terra | medium | 15 | 82725.8 | none | unknown |
+| plan-response | gpt-6.2-sol | high | 3 | 40427.2 | none | unknown |
+| plan | gpt-6.2-sol | high | 18 | 247042.4 | none | unknown |
+| proposal-response | gpt-6.2-sol | high | 10 | 97326.4 | none | unknown |
+| proposal | gpt-6.2-sol | high | 23 | 221114.8 | none | unknown |
+| dev&#47;proposals&#47;2026-12-09-codex-shared-windows-runner.md&#58; decision | gpt-6.2-sol | high | 32 | 905791.6 | none | unknown |
+| dev&#47;proposals&#47;2026-12-09-codex-shared-windows-runner.md&#58; proposal-review | gpt-6.1-terra | medium | 7 | 32429.8 | none | unknown |
+
+Commits: 8 before the archive commit (changed the plan or name it).
 
 ## Plan review -- Codex (independent Reviewer) -- 2026-12-09
 
@@ -77,4 +92,4 @@ The shared Windows launcher and its installed twin landed in `1bd896c2f`. The re
 - Windows ARM64, Python 3.13.17, commit `48dfa540b`. The disposable public launcher probe passed argument round-tripping, including quoted, escaped and empty arguments, the supplied environment and working directory, all 256 binary input byte values, and live merged binary output. A started program returned 7, a missing executable raised the start error, and a report-descriptor request was refused. The probe also passed timeout and output caps, watcher interruption, enrollment refusal before target start, descendant lock release and retained scratch on failed cleanup confirmation.
 - At the same Windows commit, `test_graph.py run --launcher cairn-remote-windows --files tests/unit/test_environment_canary.py --preview` exited 0 with one named file among 108 applicable files. The real run without `--preview` exited 0. Six pytest cases passed in 4.08 seconds. A direct read of the Windows format-12 store confirmed the saved pass for the one file at this commit with zero skips. The owned graph and remote private checkouts were gone. This was a one-file graph update.
 
-Remaining: The remote wrapper independently reported outer scratch left behind. Read-only inspection found 71 files, 58 directories and six links, including 14 read-only Git objects belonging to test fixtures. Home: [the remote tool plan](2026-12-09-ship-the-vm-tool.md).
+Remaining: The remote wrapper independently reported outer scratch left behind. Read-only inspection found 71 files, 58 directories and six links, including 14 read-only Git objects belonging to test fixtures. Home: [the remote tool plan](../2026-12-09-ship-the-vm-tool.md).
