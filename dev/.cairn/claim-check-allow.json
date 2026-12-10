@@ -9,6 +9,26 @@
     "Absent or unreadable config = no exemptions, which is the strict direction."
   ],
   "exemptions": {
+    "dev/agent_collaboration.md": {
+      "paths": [
+        "dev/scratch/delegated-decisions.md"
+      ]
+    },
+    "dev/proposals/_template.md": {
+      "paths": [
+        "dev/scratch/delegated-decisions.md"
+      ]
+    },
+    "templates/core/dev/proposals/_template.md": {
+      "paths": [
+        "dev/scratch/delegated-decisions.md"
+      ]
+    },
+    "dev/measurement/consumer.md": {
+      "paths": [
+        "dev/measurement/consumer-0101-collections.json"
+      ]
+    },
     "dev/release/gitleaks-version-support.md": {
       "paths": [
         "dev/measurement/gitleaks-version-support.md"
@@ -491,7 +511,8 @@
     },
     "dev/measurement/README.md": {
       "paths": [
-        "dev/measurement/archive/"
+        "dev/measurement/archive/",
+        "dev/measurement/meter.json"
       ]
     },
     "docs/measuring-costs.md": {
