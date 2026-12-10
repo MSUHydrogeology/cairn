@@ -68,8 +68,15 @@ def _path_key(path: Path) -> str:
     return os.path.normcase(os.path.normpath(str(Path(os.path.abspath(path)))))
 
 
-def _shared_intents_path() -> tuple[Path, Optional[str]]:
-    """Use the main checkout log only for a fully cross-checked worktree."""
+def shared_intents_path() -> tuple[Path, Optional[str]]:
+    """Use the main checkout log only for a fully cross-checked worktree.
+
+    Promises:
+    - Return the main checkout's ``dev/intents.jsonl`` and None only for a
+      worktree whose whole ``.git`` pointer chain is verified and link-free.
+    - Otherwise return this checkout's own log and a reason, and never follow a
+      link or an unverified pointer to another folder.
+    """
     root = _REPO_ROOT
     local = root / "dev" / "intents.jsonl"
     dotgit = root / ".git"
@@ -124,7 +131,7 @@ def _shared_intents_path() -> tuple[Path, Optional[str]]:
         return local, "Git pointer chain could not be verified"
 
 #: Default location of the active intent log (gitignored).
-INTENTS_LOG_PATH, _INTENTS_LOG_FALLBACK = _shared_intents_path()
+INTENTS_LOG_PATH, _INTENTS_LOG_FALLBACK = shared_intents_path()
 _SHARED_INTENTS_LOG_PATH = (
     INTENTS_LOG_PATH
     if INTENTS_LOG_PATH != _REPO_ROOT / "dev" / "intents.jsonl" else None

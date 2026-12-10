@@ -242,6 +242,12 @@ def append_record(
     ``ValueError`` for over-cap records; raises ``IOError`` on the
     should-never-happen partial-write case so the failure surfaces
     loudly.
+
+    Promises:
+    - Append one record to the intent log with a single write, creating the log
+      but not the shared claims folder.
+    - Raise ``ValueError`` for a record over the size cap, ``OSError`` for a
+      missing or linked shared claims folder, and ``IOError`` on a partial write.
     """
     target = log_path if log_path is not None else INTENTS_LOG_PATH
     # The CLI also passes the cached default explicitly. Never recreate its
@@ -449,6 +455,13 @@ def read_log(log_path: Optional[Path] = None, *, strict: bool = False
 
     ``strict=True`` is reserved for NEXT: it refuses missing/linked inputs,
     duplicate JSON keys, malformed records and unknown event types.
+
+    Promises:
+    - Return the log's records in order; a missing log gives an empty list and
+      best-effort mode skips a malformed line.
+    - With ``strict``, raise ``OSError`` for a missing, linked, non-regular or
+      changed log, and refuse duplicate keys, malformed records and unknown event
+      types.
     """
     target = log_path if log_path is not None else INTENTS_LOG_PATH
     if strict:
@@ -700,6 +713,15 @@ def prune_released_pairs(
     refusing on all of them would refuse forever.
 
     Returns a report dict; writes nothing when *dry_run*.
+
+    Promises:
+    - Return a report dict; with ``dry_run`` write nothing.
+    - Drop a claim and its release only together and only when the release is
+      older than ``older_than_days``; never drop a lone release or an unreleased
+      claim that has not expired, and keep any line it cannot parse byte for byte.
+    - Refuse (``refused`` is set, nothing written) while any unreleased claim is
+      newer than ``live_within_hours`` or its ts cannot be parsed, and skip the
+      write if the log grew during the prune.
     """
     target = log_path if log_path is not None else INTENTS_LOG_PATH
     report: Dict[str, object] = {

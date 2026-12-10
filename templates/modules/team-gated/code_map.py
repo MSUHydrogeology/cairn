@@ -1044,7 +1044,13 @@ def _neighbors(all_symbols: list[dict[str, Any]], focal: list[dict[str, Any]],
     }
 
 
-def _scan_worker() -> int:
+def scan_worker() -> int:
+    """Promises:
+    - Walk the root named in the JSON argument and write the result as one JSON
+      document, returning 0 on completion.
+    - Return a nonzero status, with a diagnostic in the result and no walk, when
+      secure traversal is unavailable or the root cannot be opened.
+    """
     args = json.loads(sys.argv[2])
     root_name = os.path.abspath(args["root"])
     result = _empty_result(root_name, "filesystem")
@@ -1165,7 +1171,7 @@ def main(argv: list[str] | None = None) -> int:
     if len(sys.argv) > 1 and sys.argv[1] == _WORKER_PARSE:
         return _parse_source_worker()
     if len(sys.argv) > 1 and sys.argv[1] == _WORKER_SCAN:
-        return _scan_worker()
+        return scan_worker()
     parser = argparse.ArgumentParser(
         prog="code_map", description="Bounded filesystem map and reuse leads.")
     parser.add_argument("--root", default=".", help="filesystem root to inspect")

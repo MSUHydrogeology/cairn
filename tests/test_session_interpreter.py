@@ -963,7 +963,7 @@ def test_child_decoding_respects_utf8_mode(helper, tmp_path):
         f"root=Path({str(root)!r}); tool=Path({str(tool)!r}); "
         "s._sibling_tool=lambda name: tool; "
         f"helper={helper!r}; "
-        "s._prune_intents(root, sys.executable, 30, dry_run=True) if helper == 'prune' "
+        "s.prune_intents(root, sys.executable, 30, dry_run=True) if helper == 'prune' "
         "else s._surface_intents(root, sys.executable)"
     )
     env = dict(os.environ, LC_ALL="C", PYTHONUTF8="1")

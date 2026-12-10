@@ -19,7 +19,7 @@ from .config import (
     MAX_CONFIG_BYTES,
     MAX_COUNTER,
     Unavailable,
-    _read_account_json,
+    read_account_json,
     _reject_constant,
     _safe_alias,
     _unique_object,
@@ -222,7 +222,7 @@ def _read_project_models(project):
     root = Path(project["path"])
     target = root / "dev" / ".cairn" / "meter-models.json"
     try:
-        raw = _read_account_json(target, MAX_CONFIG_BYTES, missing_ok=True,
+        raw = read_account_json(target, MAX_CONFIG_BYTES, missing_ok=True,
                                  reason="config_invalid", root=root)
         if raw is None:
             return None, "absent"

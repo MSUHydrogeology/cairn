@@ -89,7 +89,12 @@ _OPEN_NO_LINK = getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
 
 
 def linked(info: os.stat_result) -> bool:
-    """Whether a stat result is a symlink or, on Windows, any reparse point."""
+    """Whether a stat result is a symlink or, on Windows, any reparse point.
+
+    Promises:
+    - Return True for a stat result that is a symlink or, on Windows, any reparse
+      point; False otherwise.
+    """
     return stat.S_ISLNK(info.st_mode) or bool(
         getattr(info, "st_file_attributes", 0)
         & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400))
@@ -100,6 +105,11 @@ def is_link(path: Path) -> bool:
 
     A missing name (or a file where a folder should be) is not linked; any other
     error raises ``LifecycleError``.
+
+    Promises:
+    - Return whether the path itself is a symlink, junction or reparse point; a
+      missing name, or a file where a folder should be, is not linked.
+    - Raise ``LifecycleError`` for any other failure to check it.
     """
     try:
         return linked(os.lstat(path))
@@ -116,6 +126,13 @@ def path_has_link(path: Path, *, root: Path | None = None) -> bool:
     With *root* only the components below it are checked; with none, every one
     from the filesystem anchor. The path keeps its ``..`` parts, so a link
     followed by ``..`` is still seen.
+
+    Promises:
+    - Return True when any existing component of the path below ``root`` (or from
+      the filesystem anchor) is a link, keeping ``..`` parts so a link followed by
+      ``..`` is seen.
+    - Raise ``LifecycleError`` for a path outside ``root`` or one that cannot be
+      checked.
     """
     path = Path(path).absolute()
     base = Path(path.anchor) if root is None else Path(root).absolute()
@@ -143,6 +160,13 @@ def assert_not_linked(dst: Path, root: Path) -> None:
     through ``encode_display``) and what to replace it with: a name in a checkout
     is not ours to print raw, and where a link points is never printed.  Callers
     may print the message as is.
+
+    Promises:
+    - Return only when ``dst`` is inside ``root`` and neither it nor any folder
+      between ``root`` and it is a link.
+    - Raise ``LifecycleError`` naming the first link or the outside path with the
+      project-relative name through ``encode_display``, never printing where a
+      link points.
     """
     root_real = root.resolve()
     try:
@@ -180,6 +204,16 @@ def write_replacing(
     the rename; if it raises, the old file stays and no temporary file is left (a
     return value is not read, so a recheck must raise to refuse). With *dir_fd*,
     *dst* is a name inside that open folder and every step is made relative to it.
+
+    Promises:
+    - Put the bytes at ``dst`` through a fresh exclusively created sibling and one
+      rename, so a link that appears after a check is replaced, not written
+      through, and another hard link's bytes are untouched.
+    - Keep a replaced regular file's mode unless ``mode`` is given; ``sync`` flushes
+      before the rename.
+    - When ``before_replace`` raises, keep the old file and leave no temporary
+      file; the return value is not read. With ``dir_fd``, work by name inside that
+      folder.
     """
     where = {} if dir_fd is None else {"dir_fd": dir_fd}
     kept_mode = None
@@ -235,6 +269,16 @@ def ordinary_path_components(
     allowed, and the folders are not walked; a leaf that is not what *leaf* names
     is still refused. A plain file where a folder should be raises
     ``NotADirectoryError``.
+
+    Promises:
+    - Return the leaf's stat result after checking, with ``lstat`` only, every
+      component below ``root`` (all of them with no ``root``) is not a link, and
+      that the leaf is of the kind ``leaf`` names; with ``allow_missing`` return
+      None for a missing leaf.
+    - With ``follow_links`` judge only the leaf by ``os.stat`` and allow a link.
+    - Raise ``LifecycleError`` for a link, a leaf of the wrong kind or a path
+      outside the project, ``NotADirectoryError`` for a plain file where a folder
+      should be, and ``FileNotFoundError`` for a missing name.
     """
     path = Path(os.path.abspath(path))
     root = Path(path.anchor) if root is None else Path(os.path.abspath(root))
@@ -310,6 +354,16 @@ def open_directory(path: Path, *, root: Path | None = None, follow: bool = False
     checked by identity, so a linked folder, or a folder outside the project, is
     followed. A path that is not a folder raises ``NotADirectoryError``. With
     ``None`` the caller keeps its own path form, and no link check is made here.
+
+    Promises:
+    - Yield a descriptor for the folder, or None where the platform cannot open
+      one by handle (callers then use the path form).
+    - Without ``follow``, open each folder below ``root`` from its parent's handle
+      without following a link; with ``follow=True`` open the resolved folder and
+      check it by identity.
+    - Raise ``NotADirectoryError`` for a path that is not a folder, ``OSError`` if
+      it changed while opening, and ``LifecycleError`` for a path outside
+      ``root``.
     """
     if not DIR_FD_WALK:
         yield None
@@ -366,6 +420,15 @@ def open_regular(
     file with another hard link, at the open and again at the exit.
     ``follow_links=True`` reads through a link to a regular file and never opens
     anything that is not regular (the folders are then not walked).
+
+    Promises:
+    - Yield a binary handle on a regular file whose identity (device, inode and
+      type) matches what was checked.
+    - On a normal exit check the handle, path, folders and, with ``one_link``,
+      the link count again, and raise ``OSError`` or ``LifecycleError`` if
+      anything changed; a block that raises skips that check.
+    - Keep ``FileNotFoundError`` for a missing name; refuse a link or a file that
+      is not regular unless ``follow_links`` allows a link to a regular file.
     """
     def look() -> os.stat_result:
         if dir_fd is None:
@@ -414,6 +477,14 @@ def read_regular_bytes(
     files, changed identities and oversized input (``RegularFileTooLarge``)
     raise ``OSError`` or a ``LifecycleError`` without returning bytes. The
     options are those of ``open_regular``.
+
+    Promises:
+    - Return the bytes of one regular file read through ``open_regular``'s
+      checks, never returning bytes from a file that changed during the read.
+    - Enforce ``limit`` before, during and after reading; raise
+      ``RegularFileTooLarge`` for more, and ``OSError`` for an invalid limit.
+    - Keep ``FileNotFoundError`` for a missing name and raise ``OSError`` or
+      ``LifecycleError`` for a link, special file or changed identity.
     """
     if limit is not None and (type(limit) is not int or limit < 0):
         raise OSError("invalid read limit")

@@ -372,7 +372,7 @@ def _intent_repo(tmp_path: Path) -> Path:
 
 def test_handoff_prunes_the_intent_surface(tmp_path, monkeypatch, capsys):
     """The real --handoff removes an old released pair and keeps an
-    unreleased claim. Replacing the _prune_intents call with `pass` must fail
+    unreleased claim. Replacing the prune_intents call with `pass` must fail
     this."""
     root = _intent_repo(tmp_path)
     monkeypatch.setenv("CAIRN_HANDOFF_OWNER", "1")

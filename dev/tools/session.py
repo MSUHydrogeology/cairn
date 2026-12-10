@@ -16,7 +16,7 @@ Two safety properties are load-bearing and are not negotiable defaults:
 * **No network.** The surface is local git state, the reflections / handoff
   files, and the intents log. Preparation only reads these surfaces; the
   guarded full handoff runs the opted-in Meter refresh before either prune, then
-  prunes released pairs from the intents log (`_prune_intents`).
+  prunes released pairs from the intents log (`prune_intents`).
 * **Reflection-only by default.**  `session-end` performs only non-destructive
   work; the destructive full-handoff path is gated behind `--handoff` plus a
   maintainer-designation marker and a concurrent-handoff lock.  So even if a

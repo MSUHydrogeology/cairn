@@ -573,7 +573,7 @@ import json,sys
 ns['_kernel']().DIR_FD_WALK=False
 ns['os'].name='posix'
 sys.argv=['code_map','--_scan-worker',json.dumps({'root':sys.argv[2],'changed':[],'release':False})]
-raise SystemExit(ns['_scan_worker']())
+raise SystemExit(ns['scan_worker']())
 """
     completed = _internal(SCRIPT, body, str(tmp_path))
     assert completed.returncode == 1

@@ -48,7 +48,7 @@ WHITELIST: frozenset[str] = frozenset({
     "_cmd_claim",
     "_cmd_release",
     "_cmd_list",
-    "_cmd_install_hook",
+    "cmd_install_hook",
     "_cmd_install_precommit",
     "_cmd_hooks_status",
     "_cmd_precommit_check",

@@ -53,8 +53,8 @@ from .config import (
     load_config,
 )
 from .linereader import (
-    _enumerate_antigravity,
-    _enumerate_jsonl,
+    enumerate_antigravity,
+    enumerate_jsonl,
     _iter_approved_lines,
 )
 from .stages import (
@@ -674,13 +674,13 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
         if source["tool"] == "antigravity":  # vendor-ok: its own bounded walker
             # Its entries and files charge only the attribution caps, so a large
             # folder here can never fail the refresh for another source.
-            files, entries, waiting = _enumerate_antigravity(
+            files, entries, waiting = enumerate_antigravity(
                 source["root"], log_filename=ag_log_filename)
             attribution_entries += entries
             if waiting:
                 reasons.add("catching_up")
         else:
-            files, entries = _enumerate_jsonl(source["root"])
+            files, entries = enumerate_jsonl(source["root"])
             total_entries += entries
             total_files += len(files)
             if total_entries > MAX_REFRESH_ENTRIES or total_files > MAX_SOURCE_FILES:
@@ -1143,6 +1143,13 @@ def plan_costs(root, refresh):
     With `refresh` the Meter reads the logs first. `reason` is None when the report
     is current; otherwise it says in plain words why there is none or why it may be
     out of date. The report is the project aggregate (`cairn-meter-project/4`).
+
+    Promises:
+    - Return ``(report, note, reason)`` for the checkout at ``root``; ``reason``
+      is None only when the report is current.
+    - Return no report, with a plain-words reason, when collection is disabled,
+      the checkout is not configured, or a refresh does not produce one.
+    - With ``refresh``, read the logs first; never raise for a failed read.
     """
     try:
         home = _fixed_user_home()

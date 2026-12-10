@@ -119,7 +119,7 @@ def test_child_streams_are_framed_and_encoded_through_real_subprocess(
     monkeypatch.setattr(lifecycle, "_sibling_tool", lambda name: tool)
     # Prune resolves from root first. Surface uses the sibling tool.
     if helper == "prune":
-        lifecycle._prune_intents(root, sys.executable, 30, dry_run=True)
+        lifecycle.prune_intents(root, sys.executable, 30, dry_run=True)
     else:
         lifecycle._surface_intents(root, sys.executable)
     print("parent-after-child")
@@ -168,7 +168,7 @@ def test_only_a_cr_directly_before_lf_is_folded_in_child_output(
     tool = _child_tool(root, returncode=0, stdout=child_stdout)
     monkeypatch.setattr(lifecycle, "_sibling_tool", lambda name: tool)
     if helper == "prune":
-        lifecycle._prune_intents(root, sys.executable, 30, dry_run=True)
+        lifecycle.prune_intents(root, sys.executable, 30, dry_run=True)
     else:
         lifecycle._surface_intents(root, sys.executable)
     output = capsys.readouterr().out
@@ -194,7 +194,7 @@ def test_raw_child_write_mutant_is_caught_by_real_child_contract(
     monkeypatch.setattr(lifecycle, "_sibling_tool", lambda name: tool)
     monkeypatch.setattr(lifecycle, "_encode_child_output", lambda value, **kwargs: value)
     if helper == "prune":
-        lifecycle._prune_intents(root, sys.executable, 30, dry_run=True)
+        lifecycle.prune_intents(root, sys.executable, 30, dry_run=True)
     else:
         lifecycle._surface_intents(root, sys.executable)
     output = capsys.readouterr().out
@@ -225,7 +225,7 @@ def test_malformed_child_bytes_keep_strict_decode_failure(
     monkeypatch.setattr(lifecycle, "_sibling_tool", lambda name: tool)
     with pytest.raises(UnicodeDecodeError):
         if helper == "prune":
-            lifecycle._prune_intents(root, sys.executable, 30, dry_run=True)
+            lifecycle.prune_intents(root, sys.executable, 30, dry_run=True)
         else:
             lifecycle._surface_intents(root, sys.executable)
 
@@ -249,7 +249,7 @@ def test_successful_child_stderr_is_decoded_strictly(helper, tmp_path, monkeypat
     monkeypatch.setattr(lifecycle, "_sibling_tool", lambda name: tool)
     with pytest.raises(UnicodeDecodeError):
         if helper == "prune":
-            lifecycle._prune_intents(root, sys.executable, 30, dry_run=True)
+            lifecycle.prune_intents(root, sys.executable, 30, dry_run=True)
         else:
             lifecycle._surface_intents(root, sys.executable)
 
@@ -351,4 +351,4 @@ def test_meter_refresh_timeout_fails_closed_and_reaps_child(tmp_path, monkeypatc
     _meter_stub(tmp_path, "import time; time.sleep(10)\n")
     monkeypatch.setattr(lifecycle, "_tool_rel", lambda: "dev/tools")
     monkeypatch.setattr(lifecycle, "_METER_REFRESH_TIMEOUT_SECONDS", 0.05)
-    assert lifecycle._meter_refresh_before_prune(tmp_path, sys.executable) is None
+    assert lifecycle.meter_refresh_before_prune(tmp_path, sys.executable) is None

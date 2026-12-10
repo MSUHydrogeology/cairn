@@ -37,7 +37,7 @@ from .config import (
     validate_config_bytes,
 )
 from .linereader import (
-    _ApprovedLineStream,
+    ApprovedLineStream,
     _codex_uuid,
 )
 from .stages import (
@@ -661,7 +661,7 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                  conversation=None, attribution=None, cache_read_field=None):
     """Normalize a bounded source batch without exposing raw IDs or paths.
 
-    `lines` may be synthetic bytes or an exhausted `_ApprovedLineStream`. Any
+    `lines` may be synthetic bytes or an exhausted `ApprovedLineStream`. Any
     terminal reader failure invalidates the entire batch. This normalizer is not
     a collector or a ledger input while global coverage remains unknown.
 
@@ -729,7 +729,7 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
         sources = [source for source in config.get("sources", [])
                    if isinstance(source, dict) and source.get("tool") == tool]
         input_root = source_root
-        if input_root is None and isinstance(lines, _ApprovedLineStream):
+        if input_root is None and isinstance(lines, ApprovedLineStream):
             input_root = lines.root
         try:
             input_root = str(Path(os.path.abspath(input_root))) if input_root is not None else None
@@ -754,7 +754,7 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                       if tool == "antigravity" else None)  # vendor-ok: one id per log
     kind = None
     ag_parent = ag_started = ag_model = None  # vendor-ok: a delegated run names its parent in its first message
-    stream = lines if isinstance(lines, _ApprovedLineStream) else None
+    stream = lines if isinstance(lines, ApprovedLineStream) else None
     prefix_size = 0
     if stream is not None and stream.context:
         body = iter(stream)

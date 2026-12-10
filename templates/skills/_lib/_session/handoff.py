@@ -202,10 +202,15 @@ def _meter_refresh_receipt(stdout: bytes, returncode: int) -> str | None:
     return None
 
 
-def _meter_refresh_before_prune(root: Path, interpreter: str) -> str | None:
+def meter_refresh_before_prune(root: Path, interpreter: str) -> str | None:
     """Run the fixed sibling Meter helper and require its exact closed receipt.
 
     Returns "ok", the partial reason, or None for any failure.
+
+    Promises:
+    - Run only the fixed sibling ``meter.py`` of ``root``, never through a link,
+      and return ``"ok"``, the partial reason, or None for any failure.
+    - Accept only the helper's exact closed receipt; anything else is None.
     """
     tool_rel = _tool_rel()
     meter_tool = root / tool_rel / "meter.py"
@@ -303,13 +308,18 @@ _METER_REPORT_MAX_LINES = 60
 _METER_REPORT_LINE_LIMIT = 200
 
 
-def _meter_report_after_refresh(root: Path, interpreter: str) -> List[str] | None:
+def meter_report_after_refresh(root: Path, interpreter: str) -> List[str] | None:
     """Run the fixed sibling `meter.py refresh --report` and return its bounded lines.
 
     The result never decides the prune: None means the report could not be
     read, and the caller says so and goes on. Only the child's stdout is read,
     at most 16 KB, 60 lines and 200 characters a line; the caller prints each line
     through ``encode_display``.
+
+    Promises:
+    - Return the helper's report as bounded lines (at most 16 KB, 60 lines and
+      200 characters a line), or None when it cannot be read.
+    - Never decide the prune: a None result is reported and the caller goes on.
     """
     meter_tool = root / _tool_rel() / "meter.py"
     try:
@@ -369,7 +379,7 @@ def _meter_report_after_refresh(root: Path, interpreter: str) -> List[str] | Non
             pass
 
 
-def _prune_intents(root: Path, interpreter: str, days: int, *,
+def prune_intents(root: Path, interpreter: str, days: int, *,
                    dry_run: bool) -> None:
     """Prune released claim/release pairs from the intent log, if installed.
 
@@ -379,6 +389,13 @@ def _prune_intents(root: Path, interpreter: str, days: int, *,
     imports the intent engine.  The command refuses on its own if any claim is
     still active, and it never deletes an unreleased claim or an unparseable
     line; both are reported.
+
+    Promises:
+    - Prune released claim/release pairs through ``intent.py prune``, only for a
+      verified main checkout; skip with a warning otherwise or when the tool is
+      not installed.
+    - Report the tool's output and any failure by encoded text and never raise
+      for a failing or missing child.
     """
     _emit_section("pruning the work-intent surface")
     dotgit = root / ".git"
@@ -528,7 +545,7 @@ def _do_full_handoff(root: Path, args: argparse.Namespace) -> int:
         lock.heartbeat()
 
         _emit_section("refreshing Meter before pruning")
-        refresh = _meter_refresh_before_prune(root, interpreter)
+        refresh = meter_refresh_before_prune(root, interpreter)
         if refresh is None:
             _warn("Meter refresh failed or was not recognised; both prune steps were skipped.")
             return 5
@@ -538,7 +555,7 @@ def _do_full_handoff(root: Path, args: argparse.Namespace) -> int:
         lock.heartbeat()
 
         _emit_section("Meter report")
-        report_lines = _meter_report_after_refresh(root, interpreter)
+        report_lines = meter_report_after_refresh(root, interpreter)
         if report_lines is None:
             _warn("the Meter report could not be read; the prune goes on.")
         else:
@@ -557,7 +574,7 @@ def _do_full_handoff(root: Path, args: argparse.Namespace) -> int:
         # the handoff lock: the prune rewrites a file whose concurrent-append
         # atomicity is best-effort, so a live appender could otherwise lose a
         # claim (and a lost claim is a lost lock).
-        _prune_intents(root, interpreter, args.intent_grace_days, dry_run=False)
+        prune_intents(root, interpreter, args.intent_grace_days, dry_run=False)
         lock.heartbeat()
 
     _emit(

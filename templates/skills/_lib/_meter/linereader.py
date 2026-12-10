@@ -36,8 +36,16 @@ from .config import (
 )
 
 
-def _enumerate_jsonl(root):
-    """Walk one configured root: regular `.jsonl` files, skipping links and redirected folders."""
+def enumerate_jsonl(root):
+    """Walk one configured root: regular `.jsonl` files, skipping links and redirected folders.
+
+    Promises:
+    - Return the sorted regular ``.jsonl`` files under one root, each with its
+      device, inode, size and times, and the number of entries looked at.
+    - Skip links and redirected folders.
+    - Raise ``Unavailable`` for an unreadable root or when the entry, file or
+      depth budget is exceeded.
+    """
     files, entries = [], 0
     stack = [(str(root), "", 0)]
     try:
@@ -74,16 +82,24 @@ def _enumerate_jsonl(root):
     return files, entries
 
 
-def _enumerate_antigravity(root, *, log_filename="transcript.jsonl"):  # vendor-ok: walk the one folder shape the tool writes
+def enumerate_antigravity(root, *, log_filename="transcript.jsonl"):  # vendor-ok: walk the one folder shape the tool writes
     """List one antigravity root's logs by fixed names: `brain/<uuid>/.system_generated/logs/<log_filename>`.
 
     Every path is built from those fixed names and listed conversation ids,
     never from record text; links are skipped at every level and a linked root
     is refused. Returns `(files, entries, waiting)`: the files as
-    `_enumerate_jsonl` lists them (linked logs carry no file metadata), the entries listed, and whether a cap or an
+    `enumerate_jsonl` lists them (linked logs carry no file metadata), the entries listed, and whether a cap or an
     error inside one conversation left something for the next refresh. A
     missing `brain/`, `logs/`, or target log gives no files. Only a root that
     is missing, linked or not a folder raises Unavailable.
+
+    Promises:
+    - Return ``(files, entries, waiting)`` for one root, listing only the log at
+      its fixed ``brain/<uuid>/.system_generated/logs/<log_filename>`` path.
+    - Build paths from fixed names and listed conversation ids only, and skip
+      links at every level.
+    - Raise ``Unavailable`` only for a root that is missing, linked or not a
+      folder; a missing ``brain/``, ``logs/`` or log gives no files.
     """
     try:
         info = os.lstat(root)
@@ -207,7 +223,7 @@ def _resume_window_verdict(window, offset, digest):
     return None
 
 
-class _ApprovedLineStream:
+class ApprovedLineStream:
     """Single-file bounded reader; `terminal_reason` is final after exhaustion.
 
     With the defaults the stream reads a whole file and ends at once on a torn
@@ -220,6 +236,15 @@ class _ApprovedLineStream:
     check ends the stream with `resume_failure` set and no line. With `reread`
     too every line is yielded from byte 0 and the check is made on
     the way through: `checkpoint_line` is the number of lines through `offset`.
+
+    Promises:
+    - Yield the lines of one file under ``root`` as bytes, with each folder and
+          the file checked as plain and not linked; stop with the reason
+      ``source_budget_exceeded`` rather than read past ``budget``.
+    - Set ``terminal_reason`` once the stream ends; a request, a changed file or
+      a failed ``resume`` check yields no line and a reason rather than raising.
+    - End a default read at once on a torn tail; ``piece`` reads only the size
+      seen at open and stops on a whole line.
     """
 
     def __init__(self, root, relative, budget, *, piece=False, max_lines=None,
@@ -528,7 +553,7 @@ def _iter_approved_lines(root, relative, budget=MAX_BATCH_BYTES, *,
                          piece=False, max_lines=None, tail=False, resume=None,
                          reread=False, context=None):
     """Stream complete lines from one explicitly approved synthetic/source path."""
-    return _ApprovedLineStream(root, relative, budget, piece=piece,
+    return ApprovedLineStream(root, relative, budget, piece=piece,
                                max_lines=max_lines, tail=tail, resume=resume,
                                reread=reread, context=context)
 

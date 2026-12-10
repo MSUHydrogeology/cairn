@@ -805,7 +805,14 @@ def render_compatibility_matrix(templates_root: Path) -> str:
     attended session-start run, shown as its date or ``not yet``. The
     ``auto_suppress`` column makes the gap visible per target rather than
     buried in prose.  Deterministic (sorted by target) so the drift gate is
-    stable."""
+    stable.
+
+    Promises:
+    - Return the skills compatibility matrix as Markdown text, one row per vendor
+      target sorted by target, so equal tables give equal text.
+    - Show each target's route (``level``) and its trial date or ``not yet``
+      exactly as the vendor-targets table states them.
+    """
     rows = sorted(load_vendor_targets(templates_root), key=lambda r: r["target"])
     out = [
         "# Skills compatibility matrix",

@@ -32,7 +32,15 @@ from .config import (
 
 
 def capture_project_stages(project):
-    """Read the project's work log (`dev/intents.jsonl`) for stage lines, never through a link."""
+    """Read the project's work log (`dev/intents.jsonl`) for stage lines, never through a link.
+
+    Promises:
+    - Return ``(stages, skipped, status)`` from the project's
+      ``dev/intents.jsonl``, read without following a link.
+    - Return no stages and ``attribution_unavailable`` when the log is missing,
+      linked, not regular or still changing after one reread.
+    - Raise ``Unavailable`` for an oversized log or any other failed read.
+    """
     root = Path(project["path"])
     target = root / "dev" / "intents.jsonl"
     kernel = _kernel()

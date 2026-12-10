@@ -225,7 +225,7 @@ SITES = {
     "stale_message_names_the_running_interpreter": _site_stale_message,
     "intent_list_run_failure": _run_site(lambda root: lifecycle._surface_intents(root, "/x/python")),
     "intent_prune_run_failure": _run_site(
-        lambda root: lifecycle._prune_intents(root, "/x/python", 30, dry_run=True)),
+        lambda root: lifecycle.prune_intents(root, "/x/python", 30, dry_run=True)),
 }
 
 
@@ -687,7 +687,7 @@ def _full_handoff_with_meter(tmp_path, monkeypatch, capsys, receipt_body):
     def prune_intents(*_args, **_kwargs):
         record("claims")
 
-    monkeypatch.setattr(lifecycle, "_prune_intents", prune_intents)
+    monkeypatch.setattr(lifecycle, "prune_intents", prune_intents)
     result = lifecycle.main(["session-end", "--handoff"])
     output = capsys.readouterr()
     return root, trace, reflection, intents, reflection_prunes, result, output
@@ -803,4 +803,4 @@ def test_a_report_child_cannot_outrun_its_timeout(tmp_path, monkeypatch):
     (tools / "meter.py").write_text("import time; time.sleep(10)\n", encoding="utf-8")
     monkeypatch.setattr(lifecycle, "_tool_rel", lambda: "dev/tools")
     monkeypatch.setattr(lifecycle, "_METER_REFRESH_TIMEOUT_SECONDS", 0.05)
-    assert lifecycle._meter_report_after_refresh(tmp_path, sys.executable) is None
+    assert lifecycle.meter_report_after_refresh(tmp_path, sys.executable) is None

@@ -63,12 +63,12 @@ from .conflict import (
     _committed_paths_via_git,
     _git_read,
     _head_commit_via_git,
-    _precommit_check_impl,
+    precommit_check_impl,
     _git_toplevel,
     split_file_tokens,
 )
 from .hooks import (
-    _cmd_install_hook,
+    cmd_install_hook,
     _cmd_install_precommit,
     _hook_status,
     _migration_hooks_dir,
@@ -660,7 +660,7 @@ def _cmd_precommit_check(args) -> int:
     construction:** any internal error returns 0 (the hook no longer carries
     ``|| true``, so a crash must not wedge commits)."""
     try:
-        return _precommit_check_impl(args)
+        return precommit_check_impl(args)
     except Exception as exc:  # noqa: BLE001 -- fail-open is the contract
         sys.stderr.write(
             f"intent: pre-commit check errored ({exc!r}); allowing the "
@@ -886,7 +886,7 @@ def _build_parser():
             "$CAIRN_PYTHON or this run's interpreter). Never a bare 'python'."
         ),
     )
-    p_install.set_defaults(func=_cmd_install_hook)
+    p_install.set_defaults(func=cmd_install_hook)
 
     p_install_pre = sub.add_parser(
         "install-precommit",

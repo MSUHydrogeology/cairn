@@ -362,10 +362,18 @@ def _kernel():
     return sys.modules[__package__].__cairn_session__
 
 
-def _read_account_json(path, limit, *, missing_ok, reason="config_invalid", root=None):
+def read_account_json(path, limit, *, missing_ok, reason="config_invalid", root=None):
     """Read one config file <= `limit` without following links; a hard-linked file is refused.
 
     `root` (default: the file's own folder) is the folder from which every component, itself included, is checked.
+
+    Promises:
+    - Return the bytes of one config file of at most ``limit`` bytes, read
+      without following a link and refusing a hard-linked file.
+    - Check every folder from ``root`` (default: the file's own folder) down.
+    - Return None for a missing file when ``missing_ok``; otherwise raise
+      ``Unavailable(reason)`` for a missing, linked, hard-linked, oversized or
+      unreadable file, never another exception.
     """
     path = Path(path)
     try:
@@ -381,7 +389,7 @@ def _read_account_json(path, limit, *, missing_ok, reason="config_invalid", root
 
 def load_config(config_path):
     """Read only ~/.cairn/meter.json; a missing file is None, anything else must validate."""
-    raw = _read_account_json(config_path, MAX_CONFIG_BYTES,
+    raw = read_account_json(config_path, MAX_CONFIG_BYTES,
                              missing_ok=True, reason="unavailable")
     if raw is None:
         return None

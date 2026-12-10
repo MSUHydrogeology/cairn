@@ -939,7 +939,7 @@ def test_replacer_refuses_a_target_changed_before_atomic_replace(tmp_path: Path)
     target = repo / "AGENTS.md"
     script = repo / "dev" / "tools" / "exact_replace.py"
     source = script.read_text(encoding="utf-8")
-    call = "    _atomic_replace(full, old_target, result)"
+    call = "    atomic_replace(full, old_target, result)"
     mutation = (
         "    with open(full, 'wb') as external_change:\n"
         "        external_change.write(b'external concurrent content\\n')\n" + call

@@ -159,13 +159,20 @@ def _refuse_linked_hook(hook_file: Path) -> bool:
     return True
 
 
-def _cmd_install_hook(args) -> int:
+def cmd_install_hook(args) -> int:
     """``intent install-hook`` -- install / replace / uninstall the
     post-commit auto-release hook (opt-in; never run by the scaffold).
 
     Refusal-before-mutation: every refusal path returns **without
     writing a byte or changing a mode**, so a refused adopter-managed
     hook is byte-for-byte and mode unchanged.
+
+    Promises:
+    - Install, replace, refresh or, with ``--uninstall``, remove the post-commit
+      auto-release hook; return 0 on success.
+    - Refuse (nonzero) without writing a byte or changing a mode when the hooks
+      folder cannot be resolved, the hook is a link, or the existing hook is not
+      Cairn's, so a refused adopter hook is unchanged.
     """
     if args.refresh:
         return _refresh_hook(args, "post-commit")

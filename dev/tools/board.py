@@ -336,7 +336,7 @@ def _next_claims(root: Path):
         raise _NextStop("requested root contains a linked path")
     if root.resolve() != trusted_root:
         raise _NextStop("foreign root has no verified claims resolver")
-    log_path, fallback = engine.shared._shared_intents_path()
+    log_path, fallback = engine.shared.shared_intents_path()
     if fallback is not None:
         raise _NextStop("claims resolver fallback prevents owner selection")
     records = engine.read_log(log_path=log_path, strict=True)

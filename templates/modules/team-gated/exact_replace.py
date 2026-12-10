@@ -252,12 +252,18 @@ def _target_read(path):
     return data
 
 
-def _atomic_replace(path, old, new):
+def atomic_replace(path, old, new):
     """Replace the target through the kernel's sibling-and-rename write; a swap after the final check is residual.
 
     Just before the rename the target is opened again by the same checked walk below
     the repository root, and its bytes must still be those first read; a mismatch
     raises, so the old file stays and no temporary file is left.
+
+    Promises:
+    - Replace the target through the kernel's sibling-and-rename write only if its
+      bytes, read again by the same checked walk just before the rename, still
+      match those first read.
+    - Raise ``Refused`` on a mismatch, leaving the old file and no temporary file.
     """
     kernel = _kernel()
     digest = hashlib.sha256(old).hexdigest()
@@ -327,7 +333,7 @@ def _apply(args):
         if result_size > _FILE_CAP: raise Refused("replacement result exceeds 8 MiB")
         result = result[:position] + new + result[position + len(old):]
     _deadline()
-    _atomic_replace(full, old_target, result)
+    atomic_replace(full, old_target, result)
     # Call only code from the verified report buffer; a post-write report
     # failure is distinct because the target has already been updated.
     if time.monotonic() - _START > _DEADLINE_SECONDS:
@@ -346,6 +352,13 @@ def _apply(args):
 
 
 def main(argv=None):
+    """Promises:
+    - Return 0 after applying the requested literal replacement to the target.
+    - Return 1 with ``No write:`` when the old text is not found or its count is
+      wrong, and 2 with ``Refused without write:`` for an unsafe path, oversized
+      or changing input, or other refused condition; the target is unchanged.
+    - Return 3 only for an unexpected failure whose write state is uncertain.
+    """
     global _START
     _START = time.monotonic()
     parser = argparse.ArgumentParser(prog="exact_replace.py")

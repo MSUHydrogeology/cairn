@@ -282,7 +282,7 @@ def _read_enforce_mode(repo_root: Path) -> str:
 
     Note: ``block`` is opt-in; it only refuses a commit when a **different
     live session** holds a **fresh** (within-TTL) claim on a staged path *and*
-    the committer has a per-session token (see :func:`_precommit_check_impl`).
+    the committer has a per-session token (see :func:`precommit_check_impl`).
     An unclaimed staged path only warns in every mode."""
     cfg = _resolve_intent_config(repo_root)
     if not cfg.exists():
@@ -785,6 +785,14 @@ def lock_row_warnings(
     Reads only staged bytes, so another writer's unstaged edit is never looked
     at. Living-state rows are skipped: they are adopter-written by design.
     Warn-only: the caller never turns this into a refusal.
+
+    Promises:
+    - Return the sorted staged lock-tracked paths whose staged bytes differ from
+      the staged lock row; an empty list when none differ or no lock is staged.
+    - Return None when the check cannot run, never raise for a git or lock-file
+      read failure.
+    - Read only staged bytes, skip living-state rows, and never turn a mismatch
+      into a refusal.
     """
     ids = _staged_blob_ids(repo_root, index_file)
     if ids is None:
@@ -844,7 +852,15 @@ def _format_lock_row_warning(stale: Sequence[str]) -> str:
     return "\n".join(lines)
 
 
-def _precommit_check_impl(args) -> int:
+def precommit_check_impl(args) -> int:
+    """Promises:
+    - Return 0 when staged paths or renames cannot be discovered, writing a
+      warning to stderr; the check never wedges a commit on its own failure.
+    - Warn on stderr for an unclaimed or overlapping staged path and for a stale
+      lock row.
+    - Return 1 only in ``block`` mode, for a path claimed by a different live
+      session whose per-session token is proven; otherwise return 0.
+    """
     log_path = (
         Path(args.log_path) if args.log_path is not None else INTENTS_LOG_PATH
     )
