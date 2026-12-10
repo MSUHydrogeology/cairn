@@ -161,7 +161,7 @@
     },
     {
       "dst": "dev/modules/content-security.md",
-      "hash": "sha256:6376c95b725c2a3b98ec5ac360af35a34a9b8d3c3d44567a10b9d68812c4860c",
+      "hash": "sha256:67c87273ed0f0306c7563268b77859c5db4bce4498b7ac7012e2d2c78cd34476",
       "src": "modules/team-gated/content-security.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -210,7 +210,7 @@
     },
     {
       "dst": "dev/modules/portable-security-sweeps.md",
-      "hash": "sha256:be698d073e0ccddabcb9e317705c527d76077a5e6466f5a9195d0aa1504d2531",
+      "hash": "sha256:d31a210a0f626d449e4e86a784dbae13fbb715f5a2797354ede4f98ba62bb5eb",
       "src": "modules/team-gated/portable-security-sweeps.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -224,14 +224,14 @@
     },
     {
       "dst": "dev/modules/security-review.md",
-      "hash": "sha256:6a490f28f6e8beba188ac9afd7e4cb099a7205bb3d403710dcb0c8bcba744374",
+      "hash": "sha256:37e418d7318ddf06d91e30a1b932489d0636c9a6a0dd8005be79b960f339f3c6",
       "src": "modules/team-gated/security-review.md",
       "unrecoverable_base": true,
       "verbatim": false
     },
     {
       "dst": "dev/modules/security-verification.md",
-      "hash": "sha256:3f9c9ee45a7e8643a038b7ef6b7a749afd1050fb9a5d203218051973492953e1",
+      "hash": "sha256:5335354854372a639f9aadb846ee8b80043c0cf219e92a5ce2feba79f682f264",
       "src": "modules/default-on/security-verification.md",
       "unrecoverable_base": true,
       "verbatim": false

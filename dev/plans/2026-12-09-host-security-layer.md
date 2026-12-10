@@ -1,7 +1,7 @@
 # Plan: Host security as a second layer
 
 **Source proposal**: dev/proposals/archive/2026-12-07-claude-host-security-layer.md
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`
@@ -77,7 +77,7 @@ Pending implementation.
 
 ## Implementation closeout
 
-Pending implementation.
+Step 2 added the host-security guidance to the seven planned shipped pages and four existing Cairn copies in `1662a5c6e`. The level 1 adoption row now includes available host secret scanning. The author checked the feature names against [GitHub's security and analysis settings](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-security-and-analysis-settings-for-your-repository) and [GitLab's security configuration profiles](https://docs.gitlab.com/user/application_security/configuration/security_configuration_profiles/). The module pages keep the feature names and data and authorization conditions. The citations stay here because the existing content check does not allow those domains in shipped pages. No host account, settings, credentials or scans were accessed. Steps 1, 3 and 4 remain open.
 
 ## Plan costs
 
