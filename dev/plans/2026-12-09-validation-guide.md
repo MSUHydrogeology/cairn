@@ -1,7 +1,8 @@
 # Plan for the verification and validation guide
 
 **Source proposal**: dev/proposals/archive/2026-12-07-claude-validation-guide.md
-**Status**: awaiting-code-review
+**Status**: implementing
+**Waiting on Maintainer**: name an adopter for the worked case
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/planning-board.md`, `dev/rules/working-agreements.md`
@@ -66,6 +67,10 @@ Commit `4b6b3d4b0` adds the module, discovery and registration. I checked the ma
 I ran the guide's one-day case through the public Python run command using the reference model's own Python 3.13.13 environment. The control was within 1.69 × 10⁻¹⁴ m of 4 m at all eight cells. Reversing the solver's recharge sign in a scratch copy yielded 0 m at all eight cells and failed the unchanged 10⁻⁹ m comparison. I ran no field validation or other language ports.
 
 Remaining: an adopter runs the guide's worked case and records the comparison. Home: the Step 6 wait in `dev/PLANNING.md`.
+
+## Code review response — Codex — 2026-12-09
+
+The guide now compares measured refinement to the method's expected convergence rate, says that disagreement can expose translation differences, and asks for observations representative of the intended conditions with their coverage stated. These wording changes address the findings in `ecf7b8b8`; the worked case, installer checks and tolerance are the same. The module implementation is complete. The adopter run is the remaining acceptance evidence.
 
 ## Code review by Codex (GPT-6.2 Sol, Internal) on 2026-12-09
 

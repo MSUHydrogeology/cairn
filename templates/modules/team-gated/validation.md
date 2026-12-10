@@ -25,9 +25,9 @@ the same comparison detects it.
 - **Analytical solution.** Derive a head or flux independently to catch an incorrect coefficient or boundary. It covers the conditions in that solution.
 - **Manufactured solution.** Choose an answer and derive the forcing needed to produce it. This can exercise terms together. A simple choice can cancel the term you want to check.
 - **Conservation, bounds or limiting case.** Check mass balance, a physical bound, or the zero-forcing limit. A model can conserve total mass while moving it to the wrong place.
-- **Refinement.** Compare to a reference as the grid or time step shrinks. Hold the other error small to see the rate you intend to measure.
+- **Refinement.** As the grid or time step shrinks, check that error falls at the method's expected rate. Hold the other error small to isolate the rate you are measuring.
 - **Known response to a change.** Reflect a symmetric problem and expect the output to reflect. A mistake that preserves the symmetry can still pass.
-- **Comparison with another code.** Compare matching inputs, units and outputs. Agreement can expose translation differences. Both codes can share an error.
+- **Comparison with another code.** Compare matching inputs, units and outputs. Disagreement can expose translation differences. Both codes can share an error.
 
 For a recharge sign check, use a confined aquifer with eight half-metre
 cells, transmissivity 2 m²/day, zero flow at both ends and no wells.
@@ -47,8 +47,9 @@ missing and state the coverage. If a cutoff is arbitrary, show how the
 conclusion changes across plausible cutoffs. Keep fitting observations
 separate from the periods or sites used to judge predictions. If the data
 cannot support a split, report that skill on held-out data is untested.
-Synthetic observations can check the scoring procedure. Claims about a
-real system need relevant observations from that system.
+Synthetic observations can check the scoring procedure. For a real-world
+claim, use observations representative of the intended conditions and
+state what places, periods and conditions they cover.
 
 Keep validation runs outside the test graph. Record raw scores privately.
 If the responsible scientist accepts a poor fit, record who accepted it
