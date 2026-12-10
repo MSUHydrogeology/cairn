@@ -1967,10 +1967,10 @@ def _hook_index_repo(directory: Path,
                        stderr=subprocess.PIPE, check=True)
 
     git_run("init", "-q")
-    (repo / "a.md").write_text("base\n")
+    (repo / "a.md").write_bytes(b"base\n")
     git_run("add", "a.md")
     git_run("commit", "-qm", "base")
-    (repo / "a.md").write_text("staged a\n")
+    (repo / "a.md").write_bytes(b"staged a\n")
     git_run("add", "a.md")
     locator = repo / ".git" / "next-index-123.lock"
     shutil.copyfile(repo / ".git" / "index", locator)

@@ -14,6 +14,8 @@ build = importlib.import_module("dev.tools._test_graph.languages.build")
 shared = importlib.import_module("dev.tools._test_graph.languages.native")
 
 COMMIT = "a" * 40
+CHECKOUT = Path("/checkout").absolute()
+OUTSIDE = Path("/elsewhere").absolute()
 EXPECTED = {"path": "/opt/tool/bin/tool", "version": "tool 1.0"}
 # One row per language: the test file the graph would run and the origin the report names for it.
 FILES = {"c": "tests/test_a.c", "cpp": "tests/test_a.cpp", "fortran": "tests/test_a.f90", "java": "tests/ATest.java"}
@@ -26,7 +28,7 @@ def _config(language):
 
 def _text(language, *, planned=("one", "two"), cases=(("one", "passed"), ("two", "passed")), name=None, origin=None, extra=""):
     name = name or FILES[language]
-    out = [f"commit\t{COMMIT}", f"runtime\t{EXPECTED['path']}\t{EXPECTED['version']}", f"file\t{name}\t{origin or '/checkout/' + name}"]
+    out = [f"commit\t{COMMIT}", f"runtime\t{EXPECTED['path']}\t{EXPECTED['version']}", f"file\t{name}\t{origin or str(CHECKOUT / name)}"]
     out += [f"plan\t{name}\t{case}" for case in planned]
     out += [f"case\t{name}\t{case}\t{outcome}\t0.5" for case, outcome in cases]
     return ("\n".join(out) + "\n" + extra + "end\n").encode()
@@ -35,8 +37,8 @@ def _text(language, *, planned=("one", "two"), cases=(("one", "passed"), ("two",
 def _validate(language, raw, code=0):
     name = FILES[language]
     report = build.read_report(raw, code, name, COMMIT, EXPECTED)
-    request = {"commit": COMMIT, "collect_only": False, "root": "/checkout",
-               "files": [{"path": name, "absolute": "/checkout/" + name}]}
+    request = {"commit": COMMIT, "collect_only": False, "root": str(CHECKOUT),
+               "files": [{"path": name, "absolute": str(CHECKOUT / name)}]}
     return shared.validate_report(report, request, EXPECTED, {}, {"r": 1}, backend=language)
 
 
@@ -63,7 +65,7 @@ def test_planted_reports_give_no_pass(language, defect):
     elif defect == "duplicate-case":
         raw = _text(language, cases=(("one", "passed"), ("one", "passed")))
     elif defect == "foreign-origin":
-        raw = _text(language, origin="/elsewhere/" + FILES[language])
+        raw = _text(language, origin=str(OUTSIDE / FILES[language]))
     elif defect == "unplanned-case":
         raw = _text(language, cases=(("one", "passed"), ("ghost", "passed")))
     with pytest.raises(ValueError):

@@ -751,19 +751,23 @@ def _lock_text(path, text):
 @pytest.mark.parametrize("mode", ["warn", "block"])
 @pytest.mark.parametrize("by_path", [False, True])
 def test_the_commit_hook_warns_when_a_staged_file_has_no_matching_lock_row(repo, mode, by_path):
+    def write_tracked(text):
+        (repo.root / "tracked.md").write_bytes(text.encode("utf-8"))
+        repo.git("add", "tracked.md")
+
     repo.env["CAIRN_INTENT_ALLOW_UNCLAIMED"] = "1"
     repo.set_enforcement(mode)
     assert repo.intent("install-precommit").returncode == 0
-    repo.write("tracked.md", "one\n")
+    write_tracked("one\n")
     repo.write("dev/.cairn/cairn-lock.yml", _lock_text("tracked.md", "one\n"))
     assert "LOCK ROW" not in repo.git("commit", "-m", "start", check=False).stderr
-    repo.write("tracked.md", "two\n")  # edited, row not refreshed
+    write_tracked("two\n")  # edited, row not refreshed
     args = ["commit", "-m", "stale", "tracked.md"] if by_path else ["commit", "-m", "stale"]
     stale = repo.git(*args, check=False)
     assert stale.returncode == 0, stale.stderr
     assert "LOCK ROW" in stale.stderr and "tracked.md" in stale.stderr
     assert "--finalize <path>" in stale.stderr
-    repo.write("tracked.md", "three\n")
+    write_tracked("three\n")
     repo.write("dev/.cairn/cairn-lock.yml", _lock_text("tracked.md", "three\n"))
     fresh = repo.git("commit", "-m", "fresh", check=False)
     assert fresh.returncode == 0 and "LOCK ROW" not in fresh.stderr, fresh.stderr

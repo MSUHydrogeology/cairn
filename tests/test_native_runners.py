@@ -219,11 +219,13 @@ def test_toolchain(tmp_path, monkeypatch):
 
 def test_child_is_bounded_and_scrubbed(tmp_path, monkeypatch):
     monkeypatch.setenv("CAIRN_SECRET_SETTING", "leak")
+    with_report = sys.platform != "win32"
     code, output, report = layer.run_child(
         [sys.executable, "-c", "import os,sys\nprint(sorted(k for k in os.environ if k.startswith('CAIRN')))\n"
-         "os.write(int(os.environ['CAIRN_REPORT_FD']), b'hello')\nprint(sys.stdin.read())"],
-        layer.child_env({"CAIRN_X": "1"}), tmp_path, {"seconds": 30, "output": 4096}, stdin=b"request", report=True)
-    assert code == 0 and report == b"hello"
+         "if 'CAIRN_REPORT_FD' in os.environ: os.write(int(os.environ['CAIRN_REPORT_FD']), b'hello')\n"
+         "print(sys.stdin.read())"],
+        layer.child_env({"CAIRN_X": "1"}), tmp_path, {"seconds": 30, "output": 4096}, stdin=b"request", report=with_report)
+    assert code == 0 and report == (b"hello" if with_report else b"")
     assert b"CAIRN_SECRET_SETTING" not in output and b"CAIRN_X" in output and b"request" in output
     with pytest.raises(ValueError):
         layer.run_child([sys.executable, "-c", "import time; time.sleep(30)"], layer.child_env(), tmp_path,
@@ -605,7 +607,7 @@ def test_javascript_driver_keeps_a_failure_behind_a_repeated_name(tmp_path):
 
 def test_run_child_reports_progress_and_echoes_output(tmp_path):
     seen, echoed = [], io.BytesIO()
-    code, output, _ = layer.run_child([sys.executable, "-c", "print('hello')"], {}, tmp_path,
+    code, output, _ = layer.run_child([sys.executable, "-c", "import sys; sys.stdout.buffer.write(b'hello\\n')"], {}, tmp_path,
                                       {"seconds": 30, "output": 1 << 20}, watch=lambda: seen.append(1), echo=echoed)
     assert code == 0 and output == b"hello\n" and echoed.getvalue() == b"hello\n" and seen
 

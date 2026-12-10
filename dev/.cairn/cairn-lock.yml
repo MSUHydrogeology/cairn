@@ -371,7 +371,7 @@
     {
       "base_hash": "sha256:5e56a100f08693f08f9ae4a7a242b7b4613a9a12de6856af76ffe263ecbb46f4",
       "dst": "dev/tools/_test_graph/core/release.py",
-      "hash": "sha256:ddf296b1413fec6164b9ccaaf8cd7e86ac0c22186c7c136b2a5a0cc7eafa3d18",
+      "hash": "sha256:2d4a0ec8d1b2af3add0a3e15de009683130b7c928b6f7878d2f1caf3b3ba9c94",
       "src": "modules/default-on/_test_graph/core/release.py",
       "verbatim": true
     },

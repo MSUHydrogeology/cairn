@@ -44,6 +44,7 @@ COMMIT = "a" * 40
 ROWS = {name: row for name, row in interpreted.rows().items() if name != "python"}
 FOLDER = Path("/scratch/one")
 CHECKOUT = Path("/checkout")
+DRIVER = CHECKOUT / "dev/tools/driver"
 CONFIG = {"plugins": {"julia": {"setup": "julia/setup.jl"}, "r": {"setup": "r/setup.R"}},
           "toolFolder": "dev/tools"}
 
@@ -73,7 +74,7 @@ def _recorded(monkeypatch, row, config=CONFIG, **runtime):
 
     monkeypatch.setattr(native, "run_child", record)
     launch = SimpleNamespace(runtime=_runtime(**runtime), root=CHECKOUT, config=config, commit=COMMIT,
-                             driver_path=Path("/checkout/dev/tools/driver"), setup_path=Path("/checkout/setup"))
+                             driver_path=DRIVER, setup_path=CHECKOUT / "setup")
     interpreted._child(row, interpreted.Unit(launch, [], FOLDER, (), None))
     return seen[0]
 
@@ -81,14 +82,14 @@ def _recorded(monkeypatch, row, config=CONFIG, **runtime):
 def test_javascript_child_runs_under_node_permission_with_one_write_folder(monkeypatch):
     argv, env, cwd, limits, options = _recorded(monkeypatch, ROWS["javascript"])
     assert argv == ["/opt/tool/bin/tool", "--permission", f"--allow-fs-read={CHECKOUT}", f"--allow-fs-read={FOLDER}",
-                    f"--allow-fs-write={FOLDER}", "/checkout/dev/tools/driver"]
+                    f"--allow-fs-write={FOLDER}", str(DRIVER)]
     assert env == native.child_env({"TMPDIR": str(FOLDER)}) and cwd == FOLDER
     assert limits == {"seconds": 3600, "output": 16 << 20} and options["report"] is True
 
 
 def test_julia_child_has_no_startup_file_a_temporary_depot_first_and_a_fixed_load_path(monkeypatch):
     argv, env, *_ = _recorded(monkeypatch, ROWS["julia"], depot="/host/depot")
-    assert argv == ["/opt/tool/bin/tool", "--startup-file=no", "--history-file=no", "/checkout/dev/tools/driver"]
+    assert argv == ["/opt/tool/bin/tool", "--startup-file=no", "--history-file=no", str(DRIVER)]
     assert env == native.child_env({"TMPDIR": str(FOLDER), "JULIA_DEPOT_PATH": f"{FOLDER}:/host/depot",
                                     "JULIA_PKG_OFFLINE": "true", "JULIA_LOAD_PATH": f"@stdlib:{CHECKOUT / 'julia'}"})
     argv, env, *_ = _recorded(monkeypatch, ROWS["julia"])
@@ -97,7 +98,7 @@ def test_julia_child_has_no_startup_file_a_temporary_depot_first_and_a_fixed_loa
 
 def test_r_child_is_vanilla_with_a_user_library_that_does_not_exist(monkeypatch):
     argv, env, *_ = _recorded(monkeypatch, ROWS["r"])
-    assert argv == ["/opt/tool/bin/tool", "--vanilla", "/checkout/dev/tools/driver"]
+    assert argv == ["/opt/tool/bin/tool", "--vanilla", str(DRIVER)]
     assert env == native.child_env({"TMPDIR": str(FOLDER), "R_LIBS_USER": str(FOLDER / "no-user-library")})
     assert not Path(env["R_LIBS_USER"]).exists()
 
@@ -117,7 +118,7 @@ def test_cargo_runs_offline_and_locked_with_only_its_own_variables(monkeypatch):
     with pytest.raises(ValueError, match="stop after"):
         rust._execute(interpreted.Unit(launch, [], FOLDER, (), None))
     argv, env = seen[0]
-    assert "--offline" in argv and "--locked" in argv and argv[argv.index("--manifest-path") + 1] == "/checkout/rust/Cargo.toml"
+    assert "--offline" in argv and "--locked" in argv and argv[argv.index("--manifest-path") + 1] == str(CHECKOUT / "rust/Cargo.toml")
     assert env == native.child_env({"TMPDIR": str(FOLDER), "CARGO_HOME": "/host/cargo", "CARGO_NET_OFFLINE": "true",
                                     "CARGO_TARGET_DIR": str(FOLDER / "target"), "RUSTC": "/opt/rustc"})
 
@@ -171,7 +172,7 @@ def test_a_row_without_a_program_setting_is_refused(tmp_path, monkeypatch, name)
 @pytest.mark.parametrize("name", sorted(ROWS))
 def test_begin_checks_scope_for_every_row(tmp_path, monkeypatch, name):
     """A launch that skipped ``check_scope`` would pass this path to the acquisition and fail with another error."""
-    row = ROWS[name]
+    row = dataclasses.replace(ROWS[name], precheck=None)
     monkeypatch.setattr(sys, "platform", "darwin")
     monkeypatch.setattr(interpreted, "identity", lambda row, root, *, config: {})
     config = {"plugins": {name: {"tests": "tests/" + name, "setup": "setup"}}, "testsPrefix": "tests/",
@@ -187,7 +188,7 @@ def test_host_and_collection_refusals_are_row_options():
     for name in ("javascript", "julia", "r", "rust"):
         module = importlib.import_module(f"dev.tools._test_graph.languages.{name}.runner")
         with pytest.raises(ValueError, match="MATLAB only"):
-            module.collect(None, None, None, [], config={})
+            module.collect(None, None, [], config={})
     matlab = importlib.import_module("dev.tools._test_graph.languages.matlab.runner")
     assert matlab.collect.__name__ == "collect" and matlab.live_progress is False
 
@@ -573,24 +574,11 @@ def remote(tmp_path, monkeypatch):
     _git(tmp_path, "clone", "-q", str(source), str(host))
     _git(host, "reset", "-q", "--hard", first)  # the host's checkout is at the first commit
     monkeypatch.chdir(host)
-    standard_input = _Input()
-    monkeypatch.setattr(sys, "stdin", standard_input)
-    return SimpleNamespace(host=host, bundle=bundle, first=first, second=second, root=tmp_path / "private",
-                           input=standard_input)
-
-
-class _Input:
-    """A standard input that stays open until ``close`` is called, as the local side's pipe does."""
-
-    def __init__(self):
-        self.buffer, self.ended = self, threading.Event()
-
-    def read(self):
-        self.ended.wait()
-        return b""
-
-    def close(self):
-        self.ended.set()
+    read_fd, write_fd = os.pipe()
+    with os.fdopen(read_fd, "rb") as input_reader, os.fdopen(write_fd, "wb") as input_writer:
+        monkeypatch.setattr(sys, "stdin", input_reader)
+        yield SimpleNamespace(host=host, bundle=bundle, first=first, second=second,
+                              root=tmp_path / "private", input_writer=input_writer)
 
 
 def _launch(remote, command, **more):
@@ -622,10 +610,15 @@ def test_a_commit_the_bundle_does_not_hold_gives_no_pass(remote):
 
 
 def test_a_closed_standard_input_ends_the_commands_process_group(remote):
-    threading.Timer(1.0, remote.input.close).start()
-    started = time.monotonic()
-    code = _launch(remote, [sys.executable, "-c", "import time; time.sleep(60)"])
-    assert code != 0 and time.monotonic() - started < 20
+    timer = threading.Timer(1.0, remote.input_writer.close)
+    timer.start()
+    try:
+        started = time.monotonic()
+        code = _launch(remote, [sys.executable, "-c", "import time; time.sleep(60)"])
+        assert code != 0 and time.monotonic() - started < 20
+    finally:
+        timer.cancel()
+        timer.join()
 
 
 def test_the_time_limit_ends_the_command(remote):

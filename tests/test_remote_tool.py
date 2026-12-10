@@ -114,6 +114,7 @@ def test_sync_binds_only_when_installer_is_present(tmp_path, monkeypatch, capsys
     if installer:
         scaffold = checkout / "install" / "_scaffold"
         scaffold.mkdir(parents=True)
+        (scaffold / "__init__.py").touch()
         (scaffold / "install.py").write_text(
             "def write_local_env(path):\n    (path / 'bound').write_text('yes')\n    return [None, 'installed']\n"
         )
