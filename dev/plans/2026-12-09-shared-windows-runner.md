@@ -1,7 +1,7 @@
 # Plan: Restore the shared Windows test runner
 
 **Source proposal**: dev/proposals/archive/2026-12-09-codex-shared-windows-runner.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), [Certifying runs](../rules/certifying-runs.md)
@@ -30,6 +30,7 @@ The Maintainer accepted the standard-tier proposal in `7c6f735bc`. The Windows P
 
 - On macOS with the canonical Cairn Python, run the existing `tests/test_native_runners.py` cases `test_child_is_bounded_and_scrubbed` and `test_run_child_reports_progress_and_echoes_output`, plus the affected Python graph path. The POSIX check covers stdin, the optional descriptor, launch failure, timeout, output refusal, echo and the watcher. Compare the two native file copies and run the applicable standing checks.
 - On Windows ARM64 with the canonical Cairn Python, run focused launcher checks through `run_child`. Verify binary output from both streams arrives before exit and matches the final bytes. Check timeout, oversized output before echo, and a watcher that interrupts a live child. For normal completion and forced cleanup, use a child that starts a descendant which opens a disposable file with Windows sharing that denies deletion. Synchronize on the descendant having opened the file, then require removal immediately after launcher completion. A failed job enrollment must prevent the target from starting. Use a disposable probe where a permanent test would duplicate an existing promise check.
+- In the Windows public launcher check, have the target report its arguments including an empty argument and an argument with spaces and quotes, a supplied environment value, its working directory, and the bytes it read from nonempty binary stdin. Verify a missing program raises the start error and a target that starts and exits nonzero returns that code.
 - On the committed fix, use `remote.py sync windows` and the configured `cairn-remote-windows` launcher. Preview `python -B dev/tools/test_graph.py run --launcher cairn-remote-windows --files tests/unit/test_environment_canary.py --preview` from the canonical macOS interpreter, then use the same command without `--preview` for one real run. Record the one-file count before starting it. Verify exit 0, the saved one passing file with six passing cases if the file is unchanged, and cleanup of the owned checkout. Record commit, host, interpreter, the command and observed result. A remaining checkout-sharing failure keeps this step open. Refresh affected graph results through the established batch process, scoped to named files.
 
 ## Plan costs
@@ -51,3 +52,7 @@ I reviewed plan commit `55746bab0`, its accepted proposal, `run_child`, the Pyth
 1. **What already exists?** `run_child` owns bounds and the watcher; the existing job helpers provide handle and enrollment patterns, but do not establish descendant exit for this launcher.
 2. **Is the arc complete?** The plan covers the installed twin, Python graph caller, scoped remote result and cleanup, with the Windows input and exit evidence gap above.
 3. **Is there a simpler set of changes, including fewer tests?** Keep one launcher and its existing POSIX path; combine the missing Windows input checks in one focused public-entry probe rather than building a second runner.
+
+## Response -- Codex (plan author) -- 2026-12-09
+
+The Windows public-entry probe now checks the transferred inputs and distinguishes a missing program from a target that exits nonzero.
