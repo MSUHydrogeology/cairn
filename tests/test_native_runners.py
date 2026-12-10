@@ -316,7 +316,8 @@ READERS = {
               @test first(1) == 1
             end
             """,
-        "names": {"first", "second", "Inner", "Fourth"}, "comment": "# a new comment line\n",
+        "names": {"first", "second", "Inner", "Fourth"}, "qualified": {"Inner.third"},
+        "comment": "# a new comment line\n",
         "edit": ("x + 1", "x + 2"), "owner": "second", "broken": "function f()\n  x = 1\n",
     },
     "rust": {
@@ -468,7 +469,7 @@ def test_reader_finds_top_level_definitions(language):
     source = textwrap.dedent(row["source"]).encode()
     facts = _reader(language).summarize(row["test"], source, {}, isTest=True, declarations=True)
     assert row["names"] <= set(facts["kinds"])
-    assert all("." not in name for name in facts["kinds"])
+    assert {name for name in facts["kinds"] if "." in name} == row.get("qualified", set())
     assert len(facts["fileGuards"]) == 1 and not facts["guardIssues"]
 
 
