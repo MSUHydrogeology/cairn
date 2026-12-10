@@ -529,12 +529,14 @@ def complete_snapshot(code, modules, inputs, config):
                                 unavailable = True
             folder = posixpath.dirname(path)
             for target, source in parsed.items():
-                if posixpath.basename(posixpath.dirname(target)) != 'private' or not source:
+                private_folder, filename = posixpath.split(target)
+                owner_folder, folder_name = posixpath.split(private_folder)
+                if folder_name != 'private' or not source:
                     continue
-                name = posixpath.splitext(posixpath.basename(target))[0]
+                name = posixpath.splitext(filename)[0]
                 if not re.search(r'(?<![.\w])' + re.escape(name) + r'\s*\(', text):
                     continue
-                if posixpath.dirname(posixpath.dirname(target)) == folder:
+                if owner_folder == folder:
                     links.append((name, target, name))
                 else:
                     unavailable = True

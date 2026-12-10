@@ -480,11 +480,13 @@ def _char_end(raw, at):
     return at + 2 if raw[at + 2:at + 3] == "'" else -1
 
 
-def _strip(text, language):
+def source_lines(text, language):
     """Return ``(code, top)`` for the lines of a file.
 
-    ``code`` holds each line without its comments (strings stay), or None for a blank or comment-only line; ``top``
-    says which lines start at the top level (no open bracket, block, string or comment).
+    Promises:
+    - Keep one entry per source line after applying the language's comment rules.
+    - Mark blank or comment-only lines as None and identify lines starting outside open brackets,
+      blocks, strings and comments.
     """
     lines = text.split('\n')
     code, top = [], []
@@ -703,7 +705,7 @@ def table_parser(language):
     def parse(raw):
         try:
             text = decode(raw)
-            code, top = _strip(text, language)
+            code, top = source_lines(text, language)
             if language.unit_end is not None:
                 top = _unit_top(code, starts, language)
             lines = text.split('\n')

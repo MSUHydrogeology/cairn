@@ -13,6 +13,7 @@ Guards:
 - dev/tools/_test_graph/languages/java/reader.py
 - dev/tools/_test_graph/languages/fortran/reader.py
 - dev/tools/_test_graph/languages/julia/reader.py
+- dev/tools/_test_graph/languages/scan.py::source_lines
 
 Whole-file guard reasons:
 dev/tools/_test_graph/core/coupling.py -- every case runs the report through the one command and reads its output.

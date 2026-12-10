@@ -74,7 +74,7 @@ def _visibility(body, parsed):
     """Return top-level visibility declarations and whether their names are unsupported."""
     visible, incomplete = set(), False
     body_lines = parsed.code
-    _, body_top = scan._strip(body, TABLE)
+    _, body_top = scan.source_lines(body, TABLE)
     for n, part in enumerate(body_lines):
         declaration = re.match(r'(?:export|public)\s+(.+)$', part or '') if body_top[n] else None
         if not declaration:
@@ -93,7 +93,7 @@ def _visibility(body, parsed):
 
 def _unsupported_definitions(body):
     """Detect top-level forms that could add definitions beyond the scanner's facts."""
-    lines, top = scan._strip(body, TABLE)
+    lines, top = scan.source_lines(body, TABLE)
     starts = [re.compile(pattern) for pattern, _ in TABLE.starts]
     for line, is_top in zip(lines, top):
         if not line or not is_top:
@@ -114,7 +114,7 @@ def _module_facts(raw):
     if not isinstance(raw, bytes) or len(raw) > scan.SIZE_LIMIT_BYTES:
         return None
     try:
-        lines, top = scan._strip(scan.decode(raw), TABLE)
+        lines, top = scan.source_lines(scan.decode(raw), TABLE)
         facts = {}
         for start, line in enumerate(lines):
             match = re.match(r'(?:bare)?module\s+([A-Za-z_]\w*)\s*$', line or '') if top[start] else None
@@ -197,7 +197,7 @@ def snapshot_inputs(paths, config):
 
 def _included(path, body, code, tests_prefix, seen):
     """Collect top-level included definitions without reading files outside the snapshot."""
-    lines, top = scan._strip(body, TABLE)
+    lines, top = scan.source_lines(body, TABLE)
     all_text = '\n'.join(line or '' for line in lines)
     top_text = '\n'.join((line or '') if top[n] else '' for n, line in enumerate(lines))
     all_targets, unknown = _includes(path, all_text)
