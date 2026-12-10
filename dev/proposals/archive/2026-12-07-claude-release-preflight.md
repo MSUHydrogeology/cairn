@@ -167,3 +167,16 @@ Three readers and I reconciled the plan records against `04f4d9984` and `v0.10.1
 | Reference models and graph issue readback | I confirmed [issue #116](https://github.com/MSUHydrogeology/cairn/issues/116) is closed as completed and [issue #114](https://github.com/MSUHydrogeology/cairn/issues/114) is still open. The [board](../../PLANNING.md#v011) links the implemented reference models and readers. The open issue also describes use in a mixed-language adopter project. |
 
 The retired baseline plans remain readable at `v0.10.1`. One baseline upgrade plan still mentions review and graph work before its old release. Later reviews and the Mac closing run are recorded in that plan. I did not find an explicit closing sentence for that old item. The v0.11 upgrade rehearsals above separately covered all four supported starts on development sources. This sweep records plan dispositions. The exact release checks remain due at the cut.
+
+## v0.11 sweep preparation — Codex (Implementation) — 2026-12-10
+
+These are development results, not final-candidate release checks:
+
+- **A/E:** At `00c5ed504`, the five intentional local or historical citations passed the claim checker after exact per-document allowances; the clean aggregate check passed. The earlier changed-document link, snippet and neutrality checks passed at `3b62af674`. The boundary report exited zero with 36 missing-folder README findings and advisory lines. Reconcile those findings and the changed local/shipped document pairs, then repeat the applicable checks on final bytes.
+- **B:** The outgoing-commit wording repair is in `cf020e7e7`, with its proposal archived at `a884c2aa`; the Meter consent-offer wording repair is in `7ac62e1e9`. Finish the shipped-prose read and applicable checks on the final candidate.
+- **C:** On macOS with Python 3.13.13, a fresh collaborative-team install from `00c5ed504` succeeded and integrity verification matched 161 recorded files; six living-state files were excluded from the tamper check. Four development upgrade rehearsals are recorded above. Repeat the required installs and upgrades against the exact release artifacts.
+- **D:** The delta coverage report at `7ac62e1e9` exited 1 with 25 unresolved new guards, 65 new uncovered items and one uncertain move, alongside existing advisory categories. The reference-model guard inputs are tracked by selection despite the unresolved coverage edges. `eb70f47bd` added supported guard reasons without changing canonical test hashes or guard declarations. Recheck the final candidate's delta and certification evidence; the [v0.12 board item](../../PLANNING.md#v012) owns the full roster guard audit.
+- **G:** At `712513272`, the advisory architecture sweep found no supported recommendation among 53 top leads. Repeat the release assessment on final inputs and record any supported output.
+- **H:** The plan-closeout sweep and its remaining homes are recorded above. `712513272` checked off development Step 4; final-candidate host certification, including the Linux host skips, remains due.
+
+The Code Map enumeration-to-open identity question remains for a Maintainer Decision. Repeat the prescribed Step 6 diff read on final bytes, and complete the remaining release procedure checks and any resulting work before a release verdict.
