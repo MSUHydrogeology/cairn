@@ -54,6 +54,16 @@ What the code already has that this work touches or resembles: its style and
 architecture, and what could be reused. Reuse is weighed, not assumed; a new
 piece is fine when reuse fits worse.
 
+**Planned symbols.** List each new public function or class with its
+`Promises:` text, and each new private helper with one plain job line. Without
+the test graph, give each public symbol one sentence describing what it does;
+that sentence becomes the first line of its docstring. Use a Markdown table
+with `Symbol` and `Job` headers, at most 200 rows and 400 characters per line.
+For each symbol, state whether it reuses an entry, extends an entry with an
+option, or is new, with a reason. Where the architecture-review module is
+installed, `code_map.py --planned` supplies five outline leads per line. A
+plan with no new symbol writes "none".
+
 ## The work
 
 The files to edit and what changes in each. Rewrite this as the work goes, so
@@ -116,7 +126,7 @@ it.
 
 **Foundations** (one line each):
 
-1. **What already exists?** <what in the code already does this, or part of it, that the plan could use instead of building new>
+1. **What already exists?** <check the planned symbols list against code that already does this, or part of it>
 2. **Is the arc complete?** <what else has to change for this to work end to end: callers, twins, shipped copies, documents>
 3. **Is there a simpler set of changes, including fewer tests?** <one that delivers the same thing>
 
