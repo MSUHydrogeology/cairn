@@ -56,3 +56,15 @@ I reviewed plan commit `55746bab0`, its accepted proposal, `run_child`, the Pyth
 ## Response -- Codex (plan author) -- 2026-12-09
 
 The Windows public-entry probe now checks the transferred inputs and distinguishes a missing program from a target that exits nonzero.
+
+## Code review -- Codex (independent Reviewer) -- 2026-12-09
+
+**Finding:** Cleanup can delete temporary files without confirming that the Windows job has stopped. In `native.py`, `_windows_process` calls `job.stop(deadline)`; if termination or the active-process query fails, or the deadline expires, its `finally` closes the job and unwinds. `run_child` then exits its `ExitStack`, whose `TemporaryDirectory` attempts to delete the request, input and output files even though zero active processes was never established. Closing the job requests termination but does not prove it finished. Step 2 requires confirmation before deleting files on every Windows exit path. Retain the private directory when cleanup cannot be confirmed and report the failure; a focused failure-path check can force the confirmation to fail and verify that deletion is not attempted before confirmation.
+
+I reviewed commit `1bd896c2f` against this plan and the accepted proposal, including both launch branches, the helper gate, job ownership, output limits, status handling, and the Python caller. The changed public `run_child` has a `Promises:` block; the new helpers are private to the module. The author reported three focused macOS checks passing with Python 3.13.13, including a two-worker graph fixture. The coordinator reported that a disposable Windows Python 3.13.17 public probe passed input preservation, merged output, start and exit distinction, timeout and output refusal, report refusal, normal and interrupted descendant cleanup, and enrollment refusal. The one-file Windows preview passed; the real canary is held pending this finding. I ran no host or behavior check, and the reported checks do not establish the cleanup failure path.
+
+**Foundations:**
+
+1. **What already exists?** The shared launcher still owns the polling loop and POSIX report path; the Windows helper is gated before the target starts and the parent owns its job.
+2. **Is the arc complete?** The installed twin and caller are covered; failure-path cleanup and the real remote result remain open.
+3. **Is there a simpler set of changes, including fewer tests?** Keep the existing job and launcher design and make failed confirmation retain the private files; check that one outward cleanup promise through the public entry.
