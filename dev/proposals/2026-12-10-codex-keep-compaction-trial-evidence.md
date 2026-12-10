@@ -1,7 +1,7 @@
 # Keep the compaction trial evidence in the deliberation record
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: rejected
 **Proposed tier**: light
 **Plan review**: none (light has no plan)
 **Opened**: 2026-12-10
@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-Keep the date and outcome of the three compaction trials in the published session routines, and preserve the names and source in this proposal's evidence section.
+Keep the three tool names with the dated trial result in the published session guide. The Maintainer chose the existing single-line neutrality exception for this factual account.
 
 ## Evidence
 
@@ -47,3 +47,11 @@ Run the claim, link, snippet and vendor-neutrality checks. Inspect the prose dif
 4. **What would show it wrong?** A remaining neutrality finding, a change to the adjacent instructions, or loss of the named evidence or its source when this proposal archives.
 
 **Does any rule weaken or disappear?** No. The proposed replacement covers only the trial report below the setup instructions.
+
+## Decision -- Maintainer -- 2026-12-10
+
+**Tier**: light
+
+**REJECTED.** The proposal would have removed the names from the published passage. The Maintainer chose to keep them as evidence of where the code worked:
+
+> This is, to me, an acceptable deviation from neutrality because it's a statement about how the code functions.
