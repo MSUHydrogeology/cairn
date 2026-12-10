@@ -52,3 +52,13 @@ Use focused cases from the existing port tests for Python selection and result k
 ## Signals the change is wrong
 
 Identical inputs produce different selected tests, key values or report answers. A refused source starts producing facts. Shared processing starts branching on a language name or file suffix, or a second implementation of a shared job survives in a plugin.
+
+## Review -- Codex (independent proposal Reviewer) -- 2026-12-09
+
+**Verdict: Revise before Decision.** Python is the first plugin example and the proposal explicitly preserves selection, result keys, report answers and refusals. The existing shared scanner nevertheless contains language-specific handling outside plugins, which the proposed scope does not address. Standard tier fits this test-tooling change.
+
+**Finding.** The Maintainer's quoted direction says language-specific handling belongs in plugins. At `3813e34b`, `dev/tools/_test_graph/languages/scan.py` contains Fortran-specific comment handling in `source_lines` and Rust-specific `impl` parsing in `_impl_name`; `languages/rust/reader.py` selects the latter through its table. The proposal retains that scanner and only forbids branching on language names or suffixes, so those rules can remain outside plugins. Close this by specifying that existing language-specific scanner rules move behind their plugins while preserving their current behavior, or obtain the Maintainer's explicit direction on a narrower boundary. The implementation plan can identify the affected rules and checks.
+
+**Foundations.** One interface reduces duplicated reader mechanics, and keeping the present implementations is the smaller alternative. The stated wrong signals appropriately include changed keys and selection. The shared scanner finding affects whether the proposal meets the stated boundary, not whether the goal is useful.
+
+**Coverage.** I read the committed proposal, reader registry, shared scanner, Python and Rust readers, and applicable review and testing rules at `3813e34b`. I checked the shared reader's flag publication and Python's existing flag. I did not run reader tests, a graph run or certification, and I did not inventory every language-specific scanner rule. Behavior preservation remains to be demonstrated by implementation checks.
