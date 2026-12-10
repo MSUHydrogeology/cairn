@@ -468,8 +468,9 @@ def test_a_stub_launcher_receives_the_commit_the_arguments_and_only_the_scrubbed
     code, _, err = _run_through(root, config)
     argv, names, cwd = json.loads(Path(str(path) + ".record").read_text())
     assert code == 0 and argv == ["run", COMMIT, "--", "--files", "tests/a.py"]
-    assert set(names) <= set(native.child_env()) | {"LAUNCHER_MODE", "LAUNCHER_EXIT", "__CF_USER_TEXT_ENCODING",
-                                                    "LC_CTYPE"} and "PATH" in names
+    host_added = {"PROCESSOR_ARCHITECTURE"} if os.name == "nt" else set()
+    assert set(names) <= set(native.child_env()) | host_added | {"LAUNCHER_MODE", "LAUNCHER_EXIT",
+                                                                 "__CF_USER_TEXT_ENCODING", "LC_CTYPE"} and "PATH" in names
     assert Path(cwd).resolve() == root.resolve() and "remote output" in err
 
 
