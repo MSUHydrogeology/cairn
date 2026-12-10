@@ -98,7 +98,19 @@ I accepted the timing-gap finding. Step 1 now defines which gaps affect an audit
 
 ## Code review
 
-Pending implementation.
+### Internal review -- Codex -- 2026-12-09
+
+**Verdict: Resolve the inventory decision before closeout.** The measured candidate did not meet the agreed threshold, and retaining the existing tests and guards preserves the protected scope. The remaining timing gaps have not yet been assessed against the plan's definition of a meaningful gap.
+
+**Finding.** Step 1 requires a decision on whether a missing figure could change which known cost the audit tackles, or prevent a comparison of a proposed saving. The inventory lists 44 stale and four missing records; the closeout explains that they are not baselines for the chosen pair, but does not assess whether they could change the choice of cost. The missing rows include `tests/test_test_graph_coupling.py` and `tests/test_test_graph_project_trust.py` in the scratch inventory. Close this by recording the assessment against the actual audit choice, naming any meaningful gap and the applicable saved evidence or smallest timing batch, or the reason it cannot be obtained under the existing approval rules. The paired experiment limit does not itself resolve a separate meaningful inventory gap.
+
+**Foundations**
+
+1. **What already exists?** The saved graph timings rank candidates; the two existing selector cases and their public entry point supplied the experiment without new audit tooling.
+2. **Is the arc complete?** No tracked tests or guards changed between `4621b5b9` and `eff45abba`. The whole-file selector guard covers multiple selector calls, and the module-addition guard covers protected link and collision refusals. The inventory decision above remains open.
+3. **Is there a simpler set of changes, including fewer tests?** Keeping the tests is supported by the measured saving. The Maintainer's condition requires approval and full justification for new tests; none was added or proposed.
+
+**Evidence and limits.** I read the accepted proposal, this plan, the candidate test and guard sources, scratch inventory, paired logs and disposable patch. The logs show two passes on each side and elapsed times of 106.16 and 104.39 seconds: 1.77 seconds, or 1.7 percent, below both thresholds. The recorded load averages differ, so the pair does not establish a stable speedup. I did not run tests, the graph or a new timing experiment. I did not independently reconstruct the saved store or inventory classifications.
 
 ## Implementation closeout
 
