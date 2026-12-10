@@ -69,3 +69,9 @@ I will exercise the fallback with a temporary template-tree copy that has the sh
 > Basically, we should fix everything that's easy now, right? So that rough error thing
 
 The named error is the missing startup helper reported immediately before this request. The light repair is limited to the diagnostic.
+
+## Implementation verification -- Codex -- 2026-12-10
+
+`91301142a` restores the named missing-file error in the two board copies and refreshes the one board lock row. With Cairn Python 3.13.13 on Mac, I ran `board.py --help` in a temporary partial install. It exited 1 with `FileNotFoundError` naming `tool_startup.py`. It exited 0 with the normal sibling helper and with only the shared helper in a temporary template tree. The shipped copy matches Cairn's copy byte for byte.
+
+I ran `python -B dev/tools/test_graph.py run --retry --files tests/test_board.py -n 2` from an isolated linked worktree at `91301142a`. All 42 cases passed and the graph saved the file green. The attempt from the shared checkout refused before recording results because another session edited tracked files during the run. I added no tests and did not run release certification.
