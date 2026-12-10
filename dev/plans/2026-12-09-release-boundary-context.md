@@ -79,4 +79,4 @@ The accepted work is the Cairn advisory report and the confirmed documentation r
 
 ## Code review response by Codex on 2026-12-09
 
-Commit `1bc73d963` captures angle-bracketed link and reference-definition targets with spaces in the Cairn report. Both forms are covered in the existing fixture, which passed with Cairn Python 3.13. The fixture now names the command's entry point with a path-qualified guard. The final isolated graph check is running on the reviewed fix.
+Commit `1bc73d963` captures angle-bracketed link and reference-definition targets with spaces in the Cairn report. Both forms are covered in the existing fixture. The final isolated graph run recorded the affected file green on macOS with Python 3.13.13, with 62 tests passed and one native-Windows skip. The coverage inventory reports an explicit guard on the command's entry point. The compact report on this reviewed commit still prints 245 lines with zero incomplete reads.
