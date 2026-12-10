@@ -18,8 +18,6 @@ The process is version-independent: the roster, the method, and the cut steps ar
 
 ## 1. The sweeps
 
-Eight independent review areas. Different owners can run them in parallel and report to one findings list for the Maintainer to triage before the release.
-
 Each sweep owns one question:
 
 - [ ] **A. Documentation / doctrine-coherence.** Do the docs and doctrine cohere, stay current, and read safely cold?
@@ -38,10 +36,9 @@ The lenses overlap slightly by design, but each **owns** a distinct question so 
 ### 1.1 Method, for every sweep
 
 * **Findings report first.** Survey and write a prioritized list. Then fix genuinely easy items already authorized, with their applicable checks. Bring material scope, tradeoff and release-readiness choices to the Maintainer for triage; ordinary authorized fixes need no extra decision.
-* **Route work by its existing authority.** Eligible trivial repairs take the direct path with any needed test and no code review. Other substantive work starts with a proposal and a Maintainer Decision sets its tier. Light keeps implementation and final verification on the accepted proposal, including multi-chunk work. Standard and heavy retain plan triage and their required reviews, checks and fences; heavy adds one Security Review, at the plan stage. A change gets the heavy tier when it alters what a high-risk surface does or accepts, or adds a place where outside input meets the system; merely touching a surface does not. When in doubt, take the lighter lane and say why. A project rule that names its own Security Review still applies. Deferred work goes to a durable home with a revival condition — never to an untracked note.
+* **Route work by its existing authority.** Trivial repairs go direct; other work follows `dev/agent_collaboration.md` > "Development lifecycle" and "Review rules". Deferred work goes to a durable home with a revival condition — never to an untracked note.
 * **Finding nothing is a valid result, and must be recorded.** A sweep that finds nothing records an explicit "clean as of `<date>`". Silence is not a result.
-* **Verify before recording a finding.** A large fraction of first signals are false positives that one more check dissolves; this has held on every sweep run so far. Treat the first cheap signal as a *candidate*, confirm it against the real file, then record it. This is verify-before-asserting applied to the sweep itself, and it is what keeps the report trustworthy rather than noisy.
-* **Coordinate on contended files.** Cairn is a live multi-agent tree: claim before editing, read the active claim set, commit with explicit paths.
+* **Verify before recording a finding.** Most first signals are false positives. Confirm each against the real file before recording it.
 
 ### 1.2 Sweep details
 
@@ -62,9 +59,9 @@ python tests/check_cairn.py
 python dev/tools/content_scan.py --audit
 ```
 
-Before either command, verify that checkout `HEAD` is the candidate and that tracked and untracked files are clean. Record the candidate ID, verified checkout identity, covered paths, exclusions and reasons, reader, findings and dispositions, and both scan results in the cut's existing release evidence. The scanners' narrower selections do not define the human read. Missing prose coverage, failed scans, or unresolved unsafe instructions leave readiness unpassed.
+Before either command, verify that checkout `HEAD` is the candidate and that tracked and untracked files are clean. Record the candidate ID, verified checkout identity, covered paths, exclusions and reasons, reader, findings and dispositions, and both scan results in the cut's existing release evidence. Missing prose coverage, failed scans, or unresolved unsafe instructions leave readiness unpassed.
 
-If candidate bytes change, reconcile the inventory, read changed and new shipped prose, and rerun affected scans from a fresh verified checkout of the final candidate. Carry an earlier read forward only after byte equality; carry scan results forward only after checking byte equality for the scanned files and relevant scanner inputs. This is the existing sweep B procedure, not an automatic release gate. Scanner silence is not proof of safety.
+If candidate bytes change, reconcile the inventory, read changed and new shipped prose, and rerun affected scans from a fresh verified checkout of the final candidate. Carry an earlier read forward only after byte equality; carry scan results forward only after checking byte equality for the scanned files and relevant scanner inputs.
 
 #### 1.2.2 Sweep D: promises and guards
 
@@ -87,9 +84,9 @@ Write a ranked list in the assessment; each recommendation names the copy, share
 
 #### 1.2.4 Sweep H: lifecycle closeout
 
-**Close out lifecycle records before the cut.** Review the latest committed state of active and archived plans and any change-note records for accepted scope, required checks, unresolved findings, follow-ups and deferred work. Use the changes since the previous release to identify plans implemented wholly or partly in this version, including plans already archived; do not rely only on the active-plan list. For each follow-up, locate its recorded disposition: acted on with evidence, declined with a reason by the authorized decision-maker, filed as a linked issue, or retained as a named item on `dev/PLANNING.md`. Confirm that issue and board homes actually exist and carry enough context to resume the work. Filing an issue or board item does not itself authorize deferral of accepted scope or close a required check. Record the plans examined and unresolved items with the cut's existing sweep evidence; add no separate follow-up ledger. Treat old pending language as historical when later records supersede it. Fix genuinely easy, already-authorized items with applicable checks; bring meaningful remaining choices to the Maintainer in one batch. Defer only with the Maintainer's explicit disposition, a named live home and a revival condition. An unmet required check or criterion stays open.
+**Close out lifecycle records before the cut.** From the changes since the previous release, find every plan implemented wholly or partly in this version, archived plans included; do not rely only on the active-plan list. Check each for accepted scope, required checks, unresolved findings and follow-ups. Each follow-up needs a recorded disposition: acted on with evidence, declined with a reason by the authorized decision-maker, filed as a linked issue, or a named item on `dev/PLANNING.md`. Confirm that the issue or board home exists and carries enough context to resume the work. Fix easy, already-authorized items; bring the remaining choices to the Maintainer in one batch. Record the plans examined and unresolved items in the cut's sweep evidence, not a separate ledger. Filing an item does not close a required check or defer accepted scope; an unmet required check or criterion stays open.
 
-**Retire addressed strategies and reconcile the release board.** Compare each relevant strategy's commitments with delivered work and the follow-up dispositions above. Archive a strategy only when all its outcomes are addressed, preserving its record and repairing links; age or an associated plan's archive is not sufficient. Keep a strategy live if it still owns unresolved work. Reconcile this version's `dev/PLANNING.md` rows under the board's existing completion and removal rules. Move unfinished items to the next release with their remaining scope, source records, owner or next action, prerequisites and revival condition intact. Name the carryovers and the Maintainer's scheduling authorization in the existing release sweep evidence. Rescheduling is not completion or permission to release with an unmet requirement; retain applicable fences and obtain any required scope or release-readiness disposition rather than silently dropping work.
+**Retire addressed strategies and reconcile the release board.** Compare each relevant strategy's commitments with delivered work and the dispositions above, and archive it only under `dev/agent_collaboration.md` > "Strategies". Reconcile this version's `dev/PLANNING.md` rows under the board rule. Move unfinished items to the next release with their remaining scope, source records, owner and revival condition intact, and name the carryovers and the Maintainer's scheduling authorization in the sweep evidence. Moving an item is not completing it, and does not permit releasing with an unmet requirement.
 
 ### 1.3 Adding a sweep type
 
@@ -97,11 +94,9 @@ Propose the lens, the question it owns, and why an existing lens does not cover 
 
 ## 2. The cut
 
-**Maintainer-performed and mechanical.** The sweep does not perform the cut; it produces the confidence the cut rests on.
-
 **Gate condition, before step 1.** Every sweep in the roster is either green or its findings triaged: in-scope items fixed, deferrals homed. Sweep F is the final pre-flight.
 
-**Who does what.** The Maintainer may have an agent prepare steps 1 to 6. The signing key, pushes and publication stay with the Maintainer.
+**Who does what.** The sweeps give the confidence the cut rests on; they do not perform it. The Maintainer may have an agent prepare steps 1 to 6. The signing key, pushes and publication stay with the Maintainer.
 
 **The steps.**
 
@@ -124,7 +119,7 @@ Propose the lens, the question it owns, and why an existing lens does not cover 
 
 ### 2.2 Step 2. Finish the content commits
 
-Finish every content commit on the development branch, the version bump and changelog below included. Start with the version-string grep under [Checks to run](#241-checks-to-run).
+Finish every content commit on the development branch, the version bump and changelog below included. Start by grepping the tree for the outgoing version string; one command shows whether the version is single-sourced.
 
 * `CITATION.cff` — bump `version` and `date-released`.
 * `README.md` — the "This checkout is version" line: version and date.
@@ -144,7 +139,7 @@ Follow [Checks to run](#241-checks-to-run) on Mac, Linux and Windows using Pytho
 
 These are the mechanical gates; a sweep is judgement on top of them, not a substitute for them.
 
-**A green graph certifies.** On each required host (Mac, Linux and Windows), in a `git worktree` of the host's main checkout at the candidate commit (or the main checkout itself when it has no uncommitted changes), use Python 3.13. Every applicable test file needs eligible release evidence, and `python -B dev/release/graph_release.py certify` must exit 0. The command checks the exact Cairn checkout and release policy, then reads the graph verdict. A separate clone keeps its results in its own store, which is lost when the clone is deleted; `status` in the main checkout must show the certified result. The [certifying-run procedure](../rules/certifying-runs.md) says how to fill gaps. Keep each host's verdict for the release notes.
+**A green graph certifies.** On each host, certify the candidate as [Certifying runs](../rules/certifying-runs.md) describes: `python -B dev/release/graph_release.py certify` must exit 0. Keep each host's verdict for the release notes.
 
 On the Mac, after the verdict succeeds, run the independent gates:
 
@@ -163,20 +158,15 @@ Name the interpreter alongside every suite figure — see `install/DEPENDENCY_BU
 
 **Upgrade check.** On the Mac, upgrade a project installed by each release the candidate upgrades from directly: every tag of the two previous minor releases and every earlier tag of the current minor (at 0.9.1: v0.7.0, v0.8.0, v0.8.1 and v0.9.0). For each, in scratch, install from a clone at the tag with a collaborative-team profile and commit, then follow `install/UPGRADE.md` with the candidate. `install/verify_integrity.py` must say OK at the end. A refusal, or a manual step the guide does not name, stops the cut. Put each route's result in the release notes.
 
-Two techniques that earned their place in past runs:
-
-* **Grep the tree for the outgoing version string first.** It proves the version is single-sourced in one command — the highest confidence per effort of any release check. Make it the first release-mechanics step.
-* **Test upgrades against a real prior version with `git worktree add <old-commit>`.** A throwaway worktree gives a genuine older base without touching the live checkout, so the upgrade round-trip runs on real trees rather than synthetic fixtures.
-
 #### 2.4.2 Release spot check
 
-As part of the cut, after each host's graph is green, rerun a random sample of its green test files as a quality check on the graph:
+After each host's graph is green, run the spot check on that host ([Certifying runs](../rules/certifying-runs.md) says what it checks):
 
 ```bash
 python -B dev/release/graph_release.py spot-check
 ```
 
-The command picks one tenth of the host's certified test files at random, rounding up, and checks that the rerun matches the saved collection and meets the release outcome rules. It prints its seed. Use `--seed N` to repeat the same choice. If the check fails, fix the cause and rerun on that host before proceeding. Mac, Linux and Windows can run theirs at the same time. The green graphs supply the release test evidence; the spot check needs no separate record.
+If it fails, fix the cause and rerun on that host before proceeding. Use `--seed N` to repeat a choice. Hosts can run theirs at the same time, and the spot check needs no separate record.
 
 ### 2.5 Step 5. Run the security scans in the cut clone
 
@@ -245,11 +235,9 @@ Then publish the Release and run the publication check with that local ZIP.
     --archive <output-dir>/cairn-<tag>.zip
   ```
 
-  Success means GitHub reports a published Release, the remote annotated tag resolves to the gate commit, and GitHub's digest for the named asset matches the local ZIP verified against that commit. Record the builder's SHA-256 and the publication result. Use the existing signed-tag verification to establish who signed the source. GitHub's full source downloads remain available for people who want the development checkout. For an older release without the attached asset, use the tag-only check without `--archive`.
+  The check must pass. Record the builder's SHA-256 and the publication result. Use the existing signed-tag verification to establish who signed the source. GitHub's full source downloads remain available for people who want the development checkout. For an older release without the attached asset, use the tag-only check without `--archive`.
 
 ### 2.10 Step 10. Record the version DOI
-
-Ask the Maintainer for the version DOI Zenodo mints for the published Release, and record it.
 
 * **After Zenodo mints the version DOI** for the new release, ask the Maintainer for it. Record it in the version-DOI comment at the foot of `CITATION.cff`, on the next development branch, since the tagged commit cannot change. The `doi:` field and the README badge hold the concept DOI, which covers all versions and does not change. Then confirm that the Zenodo record names the released version and note which archive it preserves. Put the version DOI in the GitHub release notes; the concept DOI stays the general citation.
 
@@ -260,11 +248,3 @@ The first work of the next version is a Consumer pass, run by an Implementation 
 When you reconcile the release board, add "Run the Consumer's pass after the vX.Y.Z tag" as the first row of the next version's table in `dev/PLANNING.md`, with the [Consumer record](../measurement/consumer.md) as its record.
 
 Keep the pre-cut sweep in effect while the Consumer is unavailable and preserve the sweep's other jobs.
-
-## 4. Why a sweep before every cut
-
-Three structural forces make a whole-tree pass worth running before *any* release, not just a large one.
-
-* **The improvement loop adds but does not consolidate.** Cairn adds proven guidance, but the lifecycle has no regular step to remove or combine it. Duplication, outdated guidance, overlapping modules, and unused code can therefore accumulate between releases.
-* **Many agents, many sessions.** A release batch is landed by several agents. Each change is reviewed in isolation, but no per-change review is scoped to whole-tree coherence, currency, or cold-start safety.
-* **The blast radius is downstream.** Cairn's templates become every adopter's governing instructions. An incoherence or dangling reference shipped at a cut propagates to every adopter at once.
