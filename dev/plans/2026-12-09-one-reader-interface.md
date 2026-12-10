@@ -65,6 +65,18 @@ Same as the accepted proposal and its review response. This is a source-reading 
 
 Use Cairn's Python 3.13 and focused pytest nodes. I checked the named nodes and their fixtures by reading. I ran no behavior check, reference replay, full graph or certification while drafting this plan.
 
+## Plan review -- Codex (independent Internal Reviewer) -- 2026-12-09
+
+**Verdict: Ready to implement.** I found no blocking plan defect. The plan puts Python on the shared interface, moves the identified syntax decisions to plugins, and requires the same graph outputs. Its parity and boundary checks remain to be run on the implementation.
+
+**Foundations**
+
+1. **What already exists?** `scan.Reader.install`, the parsed facts and MATLAB's adapter provide the shared interface and examples to reuse. The table scanner already supplies common scanning machinery.
+2. **Is the arc complete?** The plan covers the plugin rules, installed twins, affected lock rows, selector and store caller signatures, and coordination with the graph-trusts lane. The accepted proposal leaves architecture extraction outside this work.
+3. **Is there a simpler set of changes, including fewer tests?** The plan reuses focused existing cases and a disposable parity check. I found no smaller set that also shows exact key values and the named boundary cases.
+
+**Coverage.** I read the accepted proposal, plan, shared scanner, reader registry, Python and Rust readers, relevant caller sites, graph-trusts plan and named test cases at `2ce814508`. I checked the native-reader fixtures and selector test names by reading. I did not run behavior checks or a graph, and I did not inventory every scanner branch or prove implementation parity; the plan assigns the final boundary read and checks to implementation.
+
 ## Plan costs
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
