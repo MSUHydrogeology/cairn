@@ -2,6 +2,12 @@
 
 Guards:
 - dev/tools/_test_graph/languages/matlab/reader.py
+- dev/tools/_test_graph/languages/scan.py::Reader.block_digests
+- dev/tools/_test_graph/languages/scan.py::Reader.definition_digests
+- dev/tools/_test_graph/languages/scan.py::Reader.file_digest
+- dev/tools/_test_graph/languages/scan.py::Reader.install
+- dev/tools/_test_graph/languages/scan.py::Reader.owner_hash
+- dev/tools/_test_graph/languages/scan.py::Reader.source_layout
 - dev/tools/_test_graph/core/select.py
 - dev/tools/_test_graph/core/coverage.py
 - dev/tools/_test_graph/languages/__init__.py
