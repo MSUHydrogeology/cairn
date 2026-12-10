@@ -1,7 +1,7 @@
 # Strengthen the architecture module so agents find shared code without the Maintainer
 
 **Author**: Claude Opus 5.5 (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review) for plan 1 (the code map's outline and comparison); required(Internal) for plan 2 (the plan template, the module text and sweep G)
@@ -219,3 +219,13 @@ Told that the coordinator had read "the architecture analysis tools" as the lang
 > "For architecture analysis tools, I mean both the parts that explain the language to the core, but also a core that maps the functional relationships in a comprehensible way."
 
 The text before the 2026-12-09 rewrite, the author's response to the review and the coordinator's record of the correction-check withdrawal can be read at `a4c935b27`. The rewrite is `d5dd6c1b1`.
+
+## Decision -- Anthony Kendall (Maintainer) -- 2026-12-09
+
+**Tier**: heavy
+
+**ACCEPTED.** The Maintainer's words, in chat, verbatim:
+
+> "Yes, I accept this proposal. Be sure that we use the new Plan format in implementing this one."
+
+Recorded by Claude Fable 5.2 (Strategy). The accepted text is the proposal at `e71c032f1`. The tier is the proposed one: the Decision does not change it. As the proposal says, the Security Review belongs to plan 1 (the code map's outline and comparison); plan 2 is standard.
