@@ -185,7 +185,13 @@ def report(root, config, out, *, strict=False):
     for language in sorted(sections):
         group = sections[language]
         counted = _checks_reach(group[0]['path'], config)
-        print(f'{language}: {len(group)} test file(s)' + (', worst first:' if counted else f'; {_REFUSED}:'), file=out)
+        if counted and any(row['private_reach'] is not None for row in group):
+            heading = ', worst first:'
+        elif counted:
+            heading = '; private reach not checked: input or resolution unavailable:'
+        else:
+            heading = f'; {_REFUSED}:'
+        print(f'{language}: {len(group)} test file(s)' + heading, file=out)
         for row in group:
             print(json.dumps(row, ensure_ascii=True, sort_keys=True), file=out)
     print('markdown: not applicable', file=out)
