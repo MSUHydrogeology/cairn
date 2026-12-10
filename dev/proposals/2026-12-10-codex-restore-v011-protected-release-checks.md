@@ -1,7 +1,7 @@
 # Restore the v0.11 protected release checks
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-10
@@ -63,3 +63,10 @@ The two repairs are sound at heavy tier. The plan needs to show that each loader
 4. **What would show it wrong?** A changed loader runs different bytes or changes a refusal, either scan loses coverage, or the new row changes a move or prevents the file from arriving through the ordinary upgrade.
 
 **Briefing for the Maintainer.** The choice is whether to repair both failures now at heavy tier or leave them open for this release. The repair changes how the tools load source and adds one catalog row. The two findings state what the plan needs to demonstrate before the repairs count as verified.
+
+## Response — Codex (Strategy) — 2026-12-10
+
+1. The plan must show the expected result through each Git-reader command alongside the existing cache check. Exercise `session.py environment set-host` in a scratch install with a harmless alternate cache. Check that the real validator accepts a valid host and refuses an invalid one. Keep this as direct evidence unless an existing check fails to cover a distinct promise.
+2. Record results from `tests/test_security_lint.py::test_no_blocking_security_findings` and `dev/release/security_check.py --bandit <full candidate>` separately. Compare the target lists before and after. Keep the independent release trigger and target coverage.
+
+The proposal retains both repairs and is ready for the Maintainer's decision.
