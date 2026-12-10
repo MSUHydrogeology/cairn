@@ -1,0 +1,54 @@
+# One reader interface for every language
+
+**Author**: Codex (Strategy)
+**Status**: awaiting-review
+**Proposed tier**: standard
+**Plan review**: required(Internal)
+**Opened**: 2026-12-09
+**Rules that apply**: `dev/rules/conventions.md`, `dev/rules/testing.md`
+
+## Decision summary
+
+Put Python on the shared `Reader` in `scan.py` as the first example of a language plugin supplying its own rules through the common interface. The Python plugin keeps the standard-library `ast` and `tokenize` modules and supplies the same facts and digests it does today. This is [v0.11 step 4](../PLANNING.md).
+
+## Context
+
+The graph already calls reader modules through `languages.reader_for` and `select.code_reader`. In the committed code I read at `ba66266c3`, nine code plugins publish that interface with `scan.Reader.install`. Python publishes the same calls separately. Markdown and notebooks use the document interface. [Reader registry](../tools/_test_graph/languages/__init__.py) · [Selector](../tools/_test_graph/core/select.py) · [Facts](../tools/_test_graph/core/facts.py)
+
+The Maintainer's direction on 2026-12-09:
+
+> Yeah, that shared reader should use the same interface for all languages but allow language specific plugins. The first example of that would be python. But there shouldn't be language-specific handling in the reader outside of those plugins.
+
+The two coupling plans establish the starting behavior. The original plan records the Maintainer's decision to count distinct resolved Python private names within the configured test list. The reader fixes distinguish a C or C++ source include from a header link and report an unreadable import as incomplete. The five-reader plan records Fortran, Java, Julia, MATLAB and Rust snapshot handling, including cases the readers report as unavailable. I checked the committed outcomes at `ba66266c3`, the shared snapshot inputs at `8e72ade3b` and the final reader fixes at `7c99e5d6a` and `79a0b971c`. I read the reported checks and ran no reader tests, graph run or certification for this draft. [Original coupling plan](../plans/archive/2026-12-09-test-coupling-in-the-test-graph.md) · [Five-reader plan](../plans/archive/2026-12-09-test-coupling-five-readers.md)
+
+## Proposal
+
+Register Python through the existing `Reader.install`, following MATLAB's pattern of supplying a parser and keeping language-specific behavior beside it. Use `Parsed` and `Definition` for facts they already express. Extend the shared reader only for common operations, using fields on the parse result or callbacks that describe the job. For example, a plugin can supply the bytes for a test hash. Keep language names and suffixes out of those processing decisions. Python supplies the first worked example for another plugin to follow and each plugin supplies the facts its language supports. Keep Python's cached syntax tree, tokenizer and parse limits. Keep the module-level calls and flags used by the selector, coupling report and architecture outline. [Shared reader](../tools/_test_graph/languages/scan.py) · [Python reader](../tools/_test_graph/languages/python/reader.py) · [MATLAB reader](../tools/_test_graph/languages/matlab/reader.py) · [Code map](../tools/code_map.py)
+
+| Job done twice | Share in `Reader` | Python supplies |
+|---|---|---|
+| `definition_digests` and `block_digests` | Assemble digest inputs by unit key in source order, then hash them with the existing algorithm. | Definition text derived from the syntax tree, including repeated qualified names, module bindings such as `@NAME[label]`, and promise text from docstrings. |
+| `file_digest`, `lines_hash`, `owner_hash` and `test_hash` | Hash the supplied bytes and apply the existing whole-file blob fallback when the file cannot be read. | Token-based comment removal with significant indentation, the existing raw-byte fallback where used, and the test docstring cut unless the source reads `__doc__`. |
+| `source_layout` and `line_groups` | Build the layout from supplied spans, group owned lines and assign the remaining lines. | Decorator and qualified spans, module-level bindings, the shared-line ownership of two statements on one line, and Python's existing blank-line and comment rule. |
+
+Keep Python's current summary rules for imports, exports, visibility and guards. Dunder names stay public. Python continues to use resolved imports and attribute chains for private reach. `Reader.install` currently sets both `PRIVATE_REACH` and `REACH_BY_NAMES` from one flag, so it must publish Python's existing behavior while keeping the other readers' flags. Python retains its default registration and its pytest fixture and `conftest.py` rules.
+
+The selector continues to own selection, result keys, reads and snapshot identities. Each plugin continues to supply its own visibility rules and snapshot completion. The saved evidence format, evidence checks and certification use the existing paths. A changed result-key value on identical inputs counts as a regression even if selection agrees.
+
+Keep each plugin's current parse route. The table scanner stays available as the fallback for a future toolchain parser. A separate proposal can decide whether and how to invoke such a toolchain and when to fall back.
+
+## Rationale and alternatives
+
+Sharing `Reader` gives a new parser the same interface as existing plugins and gives fixes to digest assembly or layout one home. Keeping Python's parallel implementation offers the smallest immediate change and leaves those jobs duplicated. Sending Python through the table scanner would change code units and significant indentation. The `ast` adapter keeps those Python rules while sharing the mechanics.
+
+## Documentation / doctrine surface
+
+Keep the implementation in the existing reader package and mirror the changed files in the shipped test-graph module. Describe the reader interface in the existing facts and reader documentation. This proposal and its plan belong in `dev/`. The architecture work already borrows the graph's readers when installed and provides a Python outline otherwise. The deferred architecture proposal, if opened, will address moving both the language readers and the core that maps functional relationships to the architecture module. The shared interface stays in the test graph for this step. [Accepted architecture proposal](archive/2026-12-09-claude-strengthen-the-architecture-module.md) · [Deferred board item](../PLANNING.md#deferred-follow-ups)
+
+## Evidence / verification plan
+
+Use focused cases from the existing port tests for Python selection and result keys. Check a promise or code edit that selects its guard, a comment-only edit that preserves keys, and unreadable code that keeps its blob key. Use the existing MATLAB reader cases for shared layout and selection and the existing coupling cases for resolved private reach and strict handling of unreadable imports. If the relevant cases miss a behavior of code that moves, use a small, disposable check through the selector or report. An example is checking a guarded Python definition with a same-line binding or `__doc__` access, using exact keys from the committed reader only where existing cases leave that value unverified. Check the changed shipped twins for byte equality. Record the cases and results with their interpreter. [Port checks](../../tests/test_test_graph_port.py) · [MATLAB checks](../../tests/test_test_graph_matlab_reader.py) · [Coupling checks](../../tests/test_test_graph_coupling.py)
+
+## Signals the change is wrong
+
+Identical inputs produce different selected tests, key values or report answers. A refused source starts producing facts. Shared processing starts branching on a language name or file suffix, or a second implementation of a shared job survives in a plugin.
