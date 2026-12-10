@@ -3,11 +3,26 @@
 
 Guards:
 - reference-model/build_engine.py
-- reference-model/reference_cli.py (the build, store and test-flag routes)
+- reference-model/reference_cli.py
+- reference-model/c/build.json
+- reference-model/cpp/build.json
+- reference-model/fortran/build.json
+- reference-model/java/build.json
+- reference-model/javascript/build.json
+- reference-model/julia/build.json
+- reference-model/matlab/build.json
+- reference-model/python/build.json
+- reference-model/r/build.json
+- reference-model/r/packages.csv
+- reference-model/rust/build.json
 
 Whole-file guard reasons:
 reference-model/build_engine.py — the test drives its spec checker, fetch (through a stub), stamp and hand-out; the
   download default is checked only for its refusals, never against a server.
+reference-model/reference_cli.py — outside Cairn's code roots, where file-level guards track the spec loader,
+  command and test-flag routes, and the interpreter placeholder exercised here.
+The ten named build.json files supply the real build specifications checked by the CLI's spec loader.
+reference-model/r/packages.csv — its host package names and hashes must match the R build specification.
 """
 
 import hashlib

@@ -4,14 +4,23 @@
 Guards:
 - reference-model/reference_cli.py
 - reference-model/commands.json
-- reference-model/*/build.json
+- reference-model/c/build.json
+- reference-model/cpp/build.json
+- reference-model/fortran/build.json
+- reference-model/java/build.json
+- reference-model/javascript/build.json
+- reference-model/julia/build.json
+- reference-model/matlab/build.json
+- reference-model/python/build.json
+- reference-model/r/build.json
+- reference-model/rust/build.json
 
 Whole-file guard reasons:
 reference-model/reference_cli.py — the test drives its command file check, placeholders, run repository update,
   action runner and exit codes through planted programs and planted Git repositories.
 reference-model/commands.json — every entry must resolve with only known placeholders and a tool or the build's own
   program as its first word.
-reference-model/*/build.json — every spec must pass the same step rules and resolve its placeholders.
+The ten named build.json files must pass the same step rules and resolve their placeholders.
 """
 
 import importlib.util
