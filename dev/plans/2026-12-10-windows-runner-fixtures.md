@@ -74,3 +74,15 @@ I reviewed plan commit `2d9241f74`, the accepted proposal, the affected test cas
 1. **What already exists?** `place_program`, `make_symlink` and the `native` mark provide the existing mechanisms; the shared runner already covers Windows cleanup and descriptor refusal.
 2. **Is the arc complete?** The plan preserves the portable preflight case, checks protected guards before exclusions, and requires committed graph evidence on Windows and a POSIX host.
 3. **Is there a simpler set of changes, including fewer tests?** Reusing the existing cases and fixtures is the smaller route identified; the actual host exclusions depend on implementation evidence.
+
+## Code review -- Codex (GPT-6.2 Sol, Reviewer) -- 2026-12-10
+
+I found no open issue in the fixtures or the launcher fix. The invalid Windows executable now fails during the identity check and names the launcher. The original startup error remains in that message. The identity and hash checks still run on the successful path. The test continues to require no command record for every refused launcher.
+
+**Foundations**
+
+1. **What already exists?** The fixtures use the existing executable and symlink helpers. The launcher adds context to the failure from the existing child runner.
+2. **Is the arc complete?** The ten new POSIX marks remove those cases from Windows and preserve them on Mac. The plan names each exclusion and links Windows evidence for timeout and descendant cleanup. It identifies executable mutation as a POSIX-only check. Windows still exercises the refusal before child start, all launcher refusals and the portable R checks.
+3. **Is there a simpler set of changes?** The changes preserve the existing cases. On Windows a successful scrubbed environment may now include the observed `PROCESSOR_ARCHITECTURE` entry. The assertion still rejects other unexpected names. The R fixtures assert that the reported spelling resolves to the scratch path before using it.
+
+I read the fixture changes from `6148b79c4^` through `8b2025b82`, compared the launcher twins, and checked the changed cases against the protected guard references. I read the Mac and Windows graph evidence committed in `9f947fce`. I did not repeat those runs. The Windows runs establish behavior on the configured VM. They give no Windows evidence for changing a launcher executable while it is running. Planned symbols checked. There are no new public symbols.
