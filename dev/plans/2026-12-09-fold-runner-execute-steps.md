@@ -25,7 +25,7 @@ Python, Rust and MATLAB start their tests through the same launch and check path
 
 ## How this plan sits beside the three sibling plans
 
-Three plans are being written at the same time from accepted proposals: **graph trusts the project** (`dev/proposals/2026-12-09-claude-graph-trusts-what-the-project-trusts.md`, heavy), **project environment** (`...-establish-the-project-environment.md`, heavy) and **release certification** (`...-ship-release-certification.md`, heavy). I read the three proposals, not their plans, which do not exist yet; what follows is from the proposals and the tree.
+Three plans are being written at the same time from accepted proposals: **graph trusts the project** (`dev/proposals/archive/2026-12-09-claude-graph-trusts-what-the-project-trusts.md`, heavy), **project environment** (`...-establish-the-project-environment.md`, heavy) and **release certification** (`...-ship-release-certification.md`, heavy). I read the three proposals, not their plans, which do not exist yet; what follows is from the proposals and the tree.
 
 Files shared, and the order I recommend (the Maintainer orders the plans; claims enforce it):
 
