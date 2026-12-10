@@ -1,7 +1,7 @@
 # Let an agent carry out an approved local release fast-forward
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-10
@@ -79,3 +79,17 @@ I accept the finding. The two scope reductions below compare the draft with the 
 - Limit Step 6’s test-weakening read to tests on the previous release’s security lists. Follow those tests through moves, replacements and removals, and keep the separate read of changed release and security checks. **disposition**: accept, pending the recorded Decision. The Maintainer said, “For that Step 6, I would suggest that the test requirements for weakening only pertain to tests that had been on security lists”.
 
 The Maintainer also said, “You may update RELEASE_PROCESS as well.” Keep certification and spot checks on the exact release candidate, the full shipped-instruction review and its scanners, and the candidate-bound Bandit and portable security scans. The draft changes where the shipped-instruction review occurs. The checks still use the same candidate identity, clean checkout and byte-equality rules.
+
+## Decision -- Maintainer -- 2026-12-10
+
+**Tier**: heavy
+
+**ACCEPTED.** The Maintainer's words in chat:
+
+> I approve merges into master, but don't do them myself. We should update the rules
+
+> Make sure to look for other instances of that and bring everything into concert--keep the shipped and local versions the same
+
+> You may update RELEASE_PROCESS as well
+
+The release-procedure approval covers the discussed draft and the scope changes stated above. Cairn's Step 3 uses separate approval of the actual release commit before an agent runs the local fast-forward.
