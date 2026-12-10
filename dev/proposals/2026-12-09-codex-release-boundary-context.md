@@ -1,7 +1,7 @@
 # Distinguish Cairn source paths from adopter paths in the release report
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
@@ -14,7 +14,7 @@ Proposed paths:
 
 Make Cairn's release report show references to files omitted from its ZIP first and summarize the installer destinations and ambiguous paths separately.
 
-Use the existing link checker, keep list, and installer manifest. Correct the stale release instruction found in the published lifecycle guide.
+Use the existing link checker, keep list, and installer manifest. Correct the published lifecycle guide's stale release instruction and two paste-example links that would be broken in an adopter's plan and proposal templates.
 
 ## Context
 
@@ -54,3 +54,9 @@ Extend the existing public release-boundary check with one fixture covering a te
 3. **Exercise the source command's incomplete result.** The installed CLI currently reports a Git helper binding failure as incomplete at startup. Its startup handler in `dev/tools/link_check.py` only runs on direct CLI invocation. The Cairn caller also needs to obtain a manifest and bind the matching checkout. Specify an incomplete result when either step fails. Exercise the new public caller on an unavailable manifest or mismatched checkout, so falling back to an empty inventory cannot appear clean.
 
 The advisory split is sound once the installed-target rule is explicit. I confirmed from `dev/release/build_release_zip.py` that the ZIP check compares a normalized local link target with a set of kept file paths. The folder-link refusal belongs to the separately reported ZIP issue.
+
+## Revision after review
+
+1. Keep every destination for a template source. Classify a template link as installed-project guidance only when its normalized target is an exact manifest destination from each applicable installed location. A source-relative link into Cairn's omitted tree takes priority. Show mixed and unmatched results in the review groups and include both in the focused public check.
+2. In the [documentation-plan guide](../../templates/modules/default-on/documentation-plan.md), fix the two links intended for pasting into plan and proposal templates. Both resolve to an extra `dev/` level today. The entry-file block resolves correctly. Check the corrected blocks after pasting them in a scratch install and refresh the guide's installed copy and lock record.
+3. Run the source report from a bound Cairn checkout with `python -B -m dev.release.report_boundary`. A manifest load failure or checkout mismatch must report `INCOMPLETE` and exit with the existing incomplete status. Exercise that outcome through the new command. The installed checker retains its existing invocation.
