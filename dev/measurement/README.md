@@ -91,9 +91,9 @@ them.
   to a path or written to the ledger, summary or report, and it must not equal a
   project path. A map change does not re-attribute events already in the ledger.
 
-  The bare `python tools/meter.py --json` command checks only whether
+  The bare `python dev/tools/meter.py --json` command checks only whether
   configuration is disabled or unavailable; it does not collect.
-  `python tools/meter.py refresh --json` reads only configured source roots
+  `python dev/tools/meter.py refresh --json` reads only configured source roots
   (skipping links), updates the ledger at
   `~/.cairn/meter/ledger.json`. It writes nothing into any project: the report
   (usage counts, usage dates, model names and plan names) is built from the
@@ -231,7 +231,7 @@ them.
   may belong to any project.
 
   To refresh and print the usage report, run
-  `python tools/meter.py refresh --report` (add `--json` for the same record as
+  `python dev/tools/meter.py refresh --report` (add `--json` for the same record as
   JSON, `cairn-meter-report/1`). The report joins only the
   current configured project from that successful refresh; if the current
   directory is unconfigured or ambiguous, usage remains unknown. Partial and
