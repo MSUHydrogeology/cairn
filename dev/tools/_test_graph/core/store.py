@@ -46,6 +46,8 @@ Promises:
   record converted from an older store carries no commit.
 - Release and certification paths refuse with one line where Cairn's own
   ``graph_release.py`` is not installed.
+- The local run log records observed additional compiler inputs and the wrapper's
+  compiler order. These observations do not change the run's verdict.
 - The plug-in and imported code come from the configured checkout. A package-free
   run checks the controller and every worker, with each reported module confined
   to its own code folder. Missing evidence or another folder's path is refused.
@@ -1766,6 +1768,8 @@ def _launch_plugin(backend, root, paths, workers=None, mark=None, *, config, fin
         if (fingerprint is not None and _fingerprint_programs(fingerprint).get(_runner_identity_key(backend))
                 != _binding(raw['runtime'])):
             raise ValueError('the runner runtime did not match the approved launch environment')
+        if 'build' in raw or raw.get('additional_inputs'):
+            _note_compiled_run(backend, raw)
     return status, raw
 
 
@@ -3631,6 +3635,36 @@ def _run_release_spot_check(candidate, board, path_store, seed, out, err, *, con
 
 
 _RUN_TOTALS = {}  # the last printed run's counts, summed file time, and launch state; read by _log_run
+_COMPILED_LOG_LIMIT = 12 * 1024  # remote check reads at most the last 16 KiB of the existing run log
+
+
+def _note_compiled_run(backend, raw):
+    """Keep bounded local observations for one verified build batch, omitting raw arguments and dependency text."""
+    left = _RUN_TOTALS.get('compiled_left', _COMPILED_LOG_LIMIT)
+    batch = {'backend': backend, 'commit': raw['compile_commit'], 'files': [], 'compilers': [],
+             'additional_inputs': [], 'omitted': 0}
+    left -= len(json.dumps(batch)) + 16  # list separator and room for the omission count
+    if left < 0:
+        _RUN_TOTALS['compiled_omitted'] = _RUN_TOTALS.get('compiled_omitted', 0) + 1
+        return
+
+    def keep(key, value):
+        nonlocal left
+        weight = len(json.dumps(value)) + 2
+        if weight <= left:
+            batch[key].append(value)
+            left -= weight
+        else:
+            batch['omitted'] += 1
+
+    for path in raw.get('additional_inputs', ()):
+        keep('additional_inputs', path)
+    for path in raw['files']:
+        keep('files', path)
+    for record in raw.get('build', ()):
+        keep('compilers', {key: record[key] for key in ('role', 'program', 'version')})
+    _RUN_TOTALS.setdefault('compiled', []).append(batch)
+    _RUN_TOTALS['compiled_left'] = left
 
 
 def _run_identity():
@@ -3647,8 +3681,9 @@ def _log_run(root, started, ended, exit_status):
 
     The line holds the start and end (seconds since the epoch), the exit status, the run identity or
     null, and the test-file count and summed file seconds, or null when the run reported none. The archive
-    reads it for the plan's Test time. Only a run that started pytest is logged, and logging never creates
-    the store folder. A store that cannot be written records nothing, and the run's result is never changed.
+    reads it for the plan's Test time. A compiled run can add bounded compiler observations. Only a run
+    that launched tests is logged, and logging never creates the store folder. A store that cannot be
+    written records nothing, and the run's result is never changed.
     """
     try:
         if not _RUN_TOTALS.get('launched'):
@@ -3658,7 +3693,25 @@ def _log_run(root, started, ended, exit_status):
             return
         record = {'start': started, 'end': ended, 'status': exit_status, 'run': _run_identity(),
                   'files': _RUN_TOTALS.get('files'), 'seconds': _RUN_TOTALS.get('seconds')}
-        with open(pathStore / 'runs.jsonl', 'a', encoding='utf-8') as handle:
-            handle.write(json.dumps(record, sort_keys=True) + '\n')
+        if 'compiled' in _RUN_TOTALS:
+            record['compiled'] = _RUN_TOTALS['compiled']
+            if omitted := _RUN_TOTALS.get('compiled_omitted'):
+                record['compiled_batches_omitted'] = omitted
+        path = pathStore / 'runs.jsonl'
+        if not _is_plain(path, pathStore):
+            return
+        flags = (os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, 'O_NOFOLLOW', 0)
+                 | getattr(os, 'O_NONBLOCK', 0) | getattr(os, 'O_BINARY', 0))
+        fd = os.open(path, flags, 0o600)
+        try:
+            held = os.fstat(fd)
+            if not (stat.S_ISREG(held.st_mode) and held.st_nlink == 1
+                    and os.path.samestat(held, os.lstat(path)) and _store_is_plain(pathStore)):
+                return
+            if 'compiled' in record and os.name == 'posix' and held.st_mode & 0o077:
+                os.fchmod(fd, 0o600)
+            os.write(fd, (json.dumps(record, sort_keys=True) + '\n').encode('ascii'))
+        finally:
+            os.close(fd)
     except (OSError, ValueError, RuntimeError):
         return

@@ -13,16 +13,16 @@ built before any test runs; each executable or JVM then runs with a working fold
 harness (``languages/harness``) or the JUnit driver writes the report, in the line form ``native.parse_lines`` reads.
 
 Like pytest and MATLAB, a plugin built on this module runs the branch's code with your rights. A compiled test or the
-JVM can read any file and use the network; the compile refuses an include from outside the checkout.
+JVM can read any file and use the network. Compile checks report additional inputs the compiler names.
+A build that uses the wrapper can still invoke another compiler without it; the wrapper records only its own calls.
 
 Promises:
 - Find each compiler, the JDK and the two jars from host settings only, never from project settings, hash them and
   bind the hashes, the harness and this file into the evidence identity.
 - Give every child the one environment ``native.child_env`` builds.
-- Compile only the requested test file, the setup file and the tracked sources of the plugin's code roots, by absolute
-  path, into a new build folder outside the checkout; refuse a tracked ``.mod`` or ``.smod`` file.
-- Refuse a build whose compiler-reported inputs are not a file on the line, a tracked source or header under the
-  plugin's roots, the harness, the build folder, or the toolchain and SDK folders.
+- Compile the requested tests with their setup and library sources into a fresh folder, or run the project's build.
+- Accept tracked compiler modules and precompiled headers. Record compiler-reported inputs outside the allowed set.
+  With ``strict_inputs``, refuse those inputs and configured builds without a wrapper dependency record.
 - Give no pass for a case the report does not list as passed; a planned case with no row, a crash and a file with no
   report are failed.
 """
@@ -62,18 +62,20 @@ class Row:
     sources: dict  # source suffix -> the tool that compiles it
     headers: tuple
     forbidden: tuple  # tracked files that would change what the compiler reads
+    prebuilt: tuple  # tracked compiler inputs keyed by their bytes
     driver: str  # the fixed report writer, below the tool folder
     extras: dict  # more tool files bound into the identity ({key: path})
 
 
 _C_EXTRAS = {'header': HARNESS + '/cairn_test.h', 'fortran': HARNESS + '/cairn_test.f90'}
+_PRECOMPILED_HEADERS = ('.gch', '.pch')
 ROWS = {
-    'c': Row('c', ('cc',), {'.c': 'cc'}, ('.h',), ('*.gch', '*.pch'), HARNESS + '/cairn_test.c', _C_EXTRAS),
-    'cpp': Row('cpp', ('cxx', 'cc'), {'.cpp': 'cxx', '.c': 'cc'}, ('.h',), ('*.gch', '*.pch'),
+    'c': Row('c', ('cc',), {'.c': 'cc'}, ('.h',), (), _PRECOMPILED_HEADERS, HARNESS + '/cairn_test.c', _C_EXTRAS),
+    'cpp': Row('cpp', ('cxx', 'cc'), {'.cpp': 'cxx', '.c': 'cc'}, ('.h',), (), _PRECOMPILED_HEADERS,
                HARNESS + '/cairn_test.c', _C_EXTRAS),
-    'fortran': Row('fortran', ('fc', 'cc'), {'.f90': 'fc', '.c': 'cc'}, ('.h',), ('*.mod', '*.smod', '*.gch', '*.pch'),
+    'fortran': Row('fortran', ('fc', 'cc'), {'.f90': 'fc', '.c': 'cc'}, ('.h',), (), ('.mod', '.smod', *_PRECOMPILED_HEADERS),
                    HARNESS + '/cairn_test.c', _C_EXTRAS),
-    'java': Row('java', ('java',), {'.java': 'javac'}, (), ('module-info.java', '*/module-info.java'),
+    'java': Row('java', ('java',), {'.java': 'javac'}, (), ('module-info.java', '*/module-info.java'), (),
                 '_test_graph/languages/java/CairnJUnitDriver.java', {}),
 }
 _TOOL_HOSTS = {'cc': ('CAIRN_CC', None, ['-x', 'c']), 'cxx': ('CAIRN_CXX', None, ['--driver-mode=g++', '-x', 'c++']),
@@ -257,14 +259,14 @@ def dependencies(text):
     return [token.replace('\\ ', ' ').replace('$$', '$').replace('\\#', '#') for token in tokens[colon + 1:]]
 
 
-def check_inputs(listed, allowed, folders):
-    """Refuse a listed compile input that is not an ``allowed`` resolved path or inside one of ``folders``.
+def check_inputs(listed, allowed, folders, *, strict=False):
+    """Return ``(used, additional)`` for the paths the compiler names.
 
-    ``listed`` is a list of paths; ``allowed`` a set of resolved paths (the files on the line and the tracked files
-    the build may read) and ``folders`` the resolved folders whose contents may be read (the harness, the build
-    folder, the toolchain and SDK). Returns the listed paths that are in ``allowed``.
+    Promises:
+    - Return the resolved paths in ``allowed`` and those outside both ``allowed`` and ``folders``.
+    - Refuse a missing input; with ``strict``, also refuse a path outside the allowed files and folders.
     """
-    used = []
+    used, additional = [], []
     for name in listed:
         try:
             path = Path(os.path.normpath(name)).resolve(strict=True)
@@ -273,8 +275,10 @@ def check_inputs(listed, allowed, folders):
         if path in allowed:
             used.append(path)
         elif not any(path.is_relative_to(folder) for folder in folders):
-            raise ValueError('a compile input lies outside the checkout, the harness and the toolchain')
-    return used
+            if strict:
+                raise ValueError('a compile input lies outside the allowed checkout files, the harness and the toolchain')
+            additional.append(path)
+    return used, additional
 
 
 # ---------------------------------------------------------------------------
@@ -306,6 +310,9 @@ class Build:
     def __init__(self, language, root, config, runtime, tracked, verified, scratch):
         self.language, self.row = language, ROWS[language]
         self.root, self.config, self.runtime, self.tracked, self.verified = root, config, runtime, tracked, verified
+        self.strict = config['plugins'][language].get('strict_inputs', False)
+        self.additional_inputs = set()
+        self.verified_prebuilt = set()
         self.scratch = Path(scratch).resolve()
         self.build = self.scratch / 'build'
         self.build.mkdir()
@@ -317,8 +324,13 @@ class Build:
             [root.joinpath(*copy), *(root / entry['path'] for entry in config['roots'] if (root / entry['path']).is_dir()),
              self.harness]))
         sdk = runtime['sdk']['path'] if 'sdk' in runtime else None
-        self.system = [Path(item).resolve() for item in (
-            *(Path(os.path.normpath(os.path.join(tool['path'], os.pardir, os.pardir))) for tool in runtime.get('tools', {}).values()), *([sdk] if sdk else []))]
+        self.system = [Path(sdk).resolve()] if sdk else []
+        for tool in runtime.get('tools', {}).values():
+            if 'project_input' not in tool:
+                folder = Path(tool['path']).parent
+                toolchain = folder.parent if folder.name == 'bin' and folder.parent != Path('/') else folder
+                if toolchain != Path('/'):
+                    self.system.append(toolchain.resolve())
         self.count = 0
 
     def child(self, argv, cwd, kind='compile', env=None):
@@ -328,25 +340,51 @@ class Build:
         return code, output.decode('utf-8', 'replace')
 
     def verify(self, name):
-        """Check a tracked file against the commit now, and again after the run."""
+        """Return the path after checking its committed bytes.
+
+        Promises:
+        - Check a tracked plain input against the commit now and again after the run.
+        - Stream prebuilt inputs so they need not fit the source-file size limit.
+        """
+        if PurePosixPath(name).suffix.casefold() in self.row.prebuilt:
+            entry = self.tracked.get(name)
+            if entry is None or entry[1] is not None:
+                raise ValueError('prebuilt compiler input is not a tracked plain file')
+            path = shared.plain_file(self.root, name)
+            found = shared.select.read_tracked(self.root, name, False)
+            if found is None or found[0] != entry[0]:
+                raise ValueError('prebuilt compiler input differs from the acquisition commit')
+            self.verified_prebuilt.add(name)
+            return path
         self.verified.add(name)
         return shared.committed_file(self.root, self.tracked, name)[0]
 
     def check(self, listed, line):
-        """Check a compiler's dependency list, and verify against the commit the tracked inputs it names."""
-        allowed = {Path(name).resolve() for name in line}
+        """Check the compiler's dependency list for the current build.
+
+        Promises:
+        - Check allowed tracked inputs against the acquisition commit.
+        - Record additional inputs, using checkout-relative names where possible, or refuse them in strict mode.
+        """
+        allowed = {Path(name).resolve(): None for name in line}
         prefixes = tuple(_prefix(entry['path']) for entry in self.config['roots'])
+        unread, unread_files = self.config.get('unread', ()), self.config.get('unreadFiles', ())
         for name, entry in self.tracked.items():  # a link (entry[1] set) is never allowed: it may point outside
-            if entry[1] is None and name.startswith(prefixes) and PurePosixPath(name).suffix in (
-                    *self.row.headers, *self.row.sources):
-                allowed.add(self.root.joinpath(*name.split('/')).resolve())
+            suffix = PurePosixPath(name).suffix.casefold()
+            prebuilt = suffix in self.row.prebuilt and not name.startswith(unread) and name not in unread_files
+            if entry[1] is None and (prebuilt or name.startswith(prefixes) and suffix in (*self.row.headers, *self.row.sources)):
+                allowed[(self.root / name).resolve()] = name
         folders = [self.build.resolve(), self.harness.resolve(), *self.system]
         # A name the compiler lists without a folder (a module it built, ``case_json.mod``) is relative to the build
-        # folder, where the compile ran; ``../x`` still leaves that folder and is refused.
+        # folder, where the fixed compile ran.
         listed = [name if os.path.isabs(name) else os.path.join(self.build, name) for name in listed]
-        for path in check_inputs(listed, allowed, folders):
-            if path.is_relative_to(self.root):
-                self.verify(path.relative_to(self.root).as_posix())
+        used, additional = check_inputs(listed, allowed, folders, strict=self.strict)
+        for path in used:
+            name = allowed[path] or (path.relative_to(self.root).as_posix() if path.is_relative_to(self.root) else None)
+            if name is not None:
+                self.verify(name)
+        self.additional_inputs.update(path.relative_to(self.root).as_posix() if path.is_relative_to(self.root)
+                                      else str(path) for path in additional)
 
     def compile_native(self, source, role):
         """Compile one source to an object in the build folder and check its inputs; return the object path."""
@@ -458,6 +496,8 @@ def _project_build(state, files):
         if code:
             raise ValueError(f'the project build failed: {shared.select._safe(output[-400:])}')
         records = read_log(log)
+        if state.strict and not any(record['dependencies'] for record in records):
+            raise ValueError('strict_inputs requires compiler dependencies recorded by the wrapper')
         for record in records:
             if (record['program'] != state.runtime.get('tools', {}).get(record['role'], {}).get('path')
                     or not os.path.isabs(record['cwd'])):
@@ -532,6 +572,7 @@ def run(language, root, paths, *, config, collect_only=False, **options):
     Promises:
     - Use the project's configured build when present; otherwise use the fixed build.
     - Refuse missing, linked or duplicate indexed build outputs.
+    - Report additional compiler inputs without withholding the result unless ``strict_inputs`` requires refusal.
     """
     row = ROWS[language]
     launch = shared.begin(language, root, paths, config, lambda path, *, config: identity(language, path, config=config),
@@ -589,9 +630,15 @@ def run(language, root, paths, *, config, collect_only=False, **options):
             report['files'].update(part['files'])
             report['rows'] += part['rows']
             report['error'] = report['error'] or part['error']
+    for name in sorted(state.verified_prebuilt):
+        state.verify(name)
     status, evidence = shared.finish(launch, report, request, expected)
     if records is not None:
         evidence['build'] = records
+    if state.additional_inputs:
+        evidence['additional_inputs'] = sorted(state.additional_inputs)
+    if records is not None or state.additional_inputs:
+        evidence['compile_commit'] = commit
     return status, evidence
 
 
@@ -601,10 +648,14 @@ def run(language, root, paths, *, config, collect_only=False, **options):
 
 
 def interface(language):
-    """Return the runner module's names for one language (``core/runner.py`` describes them)."""
+    """Return the runner interface described in ``core/runner.py`` for one compiled language.
+
+    Promises:
+    - Expose the optional boolean ``strict_inputs`` and the prebuilt inputs this language can read.
+    """
 
     program_keys = frozenset(ROWS[language].tools + (('javac', 'junit', 'gson') if language == 'java' else ()))
-    keys = program_keys | frozenset(_TOOL_HOSTS) | {'build', 'build_files'}
+    keys = program_keys | frozenset(_TOOL_HOSTS) | {'build', 'build_files', 'strict_inputs'}
 
     def validate_settings(entry):
         """Validate this runner's optional build and program settings.
@@ -612,15 +663,18 @@ def interface(language):
         Promises:
         - Refuse malformed program names, build arguments and tracked build paths.
         - Accept the existing program settings when no project build is configured.
+        - Accept ``strict_inputs`` only as a boolean.
         """
         extra = set(entry) - {'tests', 'setup', 'canaries'}
         if extra - keys or ('build_files' in entry and 'build' not in entry):
             raise ValueError('unknown or incomplete compiled runner setting')
         if 'build' not in entry and extra & frozenset(_TOOL_HOSTS) - program_keys:
             raise ValueError('additional compiler settings require a project build')
+        if 'strict_inputs' in entry and not isinstance(entry['strict_inputs'], bool):
+            raise ValueError('strict_inputs: use a boolean')
         def text(value):
             return isinstance(value, str) and bool(value) and len(value) <= 4096 and value.isprintable()
-        for key in extra - {'build', 'build_files'}:
+        for key in extra - {'build', 'build_files', 'strict_inputs'}:
             value = entry[key]
             if not text(value) or len(value) > 100:
                 raise ValueError(f'{key}: use a printable program name or path')
@@ -677,5 +731,6 @@ def interface(language):
         return run(language, root, paths, config=config, collect_only=collect_only)
 
     return shared.interface(lambda root, *, config: identity(language, root, config=config), run_of,
-                            program_keys=keys, project_inputs=project_inputs, project_settings=project_settings,
+                            program_keys=keys, prebuilt_suffixes=ROWS[language].prebuilt,
+                            project_inputs=project_inputs, project_settings=project_settings,
                             validate_settings=validate_settings)

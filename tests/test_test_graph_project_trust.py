@@ -9,12 +9,18 @@ Guards:
 - dev/tools/_test_graph/languages/harness/cairn_cc_wrap.py
 - dev/tools/_test_graph/core/select.py::result_keys
 - dev/tools/_test_graph/core/store.py::certify_command
+- dev/tools/_test_graph/core/store.py::run_command
+- dev/tools/test_graph.py::main
 
 Whole-file guard reasons:
 dev/tools/_test_graph/languages/harness/cairn_cc_wrap.py — the tests run the wrapper as a program.
 """
 import importlib
+import json
 from pathlib import Path
+import shutil
+import subprocess
+import sys
 
 import pytest
 
@@ -250,6 +256,7 @@ for index, source in rows:
     script.chmod(0o700)
     state = object.__new__(build.Build)
     state.language, state.row, state.root = 'c', build.ROWS['c'], root
+    state.strict = False
     state.scratch, state.build, state.harness = scratch, scratch / 'build', root / 'harness'
     state.build.mkdir()
     state.harness.mkdir()
@@ -377,25 +384,121 @@ def test_compiled_runner_validates_and_binds_build_settings():
         runner['validate_settings']({**entry, 'build_files': ['../secret']})
 
 
-@pytest.mark.native("posix")
-def test_project_build_keeps_the_external_source_refusal(tmp_path, monkeypatch):
-    state, files = _project_build_fixture(tmp_path, monkeypatch)
-    outside = tmp_path / 'outside.c'
-    outside.write_text('int f(void) { return 1; }\n')
-    program = tmp_path / 'cc'
-    program.write_text('#!/bin/sh\ncase "$1" in -M) printf "out: %s\\n" "${2}";; *) :;; esac\n')
+def _compiled_project(tmp_path, strict, bypass):
+    root = tmp_path / 'project'
+    tools = root / 'dev/tools'
+    tools.mkdir(parents=True)
+    source = repository_root(Path(__file__)) / 'dev/tools'
+    for name in ('test_graph.py', 'repo_root.py', 'git_read.py'):
+        shutil.copyfile(source / name, tools / name)
+    for name in ('_test_graph', '_session'):
+        shutil.copytree(source / name, tools / name, ignore=shutil.ignore_patterns('__pycache__'))
+    outside = tmp_path / 'external.h'
+    outside.write_text('int outside;\n')
+    compiler = tmp_path / 'toolchain/bin/cc'
+    compiler.parent.mkdir(parents=True)
+    compiler.write_text('#!/bin/sh\n' + '''case "$1" in
+    --version) echo 'fixture compiler' ;;
+    -dM) echo '#define __VERSION__ "fixture-1"' ;;
+    -M) printf 'out: %s %s %s\\n' "$2" "$3" "$4" ;;
+esac
+''')
+    compiler.chmod(0o700)
+    test = 'tests/c/test_fixture.c'
+    for name in ('AGENTS.md', 'src/setup.c', test, 'prebuilt/header.PCH', 'scripts/build'):
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text('int fixture(void) { return 1; }\n')
+    (root / 'prebuilt/header.PCH').write_bytes(b'\0' * (2 * 1024 * 1024 + 1))
+    program = root / 'scripts/build'
+    program.write_text(f'#!{sys.executable} -I\n' + '''import os
+from pathlib import Path
+import shlex
+import subprocess
+
+root = Path(__file__).resolve().parent.parent
+index, source = os.environ['CAIRN_TESTS'].split('\\t')
+compiler = BYPASS or os.environ['CC']
+subprocess.run([compiler, '-c', source, str(root / 'prebuilt/header.PCH'), OUTSIDE], check=True)
+output = Path(os.environ['CAIRN_BUILD_DIR']) / ('test-' + index)
+output.write_text('#!/bin/sh\\nprintf "commit\\\\t%s\\\\nruntime\\\\t%s\\\\tfixture-1\\\\n'
+                  'file\\\\t%s\\\\t%s\\\\nplan\\\\t%s\\\\tcase\\\\ncase\\\\t%s\\\\tcase\\\\tpassed\\\\t0.1\\\\nend\\\\n" '
+                  '"$CAIRN_COMMIT" "$CAIRN_RUNTIME" "$CAIRN_TEST" ' + shlex.quote(source)
+                  + ' "$CAIRN_TEST" "$CAIRN_TEST" > "$CAIRN_REPORT"\\n')
+output.chmod(0o700)
+'''.replace('BYPASS', repr(str(compiler) if bypass else '')).replace('OUTSIDE', repr(str(outside))))
     program.chmod(0o700)
-    state.runtime['tools']['cc'] = {'path': str(program), 'version': 'stub'}
-    state.tracked, state.system = {}, []
-    state.config['roots'] = []
-    script = state.root / 'scripts/build'
-    original = script.read_text().replace('build = pathlib.Path',
-        'import subprocess\n'
-        f'subprocess.run([os.environ["CC"], "-c", {str(outside)!r}, "-o", os.devnull], check=True)\n'
-        'build = pathlib.Path')
-    script.write_text(original)
-    with pytest.raises(ValueError, match='outside the checkout'):
-        build._project_build(state, files)
+    (root / 'pyproject.toml').write_text(f'''[tool.test_graph]
+roots = [{{path = "tests", kind = "tests"}}, {{path = "src", kind = "code"}}]
+pytest_config = "pyproject.toml"
+root_files = []
+canary_folders = []
+broad_folders = []
+program_folders = []
+home_files = []
+deps_skip_extras = []
+deps_skip_packages = []
+programs = []
+reexport_module = ""
+dispatch_file = ""
+dispatch_prefix = ""
+skip_marker = ""
+skip_folder = ""
+skip_plugin = ""
+guard_marker = ""
+[tool.test_graph.plugins.c]
+tests = "tests/c"
+setup = "src/setup.c"
+canaries = ["{test}"]
+build = ["scripts/build"]
+{('strict_inputs = true' if strict else '')}
+''')
+    for args in (['init', '-q'], ['add', '.'], ['-c', 'user.name=Fixture', '-c', 'user.email=test@example.test',
+                                               '-c', 'commit.gpgsign=false', 'commit', '-qm', 'fixture']):
+        subprocess.run(['git', *args], cwd=root, capture_output=True, check=True)
+    return root, test, outside.resolve(), compiler
+
+
+@pytest.mark.native('posix')
+@pytest.mark.skipif(sys.platform != 'darwin', reason='the C graph runner works on macOS')
+@pytest.mark.parametrize(('strict', 'bypass', 'refusal'), [
+    (False, False, ''), (True, False, 'a compile input'), (True, True, 'recorded by the wrapper'),
+])
+def test_compiled_inputs_are_local_evidence_and_strict_mode_is_opt_in(tmp_path, monkeypatch, strict, bypass, refusal):
+    root, test, outside, compiler = _compiled_project(tmp_path, strict, bypass)
+    monkeypatch.setenv('CAIRN_CC', str(compiler))
+
+    def graph(*args):
+        return subprocess.run([sys.executable, '-B', 'dev/tools/test_graph.py', *args], cwd=root,
+                              capture_output=True, text=True, timeout=60)
+
+    run = graph('run', '--files', test)
+    assert run.returncode == (4 if refusal else 0), run.stdout + run.stderr
+    if refusal:
+        assert refusal in run.stderr
+        return
+    store = root / '.git/test-graph'
+    result = json.loads((store / 'runs.jsonl').read_text().splitlines()[-1])
+    compiled, = result['compiled']
+    assert compiled['additional_inputs'] == [str(outside)]
+    assert compiled['files'] == [test]
+    assert [(row['role'], row['version']) for row in compiled['compilers']] == [('cc', 'fixture compiler')]
+    assert str(outside) not in (store / 'graph-darwin.json').read_text()
+
+    reused = graph('run', '--files', test)
+    assert reused.returncode == 0 and 'ran 0 test file(s)' in reused.stdout, reused.stdout + reused.stderr
+    certified = graph('certify')
+    assert certified.returncode == 0, certified.stdout + certified.stderr
+    assert str(outside) not in certified.stdout
+
+    prebuilt = root / 'prebuilt/header.PCH'
+    original = prebuilt.read_bytes()
+    prebuilt.write_text('changed precompiled bytes\n')
+    assert 'test_fixture.c: stale' in graph('status').stdout
+    prebuilt.write_bytes(original)
+    with (root / 'pyproject.toml').open('a', encoding='utf-8') as table:
+        table.write('strict_inputs = true\n')
+    assert 'test_fixture.c: stale' in graph('status').stdout
 
 
 def test_compiler_log_refuses_malformed_records(tmp_path):

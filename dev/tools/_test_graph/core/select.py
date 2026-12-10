@@ -206,6 +206,17 @@ def _kind(path, config):
     return None
 
 
+def _prebuilt_suffixes(config):
+    """Map configured compiled runners to the prebuilt suffixes their results depend on."""
+    return {name: suffixes for name in config.get('plugins', {})
+            if (suffixes := getattr(languages.runner_for(name), 'prebuilt_suffixes', ()))}
+
+
+def _is_prebuilt(path, suffixes, config):
+    return (os.path.splitext(path)[1].casefold() in suffixes and not path.startswith(config.get('unread', ()))
+            and path not in config.get('unreadFiles', ()))
+
+
 def code_reader(path, config):
     """Return the reader of a code path, or None.
 
@@ -556,10 +567,12 @@ def _list_tracked(root, config, err, *, declarations=False):
         return {}
     entries = {}
     refused = []
+    suffixes = {suffix for group in _prebuilt_suffixes(config).values() for suffix in group}
     for path, (blobId, content) in _list_revision(root, sha).items():
         kind = _kind(path, config)
-        if (kind is None or kind == 'walked' and _source_plugin(path, config) is None
-                or kind == 'root_file' and content is not None):
+        prebuilt = _is_prebuilt(path, suffixes, config)
+        if not prebuilt and (kind is None or kind == 'walked' and _source_plugin(path, config) is None
+                             or kind == 'root_file' and content is not None):
             continue
         readDocument = declarations and _is_declaration_document(path, config)
         readSource = _has_source_bytes(path, config) or readDocument
@@ -607,6 +620,7 @@ def list_worktree(root, config, err=None, *, declarations=False):
     - Read files and run read-only Git commands only; write nothing.
     - Never follow a symlink or junction, and omit untracked paths Git ignores under the walked roots.
     - Raise ``ValueError`` when no root is walked or Git cannot list the ignored paths.
+    - Include tracked prebuilt inputs for the configured compilers.
     """
     walked = [prefix.rstrip('/') for prefix, kind in config['kinds'].items() if kind == 'walked']
     if not walked:
@@ -619,6 +633,7 @@ def list_worktree(root, config, err=None, *, declarations=False):
         raise ValueError('could not list Git-ignored paths under the walked roots')
     ignored = set(os.fsdecode(listed.stdout).split('\0'))
     entries = _WorktreeListing()
+    suffixes = {suffix for group in _prebuilt_suffixes(config).values() for suffix in group}
     for rootName in walked:
         if rootName + '/' in ignored:
             continue
@@ -640,8 +655,8 @@ def list_worktree(root, config, err=None, *, declarations=False):
                 if pathChild.is_dir():
                     if pathChild.name != '__pycache__':
                         stack.append(pathChild)
-                elif _source_plugin(relative, config) is not None:
-                    # Read plugin source through the tracked listing, even under walked roots.
+                elif _source_plugin(relative, config) is not None or _is_prebuilt(relative, suffixes, config):
+                    # Read plugin source and prebuilt inputs through the tracked listing, even under walked roots.
                     continue
                 elif pathChild.is_file() and code_reader(relative, config) is None:
                     document = _document_reader(relative)
@@ -698,11 +713,17 @@ def _regular_prose(path, value):
 
 
 class _Snapshot(dict):
-    """A tree with side-specific reader inputs separate from its normal values."""
+    """A tree with side-specific reader and compiler inputs separate from its normal values."""
 
     def __init__(self):
         super().__init__()
         self.reader_inputs = {}
+        self.prebuilt_inputs = {}
+
+
+def _prebuilt_inputs(entries, config):
+    suffixes = {suffix for group in _prebuilt_suffixes(config).values() for suffix in group}
+    return {path: blob for path, (blob, _raw) in entries.items() if _is_prebuilt(path, suffixes, config)}
 
 
 def _snapshot_inputs(root, entries, config, *, worktree):
@@ -761,6 +782,7 @@ def read_worktree(root, config, err=None):
     - Under walked roots, omit untracked Git-ignored paths from the returned
       tree and IDs. Include tracked files even when an ignore pattern matches.
     - Give enabled readers bounded requested metadata separately from the tree and its IDs.
+    - Watch tracked compiler modules and precompiled headers even outside declared roots.
     """
     entries = list_worktree(root, config, err)
     tree, ids = _Snapshot(), {}
@@ -778,6 +800,7 @@ def read_worktree(root, config, err=None):
         else:
             tree[path] = value
     tree.reader_inputs = _snapshot_inputs(root, entries, config, worktree=True)
+    tree.prebuilt_inputs = _prebuilt_inputs(entries, config)
     return tree, ids
 
 
@@ -794,7 +817,7 @@ def build_trees(root, baseEntries, headEntries, worktreeUsed, config):
     Promises:
     - Give the same bytes for a file that is equal on both sides.
     - Read only blobs Git holds or tracked files of the working tree; write nothing.
-    - Keep requested bounded metadata and its ID with the side it came from, without changing tree values.
+    - Keep requested metadata and prebuilt input IDs with the side they came from, without changing tree values.
     """
     def bounded(entries):
         return {entry[0] for path, entry in entries.items()
@@ -851,6 +874,8 @@ def build_trees(root, baseEntries, headEntries, worktreeUsed, config):
             oldTree[path] = _data_value(path, blobId, content)
     newTree.reader_inputs = _snapshot_inputs(root, headEntries, config, worktree=isinstance(headEntries, _WorktreeListing))
     oldTree.reader_inputs = _snapshot_inputs(root, baseEntries, config, worktree=isinstance(baseEntries, _WorktreeListing))
+    newTree.prebuilt_inputs = _prebuilt_inputs(headEntries, config)
+    oldTree.prebuilt_inputs = _prebuilt_inputs(baseEntries, config)
     return oldTree, newTree
 
 
@@ -1835,7 +1860,7 @@ def _edited_owner_tests(oldTree, newTree, config):
     for test, current in keys[1].items():
         stored = keys[0].get(test, {})
         wanted = lambda held: {name: value for name, value in held.items()
-                               if name.startswith(('body:', 'file:', 'plugin:'))}
+                               if name.startswith(('body:', 'file:', 'plugin:', 'prebuilt:'))}
         if key_mismatch(wanted(stored), wanted(current)):
             picked.add(test)
         for name, value in current.items():
@@ -1856,6 +1881,7 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
       setup declaration affects saved passes through its explicit guards.
     - Parsed test guard edits select their own test; changed product promises
       continue to select their guards and callers.
+    - A change to a tracked prebuilt input selects tests of the compilers that can read it.
 
     Parameters
     ----------
@@ -1894,7 +1920,8 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
         if oldTree.get(path) != newTree.get(path)
         or (_is_declared_source(path, config) and _refused_source(newTree.get(path)))
     ]
-    readerInputs = set(getattr(oldTree, 'reader_inputs', {})) | set(getattr(newTree, 'reader_inputs', {}))
+    readerInputs = {*getattr(oldTree, 'reader_inputs', {}), *getattr(newTree, 'reader_inputs', {}),
+                    *getattr(oldTree, 'prebuilt_inputs', {}), *getattr(newTree, 'prebuilt_inputs', {})}
     notAnalyzed = [path for path in changedPaths if path not in readerInputs
                    and not _is_code_path(path, config) and not _is_data(path, config)]
     dataChanged = [path for path in changedPaths if _is_data(path, config) and _kind(path, config) != 'declared']
@@ -2318,6 +2345,8 @@ def result_keys(tree, ids, config):
     - Comparable input hashes come from the source or Git blob IDs. They do
       not depend on Python's syntax tree dump format.
     - Include reader-requested metadata dependencies; absent or unreadable inputs cannot reuse saved results.
+    - Bind tracked prebuilt compiler inputs to the languages that can read them.
+    - Require fresh compiler results when a project enables strict input checks.
     """
     codeTree = {path: raw for path, raw in tree.items() if _is_code_path(path, config)}
     allPaths = {path for path in tree if _kind(path, config) is not None}
@@ -2425,9 +2454,19 @@ def result_keys(tree, ids, config):
         for blob, raw in blobs.items():
             if raw is not None:
                 _INPUT_DIGESTS[(str(root), blob)] = hashlib.sha256(raw).hexdigest()
+    prebuilt = getattr(tree, 'prebuilt_inputs', {})
+    prebuiltDigests = {}
+    for name, suffixes in _prebuilt_suffixes(config).items():
+        inputs = sorted((path, blob) for path, blob in prebuilt.items() if _is_prebuilt(path, suffixes, config))
+        if inputs:
+            prebuiltDigests[name] = _sha256(json.dumps(inputs))
     for test in testPaths:
         name = test_plugin(test, config)
         if name in config.get('plugins', {}):
+            if name in prebuiltDigests:
+                keys[test]['prebuilt:' + name] = prebuiltDigests[name]
+            if config['plugins'][name].get('strict_inputs', False):
+                keys[test]['strict_inputs'] = 'true'
             for path in _plugin_inputs(name, config['plugins'][name]):
                 blob = ids.get(path, '')
                 digest = _INPUT_DIGESTS.get((str(root), blob))
