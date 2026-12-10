@@ -3,10 +3,11 @@
 <!-- promises: Explains the code-map commands, their output and how to read their analysis limits. -->
 
 `code_map.py` makes a bounded, read-only map of a project tree for architecture
-review. It lists top-level components and files, marks non-Python languages as
-unsupported for symbol analysis, and reports public Python functions and classes
-with their locations and short docstring summaries. It parses source as data;
-it never imports or executes inspected files.
+review. The default map lists top-level components and files and reports public
+Python functions and classes with their locations and short docstring summaries.
+The `--outline`, `--planned` and `--recommend` modes can also use installed
+language readers. The tool parses inspected files as data and never imports
+or executes them.
 
 The command writes one JSON object to standard output:
 
@@ -15,6 +16,9 @@ python -I dev/tools/code_map.py --root PATH
 python -I dev/tools/code_map.py --root PATH --changed src/module.py
 python -I dev/tools/code_map.py --root PATH --changed src/a.py --changed src/b.py
 python -I dev/tools/code_map.py --root PATH --release
+python -I dev/tools/code_map.py --root PATH --outline
+python -I dev/tools/code_map.py --root PATH --planned PLAN.md
+python -I dev/tools/code_map.py --root PATH --recommend
 ```
 
 The default is a filesystem map. `--changed` compares functions, including
@@ -43,6 +47,12 @@ neighbors per function. Candidate pairs are ordered by root-relative path,
 source line, and name. When the pair limit truncates work, `sampling` reports
 the full population, comparisons performed, and the unsampled count. Sampling
 is deterministic and evenly spaced over the sorted pair population.
+
+## Finding code to reuse
+
+Use `--outline` to list public functions and classes, or `--planned PLAN.md` to compare a plan’s proposed symbols with existing code. Use `--recommend` to look for existing private functions that might share an implementation. It groups suggestions by folder using words and code structure. Read the suggested functions and their Promises before deciding whether they do the same job.
+
+The v0.11 ranking misses known matches. In a replay of seven past jobs on Cairn revision `35abd704e`, it put the known helper in the top five for **one of seven**. If a folder has few useful suggestions, inspect its outline directly.
 
 ## Fixed Limits
 

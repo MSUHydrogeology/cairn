@@ -14,7 +14,6 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 
 - **Waiting on Maintainer**: Turn on the security settings for Cairn's repository on GitHub (step 1 of the accepted host security proposal).
 - **Waiting on Maintainer**: Confirm GitHub's current repository release immutability setting and review the verified v0.10.1 archive comparison. [Public release evidence](release/evidence/v0.10.1-publication-metadata-2026-12-10.md)
-- **Waiting on Maintainer**: Decide the next move for the architecture recommendation search after its approved retry missed the replay threshold. [Plan](plans/2026-12-09-architecture-outline-and-comparison.md)
 
 ## v0.11
 
@@ -81,13 +80,15 @@ Focus (Maintainer, 2026-12-07): make sure everything Cairn has built is well bui
 | 8 | ~~Adopter layout-page trial~~ | done; archived 2026-12-09; two pairs, no difference observed in copies of shared tools | [trial](plans/archive/2026-11-20-layout-page-trial.md) |
 | 8 | ~~Layout page: the Maintainer's correction check at the release cut~~ | retired by the Maintainer 2026-12-09: "I would like to strike this line" | [trial closeout](plans/archive/2026-11-20-layout-page-trial.md) |
 | 8 | ~~Strengthen the Consumer: it asks each test, rule and file whether it should be here, keeps a test for the failures only it would catch, and gets the module text needed to run on an adopter; no code change; kept local~~ | done; archived 2026-12-09 (module edits `2cb3f90e4` to `959e387a5`); its two trials are v0.12 rows | [plan](plans/archive/2026-12-09-strengthen-the-consumer.md) · [proposal](proposals/archive/2026-12-09-claude-strengthen-the-consumer.md) · [the pass that showed the gaps](measurement/consumer.md#adopter-pass-on-modflow_tools) |
-| 8 | Strengthen the architecture module: an outline of each public function and class; a plan step that compares the promises new code would make with existing ones; the reviewer's check; and ranked recommendations at each release cut. The layout page is dropped | ~~Baseline, reader worker, outline and planned-symbol comparison~~. The approved recommendation retry still reached 1 of 7 targets against a minimum of 4. Ranking, final scoped checks and plan 2 remain open. | [proposal](proposals/archive/2026-12-09-claude-strengthen-the-architecture-module.md) · [plan 1](plans/2026-12-09-architecture-outline-and-comparison.md) · [plan 2](plans/2026-12-09-architecture-plan-step-and-sweep.md) · [layout trial](plans/archive/2026-11-20-layout-page-trial.md) |
+| 8 | Strengthen the architecture module: an outline of each public function and class; a plan step that compares the promises new code would make with existing ones; the reviewer's check; and ranked recommendations at each release cut. The layout page is dropped | ~~Baseline, reader worker, outline and planned-symbol comparison~~. Integrate the advisory recommendation command and publish its 1-of-7 result. Finish the scoped checks and plan 2. | [proposal](proposals/archive/2026-12-09-claude-strengthen-the-architecture-module.md) · [plan 1](plans/2026-12-09-architecture-outline-and-comparison.md) · [plan 2](plans/2026-12-09-architecture-plan-step-and-sweep.md) · [layout trial](plans/archive/2026-11-20-layout-page-trial.md) |
 
 ## v0.12
 
 Focus (Maintainer, 2026-12-07): unattended operation and the monitoring Dashboard, moved from v0.11.
 
 Start v0.12 work after v0.11 is released, per the Maintainer's direction on 2026-12-09.
+
+- Improve the ranking in Code Map’s existing `--recommend` command. Compare against the v0.11 result: the known helper appeared in the top five for 1 of 7 historical jobs. [Replay record](plans/2026-12-09-architecture-outline-and-comparison.md#maintainer-decision-on-the-replay--2026-12-09)
 
 - A cooperative budget guard and unattended loop. Accepted; its plan is next, after the Meter work in v0.10.1 and v0.11. [Proposal](proposals/2026-11-05-codex-budgeted-unattended-work.md)
 - Cairn Dashboard: build the local release-board reader, then run its four-view visual pilot. Accepted; its plan is next. [Proposal](proposals/2026-12-03-codex-local-dashboard-first-view.md)

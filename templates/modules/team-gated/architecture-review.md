@@ -35,6 +35,8 @@ provides that system-wide review when an adopter needs it.
 
 ## Applying the frame
 
+Use `python -I dev/tools/code_map.py --root PATH --recommend` for suggestions about where code could be reused. Inspect the suggested functions and their Promises. The v0.11 ranking missed six of seven known matches in a replay on Cairn. Use `--outline` to inspect a folder’s public functions and classes when the suggestions miss the code you need.
+
 Record the current homes of safety-sensitive helpers in the existing rubric:
 regular-file reading, write containment, terminal encoding and Git execution.
 Look there before adding another implementation. Keep justified standalone

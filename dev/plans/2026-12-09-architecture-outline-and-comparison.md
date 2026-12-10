@@ -73,12 +73,11 @@ One retry is authorized. Rank candidates by relevant words before spending the s
 
 ## Scope check
 
+**Maintainer direction, 2026-12-10.** “I don't want two forked versions of the code. I'd VERY much rather have the documentation say it doesn't work very well yet and have it as an improvement item on v0.12. I also don't want to throw it away.” Integrate the measured retry into the existing Code Map command and its matching installer source. Document the 1-of-7 result for adopters. The replay triggered the decision in step 5. The Maintainer accepts that result for the v0.11 advisory feature. Ranking improvement is on the v0.12 board. Complete the remaining functional checks and review.
+
 Same as the proposal for its tool parts (A, and the tool parts of B and D); the plan template, module text and sweep G go to plan 2. The deferred follow-up (moving the readers out of the test graph) stays on the board and is not started. No file is added to the install table.
 
 ## Shown working
-
-Proposed paths:
-- `tests/test_code_map_outline.py`
 
 Tests in the new `tests/test_code_map_outline.py`, plus one added row in the existing link and special-file refusal test in `tests/security/test_code_map.py` for the plan path (a FIFO, where a plain `open()` would hang), each where a bug would mislead: promise text is used where present and the docstring line (Python) or help line (MATLAB) otherwise; a Python-only repository gives the same outline with and without the graph; a private function is not listed and a private name another file imports is listed in its section; a bare same-name function in another file does not count; twins are listed once; a planted `_test_graph` package under the scanned root is not loaded and a linked package folder is refused; a docstring holding an escape sequence, a bidirectional control and an invisible tag character prints as visible escaped text, is cut at 200 characters before escaping, and stays visible after the JSON is decoded; a planned line matching an existing promise ranks that entry first; a reader that fails on one file gives `(no summary)` and a diagnostic, not an abort; the no-graph case outlines Python only and says so. Plus the step 5 measurements. The Security Review reads the reader boundary (step 2) and the plan-file input (step 4) and runs one planted case for each. Existing `tests/security/test_code_map.py` cases run unchanged.
 

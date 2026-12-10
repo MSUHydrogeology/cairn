@@ -10,6 +10,8 @@ Standard tier, as the Decision fixed it (the Maintainer, 2026-12-09: "Yes, I acc
 
 ## Build summary
 
+The Maintainer accepted advisory recommendation quality for v0.11 on 2026-12-10. In steps 3–5, report what the recommendation search found and missed. Its measured ranking is a baseline for v0.12. A low recommendation score alone does not block a release. The separate plan-author comparison retains its own check. [Decision and replay](2026-12-09-architecture-outline-and-comparison.md#scope-check)
+
 The plan template asks each plan to list the symbols it will add and what they would reuse, the code review records what was checked against that list, and sweep G ranks concrete consolidation recommendations at each release cut.
 
 ## What exists
