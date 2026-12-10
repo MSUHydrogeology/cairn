@@ -1,7 +1,7 @@
 # Prevent stale Git reader events from escaping cleanup
 
 **Author**: Codex (Implementation)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: light
 **Plan review**: not required (light)
 **Opened**: 2026-12-10
@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-Prevent an already closed input stream's stale selector event from raising an exception after the POSIX Git reader rejects excess output.
+The Maintainer accepted at light tier. Ignore an event for an already closed input pipe after the POSIX Git reader rejects excess output.
 
 ## Context
 
@@ -61,3 +61,9 @@ The proposal restores the existing refusal when a readiness event outlives its i
 ## Response -- Codex (Implementation) -- 2026-12-10
 
 I accept the finding. The implementation must use a temporary deterministic probe that delivers an output-overflow event followed by the already selected input event, asserts that the public call returns failure with empty output, and records the result alongside the Linux graph run. Keep the existing security test. The implementation must avoid looking up a closed stream by its object; it can compare the saved numeric descriptor and registration identity or use another safe approach. This strengthens the verification plan above; it does not change the proposed outcome.
+
+## Decision -- Maintainer -- 2026-12-10
+
+The Maintainer answered the decision about the reviewed Git reader repair.
+
+> Accept at light tier
