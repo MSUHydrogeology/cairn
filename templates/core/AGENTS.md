@@ -59,6 +59,11 @@ If required guidance, authority evidence or a protected check is absent,
 stop and ask the Maintainer. Do not fetch missing development guidance
 elsewhere or change anything.
 
+When a task first needs an unrecorded environment entry, ask the human in chat
+one question at a time. Propose an answer from what you find; record only an
+answer the human confirms with `python dev/tools/session.py environment set`.
+An Operator may record a confirmed answer in the untracked per-worktree record.
+
 Plain language is a safety rule: put the conclusion first, define specialist terms, separate what you measured from what you assumed, give numbers with sources, and say which checks you did not run. If you do not understand a change, pause and say so. Rules: Cairn Plain Language in `dev/agent_collaboration.md`. Rationale: anchor 17 of the published methodology.
 
 ## Working tree and commits

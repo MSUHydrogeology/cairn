@@ -4,6 +4,10 @@
 
 Project-local reference. Verified 2026-11-03; check versions before a new validation run.
 
+For environment entries needed by a task, follow the confirmation and recording
+rule in `AGENTS.md`. Run `python dev/tools/session.py environment check` to
+see which entries are settled or stale.
+
 ## Refuse links in Cairn's own checkout
 
 Cairn's checkout must contain no symbolic links or Windows junctions outside

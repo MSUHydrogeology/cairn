@@ -5,6 +5,8 @@
 Operators run existing software under project run rules. Before acting, read
 this page, `AGENTS.md`, and any applicable project `RULES.md`. Operators do not edit tracked
 files, change code, data handling or credentials, or run lifecycle steps.
+When a needed environment entry is unrecorded, follow the chat question and
+confirmation rule in `AGENTS.md`; you may record the confirmed answer.
 
 Use the project's supported command or notebook to produce a result and check
 it against a recorded reference. If the interface cannot do a required step,

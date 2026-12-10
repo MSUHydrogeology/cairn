@@ -296,10 +296,14 @@ or binding path, malformed or unreadable state, and an interpreter tracked by
 the project. The binding remains an operational choice, not an authenticated
 Python identity or provenance check: any absolute, present, executable regular
 file that passes the shape checks can run with the operator's permissions.
-Copying the Git administration directory can carry its binding, and a regular
-`.git` pointer delivered with project files can direct Git to administration
-that contains one. Treat either origin as trusted; after copying, remove the
-per-worktree `cairn/local-env.json` and rerun the scaffold install to rebind.
+Copying the Git administration directory can carry its binding and sections,
+and a regular `.git` pointer delivered with project files can direct Git to
+administration that contains the whole record. Treat either origin as trusted;
+after copying, remove the per-worktree `cairn/local-env.json` and rerun the
+scaffold install to rebind; this also clears the sections. Any agent can record
+a program that later sessions run; the only gate is the chat confirmation rule
+and the checks when the program is used. Credential-location checks catch common
+secret forms, not every secret.
 The legacy `dev/.cairn/local-env.json` ignore rule is retained, but that file is
 never read or migrated. Native Windows junction/reparse handling remains an
 acceptance check and is not claimed by this document until measured there.
