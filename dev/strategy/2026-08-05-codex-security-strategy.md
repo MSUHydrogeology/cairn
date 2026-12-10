@@ -43,7 +43,7 @@ The shared Git reader lets named tools inspect adopter repositories without hand
 
 ### Installation and upgrade
 
-The installer checks where reads and writes can go. Upgrade refuses paths into Git’s own data and checks the saved copy used to combine changes. If that copy cannot be verified, upgrade leaves the work for manual review. Lockfile setup refuses linked destination files. Cairn checks its own checkout for symbolic links and Windows junctions, both of which redirect paths. Installer reports escape supplied names so they display safely. [Upgrade guidance](../../install/UPGRADE.md) · [Installer safety](../../install/SAFETY.md) · [Release checks](../release/RELEASE_PROCESS.md#241-checks-to-run)
+The installer checks where reads and writes can go. Upgrade refuses paths into Git’s own data and checks the saved copy used to combine changes. If that copy cannot be verified, upgrade leaves the work for manual review. Lockfile setup refuses linked destination files. Cairn checks its own checkout for symbolic links and Windows junctions, both of which redirect paths. Installer reports escape supplied names so they display safely. [Upgrade guidance](../../install/UPGRADE.md) · [Installer safety](../../install/SAFETY.md) · [Release checks](../release/RELEASE_PROCESS.md#251-checks-to-run)
 
 ### Adopter security checks
 
@@ -51,13 +51,13 @@ A stock install can run its content check. Optional local API and web checks sta
 
 ### Authority, release, and reporting
 
-The Maintainer decides and signs. Reviewers read the committed work. An agent recording a decision quotes the Maintainer’s authorization. Release certification uses saved test graph results from Mac, Linux, and Windows for the selected commit. Separate security checks still apply. Only the release tag is signed. Each code review asks, for every changed test, skip, allowlist, limit or refusal, what could now pass that would have failed before and whether that is intended. Before the tag, an agent reads the release's added skips and removed assertions and reports to the Maintainer. [Signing key](../../SECURITY.md#the-release-signing-key) · [The cut](../release/RELEASE_PROCESS.md#2-the-cut) Adopters can verify a signed release using independently checked key fingerprints. [Agent collaboration](../agent_collaboration.md#development-lifecycle) · [Release checks](../release/RELEASE_PROCESS.md#241-checks-to-run) · [Release provenance](../../install/PROVENANCE.md)
+The Maintainer decides and signs. Reviewers read the committed work. An agent recording a decision quotes the Maintainer’s authorization. Release certification uses saved test graph results from Mac, Linux, and Windows for the selected commit. Separate security checks still apply. Only the release tag is signed. Each code review asks, for every changed test, skip, allowlist, limit or refusal, what could now pass that would have failed before and whether that is intended. Before the tag, an agent reads the release's added skips and removed assertions and reports to the Maintainer. [Signing key](../../SECURITY.md#the-release-signing-key) · [The cut](../release/RELEASE_PROCESS.md#2-the-cut) Adopters can verify a signed release using independently checked key fingerprints. [Agent collaboration](../agent_collaboration.md#development-lifecycle) · [Release checks](../release/RELEASE_PROCESS.md#251-checks-to-run) · [Release provenance](../../install/PROVENANCE.md)
 
 Use private reporting for a suspected vulnerability. GitHub reports that private vulnerability reporting is enabled for Cairn. [Reporting route](../../SECURITY.md#reporting-a-vulnerability) · [GitHub setting](https://api.github.com/repos/MSUHydrogeology/cairn/private-vulnerability-reporting)
 
 ## Current release work
 
-Run the closing graph runs on Mac, Linux and Windows once the Maintainer says the release is ready, then sign the release tag with the dedicated key. A check that cannot verify the candidate keeps its result open. At the cut, run a shuffled spot check on each native platform and run Bandit and the portable sweep separately. [Planning board](../PLANNING.md) · [Release checks](../release/RELEASE_PROCESS.md#241-checks-to-run)
+Run the closing graph runs on Mac, Linux and Windows once the Maintainer says the release is ready, then sign the release tag with the dedicated key. A check that cannot verify the candidate keeps its result open. At the cut, run a shuffled spot check on each native platform and run Bandit and the portable sweep separately. [Planning board](../PLANNING.md) · [Release checks](../release/RELEASE_PROCESS.md#251-checks-to-run)
 
 ## Live residual register
 

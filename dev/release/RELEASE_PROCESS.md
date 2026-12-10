@@ -4,7 +4,7 @@
 This release process has two major components:
 
 1. **The sweeps, before the cut.** Seven reviews look for worthwhile improvements. Use the release changes to focus each review. Different owners can work in parallel and in any order. Bring findings that need a release decision to the Maintainer in one list.
-2. **The cut, steps 1 to 10, in order.** Set the release version and date, finish the content commits, merge to `master`, certify on every host ([Checks to run](#241-checks-to-run) and the [spot check](#242-release-spot-check)), review shipped instructions and run the security scans, read what changed in the checks, sign the tag, build and try the ZIP, push, publish the Release, record the DOI.
+2. **The cut, steps 1 to 10, in order.** Set the release version and date, finish the content commits, review shipped instructions and run the security scans, merge to `master`, certify on every host ([Checks to run](#251-checks-to-run) and the [spot check](#252-release-spot-check)), read what changed in the checks, sign the tag, build and try the ZIP, push, publish the Release, record the DOI.
 
 Letters mark the sweeps because their order does not matter; numbers mark the cut because its order does.
 
@@ -13,7 +13,7 @@ Letters mark the sweeps because their order does not matter; numbers mark the cu
 1. Before the cut, run the [sweeps](#1-the-sweeps) and settle the findings that need a release decision.
 2. Follow [The cut](#2-the-cut), steps 1 to 10, in order.
 
-   **Where the Maintainer is needed.** Settle the changelog emphasis in [Step 2](#22-step-2-finish-the-content-commits), approve the merge in [Step 3](#23-step-3-merge-into-master), and sign the tag locally with agent assistance in [Step 7](#27-step-7-sign-the-tag-locally). After the [Step 8 ZIP try-out](#28-step-8-build-and-try-the-zip) passes, the Maintainer pushes and publishes with agent assistance in [Step 9](#29-step-9-push-and-publish-the-release). Provide the version DOI when Zenodo issues it in [Step 10](#210-step-10-record-the-version-doi).
+   **Where the Maintainer is needed.** Settle the changelog emphasis in [Step 2](#22-step-2-finish-the-content-commits), approve the merge in [Step 4](#24-step-4-merge-into-master), and sign the tag locally with agent assistance in [Step 7](#27-step-7-sign-the-tag-locally). After the [Step 8 ZIP try-out](#28-step-8-build-and-try-the-zip) passes, the Maintainer pushes and publishes with agent assistance in [Step 9](#29-step-9-push-and-publish-the-release). Provide the version DOI when Zenodo issues it in [Step 10](#210-step-10-record-the-version-doi).
 
 3. [After the tag](#3-after-the-tag), the Consumer pass goes first on the next version's board. The release never waits for it.
 
@@ -83,15 +83,15 @@ Propose the lens, the question it owns, and why an existing lens does not cover 
 
 **Before starting the cut.** Resolve the findings that need a release decision. Fix what is in scope for this release and give approved deferrals a named home. Use Sweep E to check that the version files, changelog and tag preparation are ready.
 
-**Who does what.** The release agent carries out the preparation and checks in steps 1 to 6, executes the approved local fast-forward in Step 3, and assists the Maintainer with signing and publication. The Maintainer signs the tag, pushes `master` and the signed tag, and publishes the Release.
+**Who does what.** The release agent carries out the preparation and checks in steps 1 to 6, executes the approved local fast-forward in Step 4, and assists the Maintainer with signing and publication. The Maintainer signs the tag, pushes `master` and the signed tag, and publishes the Release.
 
 **The steps.**
 
 - [ ] [Step 1. Set the release version and date](#21-step-1-set-the-release-version-and-date)
 - [ ] [Step 2. Finish the content commits](#22-step-2-finish-the-content-commits)
-- [ ] [Step 3. Merge into `master`](#23-step-3-merge-into-master)
-- [ ] [Step 4. Certify on every host](#24-step-4-certify-on-every-host)
-- [ ] [Step 5. Review shipped instructions and run security scans](#25-step-5-review-shipped-instructions-and-run-security-scans)
+- [ ] [Step 3. Review shipped instructions and run security scans](#23-step-3-review-shipped-instructions-and-run-security-scans)
+- [ ] [Step 4. Merge into `master`](#24-step-4-merge-into-master)
+- [ ] [Step 5. Certify on every host](#25-step-5-certify-on-every-host)
 - [ ] [Step 6. Read what changed in the checks](#26-step-6-read-what-changed-in-the-checks)
 - [ ] [Step 7. Sign the tag locally](#27-step-7-sign-the-tag-locally)
 - [ ] [Step 8. Build and try the ZIP](#28-step-8-build-and-try-the-zip)
@@ -113,15 +113,42 @@ Finish every content commit on the development branch, including the release met
 * `.zenodo.json` — check that its title, description, creators and keywords still match `CITATION.cff`. It carries no version number. Its `license` names MIT, the same as `CITATION.cff`, which lists the single license.
 * `CHANGELOG.md` — first consolidate `## Unreleased` for a human reader: merge entries that describe the same change, drop entries a later entry undid, and group what remains by what a user or adopter notices. Then open the section with one short paragraph, in plain words, saying what this release is for and what matters most in it. Show the draft to the Maintainer and settle the emphasis before the section is renamed. Then rename it to `## <version> — <date>`, and open a fresh empty `Unreleased` above it.
 
-### 2.3 Step 3. Merge into `master`
+### 2.3 Step 3. Review shipped instructions and run security scans
 
-The agent names the full finished release commit and local `master` in chat. In an attended run, only after the Maintainer directly approves that exact commit and branch in the agent’s active chat, the agent serializes access to the checkout and target ref through the post-check. Check a clean checkout attached to `master`, record its tip and confirm it is an ancestor of or equal to the approved commit. Immediately before `git merge --ff-only <approved-commit>`, recheck `master`, cleanliness and the recorded tip. Stop on a missing, ambiguous or relayed approval, a dirty, detached or different checkout, an ahead or diverged target, a changed branch or tip, or a failed command. Before releasing the checkout and ref, confirm the same branch names the exact approved commit and the checkout is clean; stop on mismatch. Drain, scheduled and other unattended runs park the merge even after earlier approval. Step 9 is the push.
+#### 2.3.1 Review shipped instructions
 
-### 2.4 Step 4. Certify on every host
+The Maintainer-assigned security reader checks every prose source the release candidate ships. Start with the candidate's tracked template inventory:
 
-Follow [Checks to run](#241-checks-to-run) on Mac, Linux and Windows using Python 3.13, and save each host's green verdict. If the candidate changes, confirm the graphs are green for it and run the security scans (step 5) on the commit to be signed. Then run the [spot check](#242-release-spot-check) on each host.
+```bash
+git ls-tree -r --name-only <candidate> -- templates
+```
 
-#### 2.4.1 Checks to run
+Reconcile that list with the install registries and the candidate's scaffold manifest so the reader knows which sources are delivered, including optional and module-specific files. Include `templates/onboarding/agent-team-onboarding.md` and `templates/onboarding/dev-tour.md`, which the installer also ships. Read prose in any format, including prose embedded in structured files. Classify each excluded non-prose source with a reason. A file extension does not decide whether a source is prose.
+
+Run both scanners from a fresh detached checkout of that candidate, using its scanner code and policy inputs:
+
+```bash
+python tests/check_cairn.py
+python dev/tools/content_scan.py --audit
+```
+
+Before either command, verify that checkout `HEAD` is the candidate and that tracked and untracked files are clean. Record the candidate ID, verified checkout identity, covered paths, exclusions and reasons, reader, findings and dispositions, and both scan results in the cut's existing release evidence. Missing prose coverage, failed scans, or unresolved unsafe instructions leave readiness unpassed.
+
+The review can start earlier. For the release candidate, reconcile the inventory and read new or changed shipped prose. Carry earlier reading forward where the text is byte-identical. Carry scan results forward only when the scanned files and relevant scanner inputs are byte-identical. Rerun affected scans from a fresh verified checkout of the candidate.
+
+#### 2.3.2 Run the security scans in the cut clone
+
+On the Mac, make a fresh `git clone` of the Mac's repository at `/private/tmp/cairn-cut` (remove an earlier one first) and check out the candidate without fetching more refs. Run `python -B dev/release/security_check.py --bandit <full-candidate-commit>`. Record its exit and summary. Any nonzero exit stops the cut, including missing Bandit or an incomplete scan. In the same clone, run `python -B dev/release/security_check.py --cut-sweep <full-candidate-commit>`. The command checks that HEAD and the exact startup helper, runner and release policy bytes match the candidate before running the sweep. It starts the verified helper from a private temporary file and passes the verified runner bytes to it. It scans the tree and every branch and tag in the clone. Only exit 0 (CLEAN) passes. An input refusal or exit 5 (a scan leg did not run fully), 10 (findings) or 20 (degraded) stops the cut. Triage findings privately using the runner's `--triage-record <absolute path>` and the same `--policy dev/release/portable_security_policy.json`. A committed credential means stopping and telling the Maintainer to revoke it. Put the exit, the clone's `git rev-parse HEAD` and the summary in the release notes. The reviewed false positives in `dev/release/portable_security_policy.json` name that clone path and the history's commit ids and line numbers (`dev/release/evidence/secrets-scan-review-2026-11-23.md`): a clone elsewhere, a rewritten commit or an edit to an archived file gives exit 10, so repeat the scan on the final commit and, for a new hit, review it the same way and commit the entry before the tag. Before pushing, confirm that `git rev-parse master` prints the full commit recorded by the security scans.
+
+### 2.4 Step 4. Merge into `master`
+
+After Step 3 passes, the agent names the full commit checked in that step and local `master` in chat. In an attended run, only after the Maintainer directly approves that exact commit and branch in the agent’s active chat, the agent serializes access to the checkout and target ref through the post-check. Check a clean checkout attached to `master`, record its tip and confirm it is an ancestor of or equal to the approved commit. Immediately before `git merge --ff-only <approved-commit>`, recheck `master`, cleanliness and the recorded tip. Stop on a missing, ambiguous or relayed approval, a dirty, detached or different checkout, an ahead or diverged target, a changed branch or tip, or a failed command. Before releasing the checkout and ref, confirm the same branch names the exact approved commit and the checkout is clean; stop on mismatch. Drain, scheduled and other unattended runs park the merge even after earlier approval. Step 9 is the push.
+
+### 2.5 Step 5. Certify on every host
+
+Follow [Checks to run](#251-checks-to-run) on Mac, Linux and Windows using Python 3.13, and save each host's green verdict. If the candidate changes, repeat Steps 3 and 4 for the new commit before certifying it. Then run the [spot check](#252-release-spot-check) on each host.
+
+#### 2.5.1 Checks to run
 
 Run these checks against the release candidate.
 
@@ -144,7 +171,7 @@ Name the interpreter alongside every suite figure — see `install/DEPENDENCY_BU
 
 **Upgrade check.** On the Mac, upgrade a project installed by each release the candidate upgrades from directly: every tag of the two previous minor releases and every earlier tag of the current minor (at 0.9.1: v0.7.0, v0.8.0, v0.8.1 and v0.9.0). For each, in scratch, install from a clone at the tag with a collaborative-team profile and commit, then follow `install/UPGRADE.md` with the candidate. `install/verify_integrity.py` must say OK at the end. A refusal, or a manual step the guide does not name, stops the cut. Put each route's result in the release notes.
 
-#### 2.4.2 Release spot check
+#### 2.5.2 Release spot check
 
 After each host's graph is green, run the spot check on that host ([Certifying runs](../rules/certifying-runs.md) says what it checks):
 
@@ -153,33 +180,6 @@ python -B dev/release/graph_release.py spot-check
 ```
 
 If it fails, fix the cause and rerun on that host before proceeding. Use `--seed N` to repeat a choice. Hosts can run theirs at the same time, and the spot check needs no separate record.
-
-### 2.5 Step 5. Review shipped instructions and run security scans
-
-#### 2.5.1 Review shipped instructions
-
-The Maintainer-assigned security reader checks every prose source the release candidate ships. Start with the candidate's tracked template inventory:
-
-```bash
-git ls-tree -r --name-only <candidate> -- templates
-```
-
-Reconcile that list with the install registries and the candidate's scaffold manifest so the reader knows which sources are delivered, including optional and module-specific files. Include `templates/onboarding/agent-team-onboarding.md` and `templates/onboarding/dev-tour.md`, which the installer also ships. Read prose in any format, including prose embedded in structured files. Classify each excluded non-prose source with a reason. A file extension does not decide whether a source is prose.
-
-Run both scanners from a fresh detached checkout of that candidate, using its scanner code and policy inputs:
-
-```bash
-python tests/check_cairn.py
-python dev/tools/content_scan.py --audit
-```
-
-Before either command, verify that checkout `HEAD` is the candidate and that tracked and untracked files are clean. Record the candidate ID, verified checkout identity, covered paths, exclusions and reasons, reader, findings and dispositions, and both scan results in the cut's existing release evidence. Missing prose coverage, failed scans, or unresolved unsafe instructions leave readiness unpassed.
-
-The review can start earlier. For the release candidate, reconcile the inventory and read new or changed shipped prose. Carry earlier reading forward where the text is byte-identical. Carry scan results forward only when the scanned files and relevant scanner inputs are byte-identical. Rerun affected scans from a fresh verified checkout of the candidate.
-
-#### 2.5.2 Run the security scans in the cut clone
-
-On the Mac, make a fresh `git clone` of the Mac's repository at `/private/tmp/cairn-cut` (remove an earlier one first) and check out the candidate without fetching more refs. Run `python -B dev/release/security_check.py --bandit <full-candidate-commit>`. Record its exit and summary. Any nonzero exit stops the cut, including missing Bandit or an incomplete scan. In the same clone, run `python -B dev/release/security_check.py --cut-sweep <full-candidate-commit>`. The command checks that HEAD and the exact startup helper, runner and release policy bytes match the candidate before running the sweep. It starts the verified helper from a private temporary file and passes the verified runner bytes to it. It scans the tree and every branch and tag in the clone. Only exit 0 (CLEAN) passes. An input refusal or exit 5 (a scan leg did not run fully), 10 (findings) or 20 (degraded) stops the cut. Triage findings privately using the runner's `--triage-record <absolute path>` and the same `--policy dev/release/portable_security_policy.json`. A committed credential means stopping and telling the Maintainer to revoke it. Put the exit, the clone's `git rev-parse HEAD` and the summary in the release notes. The reviewed false positives in `dev/release/portable_security_policy.json` name that clone path and the history's commit ids and line numbers (`dev/release/evidence/secrets-scan-review-2026-11-23.md`): a clone elsewhere, a rewritten commit or an edit to an archived file gives exit 10, so repeat the scan on the final commit and, for a new hit, review it the same way and commit the entry before the tag. Before pushing, confirm that `git rev-parse master` prints the full commit recorded by the security scans.
 
 ### 2.6 Step 6. Read what changed in the checks
 
@@ -200,9 +200,9 @@ The first command lists additions and deletions, including file moves. The secon
 
 ### 2.7 Step 7. Sign the tag locally
 
-The release agent gathers the green graph verdicts, each host's [spot check](#242-release-spot-check) result, and the commit checked by the security scans. The agent supplies the exact commit and the signing command. The Maintainer confirms that the checks cover that commit and signs the tag locally. Record the signed tag object ID and gate commit.
+The release agent gathers the green graph verdicts, each host's [spot check](#252-release-spot-check) result, and the commit checked by the security scans. The agent supplies the exact commit and the signing command. The Maintainer confirms that the checks cover that commit and signs the tag locally. Record the signed tag object ID and gate commit.
 
-* A **signed annotated tag** naming the exact full commit id reported by the security gate. That commit must be on local `master`, which step 3 already merged. Create the tag without pushing it, as the Maintainer, with your GitHub-verified committer email:
+* A **signed annotated tag** naming the exact full commit id reported by the security gate. That commit must be on local `master`, which Step 4 already merged. Create the tag without pushing it, as the Maintainer, with your GitHub-verified committer email:
 
   ```bash
   GIT_COMMITTER_EMAIL=<your-verified-address> git -c gpg.format=ssh -c gpg.ssh.program=ssh-keygen tag -s <tag> <full-gate-commit> -m "Cairn <tag>"

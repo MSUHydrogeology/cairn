@@ -15,7 +15,7 @@ Use seven improvement reviews focused on release changes and settle findings tha
 
 ## Context
 
-Cairn’s working rules reserve all merge execution to the Maintainer. The release procedure calls for a local fast-forward in Step 3 and assigns the agent preparation work. The Maintainer clarified that they approve merges into `master` and want an agent to carry them out. They asked to align the other copies of the rule and authorized updating the release procedure. Cairn has already recorded an agent carrying out a local fast-forward after direct Maintainer approval in an adopter trial. [Current rule](../../../AGENTS.md#working-tree-and-commits) · [Current cut](../../release/RELEASE_PROCESS.md#23-step-3-merge-into-master) · [Recorded trial](../../measurement/consumer.md#adopter-pass-on-modflow_tools)
+Cairn’s working rules reserve all merge execution to the Maintainer. The release procedure calls for a local fast-forward in Step 3 and assigns the agent preparation work. The Maintainer clarified that they approve merges into `master` and want an agent to carry them out. They asked to align the other copies of the rule and authorized updating the release procedure. Cairn has already recorded an agent carrying out a local fast-forward after direct Maintainer approval in an adopter trial. [Current rule](../../../AGENTS.md#working-tree-and-commits) · [Current cut](../../release/RELEASE_PROCESS.md#24-step-4-merge-into-master) · [Recorded trial](../../measurement/consumer.md#adopter-pass-on-modflow_tools)
 
 ## Proposal
 

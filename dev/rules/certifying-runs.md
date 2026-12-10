@@ -10,7 +10,7 @@ Maintainer asks.
 
 **Certify at a cut.** Each host runs `python -B dev/release/graph_release.py certify` from the candidate checkout. Cairn's release step verifies the checkout and release policy before reading the graph's release verdict. To fill a named release gap, run `python -B dev/tools/test_graph.py run --certification --files <path>`.
 
-**Spot check at a cut.** After certification, each host runs `python -B dev/release/graph_release.py spot-check`. The graph reruns one tenth of that host's certified test files, rounding up, as a check on the saved evidence ([release process](../release/RELEASE_PROCESS.md#242-release-spot-check)).
+**Spot check at a cut.** After certification, each host runs `python -B dev/release/graph_release.py spot-check`. The graph reruns one tenth of that host's certified test files, rounding up, as a check on the saved evidence ([release process](../release/RELEASE_PROCESS.md#252-release-spot-check)).
 
 **A file that is not green.** A failure, or a skip the graph does not accept, leaves the file unpassed on that host. Fix the cause and run that file again.
 
