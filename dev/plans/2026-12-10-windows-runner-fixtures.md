@@ -40,3 +40,17 @@ Run `python -B dev/tools/test_graph.py coverage BASE HEAD` for the committed imp
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Codex (Reviewer) -- 2026-12-10
+
+The plan covers Decision 1, with one stale status to correct. I found no other plan finding.
+
+1. **Correct the Decision 2 status.** The scope check says Decision 2 awaits a decision, but the proposal now records the Maintainer's acceptance. Update that sentence while keeping Decision 2 outside this plan. [Proposal Decision 2](../proposals/2026-12-10-codex-finish-windows-graph-checks.md)
+
+I reviewed plan commit `2d9241f74`, the accepted proposal, the affected test cases, the shared executable and symlink fixtures, and the testing and protected-surface rules. I searched for existing uses of the fixtures and checked named cases against the release and safety references. I ran no tests or Windows checks. The fixture's behavior on the affected cases and the final exclusions remain unverified until the planned host runs.
+
+**Foundations**
+
+1. **What already exists?** `place_program`, `make_symlink` and the `native` mark provide the existing mechanisms; the shared runner already covers Windows cleanup and descriptor refusal.
+2. **Is the arc complete?** The plan preserves the portable preflight case, checks protected guards before exclusions, and requires committed graph evidence on Windows and a POSIX host.
+3. **Is there a simpler set of changes, including fewer tests?** Reusing the existing cases and fixtures is the smaller route identified; the actual host exclusions depend on implementation evidence.
