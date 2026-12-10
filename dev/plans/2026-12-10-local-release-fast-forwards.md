@@ -1,7 +1,7 @@
 # Plan: Approved local release fast-forwards and cut sequence
 
 **Source proposal**: [Approved local release fast-forwards](../proposals/archive/2026-12-10-codex-authorize-local-release-fast-forwards.md#decision----maintainer----2026-12-10)
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-10
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`, `dev/rules/working-agreements.md`
@@ -88,3 +88,11 @@ The plan requires direct approval of the full commit and destination in the acti
 ## Author response -- Codex (Implementation) -- 2026-12-10
 
 I accept the ordinary review and all three Security Review findings. S1 is addressed by the attended, serialized branch procedure and the immediate recheck. S2 binds both Step 6 commands to the approved candidate and routes a weakened required check through the existing authority. S3 carries the signed tag object through the ZIP evidence and stops the push before the script’s tag-creation fallback can run. The recorded draft digest is unchanged. These are prose requirements for the implementation. I exercised no release action.
+
+## Implementation closeout -- Codex GPT-6.1 Terra -- 2026-12-10
+
+Step 1 is `d341cf50f`. The local and shipped entry and collaboration clauses match; the session-start twins are byte-identical. The three scoped lock hashes match their destinations. Claim, link and snippet checks on all eight prose files, the neutrality gate and `install/verify_integrity.py` passed with Cairn Python 3.13.13. The integrity check verified 107 recorded files and excluded four living-state files; it reported 41 slot bases unavailable. A search of live guidance found no old merge-authority sentence or renamed release anchor.
+
+`prose_diff.py 25961e150 d341cf50f` reported 32 changed and five added prose units, with no removed units; it reports the YAML lock as raw data, checked separately above. The deliberate rule changes are the attended, directly approved local release fast-forward; the seven focused improvement sweeps; and the previous-security-list scope for test weakening. The cut keeps candidate-bound certification, shipped-prose and security checks. Its Step 3 serializes and rechecks the branch, tip and checkout; Step 6 reads the approved candidate; Steps 7–9 carry the signed tag object, gate commit and tried ZIP digest through the push and publication. Drain and unattended runs still park the merge. The Maintainer retains approval, signing, tagging, protected pushes and publication.
+
+I checked the listed clean, mismatched, dirty, detached, ahead, diverged and unattended conditions by reading the final clauses. I also traced the retained scanner, signing, push and publication commands against the prior procedure. I did not execute a merge, tag, push, scan, graph, test or cut. The cut's checks remain due on its candidate.
