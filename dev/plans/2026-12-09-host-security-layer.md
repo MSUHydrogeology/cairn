@@ -121,3 +121,13 @@ I reviewed commit `971411cfe`, the accepted proposal, applicable rules, the plan
 ## Plan review disposition -- Codex -- 2026-12-09
 
 Finding accepted. The bounded remeasurement above records the revision, date, commands, exact scopes, local tracking-ref comparison and limits. The old test and page totals did not name their inputs, so the new totals are not presented as like-for-like changes. Setting readback remains the Maintainer-owned handoff in step 1. No scanner, settings action or network fetch was run. The plan is ready to implement after this disposition is committed.
+
+## Code review -- Codex (Reviewer) -- 2026-12-10
+
+**Finding: the wrapper inventory omits distinct security boundaries.** The plan asks for each refusal and guard, its controlled input, threat and relevance to a scientific project. The strategy note groups the network policy controls but does not explain that disjoint local and deployed principal ordinals and derived credential names prevent a local loopback check from resolving a deployed credential (`templates/modules/team-gated/_security_net/policy.py`, lines 21–25, 114–122 and 243–252). Nor does it identify `require_loopback` in `net.py` as the local destination boundary. Record those controls and their reasons, threats and scientific-project relevance, and account for the other guard families against the source. A direct read of the completed inventory against the wrappers settles this finding.
+
+**Foundations.** Existing wrappers provide the controls; the strategy note records their purpose. The arc remains incomplete until the inventory accounts for the distinct guard families. Grouping repeated checks by shared purpose is reasonable when it preserves each distinct boundary and threat.
+
+The 30-revision secret and Python comparisons correctly mark unavailable host results as unavailable. Missing adopter authorization is recorded as unavailable, not as evidence that the host has no usable layer; it does not trigger the alternative offline comparison. The nine-pin advisory comparison states its date and limits and discloses the failed pip-audit invocation and direct API substitution. No source changes or new public functions were in this review; planned symbols checked: none.
+
+I read the plan, the committed strategy record and selected wrapper source at the recorded boundaries. I did not access private alerts or settings, run scanners or tests, or independently verify the public advisory responses. This review does not establish that every other inventory row is complete.
