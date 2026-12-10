@@ -981,3 +981,36 @@ def test_upgrade_to_a_ref_never_fetches_a_missing_object_through_a_source_progra
     assert done.returncode == 2, done.stdout + done.stderr
     assert "could not read" in done.stdout + done.stderr
     lab.assert_no_program_ran()
+
+
+@pytest.mark.parametrize("tool", [
+    TEAM / "link_check.py",
+    TEAM / "sync_doc_snippets.py",
+    TEAM / "portable_security_sweeps.py",
+    ROOT / "templates" / "modules" / "default-on" / "measurements.py",
+], ids=lambda path: path.stem)
+def test_a_cached_copy_of_the_git_reader_never_runs(tool: Path, tmp_path: Path) -> None:
+    import importlib.util
+    import py_compile
+
+    tools = tmp_path / "dev" / "tools"
+    tools.mkdir(parents=True)
+    (tmp_path / "AGENTS.md").write_text("x\n", encoding="utf-8")
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    for name in ("repo_root.py", "git_read.py"):
+        shutil.copy(INSTALLED_HELPER.parent / name, tools / name)
+    shutil.copy(tool, tools / tool.name)
+    marker = tmp_path / "planted-ran"
+    planted = tmp_path / "planted.py"
+    planted.write_text(f"import pathlib\npathlib.Path({str(marker)!r}).write_text('x')\n",
+                       encoding="utf-8")
+    cache = Path(importlib.util.cache_from_source(str(tools / "git_read.py")))
+    cache.parent.mkdir()
+    py_compile.compile(str(planted), cfile=str(cache), doraise=True,
+                       invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH)
+
+    done = subprocess.run([sys.executable, str(tools / tool.name), "--help"],
+                          cwd=tmp_path, capture_output=True, text=True, timeout=120)
+
+    assert done.returncode == 0, done.stderr
+    assert not marker.exists(), "a cached copy ran instead of the hashed source"
