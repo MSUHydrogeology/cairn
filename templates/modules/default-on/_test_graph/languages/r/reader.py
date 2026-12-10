@@ -6,22 +6,46 @@ It reads ``.R`` files only when the project's configuration holds the ``r`` plug
 ``name <- function``, ``name = function`` or ``name <- \\(x)`` (a backtick name counts); a guard names a top-level
 function, and top-level statements after it belong to it. Blocks are the braces. Comments are ``#``; strings are
 ``"`` and ``'`` (which may span lines), raw strings ``r"(...)"`` and backtick names. A file whose strings, comments
-or brackets do not balance is refused. The header is the first ``#`` comment block, after a shebang.
+or brackets do not balance is refused. The header is the first ``#`` comment block, after a shebang. A name that starts with a dot is private; a test's ``source("file")`` is its link to that file, and
+a test's names also hold the dotted ones.
 
 Promises:
 - The reader gives the core the facts ``languages/scan.py`` describes; a refused file is opaque, never an error.
 """
+
+import posixpath
+import re
 
 from .. import scan
 
 ROLE = 'code'
 PLUGIN = 'r'
 
+_SOURCE = re.compile(r"""\b(?:sys\.)?source\(\s*["']([^"']+)["']""")
+
+
+def _visible(line, name, code):
+    """R's rule: a name that starts with a dot is hidden; every other top-level name is public."""
+    return not name.startswith('.')
+
+
+def _links(code):
+    """Read the ``source("file")`` calls of a file: ``[('', reference, None)]`` (a whole file, no member)."""
+    return [('', found[1], None) for found in _SOURCE.finditer(code)]
+
+
+def _resolve(reference, path):
+    """Name the files a ``source`` call may mean: relative to the test's folder, or to the repository top."""
+    found = [scan.join_relative(reference, path), posixpath.normpath(reference)]
+    return [name for name in dict.fromkeys(found) if name is not None and not name.startswith(('..', '/'))]
+
 TABLE = scan.Language(
     plugin=PLUGIN, suffix='.R', comment='#', quotes='', multiline='"\'`', raw='paren',
     starts=(
         (r'(?P<name>[A-Za-z.][\w.]*|`[^`]+`)\s*(?:<-|=)\s*(?:function\b|\\\()', 'function'),
     ),
+    public=_visible, links=_links, resolve=_resolve, dotted=True,
 )
 
-scan.Reader(plugin=PLUGIN, suffix=TABLE.suffix, parse=scan.table_parser(TABLE)).install(__name__)
+scan.Reader(plugin=PLUGIN, suffix=TABLE.suffix, parse=scan.table_parser(TABLE), resolve=TABLE.resolve,
+            private_reach=True).install(__name__)
