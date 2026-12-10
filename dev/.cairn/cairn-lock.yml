@@ -684,8 +684,9 @@
       "verbatim": true
     },
     {
+      "base_hash": "sha256:0f2c60ffaa32d2bd68957f45dc7effce7c5a3321c9431697dd6a20bc28c1c5aa",
       "dst": "dev/tools/prose_diff.py",
-      "hash": "sha256:0f2c60ffaa32d2bd68957f45dc7effce7c5a3321c9431697dd6a20bc28c1c5aa",
+      "hash": "sha256:5b2172b37860f160aad078c524d910605591629cc4305163785681c32ce8bfde",
       "src": "modules/team-gated/prose_diff.py",
       "verbatim": true
     },
