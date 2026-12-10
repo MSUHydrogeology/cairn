@@ -16,6 +16,8 @@ The hosts are the user's own, so they live in ``~/.cairn/remotes.json`` (or the 
 
 For a copy named ``cairn-remote-<host>``, the suffix selects that exact host. For ``cairn-remote``, the optional key
 ``"launcher": true`` marks the host; without it the only host is used, and several hosts are refused.
+On Windows, a WSL host uses ``wsl`` (the distribution name) instead of ``ssh``, ``os: posix``, and
+``transfer_windows`` (the Windows path to the same folder as the Linux ``transfer`` path).
 
 For example, ``test_graph.py run --launcher cairn-remote-linux ...`` uses a copy named ``cairn-remote-linux``.
 ``CAIRN_LAUNCHER_CAIRN_REMOTE_LINUX`` names that copy outside the checkout (``[tool.test_graph] launchers`` lists the
@@ -47,7 +49,7 @@ Promises:
   ``PATH`` for that command only. Each command gets its own default scratch
   folder. Cleanup touches only that invocation's folder.
   Importing this file only defines names.
-- ``identity`` answers the launcher name, its selected host and the SHA-256 of this file; it refuses an unknown
+- ``identity`` answers the launcher name, its selected SSH host or WSL distribution and the SHA-256 of this file; it refuses an unknown
   host or a conflicting launcher mark, so the core can refuse a wrapper whose target changes.
 - ``run COMMIT -- ARGUMENT ...`` (a hex commit, not a host name) sends COMMIT to the host in a bundle and runs the graph's
   ``run`` arguments there, in a private worktree whose ``HEAD`` equals COMMIT with no change before and after;
@@ -77,7 +79,7 @@ import time
 from pathlib import Path
 
 SSH_OPTIONS = ("-o", "ConnectTimeout=30", "-o", "ServerAliveInterval=60")
-KEYS = ("ssh", "os", "checkout", "transfer", "python")
+KEYS = ("os", "checkout", "transfer", "python")
 NAME = "cairn-remote"
 _COMMIT = re.compile(r"[a-f0-9]{40,64}\Z")  # a commit or a SHA-256 in hex
 _SECONDS = 24 * 3600  # the whole graph on a host: no real run takes a day
@@ -107,6 +109,18 @@ def load_hosts(path: Path | None = None) -> dict:
         missing = [key for key in KEYS if not isinstance(host, dict) or not isinstance(host.get(key), str)]
         if missing:
             raise ValueError(f"host {name!r} lacks {', '.join(missing)}")
+        if ("ssh" in host) == ("wsl" in host):
+            raise ValueError(f"host {name!r}: specify exactly one of ssh or wsl")
+        transport = "wsl" if "wsl" in host else "ssh"
+        if not isinstance(host[transport], str) or not host[transport]:
+            raise ValueError(f"host {name!r}: {transport} must be a nonempty string")
+        if transport == "wsl":
+            if not isinstance(host.get("transfer_windows"), str) or not host["transfer_windows"]:
+                raise ValueError(f"host {name!r}: wsl requires transfer_windows")
+            if host["os"] != "posix":
+                raise ValueError(f"host {name!r}: wsl requires posix os")
+        elif "transfer_windows" in host:
+            raise ValueError(f"host {name!r}: transfer_windows is only for wsl")
         if host["os"] not in ("posix", "windows"):
             raise ValueError(f"host {name!r}: os must be posix or windows")
     return hosts
@@ -130,6 +144,9 @@ def remote_command(host: dict, words: list[str]) -> str:
 
 
 def _ssh(host: dict, command: str, *, capture: bool = False) -> subprocess.CompletedProcess:
+    if "wsl" in host:
+        return subprocess.run(["wsl.exe", "-d", host["wsl"], "--exec", "sh", "-c", command],
+                              capture_output=capture, text=True, check=False)
     for attempt in (1, 2):  # one retry: hosts sometimes time out during the banner exchange
         result = subprocess.run(["ssh", *SSH_OPTIONS, host["ssh"], command],
                                 capture_output=capture, text=True, check=False)
@@ -147,6 +164,17 @@ def _scp_target(host: dict, name: str) -> str:
     return f"{host['ssh']}:{_remote_path(host, name).replace(chr(92), '/')}"
 
 
+def _copy_bundle(host: dict, bundle: Path) -> bool:
+    if "wsl" in host:
+        try:
+            shutil.copyfile(bundle, Path(host["transfer_windows"]) / bundle.name)
+            return True
+        except OSError as error:
+            print(f"remote: could not copy bundle: {error}", file=sys.stderr)
+            return False
+    return subprocess.run(["scp", "-q", *SSH_OPTIONS, str(bundle), _scp_target(host, bundle.name)]).returncode == 0
+
+
 def current_branch() -> str:
     """The branch this checkout is on; refuses a detached HEAD."""
     name = subprocess.run(["git", "-C", str(_repo_root()), "branch", "--show-current"],
@@ -157,6 +185,14 @@ def current_branch() -> str:
 
 
 def sync(host: dict, branch: str) -> int:
+    """Sync a branch to a host.
+
+    Promises:
+    - Refuse branch names outside letters, digits, dot, underscore, slash and hyphen before copying.
+    """
+    if not re.fullmatch(r"[A-Za-z0-9._/-]+", branch):
+        print("sync: branch must use only letters, digits, dot, underscore, slash or hyphen", file=sys.stderr)
+        return 2
     root = _repo_root()
     short = subprocess.run(["git", "-C", str(root), "rev-parse", "--short=8", branch],
                            capture_output=True, text=True, check=True).stdout.strip()
@@ -166,7 +202,7 @@ def sync(host: dict, branch: str) -> int:
         subprocess.run(["git", "-C", str(root), "bundle", "create", str(bundle), branch, "--tags"],
                        check=True, capture_output=True)
         digest = hashlib.sha256(bundle.read_bytes()).hexdigest()
-        if subprocess.run(["scp", "-q", *SSH_OPTIONS, str(bundle), _scp_target(host, name)]).returncode:
+        if not _copy_bundle(host, bundle):
             print("sync: copy to the host failed", file=sys.stderr)
             return 1
     remote = _remote_path(host, name)
@@ -490,7 +526,7 @@ def _launcher_host(hosts):
 def identity():
     """Return the answer to ``identity``: name, host and the SHA-256 of this file."""
     host = _launcher_host(load_hosts())
-    return {"name": _launcher_name(), "host": host["ssh"], "sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
+    return {"name": _launcher_name(), "host": host.get("ssh", host.get("wsl")), "sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
 
 
 def _bundle(commit, folder):
@@ -513,7 +549,7 @@ def launch(commit, arguments):
     with tempfile.TemporaryDirectory(prefix="cairn-launch-") as folder:
         bundle = _bundle(commit, folder)
         digest = hashlib.sha256(bundle.read_bytes()).hexdigest()
-        if subprocess.run(["scp", "-q", *SSH_OPTIONS, str(bundle), _scp_target(host, bundle.name)]).returncode:
+        if not _copy_bundle(host, bundle):
             print("launch: copy to the host failed", file=sys.stderr)
             return 1
     remote = _remote_path(host, bundle.name)
@@ -521,7 +557,9 @@ def launch(commit, arguments):
     words = [remote, commit, digest, "--", *[host["python"] if word == "{python}" else word for word in command]]
     payload = base64.urlsafe_b64encode(json.dumps(["launch", words]).encode("ascii")).decode("ascii")
     line = remote_command(host, ["{python}", "dev/tools/remote.py", "_run_here", payload])
-    child = subprocess.Popen(["ssh", *SSH_OPTIONS, host["ssh"], line], stdin=subprocess.PIPE)
+    transport = (["wsl.exe", "-d", host["wsl"], "--exec", "sh", "-c", line] if "wsl" in host
+                 else ["ssh", *SSH_OPTIONS, host["ssh"], line])
+    child = subprocess.Popen(transport, stdin=subprocess.PIPE)
     try:  # the pipe stays open while we run: when it closes, the host ends the command
         return child.wait()
     finally:

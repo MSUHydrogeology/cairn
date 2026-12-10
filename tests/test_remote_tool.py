@@ -6,11 +6,13 @@ Guards:
 - dev.tools.remote.main
 - dev.tools.remote.clean
 - dev.tools.remote.check
+- dev.tools.remote.sync
 """
 
 from __future__ import annotations
 
 import base64
+import io
 import json
 import os
 import shlex
@@ -29,6 +31,9 @@ POSIX = {"ssh": "linux-dev", "os": "posix", "checkout": "/home/cairn/Code/cairn"
 WINDOWS = {"ssh": "cairn-windows", "os": "windows", "checkout": "C:\\Users\\cairn\\Code\\cairn",
            "transfer": "C:\\Users\\cairn\\Transfer", "python": "C:\\envs\\cairn\\python.exe",
            "path_prefix": "C:\\Program Files\\Git\\usr\\bin"}
+WSL = {"wsl": "Ubuntu", "os": "posix", "checkout": "/home/cairn/project",
+       "transfer": "/home/cairn/Transfer", "transfer_windows": r"\\\\wsl.localhost\\Ubuntu\\home\\cairn\\Transfer",
+       "python": "/usr/bin/python3"}
 
 
 def test_posix_command_runs_in_the_checkout_with_the_configured_python_and_quotes_words():
@@ -57,6 +62,65 @@ def test_load_hosts_refuses_a_missing_file_a_missing_key_and_an_unknown_os(tmp_p
         remote.load_hosts(path)
     path.write_text(json.dumps({"linux": POSIX}))
     assert remote.load_hosts(path) == {"linux": POSIX}
+
+
+@pytest.mark.parametrize("host, valid", [
+    (WSL, True),
+    ({**WSL, "ssh": "also-ssh"}, False),
+    ({k: v for k, v in WSL.items() if k != "wsl"}, False),
+    ({k: v for k, v in WSL.items() if k != "transfer_windows"}, False),
+    ({**POSIX, "transfer_windows": "unexpected"}, False),
+])
+def test_host_transport_configuration(tmp_path, host, valid):
+    path = tmp_path / "hosts.json"
+    path.write_text(json.dumps({"host": host}))
+    if valid:
+        assert remote.load_hosts(path) == {"host": host}
+    else:
+        with pytest.raises(ValueError):
+            remote.load_hosts(path)
+
+
+def test_wsl_run_uses_exec_and_identity_reports_distribution(monkeypatch):
+    calls = []
+    def run(words, **kwargs):
+        calls.append(words)
+        return subprocess.CompletedProcess(words, 0, "", "")
+    monkeypatch.setattr(remote.subprocess, "run", run)
+    monkeypatch.setattr(remote, "load_hosts", lambda path=None: {"linux": WSL})
+    assert remote.main(["run", "linux", "--", "printf", "%s", "a b"]) == 0
+    assert calls[0][:6] == ["wsl.exe", "-d", "Ubuntu", "--exec", "sh", "-c"]
+    assert remote.identity()["host"] == "Ubuntu"
+
+
+def test_sync_refuses_hostile_branch_before_copy(monkeypatch, capsys):
+    monkeypatch.setattr(remote, "_repo_root", lambda: pytest.fail("must refuse before accessing the checkout"))
+    assert remote.sync(WINDOWS, 'x"&calc&"') == 2
+    assert "branch must use" in capsys.readouterr().err
+
+
+def test_wsl_launcher_copies_bundle_and_uses_exec(tmp_path, monkeypatch):
+    transfer = tmp_path / "transfer"
+    transfer.mkdir()
+    host = {**WSL, "transfer_windows": str(transfer)}
+    monkeypatch.setattr(remote, "load_hosts", lambda path=None: {"linux": host})
+    def bundle(_commit, folder):
+        path = Path(folder) / "run.bundle"
+        path.write_bytes(b"bundle")
+        return path
+    monkeypatch.setattr(remote, "_bundle", bundle)
+    calls = []
+    class Child:
+        stdin = io.BytesIO()
+        def wait(self):
+            return 0
+    def popen(words, **kwargs):
+        calls.append(words)
+        return Child()
+    monkeypatch.setattr(remote.subprocess, "Popen", popen)
+    assert remote.launch("a" * 40, ["--preview"]) == 0
+    assert (transfer / "run.bundle").read_bytes() == b"bundle"
+    assert calls[0][:6] == ["wsl.exe", "-d", "Ubuntu", "--exec", "sh", "-c"]
 
 
 def test_main_sends_a_commit_to_the_launcher_and_a_host_name_to_the_remote_run(monkeypatch, capsys):
