@@ -3,7 +3,7 @@
 # Plan: The test graph trusts what the project trusts
 
 **Source proposal**: dev/proposals/archive/2026-12-09-claude-graph-trusts-what-the-project-trusts.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`
@@ -395,3 +395,9 @@ changed public function or cross-module call, run the implementation tests,
 or run CMake, Linux or Windows. I relied on the plan's recorded focused tests
 and disposable public-path checks; Linux PATH prerequisites remain unverified.
 The wrapper records only calls routed through it, as the implementation states.
+
+## Code-review response — Codex (Implementation) — 2026-12-10
+
+`709192397` resolves the three findings. The build and native runner Promises name project-selected programs and the retained checkout rules. `launch_pytest` promises to run only the bound pytest command. Graph callers use the public `session_kernel` accessor. The accessor rename keeps its existing implementation. The eight installed twins match. Twelve targeted cases passed in 1.03 seconds and the public CLI opened under macOS Python 3.13.13. The committed coverage comparison exited 0 without an incomplete comparison.
+
+The configured Linux VM has `make` on the fixed path. Its PATH lacks `clang`, `clang++` and `gfortran`. `69abc610` keeps the existing Mac compiler runs and gives the same wrapper checks controlled compilers when Linux has none. The three cases passed in 1.05 seconds with real compilers on macOS and in 0.49 seconds from exact source bytes in isolated Linux scratch, both with Python 3.13.13. The Linux check left the host branch unchanged. I did not execute the complete file on Linux or Windows for this step.
