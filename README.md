@@ -247,7 +247,7 @@ See [the documentation plan](https://github.com/MSUHydrogeology/cairn/blob/maste
 | [install/dimensions/](install/dimensions/) | How the configuration varies with the codebase and team. |
 | [install/](install/) | Installation, upgrades, and integrity checks. |
 | [tests/](https://github.com/MSUHydrogeology/cairn/tree/master/tests) | Cairn tests and their supporting tools. |
-| [release/](https://github.com/MSUHydrogeology/cairn/tree/master/release) | Release machinery. |
+| [dev/release/](https://github.com/MSUHydrogeology/cairn/tree/master/dev/release) | Release machinery. |
 | [docs/](docs/README.md) | Start here: a map of the guides. |
 | [examples/](examples/) | Small repositories showing the workflow. |
 | [docs/case-studies/](docs/case-studies/) | Accounts of using Cairn in research-software projects. |
