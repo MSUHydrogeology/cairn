@@ -74,6 +74,35 @@ plan's *Scope* must name the doctrine-surface touched (or an explicit
 
 Prose gates: `python tests/check_cairn.py` and `python dev/tools/link_check.py`.
 
+## Plan review -- Claude Sonnet 5.5 (Reviewer, medium tier) -- 2026-12-09
+
+Verdict: REVISE. The plan is sound in shape, but six points below would make the implementer guess. I read the plan, the template, `code_map.py`'s layout, `repo_root.load_package`, the readers' `summarize` and `reader_for`, and the proposal's measurements. I ran nothing and did not read the Security Review (it is written separately).
+
+**Foundations**
+
+1. **What already exists?** The plan reuses the walker, the parse worker, the supervisor and `_neighbors`, which is right. It does not use `core/facts.py`'s `declarations` or the Python reader for Python files, and it does not say which source wins for Python (see finding 3).
+2. **Is the arc complete?** Mostly. Gaps: the reader call needs a `config` the plan never names (finding 1); the planned-list format is shared with plan 2 but fixed by neither (finding 5); the display escape is left to the implementer (finding 6).
+3. **Is there a simpler set of changes, including fewer tests?** Yes, in one place: the non-Python outline text. See finding 2. The test list is otherwise tight.
+
+**Findings**
+
+1. **The reader call needs a `config`, and the plan does not say where it comes from.** `summarize(path, raw, config, needles=(), *, declarations=False, isTest=False)` takes one (`languages/scan.py` line 256), and `reader_for`'s docstring says several languages are read "only with that plugin". If the config is read from `--root`, the scanned project's settings reach the reader, which step 2 says must not happen. Satisfier: step 2 states the config passed (a fixed built-in value, not read from `--root`) and whether plugin-gated languages are outlined, with the outline's diagnostic saying which were skipped.
+2. **The readers do not return a first docstring line or help-comment line.** `summarize` gives `kinds`, `public` and, with `declarations`, the promise text. Step 3 promises "else the first docstring line or first MATLAB help comment line" for non-Python files, and `_reader_lines`'s job line says "definitions and promise text". Nothing returns a docstring line for C, JavaScript, R or MATLAB. Satisfier: either say non-Python entries carry the promise text or `(no summary)` only (the simpler choice; the proposal's strength claim rests on promises), or name the new code that reads the help line and where it lives.
+3. **Python has two meanings of public and the plan does not pick one for Python.** Step 3 says public is "the reader's `public` set limited to its `kinds` where the graph is installed, and the code map's own flag where it is not". For Python, both exist and can differ (the reader's set includes bound import names, per the proposal review; the map's flag is underscore and nesting). Outlines then differ by whether the graph is installed. Also unsaid: whether methods (`Class.method` in `kinds`) are entries. Satisfier: one rule for Python stated in step 3 (and a test that the outline is the same with and without the graph for a Python-only repository), and methods stated in or out.
+4. **Cost and shape of the reader subprocess.** Step 2 runs a reader per file in a fresh `-I` subprocess that must import `repo_root` and load the whole `_test_graph` package each time. `load_package` caches only inside one process, and `_place_of` refuses a tool folder that is not a known Cairn place or lacks `AGENTS.md`, so the outline covers Python only there. Under the 60-second command limit, one spawn and one package load per non-Python file may not fit on a large tree. Step 1 times only the existing modes, so it will not show this. Satisfier: run one worker per language batch (or one per command) with a per-file time limit inside it, or state a measured per-file cost and a cap on files read, and have step 1 time a package load in `-I` mode.
+5. **The planned-list format is fixed by nobody.** Step 4 parses "Planned symbols" from a plan, but plan 2 (the plan template) starts after this plan's step 6 and carries the template that defines that list. The only example is this plan's own `| Symbol | Job |` table. Satisfier: step 4 states the exact accepted form (the table, first column symbol, second column job; a line cap and a row cap) and plan 2's template step is told to use it. A plan with no such list gives a diagnostic, not an error.
+6. **The display escape is deferred and the safe answer is already known.** The tool's output is ASCII JSON, and `json` escapes every control character below 0x20 (including ESC) as `\u001b`, so no raw escape sequence reaches a terminal. Adding `encode_display` adds a load of the session kernel for no byte the JSON does not already cover. The proposal said printed text passes through `encode_display`, so this is a Maintainer-accepted default; but the plan's own wording lets the review decide it. Satisfier: decide here. Recommend keeping the JSON escape and testing it (the planned escape-sequence test), and say the proposal's line is met by the output staying JSON; if a plain-text output mode is added, `encode_display` is used for that mode only.
+
+**Smaller points**
+
+- Step 5 runs the "below four of seven stops the plan" measurement after steps 2 to 4 are built. The cheapest and most decisive part (do the seven helpers reach the "shared but private" section by import or module attribute, not a bare name?) can run on a `git archive` copy of `35abd704e` in step 1, before any code. The proposal's own review raised this (its finding 1). Move that part to step 1.
+- Numbers to check against the proposal: this plan says "one of six jobs", "4 of 9 copies" and "seven shared-helper jobs"; the proposal says the neighbor score found one of the jobs measured and that five of seven had a home in a top five with either lead. Keep the seven-job replay as the stop test and cite the proposal's line, so the implementer does not count against a different denominator.
+- "Shown working" says tests go in `tests/security/test_code_map.py` "or a new" file, while Proposed paths names only the new file. Pick the new file and list any edit to the old one.
+- Step 2 adds a refusal (a `_test_graph` under `--root` is not loaded). The rule in "Review rules" asks for attacker, controlled input, harm and a distinguishing test. The plan names the cases but not the attacker; one line ("the scanned repository's author plants a package that the map would run") closes it. This belongs to the Security Review's read as well.
+- Sequencing: this plan reads the readers' `public` sets after the test-coupling plan's step 4. The working tree shows that plan's edits uncommitted, so step 1 must confirm that step landed at the commit it records.
+
+I did not run: any code, any test, any measurement; Windows and Linux paths are not read. A plan review does not reopen whether the idea should happen.
+
 ## Plan costs
 
 <!-- The archive command fills this table from saved measurements. -->
