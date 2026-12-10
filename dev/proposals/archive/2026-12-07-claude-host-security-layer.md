@@ -14,7 +14,7 @@ Cairn turns on the free security scanning its host offers, tells adopters to do 
 
 ## Context
 
-The strategy note [Host security tools](../strategy/2026-12-04-claude-host-security-tools.md), measured 2026-12-04 at `22ec4c4fc`, found that on `MSUHydrogeology/cairn`:
+The strategy note [Host security tools](../../strategy/2026-12-04-claude-host-security-tools.md), measured 2026-12-04 at `22ec4c4fc`, found that on `MSUHydrogeology/cairn`:
 
 - secret scanning, push protection and Dependabot security updates are disabled; only Dependabot alerts are on;
 - `master` has no branch protection and the repository has no workflows, so no code scanning;
@@ -48,7 +48,7 @@ A host layer costs little and is independent of Cairn's: different engine, patte
 
 ## Documentation / doctrine surface
 
-Step 2 edits the security modules in `templates/modules/` and the adoption-levels note (shipped prose, not code). Step 3's results go in a strategy or record file. No rule file changes here; if step 4 changes the security stack, its proposal names the surfaces. Routing per [`dev/DOCUMENTATION_PLAN.md`](../DOCUMENTATION_PLAN.md).
+Step 2 edits the security modules in `templates/modules/` and the adoption-levels note (shipped prose, not code). Step 3's results go in a strategy or record file. No rule file changes here; if step 4 changes the security stack, its proposal names the surfaces. Routing per [`dev/DOCUMENTATION_PLAN.md`](../../DOCUMENTATION_PLAN.md).
 
 ## Evidence / verification plan
 
