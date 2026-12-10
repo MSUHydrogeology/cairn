@@ -1,7 +1,7 @@
 # Plan: Fold the interpreted runners' own execute steps into the shared row
 
 **Source proposal**: dev/proposals/archive/2026-12-09-claude-fold-runner-execute-steps.md
-**Status**: ready-to-implement
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/conventions.md`, `dev/rules/testing.md`
@@ -144,3 +144,18 @@ Reviewed at `16e991aae`. Verdict: **ACCEPT**, with six points the implementer se
 3. **Does each addition earn its keep?** `scratch_env` and `run_unit` are justified only if the two `_execute` functions get shorter; the commit message must show it, and the plan's own rule leaves a language alone if not. `verify` on `Row` and in `build.json` is justified by deleting R-named code from the engine and from `plan`.
 
 Not run: any test, `claim_check.py` on the plan's claims about other files beyond the spot checks above, Windows and Linux.
+
+## Implementation closeout -- Implementer (Developer role, Sonnet 5.5) -- 2026-12-09
+
+Works for what was built; two of the plan's folds were not done, by the plan's own rule. Commits: `b2dbb522` (steps 1 and 2, results only), `8e7e8231` (step 3), `9682d9b9` (step 4), `66854808` (step 5), `af8372ea` (steps 6 and 7).
+
+- **Python, Rust and MATLAB keep their own `execute`.** Python needs the working tree and has no driver hash, so `native.begin` cannot take it; Rust and MATLAB helpers would add about 22 lines to `interpreted.py` to remove about 10 elsewhere. The reasons are in `interpreted.py`'s header and in "Step 1 result" and "Step 2 result". The helper line counts are from a draft I counted, not from built code.
+- **Built:** `Row.verify(root, paths)`, called by `run` after `begin` and `refuse_files`, before the plan and any child; R's `refuse_test_folder_files` is its first user. The reference engine's `verify` field (one name, `host-package-versions`) replaces its `language == "r"` branch; `read_places`, `read_locked`, `_rows` and `_PLACES` moved from the R runner to `languages/native.py`. The engine no longer imports a language runner; `reference_cli.py` still imports the graph. Twins refreshed in each commit.
+- **Departures from the plan's text:** `test_r_stamp_is_withheld_on_a_version_mismatch` had to name `verify` in its spec, because without the field nothing runs the check (the plan said unchanged). The five R-reader calls in `tests/test_native_runners.py` now go through `native`. One new test each for `Row.verify` (`tests/test_interpreted_rows.py`) and an unknown `verify` (`tests/test_reference_build.py`).
+- **Effect:** R's `build.json` bytes changed, so an existing R reference store's setup stamp differs once and its setup reruns. Every interpreted runner's identity hash changed (`interpreted.py` and the R runner).
+- **Checks run:** 13 stub-launcher cases in `test_interpreted_rows.py` and `test_r_refuses_files_testthat_runs_for_the_folder` after step 4; after step 5, `test_reference_build.py` and `test_native_runners.py` (111 passed). `link_check.py` is clean. `claim_check.py` returned 0 on the plan and the README.
+- **Not run:** the full `test_interpreted_rows.py` after step 5, because another build's rename of the VM tool's module in the working tree made that file fail to import; Windows and Linux; any R, Rust or MATLAB toolchain.
+- **Pre-existing failures, not from this change:** `tests/test_reference_cli.py::test_exported_repository_excludes_out_and_the_graph_accepts_it` fails the same way on a clean checkout of HEAD; `python tests/check_cairn.py` flags `dev/release/report_boundary.py:57` (another build's file).
+
+Remaining: rerun `tests/test_interpreted_rows.py` once the `vm.py` rename is committed. Home: the remote-tool build that owns the rename.
+Remaining: the `test_reference_cli.py` export failure at HEAD. Home: not filed; the Maintainer's call.
