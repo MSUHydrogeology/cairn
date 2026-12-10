@@ -1,7 +1,7 @@
 # Plan: The code map's outline and two comparison modes
 
 **Source proposal**: dev/proposals/archive/2026-12-09-claude-strengthen-the-architecture-module.md
-**Status**: implementing
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`, `dev/rules/testing.md`
@@ -196,3 +196,81 @@ Commit `c3b00e0c4` addresses both findings: relative module imports resolve agai
 I ran disposable CLI probes on macOS: Python promise and MATLAB help text appeared; a bare same-name private function did not count as shared; a package planted under the scanned root did not execute; a missing or linked tool-side reader package produced `readers-unavailable`, and the link's marker did not execute. The Python-only outline matched with and without readers. A planted per-file reader exception gave `reader-failed` and `(no summary)` for that file while preserving the other file's result. The FIFO plan refusal is in the existing security test.
 
 On a `2d3c9a01e` archive, Cairn Python 3.13.13 took 31.20 seconds for `--outline`, 31.17 seconds for `--planned`, and 45.58 seconds for `--recommend`. All exited 1 with `readers-unavailable` after the parser deadline; the planned run also found no supported table. The recommendation output contained 12,699 incomplete leads across 53 folders, with 997,920 comparisons. These outputs cannot set a reliable per-folder limit for the later sweep. Evidence is in `/private/tmp/cairn-recommend-timing.JZtvcJ/`. The Maintainer accepted the earlier 1-of-7 replay for advisory use in v0.11 and put ranking improvement in v0.12.
+
+## Full-tree timing and sweep limit -- Codex (Implementation) -- 2026-12-10
+
+The full-tree run now completes within the parser budget. In the earlier baseline, the walk used almost the entire 30-second budget starting one isolated Python parser for each file, and the language-reader batch was left without enough time. The earlier archive of `eec9e507` had 428 Python files and 314 unique byte sequences. Commit `fa435ab67` reuses a successful parse in the three outline-derived modes when the current file's bytes match and its AST nodes and definitions still fit the remaining budgets. Each path is read and charged separately. The cache points to source rows the outline already retains, and twins share their symbol and import-link collections. Path-specific function rows carry their own paths.
+
+I ran the public commands on committed archives on macOS with Cairn Python 3.13.13 in isolated mode. All three exited zero. The outline and recommendation measurements use `fa435ab67`. The planned measurement uses `bf614d850` with this plan as the input.
+
+| Command | Wall seconds | Parser seconds | Result |
+|---|---:|---:|---|
+| `--outline` | 30.82 | 28.208 | 891 outline entries, zero diagnostics |
+| `--planned` | 30.73 | 28.007 | 8 rows, zero diagnostics |
+| `--recommend` | 46.151 | 26.670 | 13,249 leads in 53 folders, zero diagnostics |
+
+Recommendation used 998,580 of the 1,000,000 comparisons and 19,173 of the 20,000 symbol slots. On the same pristine `1956fe5f6` archive, macOS reported peak child memory of 120,651,776 bytes for the completed scratch candidate and 104,628,224 bytes for the incomplete stock run. These peaks describe whole runs with different amounts of completed work. The committed archive run peaked at 142,229,504 bytes. Raw runs are in `/private/tmp/cairn-code-map-fa435ab67.9pakKd.*`, `/private/tmp/cairn-code-map-bf614d850.VaYXpI.planned.*` and `/private/tmp/cairn-parse-reuse-rss.oSVwUY.*`.
+
+The initial advisory sweep reads **one ranked lead per folder**, or 53 reads on this archive. At an assumed 30 seconds per lead for initial triage, that is about 27 minutes. The v0.12 ranking evaluation can inform whether additional reads repay the time.
+
+The existing outline and security tests passed on the byte-identical scratch candidate (40 passed, 4 skipped in 41.09 seconds). A disposable public-command check produced identical output with and without reuse apart from the two time fields. With the scratch limit lowered to three definitions, both versions charged the first two-definition file, refused its identical twin at the symbol limit and reported that analysis of the following file had stopped. The installed and shipped files match, and the scoped upgrade refreshed the Code Map lock row. Linux and Windows timing checks were outside this run.
+
+The first planned run completed the scan but missed this plan’s table after matching a reference in the preamble. Commit `bf614d850` recognizes the section’s Markdown heading or bold label. The public command found all eight rows in this committed plan, and the existing command test passed with a `## Planned symbols` heading. The plan-file read and row limits still apply.
+
+The test-graph coverage comparison `83961d1ec..bf614d850` reported no new or incomplete findings. The step 5 measurement and step 6 timing checks are complete. The existing code review and its implementation response are above. The legacy summary escape belongs to the R3 follow-up under “Shown working.”
+
+| Folder | Measured leads |
+|---|---:|
+| `dev/release` | 356 |
+| `dev/tools` | 873 |
+| `dev/tools/_intent` | 351 |
+| `dev/tools/_meter` | 618 |
+| `dev/tools/_session` | 430 |
+| `dev/tools/_test_graph/core` | 726 |
+| `dev/tools/_test_graph/languages` | 362 |
+| `dev/tools/_test_graph/languages/c` | 27 |
+| `dev/tools/_test_graph/languages/cpp` | 27 |
+| `dev/tools/_test_graph/languages/fortran` | 36 |
+| `dev/tools/_test_graph/languages/harness` | 9 |
+| `dev/tools/_test_graph/languages/java` | 10 |
+| `dev/tools/_test_graph/languages/javascript` | 81 |
+| `dev/tools/_test_graph/languages/julia` | 109 |
+| `dev/tools/_test_graph/languages/markdown` | 10 |
+| `dev/tools/_test_graph/languages/matlab` | 179 |
+| `dev/tools/_test_graph/languages/python` | 333 |
+| `dev/tools/_test_graph/languages/r` | 112 |
+| `dev/tools/_test_graph/languages/rust` | 117 |
+| `examples/scientific-minimal` | 10 |
+| `install` | 117 |
+| `install/_scaffold` | 659 |
+| `reference-model` | 200 |
+| `reference-model/python/benchmarks` | 27 |
+| `reference-model/python/src/groundwater` | 105 |
+| `reference-model/python/tests` | 72 |
+| `templates/modules/default-on` | 407 |
+| `templates/modules/default-on/_test_graph/core` | 721 |
+| `templates/modules/default-on/_test_graph/languages` | 362 |
+| `templates/modules/default-on/_test_graph/languages/c` | 27 |
+| `templates/modules/default-on/_test_graph/languages/cpp` | 27 |
+| `templates/modules/default-on/_test_graph/languages/fortran` | 36 |
+| `templates/modules/default-on/_test_graph/languages/harness` | 9 |
+| `templates/modules/default-on/_test_graph/languages/java` | 10 |
+| `templates/modules/default-on/_test_graph/languages/javascript` | 81 |
+| `templates/modules/default-on/_test_graph/languages/julia` | 109 |
+| `templates/modules/default-on/_test_graph/languages/markdown` | 10 |
+| `templates/modules/default-on/_test_graph/languages/matlab` | 179 |
+| `templates/modules/default-on/_test_graph/languages/python` | 333 |
+| `templates/modules/default-on/_test_graph/languages/r` | 112 |
+| `templates/modules/default-on/_test_graph/languages/rust` | 117 |
+| `templates/modules/team-gated` | 794 |
+| `templates/modules/team-gated/_intent` | 331 |
+| `templates/modules/team-gated/_security_net` | 222 |
+| `templates/modules/team-gated/issue-capture` | 26 |
+| `templates/skills/_lib` | 536 |
+| `templates/skills/_lib/_meter` | 599 |
+| `templates/skills/_lib/_session` | 421 |
+| `tests` | 926 |
+| `tests/contract` | 278 |
+| `tests/integration` | 125 |
+| `tests/security` | 458 |
+| `tests/unit` | 37 |
