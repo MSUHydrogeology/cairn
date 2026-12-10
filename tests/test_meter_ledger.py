@@ -25,6 +25,11 @@ pytestmark = pytest.mark.skipif(os.name != "posix", reason="the meter keeps its 
 
 
 def test_the_ledger_lock_is_busy_for_a_live_holder_and_renewed_by_a_long_run(tmp_path, monkeypatch):
+    """Promises:
+
+    - A second refresh is refused with ledger_busy while a live process holds the ledger lock, and never takes it over.
+    - The lock file is private to its owner, a long run renews its lease, and releasing it removes the file.
+    """
     namespace = runpy.run_path(str(METER), run_name="meter_lock_test")
     take, release, beat = namespace["_take_lock"], namespace["_release_lock"], namespace["_beat"]
     area = tmp_path / "meter"
