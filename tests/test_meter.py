@@ -217,6 +217,11 @@ def test_the_report_counts_only_this_checkouts_project_when_two_hold_the_same_pl
 
 
 def test_this_session_counts_its_subagents_and_keeps_unnamed_replies_on_the_reason_line():
+    """Promises:
+
+    - The report's this-session block counts the latest session's replies with its sub-agents' replies.
+    - A reply the provider does not tie to a session is kept out of that count and named on the reason line, not dropped.
+    """
     namespace = runpy.run_path(str(METER), run_name="meter_session_test")
     session_block, build, render = (namespace["_session_block"], namespace["build_report"],
                                     namespace["render_report"])
