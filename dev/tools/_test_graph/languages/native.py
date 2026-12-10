@@ -38,6 +38,7 @@ import json
 import math
 import os
 import re
+import shutil
 import signal
 import stat
 import subprocess
@@ -186,7 +187,70 @@ def source_hashes(root, config, **files):
 # ---------------------------------------------------------------------------
 
 
-def toolchain(env_name, default, version_args, *, root, plain=False, check=None):
+def same_folder(path, folder):
+    """Return whether a resolved path is in a folder, including case aliases.
+
+    Promises:
+    - Compare each resolved ancestor with ``folder`` by filesystem identity.
+    - Return false when no ancestor is the folder.
+    """
+    path, folder = Path(path).resolve(strict=True), Path(folder).resolve(strict=True)
+    return any(os.path.samefile(part, folder) for part in (path, *path.parents))
+
+
+def _named_in_folder(path, folder):
+    """Check lexical ancestors as well as the resolved target."""
+    return any(os.path.samefile(part, folder) for part in (path, *path.parents)) or same_folder(path, folder)
+
+
+def project_program(value, env_name, default, *, root, section='compilers', name=None, executable=True):
+    """Resolve a project program or its host fallback without running it.
+
+    Promises:
+    - Refuse network-share spellings before any filesystem access.
+    - Bind checkout-relative files to their committed bytes; refuse absolute
+      checkout paths and resolve bare names only on the fixed absolute PATH.
+    - Return the resolved path and a tracked name, or None for a host file.
+    """
+    if value is not None and (not isinstance(value, str) or not value or not value.isprintable()):
+        raise ValueError('program name must be printable text')
+    if value is not None and len(value) >= 2 and value[0] in '/\\' and value[1] in '/\\':
+        raise ValueError('network-share program paths are not allowed')
+    root = Path(root).resolve()
+    if value is not None and not Path(value).is_absolute() and ('/' in value or '\\' in value):
+        path, _ = committed_file(root, head_tracked(root), value)
+        if executable and not os.access(path, os.X_OK):
+            raise ValueError('project program is not executable')
+        return path, value
+    if value is not None and not Path(value).is_absolute():
+        record = select._kernel().read_environment(root).get(section, {}).get(name or value, {})
+        entry = record.get('value')
+        if os.environ.get(env_name):
+            value = os.environ[env_name]
+        elif record.get('state') == 'stale':
+            raise ValueError(f'the recorded {env_name} program is stale')
+        elif isinstance(entry, dict) and 'path' in entry:
+            value = entry['path']
+        elif isinstance(entry, str):
+            value = entry
+        else:
+            value = shutil.which(value, path=os.pathsep.join(p for p in os.defpath.split(os.pathsep) if os.path.isabs(p)))
+    if value is None:
+        value = os.environ.get(env_name) or (default() if callable(default) else default)
+    if not value or len(value) >= 2 and value[0] in '/\\' and value[1] in '/\\':
+        raise ValueError(f'{env_name} does not name an available local program')
+    given = Path(value)
+    if not given.is_absolute():
+        raise ValueError(f'{env_name} must name an absolute program')
+    path = given.resolve(strict=True)
+    if _named_in_folder(given, root):
+        raise ValueError('an absolute program path may not lie inside the checkout')
+    if not path.is_file() or executable and not os.access(path, os.X_OK):
+        raise ValueError('program is not an executable regular file' if executable else 'file is not regular')
+    return path, None
+
+
+def toolchain(env_name, default, version_args, *, root, plain=False, check=None, selected=None):
     """Find a program from host settings and return its identity.
 
     The program comes from the environment variable ``env_name`` or ``default`` (a path, or a function that
@@ -201,7 +265,7 @@ def toolchain(env_name, default, version_args, *, root, plain=False, check=None)
         ``path`` (the resolved program), ``sha256`` (its bytes), ``version`` (the first line of the output, or
         ``''``), ``output`` (all of it) and ``version_sha256``.
     """
-    value = os.environ.get(env_name)
+    value = selected if selected is not None else os.environ.get(env_name)
     if value is None:
         value = default() if callable(default) else default
     if not value:
@@ -212,7 +276,7 @@ def toolchain(env_name, default, version_args, *, root, plain=False, check=None)
     root = Path(root).resolve()
     try:
         path = given.resolve(strict=True)
-        if given.is_relative_to(root) or path.is_relative_to(root):
+        if _named_in_folder(given, root):
             raise ValueError(f'the program {env_name} names lies inside the checkout')
         if (plain and path != given) or not path.is_file() or not os.access(path, os.X_OK):
             raise ValueError(f'the program {env_name} names must be a plain executable file')
@@ -618,6 +682,9 @@ def acquisition(root, config, plugin, runtime, *, bridge, driver=None):
     _, native_bytes = committed_file(root, tracked, tool_file(config, NATIVE_PATH))
     found = [(bridge_bytes, 'bridge_sha256'), (native_bytes, 'native_sha256')]
     verified = {tool_file(config, bridge), tool_file(config, NATIVE_PATH)}
+    for name in runtime.get('project_inputs', ()):
+        committed_file(root, tracked, name)
+        verified.add(name)
     driver_path = setup_path = None
     setup_bytes = b''
     if driver is not None:

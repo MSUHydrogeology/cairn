@@ -316,6 +316,7 @@ _GIT_LOCATION_VARIABLES = (
     'GIT_ALTERNATE_OBJECT_DIRECTORIES', 'GIT_NAMESPACE', 'GIT_COMMON_DIR',
 )
 _GIT_SNAPSHOTS = {}
+_INPUT_DIGESTS = {}
 
 
 def _git_read():
@@ -1695,7 +1696,8 @@ def _plugin_test_guards(tree, config):
     for path in tree:
         name = test_plugin(path, config)
         if name in config.get('plugins', {}) and _source_plugin(path, config) is not None:
-            guards[path] = {config['plugins'][name]['setup']}
+            entry = config['plugins'][name]
+            guards[path] = {entry['setup'], *_plugin_inputs(name, entry)}
     return guards
 
 
@@ -2289,6 +2291,24 @@ def result_keys(tree, ids, config):
     coverage = _coverage_module()
     calls, unreadable = _plugin_calls(tree, config) if config.get('plugins') else ({}, set())
     pluginGuards = _plugin_test_guards(tree, config) if config.get('plugins') else {}
+    inputPaths = {path for name, entry in config.get('plugins', {}).items() for path in _plugin_inputs(name, entry)}
+    inputIds = {ids[path] for path in inputPaths if path in ids and re.fullmatch(_HEX40, ids[path])}
+    root = config.get('root')
+    missing = {blob for blob in inputIds if (str(root), blob) not in _INPUT_DIGESTS}
+    if missing and root is not None:
+        blobs = _read_local_blobs(root, missing)
+        if len(_INPUT_DIGESTS) + len(blobs) > 512:
+            _INPUT_DIGESTS.clear()
+        for blob, raw in blobs.items():
+            if raw is not None:
+                _INPUT_DIGESTS[(str(root), blob)] = hashlib.sha256(raw).hexdigest()
+    for test in testPaths:
+        name = test_plugin(test, config)
+        if name in config.get('plugins', {}):
+            for path in _plugin_inputs(name, config['plugins'][name]):
+                blob = ids.get(path, '')
+                digest = _INPUT_DIGESTS.get((str(root), blob))
+                keys[test]['input:' + path] = digest if digest else 'unverified:' + blob
     edges, _resolutions, _tokens, issues = coverage._index_guards(
         index, allPaths, coverage._owner_names(index), plugin_guards=pluginGuards)
     layouts = {}
@@ -2456,6 +2476,14 @@ _DEPS_NAME = r'[A-Za-z0-9][A-Za-z0-9._-]*'
 _OPERATORS = ('and', 'or', 'not')
 
 
+def _plugin_inputs(name, entry):
+    """Ask a runner which configured files belong in its result keys."""
+    if not set(entry) - {'tests', 'setup', 'canaries'}:
+        return set()
+    method = getattr(languages.runner_for(name), 'project_inputs', None)
+    return method(entry) if method else set()
+
+
 def _config_text(value, key, pattern, empty=False):
     """Return ``value`` if it is text of at most 100 characters that fully matches ``pattern``.
 
@@ -2519,8 +2547,21 @@ def _validate_plugins(table, testsPath):
         if plugin is None or not plugin.declaration_extension:
             raise ValueError('plugins: an unregistered native plugin was named')
         label = 'plugins.' + name
-        if not isinstance(entry, dict) or set(entry) != {'tests', 'setup', 'canaries'}:
-            raise ValueError(f'{label}: supply only tests, setup and canaries')
+        if not isinstance(entry, dict) or not {'tests', 'setup', 'canaries'} <= set(entry):
+            raise ValueError(f'{label}: supply tests, setup, canaries and optional program names')
+        extra = set(entry) - {'tests', 'setup', 'canaries'}
+        keys = getattr(languages.runner_for(name), 'program_keys', frozenset()) if extra else frozenset()
+        if extra - keys:
+            raise ValueError(f'{label}: unknown runner setting')
+        for key in extra:
+            value = entry[key]
+            if not isinstance(value, str) or not value or len(value) > _CONFIG_STRING or not value.isprintable():
+                raise ValueError(f'{label}.{key}: use a printable program name or path')
+            if len(value) >= 2 and value[0] in '/\\' and value[1] in '/\\':
+                raise ValueError(f'{label}.{key}: network paths are not allowed')
+            if not os.path.isabs(value) and '/' in value:
+                if '\\' in value or ':' in value or any(part in ('', '.', '..') for part in value.split('/')):
+                    raise ValueError(f'{label}.{key}: use a plain checkout-relative path')
         prefix = '/'.join(_config_path(entry['tests'], label + '.tests')) + '/'
         if not prefix.startswith(testsPath + '/') or any(
                 prefix.casefold().startswith(other) or other.startswith(prefix.casefold()) for other in scopes):
@@ -2780,7 +2821,8 @@ def load_config(start):
     _validate_table(table)
     toolParts = list(Path(start).resolve().relative_to(folder).parts)  # the walk began at start, so folder holds it
     plugins = table.get('plugins', {})
-    rootFiles = frozenset(table['root_files']) | {entry['setup'] for entry in plugins.values()}
+    rootFiles = frozenset(table['root_files']) | {entry['setup'] for entry in plugins.values()} | {
+        path for name, entry in plugins.items() for path in _plugin_inputs(name, entry)}
     config = dict(table, packagePrefix='', packageName='', rootFiles=rootFiles)
     config['root'] = folder
     config['toolFolder'] = '/'.join(toolParts)
