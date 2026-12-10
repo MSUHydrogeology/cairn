@@ -1,7 +1,7 @@
 # Plan: Restore the v0.11 protected release checks
 
 **Source proposal**: dev/proposals/archive/2026-12-10-codex-restore-v011-protected-release-checks.md
-**Status**: revising-plan
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-10
 **Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md)
