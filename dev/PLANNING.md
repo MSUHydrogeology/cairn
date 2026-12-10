@@ -78,7 +78,7 @@ Focus (Maintainer, 2026-12-07): make sure everything Cairn has built is well bui
 | 8 | ~~Adopter layout-page trial~~ | done; archived 2026-12-09; two pairs, no difference observed in copies of shared tools | [trial](plans/archive/2026-11-20-layout-page-trial.md) |
 | 8 | ~~Layout page: the Maintainer's correction check at the release cut~~ | retired by the Maintainer 2026-12-09: "I would like to strike this line" | [trial closeout](plans/archive/2026-11-20-layout-page-trial.md) |
 | 8 | ~~Strengthen the Consumer: it asks each test, rule and file whether it should be here, keeps a test for the failures only it would catch, and gets the module text needed to run on an adopter; no code change; kept local~~ | done; archived 2026-12-09 (module edits `2cb3f90e4` to `959e387a5`); its two trials are v0.12 rows | [plan](plans/archive/2026-12-09-strengthen-the-consumer.md) · [proposal](proposals/archive/2026-12-09-claude-strengthen-the-consumer.md) · [the pass that showed the gaps](measurement/consumer.md#adopter-pass-on-modflow_tools) |
-| 8 | Strengthen the architecture module: an outline of each public function and class; a plan step that compares the promises new code would make with existing ones; the reviewer's check; and ranked recommendations at each release cut. The layout page is dropped | ~~Baseline, reader worker, outline and planned-symbol comparison~~. ~~Integrated the advisory recommendation command and published its 1-of-7 result~~. The full-tree run hit its time limit. The per-folder sweep limit and plan 2 remain open. | [proposal](proposals/archive/2026-12-09-claude-strengthen-the-architecture-module.md) · [plan 1](plans/2026-12-09-architecture-outline-and-comparison.md) · [plan 2](plans/2026-12-09-architecture-plan-step-and-sweep.md) · [layout trial](plans/archive/2026-11-20-layout-page-trial.md) |
+| 8 | Strengthen the architecture module: an outline of each public function and class; a plan step that compares the promises new code would make with existing ones; the reviewer's check; and ranked recommendations at each release cut. The layout page is dropped | ~~Baseline, reader worker, outline and planned-symbol comparison~~. ~~Integrated the advisory recommendation command and published its 1-of-7 result~~. ~~Completed the full-tree run and set the initial sweep limit to one lead per folder~~. Plan 2 applies the plan template and release sweep. | [proposal](proposals/archive/2026-12-09-claude-strengthen-the-architecture-module.md) · [plan 1](plans/archive/2026-12-09-architecture-outline-and-comparison.md) · [plan 2](plans/2026-12-09-architecture-plan-step-and-sweep.md) · [layout trial](plans/archive/2026-11-20-layout-page-trial.md) |
 
 ## v0.12
 
@@ -86,7 +86,7 @@ Focus (Maintainer, 2026-12-07): unattended operation and the monitoring Dashboar
 
 Start v0.12 work after v0.11 is released, per the Maintainer's direction on 2026-12-09.
 
-- Improve the ranking in Code Map’s existing `--recommend` command. Compare against the v0.11 result: the known helper appeared in the top five for 1 of 7 historical jobs. [Replay record](plans/2026-12-09-architecture-outline-and-comparison.md#maintainer-decision-on-the-replay--2026-12-09)
+- Improve the ranking in Code Map’s existing `--recommend` command. Compare against the v0.11 result: the known helper appeared in the top five for 1 of 7 historical jobs. [Replay record](plans/archive/2026-12-09-architecture-outline-and-comparison.md#maintainer-decision-on-the-replay--2026-12-09)
 
 - A cooperative budget guard and unattended loop. Accepted; its plan is next, after the Meter work in v0.10.1 and v0.11. [Proposal](proposals/2026-11-05-codex-budgeted-unattended-work.md)
 - Cairn Dashboard: build the local release-board reader, then run its four-view visual pilot. Accepted; its plan is next. [Proposal](proposals/2026-12-03-codex-local-dashboard-first-view.md)
@@ -96,6 +96,8 @@ Start v0.12 work after v0.11 is released, per the Maintainer's direction on 2026
 - Consumer trial on a second adopter the Maintainer names (LHM suggested): a first pass there, started from a date the Maintainer gives, with the planted bad cuts. Needs its run approval. [Proposal](proposals/archive/2026-12-09-claude-strengthen-the-consumer.md)
 
 ## Deferred follow-ups
+
+- Use the existing display encoder for Code Map’s older `--changed` and `--release` summary outputs. Revisit when those output paths are next edited. [Residual in the Code Map plan](plans/archive/2026-12-09-architecture-outline-and-comparison.md#shown-working).
 
 Not scheduled; each returns when its trigger fires.
 

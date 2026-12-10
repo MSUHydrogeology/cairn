@@ -6,11 +6,11 @@
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/conventions.md`, `dev/rules/testing.md`
 
-Standard tier, as the Decision fixed it (the Maintainer, 2026-12-09: "Yes, I accept this proposal. Be sure that we use the new Plan format in implementing this one."). This is plan 2 of 2: the prose parts B, C and D. It starts after step 6 of plan 1 (`dev/plans/2026-12-09-architecture-outline-and-comparison.md`), because its text names `--outline`, `--planned` and `--recommend` and the lead count plan 1 measures. The Maintainer's order on who implements, in chat on 2026-12-09: "Also, have this implemented by agents at the correct tier". "New Plan format" is read as the plan template as it stands, with each plan also carrying the "Planned symbols" list; that reading is the coordinator's.
+Standard tier, as the Decision fixed it (the Maintainer, 2026-12-09: "Yes, I accept this proposal. Be sure that we use the new Plan format in implementing this one."). This is plan 2 of 2: the prose parts B, C and D. It starts after step 6 of plan 1 (`dev/plans/archive/2026-12-09-architecture-outline-and-comparison.md`), because its text names `--outline`, `--planned` and `--recommend` and the lead count plan 1 measures. The Maintainer's order on who implements, in chat on 2026-12-09: "Also, have this implemented by agents at the correct tier". "New Plan format" is read as the plan template as it stands, with each plan also carrying the "Planned symbols" list; that reading is the coordinator's.
 
 ## Build summary
 
-The Maintainer accepted advisory recommendation quality for v0.11 on 2026-12-10. In steps 3–5, report what the recommendation search found and missed. Its measured ranking is a baseline for v0.12. A low recommendation score alone does not block a release. The separate plan-author comparison retains its own check. [Decision and replay](2026-12-09-architecture-outline-and-comparison.md#scope-check)
+The Maintainer accepted advisory recommendation quality for v0.11 on 2026-12-10. In steps 3–5, report what the recommendation search found and missed. Its measured ranking is a baseline for v0.12. A low recommendation score alone does not block a release. The separate plan-author comparison retains its own check. [Decision and replay](archive/2026-12-09-architecture-outline-and-comparison.md#scope-check)
 
 The plan template asks each plan to list the symbols it will add and what they would reuse, the code review records what was checked against that list, and sweep G ranks concrete consolidation recommendations at each release cut.
 

@@ -1,7 +1,7 @@
 # Plan: The code map's outline and two comparison modes
 
 **Source proposal**: dev/proposals/archive/2026-12-09-claude-strengthen-the-architecture-module.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`, `dev/rules/testing.md`
@@ -47,7 +47,7 @@ One commit per step; exact replacement; each commit refreshes the template twin 
 1. **Before.** Record the commit and the interpreter. On a copy of the commit (never the shared tree), time `code_map.py`, `--changed` on one file and `--release` under `/usr/bin/time`, and save the outputs to the scratchpad. List which languages' readers are present and which return `public` by the language's own rule (the test-coupling plan's step 1 table, as step 4 of that plan left it). Time one load of the `_test_graph` package in `-I` mode and one reader call on a small file, to size the reader worker's cost. Confirm the test-coupling plan's step 4 is committed (name its commit), since the working tree may hold it uncommitted. **Before any code,** on a `git archive` copy of `35abd704e`, run the proposal's rule for "shared but private" (a private name another file imports, or reads as a module attribute, never a bare same-name function) on the seven jobs' helpers and record how many reach that section; the proposal's own review asked for it. This step changes no shipped file.
    **Step 1 measured on 2026-12-09.** On a `git archive` copy of `cf9b329b4`, macOS and Cairn Python 3.13.13 (`-I -B`), `/usr/bin/time -p` measured 18.99 seconds for the plain listing, 19.77 seconds for `--changed dev/tools/session.py`, and 32.25 seconds for `--release`. All exited zero and listed 1,512 files with no diagnostics. The map timed 18.24 seconds in its parser for the plain listing. It starts a Python subprocess per parsed source file, and the listing shows 425 parsed Python files. The isolated graph package load took 0.42 milliseconds, importing and resolving the registered readers took 57 milliseconds, and reading one MATLAB function took 0.063 milliseconds. The existing parser accounts for most of the listing time. I did not measure its subprocess startup separately or repeat the earlier three-second graph coverage measurement. Outputs are in `/private/tmp/cairn-code-map-baseline.HObK7W/`.
 
-   The registered readers are Python, MATLAB, JavaScript, Julia, Rust, R, C, C++, Fortran and Java. Each supplies public definitions by its language rule, with source limits recorded by the [coupling implementation](archive/2026-12-09-test-coupling-five-readers.md). The committed five-reader handoff is `cf9b329b4`. The review corrections are `7c99e5d6a` and `79a0b971c`. The architecture outline will use its own Python visibility rule, as step 3 specifies.
+   The registered readers are Python, MATLAB, JavaScript, Julia, Rust, R, C, C++, Fortran and Java. Each supplies public definitions by its language rule, with source limits recorded by the [coupling implementation](2026-12-09-test-coupling-five-readers.md). The committed five-reader handoff is `cf9b329b4`. The review corrections are `7c99e5d6a` and `79a0b971c`. The architecture outline will use its own Python visibility rule, as step 3 specifies.
 
    On the `35abd704e` archive I checked imports and module attributes in `dev/tools` and `install`. Three of the seven historical jobs have a shared private home with cross-file evidence. The read and write jobs both qualify through imports in `_session/skill_copies.py`. The interpreter job qualifies through imports in `_session/handoff.py`, `_session/shared.py` and `_session/start.py`, and through `session._resolve_interpreter` in `test_graph.py`. Bare same-name definitions and calls did not count. This measures which jobs reach the private section. The top-five ranking check belongs to step 5.
 
@@ -87,7 +87,7 @@ Not run by this plan's author: anything; Windows and Linux are not run.
 
 <!-- cairn:slot documentation-tier-home -->
 **Doc tier home rule** — route doc and doctrine changes by layer per
-[`dev/DOCUMENTATION_PLAN.md`](../DOCUMENTATION_PLAN.md):
+[`dev/DOCUMENTATION_PLAN.md`](../../DOCUMENTATION_PLAN.md):
 cross-cutting prescription → governing layer (`AGENTS.md`);
 deliberation about what to build → deliberation layer (`dev/`);
 description of the software as it is → descriptive layer (`docs/`). A
@@ -160,9 +160,29 @@ Verdict: REVISE, with four plan edits below; no blocking threat. The two boundar
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Overall coverage is unknown. Recent attribution recovery was partial. 14221 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| archive | gpt-6.2-sol | high | 1 | 66763.8 | none | unknown |
+| 6 | gpt-6.2-sol | high | 44 | 621139.2 | 93.8 s | unknown |
+| 4 | gpt-6.2-sol | high | 9 | 125487.2 | none | unknown |
+| 5 | gpt-6.2-sol | high | 22 | 726425.4 | none | unknown |
+| register outline test in existing roster | gpt-6.2-astra | frontier | 17 | 1312358.4 | none | unknown |
+| 6 | gpt-6.1-terra | medium | 122 | 616469.6 | 93.8 s | unknown |
+| code-review | gpt-6.2-astra | frontier | 13 | 1335792 | none | unknown |
+| 3 | gpt-6.1-terra | medium | 35 | 217955 | 224.7 s | unknown |
+| code-review | gpt-6.1-terra | medium | 17 | 80056.2 | none | unknown |
+| step-5 | gpt-6.2-astra | frontier | 23 | 2273310.4 | none | unknown |
+| 5 | gpt-6.1-terra | medium | 70 | 534364.6 | none | unknown |
+| Restore the existing Code Map host checks | gpt-6.2-sol | high | 10 | 147282.4 | none | unknown |
+| decision | gpt-6.2-sol | high | 3 | 90909.2 | none | unknown |
+| 4 | gpt-6.1-terra | medium | 17 | 114649 | none | unknown |
+| 2 | gpt-6.1-terra | medium | 30 | 158145.4 | none | unknown |
+| 1 | gpt-6.2-sol | high | 11 | 216924.8 | none | unknown |
+| 1-baseline | gpt-6.2-sol | high | 28 | 1188574.4 | none | unknown |
+
+Commits: 19 before the archive commit (changed the plan or name it).
 
 ## Response to the plan review and the Security Review -- Claude Sonnet 5.5 (Implementation) -- 2026-12-09
 
