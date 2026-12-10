@@ -225,7 +225,7 @@ def _valid_path(path, roots=None, *, config):
     in ``/``) or, with the default roots, exactly match a configured root file. It must hold
     no backslash, no ``::``, no empty, ``.`` or ``..`` part, be printable (so it
     encodes to UTF-8) and be at most 400 characters. Whether it is also a test file is a separate
-    rule (``select._is_test_file``, fixed to the tests root of ``config``) that every ``files`` and ``misses``
+    rule (``select.is_test_file``, fixed to the tests root of ``config``) that every ``files`` and ``misses``
     path must meet too.
     """
     return (
@@ -318,10 +318,10 @@ def _board_refusal(board, *, config):
     if not isinstance(files, dict) or len(files) > _MAX_PATHS:
         return 'the file records are malformed or too many'
     for path in list(files):
-        if _valid_path(path, ('',), config=config) and not select._is_test_file(path, config):
+        if _valid_path(path, ('',), config=config) and not select.is_test_file(path, config):
             del files[path]
     for path, entry in files.items():
-        if not (_valid_path(path, config=config) and select._is_test_file(path, config)
+        if not (_valid_path(path, config=config) and select.is_test_file(path, config)
                 and isinstance(entry, dict) and set(entry) <= set(_OUTCOMES)):
             return 'a file record has a bad path or outcome'
         for records in entry.values():
@@ -344,10 +344,10 @@ def _board_refusal(board, *, config):
     misses[:] = [miss for miss in misses
                  if not (isinstance(miss, dict) and isinstance(miss.get('path'), str)
                          and _valid_path(miss['path'], ('',), config=config)
-                         and not select._is_test_file(miss['path'], config))]
+                         and not select.is_test_file(miss['path'], config))]
     for miss in misses:
         if not (isinstance(miss, dict) and set(miss) == _MISS_KEYS
-                and _valid_path(miss['path'], config=config) and select._is_test_file(miss['path'], config)
+                and _valid_path(miss['path'], config=config) and select.is_test_file(miss['path'], config)
                 and _is_count(miss['seq']) and miss['seq'] <= board['seq'] and _is_count(miss['more'])
                 and _valid_commit(miss['commit'])
                 and isinstance(miss['worktree'], str) and len(miss['worktree']) <= 200
@@ -1117,7 +1117,7 @@ def _is_listed(path, *, config):
     outside the graph: never listed, run or shown). The one predicate for ``status``, the canary parts and the paths handed to pytest.
     """
     skipped = config['skip_folder'] and config['testsPrefix'] + config['skip_folder'] + '/'
-    return (select._is_test_file(path, config) and '::' not in path and path.isprintable()
+    return (select.is_test_file(path, config) and '::' not in path and path.isprintable()
             and not (skipped and path.startswith(skipped)))
 
 
@@ -3494,7 +3494,7 @@ def certify_command(root, board, pathStore, out, err, *, config):
           file=out)
     skipped = config['skip_folder'] and config['testsPrefix'] + config['skip_folder'] + '/'
     listed = sum(_is_listed(path, config=config) for path in tree)
-    left = sum(bool(skipped) and select._is_test_file(path, config) and path.startswith(skipped) for path in tree)
+    left = sum(bool(skipped) and select.is_test_file(path, config) and path.startswith(skipped) for path in tree)
     print(f"graph table {config['hash'][:12]}: {len(config['roots'])} roots; {listed} test files listed; "
           f"{left} left out by skip_folder; {len(_general_files(tree, config=config))} canary files", file=out)
     print('environment: ' + ('accepted by the graph' if environment else

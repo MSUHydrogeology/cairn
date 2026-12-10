@@ -168,8 +168,8 @@ def test_a_header_is_a_plain_file_guarded_by_its_blob_id():
     select = importlib.import_module("dev.tools._test_graph.core.select")
     config = {"rootFiles": (), "kinds": {"src/": "code", "tests/": "tests"}, "plugins": {"c": {"tests": "tests"}}}
     assert select._kind("src/groundwater.h", config) == "code"
-    assert select._code_reader("src/groundwater.h", config) is None  # no reader: compared by blob id
-    assert select._code_reader("src/groundwater.c", config) is not None
+    assert select.code_reader("src/groundwater.h", config) is None  # no reader: compared by blob id
+    assert select.code_reader("src/groundwater.c", config) is not None
 
 
 def _state(tmp_path, tracked):

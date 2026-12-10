@@ -161,12 +161,12 @@ def _selector_command(args, out, err, start):
     with scope:
         try:
             listings = [
-                (select._list_worktree(root, config, err, declarations=True) if declarations else select._list_worktree(root, config, err))
+                (select.list_worktree(root, config, err, declarations=True) if declarations else select.list_worktree(root, config, err))
                 if sha is None else select._list_revision(root, sha)
                 for sha in shas
             ]
             oldListings = {} if current else listings[0]
-            oldTree, newTree = select._build_trees(root, oldListings, listings[-1], None in shas, config)
+            oldTree, newTree = select.build_trees(root, oldListings, listings[-1], None in shas, config)
         except (OSError, RuntimeError, ValueError, MemoryError) as error:
             print(f'git failed: {error}', file=err)
             return 2

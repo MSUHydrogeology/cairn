@@ -249,7 +249,7 @@ def test_an_unreached_local_selects_only_the_tests_that_name_it(config):
 def test_a_path_name_guard_resolves_and_a_missing_name_is_reported(config):
     tree = {"src/lib.m": LIBRARY, "tests/testHere.m": _test("src/lib.m::alone"),
             "tests/testGone.m": _test("src/lib.m::nothere"), "setup.m": SETUP}
-    index = select._build_index({path: raw for path, raw in tree.items() if select._is_code_path(path, config)}, config)
+    index = select.build_index({path: raw for path, raw in tree.items() if select._is_code_path(path, config)}, config)
     edges, _bound, _tokens, issues = coverage._index_guards(index, set(tree), coverage._owner_names(index))
     assert edges[("src/lib.m", "alone")] == {"tests/testHere.m"}
     assert ("unresolved-guard", "tests/testGone.m", "src/lib.m::nothere") in issues
@@ -277,7 +277,7 @@ def test_a_calls_edit_changes_its_promise_key(config):
 
 def test_a_matlab_file_is_data_when_the_plugin_is_off(config):
     off = {**config, "plugins": {}}
-    assert select._code_reader("src/lib.m", off) is None
+    assert select.code_reader("src/lib.m", off) is None
     assert not select._is_code_path("src/lib.m", off)
-    assert select._code_reader("src/lib.m", config) is reader
+    assert select.code_reader("src/lib.m", config) is reader
     assert select._stable_hash("src/lib.m", LIBRARY, "blob", off) == "blob"

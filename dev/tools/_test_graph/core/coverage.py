@@ -56,7 +56,7 @@ def _read_outside_declarations(tree, config, declarations, incomplete):
     for path, raw in tree.items():
         if select._source_plugin(path, config) is None or select._is_code_path(path, config):
             continue
-        summary = select._code_reader(path, config).summarize(path, raw, config, declarations=True)
+        summary = select.code_reader(path, config).summarize(path, raw, config, declarations=True)
         for unit, phrases in (summary or {}).get('declarations', {}).items():
             name = '' if unit == facts.MODULE_PROMISE_UNIT else unit.removesuffix(facts.PROMISE_SUFFIX)
             if all(phrases):
@@ -68,7 +68,7 @@ def _read_outside_declarations(tree, config, declarations, incomplete):
 def _member(index, module, tail):
     """Follow one source binding and require the exact requested class member."""
     top, _, suffix = tail.partition('.')
-    found = select._resolve_member(index, module, top, set())
+    found = select.resolve_member(index, module, top, set())
     if found is None:
         return set(), set()
     if found[0] == 'opaque':
@@ -306,7 +306,7 @@ def _inventory(index, listing, declarations, edges, out, tokens, tokenOwners):
                 print(f'unclassified-input\t{select._safe(path)}\tunreadable Python', file=out)
                 continue
             # Empty package markers carry no behavior to declare.
-            if select._code_reader(path, config).is_package_init(path) and not summary['kinds'] and not summary['topNames'] and not summary['imports']:
+            if select.code_reader(path, config).is_package_init(path) and not summary['kinds'] and not summary['topNames'] and not summary['imports']:
                 continue
             if (path, '') not in declarations:
                 print(f'missing-file-promise\t{select._safe(path)}', file=out)
@@ -435,7 +435,7 @@ def report(config, shas, oldListings, listing, oldTree, tree, out, err, *, curre
                 if key not in cache:
                     cache[key] = select._summarize(path, raw, config, declarations=True)
                 summaries[path] = cache[key]
-        index = select._build_index(codeTree, config, summaries=summaries, infer=infer)
+        index = select.build_index(codeTree, config, summaries=summaries, infer=infer)
         declarations, incomplete = _read_declarations(entries, index, documents)
         pluginCalls, pluginUnreadable = select._plugin_calls(codeTree, config) if config.get('plugins') else ({}, set())
         pluginGuards = select._plugin_test_guards(codeTree, config) if config.get('plugins') else {}

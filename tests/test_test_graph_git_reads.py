@@ -125,7 +125,7 @@ def _release_calls(repo):
     ("store.find_store (top folder)", "rev-parse --show-toplevel", None),
     ("select._verify_revision", "rev-parse --verify --quiet --end-of-options", None),
     ("select._list_revision", "ls-tree -r -z --full-tree", RuntimeError),
-    ("select._list_worktree", "ls-files --others --ignored", ValueError),
+    ("select.list_worktree", "ls-files --others --ignored", ValueError),
     ("store._tracked_tests", "ls-files -z -s", ValueError),
     ("roster.native_test_paths", "ls-files -z -s", ValueError),
     ("coverage._renames", "diff-tree -r --name-status", RuntimeError),
@@ -154,9 +154,9 @@ def test_every_graph_call_site_stops_on_a_refused_git_read(repo, monkeypatch, si
     elif site == "select._list_revision":
         with pytest.raises(answer):
             select._list_revision(repo, head)
-    elif site == "select._list_worktree":
+    elif site == "select.list_worktree":
         with pytest.raises(answer):
-            select._list_worktree(repo, _walked())
+            select.list_worktree(repo, _walked())
     elif site == "store._tracked_tests":
         from dev.tools._test_graph.core import store
         with pytest.raises(answer):
@@ -197,14 +197,14 @@ def test_a_walked_root_with_a_glob_character_is_read_as_a_name(repo):
     listed = select._git_read().run_git(str(repo), ("ls-files", "--others", "--ignored", "--exclude-standard",
                                                     "--directory", "-z", "--", ":(literal)t*"))
     assert listed.ok and listed.stdout == b"t*/\0"
-    assert "t*/x.bin" not in select._list_worktree(repo, config)
-    assert "tests/data.bin" not in select._list_worktree(repo, config)
+    assert "t*/x.bin" not in select.list_worktree(repo, config)
+    assert "tests/data.bin" not in select.list_worktree(repo, config)
 
 
 def test_the_walked_listing_with_no_walked_roots_raises_and_runs_no_git(repo, monkeypatch):
     seen = _refusal_at(monkeypatch, lambda form: False)
     with pytest.raises(ValueError):
-        select._list_worktree(repo, _walked({}))
+        select.list_worktree(repo, _walked({}))
     assert seen == []
 
 
@@ -283,7 +283,7 @@ def test_a_file_only_a_global_ignore_file_hides_is_now_listed(repo, tmp_path, mo
     monkeypatch.delenv("XDG_CONFIG_HOME", raising=False)
     (repo / "tests" / ".DS_Store").write_text("junk")
     (repo / "tests" / "data.bin").write_text("x")
-    listed = select._list_worktree(repo, _walked())
+    listed = select.list_worktree(repo, _walked())
     assert set(listed) == {"tests/.DS_Store", "tests/data.bin"} | {"tests/test_a.py"}
 
 

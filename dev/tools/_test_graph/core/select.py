@@ -127,7 +127,7 @@ def _stable_hash(path, raw, blob, config):
 
     A path no code reader handles keeps its blob id.
     """
-    reader = _code_reader(path, config)
+    reader = code_reader(path, config)
     return blob if reader is None else reader.file_digest(path, raw, blob)
 
 
@@ -156,8 +156,8 @@ def _changed_definitions(oldTree, newTree, config):
         newBytes = newTree.get(path)
         if oldBytes == newBytes:
             continue
-        promises = not _is_test_file(path, config)
-        reader = _code_reader(path, config)
+        promises = not is_test_file(path, config)
+        reader = code_reader(path, config)
         oldOpaque, oldDigests = reader.definition_digests(oldBytes, promises=promises)
         newOpaque, newDigests = reader.definition_digests(newBytes, promises=promises)
         if oldOpaque or newOpaque:
@@ -206,11 +206,15 @@ def _kind(path, config):
     return None
 
 
-def _code_reader(path, config):
+def code_reader(path, config):
     """Return the reader of a code path, or None.
 
     A reader that names a plugin (``PLUGIN``) reads a path only when ``config['plugins']`` holds that plugin, so a
     ``.m`` file in a project without the MATLAB plugin stays data.
+
+    Promises:
+    - Return None for a path no code reader handles, and for a reader whose plugin the configuration does not hold.
+    - Read no file; the path's name alone decides.
     """
     reader = languages.reader_for(path)
     if reader is None or reader.ROLE != 'code':
@@ -233,7 +237,7 @@ def _is_prose(path):
 
 def _is_code_path(path, config):
     """Return True for source in a walked or tracked code tree."""
-    return _code_reader(path, config) is not None and _kind(path, config) in ('walked', 'code', 'plain', 'declared')
+    return code_reader(path, config) is not None and _kind(path, config) in ('walked', 'code', 'plain', 'declared')
 
 
 def _is_declared_source(path, config):
@@ -284,13 +288,18 @@ def test_plugin(path, config):
     return test_graph_plugins.test_plugin(path, config['testsPrefix'], config.get('plugins', {}))
 
 
-def _is_test_file(path, config):
+def is_test_file(path, config):
+    """Return True when the path is a test file of the tests root or of a configured plugin's scope.
+
+    Promises:
+    - Read no file; the path's name and the configuration decide.
+    """
     return test_plugin(path, config) is not None
 
 
 def _is_conftest(path, config):
     """Return True for a shared test-support file (a ``conftest.py``) under the tests root."""
-    reader = _code_reader(path, config)
+    reader = code_reader(path, config)
     return reader is not None and reader.is_support(path, config)
 
 
@@ -579,7 +588,7 @@ def _list_tracked(root, config, err, *, declarations=False):
     return entries
 
 
-def _list_worktree(root, config, err=None, *, declarations=False):
+def list_worktree(root, config, err=None, *, declarations=False):
     """Return ``{path: (blob id, content)}`` for the files of every root.
 
     Under the walked roots a ``.py`` file is read; any other file (a data file)
@@ -588,6 +597,11 @@ def _list_worktree(root, config, err=None, *, declarations=False):
     included, skips ``__pycache__`` folders and untracked paths ignored by Git,
     and lists only regular files. The other roots are listed from ``HEAD``'s
     tracked files (``_list_tracked``), never mixed with the walk.
+
+    Promises:
+    - Read files and run read-only Git commands only; write nothing.
+    - Never follow a symlink or junction, and omit untracked paths Git ignores under the walked roots.
+    - Raise ``ValueError`` when no root is walked or Git cannot list the ignored paths.
     """
     walked = [prefix.rstrip('/') for prefix, kind in config['kinds'].items() if kind == 'walked']
     if not walked:
@@ -624,7 +638,7 @@ def _list_worktree(root, config, err=None, *, declarations=False):
                 elif _source_plugin(relative, config) is not None:
                     # Read plugin source through the tracked listing, even under walked roots.
                     continue
-                elif pathChild.is_file() and _code_reader(relative, config) is None:
+                elif pathChild.is_file() and code_reader(relative, config) is None:
                     document = _document_reader(relative)
                     if document is not None and (document.is_markdown(relative)
                                                  or declarations and document.is_notebook(relative)):
@@ -684,7 +698,7 @@ def read_worktree(root, config, err=None):
     ``tree`` is ``{path: bytes}`` as ``select_tests`` takes it: the content of
     each watched source file, and the blob ID of other files. The ID mapping
     preserves Markdown file type alongside its Git blob ID.
-    It reads only. The walked roots come from ``_list_worktree``'s walk, which
+    It reads only. The walked roots come from ``list_worktree``'s walk, which
     never follows a symlink or junction; the others from ``HEAD``'s tracked
     files, opened only after the checks in ``_list_tracked``. ``err`` (default
     stderr) gets the names of refused paths.
@@ -693,7 +707,7 @@ def read_worktree(root, config, err=None):
     - Under walked roots, omit untracked Git-ignored paths from the returned
       tree and IDs. Include tracked files even when an ignore pattern matches.
     """
-    entries = _list_worktree(root, config, err)
+    entries = list_worktree(root, config, err)
     tree, ids = {}, {}
     for path, (blobId, content) in entries.items():
         if _is_code_path(path, config):
@@ -711,7 +725,7 @@ def read_worktree(root, config, err=None):
     return tree, ids
 
 
-def _build_trees(root, baseEntries, headEntries, worktreeUsed, config):
+def build_trees(root, baseEntries, headEntries, worktreeUsed, config):
     """Return ``(oldTree, newTree)`` as ``{path: bytes}`` from two listings.
 
     Every ``.py`` file of a code root (see ``config['kinds']``) is read on the HEAD side;
@@ -720,6 +734,10 @@ def _build_trees(root, baseEntries, headEntries, worktreeUsed, config):
     every root) is never read from git: its blob
     id stands in for its content, and a path outside every root is left out
     when a side is ``WORKTREE``, which is not read there.
+
+    Promises:
+    - Give the same bytes for a file that is equal on both sides.
+    - Read only blobs Git holds or tracked files of the working tree; write nothing.
     """
     def bounded(entries):
         return {entry[0] for path, entry in entries.items()
@@ -784,14 +802,14 @@ def _build_trees(root, baseEntries, headEntries, worktreeUsed, config):
 
 def _dotted_name(path, config):
     """Return the module name of a code path, as its reader names it (a path no code reader handles names itself)."""
-    reader = _code_reader(path, config)
+    reader = code_reader(path, config)
     return path if reader is None else reader.module_name(path, config)
 
 
 def _summarize(path, rawBytes, config, needles=(), *, declarations=False):
     """Return the facts (``core/facts.py``) of one code file, or None if its reader refuses it as opaque."""
-    return _code_reader(path, config).summarize(path, rawBytes, config, needles, declarations=declarations,
-                                        isTest=_is_test_file(path, config))
+    return code_reader(path, config).summarize(path, rawBytes, config, needles, declarations=declarations,
+                                        isTest=is_test_file(path, config))
 
 
 def _needle(path, config):
@@ -808,13 +826,17 @@ def _needle(path, config):
     return (parts[-1], '' if _kind(path, config) == 'walked' else parts[-2])
 
 
-def _resolve_member(index, module, name, seen):
+def resolve_member(index, module, name, seen):
     """Resolve ``module.name`` through re-exports.
 
     Returns ``('def', path, top name)``, ``('module', dotted)``,
     ``('opaque', path)`` (the name comes from a module that cannot be read) or
     None. ``<package>.<name>`` that the package does not define itself
     resolves through the package's re-export module (``reexport_module``), if the table names one.
+
+    Promises:
+    - Follow re-exports without looping, and return None for a name nothing in the index defines.
+    - Read only the index; no file is opened.
     """
     key = (module, name)
     if key in seen:
@@ -837,13 +859,13 @@ def _resolve_member(index, module, name, seen):
                 if target in index['packages']:
                     return ('module', target)
             else:
-                found = _resolve_member(index, target, member, seen)
+                found = resolve_member(index, target, member, seen)
                 if found is not None:
                     return found
         if name in summary['topNames']:
             return ('def', summary['path'], name)
     if module == index['config']['packageName'] and index['config']['reexport_module']:
-        found = _resolve_member(index, module + '.' + index['config']['reexport_module'], name, seen)
+        found = resolve_member(index, module + '.' + index['config']['reexport_module'], name, seen)
         if found is not None:
             return found
     child = module + '.' + name
@@ -866,7 +888,7 @@ def _test_import_entities(index, summary):
     for bound, target, member in summary['allImports']:
         if target not in index['packages']:
             continue
-        entity = ('module', target) if member is None else _resolve_member(index, target, member, set())
+        entity = ('module', target) if member is None else resolve_member(index, target, member, set())
         if entity is None:
             continue
         yield entity
@@ -877,17 +899,22 @@ def _test_import_entities(index, summary):
         for part in chain[1:]:
             if entity is None or entity[0] != 'module':
                 break
-            entity = _resolve_member(index, entity[1], part, set())
+            entity = resolve_member(index, entity[1], part, set())
             if entity is not None:
                 yield entity
 
 
-def _build_index(codeTree, config, needles=(), *, removedImports=None, summaries=None, infer=True):
+def build_index(codeTree, config, needles=(), *, removedImports=None, summaries=None, infer=True):
     """Parse every module of the HEAD tree and map what each test reaches.
 
     ``needles`` are data file names; each module records which of them appear
     in its strings. ``removedImports`` supplies original module identities
     for import-only names that disappeared with their module.
+
+    Promises:
+    - Return the index of modules, opaque modules, packages and tests the selector and the reports read.
+    - Parse source only; no project code is imported or run. A module that cannot be read is listed as opaque.
+    - With ``infer`` false, skip the map of what each test reaches.
     """
     index = {
         'modules': {}, 'opaque': {}, 'packages': set(),
@@ -913,7 +940,7 @@ def _build_index(codeTree, config, needles=(), *, removedImports=None, summaries
         index['modules'][dotted] = summary
         if _is_conftest(path, config):
             index['conftests'][path] = summary
-        if _is_test_file(path, config):
+        if is_test_file(path, config):
             index['tests'][path] = summary
     # Plugin modules: files a conftest registers in ``pytest_plugins`` (read by
     # parsing, never by importing), each with the conftest that registered it.
@@ -923,11 +950,11 @@ def _build_index(codeTree, config, needles=(), *, removedImports=None, summaries
         summary = index['conftests'].get(pathConftest)
         if summary is None:
             for path in codeTree:
-                if path.startswith(folder + '/') and not _is_test_file(path, config) and not _is_conftest(path, config):
+                if path.startswith(folder + '/') and not is_test_file(path, config) and not _is_conftest(path, config):
                     index['plugins'].setdefault(path, pathConftest)
             continue
         for name in summary['plugins']:
-            for candidate in _code_reader(pathConftest, config).plugin_candidates(folder, name):
+            for candidate in code_reader(pathConftest, config).plugin_candidates(folder, name):
                 if candidate in codeTree and candidate.startswith(config['testsPrefix']):
                     index['plugins'].setdefault(candidate, pathConftest)
                     index['setupRoots'].setdefault(candidate, set()).add(pathConftest)
@@ -944,7 +971,7 @@ def _build_index(codeTree, config, needles=(), *, removedImports=None, summaries
             index['promised'].setdefault(name.rsplit('.', 1)[-1], []).append((name, pathTest))
         for bound, module, member in summary['allImports']:
             if bound in summary['promises'] and member is not None:
-                owner = _resolve_member(index, module, member, set())
+                owner = resolve_member(index, module, member, set())
                 if owner is not None and owner[0] == 'def':
                     index['guardImports'].setdefault((pathTest, bound), set()).add(owner[1:])
     return index
@@ -1035,7 +1062,7 @@ def _guards(index, path, qualName, promises=True):
     top = qualName.split('.')[0]
     tests = set(index['importers'].get((path, top), ()))
     last = qualName.rsplit('.', 1)[-1]
-    if '.' in qualName and not _code_reader(path, index['config']).is_special(last):
+    if '.' in qualName and not code_reader(path, index['config']).is_special(last):
         tests = {name for name in tests if last in index['tests'][name]['names']}
     tests |= _command_guards(index, path, qualName)
     if promises and path not in index['added']:  # a file new in the newer tree was promised by no test
@@ -1118,7 +1145,7 @@ def _definition_guards(index, path, qualName, status, strict=False):
     ``strict`` is for a definition reached by a spread: a private one nothing
     public reaches then contributes nothing, instead of every guard of its module.
     """
-    if qualName in ('__getattr__', '__dir__') and _code_reader(path, index['config']).is_package_init(path):
+    if qualName in ('__getattr__', '__dir__') and code_reader(path, index['config']).is_package_init(path):
         # The lazy-name hook of a package: every test that imports a name from it.
         package = _dotted_name(path, index['config'])
         return {
@@ -1210,7 +1237,7 @@ def _users(index, path, name):
         usedBy = {}
         for summary in index['modules'].values():
             home = summary['path']
-            if _is_test_file(home, index['config']) or _is_conftest(home, index['config']):
+            if is_test_file(home, index['config']) or _is_conftest(home, index['config']):
                 continue
             top = summary['topDefs'] | summary['topNames']
             direct = {}
@@ -1219,7 +1246,7 @@ def _users(index, path, name):
                 if member is None:
                     entity = ('module', target) if target in index['packages'] else None
                 elif target in index['packages']:
-                    entity = _resolve_member(index, target, member, set())
+                    entity = resolve_member(index, target, member, set())
                 else:
                     entity = None
                 if entity is not None and entity[0] == 'def':
@@ -1236,7 +1263,7 @@ def _users(index, path, name):
                     other = index['modules'].get(module)
                     if other is not None and (alias in refs or dispatch):
                         for ref in refs & (other['topDefs'] | other['topNames'] | other['imports'].keys()):
-                            entity = _resolve_member(index, module, ref, set())
+                            entity = resolve_member(index, module, ref, set())
                             if entity is not None and entity[0] == 'def':
                                 found.add((entity[1], entity[2]))
                 for key in found:
@@ -1411,7 +1438,7 @@ def _data_guards(index, path, prose):
     if kind != 'root_file' and index['config'].get('text_guards', True):
         named.extend((opaquePath, True) for opaquePath in index['opaque'].values())
     for pathModule, opaque in named:
-        if _is_test_file(pathModule, index['config']):
+        if is_test_file(pathModule, index['config']):
             found.add(pathModule)
         elif _is_conftest(pathModule, index['config']):
             found |= _tests_below(index, pathModule)
@@ -1482,13 +1509,13 @@ def _export_guards(oldIndex, index, path, name, declarations):
         return None
     new = index['modules'].get(module, {})
     lost = old['exports'] - new.get('exports', set())
-    owner = _resolve_member(oldIndex, module, name, set())
+    owner = resolve_member(oldIndex, module, name, set())
     if owner is None or owner[0] != 'def':
         return None
     before = declarations(owner, old=True)
     if not before:
         return None
-    current = _resolve_member(index, module, name, set())
+    current = resolve_member(index, module, name, set())
     if name not in lost and before == declarations(current, old=False):
         return None
     # Follow old exposed names, including unchanged facades that import the lost name.
@@ -1564,7 +1591,7 @@ def _select_setup_promises(index, previous, oldTree, newTree, changes, opaque, s
     sides = ((previous, oldTree), (index, newTree))
     edges = [coverage._index_guards(side, tree, coverage._owner_names(side))[0]
              for side, tree in sides] if changes else []
-    testPaths = {path for path in newTree if _is_test_file(path, index['config'])}
+    testPaths = {path for path in newTree if is_test_file(path, index['config'])}
     for path, unit in sorted(changes):
         name = '' if unit == facts.MODULE_PROMISE_UNIT else unit.removesuffix(facts.PROMISE_SUFFIX)
         guards = set()
@@ -1598,7 +1625,7 @@ def _declared_changes(paths, oldTree, newTree, config):
             continue
         if (path in oldTree) != (path in newTree):
             changed.add(path)
-        if not _is_declared_source(path, config) or _code_reader(path, config) is not None:
+        if not _is_declared_source(path, config) or code_reader(path, config) is not None:
             continue
         old, new = oldTree.get(path), newTree.get(path)
         document = _document_reader(path)
@@ -1623,7 +1650,7 @@ def _select_guard_edits(oldCode, newCode, edited, selected, dataChanged, config)
     for path in edited:
         if path in selected or path not in oldCode:
             continue
-        reader = _code_reader(path, config)
+        reader = code_reader(path, config)
         before = reader.guard_declaration(oldCode[path], config)
         after = reader.guard_declaration(newCode[path], config)
         if before is None or after is None or before == after:
@@ -1650,7 +1677,7 @@ def _plugin_calls(tree, config):
     for path, raw in tree.items():
         if _source_plugin(path, config) is None:
             continue
-        summary = _code_reader(path, config).summarize(path, raw, config, isTest=_is_test_file(path, config))
+        summary = code_reader(path, config).summarize(path, raw, config, isTest=is_test_file(path, config))
         if summary is None:
             unreadable.add(path)
         elif summary['calls']:
@@ -1755,7 +1782,7 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
     report = _changed_definitions(oldCode, newCode, config)
     edited = sorted(
         path for path in newCode
-        if _is_test_file(path, config) and oldCode.get(path) != newCode[path]
+        if is_test_file(path, config) and oldCode.get(path) != newCode[path]
     )
     selected = set()
     unguarded = []
@@ -1771,7 +1798,7 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
         and name.startswith('@') and not name.startswith('@code:')
         and name != facts.MODULE_PROMISE_UNIT
     }
-    unknownPython = {path for path in changedPaths if _code_reader(path, config) is not None and _is_declared_source(path, config)
+    unknownPython = {path for path in changedPaths if code_reader(path, config) is not None and _is_declared_source(path, config)
                      and (_refused_source(oldTree.get(path)) or _refused_source(newTree.get(path)))}
     # An owner whose body changed but whose Promises did not selects nothing (saved passes stay current),
     # yet one with a Promises block and no guard must still be named unguarded.
@@ -1782,7 +1809,7 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
                 or _is_promise_unit(qualName) or path not in newCode):
             continue
         if path not in promisedNames:
-            promisedNames[path] = _code_reader(path, config).definition_digests(newCode[path], promises=True)[1]
+            promisedNames[path] = code_reader(path, config).definition_digests(newCode[path], promises=True)[1]
         if qualName + facts.PROMISE_SUFFIX in promisedNames[path]:
             bodyOwners.append((path, qualName))
     needsIndex = bool(bodyOwners or dataChanged or declaredChanges or unknownDocuments or unknownPython
@@ -1799,7 +1826,7 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
             imported = summary['imports'].keys() - summary['topDefs'] - summary['topNames']
             if imported:
                 removedImports[_dotted_name(path, config)] = (path, imported)
-    index = (_build_index(newCode, config, needles, removedImports=removedImports)
+    index = (build_index(newCode, config, needles, removedImports=removedImports)
              if needsIndex else None)
     if index is not None:
         index['added'] = set(newCode) - set(oldCode)
@@ -1809,7 +1836,7 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
     def previous_index():
         nonlocal priorIndex
         if priorIndex is None:
-            priorIndex = _build_index(oldCode, config, removedImports=removedImports)
+            priorIndex = build_index(oldCode, config, removedImports=removedImports)
         return priorIndex
 
     promiseDigests = {}
@@ -1821,7 +1848,7 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
         key = (path, old)
         if key not in promiseDigests:
             code = oldCode if old else newCode
-            promiseDigests[key] = _code_reader(path, config).definition_digests(code.get(path), promises=True)[1]
+            promiseDigests[key] = code_reader(path, config).definition_digests(code.get(path), promises=True)[1]
         return {
             name[len(qualName):]: digest for name, digest in promiseDigests[key].items()
             if name.endswith(facts.PROMISE_SUFFIX) and (name == qualName + facts.PROMISE_SUFFIX or name.startswith(qualName + '.'))
@@ -1832,7 +1859,7 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
         _is_conftest(path, config) and name.split('[', 1)[0] == '@pytest_plugins'
         for path, name, _status in definitions
     ) or any(_is_conftest(path, config) for path in report['opaque'])
-    lostHelper = any(path.startswith(testsPrefix) and not _is_test_file(path, config)
+    lostHelper = any(path.startswith(testsPrefix) and not is_test_file(path, config)
                      for path in oldCode.keys() - newCode.keys())
     if index is not None and (registrationChanged or lostHelper):
         setupPaths.update(previous_index()['setupRoots'])
@@ -1862,7 +1889,7 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
             if not tests:
                 unguarded.append((path, qualName.removesuffix(facts.PROMISE_SUFFIX)))
             continue
-        if _is_test_file(path, config):
+        if is_test_file(path, config):
             if path in newCode:
                 selected.add(path)
             continue
@@ -1899,7 +1926,7 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
     for path in sorted(opaquePaths):
         if path in opaqueSetup:
             setupReview.add((path, ''))
-        elif _is_test_file(path, config):
+        elif is_test_file(path, config):
             if path in newCode:
                 selected.add(path)
         else:
@@ -1916,16 +1943,16 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
                     if summary is not None:
                         for name in summary['kinds']:
                             affected |= _declared_guards(side, path, name + facts.PROMISE_SUFFIX)[0]
-                oldUnreadable = path in oldCode and _code_reader(path, config).definition_digests(oldCode[path], promises=True)[0]
+                oldUnreadable = path in oldCode and code_reader(path, config).definition_digests(oldCode[path], promises=True)[0]
                 if oldUnreadable:
                     # A prior declaration may have disappeared. Known imports and guards
                     # cannot resolve name-only guards against that lost source.
                     for side in (previous_index(), index):
                         affected |= {test for test, summary in side['tests'].items() if summary['promises']}
-                        affected |= {test for test in side['opaque'].values() if _is_test_file(test, config)}
-                    affected |= {test for test in newCode if _is_test_file(test, config)}
+                        affected |= {test for test in side['opaque'].values() if is_test_file(test, config)}
+                    affected |= {test for test in newCode if is_test_file(test, config)}
                 if not affected:
-                    affected |= {test for test in newCode if _is_test_file(test, config)}
+                    affected |= {test for test in newCode if is_test_file(test, config)}
             selected |= affected
             if _is_declared_source(path, config):
                 unverified.update(affected)
@@ -1937,7 +1964,7 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
     for path in sorted(declaredChanges | unknownDocuments):
         guards = _declared_path_guards(index, path) | _declared_path_guards(previous_index(), path)
         if path in unknownDocuments:
-            unverified.update(guards or {test for test in newCode if _is_test_file(test, config)})
+            unverified.update(guards or {test for test in newCode if is_test_file(test, config)})
             fallbacks.append((path, ''))
         elif not guards:
             unguarded.append((path, ''))
@@ -1965,7 +1992,7 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
         selected.update(affected)
         unverified.update(pluginUnverified)
         unguarded = [unit for unit in unguarded if unit[1] or unit[0] not in pluginGuarded]
-    printable = sorted(path for path in selected if _is_test_file(path, config) and path.isprintable())
+    printable = sorted(path for path in selected if is_test_file(path, config) and path.isprintable())
     return {
         'selected': printable,
         'guard_only': guardOnly,
@@ -2015,7 +2042,7 @@ def _support_entries(index, path, raw, ids, closures, edges, testPaths, opaque):
         below |= _tests_below(index, conftest)
     fileGuards = _declared_path_guards(index, path)
     dotted = _dotted_name(path, index['config'])
-    reader = _code_reader(path, index['config'])
+    reader = code_reader(path, index['config'])
     summary = index['modules'].get(dotted)
     layout = reader.source_layout(raw) if summary is not None and path not in opaque else None
     prefix = f'support:{path}::'
@@ -2109,7 +2136,7 @@ def _guarded_content(token, ids, config, tracked, tree=None):
         [token] if token in tracked['paths'] else [])
     pairs = []
     for path in names:
-        python = _code_reader(path, config) is not None
+        python = code_reader(path, config) is not None
         if path in ids:
             raw = (tree or {}).get(path)
             if python and raw is None:
@@ -2145,7 +2172,7 @@ def _add_plugin_keys(keys, tree, ids, config, calls, unreadable, guards, edges):
             value = file_value(callee)
             if value != 'unresolved' and not value.startswith('unverified:'):
                 if _is_code_path(callee, config):
-                    reader = _code_reader(callee, config)
+                    reader = code_reader(callee, config)
                     refused, _ = reader.definition_digests(tree[callee], promises=True)
                     value = ('unverified:' + _blob_of(callee, ids) if refused else
                              _sha256(json.dumps(reader.block_digests(tree[callee]), sort_keys=True)))
@@ -2171,12 +2198,12 @@ def result_keys(tree, ids, config):
     allPaths = {path for path in tree if _kind(path, config) is not None}
     dataPaths = sorted(path for path in allPaths if _is_data(path, config) and _kind(path, config) != 'declared')
     needles = {_needle(path, config) for path in dataPaths}
-    index = _build_index(codeTree, config, needles)
+    index = build_index(codeTree, config, needles)
     index['added'] = set()
     opaque = set(index['opaque'].values()) | {
-        path for path, raw in codeTree.items() if _code_reader(path, config).definition_digests(raw, promises=False)[0]}
+        path for path, raw in codeTree.items() if code_reader(path, config).definition_digests(raw, promises=False)[0]}
     index['retainedModules'] = set(codeTree) - opaque
-    testPaths = sorted(path for path in codeTree if _is_test_file(path, config))
+    testPaths = sorted(path for path in codeTree if is_test_file(path, config))
     testSet = set(testPaths)
     keys = {path: {'graph:key': '1'} for path in testPaths}
     broad = [path for path in testPaths if path.startswith(
@@ -2194,7 +2221,7 @@ def result_keys(tree, ids, config):
     # The test files' own entries.
     for path in testPaths:
         raw = codeTree[path]
-        reader = _code_reader(path, config)
+        reader = code_reader(path, config)
         layout = None if path in opaque else reader.source_layout(raw)
         declaration = None if layout is None else reader.guard_declaration(raw, config)
         blob = _blob_of(path, ids)
@@ -2209,11 +2236,11 @@ def result_keys(tree, ids, config):
         _tag, ownerPath, qualName = owner
         return {
             name[len(qualName):]: digest
-            for name, digest in _code_reader(ownerPath, config).block_digests(codeTree.get(ownerPath)).items()
+            for name, digest in code_reader(ownerPath, config).block_digests(codeTree.get(ownerPath)).items()
             if name.endswith(facts.PROMISE_SUFFIX) and (name == qualName + facts.PROMISE_SUFFIX or name.startswith(qualName + '.'))
         }
 
-    emptyIndex = _build_index({}, config)
+    emptyIndex = build_index({}, config)
     for path in sorted(codeTree):
         if path.startswith(config['testsPrefix']):
             continue
@@ -2223,7 +2250,7 @@ def result_keys(tree, ids, config):
                      else _stable_hash(path, codeTree[path], ids[path], config))
             put('opaque:' + path, value, testSet, path)
             continue
-        for unit, digest in _code_reader(path, config).block_digests(codeTree[path]).items():
+        for unit, digest in code_reader(path, config).block_digests(codeTree[path]).items():
             tests = _declared_guards(index, path, unit)[0]
             if declared:
                 tests = tests | _declared_path_guards(index, path)
@@ -2232,7 +2259,7 @@ def result_keys(tree, ids, config):
         if summary is None:
             continue
         for name in sorted(summary['exports'] | {name for name in summary['imports'] if name in summary['public']}):
-            owner = _resolve_member(index, _dotted_name(path, config), name, set())
+            owner = resolve_member(index, _dotted_name(path, config), name, set())
             tests = _export_guards(index, emptyIndex, path, name, declarations)
             if tests is None:
                 continue
@@ -2243,7 +2270,7 @@ def result_keys(tree, ids, config):
 
     # Markdown in a declared root.
     for path in sorted(allPaths):
-        if _kind(path, config) != 'declared' or _code_reader(path, config) is not None:
+        if _kind(path, config) != 'declared' or code_reader(path, config) is not None:
             continue
         raw = tree[path]
         guards = _declared_path_guards(index, path)
@@ -2272,10 +2299,10 @@ def result_keys(tree, ids, config):
                 put(f'plugin:file:{ownerPath}', 'unverified:' + _blob_of(ownerPath, ids), tests)
             continue
         if ownerPath not in layouts:
-            layouts[ownerPath] = None if ownerPath in opaque else _code_reader(ownerPath, config).source_layout(
+            layouts[ownerPath] = None if ownerPath in opaque else code_reader(ownerPath, config).source_layout(
                 codeTree.get(ownerPath))
         layout = layouts[ownerPath]
-        digest = None if layout is None else _code_reader(ownerPath, config).owner_hash(layout, ownerName)
+        digest = None if layout is None else code_reader(ownerPath, config).owner_hash(layout, ownerName)
         put(f'body:{ownerPath}::{ownerName}', digest or _sha256(ids.get(ownerPath, '')), tests)
     tracked = {}
     for kind, test, token in sorted(issues):
@@ -2298,7 +2325,7 @@ def result_keys(tree, ids, config):
         return closures
 
     for path in sorted(codeTree):
-        if path.startswith(config['testsPrefix']) and not _is_test_file(path, config):
+        if path.startswith(config['testsPrefix']) and not is_test_file(path, config):
             for entry, value, holders in _support_entries(
                     index, path, codeTree[path], ids, fixture_closures, edges, testPaths, opaque):
                 put(entry, value, holders)
@@ -2335,7 +2362,7 @@ def read_revision(root, sha, config):
         if _verify_revision(root, sha) != sha:
             return None
         listing = _list_revision(root, sha)
-        _old, tree = _build_trees(root, {}, listing, False, config)
+        _old, tree = build_trees(root, {}, listing, False, config)
     except (OSError, RuntimeError):
         return None
     ids = {}
@@ -2370,11 +2397,11 @@ def failure_spread(tree, failedFiles, config):
         Sorted, printable test paths.
     """
     failed = set(failedFiles)
-    index = _build_index({path: raw for path, raw in tree.items() if _is_code_path(path, config)}, config)
+    index = build_index({path: raw for path, raw in tree.items() if _is_code_path(path, config)}, config)
     spread = set()
     for summary in index['modules'].values():
         path = summary['path']
-        if _is_test_file(path, config) or _is_conftest(path, config):
+        if is_test_file(path, config) or _is_conftest(path, config):
             continue
         tops = {
             qualName.split('.')[0] for qualName in summary['refs']
@@ -2395,7 +2422,7 @@ def failure_spread(tree, failedFiles, config):
                 spread.update(edges.get((caller, ''), ()))
     return sorted(
         path for path in spread - failed
-        if _is_test_file(path, config) and path.isprintable()
+        if is_test_file(path, config) and path.isprintable()
     )
 
 
@@ -3068,7 +3095,7 @@ def _replay(root, pathCommits, pathJunit, out, err, config):
                 (path, entry) for path, entry in parentListing.items()
                 if path.startswith(sourceRoots)
             )
-            oldTree, newTree = _build_trees(root, oldListing, commitListing, False, config)
+            oldTree, newTree = build_trees(root, oldListing, commitListing, False, config)
             selected = set(select_tests(oldTree, newTree, config)['selected'])
         except (OSError, RuntimeError, ValueError, MemoryError) as error:
             print(f'git failed: {error}', file=err)
@@ -3078,7 +3105,7 @@ def _replay(root, pathCommits, pathJunit, out, err, config):
             return 2
         edited = []
         for path, (blobId, _content) in commitListing.items():
-            if _is_test_file(path, config) and (
+            if is_test_file(path, config) and (
                 path not in parentListing or parentListing[path][0] != blobId
             ):
                 if not path.isprintable():  # as in select: named on stderr, never a pair

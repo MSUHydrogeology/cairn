@@ -2342,7 +2342,7 @@ def _whole_guards_without_blocks(root, config, tracked=None):
         relative = path.relative_to(root).as_posix()
         if tracked is not None and relative not in tracked:
             continue
-        if not select._is_test_file(relative, config):
+        if not select.is_test_file(relative, config):
             continue
         try:
             tree = ast.parse(path.read_bytes())
