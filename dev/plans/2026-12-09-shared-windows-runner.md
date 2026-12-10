@@ -39,3 +39,15 @@ The Maintainer accepted the standard-tier proposal in `7c6f735bc`. The Windows P
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Codex (independent Reviewer) -- 2026-12-09
+
+**Finding:** The Windows evidence does not check the new helper's transfer of arguments, environment, working directory and input bytes, or distinguish a target that fails to start from one that exits nonzero. The existing `test_child_is_bounded_and_scrubbed` exercises stdin and launch failure on POSIX and requests a report descriptor, which the plan explicitly refuses on Windows. A helper could drop or alter Windows inputs, or confuse these exit cases, while the listed Windows checks pass. Add one focused Windows public `run_child` check that has a target report received arguments, environment, working directory and nonempty binary stdin; also check a missing target and a target that exits nonzero. Keep a permanent test only if existing public-promise coverage misses it.
+
+I reviewed plan commit `55746bab0`, its accepted proposal, `run_child`, the Python caller, the named existing tests, and the existing Windows Job Object helpers. The trusted helper gate places target startup after successful job assignment; the parent owns the non-inheritable job and must confirm zero active processes before reading final output or deleting files. The plan refuses an enrollment that Windows does not permit, including under an existing job. The proposed held-file checks exercise normal and forced descendant cleanup. I did not run code or a Windows host; actual API behavior and remote checkout cleanup remain to be measured.
+
+**Foundations:**
+
+1. **What already exists?** `run_child` owns bounds and the watcher; the existing job helpers provide handle and enrollment patterns, but do not establish descendant exit for this launcher.
+2. **Is the arc complete?** The plan covers the installed twin, Python graph caller, scoped remote result and cleanup, with the Windows input and exit evidence gap above.
+3. **Is there a simpler set of changes, including fewer tests?** Keep one launcher and its existing POSIX path; combine the missing Windows input checks in one focused public-entry probe rather than building a second runner.
