@@ -2,17 +2,19 @@
 """How the Meter ties a reply to a plan step from the work log.
 
 A delegated reply stays untied if the parent's step changed during the sub-agent's run
-(that it ties to the parent's earlier step is shown by the command tests in `test_meter.py`).
+(that it ties to the parent's earlier step is shown by `test_a_child_reply_is_tied_to_the_parent_step_when_both_carry_the_mapped_label` in `test_meter.py`).
 The stage read follows a linked project root
 but refuses a linked folder or file below it, and an append to the log while it is
 read does not drop the capture.
 
 Guards:
 - dev/tools/_meter/stages.py
+- dev/tools/_meter/config.py
 - dev/tools/meter.py
 
 Whole-file guard reasons:
 dev/tools/_meter/stages.py — every test ties a reply to a step or reads the stages through this file.
+dev/tools/_meter/config.py — `stages.py` reads through the kernel and limits this file defines, and the append test patches that kernel.
 dev/tools/meter.py — every test loads the launcher with `runpy` and calls the names it forwards.
 """
 

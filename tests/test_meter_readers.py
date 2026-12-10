@@ -6,10 +6,20 @@ source root the map names; from any other root it stays unattributed.
 
 Guards:
 - dev/tools/_meter/readers.py
+- dev/tools/_meter/config.py
+- dev/tools/_meter/linereader.py
+- dev/tools/_meter/stages.py
+- dev/tools/_meter/pricing.py
+- dev/tools/_meter/ledger.py
 - dev/tools/meter.py
 
 Whole-file guard reasons:
 dev/tools/_meter/readers.py — the test reads a Codex record through this file's `read_records`.
+dev/tools/_meter/config.py — `readers.py` imports from it, and `read_records` runs through that import.
+dev/tools/_meter/linereader.py — `readers.py` imports from it, and `read_records` runs through that import.
+dev/tools/_meter/stages.py — `readers.py` imports from it, and `read_records` runs through that import.
+dev/tools/_meter/pricing.py — `readers.py` imports from it, and `read_records` runs through that import.
+dev/tools/_meter/ledger.py — `readers.py` imports from it, and `read_records` runs through that import.
 dev/tools/meter.py — the test loads the launcher with `runpy` and calls the names it forwards.
 """
 

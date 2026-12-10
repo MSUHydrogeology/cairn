@@ -6,10 +6,12 @@ it over, and a long run renews its lease.
 
 Guards:
 - dev/tools/_meter/ledger.py
+- dev/tools/_meter/config.py
 - dev/tools/meter.py
 
 Whole-file guard reasons:
 dev/tools/_meter/ledger.py — the test takes, renews and releases the lock this file holds.
+dev/tools/_meter/config.py — the lock is taken through the kernel and the `Unavailable` refusal this file defines.
 dev/tools/meter.py — the test loads the launcher with `runpy` and calls the names it forwards.
 """
 
