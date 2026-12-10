@@ -1,13 +1,10 @@
 # Plan for the verification and validation guide
 
 **Source proposal**: dev/proposals/archive/2026-12-07-claude-validation-guide.md
-**Status**: ready-to-implement
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/planning-board.md`, `dev/rules/working-agreements.md`
-
-Proposed paths:
-- `templates/modules/team-gated/validation.md`
 
 ## Build summary
 
@@ -61,3 +58,11 @@ The guide can stay short and reuse the ten-language references as Cairn's own ev
 ## Plan review response — Codex — 2026-12-09
 
 All four findings are addressed above. The guide will be selectable on its own. The closed-recharge case has an independent answer and directly checks the accepted sign error. Cairn's check and the adopter's run are separate evidence. A tracked summary uses only approved non-private facts.
+
+## Implementation closeout — Codex — 2026-12-09
+
+Commit `4b6b3d4b0` adds the module, discovery and registration. I checked the manufactured-solution procedure and split-sample guidance in the cited works. Both profile manifests behaved as expected. A scratch checkout adopted just the validation guide, and its module bytes, inventory and 59 verified installed hashes matched. The adoption and roster tests passed (2 tests, macOS, Cairn Python 3.13). Scoped claim, prose, link and snippet checks passed. The neutrality gate reported three existing findings in the session-routines document.
+
+I ran the guide's one-day case through the public Python run command using the reference model's own Python 3.13.13 environment. The control was within 1.69 × 10⁻¹⁴ m of 4 m at all eight cells. Reversing the solver's recharge sign in a scratch copy yielded 0 m at all eight cells and failed the unchanged 10⁻⁹ m comparison. I ran no field validation or other language ports.
+
+Remaining: an adopter runs the guide's worked case and records the comparison. Home: the Step 6 wait in `dev/PLANNING.md`.
