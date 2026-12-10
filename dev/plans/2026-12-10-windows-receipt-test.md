@@ -1,7 +1,7 @@
 # Plan: Windows receipt test
 
 **Source proposal**: [Finish the remaining Windows test graph checks](../proposals/archive/2026-12-10-codex-finish-windows-graph-checks.md), Decision 2
-**Status**: implementing
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-10
 **Rules that apply**: [testing](../rules/testing.md), [protected surfaces](../rules/protected-surfaces.md), [certifying runs](../rules/certifying-runs.md)
