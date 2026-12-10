@@ -1,7 +1,7 @@
 # Plan: Audit test runtime and guard scope
 
 **Source proposal**: dev/proposals/archive/2026-12-09-codex-test-runtime-and-guards.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`
@@ -102,7 +102,9 @@ Pending implementation.
 
 ## Implementation closeout
 
-Pending implementation.
+The timing inventory and the two-case experiment are recorded above. Both upgrade files already use the existing public installer entry in process for routine setup and upgrade calls. The recorded-release cases in `tests/test_upgrade.py` use a real Git repository to distinguish a committed template from changed upstream bytes. The module-addition file's whole-file upgrade guard covers several entry points and the protected link and collision refusals. I kept those boundaries. The graph-port file's whole-file selector guard covers `read_worktree`, `result_keys` and `select_tests` among other entry points. A guard for only one of them would miss promises still exercised by the same file. I kept all three files' test and guard declarations.
+
+The 44 stale timings and four missing timings remain visible in the inventory. None is a comparable baseline for the named pair. Later approved graph batches can supply current timings without an audit-only refresh. I found no justified test addition or named removal for this audit. The only candidate code was in the disposable experiment and did not meet the saving threshold. I ran no full graph or suite for the audit.
 
 ## Plan costs
 
