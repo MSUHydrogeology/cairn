@@ -104,3 +104,25 @@ Verdict: **REVISE, small.** The shape is right (one verb on the graph, readers e
 **Briefing for the Maintainer.** The plan is sound and delivers the whole proposal. Four edits to make before building: drop the layout row as you chose at `58915cdc8`, keep each commit's tests green by moving the caller edits into step 6, say exactly which names count as private, and turn the scratchpad comparison into a committed fixture.
 
 **Not checked.** Any run or test; whether each language's `public` rule is correct (step 1's job); the `--finalize` lock refresh; Windows and Linux.
+
+## Closeout (partial, handed to another agent)
+
+Status stays `ready-to-implement`: steps 7 and the review of step 4's open languages are not done, so the plan is not yet awaiting-code-review.
+
+**Done, by commit**
+- Step 1, reader table and baseline: `b7d2488e6`.
+- Steps 2, 3 and 5, the `coupling [--strict]` verb, the Python comparison and the per-language report wording: `9fdae7b2a`.
+- Step 4, JavaScript with the shared scanner (`scan.py`: public rule, test links, `join_relative`, dotted names; `facts.py`; names-based reach in `coupling.py`): `ae437f671`. R: `cc25cde2c`. C and C++: `26edccfd5`. Replay (old reader at the pre-change commit versus new, over each reference-model project rebuilt commit by commit from Cairn history): windows of 6 (JavaScript), 10 (R), 6 (C) and 6 (C++) commits because fewer than 30 touch those folders; selections identical, none dropped, none newly selected.
+- Step 8, `tests/test_test_graph_coupling.py` (15 cases, ten-language fixtures included): `380cef289`.
+- The six `select` helpers other modules call made public, with promises, every caller and twin: `0bb438e59`.
+- Step 6, retire `test_coupling.py` (config entry, two `_RETIRED_INSTALLS` rows, layout row dropped citing `58915cdc8`, callers, roster, old-layout upgrade case, lock record cleared): `b13495cda`.
+
+**Remaining**
+- Step 7, prose callers (not started): `dev/rules/testing.md` line 37 and `templates/core/dev/rules/testing.md` line 105, both `test-graph.md` module pages (header line plus a paragraph beside `coverage`, with the "not checked" result and the distinct-names and defined-names differences), `dev/modules/consumer.md`, `templates/core/dev/method-background.md` line 37, `CHANGELOG.md`, the board row in `dev/PLANNING.md`. `dev/.cairn/base/dev/modules/test-graph.md` and `dev/.cairn/base/dev/rules/testing.md` still name `test_coupling.py`; leave them and name them in the final closeout. Run `python tests/check_cairn.py` and `python dev/tools/link_check.py` after.
+- Step 4, languages not built, each with the measured reason: Fortran and Julia (the scanner sees only top-level units, so definitions inside a module are invisible, and `use`/`using` link by module name, not path), Rust (the crate name needs `Cargo.toml`), Java (reaching a package-private class is same-package use, which needs a package-to-folder link), MATLAB (local functions and private methods cannot be named from another file). They print "private reach not checked". Whether any of these can be built is the open question for the code review.
+- Step 3 deviations to record in the final closeout: private reach counts distinct names, not occurrences (the reader's `chains` fact is a set), and counts only names the target defines. Cairn tree comparison at `7ad7c06fa`: old tool 154 test files, new 144 (the graph's list; the ten old-only files are under `examples/`, `reference-model/` and `templates/`); every `missing_promises` flag agrees; private reach agrees on all 144 once both differences are applied to the old tool's own resolution. The old tool already treated dunder names as public, so the plan's dunder difference does not exist. Also: the graph's test list does not skip nested repositories or virtual environments, so `coupling.py` adds that skip itself.
+- Not run: the full graph and certification; `tests/test_test_graph_port.py::test_release_preflight_refuses_untracked_code_before_imports` fails on this host only because it runs Python 3.12 and certification needs 3.13. Last scoped runs: coupling, native-runner, interpreted-row, MATLAB-reader and port tests 326 passed, 7 skipped; step 6 set (repo root, reference scripts and cli, retired-files upgrade, coupling, roster contract) 233 passed and the one failure, `test_documentation_plan_explicit_ref_blocks_seed_addition`, passed after the commit (it refuses a source tree with uncommitted changes).
+- Closeout steps left: set status `awaiting-code-review`, write the final closeout, and refresh `claim_check` on the plan.
+
+**Uncommitted or staged files**
+- None of mine. The tree still shows modified `dev/tools/_test_graph/languages/{interpreted,native}.py`, `python/runner.py`, their template twins and `tests/test_interpreted_rows.py`; they belong to the runner-fold work, not this plan.
