@@ -178,7 +178,7 @@ def repo(tmp_path):
     folder.mkdir()
     _git(folder, "init", "-q")
     (folder / "tests").mkdir()
-    (folder / "tests" / "test_a.py").write_text("def test_a():\n    assert 1\n")
+    (folder / "tests" / "test_a.py").write_bytes(b"def test_a():\n    assert 1\n")
     _git(folder, "add", ".")
     _git(folder, "commit", "-qm", "one")
     return folder
@@ -325,15 +325,17 @@ def test_the_two_find_store_reads_run_on_an_old_git(repo, monkeypatch):
 
 
 def test_a_walked_root_with_a_glob_character_is_read_as_a_name(repo):
-    (repo / "t*").mkdir()
-    (repo / "t*" / "x.bin").write_text("x")
-    (repo / ".gitignore").write_text("t*/\n")
+    (repo / "t[a]").mkdir()
+    (repo / "t[a]" / "x.bin").write_text("x")
+    (repo / "ta").mkdir()
+    (repo / "ta" / "decoy.bin").write_text("x")
+    (repo / ".gitignore").write_text("t\\[a]/\nta/\n")
     (repo / "tests" / "data.bin").write_text("x")
-    config = _walked({"t*/": "walked"})
+    config = _walked({"t[a]/": "walked"})
     listed = select.git_reader().run_git(str(repo), ("ls-files", "--others", "--ignored", "--exclude-standard",
-                                                    "--directory", "-z", "--", ":(literal)t*"))
-    assert listed.ok and listed.stdout == b"t*/\0"
-    assert "t*/x.bin" not in select.list_worktree(repo, config)
+                                                    "--directory", "-z", "--", ":(literal)t[a]"))
+    assert listed.ok and listed.stdout == b"t[a]/\0"
+    assert "t[a]/x.bin" not in select.list_worktree(repo, config)
     assert "tests/data.bin" not in select.list_worktree(repo, config)
 
 
