@@ -2,3 +2,4 @@
 win32 tests/test_meter.py The meter keeps its files private by POSIX modes; Windows has none.
 win32 tests/test_session_interpreter.py The stand-in interpreter these tests bind is a shell script.
 win32 tests/test_meter_config.py The meter keeps its files private by POSIX modes; Windows has none.
+win32 tests/test_meter_stages.py The meter keeps its files private by POSIX modes; Windows has none.
