@@ -48,3 +48,23 @@ def test_outline_escapes_controls_after_cut(tmp_path):
     summary = result["outline"][0]["summary"]
     assert '\\u202e' in summary and '\\U000e0041' in summary and '\\x1b' in summary
     assert summary.endswith('zz')
+
+
+def test_outline_finds_relative_module_attribute(tmp_path):
+    package = tmp_path / "pkg"
+    package.mkdir()
+    (package / "api.py").write_text('def _helper(): pass\n')
+    (package / "use.py").write_text('from . import api\napi._helper()\n')
+    (tmp_path / "other.py").write_text('def _helper(): return 1\n')
+    process, result = run_map(tmp_path, "--outline")
+    assert process.returncode == 0
+    assert [(row["path"], row["name"]) for row in result["shared_but_private"]] == [
+        ("pkg/api.py", "_helper")]
+
+
+def test_promise_precedes_docstring_fallback(tmp_path):
+    (tmp_path / "api.py").write_text(
+        'def public():\n    """Fallback text.\n\n    Promises:\n    - Preferred text.\n    """\n    pass\n')
+    process, result = run_map(tmp_path, "--outline")
+    assert process.returncode == 0
+    assert result["outline"][0]["summary"] == "Preferred text."

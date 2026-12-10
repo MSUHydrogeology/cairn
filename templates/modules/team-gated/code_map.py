@@ -659,8 +659,17 @@ def _parse_source_worker() -> int:
             promise = re.search(r"(?im)^\s*promises:\s*\n\s*-\s*(.+)$", doc)
             symbol["promise"] = promise.group(1) if promise else ""
         for node in ast.walk(tree):
-            if isinstance(node, ast.ImportFrom) and node.module:
-                links.extend([node.module, alias.name] for alias in node.names)
+            if isinstance(node, ast.ImportFrom):
+                prefix = "." * node.level + (node.module or "")
+                if node.module:
+                    links.extend([prefix, alias.name] for alias in node.names)
+                if node.level:
+                    aliases = {alias.asname or alias.name: prefix + ("." if node.module else "") + alias.name
+                               for alias in node.names}
+                    for item in ast.walk(tree):
+                        if isinstance(item, ast.Attribute) and isinstance(item.value, ast.Name):
+                            if item.value.id in aliases:
+                                links.append([aliases[item.value.id], item.attr])
             elif isinstance(node, ast.Import):
                 aliases = {alias.asname or alias.name.split('.')[0]: alias.name for alias in node.names}
                 for item in ast.walk(tree):
@@ -876,8 +885,18 @@ def _outline_entries(sources: dict[str, dict[str, Any]], readers: dict[str, Any]
         for other, source in sources.items():
             if other == path:
                 continue
-            if any(name == symbol["name"] and (module == target or module.endswith("." + target))
-                   for target, name in source["links"]):
+            def matches(target, name):
+                if name != symbol["name"]:
+                    return False
+                if target.startswith("."):
+                    level = len(target) - len(target.lstrip("."))
+                    package = other.split("/")[:-1]
+                    if level > len(package):
+                        return False
+                    target = ".".join(package[:len(package) - level + 1] + [target[level:]])
+                    return module == target
+                return module == target or module.endswith("." + target)
+            if any(matches(target, name) for target, name in source["links"]):
                 shared.append({"path": path, "name": symbol["name"],
                                "line": symbol["line"]})
                 break
