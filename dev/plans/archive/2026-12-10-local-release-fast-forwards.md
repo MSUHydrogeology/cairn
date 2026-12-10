@@ -1,7 +1,7 @@
 # Plan: Approved local release fast-forwards and cut sequence
 
-**Source proposal**: [Approved local release fast-forwards](../proposals/archive/2026-12-10-codex-authorize-local-release-fast-forwards.md#decision----maintainer----2026-12-10)
-**Status**: ready-to-archive
+**Source proposal**: [Approved local release fast-forwards](../../proposals/archive/2026-12-10-codex-authorize-local-release-fast-forwards.md#decision----maintainer----2026-12-10)
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-10
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`, `dev/rules/working-agreements.md`
@@ -51,9 +51,18 @@ This delivers the proposal’s two approved scope changes to the improvement swe
 
 ## Plan costs
 
+Overall coverage is unknown. Recent attribution recovery was partial. 15029 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| archive | gpt-6.1-terra | medium | 1 | 39817.5 | none | unknown |
+| 1 | gpt-6.1-terra | medium | 40 | 1598839 | none | unknown |
+| plan reviews | gpt-6.2-sol | high | 59 | 5258853.6 | none | unknown |
+| code review | gpt-6.1-terra | medium | 8 | 67876.8 | none | unknown |
+| revise-plan | gpt-6.2-sol | high | 11 | 286318 | none | unknown |
+| open | gpt-6.2-sol | high | 13 | 309477.6 | none | unknown |
+
+Commits: 9 before the archive commit (changed the plan or name it).
 
 ## Plan review -- Codex GPT-6.1 Terra -- 2026-12-10
 
