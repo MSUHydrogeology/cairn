@@ -229,15 +229,12 @@ def _execute(unit):
     if os.name != 'nt':
         install = Path(runtime['matlabroot'])
         (folder / '.matlab7rc.sh').write_bytes(shared.read(install / 'bin/.matlab7rc.sh', shared.INPUT_LIMIT, follow_links=True))
-    env = shared.child_env({'MATLAB_PREFDIR': str(folder / 'preferences'),
-                            'CAIRN_MATLAB_GRAPH_DRIVER': request['driver'],
-                            'CAIRN_MATLAB_GRAPH_REQUEST': str(request_path),
-                            'CAIRN_MATLAB_GRAPH_REPORT': str(report_path)})
+    env = interpreted.scratch_env(unit, {'MATLAB_PREFDIR': str(folder / 'preferences'),
+                                         'CAIRN_MATLAB_GRAPH_DRIVER': request['driver'],
+                                         'CAIRN_MATLAB_GRAPH_REQUEST': str(request_path),
+                                         'CAIRN_MATLAB_GRAPH_REPORT': str(report_path)})
     (folder / 'preferences').mkdir()
-    code, _output, _ = shared.run_child([runtime['launcher'], '-sd', str(folder), '-batch', _START], env, folder,
-                                        _LIMITS, watch=unit.watch)
-    if code:
-        raise ValueError('MATLAB could not complete the verified request')
+    interpreted.run_unit(ROW, unit, [runtime['launcher'], '-sd', str(folder), '-batch', _START], env)
     return shared.read(shared.plain_file(folder, report_path.name), shared.REPORT_LIMIT)
 
 

@@ -244,10 +244,10 @@ def check_sources(sources, root, home, target):
         shared.check_origins(root, [(str(resolved), str(resolved))])
 
 
-def _cargo(runtime, arguments, folder, env, seconds=3600):
+def _cargo(unit, arguments, folder, env):
     """Run cargo with its standard output sent to the report descriptor (the build messages stay on standard error)."""
-    argv = ['/bin/sh', '-c', 'exec "$0" "$@" >&"$CAIRN_REPORT_FD"', runtime['path'], *arguments]
-    code, output, report = shared.run_child(argv, env, folder, {'seconds': seconds, 'output': 16 << 20}, report=True)
+    argv = ['/bin/sh', '-c', 'exec "$0" "$@" >&"$CAIRN_REPORT_FD"', unit.launch.runtime['path'], *arguments]
+    code, output, report = interpreted.run_unit(ROW, unit, argv, env, report=True, check=False, cwd=folder)
     return code, output.decode('utf-8', 'replace'), report.decode('utf-8', 'replace')
 
 
@@ -282,23 +282,22 @@ def _execute(unit):
     report = {'commit': launch.commit, 'runtime': {'path': runtime['path'], 'version': runtime['version']},
               'files': {}, 'rows': [], 'error': None}
     work = root.joinpath(*([folder] if folder else []))
-    scratch = unit.folder
-    target = scratch / 'target'
-    env = shared.child_env({
-        'TMPDIR': str(scratch), 'CARGO_HOME': runtime['cargo_home'], 'CARGO_NET_OFFLINE': 'true',
-        'CARGO_TARGET_DIR': str(target), 'RUSTC': runtime['rustc_path']})
+    target = unit.folder / 'target'
+    env = interpreted.scratch_env(unit, {
+        'CARGO_HOME': runtime['cargo_home'], 'CARGO_NET_OFFLINE': 'true', 'CARGO_TARGET_DIR': str(target),
+        'RUSTC': runtime['rustc_path']})
     flags = ['--manifest-path', str(work / 'Cargo.toml'), '--offline', '--locked']
-    code, output, text = _cargo(runtime, ['metadata', '--format-version', '1', *flags], work, env)
+    code, output, text = _cargo(unit, ['metadata', '--format-version', '1', *flags], work, env)
     if code:
         raise _fail('cargo metadata failed', output)
     metadata = shared.load_json(text.encode('utf-8'))
     for name, path in unit.files:
         test = check_metadata(metadata, lock, root, folder, runtime['cargo_home'], path)
-        code, output, text = _cargo(runtime, ['test', *flags, '--test', test, '--', '--list'], work, env)
+        code, output, text = _cargo(unit, ['test', *flags, '--test', test, '--', '--list'], work, env)
         if code:
             raise _fail('cargo could not build or list the tests', output)
         planned = parse_list(text)
-        code, output, text = _cargo(runtime, ['test', *flags, '--test', test, '--', '--test-threads=1'], work, env)
+        code, output, text = _cargo(unit, ['test', *flags, '--test', test, '--', '--test-threads=1'], work, env)
         try:
             rows, seconds = parse_run(text, planned, code)
         except ValueError as error:

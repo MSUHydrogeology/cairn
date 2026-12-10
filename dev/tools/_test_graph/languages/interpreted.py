@@ -153,17 +153,39 @@ def validate_report(row, raw, request, bound, runtime):
                                   refusals=row.refusals)
 
 
+def scratch_env(unit, extra):
+    """Return a child's environment: kept host variables, ``TMPDIR`` as the scratch folder, ``extra``.
+
+    Promises:
+    - Return ``native.child_env`` of ``TMPDIR`` (the unit's scratch folder) and ``extra``; a name in ``extra`` wins.
+    """
+    return shared.child_env({'TMPDIR': str(unit.folder), **extra})
+
+
+def run_unit(row, unit, argv, env, *, report=False, check=True, cwd=None, stdin=b''):
+    """Run one bounded child for ``unit`` and return ``(exit code, output bytes, report bytes)``.
+
+    ``cwd`` is the unit's scratch folder unless given. With ``report`` the child gets the report descriptor.
+
+    Promises:
+    - Start one ``native.run_child`` with the row's limits and the unit's stop check, and return what it returns.
+    - With ``check`` (the default), raise ``ValueError`` naming the row and the output's first 400 bytes when the child
+      exits non-zero or, with ``report``, writes no report; with ``check`` false the caller judges the exit code.
+    """
+    code, output, found = shared.run_child(argv, env, cwd or unit.folder, row.limits, stdin=stdin, report=report,
+                                           watch=unit.watch)
+    if check and (code or (report and not found)):
+        tail = output[:400].decode('utf-8', 'replace').strip()
+        raise ValueError(f'{row.label} could not complete the verified request' + (f': {tail}' if tail else ''))
+    return code, output, found
+
+
 def _child(row, unit):
     launch = unit.launch
     driver = str(launch.driver_path)
     argv, env = row.child(launch.runtime, unit.folder, launch.root, launch.config, driver)
     lines = shared.request_lines(launch.commit, launch.root, driver, launch.setup_path, unit.files, extra=unit.extra)
-    code, output, report = shared.run_child(argv, env, unit.folder, row.limits, stdin=lines, report=True,
-                                            watch=unit.watch)
-    if code or not report:
-        tail = output[:400].decode('utf-8', 'replace').strip()
-        raise ValueError(f'{row.label} could not complete the verified request' + (f': {tail}' if tail else ''))
-    return report
+    return run_unit(row, unit, argv, env, report=True, stdin=lines)[2]
 
 
 def _one(row, launch, files, extra, stop):
