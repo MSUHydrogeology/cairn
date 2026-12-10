@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: MIT
 """How the Meter ties a reply to a plan step from the work log.
 
-A delegated reply ties to the parent's step staged before its launch and stays untied
-if the parent's step changed during it. The stage read follows a linked project root
+A delegated reply stays untied if the parent's step changed during the sub-agent's run
+(that it ties to the parent's earlier step is shown by the command tests in `test_meter.py`).
+The stage read follows a linked project root
 but refuses a linked folder or file below it, and an append to the log while it is
 read does not drop the capture.
 
@@ -29,14 +30,6 @@ pytestmark = pytest.mark.skipif(os.name != "posix", reason="the meter keeps its 
 def _delegated_record(started_at):
     return {"run_scope": "child", "run_key": "child", "run_kind": "agent",
             "delegation": {"parent_scope": "parent", "started_at": started_at}}
-
-
-def test_a_delegated_reply_ties_to_the_parent_step_staged_before_its_launch():
-    tie = runpy.run_path(str(METER), run_name="meter_tie_test")["_tie_record"]
-    stages = {("proj", "parent"): [(datetime(2026, 12, 2, 9, 59, tzinfo=timezone.utc), "planA", "s1")]}
-    reply = datetime(2026, 12, 2, 10, 0, 30, tzinfo=timezone.utc)
-    assert tie("proj", _delegated_record("2026-12-02T10:00:00+00:00"), reply, stages) == (
-        "tied", "planA", "s1")
 
 
 def test_a_parent_step_change_during_the_subagent_leaves_its_reply_untied():
