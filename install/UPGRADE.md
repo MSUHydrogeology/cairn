@@ -53,6 +53,12 @@ python install/scaffold.py upgrade --target <repo> --apply    # 3. apply
 python install/verify_integrity.py --target <repo>            # 4. verify
 ```
 
+If `--stage` prints `Apply to the same project with --apply --migration-receipt`,
+review the listed layout moves. Run the apply command above with
+`--migration-receipt <digest>`, using the exact digest it printed and the same
+source and target. When the tool says `Layout migration complete`, run
+`--stage` again. Review the ordinary upgrade, then apply and verify it.
+
 If your project already has the portable sweep policy at
 `portable_security_policy.json` in `dev/tools/` or `scripts/`,
 the upgrade moves it, and the four other settings files the content-security and
