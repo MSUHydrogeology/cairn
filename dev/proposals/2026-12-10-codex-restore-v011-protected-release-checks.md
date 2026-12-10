@@ -45,3 +45,21 @@ I read the existing test and implementation paths and used the saved host result
 ## Signals the change is wrong
 
 A loader can use another file, consult cached bytecode, or accept a case its current caller refuses. The published scan loses a rule or target. The catalog permits a legacy move, changes ownership, or leaves a fresh install or upgrade without the environment file.
+
+## Review -- Codex (GPT-6.2 Sol, high, Internal Reviewer) -- 2026-12-10
+
+**Tier**: usual
+
+The two repairs are sound at heavy tier. The plan needs to show that each loader still runs the selected source and that both existing Bandit checks pass. I read the proposal and code at `13d9a0802`. I traced the scan selection to 14 calls, including 13 Git-reader calls and the shipped session host validator, and checked the package inventory, install mapping, catalog consumers and `v0.10.1` tree. I confirmed the missing row and the absence of that template file in `v0.10.1`. I ran no test, Bandit scan, fresh install or upgrade for this review.
+
+1. **Show that the selected source actually runs.** The Git-reader cache check only asserts that the marker is absent and ignores the tool's exit status. A broken loader could pass that assertion. The host tests verify preview, replacement and refusal without an alternate cache, so they would also pass if an ordinary import restored cache use. In the plan, pair the existing Git-reader negative checks with expected tool results. For the host validator, run `session.py environment set-host` in a scratch install with a harmless alternate cache and show the real validator still accepts a valid host and refuses an invalid one. Keep the existing host checks. [Git-reader cache check](../../tests/security/test_git_read_routes.py#L997) · [Host checks](../../tests/test_session_environment.py#L176)
+2. **Name both existing Bandit checks in the plan.** The development test runs the scan directly. The release command binds it to the named commit and invokes it in a verified checkout. Record both results and compare the target paths with the baseline as part of the call inventory. The new catalog row's `dev/tools/` destination is outside the scanner's legacy `scripts/` selection, and the existing install mapping already covers its template. [Development test](../../tests/test_security_lint.py#L147) · [Target selection](../../dev/release/security_check.py#L685) · [Release command](../../dev/release/security_check.py#L1033)
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. A loader that compiles the source buffer and an identical-path catalog row address the two failures directly.
+2. **How does it fit the project?** The release scanner already has a loader that compiles the supplied source. The current install mapping owns the environment file, and the layout move filter excludes rows whose source and destination pairs match. [Source loader](../../dev/release/security_check.py#L924) · [Install map](../../install/_scaffold/config.py#L1367) · [Move filter](../../install/_scaffold/upgrade.py#L4813)
+3. **Best alternative.** Keeping direct calls with an exemption would add a scan exception and leave the inventory to fix separately. Leaving both paths as they are leaves both failures open.
+4. **What would show it wrong?** A changed loader runs different bytes or changes a refusal, either scan loses coverage, or the new row changes a move or prevents the file from arriving through the ordinary upgrade.
+
+**Briefing for the Maintainer.** The choice is whether to repair both failures now at heavy tier or leave them open for this release. The repair changes how the tools load source and adds one catalog row. The two findings state what the plan needs to demonstrate before the repairs count as verified.
