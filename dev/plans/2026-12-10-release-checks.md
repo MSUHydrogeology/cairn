@@ -1,7 +1,7 @@
 # Plan: Restore the v0.11 protected release checks
 
 **Source proposal**: dev/proposals/archive/2026-12-10-codex-restore-v011-protected-release-checks.md
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-10
 **Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md)
@@ -102,4 +102,11 @@ At candidate `915c7025a8acdedd51ae6d3afe57b16d853cd9d0`, the Mac cut clone at `/
 
 A fresh candidate install and v0.10.1 upgrades from a packaged candidate source with a minimal profile installed matching startup and environment bytes, recorded the startup hash and ran the session launcher. `--remove-retired` removed the proved old helper and kept an edited old helper at its old path. A separate scientific-starter upgrade stopped at the existing requirement for Git history to migrate unrelated settings. I did not weaken that refusal. The catalog and launcher checks passed.
 
-The claim, link, snippet and neutrality checks passed; neutrality reported no failures. The committed coverage comparison completed with advisory gaps. The Mac graph preview selected 89 stale files after host filtering, and the Maintainer authorized the named run. The graph is still running. Its first failure was the unrelated unclassified `test_code_map_outline` roster entry, fixed separately at `d9052d008`; the remaining failure details are pending. The review fix changes the candidate, so the release scans and affected graph results still need checking at the final commit.
+The claim, link, snippet and neutrality checks passed; neutrality reported no failures. The committed coverage comparison completed with advisory gaps. The Mac graph preview selected 89 stale files after host filtering, and the Maintainer authorized the named run. The graph results, the separately fixed roster entry and the checks repeated after the review fix are recorded below.
+
+
+### Final verification
+
+At `af02b539ff071c96b168c2f700158fa35d79126b`, I repeated the release Bandit command in the clean Mac cut clone: 158 files, exit 0. The cut sweep also exited 0, with the current tree and history both CLEAN. The separate Bandit test passed. A new install and a v0.10.1 packaged-source stage and apply installed matching startup, session environment and shared-module bytes and lock hashes; both session launchers ran. The earlier rehearsal established the proved and edited retirement outcomes.
+
+The named Mac graph run at `915c7025a` collected 2,759 cases: 2,725 passed, 30 skipped and four failed. One failed on the pre-existing Code Map roster omission, repaired at `d9052d008`; three failed because the self-check fixture omitted the new startup helper, repaired at `0e75d92f9`. The latter file passed 23 tests with one skip directly. The graph saved 77 passing file results and withheld 12 whose inputs had changed. The authorized 12-file refresh at the later commit saved all 12 green: 252 tests passed and one skipped. It reported one unrelated stale file, `tests/test_reference_build.py`, outside this plan's run. The public source-loader registration check passed at `af02b539`. The broader security-route check passed 253 tests with 27 skips; the release-checker file passed 86 tests. All used Cairn Python 3.13.
