@@ -639,7 +639,7 @@
     {
       "base_hash": "sha256:0e8e62b810a6348ce4256e29897fdcc83f3203517db0d66912c30d3f66130d87",
       "dst": "dev/tools/content_scan.py",
-      "hash": "sha256:be4ac11a3f4f7845e0b67ee867b71d97e2c7649c741dd18fbddb88579ac0c2e7",
+      "hash": "sha256:b2e836ada218bbe73770cd48ced9f406c707cfeb12d9bcdfa87cfd565fa94729",
       "src": "modules/team-gated/content_scan.py",
       "verbatim": true
     },
@@ -653,7 +653,7 @@
     {
       "base_hash": "sha256:d0af0e6b021dcb5c8581e9462fd591b4d2e142c37db6b6aba651b75a14411e4e",
       "dst": "dev/tools/git_read.py",
-      "hash": "sha256:dacc67e7cdac63a8d5f7797c6fdafd5a554f198b241eb21aeb0e2c587b2d3e2c",
+      "hash": "sha256:6b3fce459807dcf24ce6d17bd243b98e7da1e078407ae7876b578406c35dde85",
       "src": "skills/_lib/git_read.py",
       "verbatim": true
     },
@@ -666,7 +666,7 @@
     {
       "base_hash": "sha256:b85b0009279daf15d0aca3a31a02205235241e1238938641083ffef0b85f39b2",
       "dst": "dev/tools/link_check.py",
-      "hash": "sha256:96b8c4c21c102ea88d78a164435d0151335028629371eecb2ae2c61da6239cac",
+      "hash": "sha256:54c98955a31034cd0f376eb34740b0b656c42c770b0f71fb0ef52a8d94f1cec9",
       "src": "modules/team-gated/link_check.py",
       "verbatim": true
     },
