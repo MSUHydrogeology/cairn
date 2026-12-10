@@ -1,7 +1,7 @@
 # Finish the remaining Windows test graph checks
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-10
@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-Decision 1 is accepted at standard tier for existing tests only. Decision 2, repairing the timeout in the existing Windows release receipt test, awaits the Maintainer’s decision.
+Both Windows repairs are accepted at standard tier. Decision 1 covers existing launcher tests. Decision 2 covers one existing receipt test and uses one unrelated commit.
 
 The two decisions below can be accepted separately. Both involve existing tests. The runner change affects which cases the graph expects on each host, and the receipt change needs a plan that accounts for the original assertions.
 
@@ -71,3 +71,9 @@ The longer Windows log records an uncaptured `test_target.py` run, followed by t
 **Decision 1: ACCEPTED. Tier: standard.** Limit the plan and its Internal Review to the existing tests. Decision 2 remains open.
 
 > Okay, I accept Windows Decision 1 at standard tier. Go ahead with the plan and review. Keep it to the existing tests. What's Decision 2?
+
+## Decision -- Maintainer -- 2026-12-10
+
+**Decision 2: ACCEPTED. Tier: standard.** Scope is the existing Windows certification receipt test with one unrelated commit.
+
+> Okay, I accept Windows Decision 2 at standard tier. Go ahead with the plan and review. Keep it to the existing test and use one unrelated commit. What's the next decision?
