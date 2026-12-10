@@ -1,7 +1,7 @@
 # Plan: Fold the interpreted runners' own execute steps into the shared row
 
 **Source proposal**: dev/proposals/archive/2026-12-09-claude-fold-runner-execute-steps.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/conventions.md`, `dev/rules/testing.md`
@@ -218,3 +218,7 @@ The proposal asks for an existing `--lf` check. At the baseline `21d31fd33`, the
 `969e531b` restores the existing reference-export promise by including the committed `dev/tools/git_read.py` beside the exported graph. The existing `tests/test_reference_cli.py::test_exported_repository_excludes_out_and_the_graph_accepts_it` passed once in a disposable committed copy with Python 3.13 (1 passed). No shared reference repository was edited.
 
 Remaining: run the real reference CLI `matlab test` and `rust test` on isolated reference-run repositories with the helper fix; each targets five files. Record which files actually run and the outcomes. Home: this plan. The old scratch canaries ran one file each and reused four earlier results, so they do not replace these runs.
+
+### Reference CLI checks -- Codex (Implementation) -- 2026-12-09
+
+I ran `reference_cli.py rust test --new-environment` and `reference_cli.py matlab test --new-environment` from `969e531b` on macOS with Python 3.13.13. Each command exported the committed graph to a separate disposable run repository and passed all five named test files. Both runs recorded one canary pass and four more file passes, with zero reused results. MATLAB succeeded after the sandboxed invocation failed at Qt startup and the same scoped command ran with host access. The shared reference repositories were left in place. No full Cairn graph update or certification ran.
