@@ -3,7 +3,7 @@
 <!-- claim-check-allow: dev/tools/graph_release.py -->
 
 **Source proposal**: dev/proposals/archive/2026-12-09-claude-ship-release-certification.md
-**Status**: awaiting-code-review
+**Status**: revising-code
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`, `dev/rules/certifying-runs.md`
@@ -260,3 +260,12 @@ Smaller points: the three pin-like cases are folded or named as existing checks;
 
 **Security Review.**
 S1 accepted, route (a): the whole committed tree is checked, the coverage line goes, and step 1 measures its time; if unreasonable the plan stops and reports (route (b) needs the Maintainer). S2 accepted: the lock check covers every loaded graph module and `git_read.py`, names rows that are missing, uses the "detects an unrefreshed edit" wording, and step 1 records the missing-row count. S3 accepted: the rule goes into `protected-surfaces.md` (step 7), the digest is printed, and step 1 names the drift test's file. S4 accepted: the three names stay fixed in `release.py`; a key can only add. S5 accepted: the four checks are listed in the question, and a fifth test case is added. S6 accepted: the conftest rule is generalized (step 3), the release step starts the graph under its own interpreter with `-B` (step 6), and a `None` blob is a gap (step 3).
+
+## Code review -- Codex (Internal Code Reviewer) -- 2026-12-10
+
+Reviewed implementation and fixture migration through `5254b1f9e`, and implementation evidence at `82a90ebc`. Verdict: **REVISE**. I read the accepted scope, candidate and receipt implementation, host-mark conditions, wrapper, changed tests and their reported results. I compared the migrated assertions with their predecessors and searched for existing checkout and mark readers. I found no functional regression in the paths I examined. I did not run the graph, tests, or a non-Mac host. The implementer's exact-checkout probes and adopter run are reported in the handoff; I did not independently reproduce them.
+
+1. **Changed public functions lack promised contracts.** The code-review template asks whether every new or changed public function has a `Promises:` block. Examples include `languages/python/runner.py` `collect` and `receipts`, and `languages/matlab/runner.py` `provenance`, `collect_native`, `native_passed` and `native_receipts`. My AST comparison also identified changed functions `roster.native_test_paths`, `select.read_revision`, `store.run_command`, `interpreted.interface`, and `native.head_tracked`, `acquisition`, `check_after` and `interface`. Satisfier: add accurate promise blocks to the applicable changed public functions in the shipped code and its twins.
+2. **A new cross-module call uses a private name.** The new no-lock-row output in `core/store.py` calls `select._safe(path)`. The code-review template asks whether functions called from outside their module remain private. Satisfier: expose and use a public name for this shared formatter, including the shipped twin, or provide an equivalent public interface.
+
+**Foundations.** The implementation reuses the selector, Git reader, roster and existing receipt machinery; the exact-tree verifier also has a separate Cairn security check. The graph and its shipped twin, installer row, wrapper and documentation are in the change. I found no simpler change that retains the accepted outcomes. The reviewer evidence does not establish Windows or Linux behavior.
