@@ -1,7 +1,7 @@
 # Plan: Host security as a second layer
 
 **Source proposal**: dev/proposals/archive/2026-12-07-claude-host-security-layer.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`
@@ -13,6 +13,17 @@ Add host-security guidance and compare its findings with Cairn's existing checks
 ## What exists
 
 The accepted [proposal](../proposals/archive/2026-12-07-claude-host-security-layer.md) assigns repository settings and alert reading to the Maintainer. Cairn has an offline secret sweep, a Python security audit and security-verification guidance. The [host-security strategy](../strategy/2026-12-04-claude-host-security-tools.md) describes the checks and dated 2026-12-04 measurements; it did not run scanners or compare findings. The [adoption-levels note](../strategy/2026-12-02-claude-adoption-levels.md) describes the level 1 security step. `install/_scaffold/config.py` maps module pages to their installed destinations. Use those pages and existing checks rather than adding a scanner or a second reporting system.
+
+**Bounded remeasurement, 2026-12-09.** At commit `7c99e5d6a6bdd42365b2769a59d7ea3687b6dcc4`, read each named file with `git show 7c99e5d6a6bdd42365b2769a59d7ea3687b6dcc4:<path>`. Count newline bytes for lines and whitespace-separated words for pages. The command was `/Users/kendal30/conda_envs/cairn/bin/python3.13` running `subprocess.check_output(['git', 'show', f'{revision}:{path}'])`, then `data.count(b'\n')` or `len(data.split())`; sum only the paths in each row. These are size measures, not security coverage.
+
+| Scope | Files included | Count |
+|---|---|---:|
+| Wrappers, without content scan | `templates/modules/team-gated/portable_security_sweeps.py`, `templates/modules/team-gated/security_audit.py`, `templates/modules/default-on/security_verification.py`, `dev/release/security_check.py`, and the four Python files in `templates/modules/team-gated/_security_net/` | 10,127 lines |
+| Content scanner | `templates/modules/team-gated/content_scan.py` | 1,719 lines |
+| Security tests | `tests/test_security_check.py`, `tests/test_security_net.py`, `tests/test_security_verification.py`, `tests/test_security_audit_threshold.py`, `tests/test_portable_security_sweeps.py`, `tests/test_security_stack.py`, `tests/test_content_scan.py` | 12,099 lines |
+| Security module pages | The seven shipped module pages named in step 2 | 13,267 words |
+
+The older note does not enumerate its six pages or the tests behind its 6,206-line count. This explicit seven-page and seven-test scope therefore cannot establish a like-for-like change from those figures. The wrapper count excludes the content scanner and counts shipped copies once. For the local ahead figure, `git rev-list --left-right --count origin/master...7c99e5d6a6bdd42365b2769a59d7ea3687b6dcc4` returned `0 1279`: the measured commit was 1,279 commits ahead of the locally recorded `origin/master` at `8556337ae1dc7b85dbab94681c596cf92be2a8d7`, and none behind. No fetch or remote verification ran, so this is not a claim about the host's current state. The settings still require the separately authorized readback in step 1.
 
 ## The work
 
@@ -85,3 +96,7 @@ Pending implementation.
 3. **Is there a simpler set of changes, including fewer tests?** I found no smaller set that delivers the accepted outcomes. The plan reuses the existing checks and strategy note.
 
 I reviewed commit `971411cfe`, the accepted proposal, applicable rules, the plan template, the strategy note, module guidance and installer mapping. I searched the existing security modules and installer mapping for the named checks, and separately searched the sweep and Python module for their existing triage and scanner scope. I did not run scanners, inspect credentials or repository settings, verify host documentation, or run tests. The future comparison may remain incomplete where host results or permissions are unavailable; the plan requires those cases to be reported as unavailable.
+
+## Plan review disposition -- Codex -- 2026-12-09
+
+Finding accepted. The bounded remeasurement above records the revision, date, commands, exact scopes, local tracking-ref comparison and limits. The old test and page totals did not name their inputs, so the new totals are not presented as like-for-like changes. Setting readback remains the Maintainer-owned handoff in step 1. No scanner, settings action or network fetch was run. The plan is ready to implement after this disposition is committed.
