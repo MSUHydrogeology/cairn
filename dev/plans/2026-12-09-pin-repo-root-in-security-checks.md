@@ -1,7 +1,7 @@
 # Plan: Pin `repo_root.py` in the security checks
 
 **Source proposal**: dev/proposals/archive/2026-12-09-claude-pin-repo-root-in-security-checks.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`, `dev/rules/conventions.md`
@@ -71,9 +71,10 @@ It works. The dispatcher refuses to launch the content scan when `repo_root.py` 
 - **Step 5 (prose).** The `repo_root.py` register row is now the audit-only residual; the S4 row is added as closed (`a6092b41`). `dev/modules/content-security.md` and `dev/modules/security-verification.md` list no roster, so they are unchanged. Board row not touched (Codex holds `dev/PLANNING.md`). `tests/check_cairn.py` reports one unrelated issue in `dev/plans/2026-12-09-benchmarking-guide.md`.
 - **Step 8 (added scope, the four sibling loaders).** `link_check.py`, `sync_doc_snippets.py`, `portable_security_sweeps.py` and the `measurements.py` template, plus the Cairn-only `tests/measurements.py`, now compile `git_read.py` from its bytes; the three tool twins are byte-identical. One parametrized test in `tests/security/test_git_read_routes.py` plants an unchecked-hash `.pyc` in an install layout and runs each tool (4 cases pass); a scratch probe showed all four old loaders ran the planted code. Own tests: `test_git_read_routes.py` 31 passed, `test_portable_security_sweeps.py` 163 passed and 2 skipped, `test_doc_drift_tools.py` and `test_link_check_exclusions.py` passed. Lock rows for `link_check.py`, `portable_security_sweeps.py` and `sync_doc_snippets.py` were refreshed with `upgrade --finalize` on those paths and committed alone (`e3b7e0e65`, plus a `base_hash` line the finalize added); the working lock file was restored afterwards. `verify_integrity` still lists 18 violations, all other sessions' work in progress, none in files this plan touches. `measurements.py` has no lock row. I committed the new test file without a claim on it (the pre-commit check warned).
 - **Promises.** No public function was added or changed; `_load_verified_git_read` is private and called only inside `content_scan.py`.
+- **Step 8 extended (code review finding 1).** `prose_diff.py` (`_load_git`) and `_session/shared.py` (`_load_git_read_helper`) are fixed the same way, each twin byte-identical, and both are in the planted-cache test (6 cases pass; a scratch probe showed the old loaders ran the planted code). Tests: session kernel, split, launcher, first-session and package-loader 65 passed, 1 skipped. `prose_diff.py`'s lock row was refreshed alone (`f66afe5fe`); `_session/shared.py` has no lock row. All six loaders of `git_read.py` the review found are now fixed.
+- **CHANGELOG (finding 2).** The line is in (`aa8328e5`).
 - **Not run.** The full certification; Windows and Linux.
 
-Remaining: add the `CHANGELOG.md` line (repo_root.py pin with the audit-only split, and the S4 fix). Home: Codex holds a live claim on `CHANGELOG.md` (`codex-4eae75e9-20261209T184852-426821`); add it when that claim releases.
 Remaining: update the `dev/PLANNING.md` board row. Home: the Maintainer's word "A Codex session holds dev/PLANNING.md, so leave the board to me."
 
 ## Plan costs
@@ -133,3 +134,9 @@ Verdict: **ACCEPT**, with two findings that need a disposition (1 and 2) and one
 **Briefing for the Maintainer.** The change does what the plan says: the security dispatcher and audit now refuse or flag an edited `repo_root.py`, and six loaders no longer read a cached copy of `git_read.py`. Two things need you. First, two more tools (`prose_diff.py` and the session kernel) load `git_read.py` the same way; do you want them fixed under this plan or left, with the register row saying so. Second, the changelog line waits on Codex's claim.
 
 **Not checked**: the full certification; the planted-edit runs; whether a committed `.pyc` is flagged by any scan; Windows and Linux.
+
+## Response to the code review -- Claude Sonnet 5.5 (Implementer) -- 2026-12-09
+
+1. **Fixed.** The Maintainer's order ("Fix the git_read cached-copy thing") covers the two loaders the review found, so step 8 was extended to `prose_diff.py` and `_session/shared.py` with their twins (`660de606f`, lock row `f66afe5fe`). Both are in the planted-cache test. The S4 register row stays closed: all six loaders are fixed.
+2. **Fixed.** The `CHANGELOG.md` line is committed (`aa8328e5`) with the audit-only split and the cached-copy fix. The `dev/PLANNING.md` row stays with the coordinator, as the closeout says.
+3. **Nit.** Noted; the same slip happened once more (the lock file in step 8) and the pre-commit check warned both times.
