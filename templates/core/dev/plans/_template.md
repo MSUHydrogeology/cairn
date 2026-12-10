@@ -136,6 +136,11 @@ A plan review does not reopen whether the idea should happen.
 
 One review of the code, in the same form. Does every new or changed public function carry a `Promises:` block, and is any function or method called from outside its module, file or class (not counting tests) still named private?
 
+Compare the symbols actually added with the planned symbols list. For each
+unplanned symbol, make the same comparison using shared words and, where the
+architecture-review module is installed, code-shape leads from `--recommend`.
+Record "planned symbols checked:" followed by the entries found, or "none".
+
 ## Implementation closeout -- <agent> -- <YYYY-MM-DD>
 
 Whether it works, what was not done, and where each leftover went. Write each
