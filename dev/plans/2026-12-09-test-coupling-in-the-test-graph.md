@@ -146,3 +146,9 @@ Verdict: **REVISE.** The five unchecked languages are not shown to meet the acce
 **Public functions and tests.** I checked the newly exposed `scan`, `report`, and `join_relative` declarations and the six `select` helpers identified in commit `0bb438e59`; they carry `Promises:` blocks. I did not inventory every cross-module call in the tree, so I cannot establish that no other changed private callable is externally called. The report's mode, read-only operation, missing declarations and refusal handling are outward promises; tests should check those outcomes. A fixed count based on a physically inaccessible C function pins an implementation artifact rather than a useful promise.
 
 **Briefing for the Maintainer.** The decision is whether to deliver the five languages under the accepted source-reading rule or expressly allow a reduced outcome after the limits are demonstrated. Separately, the C/C++ false positive and incomplete-scan result need correction so a reported count is meaningful. The architecture work can identify the existing step 4 commits, but should not treat their presence alone as evidence that all accepted reader work is complete.
+
+## Maintainer Decision on the Python comparison — 2026-12-09
+
+> Keep the graph’s counting rule (Recommended)
+
+**Scope delta:** The Python report keeps distinct resolved private names and the graph's configured test list. The decision allows the differences documented in `9fdae7b2a`: repeat occurrences count once, undefined names do not count, and cases outside the configured test roots are outside the report. The existing dunder rule treats dunder names as public.
