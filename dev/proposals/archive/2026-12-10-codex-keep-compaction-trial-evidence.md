@@ -13,9 +13,9 @@ Keep the three tool names with the dated trial result in the published session g
 
 ## Evidence
 
-On 2026-12-09, Anthony Kendall recorded in `beee69b6b5` that the session-start skill ran and that the rule refresh was set up and worked in Claude Code, Antigravity and Codex. The commit quotes the Maintainer saying “Codex works now” and “session start works great on all three.” This is an attestation of the trials. I checked the committed record and did not repeat the three trials. [Accepted session-start proposal](archive/2026-12-09-claude-offer-a-rules-refresh-after-compaction.md)
+On 2026-12-09, Anthony Kendall recorded in `beee69b6b5` that the session-start skill ran and that the rule refresh was set up and worked in Claude Code, Antigravity and Codex. The commit quotes the Maintainer saying “Codex works now” and “session start works great on all three.” This is an attestation of the trials. I checked the committed record and did not repeat the three trials. [Accepted session-start proposal](2026-12-09-claude-offer-a-rules-refresh-after-compaction.md)
 
-The neutrality check reports three failures at `docs/methodology/session-routines.md:105`, one for each tool name. That paragraph describes the trial. The instructions above it already ask each harness to use its own local setup. [Published passage](../../docs/methodology/session-routines.md#staying-aligned-through-long-sessions--the-rules-refresh)
+The neutrality check reports three failures at `docs/methodology/session-routines.md:105`, one for each tool name. That paragraph describes the trial. The instructions above it already ask each harness to use its own local setup. [Published passage](../../../docs/methodology/session-routines.md#staying-aligned-through-long-sessions--the-rules-refresh)
 
 ## Proposal
 
