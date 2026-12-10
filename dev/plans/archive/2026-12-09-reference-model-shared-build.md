@@ -217,6 +217,15 @@ tests/unit/test_merge_module.py
 
 The Mac graph still shows two existing failures, `tests/test_security_check.py` and `tests/test_session_split.py`, and one stale file, `tests/test_security_lint.py`. These checks belong to the [protected release checks decision](../../proposals/2026-12-10-codex-restore-v011-protected-release-checks.md).
 
+## Linux and Windows graph refresh — 2026-12-10
+
+I previewed the committed Linux and Windows rosters at `e24d5e228`. I then ran the named stale files below through Cairn's existing launchers with two workers per host. Both commands exited 0. I read the host stores and found a saved pass at `e24d5e228` for each named file.
+
+- Linux, Cairn Python 3.13.13. `tests/test_scaffold.py`, `tests/test_test_graph_port.py`, `tests/test_upgrade.py` and `tests/test_verify_ref.py`. All 497 cases passed in 1,688.39 seconds.
+- Windows, Cairn Python 3.13.17. `tests/test_scaffold.py`, `tests/test_upgrade.py` and `tests/test_verify_ref.py`. 323 cases passed and six skipped in 705.23 seconds. The graph saved one case skip in the upgrade file and five in the ref verifier file.
+
+The two reference files above have Mac-only module marks, and the ordinary previews list them as stale on the VMs. The [protected checks](../../proposals/2026-12-10-codex-restore-v011-protected-release-checks.md) and [Windows runner fixtures and receipt replay](../../proposals/2026-12-10-codex-finish-windows-graph-checks.md) remain open. These results are ordinary graph evidence. The release cut still requires certification receipts.
+
 ## Plan costs
 
 Overall coverage is unknown. Recent attribution recovery was partial. 11373 project replies have no plan assignment.
