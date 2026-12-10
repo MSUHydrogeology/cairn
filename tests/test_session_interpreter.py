@@ -970,3 +970,14 @@ def test_child_decoding_respects_utf8_mode(helper, tmp_path):
     result = subprocess.run([sys.executable, "-c", script], capture_output=True, env=env)
     assert result.returncode == 0, result.stderr
     assert "é" in result.stdout.decode("utf-8")
+
+@pytest.mark.native("posix")
+def test_sections_do_not_change_interpreter_validation(tmp_path):
+    """Section contents are checked by their reader, not the resolver."""
+    clone, program = _clone_with_untracked_binding(tmp_path)
+    _write_binding(clone, json.dumps({"interpreter": str(program), "compilers": "bad"}))
+    assert lifecycle.resolve_interpreter(clone) == (str(program), "local-env.json")
+    _write_binding(clone, json.dumps({"interpreter": str(program), "future": {}}))
+    with pytest.raises(lifecycle.LifecycleError, match="update Cairn") as exc:
+        lifecycle.resolve_interpreter(clone)
+    assert "exactly one key" not in str(exc.value)

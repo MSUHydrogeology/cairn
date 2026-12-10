@@ -170,6 +170,52 @@ def _warn_missing_binding_once() -> None:
     )
 
 
+LOCAL_ENV_SECTIONS = frozenset({"interpreters", "compilers", "folders", "settings", "credentials"})
+
+
+def load_local_env(root: Path):
+    """Load the Git-admin record without warnings.
+
+    Promises:
+    - Return its path, state (missing, non-regular, or parsed), and parsed value.
+    - Refuse linked, unreadable, or malformed records.
+    """
+    cfg = _git_binding_path(root)
+    if cfg is None:
+        return None, "missing", None
+    if path_has_link(cfg):
+        raise LifecycleError("Git interpreter binding path contains a link or reparse point; refusing to run a sub-tool")
+    try:
+        cfg_stat = os.lstat(cfg)
+    except FileNotFoundError:
+        return cfg, "missing", None
+    except OSError as exc:
+        raise LifecycleError(f"Git interpreter binding could not be inspected: {encode_display(str(exc))}") from exc
+    if not stat.S_ISREG(cfg_stat.st_mode):
+        return cfg, "non-regular", None
+    shown_cfg = encode_display_path(cfg)
+    try:
+        data = json.loads(cfg.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise LifecycleError(
+            f"{shown_cfg} is not readable JSON: {encode_display(str(exc))}.  It must be "
+            '{{"interpreter": "/abs/path/to/python"}}.'
+        ) from exc
+    return cfg, "parsed", data
+
+
+def validate_local_env_keys(data, shown_cfg: str) -> None:
+    """Validate only top-level keys, leaving section contents to their reader.
+
+    Promises:
+    - Require the interpreter key and refuse unknown keys with update guidance.
+    """
+    if not isinstance(data, dict) or "interpreter" not in data:
+        raise LifecycleError(f'{shown_cfg} must be a JSON object with an "interpreter" key.')
+    if set(data) - LOCAL_ENV_SECTIONS - {"interpreter"}:
+        raise LifecycleError(f"{shown_cfg} has an unknown section; update Cairn to read it.")
+
+
 def resolve_interpreter(root: Path) -> Tuple[str, str]:
     """Resolve the project interpreter the routines invoke sub-tools with.
 
@@ -181,7 +227,7 @@ def resolve_interpreter(root: Path) -> Tuple[str, str]:
     executable binding**. It is mutable and not authenticated, so it carries no
     provenance or integrity signal. ``resolve_interpreter`` is a strict
     **shape validator, not an authenticator**: it enforces absoluteness, a
-    single-key schema, control-char rejection, no parent-traversal (``..``)
+    known top-level keys, control-char rejection, no parent-traversal (``..``)
     segment, symlink-freedom, existence, and the executable bit -- but it
     checks **neither Python identity nor binary provenance**.  Any absolute,
     present, non-symlinked, executable regular file is accepted and
@@ -215,37 +261,14 @@ def resolve_interpreter(root: Path) -> Tuple[str, str]:
       warns on the documented runtime-fallback paths.
     - Does not claim Python identity or binary provenance.
     """
-    cfg = _git_binding_path(root)
-    if cfg is None:
+    cfg, state, data = load_local_env(root)
+    if state == "missing":
         _warn_missing_binding_once()
         return sys.executable, "fallback"
-    if path_has_link(cfg):
-        raise LifecycleError("Git interpreter binding path contains a link or reparse point; refusing to run a sub-tool")
-    try:
-        cfg_stat = os.lstat(cfg)
-    except FileNotFoundError:
-        _warn_missing_binding_once()
-        return sys.executable, "fallback"
-    except OSError as exc:
-        raise LifecycleError(f"Git interpreter binding could not be inspected: {encode_display(str(exc))}") from exc
-    if not stat.S_ISREG(cfg_stat.st_mode):
+    if state == "non-regular":
         raise LifecycleError("Git interpreter binding is not a regular file; refusing to run a sub-tool")
-    shown_cfg = encode_display_path(cfg)   # a folder name may be someone else's choice
-
-    try:
-        data = json.loads(cfg.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:       # ValueError: bad UTF-8, bad JSON
-        raise LifecycleError(
-            f"{shown_cfg} is not readable JSON: {encode_display(str(exc))}.  It must be "
-            '{{"interpreter": "/abs/path/to/python"}}.'
-        ) from exc
-
-    # Strict single-key schema: a tamper-aware trust root should not silently
-    # accept extra attacker-controlled fields (review-crispness, finding 4).
-    if not isinstance(data, dict) or set(data) != {"interpreter"}:
-        raise LifecycleError(
-            f'{shown_cfg} must be a JSON object with exactly one key, "interpreter".'
-        )
+    shown_cfg = encode_display_path(cfg)
+    validate_local_env_keys(data, shown_cfg)
     value = data["interpreter"]
     if not isinstance(value, str) or not value.strip():
         raise LifecycleError(f'{shown_cfg}: "interpreter" must be a non-empty string.')
