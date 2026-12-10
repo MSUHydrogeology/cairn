@@ -168,7 +168,7 @@ from pathlib import Path
 from dev.tools._test_graph.core import select, store as runner
 
 root = Path.cwd()
-config = select.load_config(root)
+config = select.load_config(root / "dev/tools")
 store = runner.find_store(root)
 board = runner.read_board(store, runner.pytest_hash(root, config=config), config=config)
 tree, ids = select.read_worktree(root, config)

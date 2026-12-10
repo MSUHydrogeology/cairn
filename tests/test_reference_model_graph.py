@@ -39,12 +39,16 @@ from tests._repo_root import repository_root
 
 @pytest.mark.skipif(sys.platform != "darwin", reason="the native reference verification runs on the Mac")
 def test_reference_model_recorded_graph_pass():
+    from tests.verify_reference_graph import cli
+
     root = repository_root(Path(__file__))
+    spec = cli.load_spec("python", root / "reference-model/python")
+    python = cli.engine.provide(spec, "python", cli.modeling_folder(root), "python")
     languages = ["python", "matlab", "javascript"] + (["julia"] if os.environ.get("CAIRN_JULIA_DEPOT") else [])
     languages += (["r"] if shutil.which("Rscript") or Path("/usr/local/bin/Rscript").exists() else [])
     languages += (["rust"] if os.environ.get("CAIRN_CARGO_HOME") else [])
     result = subprocess.run(
-        [sys.executable, "-B", "tests/verify_reference_graph.py", *languages],
+        [python, "-B", "tests/verify_reference_graph.py", *languages],
         cwd=root, capture_output=True, text=True, timeout=1800,
     )
     assert result.returncode == 0, result.stdout + result.stderr
