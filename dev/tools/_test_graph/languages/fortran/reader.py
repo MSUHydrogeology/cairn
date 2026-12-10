@@ -269,6 +269,25 @@ def complete_snapshot(code, modules, inputs, config):
                 continue
             target, members, unambiguous, _, _ = matches[0]
             unavailable |= not unambiguous
+            # Declarations, dummy arguments and assignment targets may bind a
+            # same-spelled local instead of the ancestor member. The reader has
+            # no scope tree, so do not claim a count when those overlap.
+            for line in lines:
+                if re.match(r'use\b', line):
+                    continue
+                declaration = (line.split('::', 1)[1] if '::' in line else
+                               line if re.match(r'(?:integer|real|logical|complex|character|double\s+precision|type|class|'
+                                                r'external|intrinsic|procedure|dimension|parameter|common|equivalence|'
+                                                r'namelist|save|allocatable|pointer|target|optional|intent|value|'
+                                                r'associate|select\s+type)\b', line)
+                               else '')
+                procedure = line if re.match(_PREFIX + r'(?:subroutine|function)\s+\w+', line) else ''
+                assignment = re.match(r'\s*(?:do\s+)?(\w+)\s*(?:\([^=]*\))?\s*=(?!=|>)', line)
+                uncertain_names = set(re.findall(r'\b\w+\b', declaration + ' ' + procedure))
+                if assignment:
+                    uncertain_names.add(assignment[1])
+                if uncertain_names & members.keys():
+                    unavailable = True
             for name in members:
                 if name in used_names:
                     source, member = redirects.get((target, name), (target, name))

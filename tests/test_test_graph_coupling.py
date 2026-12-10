@@ -274,6 +274,8 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
     files = {setup: setup_text, code: code_text, test: test_text}
     if language == "fortran":
         files["lib/other.f90"] = "module other\ncontains\nsubroutine other_call()\nend subroutine other_call\nend module other\n"
+        files["tests/fortran/test_local.f90"] = ("! Guards:\n! - lib/lib.f90\nsubmodule (lib) test_local\ncontains\n"
+            "subroutine exercise()\ninteger :: other_call\nother_call = 1\nend subroutine exercise\nend submodule test_local\n")
         files["lib/bridge.f90"] = "module bridge\nuse lib, only: renamed => shown\nprivate\npublic :: renamed\nend module bridge\n"
         files["tests/fortran/test_external.f90"] = ("! Guards:\n! - lib/lib.f90\nprogram external\n"
             "use lib, only: alias => &\n & shown, value\ncall alias()\nprint *, value\nend program external\n")
@@ -337,6 +339,7 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
             assert cli.main(["select", "HEAD"], out, err, root) == 0, err.getvalue()
             assert "tests/julia/test_project.jl" in out.getvalue()
         if language == "fortran":
+            assert rows["tests/fortran/test_local.f90"]["private_reach"] is None
             assert rows["tests/fortran/test_external.f90"]["private_reach"] == 0
             assert rows["tests/fortran/test_bridge.f90"]["private_reach"] == 0
             assert rows["tests/fortran/test_unknown.f90"]["private_reach"] is None
