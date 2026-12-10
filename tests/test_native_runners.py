@@ -684,12 +684,12 @@ def test_r_loaded_packages_must_be_the_locked_set_in_the_library(tmp_path):
 def test_r_package_list_rules():
     r = _r()
     good = b"package,version,sha256\nbase,4.4.3,aa\njsonlite,2.0.0,bb\n"
-    assert [name for name, _, _ in r.read_locked(good)] == ["base", "jsonlite"]
+    assert [name for name, _, _ in layer.read_locked(good)] == ["base", "jsonlite"]
     for bad in (b"", b"package,version,sha256\n", b"name,version,sha256\nbase,4.4.3,aa\n",
                 b"package,version,sha256\nbase,4.4.3,\n", b"package,version,sha256\nbase,4.4.3,aa\nbase,4.4.3,aa\n",
                 b"package,version,sha256\nbase,4.4.3\n"):
         with pytest.raises(ValueError):
-            r.read_locked(bad)
+            layer.read_locked(bad)
 
 
 def _host_setup(tmp_path):
@@ -711,7 +711,7 @@ def _host_setup(tmp_path):
 def test_r_packages_load_only_from_the_place_packages_csv_names(tmp_path):
     r = _r()
     library, host, data = _host_setup(tmp_path)
-    locked, places = r.read_locked(data), r.read_places(data)
+    locked, places = layer.read_locked(data), layer.read_places(data)
     assert places == {"jsonlite": "host", "stats": "library"}
     root = tmp_path / "checkout"
     root.mkdir()
@@ -733,9 +733,9 @@ def test_r_packages_load_only_from_the_place_packages_csv_names(tmp_path):
     with pytest.raises(ValueError):
         r.check_loaded(root, {}, library, loaded, [], locked, places, None)
     with pytest.raises(ValueError, match="place"):
-        r.read_places(b"package,version,sha256,place\nbase,4.4.3,aa,elsewhere\n")
+        layer.read_places(b"package,version,sha256,place\nbase,4.4.3,aa,elsewhere\n")
     with pytest.raises(ValueError):
-        r.read_places(b"package,version,sha256,place\nbase,4.4.3,aa\n")
+        layer.read_places(b"package,version,sha256,place\nbase,4.4.3,aa\n")
 
 
 def test_r_host_library_setting_is_checked_and_unset_behaves_as_before(tmp_path, monkeypatch):

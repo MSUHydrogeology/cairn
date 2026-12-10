@@ -19,6 +19,7 @@ Promises:
   version text and hashes.
 - ``host_folder`` accepts only an absolute, existing folder outside the checkout with no path-list separator.
 - ``check_pins`` refuses a package with no checksum and, when given an allowed set, any package outside it.
+- ``read_locked`` and ``read_places`` read a copy's ``packages.csv`` (R's package list) and refuse a malformed one.
 - ``run_child`` bounds time and output, kills the whole process group, and passes only ``child_env``.
 - ``validate_report`` returns evidence only for the requested files, the verified runtime and the requested origins;
   a planned case with no row, or a requested file with no result, counts as failed, never as passed.
@@ -29,8 +30,10 @@ Promises:
 """
 
 from dataclasses import dataclass, field
+import csv
 import fnmatch
 import hashlib
+import io
 import json
 import math
 import os
@@ -279,6 +282,52 @@ def check_pins(found, allowed=None):
             raise ValueError(f'package {name} is not on the allowed list')
         pins.append((name, version, checksum))
     return sorted(pins)
+
+
+_PLACES = ('library', 'host')  # where an R package may load from
+
+
+def _rows(data):
+    """Return the ``(name, version, sha256, place)`` rows of a ``packages.csv``.
+
+    The header is ``package,version,sha256`` (every package in R's own library) or ``package,version,sha256,place``.
+    """
+    try:
+        rows = list(csv.reader(io.StringIO(data.decode('utf-8'))))
+    except (UnicodeDecodeError, csv.Error) as error:
+        raise ValueError('packages.csv is not readable') from error
+    plain, placed = ['package', 'version', 'sha256'], ['package', 'version', 'sha256', 'place']
+    if not rows or rows[0] not in (plain, placed) or len(rows) < 2:
+        raise ValueError('packages.csv must have the header package,version,sha256[,place] and at least one row')
+    if any(len(row) != len(rows[0]) for row in rows):
+        raise ValueError('packages.csv has a malformed row')
+    found = [(*row[:3], row[3] if len(row) == 4 else 'library') for row in rows[1:]]
+    if any(place not in _PLACES for *_, place in found):
+        raise ValueError('packages.csv names a place other than library or host')
+    return found
+
+
+def read_locked(data):
+    """Return the sorted ``(name, version, checksum)`` rows of a ``packages.csv``.
+
+    Promises:
+    - Refuse an unreadable file, a wrong header, a malformed row, a package with no checksum and a package listed twice.
+    """
+    pins = check_pins([row[:3] for row in _rows(data)])
+    if len({name for name, _, _ in pins}) != len(pins):
+        raise ValueError('packages.csv lists a package twice')
+    return pins
+
+
+def read_places(data):
+    """Return ``{name: place}`` for a ``packages.csv``: ``library`` (R's own) or ``host`` (the host folder).
+
+    Promises:
+    - Return a place for every listed package, and refuse any file ``read_locked`` refuses or a place other than
+      ``library`` or ``host``.
+    """
+    read_locked(data)
+    return {name: place for name, _, _, place in _rows(data)}
 
 
 def refuse_files(tracked, patterns):

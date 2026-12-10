@@ -210,7 +210,7 @@ def test_a_failed_step_writes_no_stamp_and_removes_the_old_one(tmp_path):
 def test_r_stamp_is_withheld_on_a_version_mismatch(tmp_path):
     folder = _folder(tmp_path)
     csv = "package,version,sha256,place\nstats,4.4.3,aa,library\njsonlite,2.0.0,bb,host\n"
-    spec = _load(tmp_path, _setup_spec(), **{"lock.txt": "one", "packages.csv": csv})
+    spec = _load(tmp_path, {**_setup_spec(), "verify": "host-package-versions"}, **{"lock.txt": "one", "packages.csv": csv})
     store = folder / "packages" / "r"
 
     def install(version):
@@ -224,6 +224,11 @@ def test_r_stamp_is_withheld_on_a_version_mismatch(tmp_path):
     assert not (store / engine.STAMP).exists()
     engine.build(spec, "r", folder, install("2.0.0"))
     assert (store / engine.STAMP).is_file()
+
+
+def test_a_spec_naming_an_unknown_verify_is_refused(tmp_path):
+    with pytest.raises(ValueError, match="verify is one of"):
+        _load(tmp_path, {**_setup_spec(), "verify": "anything-else"}, **{"lock.txt": "one"})
 
 
 # (e) the CLI routes ---------------------------------------------------------------------------------------------

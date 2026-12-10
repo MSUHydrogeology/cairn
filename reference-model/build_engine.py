@@ -7,7 +7,8 @@ not part of the graph, and it is not a trust root: tested code runs with your ri
 
 Spec fields (a spec holds no others): ``inputs`` (files of the copy, such as lock files, that the setup stamp covers),
 ``fetch`` (``name``, ``url`` and ``sha256`` of each file to download into the store), ``setup`` (steps that make the
-store), ``compile`` (steps that build the program) and ``provides`` (placeholder name -> path inside the store).
+store), ``compile`` (steps that build the program), ``provides`` (placeholder name -> path inside the store) and
+``verify`` (the name of one check run after ``setup`` and before the stamp is written; ``host-package-versions`` only).
 
 Promises:
 - Fix the store at ``<modeling folder>/packages/<language>`` and refuse one a link takes elsewhere; the spec names no
@@ -19,6 +20,8 @@ Promises:
   step leaves no stamp. The stamp shows that setup finished, not that the store is untouched.
 - Refuse a spec with another field, a missing, absolute or ``..`` input, a path or name that is absolute, holds ``..``
   or leaves the store, an unknown placeholder, or a setup step that upgrades pip's own dependencies.
+- Run a spec's ``verify`` check after ``setup`` and before the stamp is written, so a failed check leaves no stamp; refuse
+  a ``verify`` name the engine does not list.
 - Touch the network only in ``fetch`` and ``setup``; ``compile`` and every other action run offline.
 """
 
@@ -38,7 +41,8 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-FIELDS = {"inputs", "fetch", "setup", "compile", "provides"}
+FIELDS = {"inputs", "fetch", "setup", "compile", "provides", "verify"}
+VERIFIES = ("host-package-versions",)  # the named checks a spec may ask for after its setup
 FETCH_LIMITS = {"seconds": 300, "bytes": 64 << 20}
 STAMP = ".cairn-build"
 SPEC = "build.json"
@@ -111,6 +115,10 @@ class Spec:
     def provides(self):
         return self.data.get("provides", {})
 
+    @property
+    def verify(self):
+        return self.data.get("verify")
+
 
 def load_spec(tree, *, check_step, provides=("python",)):
     """Read and check ``<tree>/build.json``; ``check_step(step, phase)`` returns each setup and compile step checked.
@@ -151,6 +159,8 @@ def load_spec(tree, *, check_step, provides=("python",)):
         if name not in provides or not _PROVIDED.fullmatch(name):
             raise ValueError(f"provides may set only {', '.join(provides)}, not {name!r}")
         _relative(path, f"provides {name}")
+    if "verify" in data and data["verify"] not in VERIFIES:
+        raise ValueError(f"verify is one of {', '.join(VERIFIES)}, not {data['verify']!r}")
     for phase in ("setup", "compile"):
         if phase not in data:
             continue
@@ -262,14 +272,17 @@ def _description_version(path):
     return None
 
 
-def _verify_r(spec, store):
-    """R's stamp is withheld unless each host package in ``packages.csv`` is installed at its listed version."""
-    runner = importlib.import_module("dev.tools._test_graph.languages.r.runner")
+def _verify_host_package_versions(spec, store):
+    """The stamp is withheld unless each host package in ``packages.csv`` is installed at its listed version."""
+    native = importlib.import_module("dev.tools._test_graph.languages.native")
     data = (spec.tree / "packages.csv").read_bytes()
-    places = runner.read_places(data)
-    for name, version, _ in runner.read_locked(data):
+    places = native.read_places(data)
+    for name, version, _ in native.read_locked(data):
         if places[name] == "host" and _description_version(store / name) != version:
             raise ValueError(f"R package {name} is not installed at {version}: no stamp is written")
+
+
+_CHECKS = {"host-package-versions": _verify_host_package_versions}
 
 
 def _stamped(spec, store):
@@ -291,8 +304,8 @@ def build(spec, language, folder, run_steps, *, compile=True, fetch=None):
         if spec.setup and not _stamped(spec, store):
             (store / STAMP).unlink(missing_ok=True)  # a failed step leaves no stamp
             run_steps(spec.setup, "setup")
-            if language == "r":
-                _verify_r(spec, store)
+            if spec.verify:
+                _CHECKS[spec.verify](spec, store)
             (store / STAMP).write_text(stamp_value(spec) + "\n", encoding="utf-8")
     if compile and spec.compile:
         run_steps(spec.compile, "compile")

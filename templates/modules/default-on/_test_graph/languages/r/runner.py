@@ -34,9 +34,7 @@ Promises:
 - Return evidence only for the requested files, cases and verified runtime, setup, package list and driver.
 """
 
-import csv
 import hashlib
-import io
 import os
 from pathlib import Path
 
@@ -50,45 +48,10 @@ _FORBIDDEN = ('.rprofile', '*/.rprofile', '.renviron', '*/.renviron', 'makevars'
 _PER_TEST_FOLDER = ('helper', 'setup', 'teardown')  # files testthat runs for a whole folder, which no header guards
 _REFUSALS = {'driver': 'the R driver differs from the request'}
 HOST_LIBRARY = 'CAIRN_R_LIBRARY'  # the one host folder of installed packages beside R's own library
-_PLACES = ('library', 'host')
 
 
 def _packages_name(config):
     return shared.join(shared.folder(config, 'r'), 'packages.csv')
-
-
-def _rows(data):
-    """Return the ``(name, version, sha256, place)`` rows of a ``packages.csv``.
-
-    The header is ``package,version,sha256`` (every package in R's own library) or ``package,version,sha256,place``.
-    """
-    try:
-        rows = list(csv.reader(io.StringIO(data.decode('utf-8'))))
-    except (UnicodeDecodeError, csv.Error) as error:
-        raise ValueError('packages.csv is not readable') from error
-    plain, placed = ['package', 'version', 'sha256'], ['package', 'version', 'sha256', 'place']
-    if not rows or rows[0] not in (plain, placed) or len(rows) < 2:
-        raise ValueError('packages.csv must have the header package,version,sha256[,place] and at least one row')
-    if any(len(row) != len(rows[0]) for row in rows):
-        raise ValueError('packages.csv has a malformed row')
-    found = [(*row[:3], row[3] if len(row) == 4 else 'library') for row in rows[1:]]
-    if any(place not in _PLACES for *_, place in found):
-        raise ValueError('packages.csv names a place other than library or host')
-    return found
-
-
-def read_locked(data):
-    """Return the sorted ``(name, version, checksum)`` rows of a ``packages.csv``."""
-    pins = shared.check_pins([row[:3] for row in _rows(data)])
-    if len({name for name, _, _ in pins}) != len(pins):
-        raise ValueError('packages.csv lists a package twice')
-    return pins
-
-
-def read_places(data):
-    """Return ``{name: place}`` for a ``packages.csv``: ``library`` (R's own) or ``host`` (the host folder)."""
-    read_locked(data)
-    return {name: place for name, _, _, place in _rows(data)}
 
 
 def package_checksum(path):
@@ -189,11 +152,11 @@ def _facts(root, config, program):
     version, home, library = lines
     library = str(Path(library).resolve())
     _, packages = shared.committed_file(root, shared.head_tracked(root), _packages_name(config))
-    places = read_places(packages)
+    places = shared.read_places(packages)
     host = str(shared.host_folder(HOST_LIBRARY, root)) if HOST_LIBRARY in os.environ else None
     check_places(host, places)
     installed = hashlib.sha256()
-    for name, listed, _ in read_locked(packages):  # an upgrade of a listed package changes the identity
+    for name, listed, _ in shared.read_locked(packages):  # an upgrade of a listed package changes the identity
         where = _home(name, places, Path(library), host)  # read from the place it will load from
         installed.update(f'{name}\t{listed}\t{package_checksum(where)}\n'.encode('utf-8'))
     return {**interpreted.standard(program), 'version': version, 'home': home, 'library': library,
@@ -202,7 +165,7 @@ def _facts(root, config, program):
 
 
 def _locked(root, config, tracked):
-    return read_locked(shared.committed_file(root, tracked, _packages_name(config))[1])
+    return shared.read_locked(shared.committed_file(root, tracked, _packages_name(config))[1])
 
 
 def _plan(root, config, tracked, runtime, paths):
@@ -214,7 +177,8 @@ def _plan(root, config, tracked, runtime, paths):
 def _after(root, config, tracked, runtime, removed):
     """Check the packages and function sources the filter took out of the report."""
     packages = shared.committed_file(root, tracked, _packages_name(config))[1]
-    check_loaded(root, tracked, runtime['library'], *removed, read_locked(packages), read_places(packages),
+    check_loaded(root, tracked, runtime['library'], *removed, shared.read_locked(packages),
+                 shared.read_places(packages),
                  runtime.get('host_library'))
 
 
