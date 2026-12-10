@@ -38,6 +38,7 @@ host_marker = "native"
 
 [tool.test_graph_roster]
 no_skip_tiers = ["security"]
+release_python = "3.13"
 must_pass = { mac = ["tests/test_api_access_security.py", "tests/test_default_security_stance.py", "tests/test_portable_security_sweeps.py", "tests/test_security_capability_install.py", "tests/test_security_check.py", "tests/test_security_finding_confidentiality.py", "tests/test_security_leaf.py", "tests/test_security_lint.py", "tests/test_security_marker.py", "tests/test_security_net.py", "tests/test_security_stack.py", "tests/test_security_verification.py", "tests/test_skills_security.py", "tests/test_web_hosting_security.py"], linux = [], windows = [] }
 approved_skips = [
     { host = "windows", node = "tests/security/test_git_read.py::test_hook_index_uses_private_snapshot_and_closed_child_environment", reason = "the test replaces the POSIX capture function; Windows runs the hook-index read in its worker", predicates = ["os.name == 'nt'"] },

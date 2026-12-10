@@ -16,7 +16,9 @@ the session it writes one JSON file with:
   while being collected (a module-level skip), and each test's final
   outcome, folded from its setup, call and teardown reports: ``passed``, ``failed``,
   ``error``, ``skipped``, ``xfailed`` or ``xpassed``. A failure in any phase wins; a test
-  whose teardown was never reported has no outcome at all.
+  whose teardown was never reported has no outcome at all;
+* for each test whose outcome is ``skipped``, ``xfailed`` or ``xpassed``, that outcome, the phase
+  that skipped, the reason and the observed skip source (``skipDetails``).
 
 With ``--graph-progress <folder>``, results also arrive while pytest runs: each worker writes
 ``worker-<id>.json`` (its origins and environment) when its collection finishes, and the controller
@@ -32,8 +34,8 @@ Promises:
   package or named code roots. In parallel, each worker sends its origins and
   the controller writes the combined report. Search locations for namespace
   modules are included alongside ordinary module paths.
-- Certification records pytest, collector, callable and loaded plug-in code
-  origins where inspect can identify them; unknown test sources remain null.
+- Each skipped, ``xfailed`` or ``xpassed`` test's outcome, skip phase, reason and observed source
+  are reported with the results and with its file's progress line.
 - Release spot checks shuffle the collected cases with the supplied seed and keep the same case set.
 - With a progress folder, a test file's line is written once, only after every
   collected test of that file has a final outcome; a write that fails stops
@@ -45,7 +47,6 @@ Promises:
 import hashlib
 import importlib.util
 import json
-import inspect
 import os
 import random
 import runpy
@@ -109,7 +110,7 @@ def pytest_addoption(parser):
     parser.getgroup('graph').addoption(
         '--graph-certification', action='store_true', default=False,
         dest='graph_certification',
-        help='include exact collection and per-phase certification evidence')
+        help='mark a serial release launch, in which the shuffle seed applies')
     parser.getgroup('graph').addoption(
         '--graph-shuffle-seed', type=int, default=None, dest='graph_shuffle_seed',
         help='shuffle the collected cases for a release spot check')
@@ -207,10 +208,7 @@ def pytest_configure(config):
         'workerFiles': [], 'workerCodeFiles': [], 'workersMissing': 0,
         'workerCollections': {}, 'workerPlugins': {}, 'workerEnvironment': [],
         'config': config, 'progress': config.getoption('graph_progress'), 'header': False,
-        'byFile': {}, 'indexed': -1, 'done': set()}
-    if config.getoption('graph_certification'):
-        _ACTIVE['state']['certificate'] = {
-            'initial': [], 'deselected': [], 'phases': {}}
+        'byFile': {}, 'indexed': -1, 'done': set(), 'shuffled': False}
 
 
 def pytest_collection_finish(session):
@@ -239,27 +237,18 @@ def pytest_collection_finish(session):
 
 @pytest.hookimpl(tryfirst=True, hookwrapper=True)
 def pytest_collection_modifyitems(session, config, items):
-    """Record the initial collection and apply the release spot-check seed.
+    """Apply the release spot-check seed once, in a release launch.
 
     Promises:
     - Preserve the case set while ordering a release spot check by its seed.
     """
     state = _ACTIVE.get('state')
-    certificate = state.get('certificate') if state is not None else None
-    if certificate is not None and not certificate['initial']:
-        certificate['initial'] = [item.nodeid for item in items]
-        seed = config.getoption('graph_shuffle_seed')
-        if seed is not None:
-            random.Random(seed).shuffle(items)
+    seed = config.getoption('graph_shuffle_seed')
+    if (state is not None and not state['shuffled'] and seed is not None
+            and config.getoption('graph_certification')):
+        state['shuffled'] = True
+        random.Random(seed).shuffle(items)
     yield
-
-
-def pytest_deselected(items):
-    """Retain deselected node ids in the order pytest reports them."""
-    state = _ACTIVE.get('state')
-    certificate = state.get('certificate') if state is not None else None
-    if certificate is not None:
-        certificate['deselected'].extend(item.nodeid for item in items)
 
 
 @pytest.hookimpl(optionalhook=True)
@@ -348,24 +337,11 @@ def pytest_runtest_logreport(report):
     state = _ACTIVE.get('state')
     if state is None:
         return
-    certificate = state.get('certificate')
-    if certificate is not None:
-        reason = None
-        if report.skipped:
-            longrepr = report.longrepr
-            if isinstance(longrepr, tuple) and len(longrepr) >= 3:
-                reason = str(longrepr[2])
-            elif longrepr is not None:
-                reason = str(longrepr)
-        certificate['phases'].setdefault(report.nodeid, []).append({
-            'phase': report.when,
-            'outcome': report.outcome,
-            'xfail': hasattr(report, 'wasxfail'),
-            'reason': reason,
-            'skipSource': getattr(report, '_graph_skip_source', None),
-        })
     test = state['tests'].setdefault(
-        report.nodeid, {'failed': None, 'seen': set(), 'call': None, 'setupSkip': None, 'seconds': 0.0})
+        report.nodeid, {'failed': None, 'seen': set(), 'call': None, 'setupSkip': None, 'seconds': 0.0,
+                        'skip': None})
+    if report.when in ('setup', 'call') and (report.skipped or hasattr(report, 'wasxfail')):
+        test['skip'] = _skip_report(report)
     test['seen'].add(report.when)
     test['seconds'] += max(float(getattr(report, 'duration', 0.0) or 0.0), 0.0)
     wasXfail = hasattr(report, 'wasxfail')
@@ -406,6 +382,7 @@ def _write_progress(state, nodeId):
         state['header'] = True
     lines.append({'kind': 'file', 'path': path, 'collected': sorted(ids),
                   'outcomes': {i: _final(tests[i]) for i in ids}, 'seconds': {i: tests[i]['seconds'] for i in ids},
+                  'skips': {i: detail for i in ids if (detail := _skip_details(tests[i])) is not None},
                   'errors': any(error.split('::', 1)[0] == path for error in state['errors'])})
     try:
         with open(Path(folder) / _PROGRESS_NAME, 'a', encoding='utf-8') as handle:
@@ -413,6 +390,29 @@ def _write_progress(state, nodeId):
             handle.flush()
     except (OSError, TypeError, ValueError):
         state['progress'] = None  # no more lines: the runner keeps what it has and the end of the run decides
+
+
+def _skip_report(report):
+    """Return the phase, reason and observed source of one skipping (or expected-failure) report."""
+    longrepr = report.longrepr
+    if isinstance(longrepr, (tuple, list)) and len(longrepr) >= 3:  # a list after xdist serialization
+        reason = str(longrepr[2])
+    elif report.skipped and longrepr is not None:
+        reason = str(longrepr)
+    else:
+        reason = str(getattr(report, 'wasxfail', '') or '') or None
+    source = getattr(report, '_graph_skip_source', None)
+    return {'phase': report.when, 'reason': reason.removeprefix('Skipped: ')[:4096] if reason else None,
+            'source': source if isinstance(source, dict) else None}
+
+
+def _skip_details(test):
+    """Return a skipped, ``xfailed`` or ``xpassed`` test's outcome and skip report, or None for any other test."""
+    final = _final(test)
+    if final not in ('skipped', 'xfailed', 'xpassed'):
+        return None
+    report = test.get('skip') or {'phase': None, 'reason': None, 'source': None}
+    return {'outcome': final, **report}
 
 
 def _final(test):
@@ -463,29 +463,6 @@ def _options(config):
     return options
 
 
-def _source_file(value):
-    """Return an object's absolute Python source file, or None if unknown."""
-    try:
-        if inspect.ismodule(value):
-            source = getattr(value, '__file__', None)
-        else:
-            target = (value if inspect.isclass(value) or inspect.isroutine(value)
-                      else type(value))
-            source = inspect.getsourcefile(target)
-        return str(Path(source).resolve()) if source else None
-    except (OSError, RuntimeError, TypeError):
-        return None
-
-
-def _plugin_origins(manager):
-    """Return distinct source paths for loaded plug-ins, including conftests."""
-    plugins = [plugin for _name, plugin in manager.list_name_plugin()
-               if plugin is not None]
-    plugins.extend(getattr(manager, '_conftest_plugins', ()))
-    return sorted({source for plugin in plugins
-                   if (source := _source_file(plugin)) is not None})
-
-
 @pytest.hookimpl(trylast=True)
 def pytest_sessionfinish(session):
     """Write the results file, or send the import report to the controller from a worker."""
@@ -506,12 +483,15 @@ def pytest_sessionfinish(session):
     state = _ACTIVE.get('state')
     if state is None:
         return
-    outcomes, seconds = {}, {}
+    outcomes, seconds, skipDetails = {}, {}, {}
     for nodeId, test in state['tests'].items():
         final = _final(test)
         if final is not None:
             outcomes[nodeId] = final
         seconds[nodeId] = test['seconds']
+        detail = _skip_details(test)
+        if detail is not None:
+            skipDetails[nodeId] = detail
     options = _options(config)
     results = {
         'plugin': str(__file__),
@@ -527,38 +507,11 @@ def pytest_sessionfinish(session):
         'collectSkips': sorted(state['skips']),
         'outcomes': outcomes,
         'seconds': seconds,
+        'skipDetails': skipDetails,
     }
     if ordinary:
         results['environment'] = observation
         results['workerEnvironment'] = state['workerEnvironment']
-    certificate = state.get('certificate')
-    if certificate is not None:
-        items = getattr(session, 'items', ())
-        certificate['collected'] = [item.nodeid for item in items]
-        certificate['files'] = {
-            item.nodeid: os.path.realpath(str(item.path)) for item in items
-        }
-        manager = config.pluginmanager
-        certificate['runtime'] = {
-            'pytest': _source_file(pytest),
-            'collectors': {
-                item.nodeid: _source_file(type(item.parent))
-                if getattr(item, 'parent', None) is not None else None
-                for item in items
-            },
-            'callables': {
-                item.nodeid: _source_file(item.obj)
-                if callable(getattr(item, 'obj', None)) else None
-                for item in items
-            },
-            'plugins': _plugin_origins(manager),
-        }
-        conftestPlugins = getattr(manager, '_conftest_plugins', ())
-        certificate['conftests'] = sorted({
-            os.path.realpath(str(getattr(plugin, '__file__')))
-            for plugin in conftestPlugins if getattr(plugin, '__file__', None)
-        })
-        results['certificate'] = certificate
     if not namePackage:
         results['codeFiles'] = _code_origins(config.getoption('graph_code_roots'))
         results['workerCodeFiles'] = state['workerCodeFiles']

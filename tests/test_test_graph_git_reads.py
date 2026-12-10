@@ -7,8 +7,6 @@ Guards:
 - dev/tools/_test_graph/languages/rust/reader.py
 - dev/tools/_test_graph/core/release.py::_identity
 - dev/tools/_test_graph/core/release.py::verify_candidate_checkout
-- dev/tools/_test_graph/core/release.py::_origin_entries
-- dev/tools/_test_graph/core/release.py::_origin_tree
 
 Whole-file guard reasons:
 dev/tools/_test_graph/core/select.py — the test calls its Git adapter and its blob reads.
@@ -249,8 +247,6 @@ def _release_calls(repo):
     return {
         "_identity": lambda: graph_release._identity(repo),
         "_verify_readers": lambda: graph_release.verify_candidate_checkout(repo),
-        "_origin_tests": lambda: graph_release._origin_entries.__wrapped__(repo, select.verify_revision(repo, "HEAD")),
-        "_origin_tree": lambda: graph_release._origin_tree(repo, select.verify_revision(repo, "HEAD")),
     }
 
 
@@ -266,9 +262,7 @@ def _release_calls(repo):
     ("roster.native_test_paths", "ls-files -z -s", ValueError),
     ("coverage._renames", "diff-tree -r --name-status", RuntimeError),
     ("graph_release._identity", "rev-parse --verify", ValueError),
-    ("graph_release._origin_tree", "rev-parse --verify", None),
     ("graph_release._verify_readers", "ls-tree -r -z --full-tree", RuntimeError),
-    ("graph_release._origin_tests", "ls-tree -r -z --full-tree", RuntimeError),
 ])
 def test_every_graph_call_site_stops_on_a_refused_git_read(repo, monkeypatch, site, form, answer):
     head = select.verify_revision(repo, "HEAD")

@@ -49,7 +49,6 @@ _HEADER_TOKEN = "SPDX-License-Identifier: MIT"
 # Cairn's own tools that never ship.
 _OWN_ONLY_SCRIPTS = (
     "dev/tools/consumer.py",
-    "dev/release/graph_release.py",
 )
 
 

@@ -4,7 +4,7 @@
 
 This is the MATLAB row of ``languages/interpreted.py``, which holds the one launch routine the interpreted runners
 share. The driver ``test_graph_matlab_runner.m`` sits beside this module. MATLAB keeps one child for every file
-(its start-up is slow), a JSON report and a request file, and it runs on Linux and Windows and collects for release.
+(its start-up is slow), a JSON report and a request file, and it runs on Linux and Windows.
 
 Promises:
 - Measure the installation selected by the host without starting MATLAB or
@@ -18,7 +18,6 @@ Like pytest, this runs the branch's tracked code with your rights; the shared la
 
 import hashlib
 import json
-import math
 import os
 import platform
 import re
@@ -246,146 +245,3 @@ ROW = interpreted.Row(
     identity_facts=facts, execute=_execute, shape=_shape)
 
 globals().update(interpreted.interface(ROW))
-
-
-_MATLAB_BRIDGE = 'dev/tools/_test_graph/languages/matlab/runner.py'
-_MATLAB_DRIVER = 'dev/tools/_test_graph/languages/matlab/test_graph_matlab_runner.m'
-_NATIVE_LAYER = 'dev/tools/_test_graph/languages/native.py'
-_INTERPRETED_LAYER = 'dev/tools/_test_graph/languages/interpreted.py'
-_MATLAB_HASHES = ('launcher_sha256', 'version_sha256', 'bridge_sha256', 'driver_sha256', 'native_sha256',
-                  'interpreted_sha256')
-
-
-def provenance(candidate, head, runtime, driver, setup):
-    """Require bounded runtime fields and bind the adapter, driver and setup to Git.
-
-    Promises:
-    - Refuse an invalid runtime identity or evidence that differs from the committed inputs.
-    """
-    from ...core.release import committed_source_digest
-
-    if (not isinstance(runtime, dict)
-            or set(runtime) != {'version', 'release', 'architecture', *_MATLAB_HASHES}
-            or not isinstance(runtime['version'], str)
-            or not re.fullmatch(r'[0-9]{1,8}(?:\.[0-9]{1,8}){2,5}', runtime['version'])
-            or not isinstance(runtime['release'], str)
-            or not re.fullmatch(r'R[0-9]{4}[ab]', runtime['release'])
-            or runtime['architecture'] not in ('maca64', 'maci64')
-            or not all(isinstance(runtime[k], str) and re.fullmatch(r'[0-9a-f]{64}', runtime[k])
-                       for k in _MATLAB_HASHES)):
-        raise ValueError('the native runtime identity is unverified')
-    if (not candidate.matlab_setup or
-            runtime['bridge_sha256'] != committed_source_digest(candidate.root, head, _MATLAB_BRIDGE)
-            or runtime['driver_sha256'] != committed_source_digest(candidate.root, head, _MATLAB_DRIVER)
-            or runtime['native_sha256'] != committed_source_digest(candidate.root, head, _NATIVE_LAYER)
-            or runtime['interpreted_sha256'] != committed_source_digest(candidate.root, head, _INTERPRETED_LAYER)
-            or driver != {'path': _MATLAB_DRIVER, 'sha256': runtime['driver_sha256']}
-            or setup != {'path': candidate.matlab_setup,
-                         'sha256': committed_source_digest(candidate.root, head, candidate.matlab_setup)}):
-        raise ValueError('the native evidence does not match the committed driver and setup')
-
-
-def _matlab_collection(candidate, raw, paths, config):
-    if (not paths or not paths <= candidate.matlab_files
-            or not isinstance(raw, dict)
-            or set(raw) != {'backend', 'runtime', 'driver', 'setup', 'files'}
-            or raw['backend'] != 'matlab' or not isinstance(raw['files'], dict)
-            or set(raw['files']) != paths):
-        raise ValueError('the MATLAB report does not match the requested roster files')
-    for module, relative in ((sys.modules[__name__], _MATLAB_BRIDGE), (shared, _NATIVE_LAYER),
-                             (interpreted, _INTERPRETED_LAYER)):
-        if Path(module.__file__).resolve() != (candidate.root / relative).resolve():
-            raise ValueError(f'the required release reader has a foreign origin: {relative}')
-    runtime = identity(candidate.root, config=config)
-    if not isinstance(raw['runtime'], dict) or raw['runtime'] != runtime:
-        raise ValueError('the MATLAB report has a foreign runtime identity')
-    capped_runtime = {key: value for key, value in runtime.items() if key not in ('launcher', 'matlabroot')}
-    provenance(candidate, candidate.head, capped_runtime, raw['driver'], raw['setup'])
-    grouped = {}
-    for path in sorted(paths):
-        details = raw['files'][path]
-        cases = details.get('collected') if isinstance(details, dict) else None
-        if (not isinstance(details, dict) or set(details) != {'collected', 'outcomes'}
-                or not isinstance(cases, list) or not cases or len(cases) > 10000
-                or not all(isinstance(case, str) and case and len(case) <= 2048
-                           and case.isprintable() and not case.isspace() and '::' not in case for case in cases)
-                or len(set(cases)) != len(cases)):
-            raise ValueError('the MATLAB report has empty or ambiguous collection')
-        grouped[path] = [f'{path}::{case}' for case in cases]
-    return grouped, capped_runtime
-
-
-def collect_native(candidate, raw, paths, *, config):
-    """Independently check where a native collection came from and which files it covers.
-
-    Promises:
-    - Return case IDs only for the requested MATLAB files after provenance validation.
-    - Refuse collection reports that include execution outcomes.
-    """
-    grouped, _runtime = _matlab_collection(candidate, raw, paths, config)
-    if any(raw['files'][path].get('outcomes') != {} for path in paths):
-        raise ValueError('independent MATLAB collection returned execution outcomes')
-    return grouped
-
-
-def native_passed(outcome):
-    """Check whether one complete MATLAB outcome passed.
-
-    Promises:
-    - Return true only for a complete passing outcome with a finite nonnegative duration.
-    """
-    if not isinstance(outcome, dict) or set(outcome) != {'passed', 'failed', 'incomplete', 'duration'}:
-        return False
-    duration = outcome['duration']
-    return (outcome['passed'] is True and outcome['failed'] is False
-            and outcome['incomplete'] is False and type(duration) in (int, float)
-            and 0 <= duration < math.inf)
-
-
-def native_receipts(candidate, raw, paths, expected, origin, *, config):
-    """Admit native receipts only when independent case IDs match complete passed outcomes.
-
-    Promises:
-    - Refuse a runtime collection that differs from the independent case IDs.
-    - Return receipts only for files with complete passing outcomes and verified provenance.
-    """
-    grouped, runtime = _matlab_collection(candidate, raw, paths, config)
-    if any(set(grouped.get(path, ())) != set(nodes) for path, nodes in expected.items()):
-        raise ValueError('MATLAB runtime collection differs from the independent collection')
-    native_origin = {key: value for key, value in origin.items() if key != 'pytest'}
-    native_origin['backend'] = 'matlab'
-    from ...core.release import origin_tests
-
-    tested = origin_tests(candidate.root, candidate.head)
-    accepted = {}
-    for path, nodes in expected.items():
-        outcomes = raw['files'][path].get('outcomes')
-        cases = raw['files'][path]['collected']
-        if (not isinstance(outcomes, dict) or set(outcomes) != set(cases)
-                or not all(native_passed(outcomes[case]) for case in cases)):
-            continue
-        accepted[path] = {
-            'nodes': nodes, 'phases': {f'{path}::{case}': outcomes[case] for case in cases},
-            'skips': {}, 'origin': native_origin, 'test': tested.get(path),
-            'runtime': {'backend': 'matlab', 'callable': path, 'identity': runtime,
-                        'driver': raw['driver'], 'setup': raw['setup']},
-        }
-    return accepted
-
-
-def collect(candidate, raw, paths, *, config):
-    """Collect exact MATLAB case IDs for release evidence.
-
-    Promises:
-    - Admit only a verified independent MATLAB collection for the requested paths.
-    """
-    return collect_native(candidate, raw, set(paths), config=config)
-
-
-def receipts(candidate, raw, paths, expected, origin, *, config):
-    """Admit MATLAB release receipts for independently collected cases.
-
-    Promises:
-    - Require complete passing outcomes and matching independent case IDs.
-    """
-    return native_receipts(candidate, raw, set(paths), expected, origin, config=config)

@@ -107,14 +107,14 @@ cannot write its report writes none, and the run is then incomplete.
 has `runner_for(backend)`, the one lookup that names it. Python's is
 `languages/python/runner.py`, which starts pytest and loads the plug-in beside it
 (`plugin.py`); MATLAB's is `languages/matlab/runner.py`, with its driver
-`test_graph_matlab_runner.m` in the same folder. A runner gives the core five things:
+`test_graph_matlab_runner.m` in the same folder. A runner gives the core four things:
 `identity` (the runtime's evidence identity), `run`
 (start the named files and return a status and the evidence), `fold` (the per-file
-results to record), `collect` and `receipts` (the release acquisition for that
-language), and `live_progress` (whether files are reported as they finish). The core
-starts, folds and checks a run through these names and tests no framework name. The
-release check uses per-file evidence from `core/release.py` and the framework
-runner. `core/runner.py` has the exact signatures.
+results to record, with each skipped case's outcome, phase, reason and source where
+the runner reports them), and `live_progress` (whether files are reported as they
+finish). The core starts, folds and checks a run through these names and tests no
+framework name. The release check reads the saved results through `core/release.py`.
+`core/runner.py` has the exact signatures.
 
 A reader turns one file into facts: its code without comments and blank lines, one
 unit per definition (qualified name, kind, public or private, a digest, the names it
@@ -138,11 +138,13 @@ change then applies to every language.
 ## Upgrading saved results
 
 Run `git rev-parse --git-common-dir` to find the shared Git directory.
-Cairn v0.10.1 reads format 12 from `test-graph/graph-<platform>.json`.
-The next `run` or `certify` converts a format-11 graph at that name. It keeps
-the original as `graph-<platform>.format-11.json` beside it, writes format 12,
-and prints one line naming the backup. `status` reports the format and changes
-nothing.
+Cairn v0.11.0 reads format 13 from `test-graph/graph-<platform>.json`.
+The next `run` or `certify` converts a format-11 or format-12 graph at that name.
+It keeps the original as `graph-<platform>.format-<N>.json` beside it, writes
+format 13, and prints one line naming the backup. The conversion drops saved
+release receipts and each Python result that counts skipped cases without naming
+them; those files show stale until the next `run`. `status` reports the format and
+changes nothing.
 
 If the runner reports an older graph anywhere else, or a format older than 11,
 move the reported file to a backup location before recording new results.
@@ -319,20 +321,27 @@ The Java runner expects class-path projects and refuses `module-info.java` in it
 Skipped and aborted tests count as incomplete, and a crash fails every case it did not report.
 
 Compiled tests and the JVM run with your rights and can read files and use the network. The compiler record shows
-the inputs the runner observed. Release collection for these compiled plugins remains unavailable.
+the inputs the runner observed. Their results name no skipped case, so a skip in a no-skip tier of the release
+roster stays a gap.
 
 ## Release certification
 
-Run the release check from a clean checkout of the candidate commit and use `-B`
-to keep Python bytecode files out of it. The verdict lists the required files with
-missing or stale receipts. Record evidence for those files with
-`python -B dev/tools/test_graph.py run --certification --files <paths>`, then run
-`python -B dev/tools/test_graph.py certify --release` again. To rerun a sample of
-a certified roster, use `python -B dev/tools/test_graph.py run --release-spot-check`.
+Run the release check in a clean worktree of the candidate commit and use `-B`
+to keep Python bytecode files out of it:
+`python -B dev/tools/test_graph.py certify --release`. It runs this host's
+release-only files whose saved results are stale, records them as ordinary
+results, and gives the verdict from the graph's saved results. A required file
+that is failed, skipped or stale is named with its reason and not run; run it with
+`python -B dev/tools/test_graph.py run --files <paths>` and certify again. A
+skipped case in a no-skip tier must match the release policy, read from the case
+details saved with the file's result. To rerun a seeded, shuffled tenth of the
+green release files without writing anything, use
+`python -B dev/tools/test_graph.py run --release-spot-check`.
 
 The graph uses the project's configured tests when there is no roster table.
 A `[tool.test_graph_roster]` table can define tiers, platform membership and
-release skip rules. Set `host_marker = "native"` in `[tool.test_graph]` to read
+release skip rules. An optional `release_python = "3.13"` in that table names the
+Python version the release check requires. Set `host_marker = "native"` in `[tool.test_graph]` to read
 `@pytest.mark.native("nt")` or `@pytest.mark.native("posix")` from committed
 Python tests. An optional `variants=(...)` names exact parameter IDs. A marked
 case needs an applicable host whose roster runs its file.

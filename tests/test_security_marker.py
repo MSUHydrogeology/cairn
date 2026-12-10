@@ -8,6 +8,10 @@ Guards:
 - tests/security_manifest.py
 - dev/release/check_release_test_members.py::required_files
 - dev/tools/_test_graph/core/roster.py::release_policy
+- pyproject.toml
+
+Whole-file guard reasons:
+pyproject.toml — the test pins the digest of the release policy this file holds, so any policy edit reruns it.
 """
 
 from __future__ import annotations
@@ -68,3 +72,13 @@ def test_the_manifest_still_names_exactly_the_reviewed_set() -> None:
 def test_mac_must_pass_roster_matches_the_independent_security_family() -> None:
     root = repository_root(Path(__file__))
     assert set(release_policy(root / "pyproject.toml")["must_pass"]["mac"]) == required_files(root, None)
+
+
+# The release policy (no-skip tiers, must-pass lists, approved skips and the release Python) as last reviewed.
+# A policy edit changes this digest; update it only with the reviewed policy diff in the commit body.
+_REVIEWED_POLICY_SHA256 = "d0c7d27dfbd2002b3993441c25b7de52b013c870b8d30a1567092d99a3c7b6ab"
+
+
+def test_release_policy_matches_the_reviewed_digest() -> None:
+    root = repository_root(Path(__file__))
+    assert release_policy(root / "pyproject.toml")["digest"] == _REVIEWED_POLICY_SHA256

@@ -1058,22 +1058,14 @@ def interface(identity, run, **names):
     """Return the runner module's names (``core/runner.py`` describes them) for a native runner.
 
     ``identity(root, *, config)`` and ``run(root, paths, *, config, collect_only=False, **options)`` are the
-    runner's own. The rest default to the shared ones (``fold`` here, release collection refused); ``names`` replaces
-    or adds any of them (MATLAB's ``collect`` and ``receipts``, the progress classes of a runner that reports live).
+    runner's own. ``fold`` defaults to the shared one here; ``names`` replaces or adds any of them (the progress
+    classes of a runner that reports live).
 
     Promises:
     - Return the supplied identity and run functions with shared native runner defaults.
-    - Refuse release collection and receipts unless the runner supplies their implementations.
     """
 
     def fold_of(root, paths, status, raw, *, config, **options):
         return fold(raw)
 
-    def collect_of(candidate, raw, paths, *, config):
-        refuse_collect()
-
-    def receipts_of(candidate, raw, paths, expected, origin, *, config):
-        refuse_collect()
-
-    return {'native': True, 'live_progress': False, 'identity': identity, 'run': run, 'fold': fold_of,
-            'collect': collect_of, 'receipts': receipts_of, **names}
+    return {'native': True, 'live_progress': False, 'identity': identity, 'run': run, 'fold': fold_of, **names}

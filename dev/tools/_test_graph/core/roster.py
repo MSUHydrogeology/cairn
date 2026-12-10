@@ -58,6 +58,7 @@ import argparse
 import fnmatch
 import hashlib
 import json
+import re
 import sys
 from pathlib import Path
 from . import select
@@ -89,9 +90,11 @@ def _table(config: Path) -> dict:
 def release_policy(config: Path = CONFIG) -> dict:
     """Read the committed release skip and must-pass policy.
 
+    An optional ``release_python`` names the ``major.minor`` Python version a release must use.
+
     Promises:
     - Refuse malformed or duplicate policy entries.
-    - Return a canonical digest covering all policy entries.
+    - Return a canonical digest covering all policy entries; an absent ``release_python`` leaves the digest as it was.
     """
     table = _table(config)
     tiers = table.get('no_skip_tiers', [])
@@ -122,6 +125,11 @@ def release_policy(config: Path = CONFIG) -> dict:
         raise ValueError('the release policy repeats an approved skip')
     policy = {'no_skip_tiers': sorted(tiers), 'must_pass': {h: sorted(p) for h, p in sorted(must.items())},
               'approved_skips': normalized}
+    if 'release_python' in table:
+        version = table['release_python']
+        if not isinstance(version, str) or not re.fullmatch(r'[0-9]{1,3}\.[0-9]{1,3}', version):
+            raise ValueError('the release policy has an invalid release_python (use "major.minor")')
+        policy['release_python'] = version
     policy['digest'] = hashlib.sha256(json.dumps(policy, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
     return policy
 

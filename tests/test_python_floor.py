@@ -37,10 +37,9 @@ require a Python version **higher** than the declared supported minimum
 (>=3.11).
 
 **What triggers it.** A person or agent runs the node directly with
-``python -m pytest tests/test_python_floor.py``. If its Mac release evidence
-is missing, run ``python -B dev/tools/test_graph.py run --certification
---files tests/test_python_floor.py``. The Mac graph requires a passing
-receipt for this node. A missing ``vermin`` leaves a named gap.
+``python -m pytest tests/test_python_floor.py``. It runs in the ordinary
+Mac graph, and the Mac release requires it green. A missing ``vermin``
+leaves a named gap.
 
 The measured syntactic floor via ``vermin 1.8.0`` is 3.7; the declared
 supported minimum is 3.11 (3.7–3.9 are all EOL; 3.8 reached end-of-life

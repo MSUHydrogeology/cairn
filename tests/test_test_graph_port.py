@@ -38,7 +38,7 @@ dev/tools/_test_graph/core/coverage.py — the fixture copies the coverage repor
 dev/tools/_test_graph/languages/python/environment.py — the fixture copies the environment admission code.
 dev/tools/_test_graph/core/certify.py — the fixture copies the shared verdict code.
 dev/tools/_test_graph/core/plugins.py — the fixture exercises the registered pytest entry.
-dev/tools/_test_graph/core/release.py — the Python release fixture exercises receipt replay and candidate checks together.
+dev/tools/_test_graph/core/release.py — the Python release fixture exercises the release verdict, saved skips and candidate checks together.
 """
 
 import ast
@@ -47,7 +47,6 @@ import hashlib
 import io
 import json
 import os
-import platform
 import random
 import shutil
 import stat
@@ -686,265 +685,101 @@ def open_candidate(root):
 """)
 
 
-def test_documented_release_verdict_keeps_only_complete_named_receipts(graph_root, monkeypatch):
-    import time
+def _write_fixture_roster(root, *, release_only, no_skip=(), must_pass=()):
+    """Give the fixture Cairn's release roster: a general tier, an optional no-skip tier, its release-only files."""
+    stems = lambda paths: json.dumps([Path(path).stem for path in paths])  # noqa: E731
+    must = json.dumps(list(must_pass))
+    table = ('\n[tool.test_graph_roster]\n'
+             f'no_skip_tiers = {json.dumps(["security"] if no_skip else [])}\n'
+             f'must_pass = {{ mac = {must}, linux = {must}, windows = {must} }}\n'
+             'system_independent = []\n')
+    if no_skip:
+        table += f'\n[[tool.test_graph_roster.tiers]]\nname = "security"\npatterns = {stems(no_skip)}\n'
+    table += ('\n[[tool.test_graph_roster.tiers]]\nname = "general"\npatterns = ["test_*"]\n'
+              '\n[[tool.test_graph_roster.release_only]]\nhosts = ["mac", "linux", "windows"]\n'
+              f'reason = "fixture release machinery"\npatterns = {stems(release_only)}\n')
+    config = root / "pyproject.toml"
+    config.write_text(config.read_text(encoding="utf-8") + table, encoding="utf-8")
 
-    from dev.tools._test_graph.core import release as graph_release
-    from dev.tools._test_graph.core import cli as graph_cli, store as graph_store
-    from dev.tools._test_graph.languages.python import runner as python_runner
-    from dev.release import security_check
 
+def test_documented_release_verdict_reads_ordinary_results_and_saved_skips(graph_root, monkeypatch):
     root = graph_root
     signals = root.parent / f"{root.name}-release-signals"
     signals.mkdir()
     monkeypatch.setenv("GRAPH_FIXTURE_SIGNALS", str(signals))
-    # The independent roster and byte verifier are exercised separately.
-    # Keep their boundary small here while running the real CLI, collector, and receipt store.
-    other_node = NEIGHBOR + '::test_other_platform'
-    host = {'darwin': 'mac', 'linux': 'linux', 'win32': 'windows'}[sys.platform]
-    opposite = 'posix' if os.name == 'nt' else 'nt'
-    native_reason = f'requires native {opposite} test host'
-    _install_fixture_release(root, [TARGET, FAILURE, NEIGHBOR, "tests/test_indirect.py"],
-                             marked=[NEIGHBOR], limit=3)
+    release_file = "tests/test_release_gate.py"
+    other_node = NEIGHBOR + "::test_other_platform"
+    opposite = "posix" if os.name == "nt" else "nt"
+    native_reason = f"requires native {opposite} test host"
     (root / "tests/conftest.py").write_text(
         'import pytest\n'
         'def pytest_collection_modifyitems(items):\n'
         '    for item in items:\n'
-        f'        if item.nodeid == {other_node!r}:\n'
-        f'            item.add_marker(pytest.mark.skip(reason={native_reason!r}))\n',
-        encoding="utf-8")
-    (root / TARGET).write_text(
-        'import os\n'
-        'def test_pass():\n'
-        '    assert "PYTEST_DISABLE_PLUGIN_AUTOLOAD" not in os.environ\n',
-        encoding="utf-8")
-    (root / CANARY).write_text('import pytest\n@pytest.mark.graph_fixture_probe\n'
-                               'def test_probe():\n    assert True\n', encoding="utf-8")
-    config = root / 'pyproject.toml'
-    config.write_text(config.read_text(encoding='utf-8').replace(
-        'programs = []', 'programs = [{name = "cairn-fixture-probe", marker = "graph_fixture_probe"}]'),
-        encoding='utf-8')
-    doc_input = root / "docs/release-input.md"
-    doc_input.write_text("ready", encoding="utf-8")
-    component = root / "dev/component.py"
-    body = ('def result(value=1):\n'
-            '    """Promises:\n'
-            '    - Return a positive number.\n'
-            '    - Refuse negative numbers.\n'
-            '    """\n'
-            '    if value < 0:\n'
-            '        raise ValueError("negative values are refused")\n'
-            '    return value\n')
-    component.write_text(body, encoding="utf-8")
-    (root / "dev/reader.py").write_text(
-        'from dev.component import result\ndef read_result():\n    return result()\n', encoding="utf-8")
-    (root / NEIGHBOR).write_text(
-        '"""Guards:\n- docs/release-input.md\n- dev.component.result\n"""\n'
-        'from pathlib import Path\nimport pytest\n'
-        'from dev.component import result\n'
-        'def test_direct():\n    assert result() > 0\n'
-        '    assert Path("docs/release-input.md").read_text() == "ready"\n'
-        'def test_refuses_negative_input():\n'
-        '    with pytest.raises(ValueError, match="negative values are refused"):\n'
-        '        result(-1)\n'
-        f'@pytest.mark.native({opposite!r})\n'
-        'def test_other_platform():\n    raise AssertionError\n',
-        encoding="utf-8")
-    indirect = "tests/test_indirect.py"
-    (root / indirect).write_text(
-        '"""Guards:\n- docs/release-input.md\n- dev.reader.read_result\n"""\n'
-        'from pathlib import Path\nfrom dev.reader import read_result\n'
-        'def test_indirect():\n    note = next(Path("docs").glob("*-input.md"))\n'
-        '    assert note.read_text() == "ready" and read_result() > 0\n', encoding="utf-8")
-    _git(root, "add", "dev", "tests", "docs", "pyproject.toml")
-    _git(root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
-         "commit", "-qm", "Set up release fixture")
+        '        mark = item.get_closest_marker("native")\n'
+        f'        if mark is not None and mark.args[0] == {opposite!r}:\n'
+        f'            item.add_marker(pytest.mark.skip(reason={native_reason!r}))\n', encoding="utf-8")
+    neighbor = ('from dev.component import result\nimport pytest\n'
+                'def test_direct():\n    assert result() > 0\n'
+                f'@pytest.mark.native({opposite!r})\n'
+                'def test_other_platform():\n    raise AssertionError\n')
+    (root / NEIGHBOR).write_text(neighbor, encoding="utf-8")
+    (root / release_file).write_text(_test_body("release-ran", 1), encoding="utf-8")
+    _write_fixture_roster(root, release_only=[release_file], no_skip=[NEIGHBOR], must_pass=[TARGET])
+    _install_fixture_release(root, [TARGET, NEIGHBOR, release_file], marked=[NEIGHBOR], limit=3)
+    _commit_fixture(root, "dev", "tests", "pyproject.toml")
 
-    command = ["python", "-B", "dev/tools/test_graph.py", "certify", "--release"]
+    def certify(status):
+        return subprocess.run([sys.executable, "-B", "dev/tools/test_graph.py", "certify", "--release"], cwd=root,
+                              capture_output=True, text=True, timeout=300, check=False,
+                              env={**os.environ, "PYTHONPATH": str(ROOT)}), status
 
-    def cli(args, expected):
-        # Use the real Git proof reader with the fixture's tiny candidate.
-        started = time.monotonic()
-        result = subprocess.run([sys.executable, *args], cwd=root, capture_output=True,
-                                text=True, timeout=300, check=False,
-                                env={**os.environ, 'PYTHONPATH': str(ROOT)})
-        print(f"receipt command {args}: {time.monotonic() - started:.1f}s", flush=True)
-        assert result.returncode == expected, result.stdout + result.stderr
+    def verdict(status):
+        result, wanted = certify(status)
+        assert result.returncode == wanted, result.stdout + result.stderr
         return result.stdout
 
-    assert "4 gaps" in cli(command[1:], 1)
-    initial = ["-B", "dev/tools/test_graph.py", "run", "--certification", "--full"]
-    monkeypatch.delenv("CAIRN_FULL_SUITE", raising=False)
-    cli(initial, 4)
-    with monkeypatch.context() as approved:
-        approved.setenv("CAIRN_FULL_SUITE", "1")
-        started = time.monotonic()
-        attempts = [subprocess.Popen([sys.executable, *initial], cwd=root, text=True,
-                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                     env={**os.environ, 'PYTHONPATH': str(ROOT)}) for _ in range(2)]
-        replies = [attempt.communicate(timeout=300) for attempt in attempts]
-        print(f"receipt concurrent acquisition: {time.monotonic() - started:.1f}s", flush=True)
-        assert sorted(attempt.returncode for attempt in attempts) == [1, 4], replies
-        assert sum('ran 4 test file(s)' in stdout for stdout, _stderr in replies) == 1, replies
-        cli(initial, 4)
-    fill = ["-B", "dev/tools/test_graph.py", "run", "--certification", "--files"]
-    outcome = cli(command[1:], 1)
-    assert "3 retained" in outcome and FAILURE in outcome and TARGET not in outcome
-    assert native_reason in outcome and "fixture platform" not in outcome
+    _test_graph(root, "run", "--files", CANARY, TARGET, NEIGHBOR)  # ordinary results; the canary admits the environment
+    # A stale release-only file runs and is recorded; the ordinary files are read, not run.
+    first = verdict(0)
+    assert f"running 1 stale release-only file(s):\n  {release_file}" in first and "release verdict: pass" in first
+    assert (signals / "release-ran").is_file() and f"skip {other_node}: {native_reason}" in first
+    store = next((root / ".git").glob("test-graph/graph-*.json"))
+    saved = json.loads(store.read_text(encoding="utf-8"))["files"][NEIGHBOR]["pass"][-1]["skips"]
+    assert saved == {other_node: {"outcome": "skipped", "phase": "setup", "reason": native_reason,
+                                  "source": {"kind": "mark"}}}
+    # A green release-only result is reused.
+    (signals / "release-ran").unlink()
+    assert "running" not in verdict(0) and not (signals / "release-ran").exists()
 
-    store = next((root / '.git').glob('test-graph/graph-*.json'))
+    # A stale ordinary file is reported, not run.
+    unmarked = neighbor + '@pytest.mark.skip(reason="not here")\ndef test_unmarked():\n    raise AssertionError\n'
+    (root / NEIGHBOR).write_text(unmarked, encoding="utf-8")
+    _commit_fixture(root, NEIGHBOR)
+    stale = verdict(1)
+    assert f"  {NEIGHBOR} — stale" in stale and "running" not in stale
+    # A no-skip-tier file's skip without a native mark is a gap; a mark naming the other host is not.
+    _test_graph(root, "run", "--files", NEIGHBOR)
+    assert f"  {NEIGHBOR} — a skip is outside the release policy: {NEIGHBOR}::test_unmarked" in verdict(1)
+    (root / NEIGHBOR).write_text(unmarked.replace('@pytest.mark.skip(reason="not here")',
+                                                  f'@pytest.mark.native({opposite!r})'), encoding="utf-8")
+    _commit_fixture(root, NEIGHBOR)
+    _test_graph(root, "run", "--files", NEIGHBOR)
+    assert "release verdict: pass" in verdict(0)
+    # A no-skip-tier record that counts skips without naming them is a gap.
     original = store.read_text(encoding="utf-8")
     board = json.loads(original)
-    receipt = board['certification'][TARGET]
-    assert receipt['origin']['pytest'] and receipt['runtime']['callable'] == TARGET
-    receipt['runtime'].pop('collectors')
+    for record in board["files"][NEIGHBOR]["pass"]:
+        record.pop("skips", None)
     store.write_text(json.dumps(board), encoding="utf-8")
-    assert f'{TARGET} — the receipt has no verified runtime origins' in cli(command[1:], 1)
-
-    def current_candidate(path):
-        head, tree = graph_release._identity(path)
-        exact = graph_release.ExactTree(path, head)
-        marks = graph_release._candidate_marks(exact, [NEIGHBOR], 'native')
-        policy = {'approved_skips': [], 'no_skip_tiers': [],
-                  'must_pass': {'mac': [], 'linux': [], 'windows': []}}
-        return graph_release.Candidate(path, head, tree, host, platform.python_version(),
-                                       frozenset((TARGET, FAILURE, NEIGHBOR, indirect)),
-                                       frozenset(), marks, frozenset(), 3, exact, policy, {})
-
-    # A failure newer than the file's pass, at the same key, blocks the receipt.
-    board = json.loads(original)
-    entry = board['files'][TARGET]
-    recent = entry['pass'][0]
-    entry['fail'] = [dict(recent, seq=board['seq'] + 1)]
-    board['seq'] += 1
-    store.write_text(json.dumps(board), encoding="utf-8")
-    assert f"{TARGET} — a newer matching run failed" in cli(command[1:], 1)
+    assert f"  {NEIGHBOR} — the saved result does not name its skipped cases" in verdict(1)
     store.write_text(original, encoding="utf-8")
 
-    def commit_change(path, message):
-        _git(root, "add", "--", path)
-        _git(root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
-             "commit", "-qm", message)
-
-    # Unrelated commits leave this test green and preserve its original certification receipt.
-    initial_receipt = json.loads(original)["certification"][TARGET]
-    unrelated = "CHANGELOG.md"
-    (root / unrelated).write_text("update\n", encoding="utf-8")
-    commit_change(unrelated, "Unrelated clean update")
-    assert "ran 0 test file(s)" in cli([*fill, TARGET], 0)
-    board_now = json.loads(store.read_text(encoding="utf-8"))
-    carried = board_now['certification'][TARGET]
-    assert carried['origin'] == initial_receipt['origin'] and carried['seq'] == initial_receipt['seq']
-
-    # Model a matching later failure after the pass, at the same key.
-    # Another successful merge must retain the gap.
-    key = board_now['files'][TARGET]['pass'][0]['key']
-    attempt = {'key': key, 'commit': '', 'seq': board_now['seq'] + 2, 'skipped': 0,
-               'seconds': 0.0, 'worktree': 'fixture'}
-    board_now['files'][TARGET] = {'pass': [dict(attempt, seq=attempt['seq'] - 1)], 'fail': [attempt]}
-    board_now['seq'] = attempt['seq']
-    store.write_text(json.dumps(board_now), encoding='utf-8')
-    assert f"{TARGET} — a newer matching run failed" in cli(command[1:], 1)
-    assert "ran 0 test file(s)" in cli([*fill, NEIGHBOR], 0)
-    assert f"  {TARGET} — " in cli(command[1:], 1)
-
-    # An older successful native launch must not replace a failure published
-    # with comparable test inputs while that launch was running.
-    graph_config = graph_store.select.load_config(root / 'dev/tools')
-    pytest_hash = graph_store.pytest_hash(root, config=graph_config)
-    original_start = python_runner.start_pytest
-
-    def publish_newer_failure(*args, **kwargs):
-        report = original_start(*args, **kwargs)
-        if kwargs.get('collect_only'):
-            return report
-        tree, ids = graph_store.select.read_worktree(root, graph_config)
-        keys = graph_store.select.result_keys(tree, ids, graph_config)
-
-        def write_failure(fresh):
-            graph_store.merge_run(fresh, keys, '', {TARGET: {'outcome': 'fail', 'skipped': 0, 'seconds': 0}},
-                                     'concurrent failure')
-
-        assert graph_store.write_board(store.parent, pytest_hash, write_failure, config=graph_config)
-        return report
-
-    with monkeypatch.context() as concurrent:
-        concurrent.setattr(graph_release, 'open_candidate', current_candidate)
-        concurrent.setattr(graph_release, 'lock_report', lambda root, entries: {})
-        concurrent.setattr(python_runner, 'start_pytest', publish_newer_failure)
-        out, err = io.StringIO(), io.StringIO()
-        assert graph_cli.main([*fill[2:], TARGET], out=out, err=err, start=root / 'dev/tools') == 1
-        assert f'kept newer applicable failure: {TARGET}' in err.getvalue()
-    assert f"  {TARGET} — " in cli(command[1:], 1)
-    assert "ran 1 test file(s)" in cli([*fill, TARGET], 0)
-    before_read_only = store.read_bytes()
-    final_cert = cli(command[1:], 1)
-    assert f"  {TARGET} — " not in final_cert
-    assert store.read_bytes() == before_read_only
-    retried = json.loads(store.read_text(encoding="utf-8"))["certification"][TARGET]
-    assert retried["seq"] > initial_receipt["seq"]
-    assert retried["origin"] != initial_receipt["origin"]
-
-    # Ordinary green state does not admit a release row without its receipt.
-    no_receipt = json.loads(store.read_text(encoding="utf-8"))
-    no_receipt["certification"].pop(TARGET)
-    store.write_text(json.dumps(no_receipt), encoding="utf-8")
-    assert f"{TARGET} — no certification receipt" in cli(command[1:], 1)
-    store.write_text(json.dumps(json.loads(before_read_only)), encoding="utf-8")
-
-    programs = root.parent / 'fixture-programs'
-    programs.mkdir()
-    probe = programs / ('cairn-fixture-probe.exe' if os.name == 'nt' else 'cairn-fixture-probe')
-    probe.write_bytes(b'program fingerprint fixture')
-    monkeypatch.setenv('PATH', str(programs), prepend=os.pathsep)
-    outcome = cli(command[1:], 1)
-    assert '3 retained' in outcome and 'needs the graph canary' in outcome, outcome
-    # Linux and Windows use the applicable named file when their roster
-    # excludes the generic canary in this fixture.
-    expected_runs = 0 if host == 'mac' else 1
-    assert f'ran {expected_runs} test file(s)' in cli([*fill, TARGET], 0)
-    after_canary = cli(command[1:], 1)
-    assert 'needs the graph canary' not in after_canary
-    assert '3 retained' in after_canary and f'  {TARGET} — ' not in after_canary, after_canary
-    assert json.loads(store.read_text(encoding='utf-8'))['certification'][TARGET] == retried
-
-    changed = body.replace(
-        'raise ValueError("negative values are refused")', 'return value')
-    component.write_text(changed, encoding='utf-8')
-    commit_change('dev/component.py', 'Change a guarded function body')
-    outcome = cli(command[1:], 1)
-    assert f'reused {indirect}' in outcome and f'  {indirect} — ' not in outcome
-    assert f'  {NEIGHBOR} — ' in outcome  # the test that names the edited function runs again
-
-    # This direct named check catches the body regression.
-    direct = subprocess.run(
-        [sys.executable, '-B', '-m', 'pytest', '-q', '-p', 'no:cacheprovider',
-         f'{NEIGHBOR}::test_refuses_negative_input'], cwd=root, capture_output=True,
-        text=True, timeout=45, check=False,
-        env={**os.environ, 'PYTHONPATH': str(ROOT)})
-    assert direct.returncode == 1, direct.stdout + direct.stderr
-    assert 'FAILED tests/test_neighbor.py::test_refuses_negative_input' in direct.stdout + direct.stderr
-    component.write_text(body.replace('positive number', 'positive integer'), encoding='utf-8')
-    commit_change('dev/component.py', 'Change a guarded function promise')
-    outcome = cli(command[1:], 1)
-    assert f'  {NEIGHBOR} — ' in outcome and f'  {indirect} — ' in outcome
-
-    doc_input.unlink()
-    commit_change('docs/release-input.md', 'Remove input used by two fixture files')
-    outcome = cli(command[1:], 1)
-    assert "1 retained" in outcome and f"reused {TARGET}" in outcome
-    assert all(f"  {path} — " in outcome for path in (NEIGHBOR, indirect, FAILURE))
-    assert 'a guarded input changed since this receipt' in outcome
-
-    with (root / TARGET).open('a', encoding='utf-8') as stream:
-        stream.write(
-            '\nimport pytest\n'
-            f'@pytest.mark.skip(reason={native_reason!r})\n'
-            '@pytest.mark.skipif("True", reason="unregistered controlling skip")\n'
-            'def test_unregistered_skip():\n    raise AssertionError\n')
-    commit_change(TARGET, 'An unlisted case uses the native reason')
-    cli([*fill, TARGET], 1)
-    assert f'{TARGET} — no certification receipt' in cli(command[1:], 1)
+    # A must-pass file whose cases all skipped is a gap.
+    (root / TARGET).write_text('import pytest\n@pytest.mark.skip(reason="off")\ndef test_off():\n    pass\n',
+                               encoding="utf-8")
+    _commit_fixture(root, TARGET)
+    _test_graph(root, "run", "--files", TARGET)
+    assert f"  {TARGET} — the required file has no passing case" in verdict(1)
 
 
 def test_release_skip_requires_same_case_active_condition_and_phase(tmp_path, monkeypatch):
@@ -1002,48 +837,55 @@ def test_release_skip_requires_same_case_active_condition_and_phase(tmp_path, mo
 @pytest.mark.skipif(sys.version_info[:2] != (3, 13), reason="release checks use Python 3.13")
 def test_release_spot_check_runs_only_the_rounded_seeded_sample(graph_root, monkeypatch):
     root = graph_root
+    signals = root.parent / f"{root.name}-signals"  # outside the checkout, which certify requires exact
+    signals.mkdir()
+    monkeypatch.setenv("GRAPH_FIXTURE_SIGNALS", str(signals))
     roster = [f"tests/test_sample_{i:02}.py" for i in range(11)]
     order_log = root.parent / "sample-order.txt"
+    fail_flag = root.parent / "sample-fail"
+    seed = 6
+    selected = sorted(random.Random(seed).sample(roster, 2))
     for name in roster:
         (root / name).write_text(
             "from pathlib import Path\n"
             f"def note(case):\n    with Path({str(order_log)!r}).open('a') as log:\n"
             f"        log.write({name!r} + '::' + case + '\\n')\n"
             "def test_first():\n    note('test_first')\n"
-            "def test_second():\n    note('test_second')\n",
+            "def test_second():\n    note('test_second')\n"
+            f"    assert not Path({str(fail_flag)!r}).exists()\n",
             encoding="utf-8")
     shutil.copyfile(ROOT / "tests/conftest.py", root / "tests/conftest.py")
+    _write_fixture_roster(root, release_only=[selected[0]])  # the seed samples a release-only file
     _install_fixture_release(root, roster, limit=40)
-    _git(root, "add", "dev", "tests")
-    _git(root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
-         "commit", "-qm", "Set up the spot-check roster")
-    monkeypatch.setenv("PYTHONPATH", str(ROOT))
-    monkeypatch.setenv("PYTHONDONTWRITEBYTECODE", "1")
-    # This fixture acquisition took 140 seconds on the Windows release host.
-    acquisition_timeout = 240 if os.name == "nt" else 120
-    with monkeypatch.context() as initial:
-        initial.setenv("CAIRN_FULL_SUITE", "1")
-        _test_graph(root, "run", "--certification", "--full", timeout=acquisition_timeout)
+    _commit_fixture(root, "dev", "tests", "pyproject.toml")
+    _test_graph(root, "run", "--files", CANARY)  # the canary admits this environment
+    _test_graph(root, "run", "--files", *[path for path in roster if path != selected[0]])
+    assert f"running 1 stale release-only file(s):\n  {selected[0]}" in _test_graph(
+        root, "certify", "--release", timeout=240).stdout
     store = next((root / ".git").glob("test-graph/graph-*.json"))
     before = store.read_bytes()
     order_log.write_text("", encoding="utf-8")
 
-    seed = 6
-    selected = sorted(random.Random(seed).sample(roster, 2))
     expected_order = [f"{path}::{case}" for path in selected for case in ("test_first", "test_second")]
     random.Random(seed).shuffle(expected_order)
     args = ("run", "--release-spot-check", "--seed", str(seed))
     run = _test_graph(root, *args)
-    assert "seed 6" in run.stdout and "PASS (2 files)" in run.stdout
+    assert "seed 6" in run.stdout and "PASS (2 files)" in run.stdout and f"sampled {selected[0]}" in run.stdout
     assert order_log.read_text(encoding="utf-8").splitlines() == expected_order
     assert store.read_bytes() == before
 
     board = json.loads(before)
-    board["certification"].pop(roster[0])
+    board["files"].pop(selected[1])
     store.write_text(json.dumps(board), encoding="utf-8")
     refusal = _test_graph(root, *args, status=1)
     assert "certification gaps" in refusal.stderr and "PASS" not in refusal.stdout
     assert order_log.read_text(encoding="utf-8").splitlines() == expected_order
+    store.write_bytes(before)
+
+    fail_flag.touch()  # a sampled file fails without changing its inputs
+    failed = _test_graph(root, *args, status=1)
+    assert f"FAIL {selected[0]}" in failed.stdout and "release spot check: FAIL" in failed.stdout
+    assert store.read_bytes() == before
 
 
 def test_release_preflight_refuses_untracked_code_before_imports(graph_root):
@@ -2021,9 +1863,12 @@ def test_a_failed_write_preserves_saved_evidence(graph_root, monkeypatch, case):
             raise ValueError("simulated merge failure")
 
         monkeypatch.setattr(runner, "merge_run", refuse)
+        from types import SimpleNamespace
+        candidate = SimpleNamespace(verify=lambda: None, origin=lambda fingerprint: "fixture", host="mac",
+                                    files=frozenset({CANARY, TARGET}), batch_limit=10)
         with pytest.raises(ValueError, match="simulated merge failure"):
-            runner.run_command(graph_root, False, None, io.StringIO(), io.StringIO(),
-                               config=config, named=[CANARY, TARGET])
+            runner.run_command(graph_root, io.StringIO(), io.StringIO(), config=config, named=[CANARY, TARGET],
+                               candidate=candidate)
         assert calls
     else:
         def change(board):
@@ -3011,18 +2856,15 @@ def test_a_release_required_file_the_mark_leaves_out_is_still_a_gap(graph_root, 
          "commit", "-qm", "Set up a release roster with a skipped file")
     monkeypatch.setenv("PYTHONPATH", str(ROOT))
     monkeypatch.setenv("PYTHONDONTWRITEBYTECODE", "1")
-    with monkeypatch.context() as initial:
-        initial.setenv("CAIRN_FULL_SUITE", "1")
-        release = subprocess.run([sys.executable, "-c", _RECORD_RELEASE_CONFIG, "run", "--certification", "--full"],
-                                 cwd=root, capture_output=True, text=True, check=False, timeout=600)
+    release = subprocess.run([sys.executable, "-c", _RECORD_RELEASE_CONFIG, "certify", "--release"],
+                             cwd=root, capture_output=True, text=True, check=False, timeout=600)
     recorded = json.loads(release.stdout.splitlines()[-1])
     assert recorded["seen"] and not any(recorded["seen"]), release.stdout + release.stderr
-    assert recorded["status"] == 0, release.stdout + release.stderr  # the release run completes, skip included
-    assert SKIPPED in (release.stdout + release.stderr).replace("\\", "/"), release.stdout + release.stderr
-    # The release run ran the skipped file as a release file, so it is not green: still a gap.
+    # The ordinary graph left the skipped file out, so it has no result: still a release gap.
+    assert recorded["status"] == 1, release.stdout + release.stderr
+    assert f"  {SKIPPED} — stale" in release.stdout.replace("\\", "/"), release.stdout + release.stderr
     refusal = _test_graph(root, "run", "--release-spot-check", "--seed", "6", status=1)
-    assert f"sampled {SKIPPED}" in refusal.stdout and "PASS" not in refusal.stdout
-    assert "no sampled test call passed" in refusal.stderr
+    assert "certification gaps" in refusal.stderr and "PASS" not in refusal.stdout
 
 
 def test_the_accepted_files_list_reads_either_name_and_refuses_both(graph_root):

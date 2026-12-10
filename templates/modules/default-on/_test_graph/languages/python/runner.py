@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
-"""Run, read and release-collect the Python tests through pytest (the ``pytest`` backend).
+"""Run and read the Python tests through pytest (the ``pytest`` backend).
 
 This is the Python side of the interface ``core/runner.py`` describes. ``identity`` hashes this file and the
 shared layer. The pytest child loads ``plugin.py`` beside this module as
@@ -10,7 +10,7 @@ Promises:
 - ``start_pytest`` is the only place that starts pytest, with a fixed argument list, the configured settings and
   a scrubbed environment, launched through the shared bounded child (six hours, 256 MiB of output, process-group kill).
 - ``fold`` records a file only when the plug-in's results show the run was whole, unfiltered and from this root.
-- ``collect`` and ``receipts`` admit release evidence only from the candidate's own plug-in and code roots.
+- ``fold`` returns each skipped case's outcome, phase, reason and source with its file's row.
 """
 
 import json
@@ -23,10 +23,10 @@ import sys
 import tempfile
 from pathlib import Path
 
-from ...core import release, select, store
+from ...core import release as release_core, select, store
 from ...core.store import (
     _MAX_SEED, _RUN_TOTALS, _binding, _is_count, _mark_expr, read_json, _refuse_constant,
-    _refuse_duplicates, classify_file)
+    _refuse_duplicates, _valid_skips, classify_file)
 from .. import interpreted
 from .. import native as shared
 from . import environment as test_graph_environment
@@ -45,7 +45,7 @@ _OUTPUT = 256 << 20  # the cap on pytest's own terminal output, in bytes
 _WORKER_REPORT = re.compile(r'worker-gw[0-9]{1,2}\.json')
 _RESULT_KEYS = {
     'plugin', 'packageFile', 'workerFiles', 'workersMissing', 'workerCollections', 'workerPlugins',
-    'distribution', 'options', 'collected', 'collectErrors', 'collectSkips', 'outcomes', 'seconds'}
+    'distribution', 'options', 'collected', 'collectErrors', 'collectSkips', 'outcomes', 'seconds', 'skipDetails'}
 _CODE_RESULT_KEYS = {'codeFiles', 'workerCodeFiles'}
 _ENVIRONMENT_RESULT_KEYS = {'environment', 'workerEnvironment'}
 _LAUNCH_REQUEST = 'CAIRN_GRAPH_LAUNCH_REQUEST'
@@ -78,10 +78,11 @@ def _valid_results(data):
             elif isinstance(item, list):
                 stack.extend(item)
         if not (isinstance(data, dict)
-                and set(data) - {'certificate'} - _CODE_RESULT_KEYS - _ENVIRONMENT_RESULT_KEYS == _RESULT_KEYS
+                and set(data) - _CODE_RESULT_KEYS - _ENVIRONMENT_RESULT_KEYS == _RESULT_KEYS
                 and all(not set(data) & keys or keys <= set(data)
                         for keys in (_CODE_RESULT_KEYS, _ENVIRONMENT_RESULT_KEYS))
-                and ('certificate' not in data or isinstance(data['certificate'], dict))
+                and isinstance(data['skipDetails'], dict)
+                and all(isinstance(k, str) and isinstance(v, dict) for k, v in data['skipDetails'].items())
                 and isinstance(data['plugin'], str)
                 and (data['packageFile'] is None or isinstance(data['packageFile'], str))
                 and isinstance(data['workerFiles'], list)
@@ -218,8 +219,8 @@ def launch_pytest(argv, *, cwd, env, watch=None, project=None, **options):
     return subprocess.CompletedProcess(argv, code)
 
 
-def start_pytest(root, paths, workers=None, markExpr=None, *, config, certificate=False, collect_only=False,
-                 initial=False, shuffle_seed=None, approved_scope=False, progress=None, bound=None):
+def start_pytest(root, paths, workers=None, markExpr=None, *, config, release=False, collect_only=False,
+                 shuffle_seed=None, approved_scope=False, progress=None, bound=None):
     """Start pytest once on ``paths`` and return ``(exit status, parsed results or None)``.
 
     The only place that starts pytest. It runs ``sys.executable -m pytest`` unless the project selected its own
@@ -267,7 +268,7 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, certificat
                                     and 1 <= workers <= 64):
         raise ValueError('-n must be an integer from 1 to 64')
     if shuffle_seed is not None and (
-            not certificate or collect_only or type(shuffle_seed) is not int or not 0 <= shuffle_seed < _MAX_SEED):
+            not release or collect_only or type(shuffle_seed) is not int or not 0 <= shuffle_seed < _MAX_SEED):
         raise ValueError('shuffling requires a bounded seed and a serial release execution')
     allowed = {_mark_expr(config), *(_mark_expr(config, program['marker']) for program in config['programs']
                                       if 'marker' in program)}
@@ -275,8 +276,8 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, certificat
     if markExpr not in allowed:
         raise ValueError('-m text is not one the table allows')
     project = interpreted.python_program(config, root)
-    if project and certificate:
-        raise ValueError('release receipt acquisition requires the tools’ installed pytest')
+    if project and release:
+        raise ValueError('the release launch requires the tools’ installed pytest')
     prefix = [sys.executable, '-m', 'pytest']
     if project:
         if bound is not None and bound.get('project_python') != project['binding']:
@@ -301,20 +302,21 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, certificat
     ]
     if workers is not None:
         args += ['-n', str(workers), '--dist=load']
-    if certificate:
+    if release:
         if workers is not None:
-            raise ValueError('release receipt collection requires serial execution')
+            raise ValueError('the release launch requires serial execution')
         args.insert(1, '-B')
         # Set this only for the top-level pytest; nested release checks own their settings.
+        # ``--graph-certification`` marks the release launch for the plug-in and the tests' conftest.
         args += ['--graph-certification', '--disable-plugin-autoload', '-p', 'no:cacheprovider']
         if collect_only:
             args.append('--collect-only')
-    if not certificate:
+    if not release:
         args += [arg for name in config.get('watched_distributions', ())
                  for arg in ('--graph-watched-distribution', name)]
     watch = None
     if progress is not None:
-        if certificate:
+        if release:
             raise ValueError('per-file progress is for ordinary runs')
         pathProgress = pathTemp / 'progress'
         pathProgress.mkdir()
@@ -325,10 +327,8 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, certificat
     if shuffle_seed is not None:
         args.append(f'--graph-shuffle-seed={shuffle_seed}')
     args += ['--', *paths]
-    if certificate:
-        env = release.execution_environment(root, config=config)
-        if initial and not collect_only and os.environ.get('CAIRN_FULL_SUITE') == '1':
-            env['CAIRN_FULL_SUITE'] = '1'
+    if release:
+        env = release_core.execution_environment(root, config=config)
     else:
         dropped = (*_DROPPED_VARIABLES, _APPROVED_TEST_FILES, 'CAIRN_FULL_SUITE',
                    'CAIRN_RELEASE_GATE_ACTIVE')
@@ -403,8 +403,19 @@ def _check_code_reports(root, results, workers, config):
     return ''
 
 
+def _with_skips(path, result, details):
+    """Add the file's saved skips to ``result`` when the plug-in described every skipped case of ``path``."""
+    skips = {node: detail for node, detail in details.items() if node.split('::', 1)[0] == path}
+    if result['skipped'] and _valid_skips(path, skips, result['skipped']):
+        result['skips'] = skips
+    return result
+
+
 def fold_results(root, paths, status, results, workers=None, markExpr=None, *, config, measured=None, unrecorded=None):
-    """Return ``({path: {'outcome', 'skipped', 'seconds'}}, '')``, or ``(None, why)`` to record nothing.
+    """Return ``({path: {'outcome', 'skipped', 'seconds'[, 'skips']}}, '')``, or ``(None, why)`` to record nothing.
+
+    ``skips`` maps each skipped, ``xfailed`` or ``xpassed`` case of a file to its outcome, the phase that
+    skipped, the reason and the observed source, when the plug-in described every one of them.
 
     Nothing is recorded unless the exit status is 0 or 1; the results file exists; the plugin
     file is ``<root>/<tool folder>/_test_graph/languages/python/plugin.py`` (the tool's own place); the package of the table,
@@ -474,7 +485,7 @@ def fold_results(root, paths, status, results, workers=None, markExpr=None, *, c
         else:
             anyFailed = anyFailed or result['outcome'] == 'fail'
         result['seconds'] = float(sum(results['seconds'].get(i, 0.0) for i in collected))
-        folded[path] = result
+        folded[path] = _with_skips(path, result, results['skipDetails'])
     if lost:
         return folded, ''
     if status == 1 and not anyFailed:
@@ -627,7 +638,7 @@ class ProgressReader:
                 'workerPlugins': {worker: report['plugin'] for worker, report in reports.items()},
                 'distribution': header['distribution'], 'options': header['options'],
                 'collected': sorted({i for report in reports.values() for i in report['collected']}),
-                'collectErrors': [], 'collectSkips': [], 'outcomes': {}, 'seconds': {},
+                'collectErrors': [], 'collectSkips': [], 'outcomes': {}, 'seconds': {}, 'skipDetails': {},
                 'environment': header['environment']['environment'],
                 'workerEnvironment': [report['environment'] for report in reports.values()],
             }
@@ -663,7 +674,8 @@ def progress_pass(line, paths, evidence, workers):
     if result['outcome'] != 'pass':
         return None
     result['seconds'] = float(sum(seconds.values()))
-    return path, result
+    skips = line.get('skips', {})
+    return path, _with_skips(path, result, skips if isinstance(skips, dict) else {})
 
 
 def _execute(unit):
@@ -694,30 +706,3 @@ def run(root, paths, *, config, collect_only=False, workers=None, mark=None, **o
 def fold(root, paths, status, raw, *, config, workers=None, mark=None, **options):
     """Return the per-file rows of a pytest run, or ``(None, why)`` to record nothing (see ``fold_results``)."""
     return fold_results(root, paths, status, raw, workers, mark, config=config, **options)
-
-
-def collect(candidate, raw, paths, *, config):
-    """Return the release acquisition's exact case ids, once the serial collection came from this candidate's plug-in.
-
-    Promises:
-    - Refuse foreign, parallel or otherwise invalid collection provenance.
-    - Return independently validated case IDs for the requested files.
-    """
-    if (Path(raw['plugin']).resolve() != _plugin_file(candidate.root, config).resolve()
-            or raw['workerCollections'] or raw['workerPlugins'] or raw['workerFiles']
-            or raw['workersMissing'] or raw['distribution'] not in (None, 'no')):
-        raise ValueError('the independent serial collection failed or used a foreign plug-in')
-    why = _check_code_reports(candidate.root, raw, None, config)
-    if why:
-        raise ValueError(why)
-    nodes, _origins = release.collect_nodes(candidate, raw, set(paths))
-    return nodes
-
-
-def receipts(candidate, raw, paths, expected, origin, *, config):
-    """Admit the release receipts of a pytest run.
-
-    Promises:
-    - Delegate receipt validation against the independent collection and candidate.
-    """
-    return release.receipts(candidate, raw, set(paths), expected, origin)

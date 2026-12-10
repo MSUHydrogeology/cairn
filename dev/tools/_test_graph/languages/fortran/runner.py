@@ -10,8 +10,8 @@ Like pytest and MATLAB, this runs the branch's tracked code with your rights; th
 outside the checkout.
 
 Promises:
-- Offer ``identity``, ``run``, ``fold``, ``collect`` and ``receipts`` for the ``fortran`` backend through the shared
-  build step; release collection is refused.
+- Offer ``identity``, ``run`` and ``fold`` for the ``fortran`` backend through the shared
+  build step; a collect-only launch is refused.
 """
 
 from .. import build

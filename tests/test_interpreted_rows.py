@@ -191,12 +191,8 @@ def test_host_and_collection_refusals_are_row_options():
     refusing = {name for name, row in ROWS.items() if row.refuse_host}
     assert refusing == {"javascript", "julia", "r", "rust"}
     assert {name for name, row in ROWS.items() if not row.refuse_collect} == {"matlab"}
-    for name in ("javascript", "julia", "r", "rust"):
-        module = importlib.import_module(f"dev.tools._test_graph.languages.{name}.runner")
-        with pytest.raises(ValueError, match="MATLAB only"):
-            module.collect(None, None, [], config={})
     matlab = importlib.import_module("dev.tools._test_graph.languages.matlab.runner")
-    assert matlab.collect.__name__ == "collect" and matlab.live_progress is False
+    assert matlab.live_progress is False
 
 
 def test_a_report_with_a_foreign_or_unchecked_line_gives_no_pass(tmp_path):

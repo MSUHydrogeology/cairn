@@ -54,7 +54,7 @@ def _bound_interpreter():
 
 
 def _relaunch_under_binding():
-    """Run under the bound interpreter when another one started this tool; None otherwise."""
+    """Run under the bound interpreter when another one started this tool, keeping ``-B``; None otherwise."""
     if len(sys.argv) < 2 or sys.argv[1] not in _BOUND_VERBS:
         return None
     bound = None if os.environ.get('CAIRN_GRAPH_RELAUNCHED') else _bound_interpreter()
@@ -63,7 +63,9 @@ def _relaunch_under_binding():
     print(f'test graph: running under the bound interpreter {bound} (started with {sys.executable})',
           file=sys.stderr)
     env = dict(os.environ, CAIRN_GRAPH_RELAUNCHED='1')
-    return subprocess.run([bound, str(Path(__file__).resolve()), *sys.argv[1:]], env=env, check=False).returncode
+    flags = ['-B'] if sys.flags.dont_write_bytecode else []  # a release run started with -B keeps its checkout exact
+    return subprocess.run([bound, *flags, str(Path(__file__).resolve()), *sys.argv[1:]], env=env,
+                          check=False).returncode
 
 
 if __name__ == '__main__':

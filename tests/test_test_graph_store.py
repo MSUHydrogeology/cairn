@@ -33,50 +33,60 @@ def _result(key):
             "seconds": 0.1, "worktree": "fixture"}
 
 
-def test_keeps_complete_result_and_receipt_keys(store):
+def test_keeps_complete_result_keys_and_saved_skips(store):
     folder, config = store
     pytest_hash = "0" * 64
     shared = {"file:dev/module.py": "shared digest"}
     first = {**shared, "test:" + TARGET: "first digest"}
     second = {**shared, "test:" + NEIGHBOR: "second digest"}
-    files = {TARGET: {"pass": [_result(first)]}, NEIGHBOR: {"pass": [_result(second)]}}
-    receipts = {TARGET: {"key": first}, MISSING: {"key": None}}
+    skips = {NEIGHBOR + "::test_other": {"outcome": "skipped", "phase": "setup", "reason": "requires native nt test host",
+                                         "source": {"kind": "mark"}}}
+    files = {TARGET: {"pass": [_result(first)]},
+             NEIGHBOR: {"pass": [{**_result(second), "skipped": 1, "skips": skips}]}}
 
     def change(board):
-        board.update(seq=1, files=files, certification=receipts)
+        board.update(seq=1, files=files)
 
     assert runner.write_board(folder, pytest_hash, change, config=config)
     saved = json.loads((folder / runner._GRAPH_NAME).read_bytes())
     pairs = set(first.items()) | set(second.items())
     assert {tuple(pair) for pair in saved["keyTable"]} == pairs
     assert len(saved["keyTable"]) == len(pairs)
-    assert saved["files"][TARGET]["pass"][0]["key"] == saved["certification"][TARGET]["key"]
     reopened = runner.read_board(folder, pytest_hash, config=config)
     assert reopened["files"] == files
-    assert reopened["certification"] == receipts
+
+    def unnamed(board):
+        board["files"][NEIGHBOR]["pass"][0]["skips"] = {}
+
+    assert not runner.write_board(folder, pytest_hash, unnamed, io.StringIO(), config=config)
+    assert runner.read_board(folder, pytest_hash, config=config)["files"] == files
 
 
-def test_format_11_graph_converts_on_write_and_keeps_its_results(store):
+@pytest.mark.parametrize("version", [11, 12])
+def test_format_11_graph_converts_on_write_and_keeps_its_results(store, version):
     folder, config = store
     pytest_hash = "0" * 64
     key = {"file:dev/module.py": "shared digest", "test:" + TARGET: "digest"}
-    files = {TARGET: {"pass": [_result(key)]}}
-    receipts = {TARGET: {"key": key}}
+    kept = {TARGET: {"pass": [_result(key)]}}
+    files = {**kept, NEIGHBOR: {"pass": [{**_result({"test:" + NEIGHBOR: "digest"}), "skipped": 1}]}}
+    old = runner._empty_board(pytest_hash) | {"seq": 1, "files": files}
+    if version == 12:
+        old = runner._compact_board(old) | {"certification": {TARGET: {"key": [0]}}}
+    else:
+        old["certification"] = {TARGET: {"key": key}}
     path = folder / runner._GRAPH_NAME
-    raw = json.dumps(runner._empty_board(pytest_hash) | {"format": 11, "seq": 1, "files": files,
-                                                        "certification": receipts}).encode()
+    raw = json.dumps(old | {"format": version}).encode()
     path.write_bytes(raw)
     err = io.StringIO()
     assert runner.write_board(folder, pytest_hash, lambda board: None, err, config=config)
-    backup = folder / f"graph-{sys.platform}.format-11.json"
+    backup = folder / f"graph-{sys.platform}.format-{version}.json"
     assert backup.read_bytes() == raw
     assert backup.name in err.getvalue()
     saved = json.loads(path.read_bytes())
-    assert saved["format"] == runner.FORMAT and "keyTable" in saved
+    assert saved["format"] == runner.FORMAT and "keyTable" in saved and "certification" not in saved
     reopened = runner.read_board(folder, pytest_hash, config=config)
     assert reopened["seq"] == 1
-    assert reopened["files"] == files
-    assert reopened["certification"] == receipts
+    assert reopened["files"] == kept  # a result that counts skips without naming them is dropped
 
 
 def _stub_bytes(runner):
@@ -149,12 +159,12 @@ def test_read_accepts_translated_keys_and_refuses_malformed_references(store):
     path = folder / runner._GRAPH_NAME
     key = {"test:" + TARGET: "digest"}
     result = {"key": [0], "commit": "", "seq": 1, "skipped": 0, "seconds": 0, "worktree": "old"}
-    translated = {"format": 12, "seq": 1, "generation": "a" * 32, "pytestIni": pytest_hash,
+    translated = {"format": runner.FORMAT, "seq": 1, "generation": "a" * 32, "pytestIni": pytest_hash,
                   "fingerprints": [], "keyTable": [list(item) for item in key.items()],
-                  "files": {TARGET: {"pass": [result]}}, "certification": {TARGET: {"key": [0]}}}
+                  "files": {TARGET: {"pass": [result]}}}
     path.write_text(json.dumps(translated), encoding="utf-8")
     board = runner.read_board(folder, pytest_hash, config=config)
-    assert board["files"][TARGET]["pass"][0]["key"] == board["certification"][TARGET]["key"] == key
+    assert board["files"][TARGET]["pass"][0]["key"] == key
 
     translated["keyTable"].append(["test:" + TARGET, "other digest"])
     for invalid in ([0, 1], [True], [2]):
@@ -167,7 +177,7 @@ def test_only_the_replace_being_refused_reads_as_the_graph_file_in_use(store, ca
     folder, config = store
 
     def change(board):
-        board.update(seq=1, files={}, certification={})
+        board.update(seq=1, files={})
 
     def prepare():
         raise PermissionError("a check before the replace was refused")

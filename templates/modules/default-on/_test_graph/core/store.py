@@ -16,7 +16,7 @@ each test file's state and writes nothing, and ``run``, which hands approved bat
   python test_graph.py run [--preview] [--full] [--maintainer-approved N] [--retry] [-n N]
   python test_graph.py run --resume [--files PATH ...]
   python test_graph.py run --release-spot-check [--seed N]
-  python test_graph.py certify
+  python test_graph.py certify [--release]
 
 Promises:
 - ``status`` and ``certify`` are read-only. Green means a passing record whose source key and any installed input
@@ -35,7 +35,7 @@ Promises:
   environment and verified paths under the tests folder. A result is recorded
   only after a usable import report, complete collection and outcomes, and an
   unchanged acquisition. Ordinary runs use a private checkout of the committed
-  inputs. Edits in the caller leave receipts for still-applicable tests intact.
+  inputs. Edits in the caller leave results for still-applicable tests intact.
   A deselected, absent or wholly skipped test is not a pass.
   The table's ``pythonpath`` folders go before the root on the child's
   ``PYTHONPATH``; pytest settings may name only those folders or the root.
@@ -44,7 +44,9 @@ Promises:
 - A result stays green while its stored key matches today's, however many runs
   pass between. A failure at a different key does not block a later pass, and a
   record converted from an older store carries no commit.
-- Release certification checks the exact committed checkout and saved evidence.
+- Release certification reads this host's ordinary results on the exact committed checkout,
+  after running only its stale release-only files; each saved skip of a no-skip-tier file must
+  match the release policy.
 - The local run log records observed additional compiler inputs and the wrapper's
   compiler order. These observations do not change the run's verdict.
 - A project Python's admitted version and watched installation can be checked
@@ -56,7 +58,7 @@ Promises:
 - A guard-list edit needs a fresh result. A newer applicable failure still
   blocks an older pass, skip or disposition through concurrent publication
   in ordinary and native runs.
-- Run one seeded, shuffled 10 percent sample of this host's certified
+- Run one seeded, shuffled 10 percent sample of this host's green
   release files, rounded up, with complete outcomes and no store writes.
 - While pytest runs, an admitted ordinary run saves each general-batch file
   whose collected tests all passed, once the plug-in's origin, worker,
@@ -89,17 +91,18 @@ from ..languages.python import reader as python_reader
 from ..languages.python import environment as test_graph_environment
 
 # Bump when an older runner would misread a graph this code writes.
-FORMAT = 12
+FORMAT = 13
 _STORE_NAME = 'test-graph'
 _LEGACY_STORES = ('promise-board-4', 'promise-board')
 _GRAPH_NAME = f'graph-{sys.platform}.json'
 _STUB_FORMAT = 99
 _WRITER_LOCK = 'writer.lock'  # shared by graph versions that write this store
 _LOCK_TIMEOUT = 10.0  # seconds a writer waits for the store lock before it records nothing
-# The one older format a writer translates itself (format 11 keeps full keys; format 12 indexes them).
-# Remove this conversion once every supported source release already writes format 12 (the rule above
-# _OWNER_MOVES in install/_scaffold/upgrade.py).
-_CONVERTED_FROM = 11
+# The older formats a writer translates itself (format 11 keeps full keys; format 12 indexes them and may hold
+# release receipts; format 13 saves the skipped cases of a result). Remove this conversion once every supported
+# source release already writes format 13 (the rule above _OWNER_MOVES in install/_scaffold/upgrade.py).
+_CONVERTED_FROM = (11, 12)
+_OLD_RECEIPTS = 'certification'  # the release receipts a format-12 graph may hold; conversion drops them
 _BOARD_LIMIT = 16 * 1024 * 1024
 _STUB_LIMIT = 4096
 _MAX_PATHS = 20000
@@ -112,10 +115,11 @@ _PENDING_NAME = f'pending-{sys.platform}.json'
 _PENDING_KEYS = {'id', 'tree', 'environment', 'phase', 'options', 'launched', 'whole', 'triggers', 'spot', 'wanted', 'seq',
                  'generation'}
 _PENDING_OPTIONS = {'retry', 'spot', 'seed', 'workers'}
-_CERTIFICATION_KEY = 'certification'
 # A file's records: a pass, a failure, or "skip" (every collected test skipped: not a pass, not a failure).
 _OUTCOMES = ('pass', 'fail', 'skip')
 _RECORD_KEYS = {'key', 'commit', 'seq', 'skipped', 'seconds', 'worktree'}
+_SKIP_KEYS = {'outcome', 'phase', 'reason', 'source'}
+_SKIP_OUTCOMES = ('skipped', 'xfailed', 'xpassed')
 _BOARD_KEYS = {'format', 'pytestIni', 'seq', 'fingerprints', 'files', 'generation'}
 _KEY_TABLE = 'keyTable'
 _KEY_ENTRY_LIMIT = 500
@@ -287,7 +291,7 @@ def _board_refusal(board, *, config):
             stack.extend(item)
         elif not (item is None or isinstance(item, (bool, int, float))):
             return 'a stored value has a type a graph never holds'
-    allowed = _BOARD_KEYS | {_MISS_KEY, _CERTIFICATION_KEY}
+    allowed = _BOARD_KEYS | {_MISS_KEY}
     if not (isinstance(board, dict) and _BOARD_KEYS <= set(board) <= allowed):
         return 'the top-level keys are not the keys of a graph'
     if type(board['format']) is not int or board['format'] != FORMAT:
@@ -296,13 +300,6 @@ def _board_refusal(board, *, config):
             and _is_count(board['seq'])
             and isinstance(board['generation'], str) and _GENERATION.fullmatch(board['generation'])):
         return 'the pytest settings hash, the sequence number or the generation token is malformed'
-    if _CERTIFICATION_KEY in board:
-        receipts = board[_CERTIFICATION_KEY]
-        if (not isinstance(receipts, dict) or len(receipts) > _MAX_PATHS
-                or not all(_valid_path(path, config=config) and isinstance(record, dict)
-                           and (record.get('key') is None or _valid_key(record['key']))
-                           for path, record in receipts.items())):
-            return 'the certification receipts are malformed'
     fingerprints = board['fingerprints']
     if not isinstance(fingerprints, list) or len(fingerprints) > _MAX_FINGERPRINTS:
         return 'the environment records are malformed or too many'
@@ -331,7 +328,8 @@ def _board_refusal(board, *, config):
                     and all(isinstance(record, dict) for record in records)):
                 return "a file's result records are malformed"
             for record in records:
-                if not (set(record) == _RECORD_KEYS
+                if not ((set(record) == _RECORD_KEYS or set(record) == _RECORD_KEYS | {'skips'}
+                         and _valid_skips(path, record['skips'], record['skipped']))
                         and _valid_key(record['key']) and _valid_commit(record['commit'])
                         and _is_count(record['seq'])
                         and record['seq'] <= board['seq'] and _is_count(record['skipped'])
@@ -360,6 +358,17 @@ def _board_refusal(board, *, config):
                         and isinstance(item[2], bool) for item in miss['changed'])):
             return 'a miss entry is malformed'
     return ''
+
+
+def _valid_skips(path, skips, skipped):
+    """Return True if a record's saved skips name exactly ``skipped`` cases of ``path`` in the saved shape."""
+    return (isinstance(skips, dict) and 0 < len(skips) == skipped
+            and all(isinstance(node, str) and node.startswith(path + '::') and len(node) <= 2048
+                    and isinstance(detail, dict) and set(detail) == _SKIP_KEYS
+                    and detail['outcome'] in _SKIP_OUTCOMES and detail['phase'] in ('setup', 'call', None)
+                    and (detail['reason'] is None or isinstance(detail['reason'], str) and len(detail['reason']) <= 4096)
+                    and (detail['source'] is None or isinstance(detail['source'], dict) and len(detail['source']) <= 3)
+                    for node, detail in skips.items()))
 
 
 def _refuse_duplicates(pairs):
@@ -466,7 +475,7 @@ def _read_store_file(pathBoard, *, for_write=False):
     reason = ''
     if type(version) is int and version > FORMAT:
         reason = f'the graph file was written by newer tool code (format {version}); use that code'
-    elif type(version) is int and version == _CONVERTED_FROM:
+    elif type(version) is int and version in _CONVERTED_FROM:
         reason = f'the graph file is format {version}; the next run converts it (backup kept)'
     elif type(version) is int and 3 <= version < FORMAT:
         reason = _legacy_reason(f'{pathBoard.parent.name}/{pathBoard.name}', version)
@@ -478,15 +487,28 @@ def _read_store_file(pathBoard, *, for_write=False):
 
 
 def _is_converted_format(board):
-    return isinstance(board, dict) and type(board.get('format')) is int and board['format'] == _CONVERTED_FROM
+    return isinstance(board, dict) and type(board.get('format')) is int and board['format'] in _CONVERTED_FROM
 
 
-def _convert_format_11(pathStore, *, config, err):
-    """Translate a format-11 graph to format 12 in place. The caller holds the writer lock.
+def _without_unnamed_skips(board, config):
+    """Drop each Python record that counts skipped cases without naming them; its file then shows stale."""
+    files = {}
+    for path, entry in board['files'].items():
+        backend = select.test_plugin(path, config) if config.get('plugins') else 'pytest'
+        files[path] = entry if backend != 'pytest' else {
+            outcome: kept for outcome, records in entry.items()
+            if (kept := [record for record in records if not (isinstance(record, dict) and record.get('skipped'))])}
+    return {**board, 'files': {path: entry for path, entry in files.items() if entry}}
+
+
+def _convert_format(pathStore, *, config, err):
+    """Translate a format-11 or format-12 graph to the current format in place. The caller holds the writer lock.
 
     Promises:
-    - Keep the original bytes as ``graph-<platform>.format-11.json`` beside the graph, created only
+    - Keep the original bytes as ``graph-<platform>.format-<N>.json`` beside the graph, created only
       when that name is free, before the graph is replaced.
+    - Drop format 12's release receipts, and each Python result that counts skipped cases without naming
+      them, so that file shows stale until it runs again; keep every other result.
     - Check the translation with the reader ``status`` uses before it replaces the file. A translation
       that fails a check, or a backup name already taken, leaves the saved file as it was.
     """
@@ -494,12 +516,17 @@ def _convert_format_11(pathStore, *, config, err):
     board, _ = _read_store_file(pathBoard)
     if not _is_converted_format(board):
         return False
-    backup = pathBoard.with_name(f'{pathBoard.stem}.format-{_CONVERTED_FROM}.json')
+    version = board['format']
+    backup = pathBoard.with_name(f'{pathBoard.stem}.format-{version}.json')
     try:
         original = pathBoard.read_bytes()
-        translated = {**board, 'format': FORMAT}
+        translated = {key: value for key, value in board.items() if key != _OLD_RECEIPTS}
+        translated['format'] = FORMAT
+        if version == 12:
+            translated = _expand_board(translated)
+        translated = _without_unnamed_skips(translated, config)
         if not _valid_board(translated, config=config):
-            raise ValueError('the format 11 graph did not pass its own checks')
+            raise ValueError(f'the format {version} graph did not pass its own checks')
         raw = json.dumps(_compact_board(translated), sort_keys=True, allow_nan=False,
                          separators=(',', ':')).encode('utf-8')
         if len(raw) > _BOARD_LIMIT:
@@ -510,7 +537,7 @@ def _convert_format_11(pathStore, *, config, err):
             raise ValueError('the translated graph did not read back unchanged')
     except (AttributeError, KeyError, TypeError, ValueError, RecursionError, MemoryError, OSError,
             UnicodeError) as error:
-        raise _StoredBoardError(f'the format 11 graph was not converted ({error}); the saved file is unchanged') from error
+        raise _StoredBoardError(f'the format {version} graph was not converted ({error}); the saved file is unchanged') from error
     try:
         with open(backup, 'xb') as handle:
             handle.write(original)
@@ -524,22 +551,22 @@ def _convert_format_11(pathStore, *, config, err):
     except OSError as error:
         raise _StoredBoardError(f'the converted graph could not replace the saved file ({type(error).__name__}); '
                                 f'the original is kept as {backup.name}') from error
-    print(f'converted the graph from format {_CONVERTED_FROM} to format {FORMAT}; the original is kept as {backup.name}',
+    print(f'converted the graph from format {version} to format {FORMAT}; the original is kept as {backup.name}',
           file=err)
     return True
 
 
 def _translate_stored_graph(pathStore, *, config, err):
-    """Translate a format-11 graph before a writing command reads it. Other formats are left alone.
+    """Translate a format-11 or format-12 graph before a writing command reads it. Other formats are left alone.
 
-    The writer lock is taken only when the saved graph is format 11.
+    The writer lock is taken only when the saved graph has a format this converts.
     """
     board, _ = _read_store_file(Path(pathStore) / _GRAPH_NAME)
     if not _is_converted_format(board):
         return
     try:
         with _writer_lock(pathStore):
-            _convert_format_11(pathStore, config=config, err=err)
+            _convert_format(pathStore, config=config, err=err)
     except _LockRefused as error:
         raise _StoredBoardError(str(error)) from error
 
@@ -570,13 +597,7 @@ def _map_result_keys(board, transform):
             if not isinstance(records, list):
                 raise ValueError('a file has malformed result records')
             files[path][outcome] = [{**record, 'key': transform(record['key'])} for record in records]
-    mapped = {**board, 'files': files}
-    if _CERTIFICATION_KEY in board:
-        mapped[_CERTIFICATION_KEY] = {
-            path: record if record.get('key') is None else {**record, 'key': transform(record['key'])}
-            for path, record in board[_CERTIFICATION_KEY].items()
-        }
-    return mapped
+    return {**board, 'files': files}
 
 
 def _compact_board(board):
@@ -642,8 +663,7 @@ def read_board(pathStore, pytestHash, *, config, refuse_newer=False):
     """Read a compact graph as complete keys, or return an empty graph.
 
     Promises:
-    - Expand valid references into the complete keys of ordinary results and
-      certification receipts. A missing or null receipt key stays as it is.
+    - Expand valid references into the complete keys of ordinary results.
     - Invalid or out-of-bounds references leave the graph empty. Preserve
       valid evidence when this checkout uses different test roots.
     - With ``refuse_newer``, report an incompatible format or oversized file
@@ -820,7 +840,7 @@ def write_board(pathStore, pytestHash, change, err=None, *, config, prepare=None
 
     try:
         with _writer_lock(pathStore):
-            _convert_format_11(pathStore, config=config, err=err)
+            _convert_format(pathStore, config=config, err=err)
             board = read_board(pathStore, pytestHash, config=config, refuse_newer=True)
             if change(board) is False:
                 return False
@@ -1720,13 +1740,6 @@ def _certify_core():
     return test_graph_certify
 
 
-def _release_gap(candidate, path, receipt, report, verified_tests):
-    """Apply release admission to one receipt, by the file's status in the graph report."""
-    return release.gap_reason(
-        candidate, path, receipt, report['files'].get(path), report['keys'].get(path),
-        verified_tests=verified_tests)
-
-
 def _roster(root):
     """Return Cairn's roster module, or None when ``pyproject.toml`` has no ``test_graph_roster`` key.
 
@@ -1819,32 +1832,6 @@ def _fold_plugin(backend, root, paths, status, raw, workers=None, mark=None, *, 
     return runner_for(backend).fold(root, paths, status, raw, config=config, workers=workers, mark=mark, **options)
 
 
-def _collect_release(candidate, paths, *, config, fingerprint=None):
-    """Collect exact IDs without executing any case, using the regular launch path."""
-    candidate.verify()
-    collected = {}
-    for backend, files in _plugin_batches(paths, config).items():
-        status, raw = _launch_plugin(backend, candidate.root, files, config=config,
-                                     fingerprint=fingerprint, certificate=True, collect_only=True)
-        if status != 0 or raw is None:
-            raise ValueError('the independent serial collection failed or used a foreign plug-in')
-        collected.update(runner_for(backend).collect(candidate, raw, files, config=config))
-    candidate.verify()
-    return collected
-
-
-def _plugin_receipts(backend, candidate, raw, paths, expected, origin, *, config):
-    """Use the acquisition reader for the selected file's framework."""
-    return runner_for(backend).receipts(candidate, raw, paths, expected, origin, config=config)
-
-
-def _receipt_origin(path, origin, config):
-    """Match the independently collected roster to its backend on a later launch."""
-    if config.get('plugins') and (backend := select.test_plugin(path, config)) and runner_for(backend).native:
-        return {**origin, 'backend': backend}
-    return origin
-
-
 def _unverified_native_inputs(paths, keys, config):
     """Find native files whose result keys cannot match even at these inputs."""
     if not config.get('plugins'):
@@ -1854,48 +1841,20 @@ def _unverified_native_inputs(paths, keys, config):
             and (not (key := keys.get(path)) or select.key_mismatch(key, key))}
 
 
-def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None, *, config, named=None,
-                candidate=None, collect_roster=False, platform_files=None, release_only=frozenset()):
-    """Select, run and record; return the exit status (0 green, 1 a file failed, 4 not accepted or nothing recorded).
+def run_command(root, out, err, *, config, named, candidate):
+    """Run named release files in the release launch and record their ordinary results; return the exit status.
 
-    The worktree is read once before pytest starts, every root in one call; that reading is the
-    tree recorded, and a read after each start must give the same ids or nothing is recorded (the
-    message names up to five paths that changed).
-    ``--full`` runs every file in scope, uses no pass record to skip one, never runs a canary, and
-    accepts the current environment when its results are recorded, failures included. A plain run
-    in an accepted environment starts the files that are stale (a ``skipped`` file is not
-    started: rerunning cannot change it unless the cause was fixed outside the code; neither is a
-    ``failed`` one: nothing changed, so a rerun would say the same, and the run prints the names of
-    the files left standing). ``retry`` starts the failed and the skipped files as well (never a
-    green one); a skip never counts as a pass. A standing failure or skip stays as it is: its record carries its own key. The exit
-    status is 1 only when a file this command started failed. A plain run in any other
-    environment first runs its canary parts (``_canary_plan``): a part passes only at pytest status 0
-    with no failed file and at least one file that passed. A part run with a program marker runs only
-    the tests carrying it, so only its failures are recorded and its files are not counted as run: the
-    normal selection runs them whole (a skipped file in such a part is added to it). A part that does
-    not pass records its results, spreads once when a
-    file failed, accepts nothing and exits 4 without the normal selection. A marked part that
-    collects nothing (status 5) is replaced by part G. When every part passes, the environment is
-    accepted and the normal selection continues in this invocation. Any start that the runner's ``fold``
-    refuses records nothing and exits 4. A plain run prints the unguarded list as ``status`` does.
-    The store folder is made only when a run is about to record.
-
-    ``spot`` (a spot check, with ``full`` off) adds that many files chosen at random from the files the
-    graph report calls green for this tree, all of them if fewer are green, by ``random.Random(seed)``
-    (a seed made here when none is given; it is printed so the choice can be repeated). The files come
-    from the report over the worktree listing and go through the same path filter as every list; each
-    is run whole and recorded as usual, so a failure of one is a miss, spreads once and gives exit 1.
-
-    ``named`` bounds selection to unique tracked live tests, even on an empty graph. Any required
-    canary must also be tracked and live. Failures never start neighboring files in this mode.
-    ``platform_files`` optionally filters named checks and canaries to the current host's roster.
-    ``release_only`` leaves those files out of ordinary selection, canaries and failure spread.
-    An explicit single-host request can still name one of those files.
+    ``certify --release`` calls this for the host's stale release-only files. The worktree is read once before
+    any start; a read after each start must give the same ids or nothing is recorded. In an environment the
+    graph has not accepted, the canary parts run first (``_canary_plan``), as in an ordinary run; a part that
+    does not pass records its results, accepts nothing and exits 4. A failed file starts no neighbor. Status 0:
+    every started file passed or skipped; 1: one failed; 4: nothing was recorded.
 
     Promises:
-    - Recheck the candidate around release collection and acquisition before recording receipts.
-    - Restrict named certification runs to required files within the candidate batch limit.
-    - Refuse to record when acquisition or the relevant checkout identity changes.
+    - Recheck the candidate checkout and release environment around each launch and before recording.
+    - Restrict the run to required release files within the candidate batch limit.
+    - Record ordinary results only, through the graph writer; refuse to record when the checkout,
+      the release environment or the graph changed.
     """
     pathStore = find_store(root)
     if pathStore is None:
@@ -1908,224 +1867,82 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
     except _StoredBoardError as error:
         print(f'nothing recorded: {error}', file=err)
         return 4
-    initial = candidate is not None and full
-    if initial:
-        if os.environ.get('CAIRN_FULL_SUITE') != '1':
-            print('the first certification build requires CAIRN_FULL_SUITE=1', file=err)
-            return 4
-        if _CERTIFICATION_KEY in board:
-            print('certification was already started in this store; use --files for named gaps', file=err)
-            return 4
-        named, full = sorted(candidate.files), False
     tree, ids = select.read_worktree(root, config, err)  # every root, once: this is the tree recorded
-    chosenFiles = None
-    if named is not None:
-        if not named or full or spot is not None:
-            raise ValueError('--files needs at least one path and excludes --full and --spot')
-        try:
-            tracked = _tracked_tests(root, config)
-        except (OSError, ValueError):
-            print('nothing recorded: the tracked test listing is unavailable', file=err)
-            return 4
-        chosenFiles = set(test_paths(root, tree, tracked & set(named), config=config))
-        if len(chosenFiles) != len(named):
-            print('nothing recorded: --files requires unique tracked, regular test files under the tests root',
-                  file=err)
-            return 4
-        if platform_files is not None:
-            platform_files = platform_files - release_only
-            deselected = chosenFiles - platform_files
-            chosenFiles &= platform_files
-            if deselected:
-                print(f'{len(deselected)} test file(s) deselected by the host roster', file=out)
-            if not chosenFiles:
-                return 0
-    if candidate is not None and (not chosenFiles or not chosenFiles <= candidate.files
-                                  or (not initial and len(chosenFiles) > candidate.batch_limit)):
-        print('nothing recorded: choose a bounded batch of required certification files', file=err)
+    try:
+        tracked = _tracked_tests(root, config)
+    except (OSError, ValueError):
+        print('nothing recorded: the tracked test listing is unavailable', file=err)
         return 4
-    status = environment_gate(board, full, err, explicit=named is not None)
-    if status is not None:
-        return status
-    config = _scope_plugins(config, chosenFiles if chosenFiles is not None
-                            else test_paths(root, tree, config=config))
+    chosenFiles = set(test_paths(root, tree, tracked & set(named), config=config))
+    if not named or len(chosenFiles) != len(named):
+        print('nothing recorded: the release run requires unique tracked, regular test files under the tests root',
+              file=err)
+        return 4
+    if not chosenFiles <= candidate.files or len(chosenFiles) > candidate.batch_limit:
+        print('nothing recorded: choose a bounded batch of required release files', file=err)
+        return 4
+    config = _scope_plugins(config, chosenFiles)
     fingerprint = environment_fingerprint(root, config=config)
-    if candidate is not None:
-        origin = candidate.origin(fingerprint)
+    origin = candidate.origin(fingerprint)
     accepted = _is_admitted(board, fingerprint)
     name = select._safe(Path(root).name)[:200]
-    if candidate is not None:
-        candidate.verify()
+    candidate.verify()
     selections = {}
     report = board_report(board, tree, ids, config=config, cache=selections)  # one report drives the run and its misses
     keys = report['keys']
-    if candidate is not None and (unverified := _unverified_native_inputs(chosenFiles, keys, config)):
+    if unverified := _unverified_native_inputs(chosenFiles, keys, config):
         print(f'nothing recorded: unverified inputs for {select._safe(min(unverified))}', file=err)
         return 4
     commit = select.verify_revision(root, 'HEAD') or ''
-    wanted = report['files'].keys() - release_only if full and release_only else None
-    rested, files, unguarded = set(), {}, []
-    if not full:
-        files, unguarded = report['files'], report['unguarded']
-        considered = files.keys() - release_only if chosenFiles is None else chosenFiles
-        started = ('stale', 'failed', 'skipped') if retry else ('stale',)
-        wanted = {path for path in considered if files[path]['state'] in started}
-        rested = considered - wanted
-        if spot is not None:  # green files only, chosen from the report over the listing, never from the store
-            seed = random.SystemRandom().randrange(_MAX_SEED) if seed is None else seed
-            greens = sorted(path for path in considered if files[path]['state'] == 'green')
-            chosen = random.Random(seed).sample(greens, min(spot, len(greens)))
-            print(f'spot check: {len(chosen)} green file(s), seed {seed}', file=out)
-            wanted |= set(chosen)
-    evidence = {}
-    expected = {}
-    if candidate is not None:
-        saved = board.get(_CERTIFICATION_KEY, {})
-        verified_tests = release.verified_acquisition_tests(candidate, saved, chosenFiles)
-        projection = _certify_core().project(
-            board, chosenFiles,
-            lambda path, receipt, source: _release_gap(candidate, path, receipt, report, verified_tests),
-            admitted=True)
-        wanted = set(projection['gaps'])
-        rested = set()
-        collect = set(chosenFiles) if collect_roster else {
-            path for path in wanted if not (isinstance(saved.get(path), dict)
-            and saved[path].get('origin') == _receipt_origin(path, origin, config)
-            and isinstance(saved[path].get('nodes'), list)
-            and saved[path]['nodes'])}
-        if collect:
-            paths = test_paths(root, tree, _tracked_tests(root, config) & collect, config=config)
-            if set(paths) != collect:
-                print('nothing recorded: a required test changed before collection', file=err)
-                return 4
-            expected.update(_collect_release(candidate, paths, config=config, fingerprint=fingerprint))
-        if collect_roster:
-            store = find_store(root, create=True)
-            if store is None:
-                return 4
-
-            def register(fresh):
-                candidate.verify()
-                if candidate.origin(environment_fingerprint(root, config=config)) != origin:
-                    raise ValueError('the release environment changed during collection')
-                seq = merge_run(fresh, keys, commit, {}, name)
-                fresh_report = board_report(fresh, tree, ids, config=config, cache=selections)
-                fresh_tests = release.verified_acquisition_tests(
-                    candidate, fresh.get(_CERTIFICATION_KEY, {}), chosenFiles)
-                current = fresh.setdefault(_CERTIFICATION_KEY, {})
-                for path, nodes in expected.items():
-                    if _release_gap(candidate, path, current.get(path), fresh_report, fresh_tests):
-                        collection = hashlib.sha256(
-                            json.dumps(sorted(nodes)).encode('utf-8')).hexdigest()
-                        current[path] = {'origin': _receipt_origin(path, origin, config),
-                                         'nodes': nodes, 'phases': {}, 'skips': {},
-                                         'key': keys.get(path), 'seq': seq, 'collection': collection,
-                                         'test': ids.get(path)}
-
-            try:
-                candidate.verify()
-                if candidate.origin(environment_fingerprint(root, config=config)) != origin:
-                    raise ValueError('the release environment changed during collection')
-                recorded = write_board(store, pytestHash, register, err, config=config)
-            except (OSError, RuntimeError, ValueError, MemoryError) as error:
-                print(f'nothing recorded: {select._safe(str(error))}', file=err)
-                return 4
-            if not recorded:
-                return 4
-            candidate.verify()
-            if candidate.origin(environment_fingerprint(root, config=config)) != origin:
-                print('nothing recorded: the release environment changed during collection', file=err)
-                return 4
-            print(f'collected {sum(map(len, expected.values()))} cases in {len(expected)} files; no cases run', file=out)
-            return 0
-        expected.update({path: saved[path]['nodes'] for path in wanted - set(expected)})
-        if initial:
-            store = find_store(root, create=True)
-            if store is None:
-                return 4
-
-            def reserve(fresh):
-                if _CERTIFICATION_KEY in fresh:
-                    raise ValueError('certification was already started in this store; use --files for named gaps')
-                candidate.verify()
-                fresh[_CERTIFICATION_KEY] = {}
-
-            try:
-                if not write_board(store, pytestHash, reserve, err, config=config):
-                    return 4
-            except ValueError as error:
-                print(f'nothing recorded: {select._safe(str(error))}', file=err)
-                return 4
-    results, ran = {}, set()
-    cutoffs = {}
+    results, cutoffs = {}, {}
     general = _mark_expr(config)
+
+    def unchanged():
+        candidate.verify()
+        return candidate.origin(environment_fingerprint(root, config=config)) == origin
 
     def start(paths, markExpr):
         """One start and its fold: ``(status, folded results or None, why)``. Nothing is recorded here."""
-        if chosenFiles is not None:
-            try:
-                eligible = test_paths(root, tree, _tracked_tests(root, config) & set(paths), config=config)
-            except (OSError, ValueError):
-                return 4, None, 'the tracked test listing is unavailable at launch'
-            if eligible != paths:
-                return 4, None, 'test tracking or path eligibility changed before launch'
-        if candidate is not None:
-            if unverified := _unverified_native_inputs(paths, keys, config):
-                return 4, None, f'unverified inputs for {select._safe(min(unverified))}'
-            candidate.verify()
-            latest = read_board(pathStore, pytestHash, config=config, refuse_newer=True)
-            cutoffs.update(dict.fromkeys(paths, latest['seq']))
+        try:
+            eligible = test_paths(root, tree, _tracked_tests(root, config) & set(paths), config=config)
+        except (OSError, ValueError):
+            return 4, None, 'the tracked test listing is unavailable at launch'
+        if eligible != paths:
+            return 4, None, 'test tracking or path eligibility changed before launch'
+        candidate.verify()
+        latest = read_board(pathStore, pytestHash, config=config, refuse_newer=True)
+        cutoffs.update(dict.fromkeys(paths, latest['seq']))
         code, folded = 0, {}
         for backend, files in _plugin_batches(paths, config).items():
             try:
-                status, found = _launch_plugin(backend, root, files, workers, markExpr, config=config,
-                                               fingerprint=fingerprint, certificate=candidate is not None,
-                                               initial=initial)
+                status, found = _launch_plugin(backend, root, files, None, markExpr, config=config,
+                                               fingerprint=fingerprint, release=True)
             except (OSError, ValueError, RuntimeError) as error:
                 return 4, None, str(error)
-            results, why = _fold_plugin(backend, root, files, status, found, workers, markExpr, config=config)
-            if results is None:
+            batch, why = _fold_plugin(backend, root, files, status, found, None, markExpr, config=config)
+            if batch is None:
                 return status, None, why
             code = max(status, code)
-            folded.update(results)
+            folded.update(batch)
             after = select.read_worktree(root, config, io.StringIO())[1]
             changed = sorted(path for path in {*ids, *after} if ids.get(path) != after.get(path))
             if changed:
                 shown = ', '.join(select._safe(path) for path in changed[:_SHOWN_CHANGED])
                 more = f' and {len(changed) - _SHOWN_CHANGED} more' if len(changed) > _SHOWN_CHANGED else ''
                 return code, None, f'the worktree changed during the run: {shown}{more}'
-            if candidate is not None:
-                candidate.verify()
-                selected = set(files) & expected.keys()
-                if selected:
-                    try:
-                        receipts = _plugin_receipts(backend, candidate, found, files,
-                                                    {path: expected[path] for path in selected}, origin, config=config)
-                        evidence.update(receipts)
-                    except ValueError as error:
-                        print(f'release evidence refused: {select._safe(str(error))}', file=err)
+            candidate.verify()
         return code, folded, ''
-
-    def spread(failedPaths):
-        """The files one level of spread adds to a failure, still to run."""
-        if chosenFiles is not None:
-            return []
-        wanted_spread = set(select.failure_spread(tree, failedPaths, config)) - ran - release_only
-        return test_paths(root, tree, wanted_spread, config=config)
 
     def record(stamp):
         """Write the code blobs, then the graph with this run's results; True if the graph was written."""
-        if candidate is not None:
-            candidate.verify()
-            if candidate.origin(environment_fingerprint(root, config=config)) != origin:
-                print('nothing recorded: the release environment changed during execution', file=err)
-                return False
+        if not unchanged():
+            print('nothing recorded: the release environment changed during execution', file=err)
+            return False
         pathMade = find_store(root, create=True)
         if pathMade is None:
             print('nothing recorded: no usable store for this repository', file=err)
             return False
-        stored = {path: blobId for path, blobId in ids.items() if _valid_path(path, config=config)}
-        left = sorted(set(ids) - set(stored))
+        left = sorted(path for path in ids if not _valid_path(path, config=config))
         if left:  # a path the store refuses reads as added next time, so the tests that name it are always selected
             shown = ', '.join(select._safe(path)[:100] for path in left[:_SHOWN_CHANGED])
             more = f' and {len(left) - _SHOWN_CHANGED} more' if len(left) > _SHOWN_CHANGED else ''
@@ -2137,58 +1954,26 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
             if why:
                 print(why, file=err)
                 return False
-            if candidate is not None:
-                candidate.verify()
-                if candidate.origin(environment_fingerprint(root, config=config)) != origin:
-                    raise ValueError('the release environment changed before storing evidence')
-                current = board_report(fresh, tree, ids, config=config, cache=selections)['files']
-                for path, result in list(results.items()):
-                    if result['outcome'] not in ('pass', 'skip'):
-                        continue
-                    reason = _positive_block_reason(current[path], cutoffs[path], fresh['seq'])
-                    if reason:
-                        del results[path]
-                        evidence.pop(path, None)
-                        print(f'{reason}: {select._safe(path)}', file=err)
-                misses[:] = [miss for miss in misses if miss['path'] in results]
+            if not unchanged():
+                raise ValueError('the release environment changed before storing results')
+            current = board_report(fresh, tree, ids, config=config, cache=selections)['files']
+            for path, result in list(results.items()):
+                if result['outcome'] not in ('pass', 'skip'):
+                    continue
+                reason = _positive_block_reason(current[path], cutoffs[path], fresh['seq'])
+                if reason:
+                    del results[path]
+                    print(f'{reason}: {select._safe(path)}', file=err)
+            misses[:] = [miss for miss in misses if miss['path'] in results]
             _print_misses(misses, out)
             merge_run(fresh, keys, commit, results, name, misses)
-            if candidate is not None:
-                fresh_report = board_report(fresh, tree, ids, config=config, cache=selections)
-                fresh_tests = release.verified_acquisition_tests(candidate, fresh.get(_CERTIFICATION_KEY, {}),
-                                                                 candidate.files)
-                carried = _certify_core().project(
-                    fresh, candidate.files,
-                    lambda path, receipt, source: _release_gap(
-                        candidate, path, receipt, fresh_report, fresh_tests),
-                    admitted=True)['rows']
-                for path, receipt in list(carried.items()):
-                    head = receipt.get('origin', {}).get('head')
-                    tested = fresh_tests.get((head, path))
-                    if tested is None:
-                        carried.pop(path, None)
-                    elif receipt.get('test') is None:
-                        receipt['test'] = tested
-                for path, result in results.items():
-                    if path in expected or result.get('outcome') != 'pass':
-                        carried.pop(path, None)
-                for path, receipt in evidence.items():
-                    receipt = dict(receipt)
-                    receipt.update(key=keys.get(path), seq=fresh['seq'], collection=hashlib.sha256(
-                        json.dumps(sorted(expected[path])).encode('utf-8')).hexdigest())
-                    receipt['test'] = stored.get(path)
-                    carried.pop(path, None)
-                    evidence[path] = receipt
-                _certify_core().merge(fresh, carried=carried, new=evidence, required=candidate.files)
             if stamp:
                 _stamp_environment(fresh, fingerprint)
         return write_board(pathMade, pytestHash, change, err, config=config)
 
     canaryPassed = False
-    if not (full or initial or accepted):
-        canary_files = platform_files
-        if candidate is not None and candidate.host in ('linux', 'windows'):
-            canary_files = candidate.files
+    if not accepted:
+        canaryFiles = candidate.files if candidate.host in ('linux', 'windows') else None
         queue = _canary_plan(board, fingerprint, tree, config=config)
         index = 0
         while index < len(queue):
@@ -2196,18 +1981,16 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
             index += 1
             marked = markExpr != general
             pytestPart = _is_pytest_canary(wantedPart, config)
-            if chosenFiles is not None:
-                wantedPart = wantedPart & tracked
-            if canary_files is not None:
-                wantedPart = wantedPart & canary_files
-            wantedPart = wantedPart - release_only
+            wantedPart = wantedPart & tracked
+            if canaryFiles is not None:
+                wantedPart = wantedPart & canaryFiles
             paths = test_paths(root, tree, wantedPart, config=config)
-            if not paths and canary_files is not None and not marked and pytestPart:
+            if not paths and canaryFiles is not None and not marked and pytestPart:
                 # A Mac-only canary cannot run here. Check one requested file from this host.
-                candidates = {path for path in wanted or chosenFiles if _is_pytest_canary((path,), config)}
-                if candidates:
-                    paths = test_paths(root, tree, {min(candidates)}, config=config)
-            if not paths and chosenFiles is not None and not (marked and canary_files is not None):
+                choices = {path for path in chosenFiles if _is_pytest_canary((path,), config)}
+                if choices:
+                    paths = test_paths(root, tree, {min(choices)}, config=config)
+            if not paths and not (marked and canaryFiles is not None):
                 print('environment not accepted: no tracked, regular test file for a required canary', file=err)
                 return 4
             if paths:
@@ -2221,25 +2004,12 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
             if folded is None:
                 print(f'nothing recorded: {why}', file=err)
                 return 4
-            # A marked part ran only the tests carrying its marker: only a failure of it is a result,
-            # and its files stay in the normal selection, which runs them whole.
+            # A marked part ran only the tests carrying its marker: only a failure of it is a result.
             kept = {path: result for path, result in folded.items() if result['outcome'] == 'fail'} if marked else folded
             results.update(kept)
-            if not marked:
-                ran.update(paths)
-            failedPaths = sorted(path for path, result in kept.items() if result['outcome'] == 'fail')
+            failedPaths = [path for path, result in kept.items() if result['outcome'] == 'fail']
             if code == 0 and not failedPaths and any(result['outcome'] == 'pass' for result in folded.values()):
-                if marked:
-                    wanted |= {path for path in paths if path in considered and files[path]['state'] == 'skipped'}
                 continue
-            spreadBatch = spread(failedPaths)
-            if spreadBatch:
-                spreadCode, spreadFolded, spreadWhy = start(spreadBatch, general)
-                if spreadFolded is None:
-                    print(f'nothing recorded: {spreadWhy}', file=err)
-                    return 4
-                results.update(spreadFolded)
-                ran.update(spreadBatch)
             part = 'G' if markExpr == general else markExpr
             if not record(False):
                 return 4
@@ -2247,56 +2017,28 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
                   file=err)
             return 4
         canaryPassed = True
-    need = None if wanted is None else wanted - ran
-    batch = test_paths(root, tree, need, config=config)
-    if need is not None and len(batch) < len(need):
-        print(f'not started: {len(need) - len(batch)} file(s) failed the path checks', file=err)
-        if chosenFiles is not None:
-            return 4
-    for step in range(2):
-        if not batch:
-            break
-        code, folded, why = start(batch, general)
-        if folded is None:
-            print(f'nothing recorded: {why}', file=err)
-            return 4
-        results.update(folded)
-        ran.update(batch)
-        failed = [path for path, result in folded.items() if result['outcome'] == 'fail']
-        batch = spread(failed) if step == 0 and failed and not full else []
-    accept = canaryPassed or ((full or initial) and bool(results))
-    if (results or canaryPassed or candidate is not None) and not record(accepted or accept):
+    batch = test_paths(root, tree, chosenFiles, config=config)
+    if len(batch) < len(chosenFiles):
+        print(f'not started: {len(chosenFiles) - len(batch)} file(s) failed the path checks', file=err)
         return 4
-    if candidate is not None:
-        candidate.verify()
-        if candidate.origin(environment_fingerprint(root, config=config)) != origin:
-            print('nothing recorded: the release environment changed before completion', file=err)
-            return 4
+    code, folded, why = start(batch, general)
+    if folded is None:
+        print(f'nothing recorded: {why}', file=err)
+        return 4
+    results.update(folded)
+    if not record(accepted or canaryPassed):
+        return 4
+    if not unchanged():
+        print('nothing recorded: the release environment changed before completion', file=err)
+        return 4
     outcomes = [result['outcome'] for result in results.values()]
     failedFiles = sorted(path for path, result in results.items() if result['outcome'] == 'fail')
     print(f"ran {len(results)} test file(s): {outcomes.count('pass')} passed, "
           f"{outcomes.count('skip')} skipped, {len(failedFiles)} failed", file=out)
     for path in failedFiles:
         print(f'  failed: {select._safe(path)}', file=out)
-    standing = sorted(path for path in rested - set(results) if files[path]['state'] == 'failed')
-    if standing:
-        shown = ', '.join(select._safe(path) for path in standing[:_SHOWN_STANDING])
-        more = f' and {len(standing) - _SHOWN_STANDING} more' if len(standing) > _SHOWN_STANDING else ''
-        print(f'{len(standing)} file(s) still failed at this content, not rerun (use --retry): {shown}{more}',
-              file=out)
-    standingSkips = sorted(path for path in rested - set(results) if files[path]['state'] == 'skipped')
-    if standingSkips:
-        shown = ', '.join(select._safe(path) for path in standingSkips[:_SHOWN_STANDING])
-        more = f' and {len(standingSkips) - _SHOWN_STANDING} more' if len(standingSkips) > _SHOWN_STANDING else ''
-        print(f'{len(standingSkips)} skipped file(s) at this content, not rerun (use --retry): {shown}{more}',
-              file=out)
-    if accept:
+    if canaryPassed:
         print('environment accepted', file=out)
-    _print_unguarded(unguarded, out)
-    if candidate is not None and (missing := sorted(expected.keys() - evidence.keys())):
-        for path in missing:
-            print(f'release evidence gap: {select._safe(path)}', file=err)
-        return 1
     return 1 if failedFiles else 0
 
 
@@ -2835,7 +2577,7 @@ def _prepare_run(root, full, options, resume, out, err, config, *, named=None, p
         initial = [_selection_batch(wanted, set(), applicable, general, 'full')]
     elif pending:
         whole = set(pending['whole'])
-        # A later comparable receipt may already cover a path owed by this recipe.
+        # A later comparable result may already cover a path owed by this recipe.
         whole.update(path for path in applicable if files[path]['record'] is not None
                      and files[path]['record']['seq'] > pending['seq'])
         if pending['phase'] == 'spread':
@@ -3055,7 +2797,7 @@ def _positive_block_reason(info, cutoff, seq):
 
 def _save_run(root, plan, results, pending, launched, whole, out, err, config, *, cutoffs,
               acquisition, commit, partial=False):
-    """Commit ordinary outcomes without changing a concurrent verdict or release receipt.
+    """Commit ordinary outcomes without changing a concurrent verdict.
 
     ``partial`` is a per-file save made while pytest runs: ``results`` holds passes only, no miss is
     logged, a pass blocked by newer evidence or an unverified promise is left out silently (the end of
@@ -3157,14 +2899,12 @@ def _save_run(root, plan, results, pending, launched, whole, out, err, config, *
         misses[:] = [miss for miss in misses if miss['path'] in results]
         target = board_report(board, callerTree, callerIds, config=config)['files'] if callerChanged else current
         protected = {path: _verdict_identity(info) for path, info in target.items() if path not in results}
-        receipts = json.dumps(board.get(_CERTIFICATION_KEY), sort_keys=True)
         merge_run(board, published_keys, commit, results, name, misses)
         if partial and not results:
             return False
         after = board_report(board, plan.tree, plan.ids, config=config, cache=cache)['files']
         targetAfter = board_report(board, callerTree, callerIds, config=config)['files'] if callerChanged else after
-        if (any(_verdict_identity(targetAfter[path]) != old for path, old in protected.items())
-                or json.dumps(board.get(_CERTIFICATION_KEY), sort_keys=True) != receipts):
+        if any(_verdict_identity(targetAfter[path]) != old for path, old in protected.items()):
             print('nothing recorded: this run would change evidence it must preserve', file=err)
             return False
         _stamp_environment(board, plan.fingerprint)
@@ -3668,7 +3408,7 @@ def certify_command(root, board, pathStore, out, err, *, config):
     rows, counts = [], dict.fromkeys(('green', 'skipped', 'failed', 'stale', 'no record'), 0)
     projection = _certify_core().project(
         board, files,
-        lambda path, _receipt, _source: '' if (
+        lambda path, _board: '' if (
             files[path]['state'] == 'green' or
             files[path]['state'] in ('skipped', 'failed') and accepted.get(path) is not None)
         else files[path]['reason'] or files[path]['state'],
@@ -3716,36 +3456,53 @@ def certify_command(root, board, pathStore, out, err, *, config):
     return 1 if problems else 0
 
 
-def _release_verdict(candidate, board, pathStore, out, err, config, *, fingerprint=None):
-    """Report whether every required release file has a retained eligible receipt."""
+def _release_gap(candidate, path, info, accepted):
+    """Explain why one release file fails the release rule, or return an empty string."""
+    if info is None:
+        return 'not in the graph report for this tree'
+    protected = path in candidate.protected or path in candidate.mac_required
+    state = info['state']
+    if protected and state in ('green', 'skipped'):
+        return release.skip_gap(candidate, path, info)
+    if state == 'green' or state in ('skipped', 'failed') and not protected and accepted.get(path) is not None:
+        return ''
+    if state == 'stale':
+        return f"stale ({info['reason']})" if info.get('reason') else 'stale'
+    return f'{state}; a protected file is never accepted' if protected else f'{state} and not accepted'
+
+
+def _release_verdict(candidate, board, out, err, config, *, fingerprint=None):
+    """Report from the ordinary results whether every release file of this host passes; return 0, 1 or 2.
+
+    Runs and writes nothing. A file passes when it is green. A file outside the no-skip tiers may also be
+    skipped or failed and named for this platform in ``graph_accepted.txt``. A no-skip-tier file must be green
+    or skipped with every saved skip accepted by the release policy (``release.skip_gap``), and a must-pass
+    file must be green. Status 1: a gap, or an environment the graph has not accepted; 2: refused.
+    """
     try:
         candidate.verify()
+        accepted = read_accepted(candidate.root, config=config, err=err)
         tree, ids = select.read_worktree(candidate.root, config, err)
-        report = board_report(board, tree, ids, config=config)
+        files = board_report(board, tree, ids, config=config)['files']
         if fingerprint is None:
             config = _scope_plugins(config, candidate.files)
             fingerprint = environment_fingerprint(candidate.root, config=config)
-        accepted = _is_admitted(board, fingerprint)
-        verified_tests = release.verified_acquisition_tests(
-            candidate, board.get(_CERTIFICATION_KEY, {}), candidate.files)
+        environment = _is_admitted(board, fingerprint)
         projection = _certify_core().project(
-            board, candidate.files,
-            lambda path, receipt, source: _release_gap(
-                candidate, path, receipt, report, verified_tests),
+            board, candidate.files, lambda path, _board: _release_gap(candidate, path, files.get(path), accepted),
             admitted=True)
-        receipts = board.get(_CERTIFICATION_KEY, {})
-        retained = sorted(projection['rows'])
-        gapReasons = projection['gaps']
-        gaps = sorted(gapReasons)
+        gaps = projection['gaps']
         if not gaps:
             candidate.verify()
         lock = release.lock_report(candidate.root, candidate.exact_tree.entries)
     except (OSError, RuntimeError, ValueError, MemoryError, ImportError) as error:
         print(f'release certification refused: {select._safe(str(error))}', file=err)
         return 2
+    policy = candidate.policy
+    python = f"; Python {policy['release_python']} required" if 'release_python' in policy else ''
     print(f'release candidate: {candidate.head} host {candidate.host} Python {candidate.python}', file=out)
-    print(f"release policy: {len(candidate.policy['approved_skips'])} approved skip row(s); "
-          f"digest {candidate.policy['digest']}", file=out)
+    print(f"release policy: {len(policy['approved_skips'])} approved skip row(s); digest {policy['digest']}{python}",
+          file=out)
     if lock['present']:
         print("the certifier's files match the lock committed with them; "
               "this detects an unrefreshed edit, not a deliberate one", file=out)
@@ -3753,44 +3510,85 @@ def _release_verdict(candidate, board, pathStore, out, err, config, *, fingerpri
             print(f'  no lock row: {select.session_kernel().encode_display(path)}', file=out)
     else:
         print("no install lock; the certifier's files were not compared", file=out)
-    print(f'release receipts: {len(retained)} retained; {len(candidate.files)} required; {len(gaps)} gaps', file=out)
-    skipped = sum(len(receipts[path]['skips']) for path in retained)
-    passed = sum(len(receipts[path]['nodes']) for path in retained) - skipped
-    print(f'release cases retained: {passed} passed, {skipped} skipped', file=out)
-    for path in retained:
-        previous = receipts[path]['origin']['head']
-        if previous != candidate.head:
-            print(f'  reused {select._safe(path)} from {previous}', file=out)
-        for node, reason in receipts[path]['skips'].items():
-            print(f'  skip {select._safe(node)}: {select._safe(reason)}', file=out)
+    green = sum(files.get(path, {}).get('state') == 'green' for path in candidate.files)
+    print(f'release files: {len(candidate.files)} required; {green} green; {len(gaps)} gaps', file=out)
+    for path in projection['rows']:
+        info = files[path]
+        if info['state'] != 'green':
+            print(f"  accepted {info['state']}: {select._safe(path)} ({select._safe(accepted[path])})", file=out)
+        elif path in candidate.protected or path in candidate.mac_required:
+            for node, detail in sorted(info['record'].get('skips', {}).items()):
+                print(f"  skip {select._safe(node)}: {select._safe(str(detail.get('reason')))}", file=out)
     if gaps:
         print('gaps:', file=out)
-        for path in gaps:
-            record = receipts.get(path)
-            prior = record.get('origin', {}).get('head') if isinstance(record, dict) else None
-            source = f' (evidence from {prior})' if isinstance(prior, str) else ''
-            print(f'  {select._safe(path)} — {select._safe(gapReasons[path])}{source}', file=out)
-    if not accepted:
-        print('the current environment needs the graph canary; eligible receipts are retained', file=out)
-    return 1 if gaps or not accepted else 0
+        for path in sorted(gaps):
+            print(f'  {select._safe(path)} — {select._safe(gaps[path])}', file=out)
+    if not environment:
+        print('environment: NOT accepted by the graph (run `run` to accept it before certifying)', file=out)
+    print('release verdict: ' + ('pass' if not gaps and environment else 'not passed'), file=out)
+    return 1 if gaps or not environment else 0
+
+
+def certify_release(candidate, out, err, *, config):
+    """Run this host's stale release-only files, then report the release verdict; return 0 to 4.
+
+    Promises:
+    - Run only the release-only files of this host whose saved result no longer applies, through the
+      release launch, and record them through the ordinary graph writer.
+    - Run no ordinary file and rerun no failed or skipped file; the verdict reports them.
+    - Refuse, running nothing, when the stale release-only files exceed the named release batch limit.
+    - Report the verdict from the ordinary results (``_release_verdict``).
+    """
+    root = candidate.root
+    pathStore = find_store(root)
+    if pathStore is None:
+        print('refused: no usable store for this repository', file=err)
+        return 3
+    pytestHash = pytest_hash(root, config=config)
+    board = read_board(pathStore, pytestHash, config=config)
+    tree, ids = select.read_worktree(root, config, err)
+    files = board_report(board, tree, ids, config=config)['files']
+    stale = sorted(path for path in candidate.files & _release_only_files(root)
+                   if files.get(path, {}).get('state') == 'stale')
+    if len(stale) > candidate.batch_limit:
+        print(f'refused: {len(stale)} stale release-only files exceed the release batch limit of '
+              f'{candidate.batch_limit}; run them with `run --files ... --maintainer-approved N`:', file=err)
+        for path in stale:
+            print(f'  {select._safe(path)}', file=err)
+        return 1
+    if stale:
+        print(f'running {len(stale)} stale release-only file(s):', file=out)
+        for path in stale:
+            print(f'  {select._safe(path)}', file=out)
+        if run_command(root, out, err, config=config, named=stale, candidate=candidate) == 4:
+            return 4
+        board = read_board(pathStore, pytestHash, config=config)
+    return _release_verdict(candidate, board, out, err, config)
 
 
 def _run_release_spot_check(candidate, board, path_store, seed, out, err, *, config):
+    """Rerun a seeded tenth of this host's green release files in shuffled case order; return 0 or 1.
+
+    Requires a passing release verdict. The sample is drawn from every release file the graph shows green,
+    release-only files included. It passes only when every launch exits 0, every sampled file passes, and
+    each no-skip-tier file's fresh skips pass ``release.skip_gap``. It writes nothing.
+    """
     verdict = io.StringIO()
     try:
         config = _scope_plugins(config, candidate.files)
         fingerprint = environment_fingerprint(candidate.root, config=config)
         origin = candidate.origin(fingerprint)
-        if _release_verdict(candidate, board, path_store, verdict, err, config, fingerprint=fingerprint):
+        if _release_verdict(candidate, board, verdict, err, config, fingerprint=fingerprint):
             out.write(verdict.getvalue())
             raise ValueError('resolve the release certification gaps first')
-        size = (len(candidate.files) + 9) // 10
+        tree, ids = select.read_worktree(candidate.root, config, err)
+        files = board_report(board, tree, ids, config=config)['files']
+        pool = sorted(path for path in candidate.files if files.get(path, {}).get('state') == 'green')
+        size = (len(pool) + 9) // 10
         if not 0 < size <= candidate.batch_limit:
             raise ValueError('the sample must fit the existing named test limit')
         seed = random.randrange(_MAX_SEED) if seed is None else seed
-        paths = sorted(random.Random(seed).sample(sorted(candidate.files), size))
-        selected = set(paths)
-        expected = {path: board[_CERTIFICATION_KEY][path]['nodes'] for path in paths}
+        paths = sorted(random.Random(seed).sample(pool, size))
         print(f'release spot check: {candidate.head} host {candidate.host} '
               f'Python {candidate.python} seed {seed}', file=out, flush=True)
         for path in paths:
@@ -3798,35 +3596,37 @@ def _run_release_spot_check(candidate, board, path_store, seed, out, err, *, con
         candidate.verify()
         if candidate.origin(environment_fingerprint(candidate.root, config=config)) != origin:
             raise ValueError('the release environment changed before execution')
-        receipts = {}
-        for backend, files in _plugin_batches(paths, config).items():
-            code, raw = _launch_plugin(backend, candidate.root, files, config=config, certificate=True,
+        results, codes = {}, []
+        for backend, batch in _plugin_batches(paths, config).items():
+            code, raw = _launch_plugin(backend, candidate.root, batch, config=config, release=True,
                                        fingerprint=fingerprint, shuffle_seed=seed)
             candidate.verify()
             if candidate.origin(environment_fingerprint(candidate.root, config=config)) != origin:
                 raise ValueError('the release environment changed during execution')
-            folded, why = _fold_plugin(backend, candidate.root, files, code, raw, config=config)
-            if code != 0 or folded is None:
+            folded, why = _fold_plugin(backend, candidate.root, batch, code, raw, config=config)
+            if folded is None:
                 raise ValueError(why or f'{backend} exited with status {code}')
-            receipts.update(_plugin_receipts(backend, candidate, raw, files,
-                                             {path: expected[path] for path in files}, origin, config=config))
-        if set(receipts) != selected:
-            raise ValueError('accepted outcomes are incomplete for the sampled files')
-        if not any(len(row['nodes']) > len(row['skips']) for row in receipts.values()):
-            raise ValueError('no sampled test call passed')
-        candidate.verify()
+            codes.append(code)
+            results.update(folded)
+        if set(results) != set(paths):
+            raise ValueError('the run gave no result for every sampled file')
     except (OSError, RuntimeError, ValueError, MemoryError, ImportError, KeyError) as error:
         print(f'release spot check refused: {select._safe(str(error))}', file=err)
         return 1
+    problems = {}
     for path in paths:
-        row = receipts[path]
-        count, skipped = len(row['nodes']), len(row['skips'])
-        print(f'  {select._safe(path)}: {count} collected, '
-              f'{count - skipped} passed, {skipped} skipped', file=out)
-        for node, reason in sorted(row['skips'].items()):
-            print(f'    skip {select._safe(node)}: {select._safe(reason)}', file=out)
-    print(f'release spot check: PASS ({size} files)', file=out)
-    return 0
+        row = results[path]
+        if row['outcome'] != 'pass':
+            problems[path] = 'failed' if row['outcome'] == 'fail' else 'every case skipped'
+        elif gap := release.skip_gap(candidate, path, {'state': 'green', 'record': row}):
+            problems[path] = gap
+        print(f"  {select._safe(path)}: {row['outcome']}, {row['skipped']} skipped", file=out)
+    if any(codes) and not problems:
+        problems['(run)'] = 'a launch exited with a nonzero status'
+    for path, reason in problems.items():
+        print(f'  FAIL {select._safe(path)} — {select._safe(reason)}', file=out)
+    print(f"release spot check: {'FAIL' if problems else 'PASS'} ({size} files)", file=out)
+    return 1 if problems else 0
 
 
 _RUN_TOTALS = {}  # the last printed run's counts, summed file time, and launch state; read by _log_run

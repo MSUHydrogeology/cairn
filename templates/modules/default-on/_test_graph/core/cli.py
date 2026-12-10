@@ -67,17 +67,20 @@ def _build_parser():
     replay.add_argument('--junit', help='junit XML report, for the seconds of each selection')
     sub.add_parser('status', help='show which test files are green, stale or failed')
     parserCertify = sub.add_parser('certify', help='say from the records whether this tree is releasable; runs no test')
-    parserCertify.add_argument('--release', action='store_true', help='check exact release certification receipts')
+    parserCertify.add_argument('--release', action='store_true',
+                               help="check this host's release files on the exact checkout; runs its stale "
+                                    'release-only files first')
     parserRoster = sub.add_parser('roster', help='list or check Cairn’s test roster: '
                                   'check, list [TIER] [--json], cert-files [--host H], release-only [--host H]')
     parserRoster.add_argument('rest', nargs=argparse.REMAINDER, help='the roster module’s own arguments')
     parserRun = sub.add_parser('run', help='run the test files that are not green and record the results')
     selection = parserRun.add_mutually_exclusive_group()
-    selection.add_argument('--full', action='store_true', help='run every ordinary test file or build the first release roster')
+    selection.add_argument('--full', action='store_true', help='run every ordinary test file')
     selection.add_argument('--files', nargs='+', metavar='PATH',
                            help='run only these tracked tests (root-relative paths with /) and required canaries')
     selection.add_argument('--release-spot-check', action='store_true',
-                           help='shuffle one 10 percent sample of this host’s green release files')
+                           help='rerun one shuffled 10 percent sample of this host’s green release files; '
+                                'writes nothing')
     parserRun.add_argument('--retry', action='store_true', help='also rerun the files that failed or skipped at this content')
     parserRun.add_argument('--preview', action='store_true', help='show the launch preparation without running or writing')
     parserRun.add_argument('--resume', action='store_true', help='validate and resume previously saved ordinary work')
@@ -87,8 +90,6 @@ def _build_parser():
     parserRun.add_argument('-n', dest='workers', type=int, default=None, help='xdist workers, 1 to 64')
     parserRun.add_argument('--spot', type=int, default=None, help='also rerun N green files chosen at random, 1 to 50')
     parserRun.add_argument('--seed', type=int, default=None, help='repeat a spot check using its recorded seed')
-    parserRun.add_argument('--certification', action='store_true', help='record release certification evidence')
-    parserRun.add_argument('--collect-roster', action='store_true', help='collect the exact release roster')
     parserRun.add_argument('--cross-platform', action='store_true',
                            help='filter the requested files and canaries to this host’s test roster')
     parserRun.add_argument('--launcher', metavar='NAME', default=None,
@@ -185,9 +186,9 @@ def _selector_command(args, out, err, start):
 
 def _through_launcher(args, root, config, out, err):
     """Hand the whole ``run`` command and the commit it was run at to the launcher; save nothing here."""
-    if args.certification or args.collect_roster or args.cross_platform:
-        print('usage: --launcher excludes --certification, --collect-roster and --cross-platform; '
-              'certification reads only this host\'s own graph', file=err)
+    if args.cross_platform:
+        print('usage: --launcher excludes --cross-platform; release certification reads only this host\'s own graph',
+              file=err)
         return 2
     try:
         commit = select.verify_revision(root, 'HEAD')
@@ -204,14 +205,14 @@ def _store_command(args, out, err, start):
     release_spot = getattr(args, 'release_spot_check', False)
     if release_spot and (args.retry or args.preview or args.resume or args.maintainer_approved is not None
                          or args.workers is not None or args.spot is not None
-                         or args.certification or args.collect_roster or args.cross_platform
+                         or args.cross_platform
                          or args.launcher is not None):
         print('usage: --release-spot-check may only be combined with --seed', file=err)
         return 2
     candidate = None
     pathStart = select.tool_folder() if start is None else Path(start).resolve()
     try:
-        if release_spot or getattr(args, 'release', False) or getattr(args, 'certification', False):
+        if release_spot or getattr(args, 'release', False):
             directory = pathStart.parent if pathStart.is_file() else pathStart
             top = select.git_reader().run_git(str(directory), ('rev-parse', '--show-toplevel'))
             if not top.ok or not top.stdout:
@@ -240,9 +241,6 @@ def _store_command(args, out, err, start):
             print(f'refused: {select._safe(str(error))}', file=err)
             return 2
     if args.verb == 'run' and not release_spot:
-        if args.certification and (args.preview or args.resume or args.maintainer_approved is not None):
-            print('usage: ordinary preview, resume and approval options cannot be used for certification', file=err)
-            return 2
         if args.resume and (args.full or args.retry or args.spot is not None or args.workers is not None):
             print('usage: --resume uses the saved run options', file=err)
             return 2
@@ -260,16 +258,8 @@ def _store_command(args, out, err, start):
         if args.files is not None and args.spot is not None:
             print('usage: --files excludes --spot', file=err)
             return 2
-        if args.collect_roster and not args.certification:
-            print('usage: --collect-roster requires --certification', file=err)
-            return 2
-        if args.cross_platform and (args.files is None or args.certification):
-            print('usage: --cross-platform requires --files; certification uses the host roster automatically', file=err)
-            return 2
-        if args.certification and ((args.files is None and not args.full) or args.spot is not None
-                                   or args.workers is not None or (args.full and args.collect_roster)):
-            print('usage: --certification requires --files or --full and excludes --spot and -n; '
-                  '--collect-roster requires --files', file=err)
+        if args.cross_platform and args.files is None:
+            print('usage: --cross-platform requires --files', file=err)
             return 2
         if args.seed is not None and not (args.spot is not None and 0 <= args.seed < store._MAX_SEED):
             print(f'usage: --seed goes with --spot and is from 0 to {store._MAX_SEED - 1}', file=err)
@@ -279,17 +269,12 @@ def _store_command(args, out, err, start):
         store._RUN_TOTALS.clear()
         started, exit_status = time.time(), 2
         try:
-            if candidate is not None:
-                exit_status = store.run_command(root, args.full, args.workers, out, err, args.retry, args.spot, args.seed,
-                                          config=config, named=args.files, candidate=candidate,
-                                          collect_roster=args.collect_roster)
-            else:
-                ordinary = dict(config, ordinaryNewEnvironment=args.new_environment,
-                                ordinaryPlatform=store._platform_files(root) if args.cross_platform else store._host_roster(root),
-                                ordinaryReleaseOnly=store._release_only_files(root), ordinaryStrict=args.cross_platform)
-                exit_status = store._run_ordinary(root, args.full, args.workers, out, err, args.retry, args.spot, args.seed,
-                                            config=ordinary, named=args.files, preview=args.preview,
-                                            approved=args.maintainer_approved, resume=args.resume)
+            ordinary = dict(config, ordinaryNewEnvironment=args.new_environment,
+                            ordinaryPlatform=store._platform_files(root) if args.cross_platform else store._host_roster(root),
+                            ordinaryReleaseOnly=store._release_only_files(root), ordinaryStrict=args.cross_platform)
+            exit_status = store._run_ordinary(root, args.full, args.workers, out, err, args.retry, args.spot, args.seed,
+                                        config=ordinary, named=args.files, preview=args.preview,
+                                        approved=args.maintainer_approved, resume=args.resume)
             return exit_status
         except (OSError, RuntimeError, ValueError, MemoryError) as error:
             reason = select._safe(str(error)) if isinstance(error, ValueError) else type(error).__name__
@@ -313,7 +298,7 @@ def _store_command(args, out, err, start):
             return store._run_release_spot_check(candidate, board, pathStore, args.seed, out, err, config=config)
         if args.verb == 'certify':
             if candidate is not None:
-                return store._release_verdict(candidate, board, pathStore, out, err, config)
+                return store.certify_release(candidate, out, err, config=config)
             return store.certify_command(root, board, pathStore, out, err, config=config)
         if not board['seq']:
             reason = store._board_file_reason(pathStore, config=config)
@@ -359,7 +344,9 @@ def main(argv=None, out=None, err=None, start=None):
     ``release-only``) and refuses when ``pyproject.toml`` has no ``[tool.test_graph_roster]`` table.
 
     ``certify`` says whether the tree is releasable from the records, without running a test (see
-    ``certify_command``). ``run [--full] [--retry] [--spot N [--seed S]] [-n N]`` selects, runs and
+    ``certify_command``). ``certify --release`` first runs this host's stale release-only files on the exact
+    checkout, then gives the release verdict (see ``store.certify_release``). ``run --release-spot-check``
+    reruns a seeded, shuffled tenth of this host's green release files and writes nothing. ``run [--full] [--retry] [--spot N [--seed S]] [-n N]`` selects, runs and
     records (see ``run_command``). ``--files PATH ...`` bounds the run to named files and eligible canaries.
     Status 0: every
     file this command started passed or skipped, or it started none; 1: a file it started failed; 2: usage or an unexpected failure; 4: nothing was
