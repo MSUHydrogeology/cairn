@@ -398,7 +398,7 @@ def test_project_build_records_the_two_compilers_in_invocation_order(tmp_path, m
 def test_compiled_runner_validates_and_binds_build_settings():
     runner = build.interface('c')
     entry = {'tests': 'tests', 'setup': 'setup.c', 'canaries': ['tests/test_a.c'],
-             'cc': '/usr/bin/cc', 'build': ['scripts/build', '--release'],
+             'cc': str(Path('/usr/bin/cc').absolute()), 'build': ['scripts/build', '--release'],
              'build_files': ['Makefile', 'cmake/options.cmake']}
     runner['validate_settings'](entry)
     assert runner['project_inputs'](entry) == {'scripts/build', 'Makefile', 'cmake/options.cmake'}

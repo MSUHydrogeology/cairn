@@ -83,16 +83,18 @@ def test_native_report_requires_complete_case_outcomes(defect):
     from dev.tools._test_graph.core import store as runner
 
     path = "tests/testSteady.m"
-    bound = {"driver": "/fixture/driver.m", "setup": "/fixture/setup.m"}
+    root = Path("/fixture").absolute()
+    origin = str(root / path)
+    bound = {"driver": str(root / "driver.m"), "setup": str(root / "setup.m")}
     request = {
-        **bound, "commit": "a" * 40, "collect_only": False, "root": "/fixture",
-        "files": [{"path": path, "absolute": f"/fixture/{path}"}],
+        **bound, "commit": "a" * 40, "collect_only": False, "root": str(root),
+        "files": [{"path": path, "absolute": origin}],
     }
     runtime = {"matlabroot": "/runtime", "version": "26.1.0.3251617",
                "release": "R2026a", "architecture": "maca64"}
     cases = ["testSteady/first", "testSteady/second"]
     source = {
-        "path": path, "origin": f"/fixture/{path}", "collected": cases,
+        "path": path, "origin": origin, "collected": cases,
         "outcomes": [{"name": name, "passed": True, "failed": False,
                       "incomplete": False, "duration": 0.01} for name in cases],
     }
@@ -424,13 +426,13 @@ def test_two_worker_run_requires_complete_worker_collections_and_records_outcome
     assert "failed" in status and "skipped" in status
 
 
-def test_vm_graph_keeps_every_temporary_folder_in_the_private_root_and_records_results(graph_root, monkeypatch):
+def test_remote_graph_keeps_every_temporary_folder_in_the_private_root_and_records_results(graph_root, monkeypatch):
     pytest.importorskip("xdist")
-    from dev.tools import vm
+    from dev.tools import remote
 
     monkeypatch.delenv("PYTEST_DISABLE_PLUGIN_AUTOLOAD", raising=False)
     monkeypatch.chdir(graph_root)
-    with tempfile.TemporaryDirectory(prefix="vm-graph-fixture-") as scratch:
+    with tempfile.TemporaryDirectory(prefix="remote-graph-fixture-") as scratch:
         monkeypatch.setattr(tempfile, "tempdir", scratch)
         (graph_root / TARGET).write_text(
             'import os\nfrom pathlib import Path\n'
@@ -440,7 +442,7 @@ def test_vm_graph_keeps_every_temporary_folder_in_the_private_root_and_records_r
         _commit_fixture(graph_root, TARGET)
         words = [sys.executable, "dev/tools/test_graph.py", "run", "-n", "2", "--files", CANARY, TARGET]
         payload = base64.urlsafe_b64encode(json.dumps(["run", words]).encode("ascii")).decode("ascii")
-        assert vm.main(["_run_here", payload]) == 0
+        assert remote.main(["_run_here", payload]) == 0
         assert not list(Path(scratch).iterdir())
     status = _test_graph(graph_root, "status").stdout
     assert "test_target.py:" not in status
@@ -2286,7 +2288,6 @@ def test_fresh_repository_creates_only_the_new_store(graph_root):
 # whole guard, and deletes this constant when it is empty.
 _WHOLE_GUARDS_AWAITING_BLOCKS = frozenset({
     "dev/modules/model-selection.md",
-    "examples/scientific-minimal/test_water_budget.py",
     "templates/modules/default-on/measurements.py",
     "templates/modules/default-on/token_budget.py",
     "templates/modules/default-on/verify_counts.py",
