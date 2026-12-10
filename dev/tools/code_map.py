@@ -913,7 +913,11 @@ def _planned_lines(path: str) -> tuple[list[dict[str, str]], str | None]:
         return [], "Plan file could not be read safely: " + str(exc)
     inside = False
     for index, line in enumerate(lines):
-        if re.search(r"\bplanned symbols\b", line, re.IGNORECASE):
+        heading = re.fullmatch(r"#{1,6}\s+planned symbols[.:]?(?:\s+#+)?",
+                               line.strip(), re.IGNORECASE)
+        label = re.match(r"^\s*\*\*planned symbols[.:]?\*\*[.:]?(?:\s|$)",
+                         line, re.IGNORECASE)
+        if heading or label:
             inside = True
             continue
         if inside and re.match(r"^#{1,3}\s", line):
