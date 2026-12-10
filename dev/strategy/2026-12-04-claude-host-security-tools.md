@@ -116,6 +116,18 @@ I have no adopter-agent record establishing GitLab feature availability and data
 
 After publication, I also queried the public `commits/SHA/check-runs` endpoint for each sampled commit. All 30 returned zero check runs. This establishes what the public checks endpoint showed at the time of the read. Secret-scanning coverage and private alert counts remain unknown.
 
+### CodeQL alerts on `master`, 2026-12-10
+
+The Maintainer supplied a GitHub screenshot showing eight open, high-severity CodeQL alerts on `master`. The screenshot identifies the reported lines and branch. It does not include the scan commit or CodeQL's data-flow traces. I checked the reported lines against local `origin/master` at `8556337ae`, and checked the corresponding development code at `50f8e72a9`. The files form three pairs of byte-identical local and shipped copies.
+
+| Alerts | What the code does | Initial disposition |
+|---|---|---|
+| 1–2, bad HTML filtering regexp | The Markdown link checker omits comments before looking for links and headings. It does not render the result as HTML. The same comment handling exists on `0.11-dev`. | Review comment parsing for link-check accuracy. I found no HTML rendering path through this filter. |
+| 3–4, incomplete URL substring sanitization | The hook inspector looks for a pre-commit framework marker in the hook text. A match sends the hook to manual review. The check remains on `0.11-dev`. | The substring can cause an unnecessary manual review. I found no URL trust decision or network request at this check. |
+| 5–8, clear-text logging | The test graph prints changed repository-relative module paths and, in long output, the test paths that import them. The diagnostic moved into `_test_graph/core/select.py` and still prints paths on `0.11-dev`. | Inspect one CodeQL trace for each reported print site before deciding. My source read found path names at those sites. Private path names can still matter if diagnostic output is shared. |
+
+This is evidence from the host layer on `master`. It gives us findings to triage alongside Cairn's checks. The alerts do not supply results on the same revisions as the 30-commit sample. I did not open or dismiss any alert in GitHub.
+
 ## What the local security checks protect
 
 I read the following control paths at `915c7025a`. The comparisons above measure advisory results and host coverage. This inventory records a separate judgment about what a researcher would lose if each control were removed. Repeated checks with the same purpose share a row.
