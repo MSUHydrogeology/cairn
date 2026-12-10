@@ -12,7 +12,6 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 
 ## Waiting on you
 
-- **Waiting on Maintainer**: Confirm GitHub's current repository release immutability setting and review the verified v0.10.1 archive comparison. [Public release evidence](release/evidence/v0.10.1-publication-metadata-2026-12-10.md)
 
 ## v0.11
 
