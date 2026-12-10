@@ -29,6 +29,7 @@ Promises:
 
 from dataclasses import dataclass
 import hashlib
+from itertools import chain
 import posixpath
 import re
 import sys
@@ -166,50 +167,92 @@ class Parsed:
     links: tuple = ()  # ``(bound name, reference, member or None)`` of the include, import or source forms
 
 
-def _text(parsed, numbers):
+class SourceLayout(dict):
+    """The selector's line layout over one parsed file.
+
+    Promises:
+    - Keep grouped line ranges separate from each owner's ordered hash input.
+    - Keep one entry per physical line in ``code``, with None for unowned blank or comment-only lines.
+    """
+
+    def __init__(self, fields, *, parsed, group_ranges, owner_ranges, code, merge_overlaps=False):
+        super().__init__(fields)
+        self.parsed = parsed
+        self.group_ranges = group_ranges
+        self.owner_ranges = owner_ranges
+        self.code = code
+        self.merge_overlaps = merge_overlaps
+
+
+def _text(code, numbers):
     """Return the code of the numbered lines (1-based) without comments, blank lines or indentation."""
-    return '\n'.join(parsed.code[number - 1] for number in sorted(numbers) if parsed.code[number - 1] is not None)
+    return '\n'.join(code[number - 1] for number in numbers if code[number - 1] is not None)
 
 
-def _sha(text):
-    return hashlib.sha256(text.encode('utf-8', 'surrogatepass')).hexdigest()
+def _encode(text):
+    return text.encode('utf-8', 'surrogatepass')
 
 
-def _promise_units(parsed):
-    """Return ``{promise unit: [normalized Promises text]}`` of the header and of each definition's help block."""
-    units = {}
-    header = parsed.sections.get('promises')
-    if header is not None:
-        units.setdefault(_MODULE_PROMISE_UNIT, []).append(normalized(header))
-    for item in parsed.definitions:
-        if item.promises is not None:
-            units.setdefault(item.name + _PROMISE_SUFFIX, []).append(normalized(item.promises))
-    return units
+def _unit_digests(texts):
+    return {unit: hashlib.sha256(_encode('\n'.join(parts))).hexdigest() for unit, parts in texts.items()}
+
+
+def code_unit_key(text):
+    """Name a code unit that does not bind a name.
+
+    Promises:
+    - Return the existing ``@code:`` key derived from the supplied text.
+    """
+    return '@code:' + hashlib.sha1(_encode(text), usedforsecurity=False).hexdigest()[:12]
+
+
+def _merge_groups(groups):
+    """Merge the names and lines of groups that share a line."""
+    while True:
+        owner, clash = {}, None
+        for names, covered in groups.items():
+            for number in covered:
+                if owner.setdefault(number, names) != names:
+                    clash = (owner[number], names)
+                    break
+            if clash:
+                break
+        if clash is None:
+            return
+        first, second = clash
+        merged = groups.pop(first) | groups.pop(second)
+        names = first | second
+        groups[names] = groups.get(names, set()) | merged
 
 
 class Reader:
     """The reader interface of ``core/facts.py`` over one language's parser.
 
-    ``parse(raw)`` returns a ``Parsed`` or None for a file it refuses (it should be memoized with ``source_fact``).
-    ``plugin`` is the plugin name and ``suffix`` the source suffix; ``describe`` names the language in a message.
+    The default operations use ``Parsed``. A plugin with another parser can supply the ordered text, bytes and
+    layout that the shared digest and grouping operations consume.
     """
 
     ROLE = 'code'
 
-    def __init__(self, *, plugin, suffix, parse, resolve=None, private_reach=False):
+    def __init__(self, *, plugin, suffix, parse, resolve=None, private_reach=False, reach_by_names=None):
         self.PLUGIN = plugin
         self.suffix = suffix
         self.parse = parse
         self.resolve = resolve
         self.private_reach = private_reach
+        self.reach_by_names = private_reach if reach_by_names is None else reach_by_names
 
     def install(self, module_name):
-        """Publish the interface as the module-level names of the reader module ``module_name``."""
+        """Publish the interface as module-level names.
+
+        Promises:
+        - Publish the reader's operations and its declared reach capabilities on the named module.
+        """
         module = sys.modules[module_name]
         module.ROLE = self.ROLE
         module.PLUGIN = self.PLUGIN
         module.PRIVATE_REACH = self.private_reach
-        module.REACH_BY_NAMES = self.private_reach  # a whole-file include or import names no member: names decide
+        module.REACH_BY_NAMES = self.reach_by_names
         for name in ('handles', 'module_name', 'is_special', 'is_support', 'is_package_init', 'plugin_candidates',
                      'fixture_kinds', 'normalize_newlines', 'summarize', 'definition_digests', 'block_digests',
                      'file_digest', 'declared_input', 'guard_declaration', 'source_layout', 'lines_hash',
@@ -249,8 +292,13 @@ class Reader:
         """Return no fixtures: there is no fixture registry."""
         return {}
 
-    def normalize_newlines(self, raw):
-        """Return the source with CRLF and bare CR line endings turned into LF."""
+    @staticmethod
+    def normalize_newlines(raw):
+        """Normalize the byte-level line endings.
+
+        Promises:
+        - Turn CRLF and bare CR line endings into LF and preserve the other bytes.
+        """
         return raw.replace(b'\r\n', b'\n').replace(b'\r', b'\n')
 
     def summarize(self, path, raw, config, needles=(), *, declarations=False, isTest=False):
@@ -275,7 +323,7 @@ class Reader:
         }
         if declarations:
             summary['declarations'] = {} if isTest else {
-                unit: list(found) for unit, found in _promise_units(parsed).items()}
+                unit: list(found) for unit, found in self.promise_units(parsed).items()}
         if isTest:
             links = [(bound, target, member) for bound, reference, member in parsed.links
                      for target in self.resolve(reference, path)] if self.resolve else []
@@ -288,42 +336,73 @@ class Reader:
                 summary['absoluteImports'] = set()
         return summary
 
-    def definition_digests(self, raw, *, promises):
-        """Return ``(opaque, {unit key: digest})`` for a file; see ``core/facts.py``.
+    def promise_units(self, parsed):
+        """Return ordered promise text by unit key.
 
-        A definition's key is its name (a method's is ``Class.method``); the code outside every definition is one
-        ``@code:`` unit; a script's code is that unit.
+        Promises:
+        - Return normalized promise text grouped by unit, or None if it cannot be read.
+        """
+        units = {}
+        header = parsed.sections.get('promises')
+        if header is not None:
+            units.setdefault(_MODULE_PROMISE_UNIT, []).append(normalized(header))
+        for item in parsed.definitions:
+            if item.promises is not None:
+                units.setdefault(item.name + _PROMISE_SUFFIX, []).append(normalized(item.promises))
+        return units
+
+    def definition_units(self, parsed, *, promises):
+        """Give the text from which definition digests are made.
+
+        Promises:
+        - Return ordered text pieces by unit key, including promise text when requested, or None if unreadable.
+        """
+        texts = self.promise_units(parsed) if promises else {}
+        for item in parsed.definitions:
+            texts.setdefault(item.name, []).append(_text(parsed.code, sorted(item.own)))
+        if parsed.rest:
+            text = _text(parsed.code, sorted(parsed.rest))
+            texts.setdefault(code_unit_key(text), []).append(text)
+        return texts
+
+    def definition_digests(self, raw, *, promises):
+        """Return definition digests for a file.
+
+        Promises:
+        - Return ``(opaque, {unit key: digest})``; an absent file has no units and is not opaque.
         """
         if raw is None:
             return False, {}
         parsed = self._parsed(raw)
-        if parsed is None:
-            return True, {}
-        texts = {}
-        if promises:
-            for unit, found in _promise_units(parsed).items():
-                texts.setdefault(unit, []).extend(found)
-        for item in parsed.definitions:
-            texts.setdefault(item.name, []).append(_text(parsed, item.own))
-        if parsed.rest:
-            text = _text(parsed, parsed.rest)
-            texts.setdefault('@code:' + hashlib.sha1(text.encode('utf-8', 'surrogatepass'), usedforsecurity=False)
-                             .hexdigest()[:12], []).append(text)
-        return False, {key: _sha('\n'.join(parts)) for key, parts in texts.items()}
+        texts = None if parsed is None else self.definition_units(parsed, promises=promises)
+        return (True, {}) if texts is None else (False, _unit_digests(texts))
 
     def block_digests(self, raw):
-        """Return ``{unit key: digest}`` of each promise block of a file, or an empty dictionary if it is opaque."""
+        """Return digests of the promise blocks in a file.
+
+        Promises:
+        - Return one digest per readable promise unit; absent or opaque files return an empty mapping.
+        """
         parsed = self._parsed(raw) if raw is not None else None
-        if parsed is None:
-            return {}
-        return {unit: _sha('\n'.join(found)) for unit, found in _promise_units(parsed).items()}
+        return {} if parsed is None else _unit_digests(self.promise_units(parsed) or {})
+
+    def file_bytes(self, path, parsed):
+        """Supply the input for the whole-file digest.
+
+        Promises:
+        - Return the canonical whole-file bytes, or None when they cannot be read.
+        """
+        return _encode(_text(parsed.code, range(1, len(parsed.code) + 1)))
 
     def file_digest(self, path, raw, blob):
-        """Return the key value for a whole file: its comment-free digest, else its Git blob id ``blob``."""
+        """Return the key value for a whole file.
+
+        Promises:
+        - Return the prefixed digest of the canonical bytes, or the supplied blob ID when they cannot be read.
+        """
         parsed = self._parsed(raw)
-        if parsed is None:
-            return blob
-        return 'code:' + _sha(_text(parsed, range(1, len(parsed.code) + 1)))
+        data = None if parsed is None else self.file_bytes(path, parsed)
+        return blob if data is None else 'code:' + hashlib.sha256(data).hexdigest()
 
     def declared_input(self, path, raw):
         """Raise unless ``raw`` is a readable file whose every promise block is written out."""
@@ -332,7 +411,7 @@ class Reader:
             raise ValueError('unreadable source')
         if parsed.issues:
             raise ValueError('invalid declaration')
-        if not all(all(found) for found in _promise_units(parsed).values()):
+        if not all(all(found) for found in self.promise_units(parsed).values()):
             raise ValueError('empty promise declaration')
 
     def guard_declaration(self, raw, config):
@@ -342,32 +421,60 @@ class Reader:
             return None
         return set(), set(parsed.sections.get('guards', ())), set(parsed.issues)
 
-    def source_layout(self, raw):
-        """Return the lines of a file and which of them each definition owns, or None if the file is opaque."""
-        parsed = self._parsed(raw) if raw is not None else None
-        if parsed is None:
-            return None
+    def layout_from_parsed(self, parsed):
+        """Supply grouped and owned lines for a parsed file.
+
+        Promises:
+        - Return a layout with the grouped lines and the hash input for each owner, or None if it cannot be read.
+        """
         owners, groups = {}, {}
         for item in parsed.definitions:
             owners.setdefault(item.name, set()).update(item.owner)
             groups.setdefault(item.name, set()).update(item.own)
-        return {'parsed': parsed, 'owners': owners, 'groups': groups}
+        return SourceLayout(
+            {'parsed': parsed, 'owners': owners, 'groups': groups}, parsed=parsed, code=parsed.code,
+            group_ranges={frozenset((name,)): (lines,) for name, lines in groups.items()},
+            owner_ranges={name: (sorted(lines),) for name, lines in owners.items()},
+        )
+
+    def source_layout(self, raw):
+        """Return the lines of a file and which of them each definition owns.
+
+        Promises:
+        - Return a layout the reader can group and hash, or None for an absent or opaque file.
+        """
+        parsed = self._parsed(raw) if raw is not None else None
+        return None if parsed is None else self.layout_from_parsed(parsed)
+
+    def line_bytes(self, layout, numbers):
+        """Supply the hash input for selected lines.
+
+        Promises:
+        - Return the canonical bytes for the numbered lines in the supplied order.
+        """
+        return _encode(_text(layout.code, numbers))
 
     def lines_hash(self, layout, numbers):
-        """Return the digest of the numbered lines (1-based) of a laid-out file, without comments or blank lines."""
-        return _sha(_text(layout['parsed'], numbers))
+        """Return the digest of selected lines.
+
+        Promises:
+        - Hash the numbered lines in file order using the reader's canonical bytes.
+        """
+        return hashlib.sha256(self.line_bytes(layout, sorted(numbers))).hexdigest()
 
     def line_groups(self, layout):
         """Partition a file's lines into entries, so that every line is in exactly one.
 
-        Returns ``({frozenset of names: set of line numbers}, rest line numbers)``: one entry for each definition
-        (a method apart from its class), and ``rest`` for the code none covers. A blank or comment-only line goes
-        with the entry above it.
+        Promises:
+        - Return named groups and unowned lines without mutating the supplied layout.
+        - Assign a blank or comment-only line outside a group to the preceding entry, if there is one.
         """
-        groups = {frozenset((name,)): set(numbers) for name, numbers in layout['groups'].items()}
+        groups = {names: set(chain.from_iterable(ranges)) for names, ranges in layout.group_ranges.items()}
+        if layout.merge_overlaps:
+            _merge_groups(groups)
         owner = {number: names for names, numbers in groups.items() for number in numbers}
         rest, current = set(), None
-        for number, line in enumerate(layout['parsed'].code, 1):
+        for number, line in enumerate(layout.code, 1):
             if number in owner:
                 current = owner[number]
             elif line is not None:
@@ -380,14 +487,31 @@ class Reader:
         return groups, rest
 
     def owner_hash(self, layout, name):
-        """Return the digest of the lines guard ``name`` covers (a method: with its class's own lines), or None."""
-        numbers = layout['owners'].get(name)
-        return None if not numbers else _sha(_text(layout['parsed'], numbers))
+        """Return the digest of the lines a guard covers.
+
+        Promises:
+        - Hash the owner's canonical lines in the layout's order, or return None for an unknown owner.
+        """
+        ranges = layout.owner_ranges.get(name)
+        if not ranges or not any(ranges):
+            return None
+        return hashlib.sha256(self.line_bytes(layout, chain.from_iterable(ranges))).hexdigest()
+
+    def test_bytes(self, raw, layout):
+        """Supply the input for the test-file digest.
+
+        Promises:
+        - Return the reader's canonical bytes for the test file.
+        """
+        return self.line_bytes(layout, range(1, len(layout.code) + 1))
 
     def test_hash(self, raw, layout):
-        """Return the digest of a test file's code without comments or blank lines."""
-        parsed = layout['parsed']
-        return _sha(_text(parsed, range(1, len(parsed.code) + 1)))
+        """Return the digest of a test file.
+
+        Promises:
+        - Hash the reader's canonical test-file bytes.
+        """
+        return hashlib.sha256(self.test_bytes(raw, layout)).hexdigest()
 
 
 # ---------------------------------------------------------------------------

@@ -18,22 +18,22 @@ Promises:
 
 import ast
 import copy
-import hashlib
 import io
 import re
 import tokenize
 import warnings
+from dataclasses import dataclass
 
 from .. import source_fact as _source_fact
+from .. import scan
 from ...core import facts
-
-ROLE = 'code'
-PRIVATE_REACH = True  # `public` follows the language's own rule, so `coupling` can count private reach
 
 _OPAQUE_ERRORS = facts.OPAQUE_ERRORS
 _SIZE_LIMIT_BYTES = facts.SIZE_LIMIT_BYTES
 _MODULE_PROMISE_UNIT = facts.MODULE_PROMISE_UNIT
 _PROMISE_SUFFIX = facts.PROMISE_SUFFIX
+_SUFFIX = '.py'
+normalize_newlines = scan.Reader.normalize_newlines
 
 
 _DEFINITION_TYPES = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
@@ -59,6 +59,25 @@ def _source_tree(source):
     return tree
 
 
+@dataclass(eq=False)
+class _Source:
+    raw: bytes
+    normalized: bytes
+    tree: ast.Module
+
+
+@_source_fact
+def _parse(raw):
+    """Supply the cached syntax tree and its source bytes to the shared reader."""
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter('ignore')
+            normalized = normalize_newlines(raw)
+            return _Source(raw, normalized, _source_tree(normalized))
+    except _OPAQUE_ERRORS:
+        return None
+
+
 def _test_file_limit(root, name, *, default=None):
     """Read the shared pytest threshold as a literal without importing conftest."""
     try:
@@ -77,22 +96,6 @@ def _test_file_limit(root, name, *, default=None):
     if type(value) is not int or value < 1:
         raise ValueError('the configured test file limit could not be read')
     return value
-
-
-def _normalize_newlines(rawBytes):
-    """Return the source with CRLF and bare CR line endings turned into LF.
-
-    Parameters
-    ----------
-    rawBytes : bytes
-        The file as stored.
-
-    Returns
-    -------
-    bytes
-        The same source with LF line endings.
-    """
-    return rawBytes.replace(b'\r\n', b'\n').replace(b'\r', b'\n')
 
 
 _CODING_LINE = re.compile(r'[ \t\f]*#.*?coding[:=][ \t]*[-\w.]+')
@@ -151,17 +154,10 @@ def _comment_free_text(source):
     return None if lines is None else '\n'.join(line for line in lines if line is not None)
 
 
-def _stable_hash(path, raw, blob):
-    """Return the key value for a whole file: the hash of a Python file's source without comments and blank
-    lines (``code:`` and 64 hex characters), else its Git blob id ``blob``.
-
-    A file that is not ``.py``, was not read, or cannot be tokenized or parsed keeps its blob id, so an edit
-    to a comment or a blank line changes the key of no Python file that parses.
-    """
-    if not (path.endswith('.py') and isinstance(raw, bytes) and len(raw) <= _SIZE_LIMIT_BYTES):
-        return blob
-    text = _comment_free_text(_normalize_newlines(raw))
-    return blob if text is None else 'code:' + hashlib.sha256(text.encode('utf-8')).hexdigest()
+def _file_bytes(path, parsed):
+    """Supply the whole-file bytes after applying Python's token rules."""
+    text = _comment_free_text(parsed.normalized) if path.endswith(_SUFFIX) else None
+    return None if text is None else text.encode('utf-8')
 
 
 def _doc_section(node, name):
@@ -276,13 +272,7 @@ def _label(node):
         return repr(node.value)[:60]
     if isinstance(node, (ast.Name, ast.Attribute)):
         return ast.unparse(node)[:60]
-    return _code_key(ast.dump(node))[-8:]
-
-
-def _code_key(text):
-    """Return the unit key of a statement that binds no name."""
-    digest = hashlib.sha1(text.encode('utf-8', 'surrogatepass'), usedforsecurity=False)
-    return '@code:' + digest.hexdigest()[:12]
+    return scan.code_unit_key(ast.dump(node))[-8:]
 
 
 def _assigned(node):
@@ -353,46 +343,25 @@ def _module_units(tree, docText):
                     add(f'@{target.value.id}[{_label(target.slice)}]', ast.dump(value))
             else:
                 text = _shallow_dump(node)
-                add(_code_key(text), text)
+                add(scan.code_unit_key(text), text)
         elif isinstance(node, ast.Pass) or (
             isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant)
         ):
             continue
         else:
             text = _shallow_dump(node)
-            add(_code_key(text), text)
+            add(scan.code_unit_key(text), text)
     return units
 
 
 @_source_fact
-def _module_definitions(rawBytes, *, promises):
-    """Return whether a file is opaque, and a digest for each definition in it.
-
-    A file is opaque if it is over the size limit, or if reading, parsing or
-    dumping it raises one of the errors in ``_OPAQUE_ERRORS``. An opaque file
-    has no digests; the caller reports it, and nothing raises.
-
-    Parameters
-    ----------
-    rawBytes : bytes or None
-        The file as stored, or None if the file is absent on this side.
-
-    Returns
-    -------
-    tuple of (bool, dict)
-        ``(opaque, {qualified name: digest})``. Repeated names (a property
-        setter, an overload, a conditional definition) share one digest that
-        covers all their bodies in order.
-    """
-    if rawBytes is None:
-        return False, {}
-    if len(rawBytes) > _SIZE_LIMIT_BYTES:
-        return True, {}
+def _definition_units(parsed, *, promises):
+    """Supply ordered text for AST units, keeping all occurrences of a repeated name."""
     try:
         with warnings.catch_warnings():
             warnings.simplefilter('ignore')
-            tree = _source_tree(_normalize_newlines(rawBytes))
-            docText = ast.get_docstring(tree, clean=False) if b'__doc__' in rawBytes else None
+            tree = parsed.tree
+            docText = ast.get_docstring(tree, clean=False) if b'__doc__' in parsed.raw else None
             texts = _promise_texts(tree, _collect_definitions(tree.body, '', [])) if promises else {}
             tree = _without_docstrings(tree)
             ast.dump(tree)
@@ -401,37 +370,20 @@ def _module_definitions(rawBytes, *, promises):
             for key, parts in _module_units(tree, docText).items():
                 texts.setdefault(key, []).extend(parts)
     except _OPAQUE_ERRORS:
-        return True, {}
-    digests = {
-        qualName: hashlib.sha256('\n'.join(parts).encode('utf-8', 'surrogatepass')).hexdigest()
-        for qualName, parts in texts.items()
-    }
-    return False, digests
+        return None
+    return texts
 
 
 @_source_fact
-def _block_digests(rawBytes):
-    """Return ``{unit key: SHA-256}`` for each promise block of a source file, read from its text alone.
-
-    The unit keys are the selector's (``@__promises__`` for the module block,
-    ``<qualified name>#promises`` for a definition) and each digest is the
-    selector's: the SHA-256 of the unit's promise texts joined by a newline.
-    No ``ast.dump`` text goes into a digest. A file that is absent, over the
-    size limit or cannot be parsed has none.
-    """
-    if rawBytes is None or len(rawBytes) > _SIZE_LIMIT_BYTES:
-        return {}
+def _promise_units(parsed):
+    """Supply normalized docstring promise text without dumping the syntax tree."""
     try:
         with warnings.catch_warnings():
             warnings.simplefilter('ignore')
-            tree = _source_tree(_normalize_newlines(rawBytes))
-            texts = _promise_texts(tree, _collect_definitions(tree.body, '', []))
+            tree = parsed.tree
+            return _promise_texts(tree, _collect_definitions(tree.body, '', []))
     except _OPAQUE_ERRORS:
-        return {}
-    return {
-        unit: hashlib.sha256('\n'.join(parts).encode('utf-8', 'surrogatepass')).hexdigest()
-        for unit, parts in texts.items()
-    }
+        return None
 
 
 _GUARD_NAME = r'[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*'
@@ -675,7 +627,7 @@ def _summarize(path, rawBytes, config, needles=(), *, declarations=False, isTest
     try:
         with warnings.catch_warnings():
             warnings.simplefilter('ignore')
-            tree = _source_tree(_normalize_newlines(rawBytes))
+            tree = _source_tree(normalize_newlines(rawBytes))
             summary = {'path': path, 'kinds': {}, 'topDefs': set(), 'refs': {}}
             definitions = _collect_definitions(tree.body, '', [])
             for qualName, node in definitions:
@@ -770,7 +722,7 @@ def _guard_declaration(raw, config):
     try:
         with warnings.catch_warnings():
             warnings.simplefilter('ignore')
-            promises, paths = _test_guards(_source_tree(_normalize_newlines(raw)), config, issues)
+            promises, paths = _test_guards(_source_tree(normalize_newlines(raw)), config, issues)
     except _OPAQUE_ERRORS:
         return None
     return promises, paths, issues
@@ -800,116 +752,54 @@ def _bound_names(node):
 
 
 @_source_fact
-def _source_layout(rawBytes):
-    """Return the lines of a source file and where its names are bound, or None if it cannot be parsed.
-
-    The result is a dict: ``lines`` (bytes, newline-normalized), ``tree``,
-    ``source`` (the newline-normalized bytes), ``named`` (``[(names, first line, last line)]`` for each statement outside
-    function and class bodies that binds names) and ``qualified`` (``{qualified
-    definition name: [(first line, last line)]}``).
-    """
-    if rawBytes is None or len(rawBytes) > _SIZE_LIMIT_BYTES:
-        return None
-    normalized = _normalize_newlines(rawBytes)
+def _layout_from_source(parsed):
+    """Supply binding spans for groups and ordered definition spans for owner hashes."""
+    named, qualified = [], {}
     try:
         with warnings.catch_warnings():
             warnings.simplefilter('ignore')
-            tree = _source_tree(normalized)
-            named = [
-                (frozenset(names), *_span(node)) for node in _walk_statements(tree.body)
-                if hasattr(node, 'lineno') and (names := _bound_names(node))
-            ]
-            qualified = {}
-            for qualName, node in _collect_definitions(tree.body, '', []):
+            for node in _walk_statements(parsed.tree.body):
+                if hasattr(node, 'lineno') and (names := _bound_names(node)):
+                    named.append((frozenset(names), *_span(node)))
+            for qualName, node in _collect_definitions(parsed.tree.body, '', []):
                 qualified.setdefault(qualName, []).append(_span(node))
     except _OPAQUE_ERRORS:
         return None
-    return {'lines': normalized.split(b'\n'), 'tree': tree, 'named': named, 'qualified': qualified,
-            'source': normalized}
-
-
-def _lines_hash(lines, numbers, source=None):
-    """Return the SHA-256 of the numbered lines (1-based), in file order.
-
-    With ``source`` (the file's normalized bytes) the lines are taken without comments and blank lines
-    (``_comment_free_lines``) when the file allows it.
-    """
-    stripped = None if source is None else _comment_free_lines(source)
-    if stripped is not None:
-        text = '\n'.join(stripped[number - 1] for number in sorted(numbers) if stripped[number - 1] is not None)
-        return hashlib.sha256(text.encode('utf-8')).hexdigest()
-    return hashlib.sha256(b'\n'.join(lines[number - 1] for number in sorted(numbers))).hexdigest()
-
-
-def _line_groups(layout):
-    """Partition a file's lines into entries, so that every line is in exactly one.
-
-    Returns ``({frozenset of names: set of line numbers}, rest line numbers)``.
-    Statements that bind the same names form one entry, and statements that
-    share a line form one entry named by all their names. ``rest`` is every
-    code line no name covers. A blank or comment-only line outside every
-    statement goes with the entry of the code line above it (``rest`` when
-    that line is in ``rest`` or there is none), so adding or removing a
-    function does not change its neighbours.
-    """
     groups = {}
-    for names, first, last in layout['named']:
-        groups.setdefault(names, set()).update(range(first, last + 1))
-    while True:
-        owner, clash = {}, None
-        for names, covered in groups.items():
-            for number in covered:
-                if owner.setdefault(number, names) != names:
-                    clash = (owner[number], names)
-                    break
-            if clash:
-                break
-        if clash is None:
-            break
-        merged = groups.pop(clash[0]) | groups.pop(clash[1])
-        key = clash[0] | clash[1]
-        groups[key] = groups.get(key, set()) | merged
-    rest = set()
-    current = None
-    for number, line in enumerate(layout['lines'], 1):
-        if number in owner:
-            current = owner[number]
-        elif line.strip() and not line.lstrip().startswith(b'#'):
-            current = None
-            rest.add(number)
-        elif current is None:
-            rest.add(number)
-        else:
-            groups[current].add(number)
-    return groups, rest
+    spans = {name: set(ranges) for name, ranges in qualified.items()}
+    for names, first, last in named:
+        groups.setdefault(names, []).append(range(first, last + 1))
+        for name in names:
+            spans.setdefault(name, set()).add((first, last))
+    owners = {
+        name: tuple(range(first, last + 1) for first, last in sorted(ranges))
+        for name, ranges in spans.items()
+    }
+    lines = parsed.normalized.split(b'\n')
+    code = [line if line.strip() and not line.lstrip().startswith(b'#') else None for line in lines]
+    fields = {'lines': lines, 'tree': parsed.tree, 'named': named, 'qualified': qualified, 'source': parsed.normalized}
+    return scan.SourceLayout(fields, parsed=parsed, group_ranges=groups, owner_ranges=owners, code=code,
+                             merge_overlaps=True)
 
 
-def _owner_hash(layout, name):
-    """Return the SHA-256 of the lines of the owner ``name`` (qualified, or a bound name), or None.
-
-    The lines are taken without comments and blank lines when the file allows it (``_comment_free_lines``).
-    """
-    spans = set(layout['qualified'].get(name, ()))
-    spans.update((first, last) for names, first, last in layout['named'] if name in names)
-    if not spans:
-        return None
-    numbers = [number for first, last in sorted(spans) for number in range(first, last + 1)]
-    stripped = _comment_free_lines(layout['source'])
+def _line_bytes(layout, numbers):
+    """Read hashed lines using the token rules, falling back to the exact normalized bytes."""
+    stripped = _comment_free_lines(layout.parsed.normalized)
     if stripped is not None:
         text = '\n'.join(stripped[number - 1] for number in numbers if stripped[number - 1] is not None)
-        return hashlib.sha256(text.encode('utf-8')).hexdigest()
-    return hashlib.sha256(b'\n'.join(layout['lines'][number - 1] for number in numbers)).hexdigest()
+        return text.encode('utf-8')
+    return b'\n'.join(layout['lines'][number - 1] for number in numbers)
 
 
-def _test_hash(raw, layout):
-    """Return the SHA-256 of a test file without its module docstring, or of all of it if it reads ``__doc__``.
+def _test_bytes(raw, layout):
+    """Supply a test's code without its module docstring, or all code if it reads ``__doc__``.
 
     Comments and blank lines are removed first (``_comment_free_lines``; a file that allows no removal is hashed
     as it is), then the docstring is cut from what is left, so a comment-only or blank-line-only edit changes
     nothing.
     """
-    normalized = _normalize_newlines(raw)
-    tree = layout['tree']
+    normalized = normalize_newlines(raw)
+    tree = layout.parsed.tree
     text = _comment_free_text(normalized)
     if text is not None:
         try:
@@ -918,18 +808,18 @@ def _test_hash(raw, layout):
                 tree = _source_tree(text.encode('utf-8'))
             normalized = text.encode('utf-8')
         except _OPAQUE_ERRORS:
-            tree = layout['tree']
+            tree = layout.parsed.tree
     first = tree.body[0] if tree.body else None
     if b'__doc__' in raw or not (
         isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant) and isinstance(first.value.value, str)
     ):
-        return hashlib.sha256(normalized).hexdigest()
+        return normalized
     starts = [0]
     for line in normalized.split(b'\n'):
         starts.append(starts[-1] + len(line) + 1)
     start = starts[first.lineno - 1] + first.col_offset
     end = starts[first.end_lineno - 1] + first.end_col_offset
-    return hashlib.sha256(normalized[:start] + normalized[end:]).hexdigest()
+    return normalized[:start] + normalized[end:]
 
 
 def _fixture_kinds(tree):
@@ -954,11 +844,6 @@ def _fixture_kinds(tree):
 # ---------------------------------------------------------------------------
 # What the core calls
 # ---------------------------------------------------------------------------
-
-
-def handles(path):
-    """Return True for a Python source path."""
-    return path.endswith('.py')
 
 
 def module_name(path, config):
@@ -987,35 +872,15 @@ def plugin_candidates(folder, name):
     return (f'{folder}/{rel}.py', f'{folder}/{rel}/__init__.py', f'{rel}.py', f'{rel}/__init__.py')
 
 
-def normalize_newlines(raw):
-    """Return the source with CRLF and bare CR line endings turned into LF."""
-    return _normalize_newlines(raw)
-
-
 def summarize(path, raw, config, needles=(), *, declarations=False, isTest=False):
     """Return the facts of one source file (see ``core/facts.py``), or None if it is opaque."""
     return _summarize(path, raw, config, needles, declarations=declarations, isTest=isTest)
 
 
-def definition_digests(raw, *, promises):
-    """Return ``(opaque, {unit key: digest})`` for a file; see ``core/facts.py``."""
-    return _module_definitions(raw, promises=promises)
-
-
-def block_digests(raw):
-    """Return ``{unit key: digest}`` of each promise block of a file, or an empty dictionary if it is opaque."""
-    return _block_digests(raw)
-
-
-def file_digest(path, raw, blob):
-    """Return the key value for a whole file: its comment-free digest, else its Git blob id ``blob``."""
-    return _stable_hash(path, raw, blob)
-
-
 def declared_input(path, raw):
     """Raise unless ``raw`` is a readable file whose every promise block is written out."""
     raw.decode('utf-8')
-    tree = _source_tree(_normalize_newlines(raw))
+    tree = _source_tree(normalize_newlines(raw))
     definitions = _collect_definitions(tree.body, '', [])
     if not all(all(parts) for parts in _promise_texts(tree, definitions).values()):
         raise ValueError('empty Python promise declaration')
@@ -1031,31 +896,29 @@ def test_file_limit(root, name, *, default=None):
     return _test_file_limit(root, name, default=default)
 
 
-def source_layout(raw):
-    """Return the lines of a file and where its names are bound, or None if it cannot be parsed."""
-    return _source_layout(raw)
-
-
-def lines_hash(layout, numbers):
-    """Return the digest of the numbered lines (1-based) of a laid-out file."""
-    return _lines_hash(layout['lines'], numbers, layout['source'])
-
-
-def line_groups(layout):
-    """Partition a file's lines into entries, so that every line is in exactly one."""
-    return _line_groups(layout)
-
-
-def owner_hash(layout, name):
-    """Return the digest of the lines of the owner ``name`` (qualified, or a bound name), or None."""
-    return _owner_hash(layout, name)
-
-
-def test_hash(raw, layout):
-    """Return the digest of a test file without its module docstring, or of all of it if it reads ``__doc__``."""
-    return _test_hash(raw, layout)
-
-
 def fixture_kinds(layout):
     """Return ``{name: 'fixture' | 'autouse' | 'hook'}`` for the fixtures and ``pytest_`` hooks of a setup module."""
-    return _fixture_kinds(layout['tree'])
+    return _fixture_kinds(layout.parsed.tree)
+
+
+class _PythonReader(scan.Reader):
+    """Supply Python syntax and canonical inputs to the shared reader."""
+
+    definition_units = staticmethod(_definition_units)
+    promise_units = staticmethod(_promise_units)
+    file_bytes = staticmethod(_file_bytes)
+    layout_from_parsed = staticmethod(_layout_from_source)
+    line_bytes = staticmethod(_line_bytes)
+    test_bytes = staticmethod(_test_bytes)
+    summarize = staticmethod(summarize)
+    declared_input = staticmethod(declared_input)
+    guard_declaration = staticmethod(guard_declaration)
+    fixture_kinds = staticmethod(fixture_kinds)
+    module_name = staticmethod(module_name)
+    is_special = staticmethod(is_special)
+    is_support = staticmethod(is_support)
+    is_package_init = staticmethod(is_package_init)
+    plugin_candidates = staticmethod(plugin_candidates)
+
+
+_PythonReader(plugin=None, suffix=_SUFFIX, parse=_parse, private_reach=True, reach_by_names=False).install(__name__)

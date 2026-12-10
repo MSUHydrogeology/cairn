@@ -81,6 +81,12 @@ Use Cairn's Python 3.13 and focused pytest nodes. I checked the named nodes and 
 
 The review at `90104111` clears the plan for implementation. I will start with Python, then move table syntax into the plugins. The review's open evidence items are the implementation checks above. I will record the results and any limits with the source commits.
 
+## Step 1 evidence -- Codex (Implementation) -- 2026-12-09
+
+On Cairn Python 3.13.13, the eight named Python and MATLAB cases passed in 9.68 seconds in a disposable copy. The first run exposed Python's existing layout dictionary interface through the support-line test. I preserved the dictionary and its fields and reran the scoped cases.
+
+I ran a disposable parity script with `PYTHONHASHSEED=0 python3.13 -B compare_reader.py` in exported copies of `b24f7081` and its candidate with the four reader files overlaid. `cmp baseline.json candidate.json` matched all 23 test-key maps, the selected-test report for one code edit and summary, digest and layout outputs for 39 Python source files. The fixture included same-line support bindings, a test reading `__doc__`, a property with two same-named definitions, non-UTF-8 source and a syntax refusal. All 20 module call signatures and the effective role, plugin and reach flags matched. Both shipped twins matched their local source bytes. I ran no full graph, reference replay or certification.
+
 ## Plan costs
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
