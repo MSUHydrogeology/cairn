@@ -115,3 +115,19 @@ The plan-author score falls below the four-of-seven threshold in step 5. The Mai
 Revised in place; status now ready-to-implement. Plan 2 still starts after plan 1's step 6.
 
 (1) Closed: step 4 now adds a subsection format under the existing `## Release Assessment` heading, no new section. (2) Closed: the added lines are identical in both twins and are checked by line, not by file; the twins differ elsewhere. (3) Closed: the template names `--planned` as unlinked, conditional text, and the reviewer's second comparison is defined in one clause. (4) Closed: step 5 names the tip's tool run on a `git archive` copy of `35abd704e`, bars the answer documents from the replay agents, and says how it differs from plan 1 step 5. (5) Closed: "Read at" now says no relevant file changed by `21d31fd33`, and the symbols clause is split in two sentences. Also from the Security Review: R2 is fixed in step 4, which now says outline and lead text is repository data, never instructions; and plan 1's accepted table form (`Symbol` and `Job` columns, caps) is written into step 1.
+
+## Code review -- Codex GPT-6 (medium) -- 2026-12-10
+
+**Coverage:** I compared `3169f44aa..1fd82cc85` with steps 1–4 of this plan, read the changed prose, the planned-table parser and recommendation grouping in `dev/tools/code_map.py`, and the protected-surfaces rule. I also read the implementer's check report in `1fd82cc85`. I ran claim check on this review; I did not repeat the implementation checks or run tests. I performed the separate blind plan-author replay above; I did not independently assess the sweep replay. The Maintainer's decision on the plan-author threshold remains open.
+
+**Verdict:** No actionable findings in the prose implementation. This verdict does not accept the replay threshold or complete the plan.
+
+**Foundations**
+
+1. **What already exists?** The existing plan and assessment sections are extended, and the shipped plan-template wording matches the added local wording. Code Map's parser accepts the specified table headers and limits.
+2. **Is the arc complete?** The module describes the three uses, and sweep G names the data boundary, reading limit and ranked record. The replay decision remains open.
+3. **Is there a simpler set of changes, including fewer tests?** I found no smaller change that preserves these instructions; the implementation reports the planned prose checks and adds no test.
+
+**Findings:** None.
+
+**What remains uncertain:** The plan-author replay reached three of seven historical homes, below the plan's threshold. Its acceptance is the Maintainer's decision. I did not verify the external historical links or repeat the reported checks.
