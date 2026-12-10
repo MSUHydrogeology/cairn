@@ -118,3 +118,15 @@ The review found no issues. The Windows timing remains to be measured during imp
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Code review -- Codex (GPT-6.2 Sol, Reviewer) -- 2026-12-10
+
+I found no open issue in the receipt change. It still runs two concurrent external acquisition commands and checks that only one acquires the work. The one unrelated commit preserves the original receipt, including its origin and sequence, with zero test files rerun. The subsequent matching failure still leaves a certification gap.
+
+**Foundations**
+
+1. **What already exists?** The existing case still uses external graph verification and the existing scratch checkout. A separate test covers retention.
+2. **Is the arc complete?** The final 35-minute run completed the direct named pytest failure and the last external verification. Both appear in the saved Windows log.
+3. **Is there a simpler set of changes?** The test removes eight repeated unrelated commits and raises its fixture waits. The one-commit assertion covers the intended behavior with fewer Git and graph commands.
+
+I read the committed test change through `31c05fa0`, the recorded coverage comparison, and the Windows result in `18a4bf03`. I did not rerun the named test. This result covers the named case on the configured Windows VM. Planned symbols checked. There are no new public symbols.
