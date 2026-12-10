@@ -3,7 +3,7 @@
 # Plan: The test graph trusts what the project trusts
 
 **Source proposal**: dev/proposals/archive/2026-12-09-claude-graph-trusts-what-the-project-trusts.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`
@@ -19,9 +19,9 @@ A project can name its own compilers, its own build and its own Python interpret
 **Order, updated 2026-12-09.** The runner fold and the environment plan's loader and reader are committed. This plan lands before release certification. The environment plan's joint verification in step 9 follows this plan.
 
 - **Runner fold** (`dev/plans/archive/2026-12-09-fold-runner-execute-steps.md`). Step 4 builds on the shared runner's committed Python launch. The Maintainer withdrew step 7, so the existing host and collection rules hold.
-- **Project environment** (`dev/plans/2026-12-09-establish-the-project-environment.md`). Its loader and reader let step 1 read the host record. The joint verification of a changed recorded interpreter is step 9 of that plan.
+- **Project environment** (`dev/plans/archive/2026-12-09-establish-the-project-environment.md`). Its loader and reader let step 1 read the host record. The joint verification of a changed recorded interpreter is step 9 of that plan.
 - **Release certification** (`dev/plans/2026-12-09-ship-release-certification.md`) lands **after** this plan. This plan changes no collection rule (step 7 is dropped), so that plan starts from release collection as it stands.
-- **Test coupling** (`dev/plans/archive/2026-12-09-test-coupling-in-the-test-graph.md`) and the five-reader work are committed. The [reader interface migration](archive/2026-12-09-one-reader-interface.md) owns reader files. This plan owns the active runner, selector and store work. Recheck status and claims before editing a shared file.
+- **Test coupling** (`dev/plans/archive/2026-12-09-test-coupling-in-the-test-graph.md`) and the five-reader work are committed. The [reader interface migration](2026-12-09-one-reader-interface.md) owns reader files. This plan owns the active runner, selector and store work. Recheck status and claims before editing a shared file.
 
 **Shared files, by sibling**
 
@@ -168,7 +168,7 @@ Tests with no network and no real CMake, in `tests/test_test_graph_project_trust
 
 <!-- cairn:slot documentation-tier-home -->
 **Doc tier home rule** — route doc and doctrine changes by layer per
-[`dev/DOCUMENTATION_PLAN.md`](../DOCUMENTATION_PLAN.md):
+[`dev/DOCUMENTATION_PLAN.md`](../../DOCUMENTATION_PLAN.md):
 cross-cutting prescription → governing layer (`AGENTS.md`);
 deliberation about what to build → deliberation layer (`dev/`);
 description of the software as it is → descriptive layer (`docs/`). A
@@ -310,9 +310,44 @@ The program and package checks used disposable sources on macOS. I did not run a
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Overall coverage is unknown. Recent attribution recovery was partial. 13712 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| code-review-response | gpt-6.2-sol | high | 45 | 2779887.6 | none | unknown |
+| code-review | gpt-6.2-sol | high | 56 | 997848 | none | unknown |
+| 8 | gpt-6.2-sol | high | 77 | 2967323.6 | none | unknown |
+| Code review | gpt-6.1-terra | medium | 19 | 99118.4 | none | unknown |
+| 6 | gpt-6.2-sol | high | 146 | 6299144.8 | none | unknown |
+| 4 | gpt-6.2-sol | high | 117 | 9381926.4 | none | unknown |
+| 5 | gpt-6.2-sol | high | 34 | 2658527.4 | none | unknown |
+| coordination | gpt-6.2-sol | high | 15 | 1073017.8 | none | unknown |
+| 3 | gpt-6.2-sol | high | 71 | 1726448 | none | unknown |
+| 6 | gpt-6.1-terra | medium | 19 | 86179.4 | none | unknown |
+| 1 | gpt-6.2-sol | high | 24 | 639602.8 | none | unknown |
+| 4 | gpt-6.1-terra | medium | 116 | 4080045.6 | none | unknown |
+| 2-closeout | gpt-6.2-sol | high | 19 | 1714950.6 | none | unknown |
+| 2 &#8212; wrapper installer Security Review | gpt-6.2-sol | high | 21 | 331843.6 | none | unknown |
+| 2-installer-registration | gpt-6.2-sol | high | 8 | 680802.8 | none | unknown |
+| 2-build-wrapper | gpt-6.2-sol | high | 12 | 1054149 | none | unknown |
+| 2-focused-checks | gpt-6.2-sol | high | 11 | 947676.4 | none | unknown |
+| installer-registration-decision | gpt-6.2-sol | high | 10 | 836066.2 | none | unknown |
+| plan-paths | gpt-6.2-sol | high | 7 | 578379.8 | none | unknown |
+| 2-wrapper-driver | gpt-6.2-sol | high | 9 | 755945.4 | none | unknown |
+| 2 | gpt-6.1-terra | medium | 13 | 79643.8 | none | unknown |
+| Step 2 | gpt-6.1-terra | medium | 148 | 1800275.8 | none | unknown |
+| Step 1 | gpt-6.1-terra | medium | 121 | 961971.6 | none | unknown |
+| Step 0 | gpt-6.1-terra | medium | 19 | 71644.2 | none | unknown |
+| record Maintainer direction on step 7 | claude-opus-5-5 | high | 42 | 2891184.8 | none | unknown |
+| eight-mac-only | claude-sonnet-5-5 | medium | 3 | 76977.6 | none | unknown |
+| drop-step-7 | claude-sonnet-5-5 | medium | 6 | 158992.3 | none | unknown |
+| respond-to-reviews | claude-sonnet-5-5 | medium | 11 | 738191.2 | none | unknown |
+| open-plan | claude-sonnet-5-5 | medium | 19 | 745579.1 | none | unknown |
+| answer plan reviews | claude-opus-5-5 | high | 4 | 385807.8 | none | unknown |
+| plan-stage Security Review | claude-opus-5-5 | high | 11 | 568660.2 | none | unknown |
+| plan review | claude-opus-5-5 | high | 11 | 869158 | none | unknown |
+
+Commits: 34 before the archive commit (changed the plan or name it).
 
 ## Security Review -- GPT-6.2 Sol (high), installer registration -- 2026-12-09
 
