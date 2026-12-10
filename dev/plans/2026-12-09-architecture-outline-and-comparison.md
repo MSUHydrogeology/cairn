@@ -1,0 +1,83 @@
+# Plan: The code map's outline and two comparison modes
+
+**Source proposal**: dev/proposals/archive/2026-12-09-claude-strengthen-the-architecture-module.md
+**Status**: awaiting-plan-review
+**Plan review**: required(Internal + Internal Security Review)
+**Opened**: 2026-12-09
+**Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`, `dev/rules/testing.md`
+
+Heavy tier, as the Decision fixed it (the Maintainer, 2026-12-09: "Yes, I accept this proposal. Be sure that we use the new Plan format in implementing this one."). This is plan 1 of 2: the tool parts of the proposal's parts A, B and D. Plan 2 (`dev/plans/2026-12-09-architecture-plan-step-and-sweep.md`) carries the plan template, the module text and sweep G, and starts after this plan's step 6. The Maintainer's order on who implements, in chat on 2026-12-09: "Also, have this implemented by agents at the correct tier". The Decision's "new Plan format" is read here as the plan template as it stands, with each plan also carrying the proposal's "Planned symbols" list; that reading is the coordinator's, not the Maintainer's words.
+
+This plan starts after step 4 of the test-coupling plan (`dev/plans/2026-12-09-test-coupling-in-the-test-graph.md`) lands, because that step changes the readers' `public` sets this plan reads. It edits no reader file.
+
+## Build summary
+
+`code_map.py` gains `--outline`, `--planned <plan>` and `--recommend`, which list a project's public functions and classes and compare planned or existing private code against them, without importing or running any scanned file.
+
+## What exists
+
+Read at `9c935d474`; nothing was run.
+
+- `dev/tools/code_map.py` (1,200 lines; twin `templates/modules/team-gated/code_map.py`, installed verbatim to `dev/tools/code_map.py` by `install/_scaffold/config.py` line 1962). It refuses to start unless Python is in `-I` mode. A supervisor (`_supervise_scan`) starts a scan worker under a 60-second command limit; the worker walks the tree by descriptor with no-follow (`_walk`) and hands each Python file's bytes to a second `-I` subprocess (`_parse_source_worker`) under `MAX_SOURCE` (1 MiB), `MAX_AST_NODES`, `MAX_SYMBOLS` and per-file and parser time limits. It has two modes, `--changed` and `--release`, which rank look-alike functions by a syntax-shape and name-word score (`_neighbors`). Each symbol has `name`, `qualified_name`, `kind`, `public` (no leading underscore, and not nested in a function), `line`, `summary` (a docstring, cut to 240 characters), `shape` and `names`. Output is ASCII JSON (`_json_bytes`).
+- The test graph's readers (`dev/tools/_test_graph/languages/<lang>/reader.py` and the shared `scan.py`; twins under `templates/modules/default-on/_test_graph/`). `reader.summarize` returns `kinds`, `public` and, when asked, `declarations` (the `<qualified name>#promises` text) from one file (`core/facts.py`). A refused file returns None. `languages.reader_for(path)` names a file's reader.
+- The package loader `dev/tools/repo_root.py::load_package(tool_dir, package, module_name, attrs=None)`: loads a folder that is a real folder with a real `__init__.py` directly inside the given tool folder, by path, never through `sys.path`, and refuses links.
+- `dev/tools/_session/encoder.py::encode_display` is the one terminal-text escape (the record in `dev/measurement/architecture_review.md` says so). `dev/tools/code_map.py` does not call it today; its output is ASCII JSON.
+- Tests: `tests/security/test_code_map.py` (security cases) and the lock rows in `dev/.cairn/cairn-lock.yml`.
+- The proposal's measurements (at `35abd704e`): the existing neighbor score found one of six jobs; a word comparison of docstring line and name against the public entries put the right home in the top five for 4 of 9 copies; every copy measured was private; all three private homes are used from other files.
+
+**Planned symbols.** All new code is in `code_map.py` and none is a public function for other tools to call, so each is a private helper with a job line (no `Promises:` line, by `dev/rules/testing.md`). Any helper that a later step finds called from another file becomes public and gets a `Promises:` block.
+
+| Symbol | Job |
+|---|---|
+| `_outline_entries` | Turn the scan's symbols into one entry per public function or class, test files left out and byte-identical twins listed once. |
+| `_reader_lines` | Ask the graph's reader for each non-Python file's definitions and promise text, from the tool's own install folder only; a failure gives `(no summary)` and a report. |
+| `_shared_but_private` | List the private names another file imports or reads as a module attribute. |
+| `_word_lead` | Rank outline entries against a line of text by shared words, common words dropped. |
+| `_planned_lines` | Read the "Planned symbols" list out of a plan file through the map's bounded reader. |
+| `_recommendations` | Compare every private function with the outline by the word lead and the shape lead, and group the leads by folder. |
+
+Reuse weighed: `_neighbors` and `_similarity` (the shape lead) are reused as they are for `--recommend`; the new word lead is separate because it compares text to text, not tree to tree. `_walk`, `_parse_file` and `_supervise_scan` are reused for every new mode, so the new modes add no second walker or time limit. For display, step 3 decides between `encode_display` (loaded from the tool's own folder as the readers are) and the ASCII JSON escape that already covers every output byte, and records which in the plan; the proposal says printed text passes through `encode_display`, so that is the default unless the plan review finds the tool must stay without it.
+
+## The work
+
+One commit per step; exact replacement; each commit refreshes the template twin and the lock rows it touches. Before editing for a step, declare it (`intent.py stage`) and claim its files. Doctrine surface: the shipped module's tool and `docs/code-map.md` only; none in `AGENTS.md`, `docs/methodology/` or the install table (no file is added).
+
+1. **Before.** Record the commit and the interpreter. On a copy of the commit (never the shared tree), time `code_map.py`, `--changed` on one file and `--release` under `/usr/bin/time`, and save the outputs to the scratchpad. List which languages' readers are present and which return `public` by the language's own rule (the test-coupling plan's step 1 table, as step 4 of that plan left it). This step changes no shipped file.
+2. **The readers boundary (the Security Review's question).** Add `_reader_lines`. It locates the readers only through `repo_root.load_package` on the tool's own folder (`dev/tools/_test_graph`), never from `--root`; where that folder is absent the outline covers Python only and says so in a diagnostic. It runs a reader inside a subprocess of the same kind as `_parse_source_worker` (isolated mode, the size, node and time limits of `_parse_file`, an environment with only `PYTHONUTF8` and `PYTHONIOENCODING`), so a reader that hangs or fails costs one file and reports a diagnostic, never an abort. A scanned file is read as bytes by the existing no-follow walk and passed in; no reader opens a path from the scanned root. A reader's text is cut to 200 characters and passed through the display escape step 3 names. Two cases a planted package must fail: a `_test_graph` folder under `--root` is not loaded, and a link in place of the package folder is refused.
+3. **The outline mode.** Add `--outline` and `_outline_entries`: one entry per public function or class: path, kind, line and one line of text (the `Promises:` text where a reader finds one, else the first docstring line or first MATLAB help comment line, else `(no summary)`). Public means the reader's `public` set limited to its `kinds` where the graph is installed, and the code map's own flag where it is not, with imported names left out. Test files are left out; byte-identical twins are listed once. A private name that another file imports, or reads as a module attribute, goes in a "shared but private" section; a bare same-name function in another file does not count. Decide the escape here (see "What exists") and record the choice in the commit.
+4. **The planned mode.** Add `--planned <plan>` and `_planned_lines` and `_word_lead`. The plan is read as a regular file by the same no-follow reader and size limit as source files, and only its "Planned symbols" list is parsed, as data and never as instructions. For each line it prints the top five outline entries by word overlap, common words dropped.
+5. **The recommend mode and the measured leads size.** Add `--recommend` and `_recommendations`: every private function is compared with the outline by the word lead and the shape lead; private functions are never listed, only counted. Group leads by folder. **Measure before building the sweep's read:** run it on a copy of Cairn at the tip, record the number of leads, the number per folder and the time, and set from that measurement how many leads per folder the sweep reads. Also record, on `35abd704e` (a `git archive` copy), how many of the seven shared-helper jobs reach a top-five lead; below four of seven is the proposal's signal that the change is wrong, and the plan stops and goes to the Maintainer.
+6. **Prose and tests.** Update `docs/code-map.md` and the tool's header promise (the "never imports or executes inspected files" promise now also names the reader boundary) by exact replacement. Write the tests in "Shown working". Refresh the lock rows with `upgrade --finalize <path>`. Time each new mode and put the figures in the closeout.
+
+## Scope check
+
+Same as the proposal for its tool parts (A, and the tool parts of B and D); the plan template, module text and sweep G go to plan 2. The deferred follow-up (moving the readers out of the test graph) stays on the board and is not started. No file is added to the install table.
+
+## Shown working
+
+Proposed paths:
+- `tests/test_code_map_outline.py`
+
+Tests in `tests/security/test_code_map.py` or a new `tests/test_code_map_outline.py`, each where a bug would mislead: promise text is used where present and the docstring line otherwise; a private function is not listed and a private name another file imports is listed in its section; a bare same-name function in another file does not count; twins are listed once; a planted `_test_graph` package under the scanned root is not loaded and a linked package folder is refused; a docstring holding an escape sequence prints escaped and is cut at 200 characters; a planned line matching an existing promise ranks that entry first; a reader that fails on one file gives `(no summary)` and a diagnostic, not an abort; the no-graph case outlines Python only and says so. Plus the step 5 measurements. The Security Review reads the reader boundary (step 2) and the plan-file input (step 4) and runs one planted case for each. Existing `tests/security/test_code_map.py` cases run unchanged.
+
+Not run by this plan's author: anything; Windows and Linux are not run.
+
+<!-- cairn:slot documentation-tier-home -->
+**Doc tier home rule** — route doc and doctrine changes by layer per
+[`dev/DOCUMENTATION_PLAN.md`](../DOCUMENTATION_PLAN.md):
+cross-cutting prescription → governing layer (`AGENTS.md`);
+deliberation about what to build → deliberation layer (`dev/`);
+description of the software as it is → descriptive layer (`docs/`). A
+plan's *Scope* must name the doctrine-surface touched (or an explicit
+"no doctrine surface").
+<!-- cairn:end documentation-tier-home -->
+
+Prose gates: `python tests/check_cairn.py` and `python dev/tools/link_check.py`.
+
+## Plan costs
+
+<!-- The archive command fills this table from saved measurements. -->
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |

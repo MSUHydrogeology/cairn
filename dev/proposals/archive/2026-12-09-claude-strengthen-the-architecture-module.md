@@ -22,13 +22,13 @@ The code map borrows the test graph's language readers where the test graph is i
 
 ## Context
 
-The Maintainer has needed to point out shared code by hand. This week's [shared-helpers proposal](archive/2026-12-08-claude-one-set-of-shared-helpers.md) came from their direction "reuse code with similar promises across these three". It listed seven jobs done twice: link-refusing reads, atomic write, lock, display escape, package loading, Git reads and choosing the interpreter. Their words that shaped this proposal are quoted at the end.
+The Maintainer has needed to point out shared code by hand. This week's [shared-helpers proposal](2026-12-08-claude-one-set-of-shared-helpers.md) came from their direction "reuse code with similar promises across these three". It listed seven jobs done twice: link-refusing reads, atomic write, lock, display escape, package loading, Git reads and choosing the interpreter. Their words that shaped this proposal are quoted at the end.
 
 **What exists.**
 - `templates/modules/team-gated/architecture-review.md` ships a rubric and `dev/tools/code_map.py`. The code map lists Python definitions, with a `public` flag and their docstrings, and ranks look-alike functions by a score of syntax shape and shared name words.
 - Cairn's record, `dev/measurement/architecture_review.md`, holds a hand-kept table of helper homes.
 - Sweep G of `dev/release/RELEASE_PROCESS.md` starts from that record at each cut.
-- The [accepted layout proposal](archive/2026-11-20-claude-code-layout-page.md) added a page and two plan lines; neither was built.
+- The [accepted layout proposal](2026-11-20-claude-code-layout-page.md) added a page and two plan lines; neither was built.
 
 **What I measured,** on a `git archive` of `35abd704e`, the commit the shared-helpers proposal read, under Python 3.13.13:
 
@@ -112,7 +112,7 @@ Measured: items 1 to 5 in Context, at `35abd704e`. The `ast` scripts were one-of
 
 ## Scope delta
 
-**Scope delta**: lost -- the layout page (outcome A of the [2026-11-20 proposal](archive/2026-11-20-claude-code-layout-page.md)). **disposition**: accept, on the Maintainer's "Yes, please" to a rewrite with "No layout page, as I recommended, unless you want it kept."
+**Scope delta**: lost -- the layout page (outcome A of the [2026-11-20 proposal](2026-11-20-claude-code-layout-page.md)). **disposition**: accept, on the Maintainer's "Yes, please" to a rewrite with "No layout page, as I recommended, unless you want it kept."
 
 Of that proposal's two plan lines, "which central tools it calls" is replaced by the planned-symbols list (B). "Where new code goes, by the page's folders" is lost with the page; the plan's "The work" section still names the files.
 
