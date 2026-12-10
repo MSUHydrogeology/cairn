@@ -1,7 +1,7 @@
 # Plan: Audit test runtime and guard scope
 
 **Source proposal**: dev/proposals/archive/2026-12-09-codex-test-runtime-and-guards.md
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`
@@ -33,6 +33,12 @@ description of the software as it is → descriptive layer (`docs/`). A
 plan's *Scope* must name the doctrine-surface touched (or an explicit
 "no doctrine surface").
 <!-- cairn:end documentation-tier-home -->
+
+## Timing inventory and first experiment — 2026-12-09
+
+I listed 151 test files with `test_graph.py roster cert-files --host mac` on an archive of `4621b5b9` using Cairn Python 3.13.13. From the local format-12 macOS store, 103 files had a passing latest result and unchanged test source, so their phase times are usable for ranking. Of the 44 stale records, 43 named changed test source and one did not pass. Four files had no saved timing. The local inventory with each status, commit and phase time is in `/private/tmp/cairn-runtime-audit.2au9up/inventory.csv`. File-level phase totals do not establish a matched speed baseline for individual cases. The three named candidate files remain stale.
+
+The first experiment uses two existing cases in `tests/test_test_graph_port.py`: `test_markdown_edits_use_declared_inputs_and_keep_structural_discovery` and `test_shipped_templates_select_declared_promises_and_actual_inputs`. Between them they start the same `select` command 11 times. Use its existing public `cli.main` entry for those selection calls with the fixture root and the same arguments, exit status and output assertions. Keep the real `run` subprocesses, status checks, Git operations and protected fixture intact. Compare the same two cases on isolated copies of `4621b5b9`, with the candidate changing only those `select` calls and a test helper. The experiment uses serial pytest on macOS with Cairn Python 3.13.13. Keep the original tests if wall time saves less than two seconds or 10 percent, or if the checks differ.
 
 ## Scope check
 
