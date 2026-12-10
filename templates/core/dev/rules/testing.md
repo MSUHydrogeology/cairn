@@ -102,6 +102,6 @@ file also carries its own promise block saying what the guarding tests check.
   convergence benchmarks.
 - A test's tier comes from where it lives (its folder, or a roster that maps
   file names to tiers), never from a label someone remembers to apply.
-- When installed, `python dev/tools/test_coupling.py` lists tests that reach into private names
+- When installed, `python dev/tools/test_graph.py coupling` lists tests that reach into private names
   or lack a promise list, worst first. It is a review prompt, not a deletion list.
 <!-- cairn:endif -->

@@ -238,7 +238,7 @@
     },
     {
       "dst": "dev/modules/test-graph.md",
-      "hash": "sha256:738ed391d83351cd8fc53f055eaf451b70506c0123444ce7e26151a833fbcb40",
+      "hash": "sha256:cc3d497bd38336c33f379d7b8ffbae6e56ccbf1b1ba72e353df37952bd419a57",
       "src": "modules/default-on/test-graph.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -286,7 +286,7 @@
     },
     {
       "dst": "dev/rules/testing.md",
-      "hash": "sha256:c73c1c539c90e5d6cb3217160a7e7efe8c329260418444a9ccdeca118dbfe5aa",
+      "hash": "sha256:2a75521f7b498ab520cdd2f380b734b4198a9acbff3bf93254b2a7d7fef416a3",
       "src": "core/dev/rules/testing.md",
       "unrecoverable_base": true,
       "verbatim": false

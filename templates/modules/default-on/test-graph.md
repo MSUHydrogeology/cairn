@@ -5,7 +5,7 @@
 **Selected when:** default-on.
 **Adds to:** one command, `dev/tools/test_graph.py`, with its code in the
 `dev/tools/_test_graph/` package (each language's runner, and Python's pytest plug-in,
-sit under `languages/<name>/`) and the advisory report `dev/tools/test_coupling.py`.
+sit under `languages/<name>/`), including the advisory `coupling` report.
 The rules for using them are in `dev/rules/testing.md`.
 
 Each test names its promise owners in a `Guards:` list in its module
@@ -21,6 +21,14 @@ public declarations grouped under a module contract, and resolved guard
 coverage. Its `unclassified-input` rows name input types the report cannot
 confidently interpret. The report starts no tests and writes no graph state.
 These findings do not change test selection or certification.
+
+`python dev/tools/test_graph.py coupling` reports each test's private reach and
+whether it declares guards. It counts distinct names a test uses that an imported
+file defines as private, not occurrences or names the file does not define.
+Python dunder names such as `__init__` are public. A language whose reader cannot
+check private reach says "private reach not checked"; Markdown is not applicable.
+The report starts no tests and writes no graph state. Use `--strict` to exit 1
+on private reach, a missing declaration or a read failure.
 
 ## What it needs
 
