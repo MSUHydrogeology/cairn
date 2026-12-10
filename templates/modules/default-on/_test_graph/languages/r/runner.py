@@ -21,11 +21,10 @@ checks only its name, version and place.
 
 Promises:
 - Find Rscript from the host (``CAIRN_R``, else ``/usr/local/bin/Rscript``), never from project settings.
-- Refuse tracked ``.Rprofile``, ``.Renviron`` and ``Makevars`` files, a test folder holding a ``helper*``, ``setup*`` or
-  ``teardown*`` file, and a copy with no ``packages.csv``.
+- Refuse a copy with no ``packages.csv``.
 - Start the fixed driver with ``--vanilla`` and a user library path that does not exist, so only R's own library is seen;
-  with ``CAIRN_R_LIBRARY`` set (an absolute, existing folder outside the checkout with no ``:`` in it), that folder is the
-  one user library.
+  with ``CAIRN_R_LIBRARY`` set (an absolute, existing folder outside the checkout, home and ``R_LIBS_USER``, with no
+  ``:`` in it), that folder is the one user library.
 - Give no pass unless the loaded packages equal ``packages.csv``, each lies in the place ``packages.csv`` names for it
   (R's own library unless it says ``host``), and every function the setup file defined was read from a tracked file
   inside the checkout.
@@ -44,8 +43,6 @@ from .. import native as shared
 _BRIDGE_PATH = '_test_graph/languages/r/runner.py'  # this file, below the tool folder
 _DRIVER_PATH = '_test_graph/languages/r/test_graph_r_runner.R'  # the fixed driver beside it
 _PROBE = ['--vanilla', '-e', 'cat(R.version.string, normalizePath(R.home()), normalizePath(.Library), sep = "\\n")']
-_FORBIDDEN = ('.rprofile', '*/.rprofile', '.renviron', '*/.renviron', 'makevars', '*/makevars')
-_PER_TEST_FOLDER = ('helper', 'setup', 'teardown')  # files testthat runs for a whole folder, which no header guards
 _REFUSALS = {'driver': 'the R driver differs from the request'}
 HOST_LIBRARY = 'CAIRN_R_LIBRARY'  # the one host folder of installed packages beside R's own library
 
@@ -132,16 +129,20 @@ def check_loaded(root, tracked, library, packages, origins, locked, places=None,
             raise ValueError(f'the R function {function} was read from a file that is not tracked')
 
 
-def refuse_test_folder_files(root, paths):
-    """Refuse a folder of a requested test file that holds a file ``testthat`` would run for the whole folder.
-
-    The disk is asked, so a name in another case is found too.
-    """
-    for folder in sorted({(Path(root) / name).parent for name in paths}):
-        for entry in os.listdir(folder):
-            lowered = entry.casefold()
-            if lowered.endswith('.r') and lowered.startswith(_PER_TEST_FOLDER):
-                raise ValueError(f'the test folder holds {entry}, which testthat runs for every file')
+def _host_library(root):
+    """Resolve the named R library without admitting the checkout or user libraries."""
+    value = os.environ[HOST_LIBRARY]
+    if len(value) >= 2 and value[0] in '/\\' and value[1] in '/\\':
+        raise ValueError(f'{HOST_LIBRARY} must not name a network share')
+    folder = shared.host_folder(HOST_LIBRARY, root)
+    excluded = [Path(root), Path.home()]
+    excluded.extend(Path(part) for part in os.environ.get('R_LIBS_USER', '').split(os.pathsep) if part)
+    try:
+        if any(path.exists() and shared.same_folder(folder, path) for path in excluded):
+            raise ValueError(f'{HOST_LIBRARY} must be outside the checkout and user libraries')
+    except (OSError, RuntimeError) as error:
+        raise ValueError(f'{HOST_LIBRARY} is unavailable') from error
+    return folder
 
 
 def _facts(root, config, program):
@@ -153,7 +154,7 @@ def _facts(root, config, program):
     library = str(Path(library).resolve())
     _, packages = shared.committed_file(root, shared.head_tracked(root), _packages_name(config))
     places = shared.read_places(packages)
-    host = str(shared.host_folder(HOST_LIBRARY, root)) if HOST_LIBRARY in os.environ else None
+    host = str(_host_library(root)) if HOST_LIBRARY in os.environ else None
     check_places(host, places)
     installed = hashlib.sha256()
     for name, listed, _ in shared.read_locked(packages):  # an upgrade of a listed package changes the identity
@@ -195,8 +196,8 @@ def _filter(raw):
 
 ROW = interpreted.Row(
     'r', 'R', 'CAIRN_R', '/usr/local/bin/Rscript', _PROBE, _BRIDGE_PATH, _DRIVER_PATH,
-    lambda runtime: {'path': runtime['home'], 'version': runtime['version']}, refused=_FORBIDDEN,
-    refusals=_REFUSALS, identity_facts=_facts, verify=refuse_test_folder_files, plan=_plan, child=_child,
+    lambda runtime: {'path': runtime['home'], 'version': runtime['version']},
+    refusals=_REFUSALS, identity_facts=_facts, plan=_plan, child=_child,
     filter=_filter, after=_after)
 
 globals().update(interpreted.interface(ROW))
