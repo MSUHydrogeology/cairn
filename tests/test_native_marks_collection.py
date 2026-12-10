@@ -7,6 +7,10 @@ Guards:
 - tests/conftest.py
 - dev/release/check_release_test_members.py
 - dev/tools/_test_graph/core/release.py::read_native_marks
+
+Whole-file guard reasons:
+tests/conftest.py — the fixture runs this collector to apply and cross-check native marks.
+dev/release/check_release_test_members.py — the fixture runs this checker alongside the collector when it reads native marks.
 """
 from __future__ import annotations
 

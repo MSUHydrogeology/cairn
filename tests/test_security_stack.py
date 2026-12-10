@@ -35,6 +35,11 @@ Guards:
 - templates/skills/_lib/session.py
 - templates/modules/team-gated/python-security.md
 
+Whole-file guard reasons:
+templates/modules/team-gated/security_audit.py — the tests exercise its preflight, audit routes and failure reports.
+templates/modules/team-gated/portable_security_sweeps.py — the tests run the sweep and its Git-helper binding checks.
+templates/skills/_lib/tool_startup.py — the audit and sweep fixtures execute this helper to load their bound tools.
+
 Checks:
 - A selected module whose required token is unfilled makes fresh install,
   dry run, adopt-module and writing upgrades exit 2 and change nothing;

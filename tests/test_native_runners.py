@@ -4,6 +4,9 @@ Guards:
 - dev/tools/_test_graph/languages/native.py
 - dev/tools/_test_graph/core/release.py::committed_source_digest
 - dev/tools/_test_graph/languages/matlab/runner.py::provenance
+
+Whole-file guard reasons:
+dev/tools/_test_graph/languages/native.py — the tests exercise its shared child launch, input, report and environment contracts.
 """
 from __future__ import annotations
 

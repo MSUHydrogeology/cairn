@@ -76,6 +76,9 @@ Guards:
 - templates/modules/team-gated/web_hosting_security.py
 - templates/modules/default-on/security_verification.py
 
+Whole-file guard reasons:
+templates/modules/default-on/security_verification.py — the aggregate-report cases execute the dispatcher and inspect its output sinks for planted markers.
+
 Checks:
 - No planted marker reaches any output sink of an installed runner: stdout, stderr, the report or the scratch folder.
 - Report and scratch folders are private, and the report is written outside the checkout.

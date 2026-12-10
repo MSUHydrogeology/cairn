@@ -7,6 +7,12 @@ Guards:
 - dev/tools/_test_graph/languages/native.py
 - dev/tools/_test_graph/core/launcher.py
 - dev/tools/remote.py
+
+Whole-file guard reasons:
+dev/tools/_test_graph/languages/interpreted.py — the tests exercise row identity, execution, limits and reporting across interpreted languages.
+dev/tools/_test_graph/languages/native.py — the row tests use its child environment and shared launch behavior.
+dev/tools/_test_graph/core/launcher.py — the tests exercise launcher resolution, forwarding and execution.
+dev/tools/remote.py — the tests exercise the remote launcher and its local repository fixture.
 """
 from __future__ import annotations
 

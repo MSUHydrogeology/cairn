@@ -17,6 +17,9 @@ Guards:
 - install/_scaffold/install.py
 - templates/skills/_lib/_session/skill_copies.py
 
+Whole-file guard reasons:
+templates/skills/_lib/_session/skill_copies.py — the guard-routing check inspects its write functions for containment calls.
+
 Checks:
 - Unsafe or escaping adopter-tree writes are refused before outside bytes change.
 - Public guard failures raise the scaffold facade's exported

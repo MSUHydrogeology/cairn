@@ -9,6 +9,9 @@ Guards:
 - dev/tools/tool_startup.py
 - install/_scaffold/install.py
 - install/_scaffold/upgrade.py
+
+Whole-file guard reasons:
+dev/tools/tool_startup.py — the command fixtures execute this helper when they load the prose tools and Git reader.
 """
 from __future__ import annotations
 

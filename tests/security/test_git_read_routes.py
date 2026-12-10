@@ -24,6 +24,9 @@ Guards:
 - install/_scaffold/upgrade.py
 - dev/tools/intent.py
 - dev/release/security_check.py
+
+Whole-file guard reasons:
+templates/modules/team-gated/portable_security_sweeps.py — the route tests execute the sweep against hostile Git configuration and check its refusal.
 """
 from __future__ import annotations
 

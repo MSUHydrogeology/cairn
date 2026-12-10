@@ -21,6 +21,9 @@ Guards:
 - install/_scaffold/config.py
 - install/_scaffold/slotmerge.py
 
+Whole-file guard reasons:
+templates/modules/default-on/security_verification.py — the tests exercise the dispatcher registry, bindings, child reports and installed command.
+
 Checks:
 - The dispatcher runs only the capabilities the adopter installed, each from
   a source-owned registry entry; no lockfile or policy field can add one.
