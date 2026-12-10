@@ -1,10 +1,10 @@
 # Plan: Windows receipt test
 
-**Source proposal**: [Finish the remaining Windows test graph checks](../proposals/archive/2026-12-10-codex-finish-windows-graph-checks.md), Decision 2
-**Status**: ready-to-archive
+**Source proposal**: [Finish the remaining Windows test graph checks](../../proposals/archive/2026-12-10-codex-finish-windows-graph-checks.md), Decision 2
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-10
-**Rules that apply**: [testing](../rules/testing.md), [protected surfaces](../rules/protected-surfaces.md), [certifying runs](../rules/certifying-runs.md)
+**Rules that apply**: [testing](../../rules/testing.md), [protected surfaces](../../rules/protected-surfaces.md), [certifying runs](../../rules/certifying-runs.md)
 
 ## Build summary
 
@@ -24,7 +24,7 @@ Time the existing acquisition and later phases on Windows, and use a bounded acq
 
 ## Scope check
 
-Decision 2 is accepted at standard tier for the existing receipt test and one unrelated commit. Decision 1 has its own [runner fixtures plan](archive/2026-12-10-windows-runner-fixtures.md), which owns the joint proposal's costs. Neither plan authorizes implementation in this planning and review assignment.
+Decision 2 is accepted at standard tier for the existing receipt test and one unrelated commit. Decision 1 has its own [runner fixtures plan](2026-12-10-windows-runner-fixtures.md), which owns the joint proposal's costs. Neither plan authorizes implementation in this planning and review assignment.
 
 ## Shown working
 
@@ -115,9 +115,18 @@ The review found no issues. The Windows timing remains to be measured during imp
 
 ## Plan costs
 
+Overall coverage is unknown. Recent attribution recovery was partial. 14295 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| closeout | gpt-6.2-sol | high | 2 | 150145.6 | none | unknown |
+| code review | gpt-6.2-sol | high | 12 | 912800.4 | none | unknown |
+| implementation | gpt-6.1-terra | medium | 298 | 1900106.6 | none | unknown |
+| disposition | gpt-6.1-terra | medium | 5 | 96361.8 | none | unknown |
+| plan-review | gpt-6.1-terra | medium | 9 | 42682.8 | none | unknown |
+| plan | gpt-6.1-terra | medium | 15 | 73679.4 | none | unknown |
+
+Commits: 12 before the archive commit (changed the plan or name it).
 
 ## Code review -- Codex (GPT-6.2 Sol, Reviewer) -- 2026-12-10
 
