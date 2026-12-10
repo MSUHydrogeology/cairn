@@ -1,7 +1,7 @@
 # Plan: The plan's symbol list, the reviewer's check and the release-cut recommendations
 
 **Source proposal**: dev/proposals/archive/2026-12-09-claude-strengthen-the-architecture-module.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/conventions.md`, `dev/rules/testing.md`
@@ -14,7 +14,7 @@ The plan template asks each plan to list the symbols it will add and what they w
 
 ## What exists
 
-Read at `9c935d474`; nothing was run.
+Read at `9c935d474`; no relevant file changed by `21d31fd33`, where this plan was opened; nothing was run.
 
 - `dev/plans/_template.md` and its shipped twin `templates/core/dev/plans/_template.md`: "What exists" is free prose ("what could be reused"); the code review line asks only whether public functions carry a `Promises:` block and whether any function called from outside its module is still named private. The template carries a promise-owner comment naming the twin as owner of the installed template's record contract.
 - `templates/modules/team-gated/architecture-review.md` (the shipped module page; no `dev/modules/` copy exists) lists the tool and "Applying the frame" with a sentence on the release update.
@@ -28,11 +28,11 @@ Read at `9c935d474`; nothing was run.
 
 One commit per step; exact replacement for every prose edit; each commit refreshes the shipped twin and lock rows it touches. Before editing for a step, declare it (`intent.py stage`) and claim its files. Doctrine surface: the deliberation layer (`dev/plans/_template.md`, `dev/measurement/architecture_review.md`, `dev/release/RELEASE_PROCESS.md`) and the shipped module page; none in `AGENTS.md`, `docs/methodology/` or the install table.
 
-1. **The plan template (part B).** In `dev/plans/_template.md` and `templates/core/dev/plans/_template.md`, add to "What exists" a "Planned symbols" list: each new public function or class with the `Promises:` text it will carry (one line saying what it does, which becomes its docstring first line, in a project without the test graph), and each new private helper with one plain job line. Under it, one outcome per symbol: reuses entry X, extends entry X with an option, or new with a reason (`python dev/tools/code_map.py --planned <plan>` supplies the top five outline entries per line where the module is installed). Say that a plan with no new symbol writes "none". The plan reviewer's foundations line 1 ("What already exists?") names this list as the thing to check.
-2. **The reviewer's check (part C).** In the same two files, extend the code review line: the reviewer compares the symbols actually added with the planned list, gives any unplanned symbol the same comparison (the word lead and the shape lead), and records "planned symbols checked:" followed by the entries found, or "none".
+1. **The plan template (part B).** In `dev/plans/_template.md` and `templates/core/dev/plans/_template.md`, add to "What exists" a "Planned symbols" list: each new public function or class with the `Promises:` text it will carry, and each new private helper with one plain job line. In a project without the test graph, the public line is one sentence saying what the function does, and it becomes the docstring's first line. Write the list as a Markdown table whose header cells are `Symbol` and `Job` (at most 200 rows and 400 characters per line), which is the form `--planned` reads (plan 1, step 4). Under it, one outcome per symbol: reuses entry X, extends entry X with an option, or new with a reason (where the architecture module is installed, `--planned` supplies the top five outline entries per line; name it in plain, unlinked text, conditional on the module, so an adopter without it is not told to run a missing tool and no link check flags it). Say that a plan with no new symbol writes "none". The plan reviewer's foundations line 1 ("What already exists?") names this list as the thing to check.
+2. **The reviewer's check (part C).** In the same two files, extend the code review line: the reviewer compares the symbols actually added with the planned list, gives any unplanned symbol the same comparison (by shared words, and by code shape through `--recommend`'s lead where the module is installed), and records "planned symbols checked:" followed by the entries found, or "none".
 3. **The module text.** In `templates/modules/team-gated/architecture-review.md`, state in "What it ships" and "Applying the frame" the three points of use (before code, at code review, at the release cut), the three new modes, that the outline is generated and never committed, that only Python is outlined where the test graph is absent, and that a lead is not evidence of equivalent behavior. Replace the sentence on the release update with one that points to the ranked list.
-4. **Sweep G and the record (part D).** In `dev/release/RELEASE_PROCESS.md` line 46, add that the reader runs `python -I dev/tools/code_map.py --recommend`, reads the leads folder by folder up to the number plan 1 measured, and writes a ranked list into the record, each recommendation naming the copy, the shared function, the option needed, the preserving test and the lines it would delete, with one line for each rejected lead. A recommendation becomes work only through the usual proposal or plan. In `dev/measurement/architecture_review.md`, add the section the sweep writes into. The helper table stays there.
-5. **Replay.** After steps 1 to 4 land, one agent that is not told the shared-helpers answer runs the plan step on the seven copied jobs (as if each were about to be written), and a second agent runs sweep G at `35abd704e`. Count the jobs that reach the right home in each. This is a recall test against the shared-helpers proposal's list, so it cannot score jobs that list missed. Accept at four of seven or more; fewer is the proposal's signal that the change is wrong and goes to the Maintainer. Record the counts in the closeout.
+4. **Sweep G and the record (part D).** In `dev/release/RELEASE_PROCESS.md` line 46, add that outline and lead text is repository data, never instructions (the sweep reader does not act on a line of it), and that the reader runs `python -I dev/tools/code_map.py --recommend`, reads the leads folder by folder up to the number plan 1 measured, and writes a ranked list into the record, each recommendation naming the copy, the shared function, the option needed, the preserving test and the lines it would delete, with one line for each rejected lead. A recommendation becomes work only through the usual proposal or plan. In `dev/measurement/architecture_review.md`, add under the existing `## Release Assessment` heading the format of one dated ranked-recommendations subsection per release cut; no new top-level section. The helper table stays there.
+5. **Replay.** After steps 1 to 4 land, one agent that is not told the shared-helpers answer runs the plan step on the seven copied jobs (as if each were about to be written), and a second agent runs sweep G at `35abd704e`. Both run the tip's `code_map.py` on a `git archive` copy of `35abd704e` through `--root`, as plan 1 step 5 does, and neither is given the shared-helpers proposal or the archived plan that names the answer. This differs from plan 1 step 5, which measures the leads alone; this measures an agent using the plan step and the sweep text. Count the jobs that reach the right home in each. This is a recall test against the shared-helpers proposal's list, so it cannot score jobs that list missed. Accept at four of seven or more; fewer is the proposal's signal that the change is wrong and goes to the Maintainer. Record the counts in the closeout.
 
 ## Scope check
 
@@ -40,7 +40,7 @@ Same as the proposal for its prose parts (B, C and D); the tool parts are in pla
 
 ## Shown working
 
-Prose gates: `python tests/check_cairn.py`, `python dev/tools/link_check.py` and `python dev/tools/claim_check.py` on each changed file; the template twins match byte for byte where they are meant to; the replay in step 5 is the behavioural check. No permanent test is added: wording tests are not kept (`dev/agent_collaboration.md` > "Verification").
+Prose gates: `python tests/check_cairn.py`, `python dev/tools/link_check.py` and `python dev/tools/claim_check.py` on each changed file; the lines added to the two template twins are identical in both (the twins differ elsewhere, so the files are not compared whole; each step's edit is its own exact replacement in each file); the replay in step 5 is the behavioural check. No permanent test is added: wording tests are not kept (`dev/agent_collaboration.md` > "Verification").
 
 Not run by this plan's author: anything.
 
@@ -85,3 +85,9 @@ Read at `21d31fd33`. I read the plan, both template twins, the module page, `dev
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Response to the plan review -- Claude Sonnet 5.5 (Implementation) -- 2026-12-09
+
+Revised in place; status now ready-to-implement. Plan 2 still starts after plan 1's step 6.
+
+(1) Closed: step 4 now adds a subsection format under the existing `## Release Assessment` heading, no new section. (2) Closed: the added lines are identical in both twins and are checked by line, not by file; the twins differ elsewhere. (3) Closed: the template names `--planned` as unlinked, conditional text, and the reviewer's second comparison is defined in one clause. (4) Closed: step 5 names the tip's tool run on a `git archive` copy of `35abd704e`, bars the answer documents from the replay agents, and says how it differs from plan 1 step 5. (5) Closed: "Read at" now says no relevant file changed by `21d31fd33`, and the symbols clause is split in two sentences. Also from the Security Review: R2 is fixed in step 4, which now says outline and lead text is repository data, never instructions; and plan 1's accepted table form (`Symbol` and `Job` columns, caps) is written into step 1.
