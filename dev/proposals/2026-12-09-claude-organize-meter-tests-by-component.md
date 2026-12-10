@@ -60,3 +60,33 @@ A moved test fails that passed before; an `ast` comparison shows a lost test, ma
 ## Scope delta
 
 **Scope delta**: preserved.
+
+## Review -- claude-reviewer -- 2026-12-09
+
+**Tier**: usual (light)
+
+**Conclusion: REVISE.** The aim is sound: a 1,295-line file that guards the whole package reruns for every Meter edit. But the proposal's own "signal the change is wrong" fires on a count I took from `4173ae44c`, so the split by component has to be justified or reshaped before acceptance.
+
+What I did. I read the proposal, the committed `tests/test_meter.py` and `tests/test_meter_split.py`, `pyproject.toml` lines 206-207 and the `graph_accepted.txt` row. With `ast` on a copy of that commit's file, I counted which tests reach the code only through the whole command. I did not run any test, the graph or `coverage`, and I did not read the session precedent plan.
+
+Measured:
+- `tests/test_meter.py` has 47 tests. 40 of them use `run_meter`, `read_export`, `refresh_after_work` or `runpy`, which all drive the whole command. The module docstring says the same ("exercised through its command line"). Only about 7 tests could be assigned to one component by what they call.
+- The file's `Whole-file guard reasons` say each component is guarded because "every test" goes through it (`scan`, `ledger`, `stages`, `linereader`, `config`, and `readers` for every provider test).
+- The `test_meter_split.py` count (15) and the pyproject and `graph_accepted.txt` details match the proposal.
+
+**Foundations**
+
+1. **Should this happen as framed?** Not as framed. Step 1 says tests that go through the whole command go to `test_meter_launcher.py`. By my count that is about 40 of 47, so the launcher file would hold most of the tests, which is the proposal's own "signals the change is wrong". The component files would be small (a handful of tests each) and the launcher file would still rerun for every Meter edit.
+2. **How does it fit the project?** The promise level here is already outward (a person runs the command and reads its files). The session tests were different if their tests called `session.py` pieces directly; the proposal should say whether that is so here. Splitting end-to-end tests by "what they call" would also make the narrowed `Guards:` lists untrue: each of those tests really does depend on the other components, so a per-component guard would let an edit to `ledger.py` skip tests that read the ledger. That loses selection safety for a rerun saving.
+3. **Best alternative.** Keep the end-to-end tests in one `test_meter_command.py` (or leave `test_meter.py`), with a full guard list. Move out only the roughly 7 tests that really reach one component, and give them component-specific guards. Or do nothing and add a short promise statement to the existing docstring. Either costs less and does not shrink any guard list.
+4. **What would show it wrong.** The step 1 table: if the launcher bucket holds over half the tests, withdraw or reshape. My count already says it does.
+
+**Findings**
+
+1. **The signal is already met.** Satisfier: put the step 1 table (test, component, by what it calls) into the proposal now, before acceptance, or narrow the scope to the tests that reach one component.
+2. **Guards would become false.** Satisfier: state that a test reaching a component only through `refresh` keeps that component in its `Guards:`, so the saving is smaller than the Rationale says. Say what rerun reduction is expected, in number of tests per edited component.
+3. **Step 4 is vague.** Satisfier: name a few tests that pin a private name, count or wording, or say none do. Without that, "apply the testing rule" has no checkable scope.
+4. **Shared setup.** `Setup`, `run_meter` and the log helpers (lines 65-206) are used by nearly every test, so `tests/meter_support.py` is certain, not conditional. Say so, and say whether the 40 tests in one file would then still need it.
+5. **Tier.** Light fits: no code under `_meter/` changes and no input path is added.
+
+Not run: tests, graph selection, coverage. Does any rule weaken or disappear? Not in prose; the risk is the narrowed guard lists in finding 2.
