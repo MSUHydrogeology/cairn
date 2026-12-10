@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-Keep portable launcher and preflight checks on Windows, mark only cases that require POSIX behavior, and shorten the existing Windows release receipt test while retaining its original verification.
+Decision 1 is accepted at standard tier for existing tests only. Decision 2, repairing the timeout in the existing Windows release receipt test, awaits the Maintainer’s decision.
 
 The two decisions below can be accepted separately. Both involve existing tests. The runner change affects which cases the graph expects on each host, and the receipt change needs a plan that accounts for the original assertions.
 
@@ -65,3 +65,9 @@ I reviewed `10288c716`, the cited runner and receipt fixtures, the roster and pr
 2. **Keep the scratch checkout's verifier.** Start by timing the existing acquisition and subsequent calls. A bounded acquisition-wait change is enough if the full test verifies within the stated limit. Keep validation-sensitive commands as external calls unless a faster fixture demonstrably imports the scratch checkout's graph and still uses its real `open_candidate` and `lock_report`. The existing in-process race injection substitutes those checks for its narrow purpose. The plan may choose a faster mechanism only if the same checks and assertions still run.
 
 The longer Windows log records an uncaptured `test_target.py` run, followed by the 1,500-second timeout. Earlier CLI calls capture their output. The uncaptured race injection follows the nine receipt checks in the fixture, so the log and order support the reported milestone. They establish partial progress. The whole test remains unverified on Windows.
+
+## Decision -- Maintainer -- 2026-12-10
+
+**Decision 1: ACCEPTED. Tier: standard.** Limit the plan and its Internal Review to the existing tests. Decision 2 remains open.
+
+> Okay, I accept Windows Decision 1 at standard tier. Go ahead with the plan and review. Keep it to the existing tests. What's Decision 2?
