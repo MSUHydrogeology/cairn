@@ -1,7 +1,7 @@
 # Plan: Pin `repo_root.py` in the security checks
 
 **Source proposal**: dev/proposals/archive/2026-12-09-claude-pin-repo-root-in-security-checks.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`, `dev/rules/conventions.md`
@@ -34,7 +34,7 @@ Doctrine surface: descriptive and deliberation layers only (the register row, `C
 
 <!-- cairn:slot documentation-tier-home -->
 **Doc tier home rule** — route doc and doctrine changes by layer per
-[`dev/DOCUMENTATION_PLAN.md`](../DOCUMENTATION_PLAN.md):
+[`dev/DOCUMENTATION_PLAN.md`](../../DOCUMENTATION_PLAN.md):
 cross-cutting prescription → governing layer (`AGENTS.md`);
 deliberation about what to build → deliberation layer (`dev/`);
 description of the software as it is → descriptive layer (`docs/`). A
@@ -79,9 +79,36 @@ Remaining: update the `dev/PLANNING.md` board row. Home: the Maintainer's word "
 
 ## Plan costs
 
+Overall coverage is unknown. Recent attribution recovery was partial. 12700 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| archive | claude-opus-5-5 | high | 2 | 113374.8 | none | unknown |
+| answer code review | claude-opus-5-5 | high | 3 | 187600.4 | none | unknown |
+| response | claude-sonnet-5-5 | medium | 1 | 27551.9 | none | unknown |
+| changelog | claude-sonnet-5-5 | medium | 3 | 72713.8 | none | unknown |
+| 8 | claude-sonnet-5-5 | medium | 16 | 351844.8 | none | unknown |
+| closeout | claude-sonnet-5-5 | medium | 30 | 662362.6 | none | unknown |
+| code review | claude-opus-5-5 | high | 8 | 473133.4 | none | unknown |
+| code-review | claude-sonnet-5-5 | medium | 15 | 260567.4 | none | unknown |
+| implement | claude-opus-5-5 | high | 19 | 1049858 | none | unknown |
+| 5 | claude-sonnet-5-5 | medium | 4 | 80380 | none | unknown |
+| 7 | claude-sonnet-5-5 | medium | 13 | 231288 | none | unknown |
+| 2 | claude-sonnet-5-5 | medium | 16 | 259977.8 | none | unknown |
+| 1 | claude-sonnet-5-5 | medium | 12 | 167142.9 | none | unknown |
+| plan-revision | claude-sonnet-5-5 | medium | 4 | 61113.7 | none | unknown |
+| answer plan reviews | claude-opus-5-5 | high | 2 | 109545 | none | unknown |
+| plan-writing | claude-sonnet-5-5 | medium | 7 | 239795.4 | none | unknown |
+| security-review | claude-opus-5-5 | high | 39 | 1755475 | none | unknown |
+| plan review | claude-opus-5-5 | high | 9 | 872868 | none | unknown |
+| write plan | claude-opus-5-5 | high | 2 | 196065.8 | none | unknown |
+| dev&#47;proposals&#47;2026-12-09-claude-pin-repo-root-in-security-checks.md&#58; decision | claude-opus-5-5 | high | 7 | 589469.8 | none | unknown |
+| dev&#47;proposals&#47;2026-12-09-claude-pin-repo-root-in-security-checks.md&#58; review | claude-sonnet-5-5 | medium | 12 | 211225 | none | unknown |
+| dev&#47;proposals&#47;2026-12-09-claude-pin-repo-root-in-security-checks.md&#58; review | claude-opus-5-5 | high | 20 | 1749476.2 | none | unknown |
+| dev&#47;proposals&#47;2026-12-09-claude-pin-repo-root-in-security-checks.md&#58; internal proposal review | claude-sonnet-5-5 | medium | 3 | 61215.7 | none | unknown |
+| dev&#47;proposals&#47;2026-12-09-claude-pin-repo-root-in-security-checks.md&#58; write proposal | claude-opus-5-5 | high | 1 | 88951.4 | none | unknown |
+
+Commits: 15 before the archive commit (changed the plan or name it).
 
 ## Plan review -- Claude Sonnet 5.5 (Internal) -- 2026-12-09
 
