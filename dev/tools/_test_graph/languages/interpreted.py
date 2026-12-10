@@ -38,6 +38,8 @@ Promises:
   hands them to its ``after`` check, so no language's report may carry a line nobody checks.
 - Save nothing for a file until that file's own report, ``after`` check and the commit, runtime and input checks
   have passed; each child has a scratch folder of its own.
+- For a row with an observation stamp, check its installed inputs before and after execution and carry the same
+  per-file observation through both the verified report and live progress.
 - Report per-file progress only when the core passed the approved runtime and the runtime measured equals it.
 """
 
@@ -83,6 +85,9 @@ class Row:
     ``(lines, removed)`` before the strict parse; ``after(root, config, tracked, runtime, removed)``; and, for the kept
     differences, ``execute(unit)`` (runs the unit and returns the raw report; with no ``expected`` it returns the row's
     own result, which ``run`` returns) and ``shape(raw, request)`` (turns it into the report dictionary).
+
+    When ``observation_stamp(runtime)`` is supplied, it measures the installed inputs without loading project code.
+    ``after`` must return the digest of the inputs the child reported for that unit.
     """
 
     plugin: str
@@ -110,6 +115,7 @@ class Row:
     child: object = None
     filter: object = _keep
     after: object = None
+    observation_stamp: object = None
     execute: object = None
     shape: object = None
 
@@ -227,7 +233,7 @@ def _child(row, unit):
     return run_unit(row, unit, argv, env, report=True, stdin=lines)[2]
 
 
-def _one(row, launch, files, extra, stop, options=None):
+def _one(row, launch, files, extra, stop, options=None, *, stamp=None):
     """Run one unit and return its verified evidence; nothing of it counts before every check has passed.
 
     A row with no ``expected`` (pytest) selects and reports for itself: its ``execute(unit)`` result is returned as it
@@ -250,7 +256,12 @@ def _one(row, launch, files, extra, stop, options=None):
         evidence = shared.validate_report(report, request, row.expected(launch.runtime), launch.bound, launch.runtime,
                                           backend=row.plugin, refusals=row.refusals)
         if row.after is not None:
-            row.after(launch.root, launch.config, launch.tracked, launch.runtime, removed)
+            observed = row.after(launch.root, launch.config, launch.tracked, launch.runtime, removed)
+            if row.observation_stamp is not None:
+                if row.observation_stamp(launch.runtime) != stamp:
+                    raise ValueError('the installed inputs changed during execution')
+                for file in evidence['files'].values():
+                    file['observation'] = f'v1:{stamp}:{observed}'
         shared.check_after(launch.root, launch.commit, launch.tracked, launch.verified, launch.measure,
                            launch.runtime)
     return evidence
@@ -262,8 +273,11 @@ def _note(folder, evidence):
         for path, file in evidence['files'].items():
             outcomes = {case: 'passed' if result['passed'] else 'failed' for case, result in file['outcomes'].items()}
             seconds = {case: result['duration'] for case, result in file['outcomes'].items()}
-            handle.write(json.dumps({'kind': 'file', 'path': path, 'errors': False, 'collected': file['collected'],
-                                     'outcomes': outcomes, 'seconds': seconds}).encode('utf-8') + b'\n')
+            line = {'kind': 'file', 'path': path, 'errors': False, 'collected': file['collected'],
+                    'outcomes': outcomes, 'seconds': seconds}
+            if 'observation' in file:
+                line['observation'] = file['observation']
+            handle.write(json.dumps(line).encode('utf-8') + b'\n')
 
 
 def run(row, root, paths, *, config, collect_only=False, workers=None, progress=None, approved=None, **options):
@@ -286,6 +300,7 @@ def run(row, root, paths, *, config, collect_only=False, workers=None, progress=
     files = launch.files()
     if row.expected is None:  # the row's tool selects and reports for itself: one unit, the row's own result
         return _one(row, launch, files, extra, threading.Event(), {**options, 'workers': workers, 'progress': progress})
+    stamp = row.observation_stamp(launch.runtime) if row.observation_stamp is not None else None
     live = None
     if progress is not None and not row.one_child:
         from ..core.store import _binding  # noqa: PLC0415 (the core imports the runners lazily)
@@ -299,14 +314,14 @@ def run(row, root, paths, *, config, collect_only=False, workers=None, progress=
     try:
         if workers is None or workers < 2 or len(units) < 2 or row.one_child:
             for unit in units:
-                evidence = _one(row, launch, unit, extra, stop)
+                evidence = _one(row, launch, unit, extra, stop, stamp=stamp)
                 results.update(evidence['files'])
                 if live is not None:
                     _note(folder, evidence)
                     progress(folder)
         else:
             with ThreadPoolExecutor(max_workers=min(workers, len(units))) as pool:
-                pending = {pool.submit(_one, row, launch, unit, extra, stop) for unit in units}
+                pending = {pool.submit(_one, row, launch, unit, extra, stop, stamp=stamp) for unit in units}
                 try:
                     while pending:
                         done, pending = wait(pending, return_when=FIRST_COMPLETED)
@@ -405,6 +420,8 @@ def progress_pass(line, paths, evidence, workers):
     if result['outcome'] != 'pass':
         return None
     result['seconds'] = float(sum(seconds.values()))
+    if 'observation' in line:
+        result['observation'] = line['observation']
     return path, result
 
 
@@ -426,6 +443,11 @@ def interface(row):
         return validate_report(row, raw, request, bound, runtime)
 
     names = {'validate_report': validate_of}
+    if row.observation_stamp is not None:
+        def observation_stamp_of(root, *, config):
+            return row.observation_stamp(identity_of(root, config=config))
+
+        names['observation_stamp'] = observation_stamp_of
     if not row.refuse_collect:
         names.update(collect=shared.collect, receipts=shared.receipts)
     if not row.one_child:

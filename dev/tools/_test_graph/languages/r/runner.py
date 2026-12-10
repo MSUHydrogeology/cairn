@@ -7,17 +7,13 @@ This is the R row of ``languages/interpreted.py``, which holds the one launch ro
 this module.
 
 Like pytest and MATLAB, this runs the branch's tracked code with your rights. R has no read sandbox and no network
-block: the run protects what it loads, not the host. It starts ``Rscript --vanilla`` with no profile or user library,
-and the copy's ``packages.csv`` lists every package the run may load with its version and the SHA-256 of its installed
-``Meta/package.rds``. After the run the loaded set must equal that list. That is a version and location check of a
-system library that a local administrator can change (and, for the host folder below, that its owner or any program the
-owner runs can change); it is not a signed pin. The locked crates of Rust and R's
-packages are trusted as the MATLAB installation is. Nothing is downloaded during a run.
+block. ``Rscript --vanilla`` starts without user profiles. The copy's ``packages.csv`` names the packages to load first.
+After each file runs, the driver reports the namespaces still loaded. The graph binds their names, versions, library
+labels and installed ``Meta/package.rds`` digests to that file's result. Nothing is downloaded during a run.
 
-One project-named folder may sit beside R's own library, for packages the host installs itself. Code
-under test runs with that owner's rights and can change an installed package's code unseen; ``packages.csv`` names the place each package must load from (the optional fourth column ``place``: ``library``
-or ``host``). A host package's ``sha256`` is its source tarball's, checked where the host built the folder, so the run
-checks only its name, version and place.
+One project-named folder may sit beside R's own library. ``packages.csv`` names the place each listed package must
+load from (the optional fourth column ``place``, ``library`` or ``host``). A host package's listed SHA-256 records
+its source tarball. The graph measures installed metadata, which can stay the same when someone edits package code.
 
 Promises:
 - Find Rscript from the host (``CAIRN_R``, else ``/usr/local/bin/Rscript``), never from project settings.
@@ -25,17 +21,20 @@ Promises:
 - Start the fixed driver with ``--vanilla`` and a user library path that does not exist, so only R's own library is seen;
   when ``[tool.test_graph.plugins.r]`` names a ``library`` (an absolute, existing folder outside the checkout, home
   and ``R_LIBS_USER``, with no ``:`` in it), that folder is the one user library.
-- Give no pass unless the loaded packages equal ``packages.csv``, each lies in the place ``packages.csv`` names for it
-  (R's own library unless it says ``host``), and every function the setup file defined was read from a tracked file
-  inside the checkout.
+- Bind the actual post-run package set and installed package inventory to each result. Accept differences from
+  ``packages.csv`` when the reported package locations are valid. Listed packages must load from their declared place.
+  Other packages may load from either allowed library. Every function the setup file defined must come from a tracked
+  file inside the checkout.
 - Refuse a ``host`` package when the setting is unset. A copy in R's own library that the host folder's copy shadows is
   not refused: what loaded is checked, not what else is installed.
 - Return evidence only for the requested files, cases and verified runtime, setup, package list and driver.
 """
 
 import hashlib
+import json
 import os
 from pathlib import Path
+import re
 
 from .. import interpreted
 from .. import native as shared
@@ -45,6 +44,8 @@ _DRIVER_PATH = '_test_graph/languages/r/test_graph_r_runner.R'  # the fixed driv
 _PROBE = ['--vanilla', '-e', 'cat(R.version.string, normalizePath(R.home()), normalizePath(.Library), sep = "\\n")']
 _REFUSALS = {'driver': 'the R driver differs from the request'}
 _LIBRARY_SETTING = 'plugins.r.library'
+_PACKAGE_NAME = re.compile(r'[A-Za-z][A-Za-z0-9.]{0,99}')
+_PACKAGE_VERSION = re.compile(r'[0-9]+(?:[.-][0-9]+)*')
 program_keys = frozenset({'library'})
 
 
@@ -98,28 +99,38 @@ def _home(name, places, library, host):
 
 
 def check_loaded(root, tracked, library, packages, origins, locked, places=None, host=None):
-    """Check the packages and function sources the driver reported.
+    """Check the reported sources and return a digest of the packages the driver saw.
 
-    Every loaded package must lie directly in the place ``places`` names for it (R's own library by default; paths
-    compare after links are resolved, and both folders come from the toolchain and the host setting, not from the
-    report) and the set of ``(name, version, checksum)`` must equal the committed list. A host package's checksum is
-    its tarball's, taken from the list, so only its name, version and place are checked. Every function source must be
-    a tracked file inside the private checkout.
+    Promises:
+    - Accept package details that differ from the lock list. Refuse packages outside the allowed libraries or a
+      listed package outside its declared place. Refuse malformed or duplicate package reports.
+    - Require tracked setup function sources in the checkout. Hash the sorted package names, versions, library labels
+      and installed metadata digests without including paths in the observation.
     """
-    library, places = Path(library).resolve(), places or {}
-    host = None if host is None else Path(host).resolve()
-    pinned = {name: checksum for name, _, checksum in locked}
+    libraries = {'library': Path(library).resolve()}
+    if host is not None:
+        libraries['host'] = Path(host).resolve()
+    declared = {name: 'library' for name, _, _ in locked} | (places or {})
+    if not packages:
+        raise ValueError('the R report has no loaded packages')
     found = []
+    seen = set()
     for name, version, path in packages:
-        if places.get(name) == 'host' and host is None:
-            raise ValueError(f'the R package {name} was loaded with no host folder set')
-        where = Path(path).resolve()
-        if where != _home(name, places, library, host):
+        if (not _PACKAGE_NAME.fullmatch(name) or name in seen or len(version) > 64
+                or not _PACKAGE_VERSION.fullmatch(version)):
+            raise ValueError('invalid R package observation')
+        seen.add(name)
+        if not path.startswith('/') or path.startswith(('//', '/\\')) or not path.isprintable():
+            raise ValueError('the R package location could not be verified')
+        try:
+            where = Path(path).resolve(strict=True)
+        except (OSError, RuntimeError) as error:
+            raise ValueError('the R package location could not be verified') from error
+        allowed = (declared[name],) if name in declared else libraries
+        place = next((label for label in allowed if label in libraries and where == libraries[label] / name), None)
+        if place is None or not where.is_dir():
             raise ValueError(f'the R package {name} was loaded from outside its place')
-        found.append((name, version, pinned.get(name, '') if places.get(name) == 'host' else package_checksum(where)))
-    if shared.check_pins(found) != locked:
-        extra = sorted({name for name, _, _ in found} ^ {name for name, _, _ in locked})
-        raise ValueError('the loaded R packages differ from packages.csv' + (f' ({", ".join(extra)})' if extra else ''))
+        found.append((name, version, place, package_checksum(where)))
     root = Path(root).resolve()
     for function, where in origins:
         if not where.startswith('/'):
@@ -128,6 +139,7 @@ def check_loaded(root, tracked, library, packages, origins, locked, places=None,
         shared.check_origins(root, [(str(resolved), str(resolved))])
         if resolved.relative_to(root).as_posix() not in tracked:
             raise ValueError(f'the R function {function} was read from a file that is not tracked')
+    return hashlib.sha256(json.dumps(sorted(found)).encode('utf-8')).hexdigest()
 
 
 def _library_path(value):
@@ -205,11 +217,31 @@ def _plan(root, config, tracked, runtime, paths):
 
 
 def _after(root, config, tracked, runtime, removed):
-    """Check the packages and function sources the filter took out of the report."""
+    """Check the packages and sources and return the loaded package digest."""
     packages = shared.committed_file(root, tracked, _packages_name(config))[1]
-    check_loaded(root, tracked, runtime['library'], *removed, shared.read_locked(packages),
-                 shared.read_places(packages),
-                 runtime.get('host_library'))
+    return check_loaded(root, tracked, runtime['library'], *removed, shared.read_locked(packages),
+                        shared.read_places(packages), runtime.get('host_library'))
+
+
+def _observation_stamp(runtime):
+    """Hash the locked list, library locations and package metadata available before tests start."""
+    libraries = [runtime['library']]
+    if 'host_library' in runtime:
+        libraries.append(runtime['host_library'])
+    digest = hashlib.sha256(runtime['packages_sha256'].encode('ascii'))
+    try:
+        for folder in libraries:
+            digest.update(json.dumps(folder).encode('utf-8'))
+            for path in sorted(Path(folder).iterdir()):
+                if not _PACKAGE_NAME.fullmatch(path.name):
+                    continue
+                if path.is_symlink():
+                    digest.update(json.dumps([path.name, 'link', os.readlink(path)]).encode('utf-8'))
+                elif path.is_dir():
+                    digest.update(json.dumps([path.name, package_checksum(path)]).encode('utf-8'))
+    except OSError as error:
+        raise ValueError('the installed R packages could not be checked') from error
+    return digest.hexdigest()
 
 
 def _child(runtime, folder, root, config, driver):
@@ -227,6 +259,6 @@ ROW = interpreted.Row(
     'r', 'R', 'CAIRN_R', '/usr/local/bin/Rscript', _PROBE, _BRIDGE_PATH, _DRIVER_PATH,
     lambda runtime: {'path': runtime['home'], 'version': runtime['version']},
     refusals=_REFUSALS, identity_facts=_facts, plan=_plan, child=_child,
-    filter=_filter, after=_after)
+    filter=_filter, after=_after, observation_stamp=_observation_stamp)
 
 globals().update(interpreted.interface(ROW))

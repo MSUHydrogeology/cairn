@@ -1018,13 +1018,15 @@ def failed(evidence):
 
 
 def fold(raw):
-    """Return ``(rows, '')``: the per-file rows of a verified report; one case's pass is one test's pass."""
+    """Fold verified cases per file and keep any observation attached to that file."""
     from ..core.store import classify_file  # noqa: PLC0415
     rows = {}
     for path, file in raw['files'].items():
         outcomes = {name: 'passed' if outcome['passed'] else 'failed' for name, outcome in file['outcomes'].items()}
         row = classify_file(file['collected'], outcomes)
         row['seconds'] = sum(outcome['duration'] for outcome in file['outcomes'].values())
+        if 'observation' in file:
+            row['observation'] = file['observation']
         rows[path] = row
     return rows, ''
 

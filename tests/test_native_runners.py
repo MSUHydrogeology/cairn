@@ -651,31 +651,36 @@ def test_r_report_with_extra_lines_and_a_missing_case(tmp_path):
                           _request(tmp_path, ("tests/test-a.R",)), {"r": 1}, runtime)
 
 
-def test_r_loaded_packages_must_be_the_locked_set_in_the_library(tmp_path):
+def test_r_records_the_loaded_packages_and_refuses_an_outside_source(tmp_path):
     r = _r()
-    library, locked = _library(tmp_path, [("jsonlite", "2.0.0", b"a"), ("testthat", "3.2.3", b"b")])
+    library, locked = _library(tmp_path, [("jsonlite", "2.0.0", b"a"), ("testthat", "3.2.3", b"b"),
+                                          ("Matrix", "1.7-2", b"c")])
+    locked = [row for row in locked if row[0] != "Matrix"]
     root = tmp_path / "checkout"
     (root / "R").mkdir(parents=True)
     (root / "R" / "solve.R").write_text("")
     tracked = {"R/solve.R": ("0" * 40, None)}
     loaded = [("jsonlite", "2.0.0", str(library / "jsonlite")), ("testthat", "3.2.3", str(library / "testthat"))]
     origins = [("solve", str(root / "R" / "solve.R"))]
-    r.check_loaded(root, tracked, library, loaded, origins, locked)
+    original = r.check_loaded(root, tracked, library, loaded, origins, locked)
+    assert r.check_loaded(root, tracked, library, list(reversed(loaded)), origins, locked) == original
 
     (tmp_path / "elsewhere" / "jsonlite" / "Meta").mkdir(parents=True)
     (tmp_path / "elsewhere" / "jsonlite" / "Meta" / "package.rds").write_bytes(b"a")
     outside = [("jsonlite", "2.0.0", str(tmp_path / "elsewhere" / "jsonlite")), loaded[1]]
     (library / "linked").symlink_to(tmp_path / "elsewhere" / "jsonlite")
     linked = [("jsonlite", "2.0.0", str(library / "linked")), loaded[1]]
-    extra = loaded + [("evil", "1.0", str(library / "jsonlite"))]
+    wrong_package = loaded + [("Matrix", "1.7-2", str(library / "jsonlite"))]
+    extra = loaded + [("Matrix", "1.7-2", str(library / "Matrix"))]
     newer = [("jsonlite", "2.0.1", str(library / "jsonlite")), loaded[1]]
     missing = loaded[:1]
-    for bad in (outside, linked, extra, newer, missing):
+    for bad in (outside, linked, wrong_package, loaded + loaded[:1]):
         with pytest.raises(ValueError):
             r.check_loaded(root, tracked, library, bad, origins, locked)
+    for different in (extra, newer, missing):
+        assert r.check_loaded(root, tracked, library, different, origins, locked) != original
     (library / "jsonlite" / "Meta" / "package.rds").write_bytes(b"changed")  # an upgrade in place
-    with pytest.raises(ValueError):
-        r.check_loaded(root, tracked, library, loaded, origins, locked)
+    assert r.check_loaded(root, tracked, library, loaded, origins, locked) != original
     (library / "jsonlite" / "Meta" / "package.rds").write_bytes(b"a")
     for function in ([("f", "/elsewhere/solve.R")], [("f", "<text>")], [("f", str(root / "R" / "other.R"))]):
         with pytest.raises(ValueError):

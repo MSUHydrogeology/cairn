@@ -18,6 +18,10 @@ Promises:
   core marks the launch in its run totals and compares that runtime with the identity the fingerprint approved.
 - ``fold(root, paths, status, raw, *, config, **options)`` returns the per-file rows
   ``{path: {'outcome', 'skipped', 'seconds'}}`` and ``''``, or ``(None, why)`` to record nothing.
+- An optional ``observation_stamp(root, *, config)`` reads installed inputs without running tests or loading project
+  code and returns their SHA-256. A runner that offers it supplies a per-file ``observation`` from both ``fold`` and
+  ``progress_pass``, as ``v1:<installed inputs SHA-256>:<observed inputs SHA-256>``. The ordinary graph records this
+  with the file's source key and checks the installed inputs again before saving or reusing the result.
 - ``collect(release, candidate, raw, paths, *, config)`` and ``receipts(release, candidate, raw, paths, expected,
   origin, *, config)`` are the release acquisition for the language. They call the readers in ``graph_release.py``,
   which stay there because that module reads the candidate tree; the runner only names which readers apply.

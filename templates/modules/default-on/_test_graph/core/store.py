@@ -19,8 +19,8 @@ each test file's state and writes nothing, and ``run``, which hands approved bat
   python test_graph.py certify
 
 Promises:
-- ``status`` and ``certify`` are read-only. Green means a passing record whose key
-  equals the key of today's tree and no later failure at that key. The report shows
+- ``status`` and ``certify`` are read-only. Green means a passing record whose source key and any installed input
+  binding still apply, with no later applicable failure. The report shows
   skipped, failed, unguarded and stale results and the active table summary.
 - ``run`` leaves unchanged files alone, except for deliberate retries, full runs,
   canaries and failure spread. A failure spreads through direct users once.
@@ -1134,11 +1134,38 @@ def _newest_commit(board):
     return max(records, key=lambda record: record['seq'])['commit'] if records else ''
 
 
+_OBSERVATION_KEY = 'graph:observation'
+_OBSERVATION = re.compile(r'v1:([0-9a-f]{64}):[0-9a-f]{64}')
+
+
+def _observation_backend(path, config):
+    """Return the file's backend when it binds a result to installed inputs."""
+    if config.get('plugins') and (backend := select.test_plugin(path, config)):
+        if getattr(runner_for(backend), 'observation_stamp', None) is not None:
+            return backend
+    return None
+
+
+def _observation_matches(backend, binding, root, config, stamps):
+    """Check the binding against an installed-input stamp measured for this operation."""
+    if backend is None:
+        return binding is None
+    if not isinstance(binding, str) or (match := _OBSERVATION.fullmatch(binding)) is None:
+        return False
+    if backend not in stamps:
+        try:
+            stamps[backend] = runner_for(backend).observation_stamp(root, config=config)
+        except (OSError, RuntimeError, ValueError):
+            stamps[backend] = None
+    return match[1] == stamps[backend]
+
+
 def board_report(board, tree, ids, *, config, cache=None):
     """Return each test file's state in the working tree, and the unguarded list.
 
     The files are the ones in ``tree`` (never keys of the store). A record is "live" when its result key
-    equals the key ``select.result_keys`` makes for the test file from today's tree. A file is green
+    has the source key ``select.result_keys`` makes from today's tree, and any installed-input binding still applies.
+    A file is green
     when its best live record, the live pass or skip with the highest ``seq``, is a pass and
     no live fail record has a higher ``seq``; a pass for other content stays valid when a pass
     or failure for different content is recorded. It is ``skipped`` when that best record is a
@@ -1183,14 +1210,26 @@ def board_report(board, tree, ids, *, config, cache=None):
         return cache['since', commit]
 
     keys = today()
-    files = {}
+    files, stamps = {}, {}
     for path in sorted(path for path in tree if _is_listed(path, config=config)):
         entry = board['files'].get(path, {})
         current = keys.get(path)
         goods = [(record, kind) for kind in ('pass', 'skip') for record in entry.get(kind, [])]
-        state = _certify_core().green(
-            board, path,
-            lambda record, kind: current is not None and not select.key_mismatch(record['key'], current))
+        backend = _observation_backend(path, config)
+
+        def differences(record):
+            if current is None:
+                return [f'test:{path}']
+            held = record['key']
+            binding = held.get(_OBSERVATION_KEY)
+            if binding is not None:
+                held = {name: value for name, value in held.items() if name != _OBSERVATION_KEY}
+            changed = select.key_mismatch(held, current)
+            if not changed and not _observation_matches(backend, binding, config.get('root'), config, stamps):
+                return [_OBSERVATION_KEY]
+            return changed
+
+        state = _certify_core().green(board, path, lambda record, _kind: not differences(record))
         best = ((state['record'], state['state'] == 'green' and 'pass' or 'skip')
                 if state['record'] is not None and state['state'] in ('green', 'skipped') else None)
         failed = state['record'] if state['state'] == 'failed' else None
@@ -1205,11 +1244,12 @@ def board_report(board, tree, ids, *, config, cache=None):
             info.update(state='stale', reason='no pass yet')
         elif best is None:
             newest = max(goods, key=lambda item: item[0]['seq'])[0]
-            differs = select.key_mismatch(newest['key'], current) if current is not None else [f'test:{path}']
+            differs = differences(newest)
             own = f'test:{path}' in differs or f'guards:{path}' in differs
             unresolved = [name[len('guard:'):] for name in differs
                           if name.startswith('guard:') and current is not None and current.get(name) == 'unresolved']
-            info.update(state='stale', reason='own file edited' if own else (
+            info.update(state='stale', reason='installed inputs changed or were not recorded'
+                        if _OBSERVATION_KEY in differs else 'own file edited' if own else (
                 'guard names no single definition: ' + ', '.join(unresolved) + ' (see `test_graph.py lookup`)'
                 if unresolved else 'guarded definition changed'))
         else:
@@ -3085,6 +3125,19 @@ def _save_run(root, plan, results, pending, launched, whole, out, err, config, *
             rejected.update(launched - callerPaths)
             callerKeys = select.result_keys(callerTree, callerIds, config)
             rejected.update(path for path in launched if keys.get(path) != callerKeys.get(path))
+        published_keys, stamps = {}, {}
+        for path, result in results.items():
+            if path not in keys or path in rejected:
+                continue
+            backend = _observation_backend(path, config)
+            binding = result.get('observation')
+            if not _observation_matches(backend, binding, root, config, stamps):
+                print(f'nothing recorded: installed inputs changed or were not verified: {select._safe(path)}', file=err)
+                return False
+            elif backend is not None:
+                published_keys[path] = {**keys[path], _OBSERVATION_KEY: binding}
+            else:
+                published_keys[path] = keys[path]
         if any(rejected.intersection(batch.paths) for batch in plan.canaries):
             print('nothing recorded: the caller changed an environment admission input', file=err)
             return False
@@ -3120,7 +3173,7 @@ def _save_run(root, plan, results, pending, launched, whole, out, err, config, *
         target = board_report(board, callerTree, callerIds, config=config)['files'] if callerChanged else current
         protected = {path: _verdict_identity(info) for path, info in target.items() if path not in results}
         receipts = json.dumps(board.get(_CERTIFICATION_KEY), sort_keys=True)
-        merge_run(board, keys, commit, results, name, misses)
+        merge_run(board, published_keys, commit, results, name, misses)
         if partial and not results:
             return False
         after = board_report(board, plan.tree, plan.ids, config=config, cache=cache)['files']
