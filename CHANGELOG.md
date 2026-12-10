@@ -12,6 +12,8 @@ Notable changes to Cairn, newest first. The format follows
 
 ## Unreleased
 
+## 0.11.0 — 2026-12-10
+
 This is Cairn's largest release so far, and it is about growth: handling bigger, more diverse scientific projects, and guiding scientists as their own projects grow. The test graph is rewritten around a language-neutral core that reaches each language through a plugin, with plugins for ten languages, so a project that mixes Python, MATLAB and compiled code can test all of it the same way. New guides and features help a growing project measure its performance, check its science, plan for reuse, use other machines and keep its agents learning. Cairn takes its own advice: its large tools are split into smaller parts that share code instead of copying it.
 
 - **Ten languages in the test graph.** A language-neutral core selects, runs and certifies tests through plugins. Python and MATLAB are joined by C, C++, Fortran, Java, R, Rust, JavaScript and Julia, each checked against its own groundwater reference model.
