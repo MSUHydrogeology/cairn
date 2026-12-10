@@ -862,14 +862,19 @@ def test_a_checkout_is_noticed_when_the_binding_spells_the_project_folder_in_ano
         tmp_path, respell):
     """On a disk that opens `CaseProj` and `caseproj` as one folder, the binding
     can name the program with the folder spelled either way, while git reports
-    the spelling on disk.  The in-project test must not depend on the spelling."""
-    if not _disk_ignores_letter_case(tmp_path):
-        pytest.skip("this disk tells letter cases apart")
+    the spelling on disk.  The in-project test must not depend on the spelling.
+    On a case-sensitive disk the respelled path is absent and the binding is stale."""
+    ignores_case = _disk_ignores_letter_case(tmp_path)
     root, program = _project_whose_other_branch_tracks_the_interpreter(tmp_path, "CaseProj")
     spelled = tmp_path.resolve() / respell("CaseProj") / "env" / "bin" / "python3"
-    assert spelled != program and spelled.is_file()
     _bind(root, str(spelled))
 
+    if not ignores_case:
+        assert program.is_file() and not spelled.exists()
+        assert lifecycle.resolve_interpreter(root) == (sys.executable, "fallback-stale")
+        return
+
+    assert spelled != program and spelled.is_file()
     assert lifecycle.resolve_interpreter(root) == (str(spelled), "local-env.json")
 
     _git(root, "checkout", "-q", "other")

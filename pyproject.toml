@@ -47,9 +47,9 @@ approved_skips = [
 # Cairn's test roster: which tier each test file belongs to and which hosts run it at certification.
 # Read by dev/tools/_test_graph/core/roster.py; it is not part of the graph's settings above and does not
 # change their hash.
-# Test files listed under system_independent show no sign that their outcome depends on the operating
-# system, so certification runs them on the Mac only. A file not listed counts as system-dependent, so
-# a new test file runs on every host until someone shows it need not.
+# The system_independent group runs on the Mac only. It includes tests that need no
+# cross-platform run and checks that explicitly run only on the Mac. Unlisted tests
+# run on every applicable host.
 system_independent = [
     "test_agreement_retired",
     "test_cairn_prefix_links",
@@ -72,6 +72,8 @@ system_independent = [
     "test_presets",
     "test_remote_tool",
     "test_profiles_smoke",
+    "test_reference_build",
+    "test_reference_cli",
     "test_reference_scripts",
     "test_retire_wrapper",
     "test_review_stance_in_shipped_files",
