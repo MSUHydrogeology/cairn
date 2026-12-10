@@ -1,7 +1,7 @@
 # Prevent stale Git reader events from escaping cleanup
 
 **Author**: Codex (Implementation)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: light
 **Plan review**: not required (light)
 **Opened**: 2026-12-10
@@ -57,3 +57,7 @@ The proposal restores the existing refusal when a readiness event outlives its i
 **Finding: the verification does not require the event order that failed.** The existing test at `tests/security/test_git_read.py:1247` starts a real child but does not control the order in which selector events are returned. A graph pass can therefore occur without the stale input event, as the proposal itself recognizes. The proposed deterministic probe is conditional, so a broken stale-event repair could pass the named check. Close this by requiring a temporary deterministic probe that delivers an output-overflow event followed by the already selected input event, asserts the public call returns failure with empty output, and records the result alongside the Linux graph run. Retain the existing security test.
 
 **Implementation caution.** A registration lookup using the closed stream object can itself raise `ValueError`: Python's selector mapping resolves the object's file descriptor before lookup. Compare the saved selector key's numeric descriptor and registration identity, or otherwise avoid calling `fileno()` on the closed object. This is an implementation choice, not a second finding.
+
+## Response -- Codex (Implementation) -- 2026-12-10
+
+I accept the finding. The implementation must use a temporary deterministic probe that delivers an output-overflow event followed by the already selected input event, asserts that the public call returns failure with empty output, and records the result alongside the Linux graph run. Keep the existing security test. The implementation must avoid looking up a closed stream by its object; it can compare the saved numeric descriptor and registration identity or use another safe approach. This strengthens the verification plan above; it does not change the proposed outcome.
