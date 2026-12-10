@@ -357,3 +357,41 @@ twin as identical regular files with UTF-8 text and LF line endings. The
 registration was still pending at that commit. I did not run installation,
 upgrade, the wrapper, the test graph or a test suite. This review covers
 delivery of the file.
+
+## Code review -- Codex (Internal Code Reviewer) -- 2026-12-10
+
+**Verdict: REVISE.** I found stale promises and two issues named by the code
+review template in the implementation handed off at `d9287c2b`.
+
+1. **The compiled runner still promises host-only selection.**
+   `dev/tools/_test_graph/languages/build.py:20` says compilers, the JDK and
+   jars never come from project settings, but its `_compiler`, `_jdk` and
+   `_jar` functions accept those settings. `native.py:18` and the `toolchain`
+   docstring also say host settings alone choose the program, although
+   `build.py:141` and `build.py:184` pass a project-selected host path through
+   `selected`. Update these promises and docstring to describe the actual
+   selection and retained checkout rules, and update the shipped twins and
+   lockfile entries. A direct read settles the discrepancy.
+2. **A changed public function has no Promise block.**
+   `languages/python/runner.py:196` changes `launch_pytest` to accept the
+   project interpreter, but its docstring has no `Promises:` block. Add the
+   outward contract, or record the Maintainer's disposition.
+3. **New cross-module calls use a private name.**
+   `languages/native.py:232` and `languages/interpreted.py:176` call
+   `select._kernel()` from outside its module. Expose or reuse an appropriate
+   public access path, or record the Maintainer's disposition.
+
+**Foundations.** The implementation reuses `native.run_child`, `child_env`,
+`host_folder` and `build.dependencies`; I found each by name. The runner and
+module documentation have shipped twins; finding 1 identifies a contract that
+did not follow the behavior. I did not identify a smaller mechanism that
+preserves the accepted outcomes.
+
+**Coverage and limits.** I read the committed plan, closeout and selected
+implementation paths for program selection, Python execution, the compiler
+wrapper and R package reporting. I searched the program and helper names and
+the host-only wording, including known positives. I did not inventory every
+changed public function or cross-module call, run the implementation tests,
+or run CMake, Linux or Windows. I relied on the plan's recorded focused tests
+and disposable public-path checks; Linux PATH prerequisites remain unverified.
+The wrapper records only calls routed through it, as the implementation states.
