@@ -11,7 +11,7 @@ Promises:
 - ``identity(root, *, config)`` returns the evidence identity of the runtime (a dict the core binds into the
   environment fingerprint), or ``None`` when the runtime adds none. Python returns ``None``, which is why Python
   evidence carries no runner identity.
-- ``run(root, paths, *, config, collect_only=False, **options)`` runs the named test files in the private checkout
+- ``run(root, paths, *, config, **options)`` runs the named test files in the private checkout
   and returns ``(status, raw)``: an exit status (0 or 1 for a finished run) and the runner's evidence. The core
   passes ``workers`` and ``mark`` and, for a release run, ``release`` and a release spot check's ``shuffle_seed``;
   a runner ignores an option it has no use for. A runner with ``native`` true also puts its measured runtime in ``raw['runtime']``; after the call the

@@ -286,7 +286,7 @@ def test_project_build_strips_credentials_and_separates_same_stem_tests(tmp_path
         raw = (f'commit\t{commit}\nruntime\t/compiler\t1\nfile\t{name}\t{origin}\n'
                f'plan\t{name}\tcase\ncase\t{name}\tcase\tpassed\t0.1\nend\n').encode()
         report = build.read_report(raw, 0, name, commit, expected)
-        request = {'commit': commit, 'collect_only': False, 'root': str(state.root),
+        request = {'commit': commit, 'root': str(state.root),
                    'files': [{'path': name, 'absolute': str(path)}]}
         evidence = shared.validate_report(report, request, expected, {}, {}, backend='c')
         assert list(evidence['files']) == [name]

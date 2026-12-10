@@ -3514,11 +3514,11 @@ def _release_verdict(candidate, board, out, err, config, *, fingerprint=None):
     print(f'release files: {len(candidate.files)} required; {green} green; {len(gaps)} gaps', file=out)
     for path in projection['rows']:
         info = files[path]
-        if info['state'] != 'green':
-            print(f"  accepted {info['state']}: {select._safe(path)} ({select._safe(accepted[path])})", file=out)
-        elif path in candidate.protected or path in candidate.mac_required:
+        if path in candidate.protected or path in candidate.mac_required:  # never admitted by graph_accepted.txt
             for node, detail in sorted(info['record'].get('skips', {}).items()):
                 print(f"  skip {select._safe(node)}: {select._safe(str(detail.get('reason')))}", file=out)
+        elif info['state'] != 'green':
+            print(f"  accepted {info['state']}: {select._safe(path)} ({select._safe(accepted[path])})", file=out)
     if gaps:
         print('gaps:', file=out)
         for path in sorted(gaps):

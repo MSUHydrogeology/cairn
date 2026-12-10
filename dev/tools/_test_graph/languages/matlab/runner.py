@@ -172,8 +172,7 @@ def _shape(raw, request):
 
     Promises:
     - Match the acquisition, runtime, driver, setup and exact requested files.
-    - Require distinct collected cases; a collected case with no outcome counts failed, and collection alone has
-      no outcomes.
+    - Require distinct collected cases; a collected case with no outcome counts failed.
     - Refuse malformed or foreign reports with ValueError.
     """
     report = shared.load_json(raw)
@@ -181,12 +180,11 @@ def _shape(raw, request):
         refusal = report['error']
         if isinstance(refusal, str) and refusal in _REFUSALS:
             raise ValueError(_REFUSALS[refusal])
-    names = {'protocol', 'commit', 'collect_only', 'matlabroot', 'version', 'release',
+    names = {'protocol', 'commit', 'matlabroot', 'version', 'release',
              'architecture', 'driver', 'setup', 'files'}
     if not isinstance(report, dict) or set(report) != names:
         raise ValueError('invalid MATLAB report')
     if (type(report['protocol']) is not int or report['protocol'] != shared.PROTOCOL
-            or report['collect_only'] is not request['collect_only']
             or report['driver'] != request['driver'] or report['setup'] != request['setup']):
         raise ValueError('MATLAB report has foreign runtime, driver, setup or acquisition evidence')
     if not isinstance(report['files'], list):
@@ -215,7 +213,7 @@ def _execute(unit):
         launch.verified.update(guarded)
     setup = launch.config['plugins']['matlab']['setup']
     request = {
-        'protocol': shared.PROTOCOL, 'commit': launch.commit, 'collect_only': launch.collect_only,
+        'protocol': shared.PROTOCOL, 'commit': launch.commit,
         'root': str(launch.root), 'driver': str(launch.driver_path), 'setup': str(launch.setup_path),
         'setup_name': _matlab_name(setup), 'files': items,
     }
@@ -241,7 +239,7 @@ def _execute(unit):
 ROW = interpreted.Row(
     'matlab', 'MATLAB', 'CAIRN_MATLAB', _default_launcher, None, _BRIDGE_PATH, _DRIVER_PATH,
     lambda runtime: {key: runtime[key] for key in _RUNTIME_KEYS}, limits=_LIMITS,
-    plain=True, check=_check_launcher, refuse_host=False, refuse_collect=False, one_child=True,
+    plain=True, check=_check_launcher, refuse_host=False, one_child=True,
     identity_facts=facts, execute=_execute, shape=_shape)
 
 globals().update(interpreted.interface(ROW))

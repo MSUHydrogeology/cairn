@@ -592,7 +592,7 @@ def read_report(raw, code, name, commit, expected):
     return {**found, 'runtime': expected}
 
 
-def run(language, root, paths, *, config, collect_only=False, **options):
+def run(language, root, paths, *, config, **options):
     """Compile and run exact tracked test files of one language; return ``(status, verified evidence)``.
 
     Promises:
@@ -603,8 +603,7 @@ def run(language, root, paths, *, config, collect_only=False, **options):
     """
     row = ROWS[language]
     launch = shared.begin(language, root, paths, config, lambda path, *, config: identity(language, path, config=config),
-                          bridge=f'_test_graph/languages/{language}/runner.py', driver=row.driver,
-                          collect_only=collect_only)
+                          bridge=f'_test_graph/languages/{language}/runner.py', driver=row.driver)
     root, tracked, verified, commit = launch.root, launch.tracked, launch.verified, launch.commit
     shared.refuse_files(tracked, row.forbidden)
     for name in (BUILD_PATH, *row.extras.values()):
@@ -754,8 +753,8 @@ def interface(language):
         """
         return {key: entry[key] for key in sorted(keys & set(entry))} if 'build' in entry else {}
 
-    def run_of(root, paths, *, config, collect_only=False, **options):
-        return run(language, root, paths, config=config, collect_only=collect_only)
+    def run_of(root, paths, *, config, **options):
+        return run(language, root, paths, config=config)
 
     return shared.interface(lambda root, *, config: identity(language, root, config=config), run_of,
                             program_keys=keys, prebuilt_suffixes=ROWS[language].prebuilt,

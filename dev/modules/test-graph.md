@@ -242,7 +242,7 @@ The interpreted runners (JavaScript, Julia, R, Rust, MATLAB and Python) are rows
 limits, and keeps only the checks its language needs. Parity is the rule: a feature that one language has, every row has,
 unless the tool itself differs. Python's difference is that pytest is one process whose plug-in selects tests and writes
 its own results, so its row has no program setting, driver or per-file child; it shares the identity and the
-unchanged-during-the-run check, and its plug-in, `-n` and release collection stay in `languages/python/`.
+unchanged-during-the-run check, and its plug-in, `-n` and the release launch stay in `languages/python/`.
 
 These plugins, like pytest and MATLAB, run the branch's code with your rights. The JavaScript flags
 (`node --permission`: reads limited to the checkout and one temporary folder, writes to that folder only, no
@@ -264,7 +264,7 @@ Rust builds offline from `Cargo.lock`:
 the run refuses `.cargo`, `build.rs`, `[patch]`, path and git dependencies, `harness = false` and a lock that differs
 from the crates cargo resolves (`CAIRN_CARGO`, `CAIRN_RUSTC`, and `CAIRN_CARGO_HOME`, a folder you fetched the crates
 into). The locked crates' build scripts and the compiled tests run unsandboxed with your rights, and cargo checks a
-crate's checksum when it unpacks it, so that folder is trusted as Julia's depot is. Release collection is MATLAB-only for now.
+crate's checksum when it unpacks it, so that folder is trusted as Julia's depot is. Like every runner but Python's, its results name no skipped case.
 
 ## Running the whole graph on another host
 

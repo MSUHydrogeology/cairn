@@ -37,7 +37,7 @@ def _text(language, *, planned=("one", "two"), cases=(("one", "passed"), ("two",
 def _validate(language, raw, code=0):
     name = FILES[language]
     report = build.read_report(raw, code, name, COMMIT, EXPECTED)
-    request = {"commit": COMMIT, "collect_only": False, "root": str(CHECKOUT),
+    request = {"commit": COMMIT, "root": str(CHECKOUT),
                "files": [{"path": name, "absolute": str(CHECKOUT / name)}]}
     return shared.validate_report(report, request, EXPECTED, {}, {"r": 1}, backend=language)
 

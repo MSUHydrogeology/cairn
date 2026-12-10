@@ -24,8 +24,8 @@ Promises:
 - ``run_child`` bounds time and merged output, stops descendants, and passes the caller's environment and input.
 - ``validate_report`` returns evidence only for the requested files, the verified runtime and the requested origins;
   a planned case with no row, or a requested file with no result, counts as failed, never as passed.
-- ``refuse_host`` and ``refuse_collect`` give the one refusal each.
-- ``begin`` refuses the host, release collection and a file outside the plugin's scope (the last always; a row with no
+- ``refuse_host`` gives the one host refusal.
+- ``begin`` refuses the host and a file outside the plugin's scope (the last always; a row with no
   driver has only the batch bound), then binds the committed inputs; ``finish`` checks the report, then the commit, runtime and inputs again, and gives the status.
 - ``interface`` builds the names ``core/runner.py`` describes for a runner from its ``identity`` and ``run``.
 """
@@ -425,11 +425,6 @@ def refuse_host():
         raise ValueError('this native graph plugin runs on a Mac only')
 
 
-def refuse_collect():
-    """Refuse release collection (the one message)."""
-    raise ValueError('release collection is available for MATLAB only')
-
-
 @contextmanager
 def _posix_process(argv, cwd, env, feed, output, pass_fds):
     try:
@@ -826,7 +821,7 @@ def validate_report(report, request, expected, bound, runtime, *, backend, refus
 
     ``report`` holds ``commit``, ``runtime``, ``error``, ``files`` and ``rows`` (``parse_lines`` gives it).
     ``expected`` is the runtime the identity measured, in the report's own form; ``bound`` is the driver and setup
-    binding and ``runtime`` the identity the evidence carries. ``request`` holds ``commit``, ``collect_only``, ``root`` and ``files``
+    binding and ``runtime`` the identity the evidence carries. ``request`` holds ``commit``, ``root`` and ``files``
     (dictionaries with ``path`` and ``absolute``).
 
     Promises:
@@ -866,11 +861,6 @@ def validate_report(report, request, expected, bound, runtime, *, backend, refus
         if not isinstance(planned, list) or not planned or len(set(planned)) != len(planned) \
                 or not all(_case_name(case) for case in planned):
             raise ValueError('the native driver did not plan distinct cases for each requested file')
-        if request['collect_only']:
-            if any(file == name for file, _ in rows):
-                raise ValueError('collection returned execution outcomes')
-            files[name] = {'collected': planned, 'outcomes': {}}
-            continue
         outcomes = {}
         for case in planned:
             row = rows.get((name, case))
@@ -968,7 +958,6 @@ class Launch:
     setup_bytes: bytes
     verified: set
     measure: object
-    collect_only: bool = False
     bound: dict = field(default_factory=dict)
 
     def files(self, names=None):
@@ -981,24 +970,21 @@ class Launch:
 
     def request(self, files):
         """Return the request ``validate_report`` binds for ``[(name, path)]``."""
-        return {'commit': self.commit, 'collect_only': self.collect_only, 'root': str(self.root),
+        return {'commit': self.commit, 'root': str(self.root),
                 'driver': str(self.driver_path), 'setup': str(self.setup_path),
                 'files': [{'path': name, 'absolute': str(path)} for name, path in files]}
 
 
-def begin(language, root, paths, config, identity, *, bridge, driver=None, collect_only=False, check_host=True,
-          no_collect=True, precheck=None):
+def begin(language, root, paths, config, identity, *, bridge, driver=None, check_host=True, precheck=None):
     """Start one test launch for the given checkout, paths and runner configuration.
 
     Promises:
-    - Refuse an unsupported host or collection mode when its check is enabled.
+    - Refuse an unsupported host when its check is enabled.
     - Run the optional checkout check before measuring runtime identity.
     - Check the plugin's file scope for a row with a driver. For a row without a
       driver, require a bounded batch of distinct paths and omit driver and setup bindings.
     - Return a ``Launch`` with the committed inputs and runtime identity for later verification.
     """
-    if collect_only and no_collect:
-        refuse_collect()
     if check_host:
         refuse_host()
     root, paths = Path(root).resolve(), tuple(paths)
@@ -1012,7 +998,7 @@ def begin(language, root, paths, config, identity, *, bridge, driver=None, colle
     commit, tracked, driver_path, setup_path, setup_bytes, verified = acquisition(
         root, config, language, runtime, bridge=bridge, driver=driver)
     launch = Launch(language, root, config, paths, runtime, commit, tracked, driver_path, setup_path, setup_bytes,
-                    verified, lambda: identity(root, config=config), collect_only)
+                    verified, lambda: identity(root, config=config))
     if driver is not None:
         launch.bound = {'driver': {'path': tool_file(config, driver), 'sha256': runtime['driver_sha256']},
                         'setup': {'path': config['plugins'][language]['setup'],
@@ -1057,7 +1043,7 @@ def fold(raw):
 def interface(identity, run, **names):
     """Return the runner module's names (``core/runner.py`` describes them) for a native runner.
 
-    ``identity(root, *, config)`` and ``run(root, paths, *, config, collect_only=False, **options)`` are the
+    ``identity(root, *, config)`` and ``run(root, paths, *, config, **options)`` are the
     runner's own. ``fold`` defaults to the shared one here; ``names`` replaces or adds any of them (the progress
     classes of a runner that reports live).
 

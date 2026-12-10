@@ -32,7 +32,6 @@ assert(request.protocol == 1 && strcmp(driver, request.driver), ...
 
 response.protocol = request.protocol;
 response.commit = request.commit;
-response.collect_only = request.collect_only;
 response.matlabroot = matlabroot;
 response.version = regexp(version, '^\d+(?:\.\d+){2,3}', 'match', 'once');
 response.release = version('-release');
@@ -64,19 +63,16 @@ for index = 1:numel(request.files)
     end
     suite = testsuite(file.absolute);
     entry.collected = {suite.Name};
-    entry.outcomes = {};
-    if ~request.collect_only
-        results = run(suite);
-        entry.outcomes = cell(numel(results), 1);
-        for number = 1:numel(results)
-            result = results(number);
-            elapsed = result.Duration;
-            if isduration(elapsed)
-                elapsed = seconds(elapsed);
-            end
-            entry.outcomes{number} = struct('name', result.Name, 'passed', result.Passed, ...
-                'failed', result.Failed, 'incomplete', result.Incomplete, 'duration', elapsed);
+    results = run(suite);
+    entry.outcomes = cell(numel(results), 1);
+    for number = 1:numel(results)
+        result = results(number);
+        elapsed = result.Duration;
+        if isduration(elapsed)
+            elapsed = seconds(elapsed);
         end
+        entry.outcomes{number} = struct('name', result.Name, 'passed', result.Passed, ...
+            'failed', result.Failed, 'incomplete', result.Incomplete, 'duration', elapsed);
     end
     response.files{index} = entry;
 end

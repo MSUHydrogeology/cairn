@@ -28,7 +28,7 @@ RUNTIME = {"path": "/opt/tool/bin/tool", "version": "tool 1.0"}
 
 
 def _request(root: Path, names=("tests/a.test",)):
-    return {"commit": COMMIT, "collect_only": False, "root": str(root),
+    return {"commit": COMMIT, "root": str(root),
             "files": [{"path": name, "absolute": str(root / name)} for name in names]}
 
 
@@ -241,8 +241,6 @@ def test_child_is_bounded_and_scrubbed(tmp_path, monkeypatch):
 
 
 def test_refusals(monkeypatch):
-    with pytest.raises(ValueError):
-        layer.refuse_collect()
     monkeypatch.setattr(sys, "platform", "linux")
     with pytest.raises(ValueError):
         layer.refuse_host()

@@ -11,7 +11,7 @@ outside the checkout.
 
 Promises:
 - Offer ``identity``, ``run`` and ``fold`` for the ``cpp`` backend through the shared
-  build step; a collect-only launch is refused.
+  build step.
 """
 
 from .. import build

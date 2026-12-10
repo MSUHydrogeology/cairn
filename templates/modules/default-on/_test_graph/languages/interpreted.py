@@ -18,9 +18,9 @@ tests (``-m``, keyword, deselect, ``--lf``, the shuffle seed, xdist's distributi
 it has no fixed driver, no setup file, no per-file child and no request-bound report. It accepts a project Python
 setting; the other interpreted rows use host programs. Its row
 (``driver`` and ``expected`` are None) gets the shared launch: the identity (this file's hash included), the host
-and collection refusals, the committed acquisition and test files (a graph run needs them committed, like every
+refusal, the committed acquisition and test files (a graph run needs them committed, like every
 language), and the commit, runtime and input checks after the run. Its own ``execute(unit)`` starts pytest; its
-plug-in, results checks, progress, ``-n`` and release collection stay in ``python/``.
+plug-in, results checks, progress, ``-n`` and the release launch stay in ``python/``.
 
 Rust and MATLAB keep an ``execute`` for what only they do (Rust's three cargo commands and their parsers; MATLAB's
 request file, start-up script and preferences folder), and start their children through ``scratch_env`` and ``run_unit``
@@ -106,7 +106,6 @@ class Row:
     check: object = None  # may refuse the program path further
     refusals: dict = field(default_factory=dict)  # the driver's refusal codes and their messages
     refuse_host: bool = True  # refuse a host that is not the Mac
-    refuse_collect: bool = True  # refuse release collection
     one_child: bool = False  # one child for every file (start-up or builds are costly)
     precheck: object = None
     identity_facts: object = _facts
@@ -280,7 +279,7 @@ def _note(folder, evidence):
             handle.write(json.dumps(line).encode('utf-8') + b'\n')
 
 
-def run(row, root, paths, *, config, collect_only=False, workers=None, progress=None, approved=None, **options):
+def run(row, root, paths, *, config, workers=None, progress=None, approved=None, **options):
     """Run the exact tracked test files requested for one runner row.
 
     Promises:
@@ -293,8 +292,7 @@ def run(row, root, paths, *, config, collect_only=False, workers=None, progress=
       runtime binding and call progress only after that file's evidence passes verification.
     """
     launch = shared.begin(row.plugin, root, paths, config, lambda path, *, config: identity(row, path, config=config),
-                          bridge=row.bridge, driver=row.driver, collect_only=collect_only,
-                          check_host=row.refuse_host, no_collect=row.refuse_collect, precheck=row.precheck)
+                          bridge=row.bridge, driver=row.driver, check_host=row.refuse_host, precheck=row.precheck)
     shared.refuse_files(launch.tracked, row.refused)
     if row.verify is not None:
         row.verify(launch.root, launch.paths)
@@ -444,8 +442,8 @@ def interface(row):
     def identity_of(root, *, config):
         return identity(row, root, config=config)
 
-    def run_of(root, paths, *, config, collect_only=False, **options):
-        return run(row, root, paths, config=config, collect_only=collect_only, **options)
+    def run_of(root, paths, *, config, **options):
+        return run(row, root, paths, config=config, **options)
 
     def validate_of(raw, request, bound, runtime):
         return validate_report(row, raw, request, bound, runtime)

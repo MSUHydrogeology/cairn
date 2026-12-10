@@ -86,7 +86,7 @@ def test_native_report_requires_complete_case_outcomes(defect):
     origin = str(root / path)
     bound = {"driver": str(root / "driver.m"), "setup": str(root / "setup.m")}
     request = {
-        **bound, "commit": "a" * 40, "collect_only": False, "root": str(root),
+        **bound, "commit": "a" * 40, "root": str(root),
         "files": [{"path": path, "absolute": origin}],
     }
     runtime = {"matlabroot": "/runtime", "version": "26.1.0.3251617",
@@ -97,8 +97,7 @@ def test_native_report_requires_complete_case_outcomes(defect):
         "outcomes": [{"name": name, "passed": True, "failed": False,
                       "incomplete": False, "duration": 0.01} for name in cases],
     }
-    report = {**bound, **runtime, "protocol": 1, "commit": request["commit"],
-              "collect_only": False, "files": [source]}
+    report = {**bound, **runtime, "protocol": 1, "commit": request["commit"], "files": [source]}
     valid = test_graph_matlab.validate_report(json.dumps(report).encode(), request, {}, runtime)
     rows, reason = runner._fold_plugin("matlab", None, [path], 0, valid, config={})
     assert not reason and rows[path]["outcome"] == "pass"
@@ -773,6 +772,14 @@ def test_documented_release_verdict_reads_ordinary_results_and_saved_skips(graph
     store.write_text(json.dumps(board), encoding="utf-8")
     assert f"  {NEIGHBOR} — the saved result does not name its skipped cases" in verdict(1)
     store.write_text(original, encoding="utf-8")
+    # A no-skip-tier file whose cases all skipped by an approved native mark passes.
+    (root / NEIGHBOR).write_text(unmarked.replace('@pytest.mark.skip(reason="not here")', f'@pytest.mark.native({opposite!r})')
+                                 .replace('def test_direct', f'@pytest.mark.native({opposite!r})\ndef test_direct'),
+                                 encoding="utf-8")
+    _commit_fixture(root, NEIGHBOR)
+    _test_graph(root, "run", "--files", NEIGHBOR)
+    skipped = verdict(0)
+    assert "release verdict: pass" in skipped and f"skip {NEIGHBOR}::test_direct: {native_reason}" in skipped
 
     # A must-pass file whose cases all skipped is a gap.
     (root / TARGET).write_text('import pytest\n@pytest.mark.skip(reason="off")\ndef test_off():\n    pass\n',

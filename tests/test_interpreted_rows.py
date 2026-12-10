@@ -62,7 +62,7 @@ def _runtime(**more):
 
 
 def _request(root: Path, names=("tests/a.test.js",)):
-    return {"commit": COMMIT, "collect_only": False, "root": str(root), "driver": "d", "setup": "s",
+    return {"commit": COMMIT, "root": str(root), "driver": "d", "setup": "s",
             "files": [{"path": name, "absolute": str(root / name)} for name in names]}
 
 
@@ -187,10 +187,9 @@ def test_begin_checks_scope_for_every_row(tmp_path, monkeypatch, name):
         interpreted.run(row, tmp_path, ("elsewhere/x.txt",), config=config)
 
 
-def test_host_and_collection_refusals_are_row_options():
+def test_host_refusal_is_a_row_option():
     refusing = {name for name, row in ROWS.items() if row.refuse_host}
     assert refusing == {"javascript", "julia", "r", "rust"}
-    assert {name for name, row in ROWS.items() if not row.refuse_collect} == {"matlab"}
     matlab = importlib.import_module("dev.tools._test_graph.languages.matlab.runner")
     assert matlab.live_progress is False
 
@@ -764,15 +763,14 @@ def test_python_is_a_row_with_the_shared_identity_and_its_own_run(stub_repo):
     seen = {}
 
     def execute(unit):
-        seen.update(files=[name for name, _ in unit.files], options=unit.options, collect_only=unit.launch.collect_only,
-                    root=unit.launch.root)
+        seen.update(files=[name for name, _ in unit.files], options=unit.options, root=unit.launch.root)
         return 0, {"plugin": "x"}
 
     config = {"toolFolder": "dev/tools"}
     result = interpreted.run(_python_row(execute=execute), root, list(_paths("a", "b")), config=config, workers=3,
-                             mark="m", collect_only=True)
+                             mark="m")
     assert result == (0, {"plugin": "x"})
-    assert seen["files"] == list(_paths("a", "b")) and seen["root"] == root.resolve() and seen["collect_only"] is True
+    assert seen["files"] == list(_paths("a", "b")) and seen["root"] == root.resolve()
     assert seen["options"]["workers"] == 3 and seen["options"]["mark"] == "m" and seen["options"]["progress"] is None
 
 

@@ -219,7 +219,7 @@ def launch_pytest(argv, *, cwd, env, watch=None, project=None, **options):
     return subprocess.CompletedProcess(argv, code)
 
 
-def start_pytest(root, paths, workers=None, markExpr=None, *, config, release=False, collect_only=False,
+def start_pytest(root, paths, workers=None, markExpr=None, *, config, release=False,
                  shuffle_seed=None, approved_scope=False, progress=None, bound=None):
     """Start pytest once on ``paths`` and return ``(exit status, parsed results or None)``.
 
@@ -268,7 +268,7 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, release=Fa
                                     and 1 <= workers <= 64):
         raise ValueError('-n must be an integer from 1 to 64')
     if shuffle_seed is not None and (
-            not release or collect_only or type(shuffle_seed) is not int or not 0 <= shuffle_seed < _MAX_SEED):
+            not release or type(shuffle_seed) is not int or not 0 <= shuffle_seed < _MAX_SEED):
         raise ValueError('shuffling requires a bounded seed and a serial release execution')
     allowed = {_mark_expr(config), *(_mark_expr(config, program['marker']) for program in config['programs']
                                       if 'marker' in program)}
@@ -309,8 +309,6 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, release=Fa
         # Set this only for the top-level pytest; nested release checks own their settings.
         # ``--graph-certification`` marks the release launch for the plug-in and the tests' conftest.
         args += ['--graph-certification', '--disable-plugin-autoload', '-p', 'no:cacheprovider']
-        if collect_only:
-            args.append('--collect-only')
     if not release:
         args += [arg for name in config.get('watched_distributions', ())
                  for arg in ('--graph-watched-distribution', name)]
@@ -685,11 +683,11 @@ def _execute(unit):
     if 'project_python' in launch.runtime:
         launch.verified.add(_plugin_file(launch.root, launch.config).relative_to(launch.root).as_posix())
     return start_pytest(launch.root, names, options.pop('workers'), options.pop('mark', None), config=launch.config,
-                        collect_only=launch.collect_only, bound=launch.runtime, **options)
+                        bound=launch.runtime, **options)
 
 
 ROW = interpreted.Row('python', 'pytest', None, None, None, _BRIDGE_PATH, None, None, refuse_host=False,
-                      refuse_collect=False, execute=_execute)
+                      execute=_execute)
 
 
 def identity(root, *, config):
@@ -697,10 +695,9 @@ def identity(root, *, config):
     return interpreted.identity(ROW, root, config=config)
 
 
-def run(root, paths, *, config, collect_only=False, workers=None, mark=None, **options):
+def run(root, paths, *, config, workers=None, mark=None, **options):
     """Start pytest once on ``paths``; return ``(exit status, parsed results or None)``."""
-    return interpreted.run(ROW, root, paths, config=config, collect_only=collect_only, workers=workers, mark=mark,
-                           **options)
+    return interpreted.run(ROW, root, paths, config=config, workers=workers, mark=mark, **options)
 
 
 def fold(root, paths, status, raw, *, config, workers=None, mark=None, **options):
