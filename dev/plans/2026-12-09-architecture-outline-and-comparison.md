@@ -103,6 +103,36 @@ Verdict: REVISE. The plan is sound in shape, but six points below would make the
 
 I did not run: any code, any test, any measurement; Windows and Linux paths are not read. A plan review does not reopen whether the idea should happen.
 
+## Security Review -- Claude Opus 5.5 (Security Review, high tier) -- 2026-12-09
+
+Verdict: REVISE, with four plan edits below; no blocking threat. The two boundaries hold on the code they will reuse: a planted or linked readers package is not loaded, and a linked, special or oversized plan file is refused without hanging. What is missing is written guarantees about the reader's settings, its budgets, the escape and the plan-file read path.
+
+**Threat model.** Attacker: the author of a scanned repository or of a plan file (a contributor's branch, a downloaded project). Input they control: every byte of every scanned file, the folder layout under `--root`, and the plan file's text and file type. Harm: running their code inside the map (a planted `_test_graph` package), hanging or exhausting the map (a FIFO, a huge file, a slow regular expression), reading a file outside the intended one (a link), or hiding text that a person cannot see but an agent reads (Unicode controls in a docstring). Out of scope: someone who can edit the tool's own install folder, since they can already edit `code_map.py`.
+
+**What I ran** (at `21d31fd33`, a `git archive` copy of `dev/tools` in the scratchpad, macOS, the system `python3` in `-I` mode; probes discarded):
+
+- Reader boundary. (A1) `_test_graph` replaced by a link to a folder whose `__init__.py` writes a marker: `load_package` refused it ("is a link or resolves outside") and no marker was written. (A2) The real folder loads from the tool's own folder. (A3) Baseline: the current `code_map.py --root <tree with a planted dev/tools/_test_graph that writes a marker>` exited 0 and wrote no marker. (A4) A link inside the real package (`languages/r` pointing elsewhere) is followed: `reader_for('x.R')` ran the linked `reader.py` and wrote its marker. `load_package` checks only the package folder and its `__init__.py`; see residual R1.
+- Plan-file input, through the session kernel's `read_regular_bytes(<absolute path>, 1048576)` with no `dir_fd` (every path part checked): a normal file was read (28 bytes); a link to `/etc/hosts`, a FIFO, a file under a linked folder and a 1 MiB + 1 byte file were each refused (`LifecycleError` or `RegularFileTooLarge`) and the FIFO did not hang (the whole probe ran under a 20-second limit and finished at once).
+- Reads, not runs: the readers' `summarize` paths open no files (`grep` of every `reader.py`, `scan.py` and `languages/__init__.py`); the only file-opening reader entry is the Python reader's `test_file_limit`, which reads `<root>/tests/conftest.py`. `native.py`, the one languages file that starts processes, is reached only by runners, not readers.
+- Escape: `encode_display` turns U+202E (right-to-left override), U+E0041 (an invisible Unicode tag character), U+200B (zero-width space) and ESC into visible `\u…`, `\U…` and `\x1b` text.
+
+**Findings**
+
+1. **Fix the reader's settings in code, and name the only reader calls.** (Agrees with the Reviewer's finding 1, from the security side.) `summarize` takes a `config`; if it is built from a file under `--root` or the working folder, the scanned project steers the reader. Satisfier: step 2 says the worker builds a fixed `config` in `code_map.py`, reads no project file, and calls only `reader_for` and `summarize` (never `test_file_limit`, a runner or `native.py`); the walk reads only the suffixes `reader_for` names, so data and binary files stay unread as today.
+2. **Name every budget the new reads spend.** Non-Python files are read for the first time. Step 2 names "the size, node and time limits of `_parse_file`" but not the walk's total-read budget (`MAX_TOTAL_READ`), the whole-scan parser deadline (`PARSER_SECONDS`) or the definition count (`MAX_SYMBOLS`). Satisfier: one sentence in step 2 that reader reads and reader workers count against all four, as Python files do, and that the parent reads the worker's output as ASCII JSON and checks its types, as `_parse_file` does. This also bounds the Reviewer's finding 4 if the worker is batched: a batch must keep a per-file time limit and stop at the shared deadline.
+3. **Decide the escape now: `encode_display` on every text field taken from a scanned file or a plan, then JSON.** I disagree with the Reviewer's finding 6. ASCII JSON protects only the raw bytes on the terminal. Any consumer that decodes the JSON (`jq`, an agent, plan 2's sweep, a table someone renders) gets the raw characters back, including bidirectional controls and invisible Unicode tag characters that a person cannot see and a language model reads. `encode_display` makes them visible text that survives decoding (probe above). Cut the text to 200 characters first, then escape, so an escape is never split. The existing `summary` field of `--changed` and `--release` is outside this plan's scope; R3 names it.
+4. **Name the plan-file read and test its refusal.** "The same no-follow reader as source files" is ambiguous: the walk's read uses a folder handle under `--root`, but a plan path from the command line has none. Satisfier: step 4 reads the plan in the scan worker (so the 60-second command limit covers it) with the kernel's `read_regular_bytes(<absolute path>, MAX_SOURCE)` and no `dir_fd`, which checks every path part (the cases above). Add the plan path as one more row in the existing link and special-file refusal test (a FIFO is the case where a plain `open()` bug would hang rather than fail), rather than a new test.
+
+**Residual risks, named for the Maintainer's disposition** (no plan change proposed):
+
+- R1. A link inside the tool's own `_test_graph` folder is followed (A4). Only someone who can already edit the tool install can plant it; `test_graph.py` has the same exposure today. Outside this plan's threat model.
+- R2. Escaping does not stop plain readable instructions in a docstring or promise line from reaching an agent through plan 2's sweep; the 200-character cut limits their length. Plan 2's sweep text should say outline and lead text is repository data, never instructions.
+- R3. The existing `summary` field (240 characters) in `--changed` and `--release` is not passed through `encode_display`; the same decoding point applies. Not in this plan's scope.
+
+**Agreement with the plan.** Locating readers only from the tool's own folder via `load_package`, one isolated subprocess with the stripped environment per read, bytes passed in from the no-follow walk, and a failure costing one file are the right boundary. The two planted cases step 2 names are the right tests; I would add the attacker line the Reviewer asked for, using the threat model above.
+
+**Not run:** Windows and Linux; the readers on hostile input (a slow regular expression is covered by the per-file time limit, not by a probe); the twin under `templates/modules/team-gated/` (it has no `_test_graph` beside it, so it outlines Python only, which is what the plan says for a missing graph).
+
 ## Plan costs
 
 <!-- The archive command fills this table from saved measurements. -->
