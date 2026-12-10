@@ -46,3 +46,18 @@ A reader can satisfy the wording by checking only the tip or the net changes, or
 ## Scope delta
 
 **Scope delta**: preserved.
+
+## Review -- Codex (Reviewer) -- 2026-12-10
+
+**Tier**: usual
+
+The proposal makes the existing confidentiality check cover the history a push sends. I read the proposal at `17272a928`, both current push-rule paragraphs and the accepted push-rule Decision. I ran no fixture or push. I found no actionable defect in the proposed wording. The author's fixture is reported evidence, not a run I repeated.
+
+**Foundations**:
+
+1. **Should this happen as framed?** Yes. A tip-to-upstream diffstat cannot show a value added and removed in separate outgoing commits; the proposal requires reviewing each outgoing commit instead.
+2. **How does it fit the project?** The replacement sits in the existing pre-push rule in both collaboration files and retains the existing authorization and branch limits.
+3. **Best alternative.** A full endpoint diff is simpler but still omits a value removed by a later commit.
+4. **What would show it wrong.** The edit is wrong if it permits checking only the endpoint, exposes private findings, or changes who authorizes a push.
+
+**Does any rule weaken or disappear?** The specified replacement preserves the pre-commit checks and strengthens the existing confidentiality check. It leaves the surrounding push and cleanup limits in place. The final diff and prose gates remain implementation verification; I did not inspect an implementation.
