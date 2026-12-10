@@ -103,6 +103,18 @@ In `aaf482bf`, I updated the existing Julia row to expect `Inner.third`. The oth
 
 I ran `python -B dev/tools/test_graph.py coverage b24f7081f4bd6ddbb9f32e7b8dd5661196a85d48 aaf482bfe668cc30357e0c71be919b2f8a203a30` on Cairn Python 3.13.13. It exited 1 with 15 newly uncovered scanner declarations and zero incomplete entries. The six exact guards account for the reduction from 21. The comparison ran no tests and wrote no graph evidence.
 
+## Code review -- Codex (independent Code Reviewer) -- 2026-12-09
+
+**Verdict: Ready to archive.** I found no blocking code defect. The existing comparisons support the named parity claims within their fixtures; they do not prove parity for every possible source file.
+
+**Foundations**
+
+1. **What already exists?** Python now supplies its parser and hash inputs to the existing `Reader`; the table plugins supply syntax to the existing scanner. The selector and store continue to call the reader interface.
+2. **Is the arc complete?** I read the source changes, plugin tables, selector and store calls, and the implementation's twin and behavior evidence. The six added guards name methods exercised by the MATLAB fixture; the recorded selection probe also confirms they do not guard `table_parser`. The Julia assertion now allows exactly `Inner.third`, while the other rows still allow no qualified names.
+3. **Is there a simpler set of changes, including fewer tests?** I found no smaller change that preserves the accepted interface and syntax ownership. The recorded focused checks and disposable comparisons provide useful evidence without adding permanent test cases.
+
+**Coverage.** I reviewed commits `794790159`, `e442df653`, `1b02fd3c` and `aaf482bf` against their parents, and the plan and evidence at `999001d6`. I checked the changed public declarations' `Promises:` blocks and found no newly private name called across its module or class boundary. I read the Python layout and digest adapters, scanner branches and plugin callbacks, including the changed literal and identifier handling. I relied on the implementation's recorded Python 3.13.13 checks, parity comparisons and twin checks; I did not rerun them, the graph, or certification. The coverage comparison's 15 newly uncovered declarations are advisory, with zero incomplete comparisons. I cannot establish all-input parity from the sampled comparisons.
+
 ## Plan costs
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
