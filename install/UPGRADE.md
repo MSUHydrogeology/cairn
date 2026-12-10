@@ -8,10 +8,11 @@ you filled in. Review both conflicts and cleanly merged text. A clean
 merge tells you how the text fit together. You still decide whether the
 new instructions agree with your project's rules.
 
-| Version already installed | Route to v0.10 |
+| Version already installed | Upgrade route |
 | --- | --- |
 | v0.8.0 or v0.8.1 | Move the documentation plan first under [the v0.10.1 guide](https://github.com/MSUHydrogeology/cairn/blob/v0.10.1/install/UPGRADE.md#moving-the-documentation-plan-into-dev), which still has the move. Then read [the v0.8 checks](#checks-for-projects-installed-with-v08) and follow [the workflow](#the-workflow). The v0.8 layout is already in place. |
 | v0.9.0 or v0.9.1 | Follow [the workflow](#the-workflow) directly. If your documentation plan is still at `docs/DOCUMENTATION_PLAN.md`, move it first under [the v0.10.1 guide](https://github.com/MSUHydrogeology/cairn/blob/v0.10.1/install/UPGRADE.md#moving-the-documentation-plan-into-dev). |
+| v0.10.0 or v0.10.1 | Follow [the workflow](#the-workflow). If staging prints a layout receipt, apply the layout migration before staging the ordinary upgrade. |
 | v0.7.x | Use the [v0.9.1 upgrade guide](https://github.com/MSUHydrogeology/cairn/blob/v0.9.1/install/UPGRADE.md) first. It covers the move from the v0.7 layout. |
 | Earlier than v0.7 | Use the upgrade guide at the tag for the next release that supports your installed version. Repeat until you reach a supported starting version above. |
 
@@ -108,7 +109,7 @@ for the new layout.
 
 ## Upgrade reference
 
-The workflow above applies to both supported minor series. The sections
+Use the workflow above when the upgrade table directs you to it. The sections
 below apply when a report or your existing installation calls for them.
 
 ### What each command does

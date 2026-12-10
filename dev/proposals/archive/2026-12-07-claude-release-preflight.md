@@ -137,3 +137,15 @@ The install manifest contained 134 destinations at `v0.10.1` and 205 at `51c49c8
 On macOS with Cairn Python 3.13.13, I installed the collaborative-team profile from a local Git checkout of `v0.10.1` into a scratch repository. Initial integrity verification matched 94 recorded files. I planned the upgrade from `11cbe0671` and checked that planning left the scratch repository's paths and bytes unchanged. The first stage listed five layout moves and printed a receipt. Plain `--apply` exited 2 and named the unfinished transaction. Apply with that printed receipt exited 0 and completed the layout migration. I staged again and ran the ordinary apply, which applied 125 files. Integrity verification matched 177 recorded files and the lockfile named `11cbe0671`.
 
 The upgrade guide now explains how to use the printed receipt and resume the ordinary upgrade. I rehearsed one starting version against the development commit. The release cut still needs the exact tagged upgrade checks for its supported starting versions.
+
+## Remaining development upgrade rehearsals — Codex (Implementation) — 2026-12-10
+
+I repeated the collaborative-team rehearsal on Mac with Cairn Python 3.13.13 for the other three starts required by the v0.11 cut. Each used its own scratch repository and the development source at `b2991d8c6`. Each plan left the scratch files unchanged. The stage output listed five layout moves and printed a receipt. Applying that receipt, staging again, and applying the ordinary upgrade all succeeded. The final lock in each project recorded `b2991d8c6`.
+
+| Starting tag | Initial integrity count | Final integrity count |
+|---|---:|---:|
+| `v0.9.0` | 95 | 179 |
+| `v0.9.1` | 96 | 179 |
+| `v0.10.0` | 96 | 179 |
+
+Together with the `v0.10.1` rehearsal above, this exercises all four starting versions on development sources. The exact tagged upgrade checks still run at the cut.
