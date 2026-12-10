@@ -78,3 +78,17 @@ The Internal Review found no changes needed. I accepted both Security Review fin
 
 1. The cut-sweep fixture now calls for evidence from the startup helper's own byte check. The edited case must reach that check, report the named refusal and show that neither module ran. The clean case keeps the real startup and policy checks.
 2. The plan now uses the existing retirement and new-file handling for the rename. The edited legacy helper stays at its old path. The new path receives the selected release's bytes and hash. The upgrade rehearsal covers packaged sources and the retirement outcomes.
+
+## Code review -- Codex (GPT-6.1 Terra, medium, Internal Reviewer) -- 2026-12-10
+
+I found one issue in commit `915c7025a`: the new host-validator route imports `_tool_folder` from another module, despite its private name. Make this shared operation public and give it a `Promises:` block, updating both installed and source copies and their callers, or keep its use within its owning module. [`environment.py`](../tools/_session/environment.py) imports it from [`shared.py`](../tools/_session/shared.py), and the plan template asks reviewers to identify functions used outside their module that remain private.
+
+I read the accepted plan, the changed loader, release checker, installer mappings and catalog, the changed host validator, measurement routes and focused security tests. I searched for the retired helper with known positives in the installer mapping; the release and installed loaders are reused rather than replaced by another loader. The implementer reports that the candidate passed both Bandit routes, the cut sweep, a fresh install and a packaged-source minimal-profile upgrade, including the edited and proved-old helper cases. The scientific-starter packaged upgrade stopped at unrelated settings migrations requiring Git history. Scoped graph results and their failure details are not yet available; I ran no tests or install rehearsal in this review. The new public `load_source` has a `Promises:` block.
+
+**Foundations**
+
+1. **What already exists?** The startup helper owns location and package loading; the release checker already read and verified candidate source bytes. This change reuses both.
+2. **Is the arc complete?** The changed code covers the runner, source and installed twins, old measurement delivery, the catalog and retirement mapping. The reported graph run and recorded implementation evidence remain to be finished.
+3. **Is there a simpler set of changes, including fewer tests?** I found no smaller change that keeps the shared loader and the named cut and upgrade checks.
+
+**Briefing for the Maintainer.** The review identifies one cross-module private call. The reported release and minimal-profile install checks passed; the scoped graph run and its failure details remain outstanding. The scientific-starter upgrade did not complete because of the reported pre-existing settings migration requirement.
