@@ -1,7 +1,7 @@
 # Plan for the Cairn release-boundary report
 
 **Source proposal**: dev/proposals/archive/2026-12-09-codex-release-boundary-context.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`, `dev/rules/planning-board.md`
@@ -53,3 +53,9 @@ The accepted work is the Cairn advisory report and the confirmed documentation r
 1. **Bind the manifest to the checkout and its row format.** `install/_scaffold/install.py` defines `install_manifest` with source/destination pairs and `format_manifest` with tab-separated destination, source and mode columns. A source is relative to `templates/`. Specify the fixed checkout-local launcher and input binding, require a nonempty published manifest, and preserve all rows for a source. If using the CLI, validate its columns and report an incomplete result for invalid output. The existing public fixture can exercise a launcher failure and a mismatched checkout separately, since those failures arise before and after different reads.
 2. **Recognize an enclosed link destination.** The patterns at the top of `dev/tools/link_check.py` capture the angle brackets in `[target](<../dev/README.md>)`. Given a file in the documentation directory, my probe resolved the plain spelling to `dev/README.md` and the enclosed spelling to `docs/<../dev/README.md>`. The fallback pattern found neither. Strip a matched enclosing pair when resolving a parsed link in Cairn mode. Use the enclosed form for the source link planted on a line with an adopter reference in the current fixture.
 3. **Define what a compact report calls clean.** The existing `release_boundary` status uses only its findings and incomplete lists. In Cairn mode, require a visible review status when an unresolved or Cairn-only group is nonempty, even if there are no confirmed links or folder findings. Count a line once in each group it reaches. Label mapped targets as possible installer destinations because the full manifest includes files from modules a particular adopter may omit. The reviewer can then tell whether silence means no established dependency or whether paths still need judgment.
+
+## Plan review response by Codex on 2026-12-09
+
+1. The Cairn caller runs its checkout-local `install/scaffold.py --manifest` using the current Python in isolated mode and a bounded runtime. Require the public manifest header and a nonempty set of destination, source and mode rows. Retain every mapping for a source, then let the existing report verify the Git index root. The public check exercises both launcher failure and an invocation from the wrong directory.
+2. Strip matched angle brackets around a parsed destination in the Cairn report. The source link in the focused fixture uses that form and shares a line with an installer destination.
+3. A Cairn-only or ambiguous group sets the advisory findings status. A recognized installer destination is a possibility from the full catalogue. Count a line once per group.
