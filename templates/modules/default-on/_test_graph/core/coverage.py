@@ -435,10 +435,12 @@ def report(config, shas, oldListings, listing, oldTree, tree, out, err, *, curre
                 if key not in cache:
                     cache[key] = select._summarize(path, raw, config, declarations=True)
                 summaries[path] = cache[key]
-        index = select.build_index(codeTree, config, summaries=summaries, infer=infer)
+        index = select.build_index(codeTree, config, summaries=summaries, infer=infer, snapshot=codeTree)
         declarations, incomplete = _read_declarations(entries, index, documents)
         pluginCalls, pluginUnreadable = select._plugin_calls(codeTree, config) if config.get('plugins') else ({}, set())
         pluginGuards = select._plugin_test_guards(codeTree, config) if config.get('plugins') else {}
+        for test, paths in index['readerDependencies'].items():
+            pluginGuards.setdefault(test, set()).update(paths)
         _read_outside_declarations(codeTree, config, declarations, incomplete)
         calls = defaultdict(set)
         for caller, targets in pluginCalls.items():
@@ -447,6 +449,14 @@ def report(config, shas, oldListings, listing, oldTree, tree, out, err, *, curre
         incomplete.update((path, '') for path in pluginUnreadable)
         names = _owner_names(index)
         paths = {path for path in entries if select._kind(path, config) is not None}
+        for path, (blob, raw) in getattr(codeTree, 'reader_inputs', {}).items():
+            if blob is not None and raw is not None:
+                paths.add(path)
+            elif blob is not None:
+                incomplete.add((path, ''))
+        for test in index['readerUnavailable']:
+            incomplete.add((test, ''))
+            incomplete.update((path, '') for path in index['readerDependencies'].get(test, ()))
         tokenOwners = {}
         edges, bound, tokens, issues = _index_guards(
             index, paths, names, tokenOwners=tokenOwners, plugin_guards=pluginGuards)

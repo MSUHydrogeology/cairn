@@ -589,6 +589,10 @@ def _list_tracked(root, config, err, *, declarations=False):
     return entries
 
 
+class _WorktreeListing(dict):
+    """Mark the side whose entries came from the working tree."""
+
+
 def list_worktree(root, config, err=None, *, declarations=False):
     """Return ``{path: (blob id, content)}`` for the files of every root.
 
@@ -614,7 +618,7 @@ def list_worktree(root, config, err=None, *, declarations=False):
     if not listed.ok:
         raise ValueError('could not list Git-ignored paths under the walked roots')
     ignored = set(os.fsdecode(listed.stdout).split('\0'))
-    entries = {}
+    entries = _WorktreeListing()
     for rootName in walked:
         if rootName + '/' in ignored:
             continue
@@ -693,6 +697,55 @@ def _regular_prose(path, value):
     return reader is not None and reader.is_regular_value(value)
 
 
+class _Snapshot(dict):
+    """A tree with side-specific reader inputs separate from its normal values."""
+
+    def __init__(self):
+        super().__init__()
+        self.reader_inputs = {}
+
+
+def _snapshot_inputs(root, entries, config, *, worktree):
+    """Read enabled readers' requested paths from this listing, retaining IDs beside bounded bytes."""
+    paths = tuple(entries)
+    readers = {reader for path in paths if (reader := code_reader(path, config)) is not None}
+    requests = set()
+    for reader in readers:
+        request = getattr(reader, 'snapshot_inputs', None)
+        if request is not None:
+            requests.update(request(paths, config))
+    available = dict(entries)
+    if worktree and requests - available.keys():
+        head = _verify_revision(root, 'HEAD')
+        if head is not None:
+            tracked = _list_revision(root, head)
+            available.update((path, tracked[path]) for path in requests - available.keys() if path in tracked)
+    wanted = {path: available[path] for path in requests if path in available}
+    blobs = {} if worktree else _read_local_blobs(root, (item[0] for item in wanted.values() if item[1] is None))
+    result = {}
+    for path in requests:
+        if path not in wanted:
+            result[path] = (None, None)
+            continue
+        blob, raw = wanted[path]
+        if raw is None:
+            if worktree:
+                found = read_tracked(root, path, True, reportRefusal=True)
+                if found is None:
+                    result[path] = (None, None)
+                    continue
+                if path in entries and found[0] != blob:
+                    raw = None  # the file changed after the listing; do not mix its two versions
+                else:
+                    blob, raw = found
+            else:
+                raw = blobs.get(blob)
+        if raw is not None and (len(raw) > facts.SIZE_LIMIT_BYTES or raw.startswith(b'\0')):
+            raw = None
+        result[path] = (blob, raw)
+    return result
+
+
 def read_worktree(root, config, err=None):
     """Return ``(tree, ids)`` for the working tree under every root of ``config``.
 
@@ -707,9 +760,11 @@ def read_worktree(root, config, err=None):
     Promises:
     - Under walked roots, omit untracked Git-ignored paths from the returned
       tree and IDs. Include tracked files even when an ignore pattern matches.
+    - Give enabled readers bounded requested metadata separately from the tree and its IDs.
     """
     entries = list_worktree(root, config, err)
-    tree, ids = {}, {}
+    tree, ids = _Snapshot(), {}
+    tree.reader_inputs = _snapshot_inputs(root, entries, config, worktree=True)
     for path, (blobId, content) in entries.items():
         if _is_code_path(path, config):
             tree[path] = _declared_input(path, content, blobId) if _is_declared_source(path, config) else content
@@ -739,6 +794,7 @@ def build_trees(root, baseEntries, headEntries, worktreeUsed, config):
     Promises:
     - Give the same bytes for a file that is equal on both sides.
     - Read only blobs Git holds or tracked files of the working tree; write nothing.
+    - Keep requested bounded metadata and its ID with the side it came from, without changing tree values.
     """
     def bounded(entries):
         return {entry[0] for path, entry in entries.items()
@@ -764,7 +820,8 @@ def build_trees(root, baseEntries, headEntries, worktreeUsed, config):
         and _source_plugin(path, config) is None
     ]
     blobs = _read_blobs(root, needHead, {entry[0]: path for path, entry in headEntries.items()})
-    newTree = {}
+    newTree = _Snapshot()
+    newTree.reader_inputs = _snapshot_inputs(root, headEntries, config, worktree=isinstance(headEntries, _WorktreeListing))
     for path, (blobId, content) in headEntries.items():
         if path in config['rootFiles'] and _refused_source(content) and not _is_tracked(path, content):
             continue
@@ -779,7 +836,8 @@ def build_trees(root, baseEntries, headEntries, worktreeUsed, config):
         and (path not in headEntries or headEntries[path][0] != entry[0])
     ]
     blobs = _read_blobs(root, needBase, {entry[0]: path for path, entry in baseEntries.items()})
-    oldTree = {}
+    oldTree = _Snapshot()
+    oldTree.reader_inputs = _snapshot_inputs(root, baseEntries, config, worktree=isinstance(baseEntries, _WorktreeListing))
     for path, (blobId, content) in baseEntries.items():
         if path in config['rootFiles'] and _refused_source(content) and not _is_tracked(path, content):
             continue
@@ -905,7 +963,7 @@ def _test_import_entities(index, summary):
                 yield entity
 
 
-def build_index(codeTree, config, needles=(), *, removedImports=None, summaries=None, infer=True):
+def build_index(codeTree, config, needles=(), *, removedImports=None, summaries=None, infer=True, snapshot=None):
     """Parse every module of the HEAD tree and map what each test reaches.
 
     ``needles`` are data file names; each module records which of them appear
@@ -916,11 +974,13 @@ def build_index(codeTree, config, needles=(), *, removedImports=None, summaries=
     - Return the index of modules, opaque modules, packages and tests the selector and the reports read.
     - Parse source only; no project code is imported or run. A module that cannot be read is listed as opaque.
     - With ``infer`` false, skip the map of what each test reaches.
+    - Let enabled readers complete links from the supplied snapshot without changing cached per-file summaries.
     """
     index = {
         'modules': {}, 'opaque': {}, 'packages': set(),
         'tests': {}, 'importers': {}, 'promised': {}, 'conftests': {}, 'plugins': {}, 'added': set(),
         'config': config, 'removedImports': removedImports or {}, 'setupRoots': {}, 'guardImports': {},
+        'readerDependencies': {}, 'readerUnavailable': set(),
     }
     for dotted in index['removedImports']:
         parts = dotted.split('.')
@@ -943,6 +1003,28 @@ def build_index(codeTree, config, needles=(), *, removedImports=None, summaries=
             index['conftests'][path] = summary
         if is_test_file(path, config):
             index['tests'][path] = summary
+    # Complete optional cross-file facts on copies: coverage may cache the original per-file summaries.
+    readers = {reader for path in codeTree if (reader := code_reader(path, config)) is not None}
+    for reader in readers:
+        complete = getattr(reader, 'complete_snapshot', None)
+        if complete is None:
+            continue
+        inputs = getattr(snapshot, 'reader_inputs', {})
+        for path, (links, dependencies, unavailable) in complete(codeTree, index['modules'], inputs, config).items():
+            summary = index['tests'].get(path)
+            if summary is None or code_reader(path, config) is not reader:
+                continue
+            updated = dict(summary)
+            updated['allImports'] = [*summary['allImports'], *links]
+            updated['imports'] = {**summary['imports'], **{bound: (target, member) for bound, target, member in links}}
+            targets = {target for _, target, _ in links}
+            updated['rawModules'] = summary['rawModules'] | targets
+            updated['imported'] = summary['imported'] | targets
+            index['tests'][path] = updated
+            index['modules'][_dotted_name(path, config)] = updated
+            index['readerDependencies'][path] = set(dependencies)
+            if unavailable:
+                index['readerUnavailable'].add(path)
     # Plugin modules: files a conftest registers in ``pytest_plugins`` (read by
     # parsing, never by importing), each with the conftest that registered it.
     # A conftest that cannot be parsed may register any module beside it.
@@ -1774,7 +1856,9 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
         if oldTree.get(path) != newTree.get(path)
         or (_is_declared_source(path, config) and _refused_source(newTree.get(path)))
     ]
-    notAnalyzed = [path for path in changedPaths if not _is_code_path(path, config) and not _is_data(path, config)]
+    readerInputs = set(getattr(oldTree, 'reader_inputs', {})) | set(getattr(newTree, 'reader_inputs', {}))
+    notAnalyzed = [path for path in changedPaths if path not in readerInputs
+                   and not _is_code_path(path, config) and not _is_data(path, config)]
     dataChanged = [path for path in changedPaths if _is_data(path, config) and _kind(path, config) != 'declared']
     declaredChanges, unknownDocuments = _declared_changes(changedPaths, oldTree, newTree, config)
     proseEdits = {path for path in dataChanged if _regular_prose(path, oldTree.get(path, b''))
@@ -1828,7 +1912,7 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
             imported = summary['imports'].keys() - summary['topDefs'] - summary['topNames']
             if imported:
                 removedImports[_dotted_name(path, config)] = (path, imported)
-    index = (build_index(newCode, config, needles, removedImports=removedImports)
+    index = (build_index(newCode, config, needles, removedImports=removedImports, snapshot=newTree)
              if needsIndex else None)
     if index is not None:
         index['added'] = set(newCode) - set(oldCode)
@@ -1838,7 +1922,7 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
     def previous_index():
         nonlocal priorIndex
         if priorIndex is None:
-            priorIndex = build_index(oldCode, config, removedImports=removedImports)
+            priorIndex = build_index(oldCode, config, removedImports=removedImports, snapshot=oldTree)
         return priorIndex
 
     promiseDigests = {}
@@ -2195,12 +2279,13 @@ def result_keys(tree, ids, config):
     - Each test file's key describes the inputs it guards and uses in the supplied tree.
     - Comparable input hashes come from the source or Git blob IDs. They do
       not depend on Python's syntax tree dump format.
+    - Include reader-requested metadata dependencies; absent or unreadable inputs cannot reuse saved results.
     """
     codeTree = {path: raw for path, raw in tree.items() if _is_code_path(path, config)}
     allPaths = {path for path in tree if _kind(path, config) is not None}
     dataPaths = sorted(path for path in allPaths if _is_data(path, config) and _kind(path, config) != 'declared')
     needles = {_needle(path, config) for path in dataPaths}
-    index = build_index(codeTree, config, needles)
+    index = build_index(codeTree, config, needles, snapshot=tree)
     index['added'] = set()
     opaque = set(index['opaque'].values()) | {
         path for path, raw in codeTree.items() if code_reader(path, config).definition_digests(raw, promises=False)[0]}
@@ -2353,6 +2438,14 @@ def result_keys(tree, ids, config):
     for test in broad:
         keys[test].update(broadEntries)
     _add_plugin_keys(keys, tree, ids, config, calls, unreadable, pluginGuards, edges)
+    for test, paths in index['readerDependencies'].items():
+        for path in paths:
+            blob, raw = getattr(tree, 'reader_inputs', {}).get(path, (None, None))
+            value = ('unresolved' if blob is None else
+                     'unverified:' + blob if raw is None or test in index['readerUnavailable'] else blob)
+            keys[test]['plugin:file:' + path] = value
+    for test in index['readerUnavailable']:
+        keys[test]['plugin:reader:' + test] = 'unverified:' + _blob_of(test, ids)
     return keys
 
 
@@ -2417,7 +2510,7 @@ def failure_spread(tree, failedFiles, config):
         Sorted, printable test paths.
     """
     failed = set(failedFiles)
-    index = build_index({path: raw for path, raw in tree.items() if _is_code_path(path, config)}, config)
+    index = build_index({path: raw for path, raw in tree.items() if _is_code_path(path, config)}, config, snapshot=tree)
     spread = set()
     for summary in index['modules'].values():
         path = summary['path']

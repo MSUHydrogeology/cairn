@@ -4,6 +4,8 @@ Guards:
 - dev/tools/_test_graph/core/select.py
 - dev/tools/_test_graph/core/roster.py
 - dev/tools/_test_graph/core/coverage.py
+- dev/tools/_test_graph/languages/rust/reader.py::snapshot_inputs
+- dev/tools/_test_graph/languages/rust/reader.py::complete_snapshot
 - dev/tools/graph_release.py
 
 Whole-file guard reasons:
@@ -13,6 +15,8 @@ dev/tools/_test_graph/core/coverage.py — the test plants a refused Git read at
 dev/tools/graph_release.py — the test plants a refused Git read at its call sites.
 """
 
+import copy
+import io
 import os
 import shutil
 import stat
@@ -23,9 +27,84 @@ import pytest
 
 from dev.tools import graph_release
 from dev.tools._test_graph.core import coverage, roster, select
+from dev.tools._test_graph.core import cli
 from tests._repo_root import repository_root
 
 pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="real Git unavailable")
+
+
+def test_rust_manifest_uses_each_snapshot_and_invalidates_saved_evidence(repo, tmp_path):
+    (repo / 'tests/test_a.py').unlink()
+    config_text = '''[tool.test_graph]
+roots = [{path = "tests", kind = "tests"}, {path = "src", kind = "code"}]
+root_files = ["setup.rs"]
+pytest_config = "pyproject.toml"
+canary_folders = []
+broad_folders = []
+program_folders = []
+home_files = []
+deps_skip_extras = []
+deps_skip_packages = []
+programs = []
+reexport_module = ""
+dispatch_file = ""
+dispatch_prefix = ""
+skip_marker = ""
+skip_folder = ""
+skip_plugin = ""
+guard_marker = ""
+[tool.test_graph.plugins.rust]
+tests = "tests"
+setup = "setup.rs"
+canaries = ["tests/test_rust.rs"]
+'''
+    (repo / 'pyproject.toml').write_text(config_text)
+    (repo / 'src').mkdir()
+    for name in ('a', 'b'):
+        (repo / 'src' / f'{name}.rs').write_text('pub fn shown() {}\n')
+    (repo / 'setup.rs').write_text('fn setup() {}\n')
+    (repo / 'tests/test_rust.rs').write_text('// Guards:\n// - setup.rs\nuse demo::shown;\nfn test_it() { shown(); }\n')
+    manifest = '[package]\nname = "demo"\n[lib]\nname = "demo"\npath = "src/{}.rs"\n'
+    (repo / 'Cargo.toml').write_text(manifest.format('a'))
+    _git(repo, 'add', '-A'); _git(repo, 'commit', '-qm', 'library a')
+    first = _git(repo, 'rev-parse', 'HEAD').decode().strip()
+    (repo / 'Cargo.toml').write_text(manifest.format('b'))
+    _git(repo, 'add', '-A'); _git(repo, 'commit', '-qm', 'library b')
+    second = _git(repo, 'rev-parse', 'HEAD').decode().strip()
+    (repo / 'Cargo.toml').write_text(manifest.format('unrelated'))
+    config = select.load_config(repo)
+    old, old_ids = select.read_revision(repo, first, config)
+    new, new_ids = select.read_revision(repo, second, config)
+    old_index = select.build_index(old, config, infer=False, snapshot=old)
+    new_index = select.build_index(new, config, infer=False, snapshot=new)
+    assert ('shown', 'src/a.rs', 'shown') in old_index['tests']['tests/test_rust.rs']['allImports']
+    assert ('shown', 'src/b.rs', 'shown') in new_index['tests']['tests/test_rust.rs']['allImports']
+    first_key = select.result_keys(old, old_ids, config)['tests/test_rust.rs']
+    second_key = select.result_keys(new, new_ids, config)['tests/test_rust.rs']
+    assert first_key['plugin:file:Cargo.toml'] != second_key['plugin:file:Cargo.toml']
+    assert 'tests/test_rust.rs' in select.select_tests(old, new, config)['selected']
+
+    # Replay takes package code from the parent and every other input from the replayed commit.
+    replay_old = copy.copy(new)
+    replay_old.update((path, value) for path, value in old.items() if path.startswith('src/'))
+    replay_index = select.build_index(replay_old, config, infer=False, snapshot=replay_old)
+    assert ('shown', 'src/b.rs', 'shown') in replay_index['tests']['tests/test_rust.rs']['allImports']
+    assert 'tests/test_rust.rs' not in select.select_tests(replay_old, new, config)['selected']
+    commits = tmp_path / 'commits.txt'
+    commits.write_text(second + '\n')
+    replay_out, replay_err = io.StringIO(), io.StringIO()
+    assert cli.main(['replay', '--commits', str(commits)], replay_out, replay_err, repo) == 0, replay_err.getvalue()
+
+    (repo / 'Cargo.toml').write_text('[package\n')
+    _git(repo, 'add', '-A'); _git(repo, 'commit', '-qm', 'invalid manifest')
+    invalid, invalid_ids = select.read_revision(repo, _git(repo, 'rev-parse', 'HEAD').decode().strip(), config)
+    invalid_key = select.result_keys(invalid, invalid_ids, config)['tests/test_rust.rs']['plugin:file:Cargo.toml']
+    assert invalid_key.startswith('unverified:')
+    result = select.select_tests(invalid, invalid, config)
+    assert 'tests/test_rust.rs' in result['selected'] and 'tests/test_rust.rs' in result['unverified']
+    out, err = io.StringIO(), io.StringIO()
+    assert cli.main(['coupling', '--strict'], out, err, repo) == 1
+    assert 'unavailable:tests/test_rust.rs' in out.getvalue()
 
 
 def _git(repo, *args, data=None):

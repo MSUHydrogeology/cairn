@@ -147,7 +147,7 @@ def scan(root, config):
         listing = select.list_worktree(root, config, refusals, declarations=True)
         failures.extend('refused:' + line.split(': ', 1)[-1] for line in refusals.getvalue().splitlines())
         _, tree = select.build_trees(root, {}, listing, True, config)
-        index = select.build_index(tree, config, infer=False)
+        index = select.build_index(tree, config, infer=False, snapshot=tree)
     byPath = {summary['path']: summary for summary in index['modules'].values()}
     rows = []
     for path, summary in index['tests'].items():
@@ -157,7 +157,9 @@ def scan(root, config):
         counted = _checks_reach(path, config)
         opaque = _unreadable_imports(index, summary)
         failures.extend('unreadable:' + target for target in opaque)
-        reach = len(_reach(index, summary, byPath, config['testsPrefix'], _by_names(path, config))) if counted and not opaque else None
+        if path in index['readerUnavailable']:
+            failures.append('unavailable:' + path)
+        reach = len(_reach(index, summary, byPath, config['testsPrefix'], _by_names(path, config))) if counted and not opaque and path not in index['readerUnavailable'] else None
         rows.append({'language': language, 'path': path, 'private_reach': reach,
                      'missing_promises': not (summary['promises'] or summary['fileGuards'])})
     failures.extend('unreadable:' + path for path in index['opaque'].values() if select.is_test_file(path, config) and not _in_separate_tree(root, path))
