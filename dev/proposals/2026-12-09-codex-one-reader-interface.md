@@ -1,7 +1,7 @@
 # One reader interface for every language
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-Put Python on the shared `Reader` in `scan.py` and move existing language-specific scanner rules into the plugins that use them. Python is the first worked example of the common interface. It keeps `ast` and `tokenize`. The change preserves today's reader facts and digests. This is [v0.11 step 4](../PLANNING.md).
+Accepted for v0.11 at standard tier. Put Python on the shared `Reader` in `scan.py` and move existing language-specific scanner rules into the plugins that use them. Python is the first worked example of the common interface and keeps `ast` and `tokenize`. Preserve current facts, digests, selection, reports and certification. Use existing checks and small disposable probes. This is [v0.11 step 4](../PLANNING.md).
 
 ## Context
 
@@ -70,3 +70,9 @@ I accept the finding. Move existing language-specific decisions out of the share
 I read `source_lines`, `_raw_open`, `_char_end`, `_unit_top` and `_begins` and checked their use in the language tables. The migration covers Fortran's `!` beside a name and `&` continuation, Rust's `impl` target, lifetimes and raw strings, R's raw strings and leading-dot names, JavaScript's tokens that permit a slash to open a regular expression, Julia's apostrophe and block closer, and C and C++ directive continuation. The plan will check the scanner and tables for other syntax decisions that are still made in shared code. Preserve the current syntax coverage, per-language parse routes and refusals. The existing scanner still supplies the fallback for any future toolchain parser.
 
 The existing native-reader cases already cover Rust `impl` targets and raw strings, JavaScript patterns, R raw strings, Julia's apostrophe and C directive continuation. Use those cases and the original focused selector and coupling checks. For a moved rule the fixtures miss, use a small disposable example through the registered reader or graph entry point. For example, verify that placing a Fortran comment marker directly after a name still leaves the same definition and digest. The boundary check is a read of the edited scanner and plugin tables. I ran no behavior tests for this revision. The adopter configuration, runtime and certification stay with the current interfaces and behavior. [Native-reader checks](../../tests/test_native_runners.py)
+
+## Maintainer Decision — 2026-12-09
+
+> Accept at standard tier (Recommended)
+
+The Decision accepts the reviewed proposal and its response. The common reader has one interface for all code languages and language-specific behavior stays in their plugins. Python is the first example. Existing graph behavior is unchanged.
