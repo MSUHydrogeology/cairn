@@ -201,3 +201,20 @@ Remaining: the test-graph code for MATLAB's new `TMPDIR` and error tail was exer
 `849be1acc` commits the handed-off Python fold, the three matching template files and the scoped Python runner lock row. I ran the five cases of `test_run_keeps_only_applicable_private_checkout_results` and `test_unnamed_pass_cannot_displace_a_newer_failure` on a copy of `b13495cda` with the exact fold draft applied. All six passed. The argument-list case required a Git root in the copy. I initialized it and reran that case alone, which passed. Both runs used Python 3.13.13 on this Mac.
 
 I traced certification to `open_candidate`, which resolves the Git root, verifies the commit and checks the tree. Collection and the release spot check pass that candidate root to the runner. I did not run certification, the full port file, or tests on Linux or Windows. This completes the implementation and verification items for the Python fold in the handoff. The code-review disposition and the separate reference-run problem remain open.
+
+### Code-review disposition -- Codex (Implementation) -- 2026-12-09
+
+The existing review's six points are disposed as follows; this is the implementer's response, not a new review or an approval.
+
+1. The Maintainer directed the complete fold and accepted committed Python test files (`ef7746b12`). Rust and MATLAB use the shared helpers from `d6e41d1df`; Python uses the shared launch from `849be1acc`.
+2. `c6be3610f` corrected the statement about the working tree; the later Python implementation follows the Maintainer's committed-input decision.
+3. `c6be3610f` added the R row wiring assertion. Its commit records that the assertion fails with the wiring removed and passes when restored.
+4. The Maintainer directed completion of Rust and MATLAB despite the measured size increase; `d6e41d1df` records the resulting line counts and tests.
+5. `c6be3610f` corrected the summary and evidence, and `2ff4b2f01` updated both for the completed Python fold.
+6. The reviewer accepted the R spec-test change as sound and requested no further change.
+
+The proposal asks for an existing `--lf` check. At the baseline `21d31fd33`, the graph CLI offered no `--lf` option, the Python launcher constructed a fixed argument list without it, and evidence admission refused `lf` when it hid tests. The reference to supporting `--lf` was mistaken; the fold must preserve the existing refusal, not add a new graph option. The previously recorded scoped Python checks and reference canaries are described above; they do not establish the real reference CLI runs.
+
+`969e531b` restores the existing reference-export promise by including the committed `dev/tools/git_read.py` beside the exported graph. The existing `tests/test_reference_cli.py::test_exported_repository_excludes_out_and_the_graph_accepts_it` passed once in a disposable committed copy with Python 3.13 (1 passed). No shared reference repository was edited.
+
+Remaining: run the real reference CLI `matlab test` and `rust test` on isolated reference-run repositories with the helper fix; each targets five files. Record which files actually run and the outcomes. Home: this plan. The old scratch canaries ran one file each and reused four earlier results, so they do not replace these runs.
