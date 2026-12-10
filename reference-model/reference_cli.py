@@ -5,7 +5,7 @@
 ``commands.json`` (beside this file) holds each copy's run, plot, test and benchmark steps once; ``<language>/build.json``
 holds its environment setup and compile for the one engine in ``build_engine.py``. Every action works only in
 ``<modeling folder>/<language>``, a run repository this CLI exports from committed inputs or updates in place. The
-modeling folder is the host setting ``CAIRN_REFERENCE_RUNS`` (default ``~/Modeling/cairn-reference-runs``). Like pytest,
+modeling folder is the host setting ``CAIRN_REFERENCE_RUNS`` (default ``~/Modeling/Cairn/reference-runs``). Like pytest,
 a step runs the branch's code with your rights: review ``commands.json`` as code.
 
 Promises:
@@ -67,7 +67,7 @@ LANGUAGES = ("python", "matlab", "javascript", "julia", "r", "rust", "c", "cpp",
 ACTIONS = ("build", "run", "plot", "test", "benchmark")
 SHARED_READER = ("c", "cpp", "fortran")  # the copies that read cases through the one shared C reader
 FOLDER_ENV = "CAIRN_REFERENCE_RUNS"
-DEFAULT_FOLDER = "~/Modeling/cairn-reference-runs"
+DEFAULT_FOLDER = "~/Modeling/Cairn/reference-runs"
 # Each language's host package folder is ``<modeling folder>/packages/<language>`` (the engine fixes it), outside every run
 # repository: the graph's ``host_folder`` refuses a folder inside the checkout it runs in.
 PROVIDES = ("python", "gson")  # the placeholders a spec's ``provides`` may set
@@ -121,7 +121,12 @@ def _query(*argv):
 
 
 def modeling_folder(root=ROOT):
-    """Return the modeling folder: the host setting, else ``~/Modeling/cairn-reference-runs``; it must exist."""
+    """Resolve the modeling folder used by all reference runs.
+
+    Promises:
+    - Use the supplied CAIRN_REFERENCE_RUNS when set and ~/Modeling/Cairn/reference-runs otherwise.
+    - Require an existing local folder outside the Cairn checkout.
+    """
     given = FOLDER_ENV in os.environ
     if not given:
         os.environ[FOLDER_ENV] = str(Path(DEFAULT_FOLDER).expanduser())

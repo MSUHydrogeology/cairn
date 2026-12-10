@@ -28,7 +28,7 @@ The language is `python`, `matlab`, `javascript`, `julia`, `r`, `rust`, `c`, `cp
 exits non-zero if any failed.
 
 - **Where it works.** Every action works only in `<modeling folder>/<language>`, one run repository per language. The
-  modeling folder is `~/Modeling/cairn-reference-runs`, or the existing folder `CAIRN_REFERENCE_RUNS` names. The graph
+  modeling folder is `~/Modeling/Cairn/reference-runs`, or the existing folder `CAIRN_REFERENCE_RUNS` names. The graph
   keeps its history in each run repository's `.git`, so the CLI keeps that history: it exports a missing run
   repository from the committed inputs at the Cairn `HEAD` (the copy, `SPEC.md`, `cases/`, the shared `case-reader/` for
   C, C++ and Fortran, and the installed graph), and for an existing one it writes the committed inputs and commits them
