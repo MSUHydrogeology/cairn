@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-Use `test_graph.py --release` to run the host’s release-only files and report the graph status at the cut. Keep the separate random spot check and retire `graph_release.py` once the existing cut steps cover its independent checks.
+Use `test_graph.py --release` to fill gaps in the host’s release-only tests and report the graph status at the cut. Add `--spot` to rerun a random tenth of the host’s green test files, including release-only files in the sample pool. Retire `graph_release.py` once the existing cut steps cover its independent checks.
 
 ## Context
 
@@ -81,3 +81,13 @@ Accepted the finding. Ask for the case-level policy decision before implementati
 Use the proposed spelling `test_graph.py --release` for the cut. This supersedes the command and read-only sequence in item 1. Use the host’s configured release-only list to run those files afresh on the release candidate, including files with existing passes. Save those results through the graph’s regular result writer. Then report whether the graph is green and list any remaining gaps. Apart from the release-only list, keep the ordinary graph’s decision about which saved results still apply. The release record is an observation about those test results on that host. No new script or receipt format is needed.
 
 The existing roster command lists nine release-only files on Mac, one on Linux and two on Windows. I read those lists and ran no tests. In a disposable project, verify that `--release` reruns a configured release-only file with a saved pass, detects a failing release-only run, and reports the status of the other files without running them. Keep the existing independent checks and the separate random rerun.
+
+## Maintainer addition -- 2026-12-10
+
+> I suggest a chained --release --spot which will run spot checks across all files, including release-only tests. I assume there's a roster of release-only tests already?
+
+## Response -- Codex -- 2026-12-10
+
+Use `test_graph.py --release --spot` for the optional rerun within the release command. The `[tool.test_graph_roster.release_only]` groups in `pyproject.toml` already name the release-only files and assign them to hosts. `--release` includes those files in the ordinary status check and can fill their gaps using ordinary graph results. It reuses a still-applicable pass and reports any remaining gaps. This replaces the fresh run of every release-only file described above.
+
+Once the graph status is green, `--spot` draws a random tenth, rounded up, of the host’s entire green roster, with release-only files eligible under the same rule. It reruns only the sample and reports what passed or failed. Verify with a small disposable roster containing both kinds of file, including a seed that selects a green release-only file. Keep any writes by `--release` to the normal graph results for tests it needed to run.
