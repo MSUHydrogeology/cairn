@@ -2,8 +2,9 @@
 # SPDX-License-Identifier: MIT
 """Work with the project checkout on remote hosts: sync it, run a command, and be the launcher that runs the graph there.
 
-The hosts are the user's own, so they live in ``~/.cairn/remotes.json`` (or the file
-``CAIRN_REMOTES`` names), one entry per host, named as you like (here ``linux`` and ``windows``)::
+The host file has one entry per host (here ``linux`` and ``windows``). Graph
+launchers use ``~/.cairn/remotes.json``. When running the tool directly,
+``CAIRN_REMOTES`` can name a different file::
 
     {"linux": {"ssh": "linux-dev", "os": "posix",
                "checkout": "/home/user/Code/project", "transfer": "/home/user/Transfer",
@@ -426,7 +427,10 @@ def launch_here(words, root, *, env=None, seconds=_SECONDS):
 
         def watch_input():  # the local side holds our standard input open for as long as it runs
             try:
-                sys.stdin.buffer.read()
+                # A blocking buffered read can hold stdin's lock during Python shutdown.
+                fd = sys.stdin.fileno()
+                while os.read(fd, 4096):
+                    pass
             except (OSError, ValueError):
                 pass
             if not gone.is_set():

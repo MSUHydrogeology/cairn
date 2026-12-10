@@ -749,14 +749,14 @@
       "base_cache": "dev/.cairn/base/dev/modules/remote.md",
       "base_hash": "sha256:4e5b900980ab3b9d74732feba77f2aaddc62daf2789c65922e6c4b1fa3473c4f",
       "dst": "dev/modules/remote.md",
-      "hash": "sha256:4e5b900980ab3b9d74732feba77f2aaddc62daf2789c65922e6c4b1fa3473c4f",
+      "hash": "sha256:74c040d776f249d0fb92d105d36f1435871399b4a5fb0a645baa960e815a6165",
       "src": "modules/team-gated/remote.md",
       "verbatim": false
     },
     {
       "base_hash": "sha256:17f1ff47be47d5ad72e817ac41db095b166594f0cc1563755e9dd44eb691bb18",
       "dst": "dev/tools/remote.py",
-      "hash": "sha256:17f1ff47be47d5ad72e817ac41db095b166594f0cc1563755e9dd44eb691bb18",
+      "hash": "sha256:26e4bf46ce866f361dd8661056caa132542bd73041afcbd576f49a9afb492674",
       "src": "modules/team-gated/remote.py",
       "verbatim": true
     },

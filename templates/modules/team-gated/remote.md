@@ -13,8 +13,9 @@ such as a Linux virtual machine or a Windows virtual machine. Team-gated and opt
 <host> -- <command>` runs one command there, with a private scratch folder. `check` and `clean` only report.
 `test_graph.py run --launcher cairn-remote ...` runs the whole graph on the host.
 
-The hosts are described in `~/.cairn/remotes.json` (or the file named by `CAIRN_REMOTES`), one entry per host, with the
-keys `ssh`, `os` (`posix` or `windows`), `checkout`, `transfer` and `python`. The file's docstring shows an example.
+Graph launchers read `~/.cairn/remotes.json`. When running `remote.py` directly, set `CAIRN_REMOTES` to use a different
+file. Give each SSH host the keys `ssh`, `os` (`posix` or `windows`), `checkout`, `transfer` and `python`.
+The tool's docstring shows an example.
 
 For Windows Subsystem for Linux (WSL), use `wsl` with the distribution name in place of `ssh`, set `os` to `posix`, and give `transfer_windows` as the Windows path to the same folder as the Linux `transfer` path. The Windows machine runs the tool, graph and launcher copy. WSL command quoting is unproven on a real host, and launcher execution on Windows has not been checked.
 

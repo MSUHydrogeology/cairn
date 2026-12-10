@@ -65,6 +65,13 @@ def test_load_hosts_refuses_a_missing_file_a_missing_key_and_an_unknown_os(tmp_p
     assert remote.load_hosts(path) == {"linux": POSIX}
 
 
+def test_load_hosts_reads_the_file_named_by_cairn_remotes(tmp_path, monkeypatch):
+    path = tmp_path / "chosen-hosts.json"
+    path.write_text(json.dumps({"chosen": POSIX}), encoding="utf-8")
+    monkeypatch.setenv("CAIRN_REMOTES", str(path))
+    assert remote.load_hosts() == {"chosen": POSIX}
+
+
 @pytest.mark.parametrize("host, valid", [
     (WSL, True),
     ({**WSL, "ssh": "also-ssh"}, False),
