@@ -14,7 +14,6 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 
 - **Waiting on Maintainer**: Turn on the security settings for Cairn's repository on GitHub (step 1 of the accepted host security proposal).
 - **Waiting on Maintainer**: Two one-time checks from the release-preflight note: is GitHub's release immutability on for Cairn, and does Zenodo's v0.10.1 record preserve the release ZIP?
-- **Waiting on Maintainer**: Decision on the [architecture-module proposal](proposals/2026-12-09-claude-strengthen-the-architecture-module.md): accept at heavy tier?
 
 ## v0.11
 
@@ -77,7 +76,7 @@ Focus (Maintainer, 2026-12-07): make sure everything Cairn has built is well bui
 | 8 | ~~Adopter layout-page trial~~ | done; archived 2026-12-09; two pairs, no difference observed in copies of shared tools | [trial](plans/archive/2026-11-20-layout-page-trial.md) |
 | 8 | ~~Layout page: the Maintainer's correction check at the release cut~~ | retired by the Maintainer 2026-12-09: "I would like to strike this line" | [trial closeout](plans/archive/2026-11-20-layout-page-trial.md) |
 | 8 | ~~Strengthen the Consumer: it asks each test, rule and file whether it should be here, keeps a test for the failures only it would catch, and gets the module text needed to run on an adopter; no code change; kept local~~ | done; archived 2026-12-09 (module edits `2cb3f90e4` to `959e387a5`); its two trials are v0.12 rows | [plan](plans/archive/2026-12-09-strengthen-the-consumer.md) · [proposal](proposals/archive/2026-12-09-claude-strengthen-the-consumer.md) · [the pass that showed the gaps](measurement/consumer.md#adopter-pass-on-modflow_tools) |
-| 8 | Strengthen the architecture module: an outline of each public function and class; a plan step that compares the promises new code would make with existing ones; the reviewer's check; and ranked recommendations at each release cut. The layout page is dropped | awaiting the Maintainer's Decision; reviewed (`b79b33dd1`), then rewritten on the Maintainer's direction (`d5dd6c1b1`, `a9e05b8c1`); proposed at heavy tier | [proposal](proposals/2026-12-09-claude-strengthen-the-architecture-module.md) · [layout trial](plans/archive/2026-11-20-layout-page-trial.md) |
+| 8 | Strengthen the architecture module: an outline of each public function and class; a plan step that compares the promises new code would make with existing ones; the reviewer's check; and ranked recommendations at each release cut. The layout page is dropped | accepted (heavy) 2026-12-09 (`fef9cd51c`); two plans next: the code map's outline and comparison (heavy, after the test-coupling plan's step 4), then the plan template, module text and sweep G line (standard) | [proposal](proposals/2026-12-09-claude-strengthen-the-architecture-module.md) · [layout trial](plans/archive/2026-11-20-layout-page-trial.md) |
 
 ## v0.12
 
