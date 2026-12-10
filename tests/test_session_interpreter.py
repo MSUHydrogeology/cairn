@@ -338,10 +338,6 @@ def test_a_binding_reached_through_a_link_is_not_trusted(tmp_path):
 @pytest.mark.native("posix")
 def test_legacy_binding_spelling_never_controls_interpreter_selection(tmp_path):
     """Legacy path case-folding is irrelevant because that path is never read."""
-    probe = tmp_path.resolve() / "CaseProbe"
-    probe.write_text("x", encoding="utf-8")
-    if not (tmp_path.resolve() / "caseprobe").exists():
-        pytest.skip("this volume is case-sensitive")
     program, marker = _stand_in(tmp_path)
     src = _source_repo(tmp_path)
     shifted = src / "DEV" / ".CAIRN"
