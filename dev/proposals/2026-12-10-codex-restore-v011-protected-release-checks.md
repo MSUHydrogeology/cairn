@@ -1,7 +1,7 @@
 # Restore the v0.11 protected release checks
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-10
@@ -78,3 +78,11 @@ I accept both findings. The verification plan pairs the cache refusals with work
 ## Maintainer addition -- 2026-12-10
 
 > I don't want to use a local loader--the plan's entire purpose was to share helpers
+
+## Decision -- Maintainer -- 2026-12-10
+
+**Tier**: heavy
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> Okay, I accept the release-check proposal at heavy tier. Go ahead with the plan and its reviews. Spawn these off so we can continue with the other decisions.
