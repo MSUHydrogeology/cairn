@@ -1,7 +1,7 @@
 # Check outgoing commits before pushing
 
 **Author**: Codex Sol (proposal author)
-**Status**: awaiting-review
+**Status**: accepted
 **Proposed tier**: light
 **Plan review**: none (light)
 **Opened**: 2026-12-10
@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-Make the pre-push confidentiality check inspect each commit the push would send.
+The Maintainer approved correcting the pre-push confidentiality check to cover each outgoing commit.
 
 ## Context
 
@@ -61,3 +61,11 @@ The proposal makes the existing confidentiality check cover the history a push s
 4. **What would show it wrong.** The edit is wrong if it permits checking only the endpoint, exposes private findings, or changes who authorizes a push.
 
 **Does any rule weaken or disappear?** The specified replacement preserves the pre-commit checks and strengthens the existing confidentiality check. It leaves the surrounding push and cleanup limits in place. The final diff and prose gates remain implementation verification; I did not inspect an implementation.
+
+## Decision -- Maintainer -- 2026-12-10
+
+**Tier**: light
+
+**ACCEPTED.** The Maintainer selected the first option, “Approve the narrow wording repair,” in the chat dialog about privately checking the outgoing commits. Their exact reply was:
+
+> 1
