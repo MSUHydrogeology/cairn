@@ -28,15 +28,22 @@ Promises:
 """
 
 from dataclasses import dataclass
+import hashlib
+import json
 import os
 from pathlib import Path, PurePosixPath
 import re
+import shutil
+import stat
+import sys
 import tempfile
 
 from . import native as shared
 
 BUILD_PATH = '_test_graph/languages/build.py'  # this file, below the tool folder
 HARNESS = '_test_graph/languages/harness'
+WRAPPER = HARNESS + '/cairn_cc_wrap.py'
+_LOG_LIMIT = 16 * 1024 * 1024
 _DEPENDENCY = re.compile(r'(?<!\\)\s+')
 _MACRO = re.compile(r'#define __VERSION__ "(?P<version>[^"\n]*)"')
 _PROPERTY = re.compile(r'^\s*(java\.home|java\.version) = (?P<value>.+)$', re.MULTILINE)
@@ -92,6 +99,11 @@ def _clang():
     return _ask(['/usr/bin/xcrun', '--find', 'clang']) or '/usr/bin/cc'
 
 
+def _clangxx():
+    """Find the C++ driver when a project build invokes CXX directly."""
+    return _ask(['/usr/bin/xcrun', '--find', 'clang++']) or '/usr/bin/c++'
+
+
 def _java_bin():
     home = _ask(['/usr/libexec/java_home', '-v', '11'])
     return home + '/bin/java' if home else None
@@ -107,9 +119,10 @@ def _sdk():
 def _compiler(role, root, entry=None, *, probe_project=False):
     """Return the identity of the C, C++ or Fortran compiler ``role``: its program, hashes and report version."""
     env, default, probe = _TOOL_HOSTS[role]
+    default = default or (_clangxx if role == 'cxx' and entry and 'build' in entry else _clang)
     value = (entry or {}).get(role)
     if value is not None:
-        path, tracked = shared.project_program(value, env, default or _clang, root=root, name=role)
+        path, tracked = shared.project_program(value, env, default, root=root, name=role)
         if tracked and not probe_project:
             return {'path': str(path), 'sha256': '', 'version': '', 'version_sha256': '',
                     'harness_version': '', 'project_input': tracked}
@@ -122,10 +135,10 @@ def _compiler(role, root, entry=None, *, probe_project=False):
                 raise ValueError('project compiler did not report its version')
             program = {'path': str(path), 'sha256': '', 'version': text.splitlines()[0], 'version_sha256': ''}
         else:
-            program = shared.toolchain(env, default or _clang, ['--version'], root=root, selected=str(path))
+            program = shared.toolchain(env, default, ['--version'], root=root, selected=str(path))
     else:
         tracked = None
-        program = shared.toolchain(env, default or _clang, ['--version'], root=root)
+        program = shared.toolchain(env, default, ['--version'], root=root)
     flags = ['--driver-mode=g++'] if role == 'cxx' else []
     with tempfile.TemporaryDirectory(prefix='cairn-version-') as folder:
         code, output, _ = shared.run_child([program['path'], *flags, '-dM', '-E', *probe, '/dev/null'],
@@ -180,25 +193,49 @@ def _jdk(root, entry=None):
     return {'java': java, 'javac': javac, 'reported': found['java.home'], 'version': found['java.version']}
 
 
+def _compilers(row, root, entry):
+    """Measure required compilers and the available defaults a project build can invoke."""
+    required = {role for role in row.tools if role in _TOOL_HOSTS} | (set(entry) & set(_TOOL_HOSTS))
+    roles = tuple(dict.fromkeys((*(role for role in row.tools if role in _TOOL_HOSTS),
+                                 *(role for role in _TOOL_HOSTS if 'build' in entry or role in required))))
+    found = {}
+    for role in roles:
+        try:
+            found[role] = _compiler(role, root, entry)
+        except (OSError, ValueError):
+            if role in required:
+                raise
+    return found
+
+
 def identity(language, root, *, config):
-    """Measure the toolchain, the jars (Java), the harness and this file for one language (evidence identity)."""
+    """Measure the toolchain, the jars (Java), the harness and this file for one language.
+
+    Promises:
+    - Bind host program identities and the build tools into the runner identity.
+    - Identify tracked project programs without running them for measurement.
+    """
     shared.refuse_host()
     root, row = Path(root).resolve(), ROWS[language]
     entry = config['plugins'][language]
     bridge = f'_test_graph/languages/{language}/runner.py'
     hashes = shared.source_hashes(root, config, bridge=bridge, driver=row.driver, build=BUILD_PATH, **row.extras)
+    if 'build' in entry:
+        hashes.update(shared.source_hashes(root, config, wrapper=WRAPPER))
     if language == 'java':
         jdk = _jdk(root, entry)
         junit = _jar('CAIRN_JUNIT', '.local/share/junit/junit-platform-console-standalone-1.13.4.jar', root, entry.get('junit'))
         gson = _jar('CAIRN_GSON', '.local/share/gson/gson-2.15.0.jar', root, entry.get('gson'))
-        project_inputs = sorted(item['project_input'] for item in (jdk['java'], jdk['javac'], junit, gson)
+        tools = _compilers(row, root, entry)
+        project_inputs = sorted(item['project_input'] for item in (jdk['java'], jdk['javac'], junit, gson, *tools.values())
                                 if 'project_input' in item)
         return {'path': jdk['java']['path'], 'version': jdk['version'], 'sha256': jdk['java']['sha256'],
                 'version_sha256': jdk['java']['version_sha256'], 'reported': jdk['reported'],
                 'javac_path': jdk['javac']['path'], 'javac_sha256': jdk['javac']['sha256'],
                 'javac_version': jdk['javac']['version'], 'junit': junit, 'gson': gson,
-                **({'project_inputs': project_inputs} if project_inputs else {}), **hashes}
-    tools = {role: _compiler(role, root, entry) for role in row.tools}
+                **({'project_inputs': project_inputs} if project_inputs else {}),
+                **({'tools': tools, 'sdk': _sdk()} if tools else {}), **hashes}
+    tools = _compilers(row, root, entry)
     main = tools[row.tools[0]]
     project_inputs = sorted(tool['project_input'] for tool in tools.values() if 'project_input' in tool)
     return {'path': main['path'], 'version': main['harness_version'], 'sha256': main['sha256'],
@@ -353,6 +390,101 @@ class Build:
             raise ValueError(f'javac refused the sources: {output.strip()[-400:]}')
 
 
+def read_log(path):
+    """Read the bounded compiler invocation log produced for one build.
+
+    Promises:
+    - Return invocation records from a plain bounded log, with no linked file.
+    - Refuse a malformed record instead of accepting incomplete evidence.
+    """
+    raw = shared.read(path, _LOG_LIMIT)
+    records = []
+    try:
+        for line in raw.splitlines():
+            item = json.loads(line)
+            if (not isinstance(item, dict) or set(item) != {'program', 'role', 'args', 'cwd', 'dependencies'}
+                    or not all(isinstance(item[key], str) for key in ('program', 'role', 'cwd', 'dependencies'))
+                    or item['role'] not in _TOOL_HOSTS or not isinstance(item['args'], list)
+                    or not all(isinstance(arg, str) for arg in item['args'])):
+                raise ValueError('invalid compiler log record')
+            records.append(item)
+    except (UnicodeError, json.JSONDecodeError) as error:
+        raise ValueError('invalid compiler log record') from error
+    return records
+
+
+def _project_build(state, files):
+    """Run the configured build and return its distinct indexed executables and invocation records."""
+    entry = state.config['plugins'][state.language]
+    command = entry['build']
+    build_files = {}
+    for name in entry.get('build_files', ()):
+        build_files[name] = state.verify(name)
+    first = command[0]
+    if '/' in first and not os.path.isabs(first):
+        program = state.verify(first)
+    elif os.path.isabs(first):
+        program = shared.project_program(first, 'CAIRN_BUILD', None, root=state.root)[0]
+    else:
+        program = shutil.which(first, path=os.pathsep.join(part for part in os.defpath.split(os.pathsep)
+                                                            if os.path.isabs(part)))
+        if not program:
+            raise ValueError('the project build program was not found on the fixed PATH')
+    wrapper = state.verify(shared.tool_file(state.config, WRAPPER))
+    if hashlib.sha256(shared.read(wrapper, shared.INPUT_LIMIT)).hexdigest() != state.runtime['wrapper_sha256']:
+        raise ValueError('the compiler wrapper differs from its measured identity')
+    interpreter = Path(sys.executable).resolve(strict=True)
+    if (not interpreter.is_absolute() or not os.access(interpreter, os.X_OK)
+            or any(char.isspace() for char in str(interpreter))):
+        raise ValueError('the tools interpreter is unavailable for the compiler wrapper')
+    with tempfile.TemporaryDirectory(prefix='cairn-compiler-log-', dir=state.scratch) as log_folder:
+        log = Path(log_folder) / 'invocations.jsonl'
+        log.touch(mode=0o600)
+        wrappers = {}
+        for role in _TOOL_HOSTS:
+            path = Path(log_folder) / role
+            compiler = state.runtime.get('tools', {}).get(role, {}).get('path', '')
+            path.write_text(f'#!{interpreter} -I\nimport runpy, sys\n'
+                            f'sys.argv[1:1] = {[compiler, str(log), role]!r}\n'
+                            f'runpy.run_path({str(wrapper)!r}, run_name="__main__")\n', encoding='utf-8')
+            path.chmod(0o700)
+            wrappers[role.upper()] = str(path)
+        if any('\n' in str(path) or '\t' in str(path) for _name, path in files):
+            raise ValueError('a test path cannot be represented in CAIRN_TESTS')
+        environment = {**wrappers, 'CAIRN_BUILD_DIR': str(state.build), 'CAIRN_HARNESS': str(state.harness),
+                       'CAIRN_TESTS': '\n'.join(f'{index}\t{path}' for index, (_name, path) in enumerate(files))}
+        args = [build_files.get(arg, arg) for arg in command[1:]]
+        code, output = state.child([program, *args], state.scratch, env=environment)
+        if code:
+            raise ValueError(f'the project build failed: {shared.select._safe(output[-400:])}')
+        records = read_log(log)
+        for record in records:
+            if (record['program'] != state.runtime.get('tools', {}).get(record['role'], {}).get('path')
+                    or not os.path.isabs(record['cwd'])):
+                raise ValueError('the compiler log names an unselected program or invalid working folder')
+            record['version'] = state.runtime['tools'][record['role']]['version']
+            if record['dependencies']:
+                cwd = Path(record['cwd'])
+                listed = [str(cwd / path) if not os.path.isabs(path) else path
+                          for path in dependencies(record['dependencies'])]
+                sources = [str(state.root.joinpath(*name.split('/'))) for name in state.verified
+                           if PurePosixPath(name).suffix in state.row.sources]
+                state.check(listed, sources)
+    found, inodes = {}, set()
+    for index, (name, _path) in enumerate(files):
+        output = state.build / f'test-{index}'
+        try:
+            info = output.lstat()
+        except OSError as error:
+            raise ValueError('the project build did not produce every indexed output') from error
+        inode = (info.st_dev, info.st_ino)
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or inode in inodes or not os.access(output, os.X_OK):
+            raise ValueError('a project build output is linked, duplicated or not executable')
+        inodes.add(inode)
+        found[name] = [output]
+    return found, records
+
+
 def build_all(state, files, library, setup_path, driver_path):
     """Compile and link every requested file before any test runs; return ``{name: argv that runs it}``."""
     language, row, built = state.language, state.row, {}
@@ -395,7 +527,12 @@ def read_report(raw, code, name, commit, expected):
 
 
 def run(language, root, paths, *, config, collect_only=False, **options):
-    """Compile and run exact tracked test files of one language; return ``(status, verified evidence)``."""
+    """Compile and run exact tracked test files of one language; return ``(status, verified evidence)``.
+
+    Promises:
+    - Use the project's configured build when present; otherwise use the fixed build.
+    - Refuse missing, linked or duplicate indexed build outputs.
+    """
     row = ROWS[language]
     launch = shared.begin(language, root, paths, config, lambda path, *, config: identity(language, path, config=config),
                           bridge=f'_test_graph/languages/{language}/runner.py', driver=row.driver,
@@ -407,12 +544,14 @@ def run(language, root, paths, *, config, collect_only=False, **options):
         verified.add(shared.tool_file(config, name))
     files = launch.files()
     runtime = launch.runtime
+    versions = {role: program['version'] for role, program in runtime.get('tools', {}).items()}
     version = runtime['version']
-    if language != 'java' and runtime.get('project_inputs'):
-        for role in row.tools:
+    if runtime.get('project_inputs'):
+        for role in runtime.get('tools', {}):
             if 'project_input' in runtime['tools'][role]:
                 measured = _compiler(role, root, config['plugins'][language], probe_project=True)
-                if role == row.tools[0]:
+                versions[role] = measured['version']
+                if language != 'java' and role == row.tools[0]:
                     version = measured['harness_version']
     reported = runtime['reported']
     if language == 'java' and not version:
@@ -426,12 +565,18 @@ def run(language, root, paths, *, config, collect_only=False, **options):
     expected = {'path': reported, 'version': version}
     request = launch.request(files)
     report = {'commit': commit, 'runtime': expected, 'files': {}, 'rows': [], 'error': None}
+    records = None
     with tempfile.TemporaryDirectory(prefix=f'cairn-{language}-') as scratch:
         state = Build(language, root, config, runtime, tracked, verified, scratch)
         library = tracked_sources(tracked, config, row)
         for name in library:
             state.verify(name)
-        built = build_all(state, files, library, launch.setup_path, launch.driver_path)
+        if 'build' in config['plugins'][language]:
+            built, records = _project_build(state, files)
+            for record in records:
+                record['version'] = versions[record['role']]
+        else:
+            built = build_all(state, files, library, launch.setup_path, launch.driver_path)
         for index, (name, path) in enumerate(files):
             folder = state.scratch / f'run-{index}'
             folder.mkdir()
@@ -444,7 +589,10 @@ def run(language, root, paths, *, config, collect_only=False, **options):
             report['files'].update(part['files'])
             report['rows'] += part['rows']
             report['error'] = report['error'] or part['error']
-    return shared.finish(launch, report, request, expected)
+    status, evidence = shared.finish(launch, report, request, expected)
+    if records is not None:
+        evidence['build'] = records
+    return status, evidence
 
 
 # ---------------------------------------------------------------------------
@@ -455,7 +603,53 @@ def run(language, root, paths, *, config, collect_only=False, **options):
 def interface(language):
     """Return the runner module's names for one language (``core/runner.py`` describes them)."""
 
-    keys = frozenset(ROWS[language].tools + (('javac', 'junit', 'gson') if language == 'java' else ()))
+    program_keys = frozenset(ROWS[language].tools + (('javac', 'junit', 'gson') if language == 'java' else ()))
+    keys = program_keys | frozenset(_TOOL_HOSTS) | {'build', 'build_files'}
+
+    def validate_settings(entry):
+        """Validate this runner's optional build and program settings.
+
+        Promises:
+        - Refuse malformed program names, build arguments and tracked build paths.
+        - Accept the existing program settings when no project build is configured.
+        """
+        extra = set(entry) - {'tests', 'setup', 'canaries'}
+        if extra - keys or ('build_files' in entry and 'build' not in entry):
+            raise ValueError('unknown or incomplete compiled runner setting')
+        if 'build' not in entry and extra & frozenset(_TOOL_HOSTS) - program_keys:
+            raise ValueError('additional compiler settings require a project build')
+        def text(value):
+            return isinstance(value, str) and bool(value) and len(value) <= 4096 and value.isprintable()
+        for key in extra - {'build', 'build_files'}:
+            value = entry[key]
+            if not text(value) or len(value) > 100:
+                raise ValueError(f'{key}: use a printable program name or path')
+            if len(value) >= 2 and value[0] in '/\\' and value[1] in '/\\':
+                raise ValueError(f'{key}: network paths are not allowed')
+            if not os.path.isabs(value) and '/' in value and (
+                    '\\' in value or ':' in value or any(part in ('', '.', '..') for part in value.split('/'))):
+                raise ValueError(f'{key}: use a plain checkout-relative path')
+        if 'build' in entry:
+            command = entry['build']
+            if not isinstance(command, list) or not command or len(command) > 100 or not all(map(text, command)):
+                raise ValueError('build: use a nonempty list of program and arguments')
+            first = command[0]
+            if len(first) >= 2 and first[0] in '/\\' and first[1] in '/\\':
+                raise ValueError('build: network paths are not allowed')
+            if not os.path.isabs(first) and '/' in first and (
+                    '\\' in first or ':' in first or any(part in ('', '.', '..') for part in first.split('/'))):
+                raise ValueError('build: use a plain checkout-relative program')
+        paths = entry.get('build_files', [])
+        if not isinstance(paths, list) or len(paths) > 100 or not all(text(path) for path in paths):
+            raise ValueError('build_files: use a bounded list of tracked paths')
+        if any(path.startswith('/') or '\\' in path or ':' in path
+               or any(part in ('', '.', '..') for part in path.split('/')) for path in paths):
+            raise ValueError('build_files: use plain checkout-relative paths')
+        if len(set(paths)) != len(paths):
+            raise ValueError('build_files: paths must be distinct')
+        if ('build' in entry and (os.path.isabs(entry['build'][0]) or '/' not in entry['build'][0])
+                and not paths):
+            raise ValueError('build_files: name the tracked files used by the build command')
 
     def project_inputs(entry):
         """Name checkout-relative program files that affect this runner's tests.
@@ -463,10 +657,25 @@ def interface(language):
         Promises:
         - Return each configured relative program path for result-key tracking.
         """
-        return {entry[key] for key in keys if key in entry and '/' in entry[key] and not os.path.isabs(entry[key])}
+        paths = {entry[key] for key in program_keys | frozenset(_TOOL_HOSTS)
+                 if key in entry and '/' in entry[key] and not os.path.isabs(entry[key])}
+        paths.update(entry.get('build_files', ()))
+        if 'build' in entry and '/' in entry['build'][0] and not os.path.isabs(entry['build'][0]):
+            paths.add(entry['build'][0])
+        return paths
+
+    def project_settings(entry):
+        """Return configured build settings for each affected result key.
+
+        Promises:
+        - Bind the project's build command, file list and program selections
+          when a project build is configured.
+        """
+        return {key: entry[key] for key in sorted(keys & set(entry))} if 'build' in entry else {}
 
     def run_of(root, paths, *, config, collect_only=False, **options):
         return run(language, root, paths, config=config, collect_only=collect_only)
 
     return shared.interface(lambda root, *, config: identity(language, root, config=config), run_of,
-                            program_keys=keys, project_inputs=project_inputs)
+                            program_keys=keys, project_inputs=project_inputs, project_settings=project_settings,
+                            validate_settings=validate_settings)

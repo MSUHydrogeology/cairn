@@ -4,8 +4,14 @@ Guards:
 - dev/tools/_test_graph/languages/native.py::project_program
 - dev/tools/_test_graph/languages/native.py::same_folder
 - dev/tools/_test_graph/languages/build.py::identity
+- dev/tools/_test_graph/languages/build.py::run
+- dev/tools/_test_graph/languages/build.py::read_log
+- dev/tools/_test_graph/languages/harness/cairn_cc_wrap.py
 - dev/tools/_test_graph/core/select.py::result_keys
 - dev/tools/_test_graph/core/store.py::certify_command
+
+Whole-file guard reasons:
+dev/tools/_test_graph/languages/harness/cairn_cc_wrap.py — the tests run the wrapper as a program.
 """
 import importlib
 from pathlib import Path
@@ -13,6 +19,8 @@ from pathlib import Path
 import pytest
 
 from dev.tools._test_graph.core import select
+from tests._repo_root import repository_root
+
 build = importlib.import_module("dev.tools._test_graph.languages.build")
 shared = importlib.import_module("dev.tools._test_graph.languages.native")
 
@@ -106,6 +114,7 @@ def test_result_key_contains_each_committed_program_sha256(monkeypatch, tmp_path
     (tmp_path / 'tests').mkdir()
     (tmp_path / 'tools').mkdir()
     (tmp_path / 'tools/cc').write_text('first')
+    (tmp_path / 'Makefile').write_text('all:')
     (tmp_path / 'setup.c').write_text('void setup(void) {}\n')
     (tmp_path / 'tests/test_a.c').write_text('void test_a(void) {}\n')
     (tmp_path / 'pyproject.toml').write_text('''[tool.test_graph]
@@ -131,19 +140,28 @@ tests = "tests"
 setup = "setup.c"
 canaries = ["tests/test_a.c"]
 cc = "tools/cc"
+build = ["make", "-f", "Makefile"]
+build_files = ["Makefile"]
 ''')
     config = select.load_config(tmp_path)
     blob1, blob2 = '1' * 40, '2' * 40
     monkeypatch.setattr(select, '_read_local_blobs', lambda root, blobs: {
         blob: {blob1: b'first', blob2: b'second'}[blob] for blob in blobs})
     tree = {'tests/test_a.c': b'void test_a(void) {}\n', 'setup.c': b'void setup(void) {}\n',
-            'tools/cc': blob1.encode()}
-    ids = {'tests/test_a.c': '3' * 40, 'setup.c': '4' * 40, 'tools/cc': blob1}
-    first = select.result_keys(tree, ids, config)['tests/test_a.c']['input:tools/cc']
+            'tools/cc': blob1.encode(), 'Makefile': blob1.encode()}
+    ids = {'tests/test_a.c': '3' * 40, 'setup.c': '4' * 40, 'tools/cc': blob1, 'Makefile': blob1}
+    keys = select.result_keys(tree, ids, config)['tests/test_a.c']
+    first = keys['input:tools/cc']
+    assert keys['input:Makefile'] == hashlib.sha256(b'first').hexdigest()
     ids['tools/cc'] = blob2
+    ids['Makefile'] = blob2
     second = select.result_keys(tree, ids, config)['tests/test_a.c']['input:tools/cc']
     assert first == hashlib.sha256(b'first').hexdigest()
     assert second == hashlib.sha256(b'second').hexdigest()
+    assert select.result_keys(tree, ids, config)['tests/test_a.c']['input:Makefile'] == second
+    changed = dict(config['plugins']['c'], build=['make', '-f', 'Makefile', 'other'])
+    table = {'plugins': config['plugins']}
+    assert select.settings_hash(table) != select.settings_hash({'plugins': {'c': changed}})
 
 
 def test_external_compiler_change_changes_identity(tmp_path):
@@ -195,3 +213,193 @@ def test_two_distinct_compiler_versions_are_recorded_in_role_order(monkeypatch, 
     assert identity['tools']['cxx']['version'] == 'CXX-only-23'
     assert identity['tools']['cc']['version'] == 'C-only-17'
     assert identity['version'] == 'CXX-only-23'
+
+
+def _project_build_fixture(tmp_path, monkeypatch, mode='good'):
+    import hashlib
+    import sys
+    root = tmp_path / 'checkout'
+    root.mkdir()
+    (root / 'scripts').mkdir()
+    scratch = tmp_path / 'scratch'
+    scratch.mkdir()
+    files = []
+    for folder in ('a', 'b'):
+        path = root / folder / 'test_same.c'
+        path.parent.mkdir()
+        path.write_text('')
+        files.append((f'{folder}/test_same.c', path))
+    script = root / 'scripts/build'
+    script.write_text(f'#!{sys.executable} -I\n' + '''import os, pathlib
+build = pathlib.Path(os.environ['CAIRN_BUILD_DIR'])
+(build / 'credential').write_text(os.environ.get('CAIRN_PLANTED_SECRET', 'absent'))
+rows = [line.split('\\t', 1) for line in os.environ['CAIRN_TESTS'].splitlines()]
+for index, source in rows:
+    if MODE == 'missing' and index == '1':
+        continue
+    path = build / ('test-' + index)
+    if MODE == 'duplicate' and index == '1':
+        os.link(build / 'test-0', path)
+        continue
+    if MODE == 'linked' and index == '1':
+        path.symlink_to(build / 'test-0')
+        continue
+    path.write_text('#!/bin/sh\\nprintf "%' + 's" ' + repr(source) + '\\n')
+    path.chmod(0o700)
+'''.replace('MODE', repr(mode)))
+    script.chmod(0o700)
+    state = object.__new__(build.Build)
+    state.language, state.row, state.root = 'c', build.ROWS['c'], root
+    state.scratch, state.build, state.harness = scratch, scratch / 'build', root / 'harness'
+    state.build.mkdir()
+    state.harness.mkdir()
+    state.config = {'toolFolder': 'dev/tools', 'plugins': {'c': {'build': ['scripts/build'], 'build_files': []}}}
+    wrapper = repository_root(Path(__file__)) / 'dev/tools' / build.WRAPPER
+    state.runtime = {'tools': {}, 'wrapper_sha256': hashlib.sha256(wrapper.read_bytes()).hexdigest()}
+    state.verified = set()
+    state.env = shared.child_env()
+    state.verify = lambda name: wrapper if name.endswith(build.WRAPPER) else root / name
+    monkeypatch.setenv('CAIRN_PLANTED_SECRET', 'not-for-child')
+    return state, files
+
+
+@pytest.mark.native("posix")
+def test_project_build_strips_credentials_and_separates_same_stem_tests(tmp_path, monkeypatch):
+    import subprocess
+    state, files = _project_build_fixture(tmp_path, monkeypatch)
+    outputs, records = build._project_build(state, files)
+    assert (state.build / 'credential').read_text() == 'absent'
+    assert records == []
+    commit = 'a' * 40
+    expected = {'path': '/compiler', 'version': '1'}
+    for name, path in files:
+        origin = subprocess.check_output(outputs[name], text=True)
+        assert origin == str(path)
+        raw = (f'commit\t{commit}\nruntime\t/compiler\t1\nfile\t{name}\t{origin}\n'
+               f'plan\t{name}\tcase\ncase\t{name}\tcase\tpassed\t0.1\nend\n').encode()
+        report = build.read_report(raw, 0, name, commit, expected)
+        request = {'commit': commit, 'collect_only': False, 'root': str(state.root),
+                   'files': [{'path': name, 'absolute': str(path)}]}
+        evidence = shared.validate_report(report, request, expected, {}, {}, backend='c')
+        assert list(evidence['files']) == [name]
+        assert evidence['files'][name]['outcomes']['case']['passed']
+    assert outputs[files[0][0]] != outputs[files[1][0]]
+
+
+@pytest.mark.native("posix")
+@pytest.mark.parametrize('mode', ['missing', 'duplicate', 'linked'])
+def test_project_build_refuses_missing_and_duplicate_outputs(tmp_path, monkeypatch, mode):
+    state, files = _project_build_fixture(tmp_path, monkeypatch, mode)
+    with pytest.raises(ValueError, match='output'):
+        build._project_build(state, files)
+
+
+@pytest.mark.native("posix")
+@pytest.mark.parametrize('compiler,role,suffix,source', [
+    ('clang', 'cc', '.c', 'int f(void) { return 42; }\n'),
+    ('clang++', 'cxx', '.cpp', 'int f() { return 42; }\n'),
+    ('gfortran', 'fc', '.f90', 'integer function f()\nf = 42\nend function f\n'),
+])
+def test_wrapper_keeps_compiler_outputs_and_logs_dependencies(tmp_path, compiler, role, suffix, source):
+    import shutil
+    import subprocess
+    import sys
+    program = shutil.which(compiler)
+    if program is None:
+        pytest.skip(f'{compiler} is not installed')
+    wrapper = repository_root(Path(__file__)) / 'dev/tools' / build.WRAPPER
+    src, log = tmp_path / ('example' + suffix), tmp_path / 'compiler.log'
+    src.write_text(source)
+    direct = subprocess.run([program, '--version'], capture_output=True, check=True)
+    probe = subprocess.run([sys.executable, '-I', str(wrapper), program, str(log), role, '--version'],
+                           capture_output=True, check=True)
+    assert (probe.stdout, probe.stderr) == (direct.stdout, direct.stderr)
+    assert not log.exists()
+    args = ['-dM', '-E', '-']
+    direct = subprocess.run([program, *args], input=b'', capture_output=True)
+    probe = subprocess.run([sys.executable, '-I', str(wrapper), program, str(log), role, *args],
+                           input=b'', capture_output=True)
+    assert (probe.returncode, probe.stdout, probe.stderr) == (direct.returncode, direct.stdout, direct.stderr)
+    assert not log.exists()
+    direct_obj, wrapped_obj = tmp_path / 'direct.o', tmp_path / 'wrapped.o'
+    subprocess.run([program, '-c', str(src), '-o', str(direct_obj)], check=True)
+    subprocess.run([sys.executable, '-I', str(wrapper), program, str(log), role,
+                    '-c', str(src), '-o', str(wrapped_obj)], check=True)
+    assert direct_obj.read_bytes() == wrapped_obj.read_bytes()
+    records = build.read_log(log)
+    assert len(records) == 1
+    assert records[0]['program'] == program and records[0]['role'] == role
+    assert str(src) in build.dependencies(records[0]['dependencies'])
+
+
+@pytest.mark.native("posix")
+def test_project_build_records_the_two_compilers_in_invocation_order(tmp_path, monkeypatch):
+    import shutil
+    if shutil.which('make', path='/usr/bin:/bin') is None:
+        pytest.skip('make is not installed on the fixed PATH')
+    state, files = _project_build_fixture(tmp_path, monkeypatch)
+    for role, text in (('cc', 'first-compiler'), ('cxx', 'second-compiler')):
+        program = tmp_path / role
+        program.write_text('#!/bin/sh\ncase "$1" in --version) echo ' + text + ';; '
+                           '-M) printf "output: %s\\n" "${2}";; *) :;; esac\n')
+        program.chmod(0o700)
+        state.runtime['tools'][role] = {'path': str(program), 'version': text}
+    makefile = state.root / 'Makefile'
+    makefile.write_text(f'''all:
+\t$(CC) -c {files[0][1]} -o /dev/null
+\t$(CXX) -c {files[0][1]} -o /dev/null
+\tprintf '#!/bin/sh\\nexit 0\\n' > $(CAIRN_BUILD_DIR)/test-0
+\tprintf '#!/bin/sh\\nexit 0\\n' > $(CAIRN_BUILD_DIR)/test-1
+\tchmod +x $(CAIRN_BUILD_DIR)/test-0 $(CAIRN_BUILD_DIR)/test-1
+''')
+    state.config['plugins']['c']['build'] = ['make', '-f', 'Makefile']
+    state.config['plugins']['c']['build_files'] = ['Makefile']
+    checked = []
+    state.check = lambda paths, sources: checked.append((paths, sources))
+    outputs, records = build._project_build(state, files)
+    assert list(outputs) == [name for name, _ in files]
+    assert [record['program'] for record in records] == [str(tmp_path / 'cc'), str(tmp_path / 'cxx')]
+    assert [record['version'] for record in records] == ['first-compiler', 'second-compiler']
+    assert len(checked) == 2
+
+
+def test_compiled_runner_validates_and_binds_build_settings():
+    runner = build.interface('c')
+    entry = {'tests': 'tests', 'setup': 'setup.c', 'canaries': ['tests/test_a.c'],
+             'cc': '/usr/bin/cc', 'build': ['scripts/build', '--release'],
+             'build_files': ['Makefile', 'cmake/options.cmake']}
+    runner['validate_settings'](entry)
+    assert runner['project_inputs'](entry) == {'scripts/build', 'Makefile', 'cmake/options.cmake'}
+    assert runner['project_settings'](entry) == {key: entry[key] for key in ('cc', 'build', 'build_files')}
+    with pytest.raises(ValueError, match='tracked files'):
+        runner['validate_settings']({**entry, 'build': ['make'], 'build_files': []})
+    with pytest.raises(ValueError, match='checkout-relative'):
+        runner['validate_settings']({**entry, 'build_files': ['../secret']})
+
+
+@pytest.mark.native("posix")
+def test_project_build_keeps_the_external_source_refusal(tmp_path, monkeypatch):
+    state, files = _project_build_fixture(tmp_path, monkeypatch)
+    outside = tmp_path / 'outside.c'
+    outside.write_text('int f(void) { return 1; }\n')
+    program = tmp_path / 'cc'
+    program.write_text('#!/bin/sh\ncase "$1" in -M) printf "out: %s\\n" "${2}";; *) :;; esac\n')
+    program.chmod(0o700)
+    state.runtime['tools']['cc'] = {'path': str(program), 'version': 'stub'}
+    state.tracked, state.system = {}, []
+    state.config['roots'] = []
+    script = state.root / 'scripts/build'
+    original = script.read_text().replace('build = pathlib.Path',
+        'import subprocess\n'
+        f'subprocess.run([os.environ["CC"], "-c", {str(outside)!r}, "-o", os.devnull], check=True)\n'
+        'build = pathlib.Path')
+    script.write_text(original)
+    with pytest.raises(ValueError, match='outside the checkout'):
+        build._project_build(state, files)
+
+
+def test_compiler_log_refuses_malformed_records(tmp_path):
+    log = tmp_path / 'compiler.log'
+    log.write_text('{"program": "/bin/cc", "role": "cc", "args": "not a list"}\n')
+    with pytest.raises(ValueError, match='invalid compiler log'):
+        build.read_log(log)

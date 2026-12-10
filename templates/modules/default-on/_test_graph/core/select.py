@@ -2666,7 +2666,10 @@ def _validate_plugins(table, testsPath):
         keys = getattr(languages.runner_for(name), 'program_keys', frozenset()) if extra else frozenset()
         if extra - keys:
             raise ValueError(f'{label}: unknown runner setting')
-        for key in extra:
+        validator = getattr(languages.runner_for(name), 'validate_settings', None) if extra else None
+        if validator:
+            validator(entry)
+        for key in (() if validator else extra):
             value = entry[key]
             if not isinstance(value, str) or not value or len(value) > _CONFIG_STRING or not value.isprintable():
                 raise ValueError(f'{label}.{key}: use a printable program name or path')
