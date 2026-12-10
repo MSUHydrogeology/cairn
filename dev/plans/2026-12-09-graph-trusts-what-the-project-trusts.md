@@ -291,3 +291,47 @@ Whether it works, what was not done, and where each leftover went.
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Security Review -- GPT-6.2 Sol (high), installer registration -- 2026-12-09
+
+**Verdict.** Pass for the one registration authorized at `75b54e70`. I
+checked the committed decision and installer at that revision. The proposed
+`verbatim=True` row maps
+`templates/modules/default-on/_test_graph/languages/harness/cairn_cc_wrap.py`
+to `dev/tools/_test_graph/languages/harness/cairn_cc_wrap.py`. It has the same
+source and destination directories as the three existing harness rows
+(`install/_scaffold/config.py:1765`). A case-insensitive search of the installer
+and lockfile found the `cairn_test.c` row and no existing wrapper claim.
+
+The row adds one fixed write for adopters who select `test-graph`. Both paths
+are fixed relative paths. Install uses the existing verbatim copy and path
+containment check. Upgrade uses the existing module roster, destination
+ownership, collision and linked-path checks. The copy paths read and write
+the wrapper as data. The published manifest includes the row and the existing
+Layer 4 security scan takes verbatim Python sources from that manifest.
+I found no change to those protections in the authorized row.
+(`install/_scaffold/install.py:1855`,
+`install/_scaffold/upgrade.py:1366`,
+`dev/release/security_check.py:653`.)
+
+**Smallest delivery check.** From the implementation commit, install once into
+a disposable target with a preset that includes `test-graph`, such as
+`solo-greenfield`. Check the `--manifest` output for one verbatim row and check
+that the installed file has the source bytes and a single matching lockfile
+record with the canonical `modules/` source, `verbatim: true` and the installed
+digest. In that same disposable target, remove only the file and its lock
+record to model an adopter from before the wrapper. Run ordinary
+`upgrade --stage` and `upgrade --apply` from the implementation tree and repeat
+the file and lockfile checks. This exercises the existing new-module-file
+path. That path stages UTF-8 text, so the byte comparison also checks that
+the wrapper survives the upgrade copy. The existing occupied-destination and
+linked-path guards remain applicable.
+(`tests/test_upgrade_module_additions.py:324` and
+`tests/test_upgrade_module_additions.py:385`.)
+
+**Coverage.** I read the committed installer and the authorization at
+`75b54e70`. I checked that `32fe0587b` holds the source and its installed
+twin as identical regular files with UTF-8 text and LF line endings. The
+registration was still pending at that commit. I did not run installation,
+upgrade, the wrapper, the test graph or a test suite. This review covers
+delivery of the file.
