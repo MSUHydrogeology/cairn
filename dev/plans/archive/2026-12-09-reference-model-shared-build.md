@@ -195,6 +195,28 @@ Observations: noted, no change asked. The unpinned R packages (`callr`, `fs`, `l
 - **`tests/verify_reference_graph.py r`** (`CAIRN_R_LIBRARY` = the scratch `packages/r`, one run, at `57b5a5937`): passed, "2 recorded files, case selection and reuse passed". The loaded set it checks equals the new `packages.csv`.
 - **R's `test` after the change.** The graph first stopped on "this environment differs from the one the graph last accepted" (the installed package set changed, as intended) and needed `--new-environment`; my attempt was denied by the permission layer and I did not work around it. Then the Maintainer said in chat, "Well, we should be able to have this work...", and the coordinator ran `CAIRN_REFERENCE_RUNS=<scratch>/runs <scratch>/runs/packages/python/bin/python -B reference-model/reference_cli.py r test --new-environment` at `57b5a5937` / `fe6c0c9a8`. Result: "ran 1 test file(s): 1 passed, 0 skipped, 0 failed; canary: 1 file(s), all green; reused: 4 green file(s) not rerun; environment accepted". The graph reported `packages.csv` as an unguarded change. This run named fewer than ten files, so the larger-run permission was not used.
 
+## Mac guard repair and refresh — 2026-12-10
+
+The Mac graph could not resolve two declarations, one with inline prose and one with a glob. `acf5c545` names the exact reference CLI, build specs and R package table where the tests read them. I checked that all 13 reference guards in `test_reference_build.py` and all 12 in `test_reference_cli.py` resolve to current inputs.
+
+The following ordinary Mac graph batch ran at `acf5c545` with Cairn Python 3.13.13 and two workers. All 680 cases passed in 1,556.55 seconds. The graph saved all 11 file results green with zero skips.
+
+```text
+tests/contract/test_cairn_prefix_links.py
+tests/test_claim_check_module.py
+tests/test_module_roster.py
+tests/test_reference_build.py
+tests/test_reference_cli.py
+tests/test_reference_scripts.py
+tests/test_scaffold.py
+tests/test_test_graph_port.py
+tests/test_upgrade.py
+tests/test_verify_ref.py
+tests/unit/test_merge_module.py
+```
+
+The Mac graph still shows two existing failures, `tests/test_security_check.py` and `tests/test_session_split.py`, and one stale file, `tests/test_security_lint.py`. These checks belong to the [protected release checks decision](../../proposals/2026-12-10-codex-restore-v011-protected-release-checks.md).
+
 ## Plan costs
 
 Overall coverage is unknown. Recent attribution recovery was partial. 11373 project replies have no plan assignment.
