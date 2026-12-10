@@ -37,6 +37,10 @@ CODEX_THREAD = "019a0000-0000-7000-8000-000000000001"
 CLAUDE_SESSION = "claude-session-0001"
 AG_CONVERSATION = "7a6b5c4d-3e2f-4a1b-8c9d-0e1f2a3b4c5d"
 
+# A Windows Codex folder label bound to a configured project (issue #109). Every label is made up.
+LABEL = "C:\\Users\\someone\\Work\\sample"
+MAP = {"source": "codex-source", "workdir": LABEL, "project": "sample"}
+
 
 class Setup:
     """A throwaway account home with one project and one folder of logs per provider."""

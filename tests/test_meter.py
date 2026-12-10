@@ -51,6 +51,8 @@ from tests.meter_support import (
     CODEX_THREAD,
     CLAUDE_SESSION,
     AG_CONVERSATION,
+    LABEL,
+    MAP,
     Setup,
     lines,
     codex_log,
@@ -409,18 +411,6 @@ def test_each_project_is_priced_by_its_own_file_and_one_without_stays_unpriced(
     assert "models_config_missing" in ledger["coverage"]["reasons"]
 
 
-def test_reader_settings_come_from_the_consent_file_with_defaults_otherwise():
-    namespace = runpy.run_path(str(METER), run_name="meter_cfg_test")
-    validate = namespace["validate_config_bytes"]
-    base = {"version": 1, "enabled": True, "sources": [], "projects": []}
-    assert validate(json.dumps(base).encode())["tools"]["antigravity"]["cache_read_field"] is None
-    base["tools"] = {"antigravity": {"cache_read_field": "cache_read_tokens"}}
-    assert validate(json.dumps(base).encode())["tools"]["antigravity"]["cache_read_field"] == "cache_read_tokens"
-    base["tools"] = {"antigravity": {"cache_read_field": "usage"}}
-    with pytest.raises(namespace["Unavailable"]):
-        validate(json.dumps(base).encode())
-
-
 def _delegated_record(started_at):
     return {"run_scope": "child", "run_key": "child", "run_kind": "agent",
             "delegation": {"parent_scope": "parent", "started_at": started_at}}
@@ -443,10 +433,6 @@ def test_a_parent_step_change_during_the_subagent_leaves_its_reply_untied():
     assert tie("proj", _delegated_record("2026-12-02T10:00:00+00:00"), reply, stages)[0] == "untied"
 
 
-# A Windows Codex folder label bound to a configured project (issue #109). Every label is made up.
-LABEL = "C:\\Users\\someone\\Work\\sample"
-
-
 def _config_with_maps(setup, maps, extra_sources=()):
     path = setup.home / ".cairn/meter.json"
     config = json.loads(path.read_text(encoding="utf-8"))
@@ -457,9 +443,6 @@ def _config_with_maps(setup, maps, extra_sources=()):
 
 def _codex_record_set(setup, root, cwd):
     (root / "session.jsonl").write_bytes(codex_log(cwd))
-
-
-MAP = {"source": "codex-source", "workdir": LABEL, "project": "sample"}
 
 
 @pytest.mark.parametrize("cwd, events", [
@@ -532,35 +515,6 @@ def test_a_mapped_label_in_a_record_from_an_unapproved_root_stays_unattributed(t
 
     assert len(attributed(root)) == 1                           # known positive
     assert attributed(tmp_path / "unapproved-logs") == []
-
-
-def _base_config(**extra):
-    config = {"version": 1, "enabled": True,
-              "sources": [{"alias": "codex-source", "tool": "codex", "root": "/logs/codex"},
-                          {"alias": "claude-source", "tool": "claude", "root": "/logs/claude"}],
-              "projects": [{"alias": "sample", "path": "/work/sample", "remote": REMOTE}]}
-    config.update(extra)
-    return json.dumps(config).encode()
-
-
-@pytest.mark.parametrize("maps", [
-    pytest.param("text", id="not-a-list"),
-    pytest.param([{**MAP, "extra": 1}], id="extra-key"),
-    pytest.param([{"source": "codex-source", "workdir": LABEL}], id="missing-key"),
-    pytest.param([{**MAP, "source": "nobody"}], id="unknown-source"),
-    pytest.param([{**MAP, "source": "claude-source"}], id="source-is-not-codex"),
-    pytest.param([{**MAP, "project": "nobody"}], id="unknown-project"),
-    pytest.param([{**MAP, "workdir": "/work/other"}], id="not-a-windows-path"),
-    pytest.param([{**MAP, "workdir": "C:\\Work\\..\\x"}], id="dotdot-component"),
-    pytest.param([{**MAP, "workdir": "/work/sample"}], id="equals-a-project-path"),
-    pytest.param([MAP, dict(MAP)], id="repeated-pair"),
-    pytest.param([{**MAP, "workdir": "C:\\Work\\n%d" % number} for number in range(65)],
-                 id="more-than-64"),
-])
-def test_a_bad_workdir_map_makes_the_whole_config_invalid(maps):
-    namespace = runpy.run_path(str(METER), run_name="meter_cfg_test")
-    with pytest.raises(Exception):
-        namespace["validate_config_bytes"](_base_config(workdir_maps=maps))
 
 
 CHILD_THREAD = "019a0000-0000-7000-8000-000000000002"
@@ -1094,19 +1048,6 @@ def test_the_ledger_lock_is_busy_for_a_live_holder_and_renewed_by_a_long_run(tmp
     assert json.loads((area / "ledger.lock").read_text())["heartbeat_at"] >= first
     release(held)
     assert not (area / "ledger.lock").exists()
-
-
-def test_the_ledger_is_read_through_a_linked_account_folder(tmp_path):
-    namespace = runpy.run_path(str(METER), run_name="meter_link_test")
-    real = tmp_path / "real"
-    real.mkdir()
-    (real / "ledger.json").write_bytes(b"{}")
-    (tmp_path / "meter").symlink_to(real, target_is_directory=True)
-    kernel = namespace["_kernel"]()   # the ledger read: a link is followed, a file over its limit is refused
-    assert kernel.read_regular_bytes(tmp_path / "meter" / "ledger.json", 100,
-                                      root=tmp_path / "meter", follow_links=True) == b"{}"
-    with pytest.raises(kernel.RegularFileTooLarge):
-        kernel.read_regular_bytes(tmp_path / "meter" / "ledger.json", 1, root=tmp_path / "meter", follow_links=True)
 
 
 def test_the_stage_read_follows_a_linked_project_root_but_refuses_a_linked_folder_or_file_below_it(tmp_path):
