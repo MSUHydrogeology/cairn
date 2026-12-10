@@ -1,7 +1,7 @@
 # One reader interface for every language
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-Put Python on the shared `Reader` in `scan.py` as the first example of a language plugin supplying its own rules through the common interface. The Python plugin keeps the standard-library `ast` and `tokenize` modules and supplies the same facts and digests it does today. This is [v0.11 step 4](../PLANNING.md).
+Put Python on the shared `Reader` in `scan.py` and move existing language-specific scanner rules into the plugins that use them. Python is the first worked example of the common interface. It keeps `ast` and `tokenize`. The change preserves today's reader facts and digests. This is [v0.11 step 4](../PLANNING.md).
 
 ## Context
 
@@ -62,3 +62,11 @@ Identical inputs produce different selected tests, key values or report answers.
 **Foundations.** One interface reduces duplicated reader mechanics, and keeping the present implementations is the smaller alternative. The stated wrong signals appropriately include changed keys and selection. The shared scanner finding affects whether the proposal meets the stated boundary, not whether the goal is useful.
 
 **Coverage.** I read the committed proposal, reader registry, shared scanner, Python and Rust readers, and applicable review and testing rules at `3813e34b`. I checked the shared reader's flag publication and Python's existing flag. I did not run reader tests, a graph run or certification, and I did not inventory every language-specific scanner rule. Behavior preservation remains to be demonstrated by implementation checks.
+
+## Response -- Codex (Strategy) -- 2026-12-09
+
+I accept the finding. Move existing language-specific decisions out of the shared scanner in this step. Keep the table scanner and its common machinery for tracking open delimiters, matching declared patterns and building source facts. Each plugin supplies the syntax that machinery recognizes, as it already supplies comment markers and definition patterns. A plugin supplies a small callback where a table entry cannot express the decision, such as naming a Rust `impl` by its target type. The shared scanner can apply a supplied rule when present. Each plugin owns when and how its syntax matches. [Shared scanner](../tools/_test_graph/languages/scan.py)
+
+I read `source_lines`, `_raw_open`, `_char_end`, `_unit_top` and `_begins` and checked their use in the language tables. The migration covers Fortran's `!` beside a name and `&` continuation, Rust's `impl` target, lifetimes and raw strings, R's raw strings and leading-dot names, JavaScript's tokens that permit a slash to open a regular expression, Julia's apostrophe and block closer, and C and C++ directive continuation. The plan will check the scanner and tables for other syntax decisions that are still made in shared code. Preserve the current syntax coverage, per-language parse routes and refusals. The existing scanner still supplies the fallback for any future toolchain parser.
+
+The existing native-reader cases already cover Rust `impl` targets and raw strings, JavaScript patterns, R raw strings, Julia's apostrophe and C directive continuation. Use those cases and the original focused selector and coupling checks. For a moved rule the fixtures miss, use a small disposable example through the registered reader or graph entry point. For example, verify that placing a Fortran comment marker directly after a name still leaves the same definition and digest. The boundary check is a read of the edited scanner and plugin tables. I ran no behavior tests for this revision. The adopter configuration, runtime and certification stay with the current interfaces and behavior. [Native-reader checks](../../tests/test_native_runners.py)
