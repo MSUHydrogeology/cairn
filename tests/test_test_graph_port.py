@@ -627,7 +627,7 @@ def test_save_run_refuses_a_replaced_graph_whose_sequence_has_climbed(graph_root
     saved, _installed = runner._save_run(
         root, plan, {TARGET: _pass_result()}, None, {TARGET}, {TARGET}, io.StringIO(), err, ordinary,
         cutoffs={TARGET: plan.board["seq"]}, acquisition=root,
-        commit=select._verify_revision(root, "HEAD"))
+        commit=select.verify_revision(root, "HEAD"))
     assert not saved and "replaced" in err.getvalue()
     assert path.read_bytes() == before  # nothing was written
 

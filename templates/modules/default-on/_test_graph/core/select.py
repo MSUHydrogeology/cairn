@@ -332,19 +332,27 @@ _GIT_SNAPSHOTS = {}
 _INPUT_DIGESTS = {}
 
 
-def _git_read():
-    """The session kernel's verified ``git_read`` module (the file beside the tools)."""
+def git_reader():
+    """Get the Git reader beside the graph tools.
+
+    Promises:
+    - Load the verified Git reader through the session kernel.
+    """
     return session_kernel()._load_git_read_helper()
 
 
-def _git_snapshot(root):
-    """Return the Git program ``git_read`` selects for ``root`` (None if there is none), chosen once per root and ``PATH``."""
+def git_snapshot(root):
+    """Find the Git program the graph can use for a project.
+
+    Promises:
+    - Return the reader's executable snapshot for this project and PATH, or None when it cannot select Git.
+    """
     key = (os.fspath(root), os.environ.get('PATH'))
     snapshot = _GIT_SNAPSHOTS.get(key)
     if snapshot is None:
         try:
-            snapshot = _git_read().select_git(str(root))
-        except (_git_read().GitReadError, OSError, ValueError):
+            snapshot = git_reader().select_git(str(root))
+        except (git_reader().GitReadError, OSError, ValueError):
             return None
         if snapshot is not None:
             if len(_GIT_SNAPSHOTS) >= 32:
@@ -364,7 +372,7 @@ def _write_git(root, args):
     code. Git still reads the user's configuration (so LFS filters apply) and may not fetch, use a transport or honor
     replace refs.
     """
-    snapshot = _git_snapshot(root)
+    snapshot = git_snapshot(root)
     if snapshot is None:
         return _refused_git(args)
     env = {k: v for k, v in os.environ.items() if k not in _GIT_LOCATION_VARIABLES}
@@ -372,15 +380,16 @@ def _write_git(root, args):
     return subprocess.run([snapshot.resolved, '-C', str(root), *args], capture_output=True, check=False, shell=False, env=env)
 
 
-def _verify_revision(root, rev):
+def verify_revision(root, rev):
     """Return the full commit id of a revision, or None if it is refused.
 
-    A revision that is empty, starts with ``-`` or does not verify is refused.
+    Promises:
+    - Return the full supported commit ID, or None for an empty, option-like or unverifiable revision.
     """
     if not rev or rev.startswith('-'):
         return None
-    result = _git_read().run_git(str(root), ('rev-parse', '--verify', '--quiet', '--end-of-options', rev + '^{commit}'),
-                                    executable=_git_snapshot(root))
+    result = git_reader().run_git(str(root), ('rev-parse', '--verify', '--quiet', '--end-of-options', rev + '^{commit}'),
+                                    executable=git_snapshot(root))
     sha = result.stdout.decode('ascii', 'replace').strip()
     if not result.ok or not re.fullmatch(_HEX40, sha):
         return None
@@ -402,9 +411,9 @@ def _read_blobs(root, listIds, names=None):
     ids = sorted(set(listIds))
     if not ids:
         return {}
-    git = _git_read()
+    git = git_reader()
     try:
-        found = git.read_blobs(root, ids, limit=git.BLOB_LIMIT_MAX_BYTES, executable=_git_snapshot(root))
+        found = git.read_blobs(root, ids, limit=git.BLOB_LIMIT_MAX_BYTES, executable=git_snapshot(root))
     except git.GitReadError as error:
         raise RuntimeError(f'git cat-file failed ({error.args[0]})') from None
     asked = 0
@@ -413,7 +422,7 @@ def _read_blobs(root, listIds, names=None):
             continue
         if asked < _SIZE_READS_MAX:
             asked += 1
-            size = git.run_git(str(root), ('cat-file', '-s', blobId), executable=_git_snapshot(root))
+            size = git.run_git(str(root), ('cat-file', '-s', blobId), executable=git_snapshot(root))
             if size.state != 'completed':
                 raise RuntimeError(f'git cat-file failed ({size.reason})')
             if size.returncode == 0:
@@ -427,31 +436,33 @@ def _read_blobs(root, listIds, names=None):
     return found
 
 
-def _read_local_blobs(root, blobIds):
+def read_local_blobs(root, blobIds):
     """Read bounded, exact local Git blobs (each at most ``facts.SIZE_LIMIT_BYTES``) in one batch: ``{blob id: bytes or None}``.
 
-    None marks a blob that is missing, not a blob or over the limit; a failed read raises ``RuntimeError``.
+    Promises:
+    - Verify the object IDs of the requested blobs and enforce the source size bound.
+    - Return None for a missing, non-blob or oversized object and raise RuntimeError on a failed Git read.
     """
     wanted = sorted({blobId for blobId in blobIds if re.fullmatch(_HEX40, blobId)})
     if root is None or not wanted:
         return {}
-    git = _git_read()
+    git = git_reader()
     try:
-        return git.read_blobs(root, wanted, limit=facts.SIZE_LIMIT_BYTES, executable=_git_snapshot(root))
+        return git.read_blobs(root, wanted, limit=facts.SIZE_LIMIT_BYTES, executable=git_snapshot(root))
     except git.GitReadError as error:
         raise RuntimeError(f'git cat-file failed ({error.args[0]})') from None
 
 
 def _read_local_blob(root, blobId):
     """Read at most one bounded, exact local Git blob (at most ``facts.SIZE_LIMIT_BYTES``), or None."""
-    return _read_local_blobs(root, [blobId]).get(blobId)
+    return read_local_blobs(root, [blobId]).get(blobId)
 
 
 def _revision_listing(root, sha):
     """Read one bounded tree listing through the verified Git snapshot."""
-    git = _git_read()
+    git = git_reader()
     result = git.run_git(str(root), ('ls-tree', '-r', '-z', '--full-tree', sha),
-                         executable=_git_snapshot(root), timeout=60.0, output_limit=git.HISTORY_MAX_BYTES)
+                         executable=git_snapshot(root), timeout=60.0, output_limit=git.HISTORY_MAX_BYTES)
     if not result.ok:
         raise RuntimeError('git ls-tree failed')
     return result.stdout
@@ -600,7 +611,7 @@ def _list_tracked(root, config, err, *, declarations=False):
     ``err``. A tracked file that is gone, or not a regular file, is left out
     and reads as deleted.
     """
-    sha = _verify_revision(root, 'HEAD')
+    sha = verify_revision(root, 'HEAD')
     if sha is None:
         print('tracked roots not listed: HEAD is not a commit here', file=err)
         return {}
@@ -664,10 +675,10 @@ def list_worktree(root, config, err=None, *, declarations=False):
     walked = [prefix.rstrip('/') for prefix, kind in config['kinds'].items() if kind == 'walked']
     if not walked:
         raise ValueError('could not list Git-ignored paths under the walked roots')
-    git = _git_read()
+    git = git_reader()
     listed = git.run_git(str(root), ('ls-files', '--others', '--ignored', '--exclude-standard', '--directory', '-z',
                                      '--', *(':(literal)' + name for name in walked)),
-                         executable=_git_snapshot(root), timeout=60.0, output_limit=git.HISTORY_MAX_BYTES)
+                         executable=git_snapshot(root), timeout=60.0, output_limit=git.HISTORY_MAX_BYTES)
     if not listed.ok:
         raise ValueError('could not list Git-ignored paths under the walked roots')
     ignored = set(os.fsdecode(listed.stdout).split('\0'))
@@ -776,12 +787,12 @@ def _snapshot_inputs(root, entries, config, *, worktree):
             requests.update(request(paths, config))
     available = dict(entries)
     if worktree and requests - available.keys():
-        head = _verify_revision(root, 'HEAD')
+        head = verify_revision(root, 'HEAD')
         if head is not None:
             tracked = _list_revision(root, head)
             available.update((path, tracked[path]) for path in requests - available.keys() if path in tracked)
     wanted = {path: available[path] for path in requests if path in available}
-    blobs = {} if worktree else _read_local_blobs(root, (item[0] for item in wanted.values() if item[1] is None))
+    blobs = {} if worktree else read_local_blobs(root, (item[0] for item in wanted.values() if item[1] is None))
     result = {}
     for path in requests:
         if path not in wanted:
@@ -863,7 +874,7 @@ def build_trees(root, baseEntries, headEntries, worktreeUsed, config):
                 if _has_source_bytes(path, config) and entry[1] is None
                 and (_kind(path, config) in ('plain', 'declared') or _source_plugin(path, config) is not None)}
 
-    local = _read_local_blobs(root, bounded(headEntries) | bounded(baseEntries))
+    local = read_local_blobs(root, bounded(headEntries) | bounded(baseEntries))
 
     def load_source(path, blobId, content, blobs):
         if content is None:
@@ -2321,7 +2332,7 @@ def _guarded_content(token, ids, config, tracked, tree=None):
         return None
     if 'paths' not in tracked:
         try:
-            sha = _verify_revision(root, 'HEAD')
+            sha = verify_revision(root, 'HEAD')
             tracked['paths'] = set() if sha is None else set(_list_revision(root, sha))
         except (OSError, RuntimeError):
             tracked['paths'] = set()
@@ -2495,7 +2506,7 @@ def result_keys(tree, ids, config):
     root = config.get('root')
     missing = {blob for blob in inputIds if (str(root), blob) not in _INPUT_DIGESTS}
     if missing and root is not None:
-        blobs = _read_local_blobs(root, missing)
+        blobs = read_local_blobs(root, missing)
         if len(_INPUT_DIGESTS) + len(blobs) > 512:
             _INPUT_DIGESTS.clear()
         for blob, raw in blobs.items():
@@ -2599,7 +2610,7 @@ def read_revision(root, sha, config):
     if not isinstance(sha, str) or not re.fullmatch(_HEX40, sha):
         return None
     try:
-        if _verify_revision(root, sha) != sha:
+        if verify_revision(root, sha) != sha:
             return None
         listing = _list_revision(root, sha)
         _old, tree = build_trees(root, {}, listing, False, config)
@@ -2687,7 +2698,7 @@ _CONFIG_KEYS = {
 # Table keys that only steer what the selector reads or which files a canary runs. They cannot change a
 # test's result, so the environment fingerprint's settings hash leaves them out.
 _CLERICAL_KEYS = frozenset({'unread_folders', 'unread_files', 'canary', 'canary_folders', 'broad_folders', 'text_guards',
-                            'root_files', 'home_files', 'launchers'})
+                            'root_files', 'home_files', 'launchers', 'host_marker'})
 _NAME = r'[A-Za-z_][A-Za-z0-9_]{0,99}'
 _PROGRAM_NAME = r'[A-Za-z0-9][A-Za-z0-9._-]{0,39}'
 _FOLDER_PART = r'[A-Za-z0-9_][A-Za-z0-9._-]*'
@@ -3375,8 +3386,8 @@ def _replay(root, pathCommits, pathJunit, out, err, config):
         return 2
     commits = []
     for rev in revs:
-        sha = _verify_revision(root, rev)
-        parent = None if sha is None else _verify_revision(root, sha + '^1')
+        sha = verify_revision(root, rev)
+        parent = None if sha is None else verify_revision(root, sha + '^1')
         if parent is None:
             print(f'refused: {_safe(rev)} is not a commit with a parent here', file=err)
             return 2

@@ -166,7 +166,7 @@ def committed_file(root, tracked, name):
 
 def head_tracked(root):
     """Return the tracked files (``{name: (blob, link target)}``) of the checkout's ``HEAD`` commit."""
-    commit = select._verify_revision(root, 'HEAD')
+    commit = select.verify_revision(root, 'HEAD')
     return select._list_revision(root, commit)
 
 
@@ -891,7 +891,7 @@ def acquisition(root, config, plugin, runtime, *, bridge, driver=None):
     (pytest, which selects and reports for itself) has no driver, setup or ``driver_sha256``: those come back as
     ``None``, ``None`` and ``b''``.
     """
-    commit = select._verify_revision(root, 'HEAD')
+    commit = select.verify_revision(root, 'HEAD')
     if commit is None:
         raise ValueError('a native plugin requires a committed checkout')
     tracked = select._list_revision(root, commit)
@@ -934,7 +934,7 @@ def check_scope(paths, config, plugin):
 
 def check_after(root, commit, tracked, verified, measure, runtime):
     """Check that the commit, the runtime and every verified input are as they were before the run."""
-    if select._verify_revision(root, 'HEAD') != commit or measure() != runtime:
+    if select.verify_revision(root, 'HEAD') != commit or measure() != runtime:
         raise ValueError('the native acquisition or runtime changed during execution')
     for name in sorted(verified):
         committed_file(root, tracked, name)

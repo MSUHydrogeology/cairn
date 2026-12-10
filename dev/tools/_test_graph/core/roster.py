@@ -94,9 +94,9 @@ def release_policy(config: Path = CONFIG) -> dict:
     - Return a canonical digest covering all policy entries.
     """
     table = _table(config)
-    tiers = table.get('no_skip_tiers')
-    must = table.get('must_pass')
-    rows = table.get('approved_skips')
+    tiers = table.get('no_skip_tiers', [])
+    must = table.get('must_pass', {host: [] for host in ('mac', 'linux', 'windows')})
+    rows = table.get('approved_skips', [])
     def strings(items):
         return isinstance(items, list) and all(isinstance(x, str) and x for x in items) and len(set(items)) == len(items)
     if not strings(tiers) or not isinstance(must, dict) or set(must) != {'mac', 'linux', 'windows'}:
@@ -153,7 +153,7 @@ def native_test_paths(root: Path, *, tracked_paths=None) -> set[str]:
         return set()
     config = select.load_config(root / "dev/tools")
     if tracked_paths is None:
-        git = select._git_read()
+        git = select.git_reader()
         result = git.run_git(str(root), ("ls-files", "-z", "-s", "--", "tests"),
                              timeout=60.0, output_limit=git.HISTORY_MAX_BYTES)
         if not result.ok:

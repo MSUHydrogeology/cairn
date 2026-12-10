@@ -196,7 +196,7 @@ def find_store(root, create=False):
         The store folder.
     """
     root = Path(root)
-    git = select._git_read()
+    git = select.git_reader()
     common = git.run_git(str(root), ('rev-parse', '--path-format=absolute', '--git-common-dir'))
     top = git.run_git(str(root), ('rev-parse', '--show-toplevel'))
     if not (common.ok and top.ok):
@@ -1700,7 +1700,7 @@ def test_paths(root, tree, wanted=None, *, config):
 
 def _tracked_tests(root, config):
     """Read regular, unconflicted test paths from the index without opening them."""
-    git = select._git_read()
+    git = select.git_reader()
     listed = git.run_git(str(root), ('ls-files', '-z', '-s', '--', config['testsPrefix']),
                          timeout=60.0, output_limit=git.HISTORY_MAX_BYTES)
     if not listed.ok:
@@ -1976,7 +1976,7 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
     if candidate is not None and (unverified := _unverified_native_inputs(chosenFiles, keys, config)):
         print(f'nothing recorded: unverified inputs for {select._safe(min(unverified))}', file=err)
         return 4
-    commit = select._verify_revision(root, 'HEAD') or ''
+    commit = select.verify_revision(root, 'HEAD') or ''
     wanted = report['files'].keys() - release_only if full and release_only else None
     rested, files, unguarded = set(), {}, []
     if not full:
@@ -3008,7 +3008,7 @@ def _ordinary_checkout(root, head, plan, config, err):
             raise ValueError('could not create a private checkout of the starting commit')
         checkoutStat = checkout.lstat()
         try:
-            if (select._verify_revision(checkout, 'HEAD') != head
+            if (select.verify_revision(checkout, 'HEAD') != head
                     or find_store(checkout) != plan.store):
                 raise ValueError('the private checkout could not be bound to the starting commit and graph')
             why = _run_binding_refusal(checkout, plan.ids, plan.fingerprint, config, named=plan.named)
@@ -3106,7 +3106,7 @@ def _save_run(root, plan, results, pending, launched, whole, out, err, config, *
         if why:
             print(f'nothing recorded: {why}', file=err)
             return False
-        if (select._verify_revision(acquisition, 'HEAD') != commit
+        if (select.verify_revision(acquisition, 'HEAD') != commit
                 or find_store(acquisition) != plan.store):
             print('nothing recorded: the starting checkout was replaced', file=err)
             return False
@@ -3292,7 +3292,7 @@ def _run_ordinary(root, full, workers, out, err, retry=False, spot=None, seed=No
     if named is not None and (full or spot is not None):
         print('usage: --files excludes --full and --spot', file=err)
         return 2
-    head = None if preview else select._verify_revision(root, 'HEAD')
+    head = None if preview else select.verify_revision(root, 'HEAD')
     options = {'retry': retry, 'spot': spot, 'seed': seed, 'workers': workers}
     plan, refusal = _prepare_run(root, full, options, resume, out, err, config, named=named, preview=preview)
     if plan is None:

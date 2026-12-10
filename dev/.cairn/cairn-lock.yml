@@ -343,14 +343,14 @@
     {
       "base_hash": "sha256:4e9a1ac1bb8dbe02edd9d736718acd9cd81b96251b213485d62a866218e0e623",
       "dst": "dev/tools/_test_graph/core/cli.py",
-      "hash": "sha256:d0053d1fd536f583119323d6576b7554d5ea12f7ebf5058722539935ca405381",
+      "hash": "sha256:0667dd092f016f846e1207294af3fdb8a82a24f118ef4467832b2fbb8aaff007",
       "src": "modules/default-on/_test_graph/core/cli.py",
       "verbatim": true
     },
     {
       "base_hash": "sha256:3a96041c136483d5dd225f2b1f241139b7a77c02c4d3113a9a80622586bdc5e2",
       "dst": "dev/tools/_test_graph/core/coverage.py",
-      "hash": "sha256:01d77b6a7184e2258babbe962be8418245e7b54481ec9d46cec8fde6ae366b09",
+      "hash": "sha256:44fdb56bbe40c797a0874dd6c917cc8cd0428ed99e8f200d4f94eb2541c9d019",
       "src": "modules/default-on/_test_graph/core/coverage.py",
       "verbatim": true
     },
@@ -369,9 +369,16 @@
       "verbatim": true
     },
     {
+      "base_hash": "sha256:5e56a100f08693f08f9ae4a7a242b7b4613a9a12de6856af76ffe263ecbb46f4",
+      "dst": "dev/tools/_test_graph/core/release.py",
+      "hash": "sha256:bd546b390f4f141ed5d360e1a603ad6e1bd51b0f5607403762e82f732ed16d7b",
+      "src": "modules/default-on/_test_graph/core/release.py",
+      "verbatim": true
+    },
+    {
       "base_hash": "sha256:5cc8705ac84d1e0242b2ec69f8634005a5833f4c39790a835f9d73aaec85120e",
       "dst": "dev/tools/_test_graph/core/roster.py",
-      "hash": "sha256:8fc72a2771826ce4f6a09cac29610f11c85e969e9b566b6622556bd10d1a1c22",
+      "hash": "sha256:806fc0f13658a5976744fa4f4a52f3c2ef003f9de68f035fce94819f35dff58b",
       "src": "modules/default-on/_test_graph/core/roster.py",
       "verbatim": true
     },
@@ -385,14 +392,14 @@
     {
       "base_hash": "sha256:99f57fcf01e7eeedd16dfe2f1e95e4331f75dec63f4b700ec0ef434f756bee93",
       "dst": "dev/tools/_test_graph/core/select.py",
-      "hash": "sha256:a0dc9ce2688417ef02eb1874cc4326e9fb612a985e073cb7c1d15d1396932895",
+      "hash": "sha256:290d9429f8b7abedbc56db2601e1e4851ada4ac152607b1bc6ed1ba0e7a21385",
       "src": "modules/default-on/_test_graph/core/select.py",
       "verbatim": true
     },
     {
       "base_hash": "sha256:d69cfc6220749ea9de3b80aaf438d22633d5bda259465bc924b40d7db775e1b9",
       "dst": "dev/tools/_test_graph/core/store.py",
-      "hash": "sha256:faecfa0785e6fa5a4d14ba88319c5a0fa0ef7aa27283f9b768aef234c7312339",
+      "hash": "sha256:9311efa6035813b143bb54402a31ed50bdb23947ff3af3215b9b618864a5e483",
       "src": "modules/default-on/_test_graph/core/store.py",
       "verbatim": true
     },
@@ -434,7 +441,7 @@
     {
       "base_hash": "sha256:6d3cbc7ae44d735a9f39c33ba43940307a7e7ea6a3134e7b8d30f2b706a6c3ae",
       "dst": "dev/tools/_test_graph/languages/matlab/runner.py",
-      "hash": "sha256:fbbde98c6b70b609338e2147bb1cfcab9b0cbd133727e9fd718a91a3416a88e1",
+      "hash": "sha256:fbd9e3467920bc4dea782b7737639dfcaf5ba324efcd455a221c695e7c7a354c",
       "src": "modules/default-on/_test_graph/languages/matlab/runner.py",
       "verbatim": true
     },

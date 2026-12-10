@@ -152,7 +152,7 @@ def _selector_command(args, out, err, start):
         return 2
     shas = []
     for side in sides:
-        sha = None if side == select._WORKTREE else select._verify_revision(root, side)
+        sha = None if side == select._WORKTREE else select.verify_revision(root, side)
         if side != select._WORKTREE and sha is None:
             print(f'refused: {select._safe(side)} is not a commit here', file=err)
             return 2
@@ -190,7 +190,7 @@ def _through_launcher(args, root, config, out, err):
               'certification reads only this host\'s own graph', file=err)
         return 2
     try:
-        commit = select._verify_revision(root, 'HEAD')
+        commit = select.verify_revision(root, 'HEAD')
         if commit is None:
             raise ValueError('commit the test inputs before running the graph through a launcher')
         return launcher.run(args.launcher, root, config, commit, launcher.forwarded(args), out, err)
@@ -213,7 +213,7 @@ def _store_command(args, out, err, start):
     try:
         if release_spot or getattr(args, 'release', False) or getattr(args, 'certification', False):
             directory = pathStart.parent if pathStart.is_file() else pathStart
-            top = select._git_read().run_git(str(directory), ('rev-parse', '--show-toplevel'))
+            top = select.git_reader().run_git(str(directory), ('rev-parse', '--show-toplevel'))
             if not top.ok or not top.stdout:
                 raise ValueError('the certification checkout does not identify a Git root')
             candidate = store._release_support().open_candidate(Path(os.fsdecode(top.stdout.rstrip(b'\r\n'))))

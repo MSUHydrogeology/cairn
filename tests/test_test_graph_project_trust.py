@@ -150,7 +150,7 @@ build_files = ["Makefile"]
 ''')
     config = select.load_config(tmp_path)
     blob1, blob2 = '1' * 40, '2' * 40
-    monkeypatch.setattr(select, '_read_local_blobs', lambda root, blobs: {
+    monkeypatch.setattr(select, 'read_local_blobs', lambda root, blobs: {
         blob: {blob1: b'first', blob2: b'second'}[blob] for blob in blobs})
     tree = {'tests/test_a.c': b'void test_a(void) {}\n', 'setup.c': b'void setup(void) {}\n',
             'tools/cc': blob1.encode(), 'Makefile': blob1.encode()}
