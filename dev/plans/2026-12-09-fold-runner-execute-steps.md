@@ -62,6 +62,24 @@ One commit per step, in order, exact replacement, twin refreshed in the same com
 
 The fold of each language is judged on its own: if a step would make that runner or `interpreted.py` longer, that language is left as it is, with the reason in `interpreted.py`'s header, as the proposal says.
 
+## Step 1 result -- Implementer -- 2026-12-09
+
+Measured at `a8c909b17` (line counts by `wc -l`): `interpreted.py` 373, `python/runner.py` 612, `rust/runner.py` 318, `matlab/runner.py` 250. Nothing was run.
+
+- **(a) Python must keep the working tree, so Python stays.** `shared.begin` reads `runtime['driver_sha256']` and the setup bytes and takes a committed HEAD; Python's identity has no driver, so `begin` would raise `KeyError`. The only way to make it fit is a "no driver" branch in `begin`, which the plan forbids. Moving Python onto the committed acquisition would also change which code is tested (committed against working tree) and what the evidence binds: a trust change, not a tidy-up. Decision rule applies: step 3 becomes the header edit only.
+- **(b) The pytest options do not fit `Unit`.** `Unit.extra` is a tuple of request lines for a driver; the options (`-m`, keyword, deselect, `--lf`, shuffle seed, `-n`, release collection, `certificate`, `initial`, `approved_scope`, `progress`) are keyword arguments of `start_pytest`. Carrying them in `extra` would need a Python-named unpacking in `interpreted.py` or a second meaning for `extra`.
+- **(c) Of the shared steps, only the host and collection refusals, `precheck` and the identity before and after apply to pytest.** `refuse_files`, `plan`, the per-file loop and the strict report parse have no pytest counterpart; the plug-in's own results file is checked by `fold_results`.
+
+## Step 2 result -- Implementer -- 2026-12-09
+
+Rust and MATLAB are left as they are. I drafted the two helpers and counted:
+
+- `run_unit` would be one `shared.run_child(argv, env, cwd, row.limits, stdin=..., report=..., watch=unit.watch)` call. The error texts differ (Rust's own `cargo metadata failed` and `cargo could not build or list the tests`, MATLAB's text with no output tail, `_child`'s text with a tail), and Rust runs in `work`, not the scratch folder, so the helper cannot hold the error text and is a pass-through of one call.
+- `scratch_env` would be `shared.child_env({'TMPDIR': unit.folder, **extra})`. MATLAB sets no `TMPDIR` today, so using it there changes the child's environment, which cannot be shown safe without a MATLAB run.
+- Two helpers with `Promises:` blocks add about 22 lines to `interpreted.py`; the lines that disappear are about 3 in Rust (the `env` block, `_cargo`'s limits and report plumbing), 4 in MATLAB and 3 in `_child`. `interpreted.py` and the total both get longer.
+
+The plan's rule applies ("if a step would make that runner or `interpreted.py` longer, that language is left as it is, with the reason in `interpreted.py`'s header"). The reason goes in the header in step 3. Steps 4 and 5 do not depend on this.
+
 ## Scope check
 
 Same as the proposal: preserved. Four readings, for the reviewer to confirm. (1) "Spec step" is read as the `Row.verify` field and the `build.json` `verify` field, one rule of naming, two callers (proposal item 3 allows two if the arguments force it). (2) The proposal's "ten `build.json` files, only R's gains the field" is kept. (3) Step 5's move of `read_places` and `read_locked` to a shared module is the proposal's "says where they live afterward"; the choice of module is mine. (4) `build.py`'s Java and Fortran branches are not touched, as the proposal says.
