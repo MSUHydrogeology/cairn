@@ -52,3 +52,17 @@ This delivers the proposal’s two approved scope changes to the improvement swe
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Codex GPT-6.1 Terra -- 2026-12-10
+
+**ACCEPT.** The plan carries the accepted authority change and the two explicitly approved release-procedure scope changes into a reviewable sequence. I read the plan at `cb0a61297`, the accepted proposal and Decision, the current release procedure, the live authority and drain clauses, and the three lock rows. I ran no tests, graph, merge or cut command; the separate plan-stage Security Review remains due.
+
+The plan requires direct approval of the full commit and destination in the acting agent's chat, a clean checkout of that branch, ancestry and final-commit checks, and a fast-forward-only command. It parks release merges in drain and retains the Maintainer's signing, tag, push and publication authority. The Step 4–9 trace retains candidate-bound certification and scanner requirements, the earlier security-list sources, and a successful ZIP try-out before push. The plan names both rule pairs, the shipped starter, Consumer safeguard, skill twins and the three existing destination hashes. It records the accepted reduction from whole-tree sweeps and the narrower test-weakening read; it does not decide the separate retirement question.
+
+**Foundations**
+
+1. **What already exists?** The `git merge --ff-only` route, release checks and prose gates exist; the planned symbols list correctly says none.
+2. **Is the arc complete?** The named local and shipped clauses, Consumer safeguard, skill copies, lock rows and release sequence cover the affected homes. The implementer must inspect actual final wording, links and hashes as the plan says.
+3. **Is there a simpler set of changes, including fewer tests?** Direct reads of the resulting rules and existing command routes are proportionate to this prose-only change; no new permanent test is needed by the plan.
+
+**Limits:** I did not independently exercise the release commands or verify a final implementation. The scratch draft is not the durable source of the plan; its committed sequence records the material effects I checked. The cut's candidate-bound checks remain future work.
