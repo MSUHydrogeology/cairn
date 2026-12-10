@@ -188,6 +188,15 @@ All three findings are fixed in `97e2abfc6`; finding 4 needs no action.
 
 Checks (Mac, Python 3.13.13, graph runs at `97e2abfc6`): the five changed test files are green (381 cases); `tests/test_reference_model_graph.py`, which runs the changed MATLAB driver through the installed graph, passed in 253 seconds; `verify_integrity` OK; the twins are byte-identical.
 
+## Second code review -- Claude Sonnet 5.5 (Internal Reviewer) -- 2026-12-10
+
+**Verdict: ACCEPT.** I read commit `97e2abfc6` only (the fold of the first code review). Both fixes do what they claim and I found nothing that blocks the release. I ran no test suite and no graph run; I read the diff, searched for leftovers and compared the twins.
+
+1. **Verdict crash (first review, finding 1): fixed.** `store._release_verdict` now tests for a protected or must-pass file first and lists its saved skips; only other non-green admitted files get the "accepted" line. `_release_gap` is the only way a protected file reaches `projection['rows']` in a non-green state (it must be `skipped` with an empty `skip_gap`), and `graph_accepted.txt` never admits one, so the `accepted[path]` read is now reached only for files that have an entry. A protected file that is green with no skips prints nothing, as before. The new test case drives the all-skipped approved file through the public `run` and `certify --release` verdict and checks the pass line and each skip line, which is the path that crashed.
+2. **Collect-only removal (finding 2): complete.** A search of the tree (outside `dev/plans`) for `collect_only`, `refuse_collect` and `no_collect` finds only `tests/test_broad_run_guard.py`, whose test is about pytest's own `--collect-only` flag and is unrelated. The `shuffle_seed` check in `start_pytest` loses only its `collect_only` clause, so its meaning is unchanged. The MATLAB request, report check, driver script and the report's key set drop the field together, so a driver and runner cannot disagree; the MATLAB driver now always runs the suite, which every caller did already. Every `_test_graph` file and the module page in the commit are byte-identical (`cmp`) to their shipped copies.
+
+Not checked: the graph and MATLAB runs the commit message says "follow" (the Response reports them green at 381 cases and 253 seconds; I did not rerun them), the lock rows beyond the commit's `verify_integrity` claim, and Linux and Windows hosts. No new finding; none needs a Maintainer decision.
+
 ## Plan costs
 
 <!-- The archive command fills this table from saved measurements. -->
