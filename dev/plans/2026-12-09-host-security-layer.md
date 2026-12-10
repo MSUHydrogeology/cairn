@@ -1,7 +1,7 @@
 # Plan: Host security as a second layer
 
 **Source proposal**: dev/proposals/archive/2026-12-07-claude-host-security-layer.md
-**Status**: implementing
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`
@@ -73,7 +73,7 @@ Pending independent Internal review.
 
 ## Code review
 
-Pending implementation.
+The dated code review and implementation response appear below.
 
 ## Implementation closeout
 
@@ -95,7 +95,7 @@ Step 2 added the host-security guidance to the seven planned shipped pages and f
 
 Step 1 is complete.
 
-**CodeQL coverage limit (for step 3).** Default setup scans the default branch, `master`. On 2026-12-10 that branch held Python and 15 MATLAB files, so CodeQL listed Python only. The C, C++, Fortran, Java, JavaScript, Julia, R and Rust files exist only on `0.11-dev` until 0.11 merges.
+**CodeQL coverage limit (for step 3).** The initial scan ran on the default branch, `master`. Default setup also scans pushes to protected branches and qualifying pull requests. At the comparison readback, `0.11-dev` was unprotected and showed no check runs for its sampled commits after the push. On 2026-12-10 `master` held Python and 15 MATLAB files, and CodeQL listed Python only. The C, C++, Fortran, Java, JavaScript, Julia, R and Rust files exist only on `0.11-dev` until 0.11 merges. [GitHub's default setup rules](https://docs.github.com/en/code-security/concepts/code-scanning/setup-types#about-default-setup)
 - CodeQL supports JavaScript, C/C++, Java and Rust. After the merge, check the CodeQL setting to see whether those were added.
 - CodeQL does not support Fortran, Julia, R or MATLAB. For those, Cairn's own checks are the only layer.
 - Step 3's comparison must count CodeQL findings as covering Python only, until the merge.
@@ -131,3 +131,11 @@ Finding accepted. The bounded remeasurement above records the revision, date, co
 The 30-revision secret and Python comparisons correctly mark unavailable host results as unavailable. Missing adopter authorization is recorded as unavailable, not as evidence that the host has no usable layer; it does not trigger the alternative offline comparison. The nine-pin advisory comparison states its date and limits and discloses the failed pip-audit invocation and direct API substitution. No source changes or new public functions were in this review; planned symbols checked: none.
 
 I read the plan, the committed strategy record and selected wrapper source at the recorded boundaries. I did not access private alerts or settings, run scanners or tests, or independently verify the public advisory responses. This review does not establish that every other inventory row is complete.
+
+## Comparison, wrapper inventory and review response -- Codex (Implementation) -- 2026-12-10
+
+The [strategy record](../strategy/2026-12-04-claude-host-security-tools.md#v011-comparison-2026-12-10) records the fixed 30-commit sample and its denominator. GitHub showed no public check runs for those commits. Matching CodeQL and secret-scanning observations are unavailable for that sample. Adopter features and data authorization were also unavailable. The nine-package public advisory comparison completed. I used the public OSV API for the same pins after pip-audit stopped before its query, as the record describes.
+
+The Maintainer supplied eight CodeQL alerts and two traces on `master` at `8556337ae`. I compared the three original files at that exact revision with Bandit 1.9.4 on Mac. The findings and the scope of that three-file comparison are recorded separately from the 30-commit sample. This record supports keeping both security layers.
+
+I accepted the review finding and expanded the wrapper inventory to record credential namespace isolation, local destination checks, deployed confirmation and required positive and negative authorization cases. I traced the transport and evidence controls through both network facades and recorded the inputs each check protects. The wrapper assessment proposes no removals. The CodeQL coverage note records the default setup rule and the observed status of both branches.
