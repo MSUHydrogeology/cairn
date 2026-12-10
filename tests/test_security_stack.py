@@ -668,7 +668,7 @@ class TestStaleBaselineMessageScope:
     _STALE = [("dev/gone.md:homoglyph:0123456789ab", 1)]
 
     def _summary_stderr(self, csr, capsys) -> str:
-        csr._print_summary(3, [], [], [], self._STALE)
+        csr.print_summary(3, [], [], [], self._STALE)
         return capsys.readouterr().err
 
 

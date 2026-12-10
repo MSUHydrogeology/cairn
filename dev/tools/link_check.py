@@ -1244,7 +1244,19 @@ def _boundary_selector(value: object) -> str:
 
 
 def release_boundary(root: Path, scope_path: Path) -> int:
-    """Report literal release references and tracked folder hygiene, offline."""
+    """Report literal release references and tracked folder hygiene, offline.
+
+    Promises:
+    - Print each finding (literal ``dev/`` references in kept files, tracked
+      scratch, folders without a README or missing from the ``dev/README.md``
+      tree table) and each incompleteness, then return 0, or 2 when anything is
+      incomplete: an unreadable or malformed scope file, an unmatched,
+      overlapping or unclassified path, a non-regular kept entry, or a kept set
+      without ``AGENTS.md``. Findings alone do not change the status.
+    - Accept the scope as a flat keep-list array or as an object with exactly
+      ``kept`` and ``development``.
+    - Work offline from the stage-zero index.
+    """
     from urllib.parse import unquote
     findings, incomplete, exempt = [], [], 0
     try:

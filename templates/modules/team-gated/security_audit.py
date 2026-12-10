@@ -192,6 +192,14 @@ def integrity_preflight(repo_root: Path, lock: dict) -> None:
     otherwise a surviving clean record would let an unrecorded, tampered sibling
     (e.g. content_scan.py) load. Any failure -> DEGRADED; a self-audit
     must not run from an unverified apparatus.
+
+    Promises:
+    - Return only when every file an installed security module requires has one
+      lockfile record and is a present, regular, unlinked file whose hash matches
+      it.
+    - Raise ``AuditDegraded``, before any audit runs, for no installed security
+      module, a missing or duplicate record, a missing, linked or non-regular file,
+      or a hash mismatch; a missing record is never skipped.
     """
     required = required_apparatus_dsts(lock)
     if not required:
@@ -834,7 +842,7 @@ def _load_runner(lock: dict):
         source, str(_RUNNER), "exec", dont_inherit=True)
     spec.loader.exec_module(mod)
     if not callable(getattr(mod, "audit", None)) or not callable(
-            getattr(mod, "_print_summary", None)):
+            getattr(mod, "print_summary", None)):
         raise AuditDegraded(
             "content_scan.py has no audit mode (a mixed tree: an older "
             "scanner beside this orchestrator)")
@@ -848,7 +856,17 @@ def run_injection_pass(repo_root: Path, lock: dict) -> tuple[str, int]:
     installed roster -> ``("not-applicable", 0)`` (printed loudly, never a
     silent clean). Selected but the scanner is absent -> DEGRADED. Selected +
     present -> the scanner's audit-mode 0/1/2/3 mapped to a tier (advisory findings (1)
-    contribute 0; scan-failure (2) / stale (3) contribute DEGRADED)."""
+    contribute 0; scan-failure (2) / stale (3) contribute DEGRADED).
+
+    Promises:
+    - Return ``(status, tier contribution)``: not applicable and incomplete
+      coverage when content-security is not installed, never a clean result.
+    - Return a degraded result, with a message on stderr, when the scanner is
+      selected but missing.
+    - Otherwise run the scanner's audit mode, print its summary and contribute
+      clean for exit 0 or 1 (advisory findings add nothing) and degraded for exit
+      2 or 3.
+    """
     if "content-security" not in lock.get("modules", []):
         # A not-applicable injection pass is INCOMPLETE coverage,
         # a distinct non-clean tier -- automation must not read it as a scan
@@ -864,7 +882,7 @@ def run_injection_pass(repo_root: Path, lock: dict) -> tuple[str, int]:
         return "missing-runner", _AGG_DEGRADED
     runner = _load_runner(lock)
     code, files, all_flags, new_flags, stale = runner.audit(repo_root)
-    runner._print_summary(code, files, all_flags, new_flags, stale)
+    runner.print_summary(code, files, all_flags, new_flags, stale)
     if code in (0, 1):
         return f"content-scan:{code}", _AGG_CLEAN     # advisory findings
     return f"content-scan:{code}", _AGG_DEGRADED      # 2 scan-fail / 3 stale

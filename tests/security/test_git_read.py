@@ -732,7 +732,7 @@ def test_hook_index_source_drift_discards_read_result(
     monkeypatch.chdir(repo)
     _fresh_version_cache()
     # Windows runs Git through its own capture function, so drift the source there.
-    seam = "_capture_windows_git" if os.name == "nt" else "_capture_posix_git"
+    seam = "capture_windows_git" if os.name == "nt" else "_capture_posix_git"
     original = getattr(git_read, seam)
 
     def mutate_after_read(argv, *args, **kwargs):
@@ -2004,7 +2004,7 @@ def test_a_git_read_through_the_windows_worker_needs_no_binding(
     assert result.stdout.startswith(b"git version ")
 
 
-# Declared exception (internal hook): Hook: replaces git_read._capture_process with _capture_windows_git, so the Windows worker route runs on this OS; only Windows takes that route.
+# Declared exception (internal hook): Hook: replaces git_read._capture_process with capture_windows_git, so the Windows worker route runs on this OS; only Windows takes that route.
 @pytest.mark.skipif(shutil.which("git") is None, reason="real Git unavailable")
 def test_hook_index_completes_through_the_windows_route_on_any_os(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -2013,7 +2013,7 @@ def test_hook_index_completes_through_the_windows_route_on_any_os(
     parsed = git_read._parse_version(version.stdout)
     if version.state != "completed" or parsed is None or parsed < (2, 45, 0):
         pytest.skip("real Git 2.45 or newer is required for hook index reads")
-    monkeypatch.setattr(git_read, "_capture_process", git_read._capture_windows_git)
+    monkeypatch.setattr(git_read, "_capture_process", git_read.capture_windows_git)
     git_read._VERSION_CACHE.clear()
     for form in sorted(git_read._HOOK_INDEX_READS):
         result = git_read.read_hook_index(str(repo), form, index_file=str(locator))

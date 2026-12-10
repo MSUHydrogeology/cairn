@@ -792,7 +792,7 @@ def _capture_process(argv: list[str], env: dict[str, str], cwd: str,
                      hook_index_snapshot: _Snapshot | None = None,
                      operation: str | None = None) -> ReadResult:
     if os.name == "nt":
-        return _capture_windows_git(argv, env, cwd, timeout, stdout_limit, stderr_limit,
+        return capture_windows_git(argv, env, cwd, timeout, stdout_limit, stderr_limit,
                                     snapshot, target, input_data, exclusions,
                                     hook_index_snapshot, operation)
     if os.name != "posix":
@@ -1285,7 +1285,7 @@ def _worker_reply_result(raw: bytes, stdout_limit: int,
         return ReadResult("failed", worker_returncode, b"", "worker-incomplete")
 
 
-def _capture_windows_git(argv: list[str], env: dict[str, str], cwd: str,
+def capture_windows_git(argv: list[str], env: dict[str, str], cwd: str,
                          timeout: float, stdout_limit: int, stderr_limit: int,
                          snapshot: _Snapshot, target: str,
                          input_data: bytes | None = None,
@@ -1296,6 +1296,13 @@ def _capture_windows_git(argv: list[str], env: dict[str, str], cwd: str,
     # The parent is the only caller here, so it has a real ``__file__``; the
     # worker's placeholder ``__file__`` is never read. The digest only detects
     # damage on the pipe to the worker.
+    """Promises:
+    - Run a read-only Git form in the worker that runs this file's own bytes,
+      read afresh, and return its ``ReadResult``.
+    - Raise ``GitReadError`` before starting the worker for a malformed blob-batch
+      or origin-config input, an oversized request, or an interpreter or snapshot
+      that changed.
+    """
     source, _identity, _chain = _checked_bytes(
         os.path.abspath(__file__), HELPER_MAX_BYTES)
     pin = hashlib.sha256(source).hexdigest()
@@ -1813,6 +1820,13 @@ def read_hooks_path(target: str | os.PathLike[str]) -> str | None:
     A separate form, not ``run_git``: a user's global or system ``core.hooksPath`` must count,
     and the repository's own local setting still decides the folder, so an installer writes
     where Git will look. It needs no new Git, and reads no repository content.
+
+    Promises:
+    - Return the hooks folder Git prints for the target, honoring a global or
+      system ``core.hooksPath``, or None when Git cannot be found, fails or prints
+      nothing.
+    - Read no repository content and never raise for a Git or operating-system
+      failure.
     """
     target = os.fspath(target)
     names = _HOOKS_PATH_ENV + (_HOOKS_PATH_ENV_WINDOWS if os.name == "nt" else ())

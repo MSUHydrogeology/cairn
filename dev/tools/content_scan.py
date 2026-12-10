@@ -1076,6 +1076,13 @@ def load_audit_roots(manifest_path: Path | None = None,
     escape). A missing / sentinel-less / empty / containment-violating manifest
     raises :class:`AuditError` (exit 2). Returns entries in file order.
     ``None`` arguments take the project's own paths.
+
+    Promises:
+    - Return ``(repo-relative root, required)`` for each manifest line in file
+      order; a leading ``!`` marks a root required.
+    - Raise ``AuditError`` for a missing, unreadable, sentinel-less or empty
+      manifest, and for a root that is absolute, has a ``..`` segment or resolves
+      outside the repository.
     """
     if manifest_path is None:
         manifest_path = _audit_paths().roots_manifest
@@ -1212,6 +1219,14 @@ def audited_text_files(repo_root: Path | None = None,
     exclusions, each contained (no symlink / escape) and within the per-file
     byte budget. Raises :class:`AuditError` (exit 2) on any untrustworthy
     condition, including a resolved-empty set.
+
+    Promises:
+    - Return the sorted tracked ``.md`` and ``.txt`` paths under the manifest roots
+      and the manifest itself, minus the documented exclusions, each inside the
+      repository with no link and within the per-file byte budget.
+    - Raise ``AuditError`` for an untrustworthy condition: a required root that is
+      absent or has no tracked text, a link or escape, an oversized file, or an
+      empty result.
     """
     if repo_root is None:
         repo_root = _audit_paths().repo_root
@@ -1359,7 +1374,15 @@ def load_residual_baseline_checked(path: Path | None = None):
     unreadable / malformed / sentinel-less -> ``ok=False`` (exit 2). A
     deliberately-empty baseline is supported ONLY as a present file whose first
     non-blank line is exactly the canonical sentinel, matched by exact equality
-    (an unsupported version fails closed, never a silent reinterpretation)."""
+    (an unsupported version fails closed, never a silent reinterpretation).
+
+    Promises:
+    - Return ``(ok, Counter, reason)``; ``ok`` is False, with a reason and an empty
+      counter, for a baseline that is missing, unreadable, malformed or without
+      exactly the canonical sentinel as its first non-blank line.
+    - Accept an empty baseline only as a present file with that sentinel; never
+      reinterpret an unsupported sentinel version.
+    """
     if path is None:
         path = _audit_paths().residual_baseline
     try:
@@ -1425,6 +1448,15 @@ def run_content_scan(files: list[Path], repo_root: Path | None = None,
     URL scanning is disabled only for known ``dev/**`` and ``docs/**``
     discussion prose. Unknown roles fail closed to URL scanning enabled. The
     accepted bare-URL prose blind spot is stated in the module contract above.
+
+    Promises:
+    - Return ``(exit, all_flags, new_flags, stale)``: 0 clean, 1 advisory
+      findings, 2 scan failure or unavailable baseline, 3 stale baseline
+      authority.
+    - Compare flags to the reviewed baseline as a multiset; a flag beyond it is
+      NEW and an entry with no flag is stale.
+    - Return exit 2 rather than a clean result when the deadline passes before or
+      after a file.
     """
     if repo_root is None:
         repo_root = _audit_paths().repo_root
@@ -1486,7 +1518,13 @@ def audit(repo_root: Path | None = None,
           baseline_path: Path | None = None):
     """Resolve the audited set and scan it. Returns
     ``(exit, files, all_flags, new_flags, stale)``. Any fail-closed condition
-    in set resolution becomes exit 2 with an empty result."""
+    in set resolution becomes exit 2 with an empty result.
+
+    Promises:
+    - Return ``(exit, files, all_flags, new_flags, stale)`` for the audited set.
+    - Turn any failure to resolve the set into exit 2 with an empty result and a
+      message on stderr, never an exception.
+    """
     deadline = time.monotonic() + _MAX_WALL_SECONDS
     try:
         files = audited_text_files(repo_root, manifest_path)
@@ -1518,7 +1556,7 @@ def _audited_scope_sentence() -> str:
             + ", ".join(roots))
 
 
-def _print_summary(code: int, files, all_flags, new_flags, stale) -> None:
+def print_summary(code: int, files, all_flags, new_flags, stale) -> None:
     """Info #7: every output surface carries the audited-set identity, the
     trusted-apparatus identity, and the tripwire-not-proof qualifier. Never a
     bare PASS.
@@ -1529,7 +1567,17 @@ def _print_summary(code: int, files, all_flags, new_flags, stale) -> None:
     consumers, so an entry with no occurrence here can still be live for one of
     them. The signature is fixed by a cross-module positional call in the
     dependency-audit orchestrator; adding or reordering a parameter breaks the
-    mixed-tree condition this message exists for."""
+    mixed-tree condition this message exists for.
+
+    Promises:
+    - Print the audited-set size, the apparatus identity and the line that this
+      is a tripwire and not a proof, whatever the exit code; never a bare pass.
+    - For exit 1 name each NEW flag on stderr; for exit 3 name the audited set and
+      each stale baseline entry on stderr; any other code prints that the scan
+      could not be trusted to have run.
+    - Keep the positional signature ``(code, files, all_flags, new_flags,
+      stale)``.
+    """
     print(
         f"content_scan audit: scanned {len(files)} audited text file(s) "
         "from content_scan_roots.txt; apparatus = content_scan.py + "
@@ -1595,7 +1643,7 @@ def _audit_main(argv: list[str]) -> int:
         }, sort_keys=True))
         return exit_code
     code, files, all_flags, new_flags, stale = audit()
-    _print_summary(code, files, all_flags, new_flags, stale)
+    print_summary(code, files, all_flags, new_flags, stale)
     return code
 
 
@@ -1603,6 +1651,15 @@ def _audit_main(argv: list[str]) -> int:
 # CLI
 
 def main(argv: list[str] | None = None) -> int:
+    """Promises:
+    - Scan the given files, print each flag with its line on stderr and return 1
+      when any flag is found; return 0 when none, and 2 for no files, a path that
+      is not a file, or bad usage.
+    - With exactly ``--audit`` or ``--dispatcher`` run the audit and return its
+      exit class; combine either with another argument and return 2.
+    - In ``--dispatcher`` mode print one JSON capability result on stdout and send
+      all other output to stderr.
+    """
     if argv is None:
         argv = sys.argv[1:]
     argv = list(argv)
