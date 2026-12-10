@@ -154,9 +154,9 @@ def _copy_graph_tools(root):
                         ignore=shutil.ignore_patterns("__pycache__"))
 
 
-def _test_graph(root, *args, status=0):
+def _test_graph(root, *args, status=0, timeout=120):
     result = subprocess.run([sys.executable, "dev/tools/test_graph.py", *args], cwd=root,
-                            capture_output=True, text=True, timeout=120, check=False)
+                            capture_output=True, text=True, timeout=timeout, check=False)
     assert result.returncode == status, result.stdout + result.stderr
     return result
 
@@ -1015,9 +1015,11 @@ def test_release_spot_check_runs_only_the_rounded_seeded_sample(graph_root, monk
          "commit", "-qm", "Set up the spot-check roster")
     monkeypatch.setenv("PYTHONPATH", str(ROOT))
     monkeypatch.setenv("PYTHONDONTWRITEBYTECODE", "1")
+    # This fixture acquisition took 140 seconds on the Windows release host.
+    acquisition_timeout = 240 if os.name == "nt" else 120
     with monkeypatch.context() as initial:
         initial.setenv("CAIRN_FULL_SUITE", "1")
-        _test_graph(root, "run", "--certification", "--full")
+        _test_graph(root, "run", "--certification", "--full", timeout=acquisition_timeout)
     store = next((root / ".git").glob("test-graph/graph-*.json"))
     before = store.read_bytes()
     order_log.write_text("", encoding="utf-8")
