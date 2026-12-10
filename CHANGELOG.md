@@ -14,6 +14,8 @@ Notable changes to Cairn, newest first. The format follows
 
 ### Major changes
 
+- **Fixed** — The security dispatcher now checks `repo_root.py` against the lockfile before it starts the content scan, and refuses to run if the file is edited, unrecorded, linked or missing. The Python security audit's preflight reports DEGRADED for an edited or unrecorded `repo_root.py`, but the audit loads that file before its preflight runs, so it only detects drift; a missing file stops the audit at import with no verdict line. Separately, the content scan, `link_check.py`, `sync_doc_snippets.py`, `portable_security_sweeps.py`, `prose_diff.py`, the session kernel and the `measurements.py` template now compile `git_read.py` from its source bytes, so a planted bytecode cache file can no longer replace the checked source.
+
 - **Added** — The optional [benchmarking guide](templates/modules/team-gated/benchmarking.md) helps projects design synthetic workloads, check their answers, and measure speed or memory against a recorded baseline.
 - **Added** — The optional [verification and validation guide](templates/modules/team-gated/validation.md) helps projects check that their code solves the equations and judge how well the model fits observations for its intended use.
 
