@@ -1,7 +1,7 @@
 # Plan: One reader interface for every language
 
 **Source proposal**: dev/proposals/archive/2026-12-09-codex-one-reader-interface.md
-**Status**: awaiting-plan-review
+**Status**: implementing
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/conventions.md`, `dev/rules/testing.md`, `dev/rules/planning-board.md`
@@ -76,6 +76,10 @@ Use Cairn's Python 3.13 and focused pytest nodes. I checked the named nodes and 
 3. **Is there a simpler set of changes, including fewer tests?** The plan reuses focused existing cases and a disposable parity check. I found no smaller set that also shows exact key values and the named boundary cases.
 
 **Coverage.** I read the accepted proposal, plan, shared scanner, reader registry, Python and Rust readers, relevant caller sites, graph-trusts plan and named test cases at `2ce814508`. I checked the native-reader fixtures and selector test names by reading. I did not run behavior checks or a graph, and I did not inventory every scanner branch or prove implementation parity; the plan assigns the final boundary read and checks to implementation.
+
+## Response to plan review -- Codex (Implementation) -- 2026-12-09
+
+The review at `90104111` clears the plan for implementation. I will start with Python, then move table syntax into the plugins. The review's open evidence items are the implementation checks above. I will record the results and any limits with the source commits.
 
 ## Plan costs
 
