@@ -1,0 +1,88 @@
+# Plan: Fold the interpreted runners' own execute steps into the shared row
+
+**Source proposal**: dev/proposals/archive/2026-12-09-claude-fold-runner-execute-steps.md
+**Status**: awaiting-plan-review
+**Plan review**: required(Internal)
+**Opened**: 2026-12-09
+**Rules that apply**: `dev/rules/conventions.md`, `dev/rules/testing.md`
+
+Standard tier (Decision 2026-12-09, "Yes, I accept the runner-fold proposal"). The package is already named `_test_graph/` (rename `05bd83737`), so nothing here waits on it. Read at `21d31fd33` with the working tree as it stands (the MATLAB runner's `facts` and the Python plug-in's `session_kernel` are public now); nothing was run.
+
+## Build summary
+
+Python, Rust and MATLAB start their tests through the same launch and check path in `languages/interpreted.py` as JavaScript, Julia and R, and the reference model's build engine no longer has an R branch.
+
+## What exists
+
+- `languages/interpreted.py` (373 lines) holds the table `Row` and `run`. `run` has two paths. A row with a `driver` goes through `shared.begin`, `refuse_files`, the row's `plan`, one `_one` per file or per unit, the strict report parse, the row's `after`, and `shared.check_after`. A row with no `driver` (Python) takes `_whole` instead (lines 189 to 205): host and collect refusals, `precheck`, `identity` before and after, and a call to the row's `execute(root, paths, config, options)`.
+- Three rows set `execute`. Rust's `_execute(unit)` (`rust/runner.py`, lines 277 to 311, about 35 lines) and MATLAB's `_execute(unit)` (`matlab/runner.py`, lines 199 to 228, about 30 lines) already take the `Unit` the shared path builds, so they already run inside `_one` and get `shared.begin`, the report validation and `check_after`. Python's `_execute` (`python/runner.py`, line 571, 5 lines) takes `(root, paths, config, options)` and calls `start_pytest` (line 144, about 115 lines), which builds its own argument list and environment and starts pytest through `launch_pytest`.
+- What Rust and MATLAB repeat that the other four rows get from `_child`: a scratch folder as `TMPDIR` plus `shared.child_env({...})`, one `shared.run_child` with limits and `unit.watch`, and a bounded read of the report. Rust does this three times per file (`_cargo`, line 232); MATLAB once, after writing `request.json`, `startup.m` and a copy of `.matlab7rc.sh`.
+- R's `refuse_test_folder_files` (`r/runner.py`, line 167) is called from R's `plan` (line 206). Its test is `test_r_refuses_files_testthat_runs_for_the_folder` (`tests/test_native_runners.py`, line 789). `refused` (tracked files that must not exist) is the existing declared check on a `Row`; the new field below sits beside it.
+- `reference-model/build_engine.py` has one `language ==` branch: `build()` calls `_verify_r(spec, store)` after `setup` (lines 294 and 295), and `_verify_r` (lines 265 to 272) imports `dev.tools._test_graph.languages.r.runner` for `read_places` and `read_locked`. `FIELDS` (line 41) lists the `build.json` keys; `load_spec` rejects any other. Its test is `test_r_stamp_is_withheld_on_a_version_mismatch` (`tests/test_reference_build.py`, line 210).
+- Tests that already cover the six rows: `tests/test_interpreted_rows.py` (the stub-launcher cases, `test_python_is_a_row_with_the_shared_identity_and_its_own_run`, `test_a_row_run_whole_gives_no_pass_when_its_identity_changes_during_the_run`, `test_begin_checks_scope_for_every_row`, `test_host_and_collection_refusals_are_row_options`), `tests/test_native_runners.py`, and the Python paths in `tests/test_test_graph_port.py` and `tests/test_test_graph_store.py`.
+- Every file named below that sits under `dev/tools/_test_graph/` has a twin under `templates/modules/default-on/_test_graph/` with the same relative path. Each commit refreshes the twin it touches.
+- Python's launch differs from the others in a way step 1 must settle: `start_pytest` runs pytest on the root it is given and passes `paths`; it reads no driver, no setup file and no committed-file acquisition. `shared.acquisition` requires a committed HEAD, a driver, a setup file and their hashes. Whether Python's use of the working tree is a need or an accident is not known yet.
+
+## How this plan sits beside the three sibling plans
+
+Three plans are being written at the same time from accepted proposals: **graph trusts the project** (`dev/proposals/2026-12-09-claude-graph-trusts-what-the-project-trusts.md`, heavy), **project environment** (`...-establish-the-project-environment.md`, heavy) and **release certification** (`...-ship-release-certification.md`, heavy). I read the three proposals, not their plans, which do not exist yet; what follows is from the proposals and the tree.
+
+Files shared, and the order I recommend (the Maintainer orders the plans; claims enforce it):
+
+| File | This plan changes | Sibling that also edits it |
+|---|---|---|
+| `languages/interpreted.py` | `run`, `_whole`, `Row`, new helpers | graph trusts (Row fields for refusals: its group 3 widens host and collection parity; a program setting for Python) |
+| `languages/native.py` | `begin` (allow a row with no driver), possibly one helper | graph trusts (toolchain, recorded compilers); release certification (the Native release hooks `collect`, `receipts`) |
+| `languages/python/runner.py` | `_execute`, `ROW`, the `start_pytest` call, `launch_pytest` only if the move needs it | graph trusts (the `sys.executable` check in `launch_pytest`, the interpreter in `start_pytest`, `pytest_config`, the canary); release certification (`start_pytest`'s certificate branch calls `store._release_support()`; `collect` and `receipts` at the foot) |
+| `languages/r/runner.py` | `refuse_test_folder_files` call site and where `read_places` and `read_locked` live | graph trusts (library rule, `packages.csv` as a recorded difference, `check_loaded`) |
+| `languages/rust/runner.py`, `matlab/runner.py` | `_execute` | none named in the three proposals |
+| `reference-model/build_engine.py`, `reference-model/r/build.json` | the `verify` field | graph trusts' own text says the reference engine stays out of it; environment's record is a different file |
+
+**Must land first.** None of the three has to land before this one: this plan reads no host record, no project table and no release extension. The reverse is not true: graph trusts changes how Python and R start, and doing that on two launch paths means doing it twice. **I recommend this plan lands first, then graph trusts, then the other two in either order.** Environment shares no code file with this plan (it extends `local-env.json` and its reader); release certification shares `python/runner.py` and `native.py` only at places this plan does not edit. If graph trusts lands first instead, step 3 (Python) is re-read against its `launch_pytest` change before any claim, and its interpreter setting becomes one more thing the shared Python row passes through; the work does not change in kind. Claims are taken per step, so two plans cannot hold the same file at once.
+
+## The work
+
+One commit per step, in order, exact replacement, twin refreshed in the same commit. Before each step: `intent.py stage`, then `intent.py claim` alone and read its output. Doctrine surface: the descriptive layer (`dev/modules/test-graph.md` and its twin, only if they describe the Python-only branch; step 7 checks) and the tool header promises. None in `AGENTS.md` or `docs/methodology/`.
+
+1. **Measure, and settle what Python can share (no code change).** Record the commit. Write down, in this plan's "Step 1 result", per runner: the line counts of `interpreted.py`, `python/runner.py`, `rust/runner.py` and `matlab/runner.py` now, and for Python the answer to each of: (a) can `shared.begin` run with no driver and setup (the identity already skips them, `identity` line 132), or does Python run on an uncommitted tree on purpose; (b) which pytest options must reach the plug-in untouched (`-m`, keyword, deselect, `--lf`, the shuffle seed, `-n`, release collection) and whether the `options` dictionary already carries them through `Unit` (`extra`) without a Python-named branch in `interpreted.py`; (c) which of `precheck`, `refuse_files`, `plan`, the per-file loop and the report check apply to pytest and which are meaningless for it (pytest's plug-in writes its own results file, checked by `fold_results`). **Decision rule, from the proposal:** if (a) or (b) cannot be met without a Python-named branch in `interpreted.py`, or if the fold would make `python/runner.py` plus `interpreted.py` longer, Python stays as it is and the reason goes into `interpreted.py`'s header (step 3 then becomes only that header edit). Rust and MATLAB do not depend on this answer and proceed.
+2. **Shared helpers for the scratch environment, the child and the bounded report (Rust, MATLAB).** In `interpreted.py` add `scratch_env(unit, extra)` (returns `shared.child_env({'TMPDIR': unit.folder, **extra})`) and `run_unit(row, unit, argv, env, report=...)` (one `shared.run_child` with the row's limits, `unit.watch` and the bounded report read, with the one error text `_child` already uses), and make `_child` call them. Rust's `_execute` then calls them for its three cargo commands and MATLAB's for its one MATLAB child. Lines that disappear: Rust's env block (lines 288 to 291) and the `run_child` plumbing in `_cargo` (line 235, `limits` and `report=True`); MATLAB's `env = shared.child_env(...)`, `run_child` call and the `code` refusal (lines 218 to 226) and its final bounded read. Lines that stay, because no other language shares them: Rust's `cargo metadata`, `--list` and run sequence with `parse_list`, `parse_run`, `check_metadata`, `check_sources`; MATLAB's `request.json`, `startup.m`, `.matlab7rc.sh` copy and preferences folder. Each helper gets a `Promises:` block, and any helper called from another module is public (no leading underscore). The step's commit message gives the before and after line counts of the two `_execute` functions.
+3. **Python on the shared path (only if step 1 allows).** Change Python's `execute` to take the `Unit` and delete `_whole` and the `row.driver is None` branch in `run`; Python then runs through `shared.begin` (changed to accept a row with no driver or setup, if step 1 (a) showed that is possible), the per-file checks and `check_after`. The options step 1 (b) found are carried in `Unit.extra` and unpacked by Python's `execute`, with no change to `start_pytest`'s argument list, the plug-in, `fold_results`, the progress reader, `-n` or release collection. If step 1 says no, the only edit is the header paragraph of `interpreted.py` ("Python is a row too, with the one difference that is technical...") rewritten to state the specific reason found. The commit message gives the line counts before and after.
+4. **The declared check on a `Row` (the spec step), with R's refusal as its first user.** Add a `Row` field `verify` (a function `(launch values) -> None` that raises `ValueError`), called by `run` after `begin` and before the child, replacing a refusal that a runner hides inside `plan`. Move R's call to `refuse_test_folder_files` from `_plan` to `verify=`; `plan` keeps returning the package names and `load` lines. MATLAB's scratch-file writes are not a refusal and are not moved: they are the request, and stay in MATLAB's `execute`. Existing test: `test_r_refuses_files_testthat_runs_for_the_folder`, unchanged and still failing on a planted bad folder.
+5. **The reference engine's verify field.** Add `verify` to `FIELDS` in `build_engine.py`, validated in `load_spec` as a single name from a short fixed list (`"host-package-versions"` is the only entry); `build()` runs the named check after `setup` for any language whose spec declares one, and the `if language == "r"` branch and `_verify_r`'s import of the graph's R runner are deleted. R's `build.json` gains `"verify": "host-package-versions"`; the other nine `build.json` files are untouched. **One concept, or two?** Both fields are a named check run at a point in a launch (before the child; after `setup`). They take different arguments (`Unit` values against `spec` and `store`), and this plan keeps one naming rule and two small callers. The check's own code is the question: `read_places` and `read_locked` read `packages.csv`, which both the graph's R row and the engine need. This step moves them (they read bytes and know nothing of R's library) into `languages/native.py`, beside `check_pins`, so the engine imports `native`, not the R runner, and the reference model no longer depends on a language runner; R's runner imports them from there. If the move needs more than the two functions and their constants, the plan records why and leaves the import in `build_engine.py` with `verify` still replacing the `language ==` branch. `reference-model/README.md` (the paragraph on the build engine, line 40) and `reference-model/SPEC.md` (if it lists the `build.json` keys) say the new field. Test: `test_r_stamp_is_withheld_on_a_version_mismatch`, unchanged and still failing on a wrong version, plus one new case that a spec naming an unknown `verify` is refused by `load_spec`.
+6. **Header promises.** `interpreted.py`, `python/runner.py`, `rust/runner.py` and `matlab/runner.py` headers and promise blocks match what the code now does (exact replacement). Every new or changed public function carries a `Promises:` block; a function called from outside its module is public.
+7. **Prose check.** `git grep` `dev/modules/test-graph.md` and its twin for the Python-only branch, `_whole` and `execute`; edit only the lines that say it. Run `python tests/check_cairn.py` and `python dev/tools/link_check.py`.
+
+The fold of each language is judged on its own: if a step would make that runner or `interpreted.py` longer, that language is left as it is, with the reason in `interpreted.py`'s header, as the proposal says.
+
+## Scope check
+
+Same as the proposal: preserved. Four readings, for the reviewer to confirm. (1) "Spec step" is read as the `Row.verify` field and the `build.json` `verify` field, one rule of naming, two callers (proposal item 3 allows two if the arguments force it). (2) The proposal's "ten `build.json` files, only R's gains the field" is kept. (3) Step 5's move of `read_places` and `read_locked` to a shared module is the proposal's "says where they live afterward"; the choice of module is mine. (4) `build.py`'s Java and Fortran branches are not touched, as the proposal says.
+
+## Shown working
+
+- Identity: every interpreted runner's identity hash changes (the proposal says so); `test_a_changed_interpreted_file_changes_the_identity` stays. The stub-launcher cases below are run after step 6 to show the new identity is measured.
+- Rust and MATLAB: the stub-launcher cases in `tests/test_interpreted_rows.py` and the Rust and MATLAB cases in `tests/test_native_runners.py` pass unchanged (`test_each_file_gets_its_own_child_and_scratch_folder`, `test_a_one_child_row_runs_every_file_in_one_child`, `test_a_report_with_a_foreign_or_unchecked_line_gives_no_pass`, `test_cargo_runs_offline_and_locked_with_only_its_own_variables`).
+- Python (if step 3 is done): `test_python_is_a_row_with_the_shared_identity_and_its_own_run` (rewritten to the new form, not deleted), `test_a_row_run_whole_gives_no_pass_when_its_identity_changes_during_the_run` (renamed with the case it still shows), `test_pytest_starts_with_the_fixed_argument_list`; and one existing test each for progress, `-n` and `--lf` in `tests/test_test_graph_port.py` found in step 1 and run to show they still pass. No whole-tree or full `test_test_graph_port.py` run is started (it took over 17 minutes on 2026-12-09); the plan names files, scoped runs first.
+- R and the reference engine: `test_r_refuses_files_testthat_runs_for_the_folder` and `test_r_stamp_is_withheld_on_a_version_mismatch` stay and are not edited to pass; the one new `load_spec` case from step 5.
+- Signals the change is wrong, from the proposal: a runner gets longer; a check in the shared header stops firing for a language (a test that used to fail stops failing); Python-named code in `interpreted.py`.
+- Not run by this plan's author: any test; Windows and Linux.
+
+<!-- cairn:slot documentation-tier-home -->
+**Doc tier home rule** — route doc and doctrine changes by layer per
+[`dev/DOCUMENTATION_PLAN.md`](../DOCUMENTATION_PLAN.md):
+cross-cutting prescription → governing layer (`AGENTS.md`);
+deliberation about what to build → deliberation layer (`dev/`);
+description of the software as it is → descriptive layer (`docs/`). A
+plan's *Scope* must name the doctrine-surface touched (or an explicit
+"no doctrine surface").
+<!-- cairn:end documentation-tier-home -->
+
+Prose gates: `python tests/check_cairn.py` and `python dev/tools/link_check.py`.
+
+## Plan costs
+
+<!-- The archive command fills this table from saved measurements. -->
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
