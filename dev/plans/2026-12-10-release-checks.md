@@ -1,0 +1,48 @@
+# Plan: Restore the v0.11 protected release checks
+
+**Source proposal**: dev/proposals/archive/2026-12-10-codex-restore-v011-protected-release-checks.md
+**Status**: awaiting-plan-review
+**Plan review**: required(Internal + Internal Security Review)
+**Opened**: 2026-12-10
+**Rules that apply**: [Protected surfaces](../rules/protected-surfaces.md), [Testing](../rules/testing.md)
+
+## Build summary
+
+Share one source loader between the installed tools and the release checker, and add the installed session environment file to the layout catalog.
+
+Proposed paths:
+- `dev/tools/tool_startup.py`
+- `templates/skills/_lib/tool_startup.py`
+
+## What exists
+
+The failed Mac run at `552f624bf` reported 14 blocking Bandit B102 findings. Thirteen Git-reader loads and one session host-validator load call `exec()` directly. The release checker already has a loader that compiles supplied source bytes without consulting Python's bytecode cache. The installed path helper owns project discovery and private package startup, and the scaffold already installs the session environment file. Reuse those two code homes and the existing install mapping. [Release checker](../release/security_check.py) · [Path helper](../tools/repo_root.py) · [Installer mapping](../../install/_scaffold/config.py)
+
+## The work
+
+1. Rename the two copies of `repo_root.py` to `dev/tools/tool_startup.py` and `templates/skills/_lib/tool_startup.py`. Keep `repo_root()`, `tool_dir()`, `settings_dir()` and `load_package()` working as before. Move the release checker's existing source loader there. Give it one public function with a `Promises:` declaration. It takes a module name, source path and source bytes, executes those bytes in a module with the caller's origin, and returns the module. The caller owns file selection, validation, failure reporting and reuse. Ordinary callers keep their current unregistered module behavior. The release runner needs registration before its module-level code runs. Preserve that behavior and clear a failed registration.
+2. Use the shared function for the Git-reader loads in `content_scan.py`, `link_check.py`, `prose_diff.py`, `sync_doc_snippets.py`, `portable_security_sweeps.py`, `_session/shared.py` and both versions of `measurements.py`. Use it for the remote validator in `_session/environment.py`. Count the shipped twins: the six paired Git-reader loads and two measurement copies account for the 13 scanner findings because the installed session-kernel twin is outside the scanner's selected set. Update that twin too. Look for the actual calls within the committed Bandit target list and confirm the count against the accepted proposal. Preserve each bootstrap's selected tool location and existing checks. Follow the old `tools/` Git-reader route in Cairn's standalone measurement delivery and include the renamed helper in that delivery. Keep the source-template fallback for commands runnable from Cairn's template tree. The generated Git worker programs have their own source checks and process isolation. The Bandit findings concern ordinary module loads, so keep the worker bootstrap protocols intact. [Measurements](../../tests/measurements.py) · [Standalone delivery test](../../tests/test_verify_counts.py) · [Sweep runner](../tools/portable_security_sweeps.py)
+3. In `dev/release/security_check.py`, keep the cut checkout and candidate commit checks. Before starting the runner, apply the existing regular-file, Git object ID and checkout-byte checks to the renamed startup helper as well as the runner. Use a regular file in a private temporary directory to start the verified helper bytes, then give its loader the verified runner bytes. The runner's cut invocation must use the already verified startup code and the real cut checkout and tools paths. It must neither reopen the candidate helper nor use the temporary helper's folder for installed discovery. A standalone sweep still obtains the helper through its tool or source-template path. Keep the Git reader's existing selection and the candidate policy's existing verification and parsing. Keep the separate dispatcher package loader where its current bindings do not cover the shared helper. Bring any additional change in which files are trusted to the Maintainer. [Cut-sweep entry](../release/RELEASE_PROCESS.md#step-5-run-the-security-scans-in-the-cut-clone) · [Dispatcher](../../templates/modules/default-on/security_verification.py) · [Audit](../../templates/modules/team-gated/security_audit.py)
+4. Update the installer mapping, layout catalog and upgrade path for the rename. The tagged v0.10.1 installer used `dev/tools/repo_root.py`. The catalog also records the earlier `tools/repo_root.py` destination. Keep the historical source and destination evidence needed by old layouts, use the existing upgrade handling for the new destination and retired path, and exercise the real staged workflow from v0.10.1. Refresh Cairn's installed lock rows and affected byte-identical twins. Carry the rename through the launchers and their scratch fixtures, the reference-model delivery list, and the content dispatcher's before-launch hash checks and the audit's inventory. Preserve the audit's existing preflight order and its recorded limit. Add the session environment file to the catalog as a verbatim entry with the same current source and destination on each side. That row describes a file the installer already owns and adds no move. [Layout catalog](../../install/_scaffold/layout_catalog.py) · [Installed lock](../.cairn/cairn-lock.yml) · [Upgrade guide](../../install/UPGRADE.md) · [Audit limit](../strategy/2026-08-05-codex-security-strategy.md)
+5. Replace live references to the old filename and describe the release sweep's checked dependency in the release procedure. Use `git grep -F repo_root.py` with known positives in the installer mapping and reference-model delivery list. Check those results against the actual call inventory, including fixtures that copy tools or name guards. Retain historical filenames where they identify an old release or a migration source. Update the convention's filename pointer and its installed counterpart if applicable. No governing rule changes. Extend the related Unreleased changelog entry and update the plan and board at their lifecycle transitions.
+
+## Scope check
+
+**Scope delta**: preserved. Both repairs and both existing Bandit gates are in scope. A change to another trust relationship, a new exemption or a changed refusal needs the Maintainer's decision.
+
+## Shown working
+
+- Pair the existing cache checks in `tests/security/test_git_read_routes.py` with each command's expected exit and output. Use the existing `tests/test_verify_counts.py` delivery checks to prove the old `tools/` route returns the expected Git count. Reuse the startup, dispatch and audit tests for normal launches and the existing missing, linked, unrecorded or edited-file refusals. Keep the dispatcher's proof that a refused dependency prevents child launch.
+- Keep the preview, replacement and linked-path checks in `tests/test_session_environment.py`. Run `session.py environment set-host` with a harmless alternate bytecode cache for the remote module. Show that a valid host still writes, invalid input still leaves the file unchanged and the alternate code did not execute. Use a scratch host file outside the checkout.
+- Extend the real runner startup exercised by `tests/test_security_check.py::test_direct_cut_sweep_uses_only_the_candidate_policy`. Show that altered startup source is refused before its code or the runner starts, and that the verified helper and runner reach the expected policy and options. In the clean Mac cut clone at the full candidate commit, also run `python -B dev/release/security_check.py --cut-sweep <full-candidate-commit>` through its normal entry point and record the verdict. Keep the release procedure's existing path and policy because its reviewed findings refer to that path.
+- Run `tests/test_security_lint.py::test_no_blocking_security_findings` and `python -B dev/release/security_check.py --bandit <full-candidate-commit>` separately. Record both results and compare the selected paths with the baseline, matching the old helper to the renamed helper while keeping it and the rest of the prior surface covered. Keep the published manifest and on-disk coverage checks.
+- Reuse `tests/test_session_split.py` to check the catalog against the package inventory. Rehearse a fresh candidate install and a v0.10.1 install upgraded through the documented stage and apply commands. Check the installed launcher and session package, matching template and shipped bytes and installed lock hashes. Confirm the environment file arrives at its current destination without a layout move, and the upgrade ends with a single managed startup helper at the new path. Check that an edited old copy keeps the existing upgrade safeguards.
+- Run the standing prose gates, scoped graph checks using Cairn's project interpreter, and the committed coverage comparison. Obtain approval for a named graph run over the routine file limit if needed. Record the commands, candidate and results in the implementation record.
+
+## Plan costs
+
+<!-- The archive command fills this table from saved measurements. -->
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
