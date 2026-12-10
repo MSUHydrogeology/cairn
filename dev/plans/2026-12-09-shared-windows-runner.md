@@ -1,7 +1,7 @@
 # Plan: Restore the shared Windows test runner
 
 **Source proposal**: dev/proposals/archive/2026-12-09-codex-shared-windows-runner.md
-**Status**: ready-to-implement
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), [Certifying runs](../rules/certifying-runs.md)
@@ -68,3 +68,13 @@ I reviewed commit `1bd896c2f` against this plan and the accepted proposal, inclu
 1. **What already exists?** The shared launcher still owns the polling loop and POSIX report path; the Windows helper is gated before the target starts and the parent owns its job.
 2. **Is the arc complete?** The installed twin and caller are covered; failure-path cleanup and the real remote result remain open.
 3. **Is there a simpler set of changes, including fewer tests?** Keep the existing job and launcher design and make failed confirmation retain the private files; check that one outward cleanup promise through the public entry.
+
+## Implementation closeout -- Codex (Implementer) -- 2026-12-09
+
+The shared Windows launcher and its installed twin landed in `1bd896c2f`. The review finding was addressed in `48dfa540b`. The shared launcher now retains its private directory and reports the path if it cannot confirm Windows job cleanup. The focused Windows probe forced the active-process check to fail through `run_child` and confirmed that the call refused a result and that its private files stayed in place after garbage collection. The normal and interrupted paths both released a descendant's deletion lock before returning to the caller. The remote wrapper has its own outer scratch cleanup policy.
+
+- macOS, Python 3.13.13. The two focused `tests/test_native_runners.py` launcher cases and `tests/test_test_graph_port.py::test_two_worker_run_requires_complete_worker_collections_and_records_outcomes` passed for the initial implementation. Both launcher cases passed again after the cleanup review fix. The final launcher copies matched byte for byte, neither had an existing lock row, and `python -B dev/tools/test_graph.py coverage 77a66b68e 48dfa540` exited 0 with ten caller or guard rows and no incomplete comparisons.
+- Windows ARM64, Python 3.13.17, commit `48dfa540b`. The disposable public launcher probe passed argument round-tripping, including quoted, escaped and empty arguments, the supplied environment and working directory, all 256 binary input byte values, and live merged binary output. A started program returned 7, a missing executable raised the start error, and a report-descriptor request was refused. The probe also passed timeout and output caps, watcher interruption, enrollment refusal before target start, descendant lock release and retained scratch on failed cleanup confirmation.
+- At the same Windows commit, `test_graph.py run --launcher cairn-remote-windows --files tests/unit/test_environment_canary.py --preview` exited 0 with one named file among 108 applicable files. The real run without `--preview` exited 0. Six pytest cases passed in 4.08 seconds. A direct read of the Windows format-12 store confirmed the saved pass for the one file at this commit with zero skips. The owned graph and remote private checkouts were gone. This was a one-file graph update.
+
+Remaining: The remote wrapper independently reported outer scratch left behind. Read-only inspection found 71 files, 58 directories and six links, including 14 read-only Git objects belonging to test fixtures. Home: [the remote tool plan](2026-12-09-ship-the-vm-tool.md).
