@@ -32,6 +32,24 @@ After the test edit is committed, run the existing named receipt case on native 
 
 Run `python -B dev/tools/test_graph.py coverage BASE HEAD` for the committed implementation and resolve incomplete comparisons. Follow the standing prose gates for this plan and run `python dev/tools/claim_check.py` on it before committing. Graph refreshes use committed inputs and follow the testing rule.
 
+## Plan review -- Codex (Reviewer) -- 2026-12-10
+
+No findings. The plan follows Decision 2 and preserves the fixture's real
+verification while allowing a shorter run. Whether the edited case finishes
+within 25 minutes remains unmeasured on Windows.
+
+I read the plan at `285b3de0`, Decision 2 and its proposal review, the receipt
+case and its fixture, and the applicable testing and protected-surface rules.
+The case checks the original receipt after each unrelated commit and runs a
+separate direct pytest failure; the plan keeps those checks with one commit.
+I did not run the case or measure Windows timings.
+
+**Foundations**
+
+1. **What already exists?** The receipt case already runs real external graph commands and has a separate in-process race injection. The retention case separately covers the old snapshot cap.
+2. **Is the arc complete?** The plan accounts for the existing assertions, the scratch checkout's verification, the Windows bound and the required coverage comparison. No production or doctrine change is in scope.
+3. **Is there a simpler set of changes, including fewer tests?** First try one unrelated commit and a measured bounded wait; keep the external commands if that finishes in time. The plan adds no tests.
+
 ## Plan costs
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
