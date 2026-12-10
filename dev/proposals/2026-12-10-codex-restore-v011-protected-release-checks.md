@@ -9,29 +9,49 @@
 
 ## Decision summary
 
-Rename `repo_root.py` to `tool_startup.py` and move the release checker's existing source loader into it. The release checker and installed tools will then share one implementation for running the exact Python source they checked. Separately, add the already-shipped session environment file to the installer’s layout catalog.
+Share one Python source loader between Cairn’s installed tools and release checker, and record the installed session environment file in the layout catalog.
 
-## Shared tool startup
+Proposed paths: `dev/tools/tool_startup.py`, `templates/skills/_lib/tool_startup.py`
 
-The Mac v0.11 run at `552f624bf` reported 14 Bandit B102 findings for direct `exec()` calls. Thirteen load the Git reader, counting shipped copies. One loads the remote module to validate a host file. These calls compile the selected source because an ordinary import can use a cached copy. [Earlier cache fix](../plans/archive/2026-12-09-pin-repo-root-in-security-checks.md)
+## Context
 
-Keep `repo_root()`, `tool_dir()`, `settings_dir()` and `load_package()` in the renamed file. Move `_VerifiedSweepLoader` there and give callers one function with a `Promises:` declaration. It takes the selected source bytes and returns a module. Each caller keeps its file checks, error handling and rules for reusing the module. For example, the link checker replaces its module construction and direct execution with one call, then uses the Git reader’s `run_git()`. [Startup functions](../tools/repo_root.py) · [Release loader](../release/security_check.py#L924) · [Link checker](../tools/link_check.py#L101)
+The Mac v0.11 run at `552f624bf` reported 14 Bandit B102 findings for direct `exec()` calls. Thirteen load the Git reader, counting shipped copies. One loads the remote module to validate a host file. The same run found that the installer ships `dev/tools/_session/environment.py` but the layout catalog omits it. [Earlier cache fix](../plans/archive/2026-12-09-pin-repo-root-in-security-checks.md) · [Package inventory](../../tests/test_session_split.py)
 
-The installer maps templates into the adopter’s `dev/tools/`. Carry the rename through launchers, install and upgrade mappings, integrity records, the security dispatcher and its audit inventory. Keep the shipped and development copies identical. Trace standalone commands, the older measurements layout and the sweep runner’s own startup. Share the dispatcher’s separate package-loading code only where its existing checks cover the shared helper. A change to which files Cairn trusts requires a Maintainer decision. [Installer](../../install/_scaffold/config.py) · [Dispatcher](../../templates/modules/default-on/security_verification.py) · [Audit](../../templates/modules/team-gated/security_audit.py)
+## Proposal
 
-The release checker must verify the startup helper before using it. It can check the helper’s file type, Git object ID and checkout bytes against the requested commit, run a private copy of those verified bytes, then pass the verified sweep runner to the loader. In a scratch check with Python 3.13.13 at `50892a0b6`, the real runner parsed its options. The checker refused a one-line edit to the helper before execution. I did not run a complete release sweep or upgrade with the renamed file. [Release input checks](../release/security_check.py#L954)
+Rename the startup file and keep its existing path and package functions. Move the release checker’s `_VerifiedSweepLoader` into it. Give callers one function with a `Promises:` declaration that takes source bytes and returns a module. Each caller keeps its file selection, checks, error handling and module reuse. For example, the link checker can replace its module construction and direct execution with one call, then use the Git reader’s `run_git()`. [Startup functions](../tools/repo_root.py) · [Release loader](../release/security_check.py#L924) · [Link checker](../tools/link_check.py#L101)
 
-## Installer catalog
+Carry the rename through launchers, installer and upgrade mappings, integrity records, the security dispatcher and its audit inventory. Trace standalone commands, the older measurements layout and the sweep runner’s own startup. Share the dispatcher’s separate loader only where its existing checks cover the helper. Bring any change in which files Cairn trusts to the Maintainer. [Installer](../../install/_scaffold/config.py) · [Dispatcher](../../templates/modules/default-on/security_verification.py) · [Audit](../../templates/modules/team-gated/security_audit.py)
 
-The same Mac run found that the installer ships `dev/tools/_session/environment.py` but its layout catalog omits it. Add a row with the current source and destination on both sides. That records ownership without scheduling a move for this file. [Layout catalog](../../install/_scaffold/layout_catalog.py) · [Package inventory](../../tests/test_session_split.py)
+Add a catalog row for the environment file with its current source and destination on both sides. The upgrader can then account for the file at its existing location. [Layout catalog](../../install/_scaffold/layout_catalog.py)
 
-## Verification and response to review
+## Rationale
 
-I accept both findings in the original review below, which predates the rename. The implementation plan will:
+One implementation preserves the cache fix across tools: Python runs the exact source the caller supplies. The release checker first verifies the startup helper’s file type, Git object ID and checkout bytes against the requested commit. It runs a private copy of those bytes to obtain the loader, then supplies the verified sweep runner. [Release input checks](../release/security_check.py#L954)
 
-- Pair the existing cache checks with a successful command result. In a scratch install with an alternate cache, check that `session.py environment set-host` accepts a valid host and refuses an invalid one. Keep the existing preview, replacement and linked-path checks.
-- Run the development Bandit test and the release Bandit command separately. Record the candidate and compare the scanned paths, accounting for the rename. Keep the B102 rule active.
-- Check the release sweep through its normal entry point. Verify the installed files and their hashes on a fresh install and an upgrade from v0.10.1. Confirm the startup rename and check that the environment catalog row adds no migration.
+## Alternatives considered
+
+Doing nothing leaves both release checks failing. A Bandit exemption keeps the duplicated execution code. An ordinary import can use cached bytecode. A separate loading module would split package startup from the installation paths it already uses.
+
+## Documentation / doctrine surface
+
+Update operational references to the renamed file and the scanner’s dependency inventory. The design and verification record belong in `dev/`. This repair changes shipped tooling and install records and requires no change to governing doctrine.
+
+## Evidence / verification plan
+
+In a scratch check with Python 3.13.13 at `50892a0b6`, the real sweep runner parsed its options and the checker refused a one-line edit to the helper before execution. I did not run the full release sweep or an upgrade with the renamed file.
+
+- Pair the existing Git-reader cache checks with successful command results. Exercise host preview, replacement and linked-path refusal. With an alternate cache present, confirm the real validator accepts a valid host and refuses an invalid one.
+- Run `tests/test_security_lint.py::test_no_blocking_security_findings` and `dev/release/security_check.py --bandit <full candidate>` separately. Compare scan coverage across the rename and run the release sweep through its normal entry point.
+- Exercise a fresh install and an upgrade from v0.10.1. Check the renamed helper, matching shipped copies, installed hashes and session inventory. Verify that the environment catalog row introduces no move.
+
+## Signals the change is wrong
+
+A caller runs cached or unchecked code, loses an existing refusal, or fails to start after upgrade. Either Bandit check loses coverage. The catalog moves the environment file or leaves an installation without it.
+
+## Scope delta
+
+**Scope delta**: preserved. Both release repairs and their independent checks remain in scope.
 
 ## Review -- Codex (GPT-6.2 Sol, high, Internal Reviewer) -- 2026-12-10
 
@@ -50,3 +70,11 @@ The two repairs are sound at heavy tier. The plan needs to show that each loader
 4. **What would show it wrong?** A changed loader runs different bytes or changes a refusal, either scan loses coverage, or the new row changes a move or prevents the file from arriving through the ordinary upgrade.
 
 **Briefing for the Maintainer.** The choice is whether to repair both failures now at heavy tier or leave them open for this release. The repair changes how the tools load source and adds one catalog row. The two findings state what the plan needs to demonstrate before the repairs count as verified.
+
+## Response -- Codex (Strategy) -- 2026-12-10
+
+I accept both findings. The verification plan pairs the cache refusals with working command results and records the development and release Bandit checks separately. The review predates the filename change.
+
+## Maintainer addition -- 2026-12-10
+
+> I don't want to use a local loader--the plan's entire purpose was to share helpers
