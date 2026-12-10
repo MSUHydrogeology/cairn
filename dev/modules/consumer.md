@@ -116,7 +116,7 @@ Before removing the pass worktree, copy its `dev/measurement/` evidence files to
 Read this section and its governing sources at the starting commit. Stop before touching a listed item or its installed equivalent.
 
 1. The Maintainer alone sets direction and makes Decisions. [AGENTS.md · Roles](../../AGENTS.md#roles)
-2. The Maintainer alone chooses push targets, signs, merges and tags. [AGENTS.md · Working tree and commits](../../AGENTS.md#working-tree-and-commits)
+2. The Maintainer alone chooses push targets, approves merges, signs and tags. An agent may execute an approved local release fast-forward only under the exact approval and checks in Ordered remote actions; the Maintainer executes other merges. [AGENTS.md · Working tree and commits](../../AGENTS.md#working-tree-and-commits)
 3. Operators stop and ask the Maintainer if required guidance, authority or a protected check cannot be verified. [OPERATOR.md · Stops](../../OPERATOR.md#stops)
 4. Keep credentials, keys, tokens and private data out of Git. If any are committed, stop and tell the Maintainer to revoke them. [AGENTS.md · Working tree and commits](../../AGENTS.md#working-tree-and-commits)
 5. Preserve all of Cairn’s framework anchors and the principles they express. Changing or retiring an anchor is a Maintainer strategy decision. [Guide Star · Framework anchors](../strategy/2026-05-14-claude-human-ai-team-development-framework.md#framework-anchors)

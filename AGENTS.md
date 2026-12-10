@@ -49,7 +49,10 @@ Plain language is a safety rule: put the conclusion first, define specialist ter
 
 ## Working tree and commits
 
-Only the Maintainer chooses push targets, signs, merges or tags.
+Only the Maintainer chooses push targets, approves merges, signs and tags.
+An agent may execute a local release fast-forward only in an attended run with the Maintainer’s
+direct approval of the exact commit and destination branch in that agent’s active
+chat, following Ordered remote actions. The Maintainer executes other merges.
 An agent pushes only when the Maintainer asks in chat; in Cairn, never `master`, a tag or a force-push. Handoff cleanup needs a chat request that names the artifact and where it lives.
 Follow `dev/agent_collaboration.md` > "Working tree and commits" and "Ordered
 remote actions". Never commit a credential, key, token or private data. If one

@@ -415,7 +415,7 @@ performs remote writes. Go to the next item.
 
 **Park, do not work, an item that** needs a science judgment; is a Decision, a
 fenced plan chunk or a deviation from a plan; ends in a Maintainer-only step, such as
-a signing or a merge that `AGENTS.md` says the Maintainer runs (a change
+a signing or any release merge, even if the Maintainer approved it earlier (a change
 that leaves a test red until then is never committed: drop your edits and put the
 failing test and the proposed fix in the batch); needs a `defer` or `wontfix` (the
 Maintainer's quoted word), or an edit to a roadmap board or changelog, or rule

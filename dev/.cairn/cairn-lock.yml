@@ -21,7 +21,7 @@
     },
     {
       "dst": ".agents/skills/session-start/SKILL.md",
-      "hash": "sha256:a259080da575c7f1404f1fd434f3fc1db6310b7daca3fc67fbda1502fcc8c4d0",
+      "hash": "sha256:d4e9663a6041afcaa93dc91dd056d735578299061e90b828c6ec573b00a8a05f",
       "src": "skills/session-start/SKILL.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -35,7 +35,7 @@
     },
     {
       "dst": "AGENTS.md",
-      "hash": "sha256:ded74108542a44a1e8c8a8e1cdd48359abec8c7de7040bf9549a9a98ec728ded",
+      "hash": "sha256:92f7d6ba66e6a740af7f38484316f1fd1c57c013153d32426e4b58cb9bf66c29",
       "src": "core/AGENTS.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -133,7 +133,7 @@
     },
     {
       "dst": "dev/agent_collaboration.md",
-      "hash": "sha256:df62ca25d6c06a0c6c2273af6c7aca68e4d018024e8c3b81a83cd1bd0db60709",
+      "hash": "sha256:40bfc1ab2820451388098efba09039b0ef1314bdb8d1929b128f8199cbacb643",
       "src": "core/dev/agent_collaboration.md",
       "unrecoverable_base": true,
       "verbatim": false

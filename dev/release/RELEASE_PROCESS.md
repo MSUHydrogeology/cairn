@@ -3,15 +3,18 @@
 
 This release process has two major components:
 
-1. **The sweeps, A to H, before the cut.** Eight independent reviews of the whole tree, each owning one question. Different owners can run them in parallel and in any order; their findings go to one list for the Maintainer to triage.
-2. **The cut, steps 1 to 10, in order.** Bring the docs in line, finish the content commits, merge to `master`, certify on every host ([Checks to run](#241-checks-to-run) and the [spot check](#242-release-spot-check)), run the security scans, read what changed in the checks, sign the tag, build and try the ZIP, push, publish the Release, record the DOI.
+1. **The sweeps, before the cut.** Seven reviews look for worthwhile improvements. Use the release changes to focus each review. Different owners can work in parallel and in any order. Bring findings that need a release decision to the Maintainer in one list.
+2. **The cut, steps 1 to 10, in order.** Set the release version and date, finish the content commits, merge to `master`, certify on every host ([Checks to run](#241-checks-to-run) and the [spot check](#242-release-spot-check)), review shipped instructions and run the security scans, read what changed in the checks, sign the tag, build and try the ZIP, push, publish the Release, record the DOI.
 
 Letters mark the sweeps because their order does not matter; numbers mark the cut because its order does.
 
 **How to go about it.**
 
-1. Before the cut, run the [sweeps](#1-the-sweeps) by the [method](#11-method-for-every-sweep) until the gate condition in [The cut](#2-the-cut) holds: every sweep is green or its findings are triaged.
+1. Before the cut, run the [sweeps](#1-the-sweeps) and settle the findings that need a release decision.
 2. Follow [The cut](#2-the-cut), steps 1 to 10, in order.
+
+   **Where the Maintainer is needed.** Settle the changelog emphasis in [Step 2](#22-step-2-finish-the-content-commits), approve the merge in [Step 3](#23-step-3-merge-into-master), and sign the tag locally with agent assistance in [Step 7](#27-step-7-sign-the-tag-locally). After the [Step 8 ZIP try-out](#28-step-8-build-and-try-the-zip) passes, the Maintainer pushes and publishes with agent assistance in [Step 9](#29-step-9-push-and-publish-the-release). Provide the version DOI when Zenodo issues it in [Step 10](#210-step-10-record-the-version-doi).
+
 3. [After the tag](#3-after-the-tag), the Consumer pass goes first on the next version's board. The release never waits for it.
 
 The process is version-independent: the roster, the method, and the cut steps are the same every time; only the findings change. Each cut's actual sweep records — who ran what, what they found, how it was triaged — live with the cut.
@@ -20,16 +23,15 @@ The process is version-independent: the roster, the method, and the cut steps ar
 
 Each sweep owns one question:
 
-- [ ] **A. Documentation / doctrine-coherence.** Do the docs and doctrine cohere, stay current, and read safely cold?
-- [ ] **B. Security & supply-chain.** Is the agent-instruction supply chain and the shipped executable surface safe? Details: [Sweep B](#121-sweep-b-read-shipped-prose-on-the-release-candidate).
-- [ ] **C. Bootstrap & tooling integration.** Does the machinery work end to end for a fresh adopter — not just the docs about it?
-- [ ] **D. Test & verification health.** Does the suite actually prove what shipped: coverage, skips, determinism, and are its promises and guards narrow enough, and still useful? Details: [Sweep D](#122-sweep-d-promises-and-guards).
-- [ ] **E. Vendor / project neutrality.** Do the shipped templates and doctrine leak any vendor or project name?
-- [ ] **F. Release-mechanics & provenance.** Can the cut itself proceed cleanly: version files, changelog, tag posture?
-- [ ] **G. Redundancy / consolidation.** Is there duplicate or unnecessary functionality anywhere in the tree? Details: [Sweep G](#123-sweep-g-redundancy-and-consolidation).
-- [ ] **H. Lifecycle closeout.** Are this version's plans, follow-ups, strategies and board rows closed out, with every open item in a named home? Details: [Sweep H](#124-sweep-h-lifecycle-closeout).
+- [ ] **A. Documentation / doctrine-coherence.** What documentation needs updating for this release? Details: [Sweep A](#121-sweep-a-bring-the-docs-in-line).
+- [ ] **B. Bootstrap & tooling integration.** Does the machinery work end to end for a fresh adopter — not just the docs about it?
+- [ ] **C. Test & verification health.** Do the changed promises, guards, skips or test outcomes point to a worthwhile improvement? Details: [Sweep C](#122-sweep-c-promises-and-guards).
+- [ ] **D. Vendor / project neutrality.** Do the shipped templates and doctrine leak any vendor or project name?
+- [ ] **E. Release-mechanics & provenance.** Can the cut itself proceed cleanly: version files, changelog, tag posture?
+- [ ] **F. Redundancy / consolidation.** Is there duplicate or unnecessary functionality anywhere in the tree? Details: [Sweep F](#123-sweep-f-redundancy-and-consolidation).
+- [ ] **G. Lifecycle closeout.** Are this version's plans, follow-ups, strategies and board rows closed out, with every open item in a named home? Details: [Sweep G](#124-sweep-g-lifecycle-closeout).
 
-The lenses overlap slightly by design, but each **owns** a distinct question so a finding has exactly one home. If the roster is too granular for a given cut, the natural consolidations are **E into A** and **F into C**; keep them split only when distinct owners run them.
+The lenses overlap slightly by design, but each **owns** a distinct question so a finding has exactly one home. If the roster is too granular for a given cut, the natural consolidations are **D into A** and **E into B**; keep them split only when distinct owners run them.
 
 **Ownership is assigned, not fixed.** The Maintainer assigns; an agent planning a sweep slots into the matching row or proposes a new lens.
 
@@ -37,35 +39,20 @@ The lenses overlap slightly by design, but each **owns** a distinct question so 
 
 * **Findings report first.** Survey and write a prioritized list. Then fix genuinely easy items already authorized, with their applicable checks. Bring material scope, tradeoff and release-readiness choices to the Maintainer for triage; ordinary authorized fixes need no extra decision.
 * **Route work by its existing authority.** Trivial repairs go direct; other work follows `dev/agent_collaboration.md` > "Development lifecycle" and "Review rules". Deferred work goes to a durable home with a revival condition — never to an untracked note.
-* **Finding nothing is a valid result, and must be recorded.** A sweep that finds nothing records an explicit "clean as of `<date>`". Silence is not a result.
+* **Record what you reviewed and what you found.** If the review found nothing worth changing, record its scope and say so.
 * **Verify before recording a finding.** Most first signals are false positives. Confirm each against the real file before recording it.
 
 ### 1.2 Sweep details
 
-#### 1.2.1 Sweep B: read shipped prose on the release candidate
+#### 1.2.1 Sweep A: bring the docs in line
 
-The Maintainer-assigned security reader reads every prose source the exact release candidate ships before the cut. Start with the candidate's tracked template inventory:
+**Doc drift.** Search the README, `docs/`, the shipped modules and the templates for rule wording that changed since the last release, and bring each into line. Rewrite, do not patch, a passage that describes a retired procedure.
 
-```bash
-git ls-tree -r --name-only <candidate> -- templates
-```
+**Cheap checks before slow ones.** For each template changed since the last release, compare its local and shipped copies byte for byte. Run the prose gates on the changed text: `python dev/tools/claim_check.py <file>`, `python dev/tools/link_check.py <file>`, `python dev/tools/sync_doc_snippets.py --check <file>` and `python tests/quality_gate.py --sub neutrality`. Run `python -B -m dev.release.report_boundary` from the Cairn checkout. It reads the release keep list and reports checkout references, possible adopter destinations and paths that need review. Add `--details` for individual locations and spellings. The report is advisory. Bring new checkout references and unresolved review findings to the Maintainer. Use the findings to bring the docs into line before the cut. The whole-tree `python tests/check_cairn.py` runs during the cut.
 
-Reconcile that list with the install registries and the candidate's scaffold manifest so the reader knows which sources are delivered, including optional and module-specific files. Include `templates/onboarding/agent-team-onboarding.md` and `templates/onboarding/dev-tour.md`, which the installer also ships. Read prose in any format, including prose embedded in structured files. Classify each excluded non-prose source with a reason. A file extension does not decide whether a source is prose.
+#### 1.2.2 Sweep C: promises and guards
 
-Run both scanners from a fresh detached checkout of that candidate, using its scanner code and policy inputs:
-
-```bash
-python tests/check_cairn.py
-python dev/tools/content_scan.py --audit
-```
-
-Before either command, verify that checkout `HEAD` is the candidate and that tracked and untracked files are clean. Record the candidate ID, verified checkout identity, covered paths, exclusions and reasons, reader, findings and dispositions, and both scan results in the cut's existing release evidence. Missing prose coverage, failed scans, or unresolved unsafe instructions leave readiness unpassed.
-
-If candidate bytes change, reconcile the inventory, read changed and new shipped prose, and rerun affected scans from a fresh verified checkout of the final candidate. Carry an earlier read forward only after byte equality; carry scan results forward only after checking byte equality for the scanned files and relevant scanner inputs.
-
-#### 1.2.2 Sweep D: promises and guards
-
-Sweep D also checks the promises and guards that changed since the last release. One reviewer, at the medium tier, reads the change from the last release tag to the candidate:
+Sweep C also checks the promises and guards that changed since the last release. One reviewer, at the medium tier, reads the change from the last release tag to the candidate:
 
 1. Start from `python -B dev/tools/test_graph.py coverage v<last> HEAD` (for example `v0.10.0`). Its rows are the promises and `Guards:` entries added or changed between the tag and the candidate. `coverage --current` lists the whole tree, so use it only as a cross-check. For a folder or whole-file guard, read the test's own reference to that folder or file, or the `guard-coverage` rows that label it broader.
 2. **Narrow enough.** A folder guard only where the test checks every file in it; a whole-file guard with its reason under `Whole-file guard reasons:`; a guard that names a function where one function is what the test checks. A guard that would rerun the test for edits it cannot affect is too wide.
@@ -74,7 +61,7 @@ Sweep D also checks the promises and guards that changed since the last release.
 5. A finding on a protected test goes to the Maintainer, not into an ordinary edit. A protected test is one a release document names as a guard, a security-family test, or a guard on a shipped file (see `dev/rules/protected-surfaces.md`).
 6. Findings join the sweep's findings list for the Maintainer to triage. Other fixes are ordinary edits under the existing rules. The check does not ask to change how the graph selects, saves or certifies results; a graph-rule concern goes to the Maintainer as a design question.
 
-#### 1.2.3 Sweep G: redundancy and consolidation
+#### 1.2.3 Sweep F: redundancy and consolidation
 
 Start from the latest [architecture assessment](../measurement/architecture_review.md#release-assessment), check what changed between its recorded commit and the release candidate, and update the assessment with what is worth combining or keeping separate.
 
@@ -82,7 +69,7 @@ Run `python -I dev/tools/code_map.py --recommend` and read one ranked lead per f
 
 Write a ranked list in the assessment; each recommendation names the copy, shared function, option needed, preserving test and lines it would delete. Give each rejected lead one line. A recommendation becomes work only through the usual proposal or plan.
 
-#### 1.2.4 Sweep H: lifecycle closeout
+#### 1.2.4 Sweep G: lifecycle closeout
 
 **Close out lifecycle records before the cut.** From the changes since the previous release, find every plan implemented wholly or partly in this version, archived plans included; do not rely only on the active-plan list. Check each for accepted scope, required checks, unresolved findings and follow-ups. Each follow-up needs a recorded disposition: acted on with evidence, declined with a reason by the authorized decision-maker, filed as a linked issue, or a named item on `dev/PLANNING.md`. Confirm that the issue or board home exists and carries enough context to resume the work. Fix easy, already-authorized items; bring the remaining choices to the Maintainer in one batch. Record the plans examined and unresolved items in the cut's sweep evidence, not a separate ledger. Filing an item does not close a required check or defer accepted scope; an unmet required check or criterion stays open.
 
@@ -94,42 +81,41 @@ Propose the lens, the question it owns, and why an existing lens does not cover 
 
 ## 2. The cut
 
-**Gate condition, before step 1.** Every sweep in the roster is either green or its findings triaged: in-scope items fixed, deferrals homed. Sweep F is the final pre-flight.
+**Before starting the cut.** Resolve the findings that need a release decision. Fix what is in scope for this release and give approved deferrals a named home. Use Sweep E to check that the version files, changelog and tag preparation are ready.
 
-**Who does what.** The sweeps give the confidence the cut rests on; they do not perform it. The Maintainer may have an agent prepare steps 1 to 6. The signing key, pushes and publication stay with the Maintainer.
+**Who does what.** The release agent carries out the preparation and checks in steps 1 to 6, executes the approved local fast-forward in Step 3, and assists the Maintainer with signing and publication. The Maintainer signs the tag, pushes `master` and the signed tag, and publishes the Release.
 
 **The steps.**
 
-- [ ] [Step 1. Bring the docs in line](#21-step-1-bring-the-docs-in-line)
+- [ ] [Step 1. Set the release version and date](#21-step-1-set-the-release-version-and-date)
 - [ ] [Step 2. Finish the content commits](#22-step-2-finish-the-content-commits)
 - [ ] [Step 3. Merge into `master`](#23-step-3-merge-into-master)
 - [ ] [Step 4. Certify on every host](#24-step-4-certify-on-every-host)
-- [ ] [Step 5. Run the security scans in the cut clone](#25-step-5-run-the-security-scans-in-the-cut-clone)
+- [ ] [Step 5. Review shipped instructions and run security scans](#25-step-5-review-shipped-instructions-and-run-security-scans)
 - [ ] [Step 6. Read what changed in the checks](#26-step-6-read-what-changed-in-the-checks)
-- [ ] [Step 7. Push `master` and sign the tag](#27-step-7-push-master-and-sign-the-tag)
-- [ ] [Step 8. Build and attach the ZIP](#28-step-8-build-and-attach-the-zip)
-- [ ] [Step 9. Publish the Release](#29-step-9-publish-the-release)
+- [ ] [Step 7. Sign the tag locally](#27-step-7-sign-the-tag-locally)
+- [ ] [Step 8. Build and try the ZIP](#28-step-8-build-and-try-the-zip)
+- [ ] [Step 9. Push and publish the Release](#29-step-9-push-and-publish-the-release)
 - [ ] [Step 10. Record the version DOI](#210-step-10-record-the-version-doi)
 
-### 2.1 Step 1. Bring the docs in line
+### 2.1 Step 1. Set the release version and date
 
-**Doc drift.** Search the README, `docs/`, the shipped modules and the templates for rule wording that changed since the last release, and bring each into line. Rewrite, do not patch, a passage that describes a retired procedure.
-
-**Cheap checks before slow ones.** For each template changed since the last release, compare its local and shipped copies byte for byte. Run the prose gates on the changed text: `python dev/tools/claim_check.py <file>`, `python dev/tools/link_check.py <file>`, `python dev/tools/sync_doc_snippets.py --check <file>` and `python tests/quality_gate.py --sub neutrality`. Run `python -B -m dev.release.report_boundary` from the Cairn checkout. It reads the release keep list and reports checkout references, possible adopter destinations and paths that need review. Add `--details` for individual locations and spellings. The report is advisory. Bring new checkout references and unresolved review findings to the Maintainer. This step runs no graph. Finish it before step 4, the first platform graph run. The whole-tree `python tests/check_cairn.py` runs only at the cut, as in [Checks to run](#241-checks-to-run).
-
-### 2.2 Step 2. Finish the content commits
-
-Finish every content commit on the development branch, the version bump and changelog below included. Start by grepping the tree for the outgoing version string; one command shows whether the version is single-sourced.
+Start by grepping the tree for the outgoing version string.
 
 * `CITATION.cff` — bump `version` and `date-released`.
 * `README.md` — the "This checkout is version" line: version and date.
+
+### 2.2 Step 2. Finish the content commits
+
+Finish every content commit on the development branch, including the release metadata and changelog.
+
 * `dev/.cairn/cairn-lock.yml` — after the `CITATION.cff` bump, rebuild Cairn's own lockfile so it records this version: delete it, run `python install/scaffold.py upgrade --target . --init-lock`, and check that `python install/verify_integrity.py --target .` says OK. The rebuild drops the saved merge bases; Cairn is the upstream and does not merge its own files.
 * `.zenodo.json` — check that its title, description, creators and keywords still match `CITATION.cff`. It carries no version number. Its `license` names MIT, the same as `CITATION.cff`, which lists the single license.
 * `CHANGELOG.md` — first consolidate `## Unreleased` for a human reader: merge entries that describe the same change, drop entries a later entry undid, and group what remains by what a user or adopter notices. Then open the section with one short paragraph, in plain words, saying what this release is for and what matters most in it. Show the draft to the Maintainer and settle the emphasis before the section is renamed. Then rename it to `## <version> — <date>`, and open a fresh empty `Unreleased` above it.
 
 ### 2.3 Step 3. Merge into `master`
 
-Merge that commit into `master` with `git merge --ff-only`, so the tagged commit is on the protected branch. Do not push yet.
+The agent names the full finished release commit and local `master` in chat. In an attended run, only after the Maintainer directly approves that exact commit and branch in the agent’s active chat, the agent serializes access to the checkout and target ref through the post-check. Check a clean checkout attached to `master`, record its tip and confirm it is an ancestor of or equal to the approved commit. Immediately before `git merge --ff-only <approved-commit>`, recheck `master`, cleanliness and the recorded tip. Stop on a missing, ambiguous or relayed approval, a dirty, detached or different checkout, an ahead or diverged target, a changed branch or tip, or a failed command. Before releasing the checkout and ref, confirm the same branch names the exact approved commit and the checkout is clean; stop on mismatch. Drain, scheduled and other unattended runs park the merge even after earlier approval. Step 9 is the push.
 
 ### 2.4 Step 4. Certify on every host
 
@@ -137,7 +123,7 @@ Follow [Checks to run](#241-checks-to-run) on Mac, Linux and Windows using Pytho
 
 #### 2.4.1 Checks to run
 
-These are the mechanical gates; a sweep is judgement on top of them, not a substitute for them.
+Run these checks against the release candidate.
 
 **A green graph certifies.** On each host, certify the candidate as [Certifying runs](../rules/certifying-runs.md) describes: `python -B dev/release/graph_release.py certify` must exit 0. Keep each host's verdict for the release notes.
 
@@ -168,24 +154,53 @@ python -B dev/release/graph_release.py spot-check
 
 If it fails, fix the cause and rerun on that host before proceeding. Use `--seed N` to repeat a choice. Hosts can run theirs at the same time, and the spot check needs no separate record.
 
-### 2.5 Step 5. Run the security scans in the cut clone
+### 2.5 Step 5. Review shipped instructions and run security scans
+
+#### 2.5.1 Review shipped instructions
+
+The Maintainer-assigned security reader checks every prose source the release candidate ships. Start with the candidate's tracked template inventory:
+
+```bash
+git ls-tree -r --name-only <candidate> -- templates
+```
+
+Reconcile that list with the install registries and the candidate's scaffold manifest so the reader knows which sources are delivered, including optional and module-specific files. Include `templates/onboarding/agent-team-onboarding.md` and `templates/onboarding/dev-tour.md`, which the installer also ships. Read prose in any format, including prose embedded in structured files. Classify each excluded non-prose source with a reason. A file extension does not decide whether a source is prose.
+
+Run both scanners from a fresh detached checkout of that candidate, using its scanner code and policy inputs:
+
+```bash
+python tests/check_cairn.py
+python dev/tools/content_scan.py --audit
+```
+
+Before either command, verify that checkout `HEAD` is the candidate and that tracked and untracked files are clean. Record the candidate ID, verified checkout identity, covered paths, exclusions and reasons, reader, findings and dispositions, and both scan results in the cut's existing release evidence. Missing prose coverage, failed scans, or unresolved unsafe instructions leave readiness unpassed.
+
+The review can start earlier. For the release candidate, reconcile the inventory and read new or changed shipped prose. Carry earlier reading forward where the text is byte-identical. Carry scan results forward only when the scanned files and relevant scanner inputs are byte-identical. Rerun affected scans from a fresh verified checkout of the candidate.
+
+#### 2.5.2 Run the security scans in the cut clone
 
 On the Mac, make a fresh `git clone` of the Mac's repository at `/private/tmp/cairn-cut` (remove an earlier one first) and check out the candidate without fetching more refs. Run `python -B dev/release/security_check.py --bandit <full-candidate-commit>`. Record its exit and summary. Any nonzero exit stops the cut, including missing Bandit or an incomplete scan. In the same clone, run `python -B dev/release/security_check.py --cut-sweep <full-candidate-commit>`. The command checks that HEAD and the exact startup helper, runner and release policy bytes match the candidate before running the sweep. It starts the verified helper from a private temporary file and passes the verified runner bytes to it. It scans the tree and every branch and tag in the clone. Only exit 0 (CLEAN) passes. An input refusal or exit 5 (a scan leg did not run fully), 10 (findings) or 20 (degraded) stops the cut. Triage findings privately using the runner's `--triage-record <absolute path>` and the same `--policy dev/release/portable_security_policy.json`. A committed credential means stopping and telling the Maintainer to revoke it. Put the exit, the clone's `git rev-parse HEAD` and the summary in the release notes. The reviewed false positives in `dev/release/portable_security_policy.json` name that clone path and the history's commit ids and line numbers (`dev/release/evidence/secrets-scan-review-2026-11-23.md`): a clone elsewhere, a rewritten commit or an edit to an archived file gives exit 10, so repeat the scan on the final commit and, for a new hit, review it the same way and commit the entry before the tag. Before pushing, confirm that `git rev-parse master` prints the full commit recorded by the security scans.
 
 ### 2.6 Step 6. Read what changed in the checks
 
-Before the tag is signed, an agent reads what this release changed in the checks themselves. With `T` the previous tag, it runs these two commands with the six paths written out (zsh does not split an unquoted variable, and the commands then print nothing):
+Before signing, review changes to release and security checks. Ask what the previous release would reject or detect that the candidate could now accept or miss. For test weakening, review only tests on the previous release’s security lists: read its security family from `tests/security_manifest.py` and its security tier from `pyproject.toml` at the previous tag. Follow those tests across moves, replacements and removals.
+
+With `T` set to the previous release tag and `C` set to the fixed full candidate commit ID, use these commands to find places to inspect:
 
 ```text
-git diff --no-renames --name-status --diff-filter=AD "$T"..HEAD -- tests/ release/ dev/release/ install/ templates/ dev/tools/ pyproject.toml
-git diff --no-renames --diff-filter=M -U0 "$T"..HEAD -- tests/ release/ dev/release/ install/ templates/ dev/tools/ pyproject.toml | grep -E '^(\+\+\+ |[-+][^-+].*(assert|skip|xfail|ignore|allow))'
+git diff --no-renames --name-status --diff-filter=AD "$T".."$C" -- tests/ release/ dev/release/ install/ templates/ dev/tools/ pyproject.toml
+git diff --no-renames --diff-filter=M -U0 "$T".."$C" -- tests/ release/ dev/release/ install/ templates/ dev/tools/ pyproject.toml | grep -E '^(\+\+\+ |[-+][^-+].*(assert|skip|xfail|ignore|allow))'
 ```
 
-The first lists added and deleted files. The second prints each modified file's name (the `+++` line) and the removed lines that mention an assertion, skip, expected failure, ignore or allowance. The agent groups the hits by file and reads only the files where removed lines outnumber added ones (`allow` also matches names such as `allowed`). It reads both lists for anything unusual, such as a deleted test, a dropped assertion, a new skip or a wider allowance, and reports to the Maintainer before the tag is signed.
+The first command lists additions and deletions, including file moves. The second highlights added and removed lines that refer to assertions, skips, expected failures, ignores or allowances. Use both lists as leads within the scope above. Read the relevant diff for changed checks named in the [protected-surface rules](../rules/protected-surfaces.md) or [installer safety guidance](../../install/SAFETY.md), and for the previously listed security tests, even if the filter misses the change or the line counts balance.
 
-### 2.7 Step 7. Push `master` and sign the tag
+- **Which security tests still run.** For each affected test on the previous security lists, look for a dropped case, narrower host coverage, a new skip or expected failure, or a changed guard that no longer reaches the protection. Check that a replacement still exercises the relevant input and outcome on the hosts that relied on it.
+- **What passes.** In a listed security test, look for an assertion that accepts more outcomes. In a release or security check, look for a relaxed refusal or limit, a broader exception or ignore, or a failed or incomplete scan reported as successful. Read the old and new conditions and identify a concrete case whose treatment changes.
+- **What was decided.** Report each material change to the Maintainer before signing. Name the protection, cite the old and new behavior, and link the replacement check or the recorded decision that authorizes the change. Resolve any weakening of a required protected check before signing through the existing rules for a replacement guard or a recorded Maintainer Decision. Flag an unexplained weakening of a release or security check, or of a previously listed security test. If the review finds none, report the scope reviewed and say so.
 
-Before you push or sign, confirm that the graphs are green for the release inputs, that each host's [spot check](#242-release-spot-check) passed, and that the security scans cover the commit to be signed. Order matters. Create the signed tag locally first, then build and try the ZIP in step 8, and push only after that try-out passes. A failure before the push leaves nothing public.
+### 2.7 Step 7. Sign the tag locally
+
+The release agent gathers the green graph verdicts, each host's [spot check](#242-release-spot-check) result, and the commit checked by the security scans. The agent supplies the exact commit and the signing command. The Maintainer confirms that the checks cover that commit and signs the tag locally. Record the signed tag object ID and gate commit.
 
 * A **signed annotated tag** naming the exact full commit id reported by the security gate. That commit must be on local `master`, which step 3 already merged. Create the tag without pushing it, as the Maintainer, with your GitHub-verified committer email:
 
@@ -193,13 +208,9 @@ Before you push or sign, confirm that the graphs are green for the release input
   GIT_COMMITTER_EMAIL=<your-verified-address> git -c gpg.format=ssh -c gpg.ssh.program=ssh-keygen tag -s <tag> <full-gate-commit> -m "Cairn <tag>"
   ```
 
-The Maintainer runs the push with `dev/release/push_signed_release.sh`, a reviewed copy of it from the Cairn root: `bash dev/release/push_signed_release.sh vMAJOR.MINOR.PATCH FULL_GATE_COMMIT`. It needs an interactive terminal and pushes only the named `master` commit, then the signed tag object. It reuses the verified local tag from above and never forces a ref update.
+### 2.8 Step 8. Build and try the ZIP
 
-### 2.8 Step 8. Build and attach the ZIP
-
-Build the Cairn ZIP from the tag, try it, and attach that same file to the GitHub Release after the push. The build and try run in step 7's order, before any push.
-
-* **Build and attach the Cairn ZIP.** From the exact release worktree root, build the archive from the local annotated tag and the gate commit. Use `cairn-<tag>.zip` as the file name. The builder reads the file list from the tagged commit and verifies the archive against it.
+* **Build the Cairn ZIP.** Verify that the local annotated tag object is the signed tag object recorded in Step 7 and names the gate commit. From the exact release worktree root, build the archive from that tag and the gate commit. Use `cairn-<tag>.zip` as the file name. The builder reads the file list from the tagged commit and verifies the archive against it.
 
   ```bash
   python dev/release/build_release_zip.py \
@@ -207,7 +218,7 @@ Build the Cairn ZIP from the tag, try it, and attach that same file to the GitHu
     --output <output-dir>/cairn-<tag>.zip
   ```
 
-  In the release notes, recommend this ZIP for Cairn's installer, templates and user guides. It also includes the examples, agent entry, licenses, citation information and changelog. It leaves out Cairn's own development workspace. Attach the verified ZIP and retain the local copy for the check.
+  Retain the verified ZIP locally for the publication check.
 
 * **Try the ZIP before any push.** Extract the ZIP into a new, empty temporary directory. Choose a new path outside the extraction for `<project>`. Run these commands from inside the extraction to create the empty project directory, install and verify.
 
@@ -217,15 +228,23 @@ Build the Cairn ZIP from the tag, try it, and attach that same file to the GitHu
   python install/verify_integrity.py --target "<project>"
   ```
 
-  The integrity check must print OK. If the try-out fails, stop before any push. Fix the cause, rebuild the ZIP and try again. Record the try-out result in the release notes.
+  The integrity check must print OK. If the try-out fails, stop before any push. Fix the cause, rebuild the ZIP and try again. Record the try-out result, signed tag object ID, gate commit and ZIP SHA-256 together in the release notes.
 
-### 2.9 Step 9. Publish the Release
+### 2.9 Step 9. Push and publish the Release
 
-Then publish the Release and run the publication check with that local ZIP.
+#### 2.9.1 Push `master` and the signed tag
 
-* **The GitHub release notes** — copied from that renamed changelog section, never drafted in a separate file: a kept draft goes stale. Above the copied section, write a short summary paragraph at release time, once the section is final: in plain words, what changed for someone who has already installed Cairn, and what they need to do about it. Then check the page against the tree: the repository URL, the profile names and every command it shows. Record the commit id the security gate checked, with the gate output (`install/PROVENANCE.md`).
+After the [ZIP try-out](#28-step-8-build-and-try-the-zip) passes, the release agent gives the Maintainer the push command and the recorded release commit. The Maintainer verifies the release evidence and runs the command.
 
-* **Publish the GitHub Release separately from pushing the tag.** Create the Release, or edit the existing Release for that tag, using the prepared notes. Check that the notes match the tree, including the repository URL, profile names and commands; open each source-download link. A tag push alone does not publish or update a GitHub Release. Then run the read-only check with the independently recorded gate commit:
+The Maintainer runs the push with `dev/release/push_signed_release.sh`, a reviewed copy of it from the Cairn root: `bash dev/release/push_signed_release.sh vMAJOR.MINOR.PATCH FULL_GATE_COMMIT`. It needs an interactive terminal and pushes only the named `master` commit, then the signed tag object. Before running it, the Maintainer verifies the local signed tag object is the same object recorded for the Step 8 ZIP and still names the gate commit, and checks the ZIP against its recorded SHA-256. Keep the tag stable through the push. Stop if the tag is missing or differs, or the ZIP digest differs; do not create or replace a tag as a fallback. It never forces a ref update.
+
+#### 2.9.2 Publish the GitHub Release
+
+The release agent prepares the notes and gives the Maintainer the verified ZIP. The Maintainer publishes the GitHub Release. The agent runs the publication check with the same local ZIP.
+
+* **The GitHub release notes** — copied from that renamed changelog section, never drafted in a separate file: a kept draft goes stale. Above the copied section, write a short summary paragraph at release time, once the section is final: in plain words, what changed for someone who has already installed Cairn, and what they need to do about it. Then check the page against the tree: the repository URL, the profile names and every command it shows. Record the commit id the security gate checked, with the gate output (`install/PROVENANCE.md`). In the release notes, recommend this ZIP for Cairn's installer, templates and user guides. It also includes the examples, agent entry, licenses, citation information and changelog. It leaves out Cairn's own development workspace.
+
+* **Publish the GitHub Release separately from pushing the tag.** The Maintainer creates the Release, or edits the existing Release for that tag, using the prepared notes, and attaches the verified ZIP from Step 8. Check that the notes match the tree, including the repository URL, profile names and commands; open each source-download link. A tag push alone does not publish or update a GitHub Release. Then run the read-only check with the independently recorded gate commit:
 
   ```bash
   python dev/release/check_release_publication.py \
