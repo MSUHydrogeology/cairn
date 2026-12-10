@@ -1325,6 +1325,28 @@ _RETIRED_INSTALLS: tuple[
           '22ec4c4fcbba1e6cebbc483a325de7ff961fe8f1',
           'fc230194a855060729d7e5f9091132a5f8028b2c'),
      )),
+    ('modules/team-gated/test_coupling.py',
+     'scripts/test_coupling.py',
+     True,
+     (
+         ('e45892476c6a7cb86d03b0a9ddb810f0581192d677bffab4327ab7b756c7fd44',
+          '2f9fda2ba410077e2523547b8ef3c055257ea61d',
+          'bc760640070c972c7690053763461bb6d7ead588'),
+     )),
+    ('modules/team-gated/test_coupling.py',
+     'dev/tools/test_coupling.py',
+     True,
+     (
+         ('cc017e661be5b1db24cf1cdff784ee38e4d357dc8b703e79c7c13bf370ffe15e',
+          'd59a4268ba287d02cabf404def9a5faa694dda61',
+          'f953737f3ce1f686c52eafe09b435a0ea34d082b'),
+         ('c4c59e7547a0831549b69af383e3a239d444e54f197581f8e99f699d3be5ed08',
+          'fe661f18d16aa062d7b161d9e79ad5da3ae2bee8',
+          '41657cc7fec33548b8c6a82342dbf7cc9d1d5670'),
+         ('bfb2c42aecea5f4fd2028bf32dc06241977b44b3bba17c9797275cb188972a79',
+          '6c3c3c9d430a5083cc3afc2c5ec13aa0f4f22914',
+          '1f13dc33472b414185d45dc7e6dc20609450febe'),
+     )),
 )
 
 #: Lifecycle-routine skills install **unconditionally, like core/** -- the
@@ -1643,8 +1665,8 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
         ),
     ],
     # Successor of the retired `testing-discipline` module (2026-12-01): the
-    # test graph's tools and the advisory coupling report (its source
-    # keeps the team-gated path, as for `work-intents`).
+    # test graph's tools, which include the coupling report (the
+    # `coupling` verb).
     "test-graph": [
         InstallSpec("default-on/test-graph.md",
                     "dev/modules/test-graph.md"),
@@ -1663,6 +1685,8 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
                     "dev/tools/_test_graph/core/launcher.py", verbatim=True),
         InstallSpec("default-on/_test_graph/core/coverage.py",
                     "dev/tools/_test_graph/core/coverage.py", verbatim=True),
+        InstallSpec("default-on/_test_graph/core/coupling.py",
+                    "dev/tools/_test_graph/core/coupling.py", verbatim=True),
         InstallSpec("default-on/_test_graph/core/facts.py",
                     "dev/tools/_test_graph/core/facts.py", verbatim=True),
         InstallSpec("default-on/_test_graph/core/plugins.py",
@@ -1769,8 +1793,6 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
                     "dev/tools/_test_graph/languages/python/reader.py", verbatim=True),
         InstallSpec("default-on/_test_graph/languages/python/runner.py",
                     "dev/tools/_test_graph/languages/python/runner.py", verbatim=True),
-        InstallSpec("team-gated/test_coupling.py",
-                    "dev/tools/test_coupling.py", verbatim=True),
     ],
     "doc-drift-prevention": [
         InstallSpec("team-gated/doc-drift-prevention.md",

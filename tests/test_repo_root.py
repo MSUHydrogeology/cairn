@@ -10,7 +10,6 @@ folder. They also check the real checkout and both shipped copies.
 Guards:
 - dev/tools/repo_root.py
 - templates/skills/_lib/repo_root.py
-- templates/modules/team-gated/test_coupling.py
 - templates/modules/default-on/claim_check.py
 - dev/.cairn/root-count-allow.json
 - tests.check_cairn.root_count_errors
@@ -18,7 +17,6 @@ Guards:
 Whole-file guard reasons:
 dev/tools/repo_root.py — the tests run the helper itself from each place it knows.
 templates/skills/_lib/repo_root.py — the template copy is run from the template tree.
-templates/modules/team-gated/test_coupling.py — a migrated tool, run from the template tree, must find the root through the helper.
 templates/modules/default-on/claim_check.py — a second migrated tool, run the same way.
 dev/.cairn/root-count-allow.json — the parent-counting check reads the allowlist from this file.
 """
@@ -146,7 +144,6 @@ def test_tool_dir_refuses_an_unknown_place_and_a_root_without_agents(
 @pytest.mark.parametrize(
     "copy",
     [
-        "templates/modules/team-gated/test_coupling.py",
         "templates/modules/default-on/claim_check.py",
     ],
 )

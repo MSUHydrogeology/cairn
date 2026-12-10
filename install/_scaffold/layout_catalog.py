@@ -104,7 +104,6 @@ LAYOUT_INSTALLS = (
     ('module:security-verification', 'templates/modules/default-on/run_security_verification.py', 'scripts/run_security_verification.py', True, 'templates/modules/default-on/security_verification.py', 'dev/tools/security_verification.py'),
     ('module:security-verification', 'templates/modules/default-on/run_security_verification.py', 'dev/tools/run_security_verification.py', True, 'templates/modules/default-on/security_verification.py', 'dev/tools/security_verification.py'),
     ('module:doc-drift-prevention', 'templates/modules/team-gated/sync_doc_snippets.py', 'scripts/sync_doc_snippets.py', True, 'templates/modules/team-gated/sync_doc_snippets.py', 'dev/tools/sync_doc_snippets.py'),
-    ('module:test-graph', 'templates/modules/team-gated/test_coupling.py', 'scripts/test_coupling.py', True, 'templates/modules/team-gated/test_coupling.py', 'dev/tools/test_coupling.py'),
     ('module:web-hosting-security', 'templates/modules/team-gated/web_hosting_security.py', 'scripts/web_hosting_security.py', True, 'templates/modules/team-gated/web_hosting_security.py', 'dev/tools/web_hosting_security.py'),
     ('module:work-intents', 'templates/modules/team-gated/_intent/__init__.py', 'tools/_intent/__init__.py', True, 'templates/modules/team-gated/_intent/__init__.py', 'dev/tools/_intent/__init__.py'),
     ('module:work-intents', 'templates/modules/team-gated/_intent/cli.py', 'tools/_intent/cli.py', True, 'templates/modules/team-gated/_intent/cli.py', 'dev/tools/_intent/cli.py'),

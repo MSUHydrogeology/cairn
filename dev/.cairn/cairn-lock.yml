@@ -711,13 +711,6 @@
       "verbatim": true
     },
     {
-      "base_hash": "sha256:bfb2c42aecea5f4fd2028bf32dc06241977b44b3bba17c9797275cb188972a79",
-      "dst": "dev/tools/test_coupling.py",
-      "hash": "sha256:0220b1f706d1bb04318bb765705fc3f91c24361c29895cf54520e66ac8d0821e",
-      "src": "modules/team-gated/test_coupling.py",
-      "verbatim": true
-    },
-    {
       "base_hash": "sha256:72ece2805487661ae8afcf998986af4707f47ac86bd69c9e71cf8ec106cdc4ba",
       "dst": "dev/tools/test_graph.py",
       "hash": "sha256:c856f5e572eb9ca4587d9633262b845dfc574f9d9188a237bd7e577b931019e3",

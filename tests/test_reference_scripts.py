@@ -49,7 +49,6 @@ Guards:
 - templates/modules/team-gated/issue-capture/bootstrap_gitlab_labels.py
 - templates/modules/team-gated/issue-capture/bootstrap_github_labels.py
 - templates/modules/team-gated/code_map.py
-- templates/modules/team-gated/test_coupling.py
 - templates/modules/default-on/scanner-check-allow.json
 
 Whole-file guard reasons:
@@ -76,7 +75,6 @@ templates/modules/team-gated/web_hosting_security.py — the test installs this 
 templates/modules/team-gated/issue-capture/bootstrap_gitlab_labels.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
 templates/modules/team-gated/issue-capture/bootstrap_github_labels.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
 templates/modules/team-gated/code_map.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
-templates/modules/team-gated/test_coupling.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
 dev/release/security_check.py — the test asserts every expected source is in the scan set this file builds.
 templates/modules/default-on/scanner-check-allow.json — three tests compare the installed seed with this whole file.
 

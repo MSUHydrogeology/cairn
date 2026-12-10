@@ -8,6 +8,8 @@
 
 Standard tier (Decision 2026-12-09, "I accept the coupling proposal as written and revised"). It starts after the `_test_graph/` rename (`05bd83737`), which is in. The `run_` prefix rename of the security tools is in progress in this tree; this plan edits none of those files, and its edits to `install/_scaffold/config.py`, `layout_catalog.py` and `CHANGELOG.md` are exact replacements re-read at the tip, because other work is editing them.
 
+<!-- claim-check-allow: dev/tools/test_coupling.py, templates/modules/team-gated/test_coupling.py, tests/test_test_coupling.py -->
+
 ## Build summary
 
 `python dev/tools/test_graph.py coupling` reports each test's private reach and missing promise declaration for every language the graph reads, and the Python-only `test_coupling.py` is gone.

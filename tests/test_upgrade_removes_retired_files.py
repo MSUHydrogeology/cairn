@@ -1542,6 +1542,36 @@ def test_an_untouched_content_scan_runner_is_removed_and_an_edited_one_is_kept_a
     assert code == 0, (out, err)
 
 
+@pytest.mark.parametrize("tool", [
+    "scripts/test_coupling.py",  # v0.7.0, the oldest layout that shipped it
+    "dev/tools/test_coupling.py",  # v0.8.0 to v0.10.1
+])
+def test_an_untouched_coupling_report_is_removed_and_an_edited_one_is_kept_and_the_plan_still_runs(
+    project: Path, capsys: pytest.CaptureFixture[str], tool: str,
+) -> None:
+    """The coupling report is now ``test_graph.py coupling``, so an unedited
+    ``test_coupling.py`` from any release goes with its lock record; one the
+    project edited is kept, named, and the upgrade plan still runs (no layout
+    row points at a file no release ships)."""
+    versions = _shipped_versions(tool)
+    script = _add_script(project, tool, versions[0])
+    _commit_all(project)
+    code, out, err = _step(capsys, project)
+    assert code == 0, (out, err)
+    assert not script.exists() and tool not in _records(project)
+    assert verify(project) == 0
+
+    script = _add_script(project, tool, versions[-1] + b"# mine\n", base=versions[-1])
+    _commit_all(project)
+    code, out, err = _step(capsys, project)
+    assert code == 0, (out, err)
+    assert script.is_file() and script.read_bytes().endswith(b"# mine\n")
+    assert tool in _records(project)
+    assert re.search(rf"kept\s+{re.escape(tool)}", out), out
+    code, out, err = _upgrade(capsys, project, "--plan")
+    assert code == 0, (out, err)
+
+
 def test_an_untouched_markdown_copy_goes_with_its_cache_and_a_gone_one_removes_a_leftover_cache(
     project: Path, capsys: pytest.CaptureFixture[str],
 ) -> None:
