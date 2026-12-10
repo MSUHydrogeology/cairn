@@ -165,7 +165,11 @@ def committed_file(root, tracked, name):
 
 
 def head_tracked(root):
-    """Return the tracked files (``{name: (blob, link target)}``) of the checkout's ``HEAD`` commit."""
+    """Return the tracked files (``{name: (blob, link target)}``) of the checkout's ``HEAD`` commit.
+
+    Promises:
+    - List tracked entries from the verified HEAD revision through the Git reader.
+    """
     commit = select.verify_revision(root, 'HEAD')
     return select._list_revision(root, commit)
 
@@ -890,6 +894,10 @@ def acquisition(root, config, plugin, runtime, *, bridge, driver=None):
     verified)`` where ``verified`` is the set of tracked names to check again after the run. A row with no ``driver``
     (pytest, which selects and reports for itself) has no driver, setup or ``driver_sha256``: those come back as
     ``None``, ``None`` and ``b''``.
+
+    Promises:
+    - Bind the runner and configured inputs to the committed checkout and measured runtime.
+    - Refuse a missing commit, changed committed input or mismatched runner digest.
     """
     commit = select.verify_revision(root, 'HEAD')
     if commit is None:
@@ -933,7 +941,11 @@ def check_scope(paths, config, plugin):
 
 
 def check_after(root, commit, tracked, verified, measure, runtime):
-    """Check that the commit, the runtime and every verified input are as they were before the run."""
+    """Check that the commit, the runtime and every verified input are as they were before the run.
+
+    Promises:
+    - Refuse a changed HEAD, runtime identity or verified committed input.
+    """
     if select.verify_revision(root, 'HEAD') != commit or measure() != runtime:
         raise ValueError('the native acquisition or runtime changed during execution')
     for name in sorted(verified):
@@ -1046,6 +1058,10 @@ def interface(identity, run, **names):
     ``identity(root, *, config)`` and ``run(root, paths, *, config, collect_only=False, **options)`` are the
     runner's own. The rest default to the shared ones (``fold`` here, release collection refused); ``names`` replaces
     or adds any of them (MATLAB's ``collect`` and ``receipts``, the progress classes of a runner that reports live).
+
+    Promises:
+    - Return the supplied identity and run functions with shared native runner defaults.
+    - Refuse release collection and receipts unless the runner supplies their implementations.
     """
 
     def fold_of(root, paths, status, raw, *, config, **options):

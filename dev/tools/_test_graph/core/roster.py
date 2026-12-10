@@ -145,7 +145,12 @@ def load_tiers(config: Path = CONFIG) -> list[dict]:
 
 
 def native_test_paths(root: Path, *, tracked_paths=None) -> set[str]:
-    """Read native membership from configured scopes and Git, independently of collection."""
+    """Read native membership from configured scopes and Git, independently of collection.
+
+    Promises:
+    - Return configured non-pytest test paths from the supplied tracked paths or Git index.
+    - Refuse an unreadable Git index when no tracked paths were supplied.
+    """
     parsed = select.read_pyproject(root) or {}
     tool = parsed.get("tool", {})
     graph = tool.get("test_graph", {}) if isinstance(tool, dict) else {}

@@ -697,7 +697,12 @@ def fold(root, paths, status, raw, *, config, workers=None, mark=None, **options
 
 
 def collect(candidate, raw, paths, *, config):
-    """Return the release acquisition's exact case ids, once the serial collection came from this candidate's plug-in."""
+    """Return the release acquisition's exact case ids, once the serial collection came from this candidate's plug-in.
+
+    Promises:
+    - Refuse foreign, parallel or otherwise invalid collection provenance.
+    - Return independently validated case IDs for the requested files.
+    """
     if (Path(raw['plugin']).resolve() != _plugin_file(candidate.root, config).resolve()
             or raw['workerCollections'] or raw['workerPlugins'] or raw['workerFiles']
             or raw['workersMissing'] or raw['distribution'] not in (None, 'no')):
@@ -710,5 +715,9 @@ def collect(candidate, raw, paths, *, config):
 
 
 def receipts(candidate, raw, paths, expected, origin, *, config):
-    """Admit the release receipts of a pytest run."""
+    """Admit the release receipts of a pytest run.
+
+    Promises:
+    - Delegate receipt validation against the independent collection and candidate.
+    """
     return release.receipts(candidate, raw, set(paths), expected, origin)

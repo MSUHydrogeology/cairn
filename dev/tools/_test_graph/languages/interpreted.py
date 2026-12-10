@@ -431,7 +431,12 @@ def progress_pass(line, paths, evidence, workers):
 
 
 def interface(row):
-    """Return the runner module's names for one row (``core/runner.py`` describes them)."""
+    """Return the runner module's names for one row (``core/runner.py`` describes them).
+
+    Promises:
+    - Bind identity, launch and report validation to the supplied row.
+    - Supply observation and progress interfaces when the row enables them.
+    """
 
     def identity_of(root, *, config):
         return identity(row, root, config=config)

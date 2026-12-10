@@ -257,7 +257,11 @@ _MATLAB_HASHES = ('launcher_sha256', 'version_sha256', 'bridge_sha256', 'driver_
 
 
 def provenance(candidate, head, runtime, driver, setup):
-    """Require bounded runtime fields and bind the adapter, driver and setup to Git."""
+    """Require bounded runtime fields and bind the adapter, driver and setup to Git.
+
+    Promises:
+    - Refuse an invalid runtime identity or evidence that differs from the committed inputs.
+    """
     from ...core.release import committed_source_digest
 
     if (not isinstance(runtime, dict)
@@ -312,7 +316,12 @@ def _matlab_collection(candidate, raw, paths, config):
 
 
 def collect_native(candidate, raw, paths, *, config):
-    """Independently check where a native collection came from and which files it covers."""
+    """Independently check where a native collection came from and which files it covers.
+
+    Promises:
+    - Return case IDs only for the requested MATLAB files after provenance validation.
+    - Refuse collection reports that include execution outcomes.
+    """
     grouped, _runtime = _matlab_collection(candidate, raw, paths, config)
     if any(raw['files'][path].get('outcomes') != {} for path in paths):
         raise ValueError('independent MATLAB collection returned execution outcomes')
@@ -320,6 +329,11 @@ def collect_native(candidate, raw, paths, *, config):
 
 
 def native_passed(outcome):
+    """Check whether one complete MATLAB outcome passed.
+
+    Promises:
+    - Return true only for a complete passing outcome with a finite nonnegative duration.
+    """
     if not isinstance(outcome, dict) or set(outcome) != {'passed', 'failed', 'incomplete', 'duration'}:
         return False
     duration = outcome['duration']
@@ -329,7 +343,12 @@ def native_passed(outcome):
 
 
 def native_receipts(candidate, raw, paths, expected, origin, *, config):
-    """Admit native receipts only when independent case IDs match complete passed outcomes."""
+    """Admit native receipts only when independent case IDs match complete passed outcomes.
+
+    Promises:
+    - Refuse a runtime collection that differs from the independent case IDs.
+    - Return receipts only for files with complete passing outcomes and verified provenance.
+    """
     grouped, runtime = _matlab_collection(candidate, raw, paths, config)
     if any(set(grouped.get(path, ())) != set(nodes) for path, nodes in expected.items()):
         raise ValueError('MATLAB runtime collection differs from the independent collection')

@@ -1891,6 +1891,11 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
     ``platform_files`` optionally filters named checks and canaries to the current host's roster.
     ``release_only`` leaves those files out of ordinary selection, canaries and failure spread.
     An explicit single-host request can still name one of those files.
+
+    Promises:
+    - Recheck the candidate around release collection and acquisition before recording receipts.
+    - Restrict named certification runs to required files within the candidate batch limit.
+    - Refuse to record when acquisition or the relevant checkout identity changes.
     """
     pathStore = find_store(root)
     if pathStore is None:
@@ -3745,7 +3750,7 @@ def _release_verdict(candidate, board, pathStore, out, err, config, *, fingerpri
         print("the certifier's files match the lock committed with them; "
               "this detects an unrefreshed edit, not a deliberate one", file=out)
         for path in lock['missing']:
-            print(f'  no lock row: {select._safe(path)}', file=out)
+            print(f'  no lock row: {select.session_kernel().encode_display(path)}', file=out)
     else:
         print("no install lock; the certifier's files were not compared", file=out)
     print(f'release receipts: {len(retained)} retained; {len(candidate.files)} required; {len(gaps)} gaps', file=out)

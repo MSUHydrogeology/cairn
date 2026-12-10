@@ -2606,6 +2606,10 @@ def read_revision(root, sha, config):
     Every Git call is local: it fetches nothing and honors no replace ref. None
     unless ``sha`` is a 40-hex commit id that Git returns unchanged, or if Git
     fails. A blob over the size limit reads as an unparseable stand-in.
+
+    Promises:
+    - Read only a verified 40-hex commit through local Git and return its tree and IDs.
+    - Return None on revision or Git read failure; mark oversized source as unparseable.
     """
     if not isinstance(sha, str) or not re.fullmatch(_HEX40, sha):
         return None
