@@ -3,7 +3,7 @@
 # Plan: The test graph trusts what the project trusts
 
 **Source proposal**: dev/proposals/archive/2026-12-09-claude-graph-trusts-what-the-project-trusts.md
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`
@@ -106,6 +106,10 @@ Doctrine surface: the descriptive layer (`dev/modules/test-graph.md` and its twi
 > Authorize the registration and review
 
 Step 2 adds one verbatim default-on `test-graph` entry to `install/_scaffold/config.py`, from `default-on/_test_graph/languages/harness/cairn_cc_wrap.py` to `dev/tools/_test_graph/languages/harness/cairn_cc_wrap.py`. The existing installer selects and copies the file using the same rules as the other test harness files. The Security Review covers the entry, its source and destination, and normal install and upgrade checks for the new file.
+
+**Step 2 result (2026-12-09).** `32fe0587b` binds the configured build and ships the wrapper source. I ran a disposable C++ project through `test_graph.py run --files` on macOS with Python 3.13.13. Both same-stem files passed through the real C and C++ compilers, and the build did not see the planted credential. The C++ link required preserving Clang's C++ invocation name when the executable resolved to `clang`. The focused project-trust file passed 20 tests. Step 3 still needs to persist the compiler inputs the runner observed.
+
+The authorized installer entry is in `1ed1f00ad`; its review is `3e58d480a`. I tested that exact installer against a new `solo-greenfield` project and an existing project installed from `32fe0587b`. The manifest listed the wrapper once. A fresh install and ordinary `upgrade --stage` and `--apply` from the target tree each copied the exact template bytes with a single matching lockfile row. An initial upgrade with `--to` reported the new file as pending by design; the successful upgrade used the exact target tree without `--to`.
 
 **Step 3. The compiled refusals (rows 4, 5).** `check_inputs` no longer refuses an input outside the checkout; it logs each one in the result. `Row.forbidden` no longer refuses tracked `.mod`, `.smod`, `.gch` and `.pch` files (they are tracked, so already in the commit and the keys); `module-info.java` is a Java-language file, not named in the inventory, and stays. **How a project tightens (recommendation, following the Maintainer's "They can tighten it if they want", not a Decision):** one boolean key in the language's table, `strict_inputs`, default false. When true, `check_inputs` and the "compiler the wrapper did not log" check refuse as they do today. The plan reviewer's reading, which I share: a project test or build script cannot refuse an input the graph already read, so only a key gives the Maintainer's words an effect; without the key, step 3 is smaller. No result is marked inexact, rerun every time or kept from certification. Files: `languages/build.py`, `core/select.py`, twins.
 
