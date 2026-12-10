@@ -1,7 +1,7 @@
 # Keep the compaction trial evidence in the deliberation record
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: light
 **Plan review**: none (light has no plan)
 **Opened**: 2026-12-10
