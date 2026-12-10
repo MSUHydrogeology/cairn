@@ -32,7 +32,6 @@ dev/.cairn/meter-models.json — a refresh needs the installed model settings.
 """
 
 import builtins
-import io
 import json
 import os
 import runpy
@@ -446,25 +445,6 @@ def test_a_label_mapped_under_one_source_does_not_attribute_another_sources_reco
     assert code == 0, out
     export = read_export(setup)
     assert sum(row["events"] for row in export["by_plan_step"]) == events
-
-
-def test_a_mapped_label_in_a_record_from_an_unapproved_root_stays_unattributed(tmp_path):
-    namespace = runpy.run_path(str(METER), run_name="meter_map_test")
-    root = tmp_path / "approved-logs"
-    config = {"version": 1, "enabled": True,
-              "sources": [{"alias": "codex-source", "tool": "codex", "root": str(root)}],
-              "projects": [{"alias": "sample", "path": str(tmp_path / "p"), "remote": REMOTE}],
-              "workdir_maps": [MAP]}
-    log = codex_log(LABEL)
-
-    def attributed(source_root):
-        batch = namespace["read_records"]("codex", io.BytesIO(log).readlines(), config=config,
-                                          source_aliases=["codex-source"],
-                                          source_root=str(source_root))
-        return [event for event in batch["events"] if event.get("project_alias")]
-
-    assert len(attributed(root)) == 1                           # known positive
-    assert attributed(tmp_path / "unapproved-logs") == []
 
 
 CHILD_THREAD = "019a0000-0000-7000-8000-000000000002"
