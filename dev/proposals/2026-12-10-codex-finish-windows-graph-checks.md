@@ -40,3 +40,21 @@ I read the two Windows failure logs and the cited fixture and runner code. The r
 ## Documentation and doctrine
 
 Record host requirements with the affected tests and link the decision from the release board. This is local verification work in `tests/`. The existing governed host policy and shipped documentation still apply.
+
+## Review -- Codex (Windows proposal Reviewer) -- 2026-12-10
+
+**Tier**: usual
+
+The two decisions address separate Windows failures while preserving the tests that show what the runner and release verdict promise. I found one portable case among the seven using the same fixture, and a limit to what the existing in-process receipt test proves.
+
+1. **Decision 1. Keep the preflight refusal on Windows.** The Windows traceback for `test_a_row_verify_refusal_stops_the_run_before_any_child_starts` stops at the version probe. The case expects the row's refusal before any test child starts. It never reaches the inherited report descriptor. Require a portable version probe and keep this case on Windows when classifying the other six. [Preflight case](../../tests/test_interpreted_rows.py#L333) · [Runner order](../tools/_test_graph/languages/interpreted.py#L283)
+2. **Decision 2. Preserve the fixture's actual verifier if moving calls in-process.** The subprocess imports the scratch checkout's graph, where `_install_fixture_release` wraps the real candidate check and narrows its roster. The existing in-process race injection instead substitutes `open_candidate` and `lock_report`. The real `lock_report` checks that the loaded graph modules come from the scratch checkout. Copying the race fixture's calling pattern could keep the assertions green while bypassing those checks. Keep validation-sensitive commands external unless the plan shows that the in-process call loads the scratch graph and still executes the real candidate and module-origin checks. Use the race injection for its existing purpose. [Fixture wrapper and race injection](../../tests/test_test_graph_port.py#L674) · [Module-origin check](../tools/_test_graph/core/release.py#L87)
+
+I reviewed `10288c716`, the cited runner and receipt fixtures, the roster and protected-surface rules, and three Windows logs. With Python 3.13.17, the runner log shows 22 failures, 382 passes and 34 skips. The receipt log shows the original 45-second subprocess timeout. The disposable log records a passing child test and the 1,500-second outer timeout. The child output is consistent with reaching the race injection after the nine receipt checks, since earlier calls capture their output. The nine-commit milestone also comes from the author's reported live inspection. The seeded-sample pass comes from the record in `efc2b5ec3`. I ran no graph or host checks. The duration and coverage of the proposed repairs still need measurement.
+
+**Foundations**
+
+1. **Should this happen as framed?** The two decisions can proceed independently after the plan accounts for the portable preflight case and preserves receipt validation.
+2. **How does it fit the project?** Both build on the existing executable fixture, committed host marks and receipt test. These test edits need no production or rule change.
+3. **Best alternative.** For the receipt test, time the existing phases first. If one bounded acquisition wait resolves the full run, keeping all sequential commands external avoids changes to the fixture's import and validation path.
+4. **What would show it wrong?** A host mark removes a portable guard, a rewritten receipt call bypasses the scratch checkout's verification, or the full Windows receipt case still exceeds 25 minutes.
