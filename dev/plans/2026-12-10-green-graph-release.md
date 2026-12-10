@@ -1,7 +1,7 @@
 # Plan: Record the graph status at release
 
 **Source proposal**: dev/proposals/archive/2026-12-10-codex-green-graph-release.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-10
 **Rules that apply**: [Certifying runs](../rules/certifying-runs.md), [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
