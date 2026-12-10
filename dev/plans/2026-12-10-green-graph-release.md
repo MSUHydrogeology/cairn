@@ -1,0 +1,125 @@
+# Plan: Record the graph status at release
+
+**Source proposal**: dev/proposals/archive/2026-12-10-codex-green-graph-release.md
+**Status**: awaiting-plan-review
+**Plan review**: required(Internal)
+**Opened**: 2026-12-10
+**Rules that apply**: [Certifying runs](../rules/certifying-runs.md), [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
+
+## Build summary
+
+Make `certify --release` and `run --release-spot-check` work from ordinary graph results, remove the per-test certification records and `run --certification`, and retire `graph_release.py`.
+
+The Decision fixes the outcome. The two existing commands keep their names. `certify --release` reads the ordinary graph results for the host's whole release roster and runs only the stale release-only files. `run --release-spot-check` reruns a shuffled tenth of the host's green files and writes nothing. The security-tier skip rule stays: an ordinary result now saves each skipped case's name with its reason and source, and the cut checks those with the existing release skip check. This must land before the 0.11.0 tag.
+
+## What exists
+
+I read the code at `c2a3f1907`. The graph core and its shipped twin under `templates/modules/default-on/` are byte-identical; I compared `cli.py`, `store.py`, `release.py`, `certify.py`, `roster.py` and the Python runner and plug-in with `cmp`.
+
+- **The release verdict.** `store._release_verdict` projects a release verdict over `Candidate.files` through `certify.project`. It admits a file only with a saved receipt that `release.gap_reason` accepts. `release.open_candidate` already verifies the exact checkout (`ExactTree`), reads the roster policy, the native marks and the host roster, and compares loaded graph modules with the lock (`lock_report`). For Mac, `Candidate.files` is every test file, release-only files included.
+- **Receipt acquisition.** `store.run_command` is now only reached with a candidate (`cli._store_command` calls it only then). It runs named files in the release launch, records the ordinary outcomes through `merge_run`, and also writes receipts under the store's `certification` key. Its `--full` start (`CAIRN_FULL_SUITE`) and `--collect-roster` path exist only for receipts. The runner interface's `collect` and `receipts` hooks, `release.receipts`, `collect_nodes`, `_validate_collection`, `_validate_runtime`, `_validate_phases`, `gap_reason`, `verified_acquisition_tests`, `origin_tests`, `committed_source_digest`, `certify.merge` and the MATLAB and native `collect`/`receipts` functions feed only receipts.
+- **The release launch.** `runner.start_pytest(certificate=True)` starts a serial pytest with `-B`, `-p no:cacheprovider`, `--disable-plugin-autoload`, the controlled release environment and the plug-in flag `--graph-certification`. `tests/conftest.py` reads that flag to allow 40 files instead of 10. The plug-in shuffles cases by `--graph-shuffle-seed` only inside that launch's state. This launch keeps the checkout free of bytecode and cache files, so `ExactTree` still passes after a run.
+- **Ordinary results.** `classify_file` gives `{'outcome', 'skipped'}`; a pass means at least one case passed and none failed. The plug-in's ordinary output already holds each case's final outcome, so the skipped case names are known. Its `pytest_runtest_makereport` wrapper attaches the skip source (`{'kind': 'mark'}` or the calling line) to every report, and `pytest_runtest_logreport` reads the skip reason, but only the release launch saves either. A saved record must have exactly the keys `key`, `commit`, `seq`, `skipped`, `seconds` and `worktree`, so a graph that adds a field would read as malformed to the current format-12 code.
+- **The skip rule.** `Candidate.accepts_skip(node, reason, phase, observed)` applies the current rule to one case. A case with a `native` mark is accepted only on the other host, from a setup-phase mark skip with the native reason. Mac must-pass files accept nothing else. A no-skip-tier file accepts another skip only through an approved-skip row whose predicate matches the committed source. `tests/test_test_graph_port.py::test_release_skip_requires_same_case_active_condition_and_phase` covers it.
+- **The spot check.** `_run_release_spot_check` requires a passing release verdict, samples a seeded tenth of `Candidate.files`, launches with the shuffle seed, and compares each file's cases with its receipt. It writes nothing. The ordinary `run --spot N` leaves release-only files out and records its results.
+- **The wrapper.** `dev/release/graph_release.py` checks Python 3.13, `-B`, the checkout root, the origins of the modules it imports, the existence and file mode of the release readers, the Mac must-pass list against the security family, and the reviewed policy digest `f4685af7…`. `tests/test_security_marker.py::test_mac_must_pass_roster_matches_the_independent_security_family` also makes the must-pass comparison. Only the wrapper checks the Python version and the digest. The graph's own `lock_report` and `ExactTree` already cover the graph modules' origins and the checkout. The wrapper's other reader checks guard modules that only the wrapper imports.
+- **Startup.** `dev/tools/test_graph.py` restarts `certify` and `run` under the worktree's bound interpreter when another interpreter started it, but the restart drops `-B`. `open_candidate` then refuses the restarted command. The wrapper avoided this by calling `main` itself.
+- **Store format.** `FORMAT = 12`. A writer converts format 11, which v0.10.1 writes, keeping a backup. Format 12 has not shipped.
+
+**Planned symbols.**
+
+| Symbol | Job |
+|---|---|
+| `release.skip_gap(candidate, path, record)` | New public function. Promises: return an empty string when every saved skipped case of a no-skip-tier file is one `accepts_skip` accepts and a must-pass file kept a passing case; otherwise name the gap. Nothing reads saved skip details today, so it is new; it reuses `accepts_skip` unchanged. |
+| `roster.release_policy` | Extended. Reads an optional `release_python` (`"3.13"` form) into the policy and its digest. Absent, the policy and digest stay as they are. |
+| `release.open_candidate` | Extended. Refuses an interpreter whose major and minor version differ from the policy's `release_python`. |
+| `certify.merge_outcomes` | Extended. Saves a result's skip details with its record. |
+| `runner.fold_results` (Python) | Extended. Returns each file's skip details beside `outcome` and `skipped`. |
+| `store._release_verdict` | Private, rewritten. Read-only release verdict from ordinary results. |
+| `store._run_release_spot_check` | Private, rewritten. Samples green files, release-only included, runs shuffled and writes nothing. |
+| `store.run_command` | Reduced to the release run of named files: no receipts, `--full` start or roster collection. |
+| `store._convert_format` | Private; replaces `_convert_format_11`. One job: convert format 11 or 12 to 13. |
+| `plugin._skip_details` | Private. One job: build one skipped case's outcome, phase, reason and source from its reports. |
+
+## The work
+
+Do the code in chunks 1 to 4 on both twins at once, with the shipped copy byte-identical. Refresh the changed lock rows in `dev/.cairn/cairn-lock.yml` so `python install/verify_integrity.py --target .` says OK; `certify --release` refuses a stale row for a loaded graph module.
+
+1. **Save skip details with ordinary results.** In `languages/python/plugin.py`, save each skipped, `xfailed` or `xpassed` case's outcome, phase, reason and skip source in every launch, ordinary and release. Remove the release-only facts that fed receipts: phases, runtime origins, conftests and the collection lists. Keep the release launch state the shuffle and `tests/conftest.py` use; do not edit `conftest.py`. Check that the skip source and reason reach the controller from `-n` workers; if they do not, carry them in the worker's own report. In `runner.py`, accept the new results key, return each file's details from `fold_results`, and drop `initial`, `collect` and `receipts`. In `core/certify.py`, have `merge_outcomes` save the details and remove `merge`. Document the new fold field in `core/runner.py`, and remove `collect` and `receipts` from it and from the MATLAB runner, `languages/native.py` and the C, C++, Fortran and Java runner notes. Search for each removed name before deleting it.
+2. **Store format 13.** In `store.py`, set `FORMAT = 13` because format-12 code would misread the new field. Accept an optional details map on a record: it is bounded, its cases belong to the record's file, and its count equals `skipped`. Convert format 11 and format 12 on the next write with the existing backup and read-back checks. Conversion drops the `certification` key, and it drops a Python file's pass or skip record that counts skipped cases, because that record cannot name them; that file shows stale and the next ordinary `run` refills it. Remove the remaining `certification` key handling, including the preserve check in `_save_run`.
+3. **`certify --release`.** Split the work in two. `_release_verdict` stays read-only and runs over `Candidate.files`:
+   - A file must be green.
+   - A file outside the no-skip tiers may also pass as skipped or failed when `tests/graph_accepted.txt` names it, as plain `certify` allows.
+   - A no-skip-tier file must be green or skipped, every saved skipped case must pass `release.skip_gap`, and `graph_accepted.txt` never admits it.
+   - A Mac must-pass file must be green.
+   - The environment must be one the graph accepted, as now.
+   
+   It prints the candidate, host, Python, policy digest, lock note, counts and each gap with its reason, and lists the accepted skips by case. Before the verdict, `certify --release` runs the host's release-only files that are stale through the reduced `run_command`: named files, release launch, exact-checkout and environment rechecks, canary handling, ordinary `merge_run`. It does not run a failed or skipped release-only file, or any ordinary stale file; it reports them. Over the named-run limit it runs nothing and names the files. In `cli.py`, remove `--certification` and `--collect-roster`, and say in the `certify --release` help that it may run release-only files.
+4. **`run --release-spot-check`.** Require a passing `_release_verdict`, run read-only. Sample a seeded tenth, rounded up, of the files in `Candidate.files` that are green, release-only included. Launch each backend's sample once in the release launch with the shuffle seed, as now. The check passes only if every launch exits 0 and every sampled file folds to a pass. A no-skip-tier file must also pass `skip_gap` on the fresh details. Keep the environment recheck before and after execution. The case-list comparison goes, because receipts go. Write nothing.
+5. **Python 3.13 and the policy digest.** Add `release_python = "3.13"` to `[tool.test_graph_roster]` in `pyproject.toml`; `open_candidate` refuses another version for both commands. Add a test to `tests/test_security_marker.py`, beside the must-pass comparison, that compares `release_policy(...)["digest"]` with the reviewed value. The value changes from `f4685af7…` only by the new key; record the new value in the test and show the policy diff in the commit body. Release Step 6 already reads `pyproject.toml` changes between tags. Check with `test_graph.py select` that a policy edit selects that test; add a guard line if it does not.
+6. **Restart with `-B`.** In `test_graph.py` and its twin, pass `-B` to the bound interpreter when the starting interpreter had it.
+7. **Retire the wrapper.** Delete `dev/release/graph_release.py` and remove it from `_OWN_ONLY_SCRIPTS` in `tests/test_notice_install.py`. It never shipped, so no retirement row is needed. Each of its checks has a home: Python 3.13 in chunk 5; `-B` and the exact checkout in `open_candidate`; graph module origins in `lock_report`; must-pass membership in `tests/test_security_marker.py`; the digest in chunk 5. Its checks of readers it alone imported retire with it.
+8. **Documents.** These are the doctrine surfaces.
+   - [Release procedure](../release/RELEASE_PROCESS.md) Steps 2.5, 2.5.1 and 2.5.2: run `python -B dev/tools/test_graph.py certify --release` and `run --release-spot-check` in a clean worktree at the candidate, and record each host's verdict. Keep the independent gates and the Mac skip sentence.
+   - [Certifying runs](../rules/certifying-runs.md) "Certify at a cut" and "Spot check at a cut": the same commands and what each reads, runs and writes. This is a deliberate rule change; put the `prose_diff.py` output in its commit.
+   - The module page [`dev/modules/test-graph.md`](../modules/test-graph.md) and its byte-identical twin `templates/modules/default-on/test-graph.md`: the runner hooks, "Release certification", `release_python`, and the format 13 conversion.
+   - [`CHANGELOG.md`](../../CHANGELOG.md), 0.11.0 section: the highlight line, the "release certification for your project" entry and the format conversion sentence.
+   - [`tests/test_python_floor.py`](../../tests/test_python_floor.py) docstring: drop the `run --certification` instruction.
+   
+   Leave the saved merge base under `dev/.cairn/base/` to the lock tooling.
+
+## Scope check
+
+The same as the proposal as modified by the Decision. The Maintainer wrote: "I'd rather change nothing", "we want those certification files to go away", and "I approve the proposal as modified and discussed here." Five points follow from the Decision rather than adding scope:
+
+- The spot check drops its comparison of collected cases with a receipt. The Decision says it "samples from all green files with no records needed". A file that now collects fewer cases still passes if it passes.
+- Saving each skip's reason and source, beside its name, lets the cut reuse `accepts_skip` unchanged. This keeps the no-skip tier, the must-pass list and both approved-skip rows exactly as reviewed, so no protected-surface cut applies.
+- `certify --release` now runs tests: the stale release-only files, as the Decision says. Plain `certify` still runs none.
+- The store moves to format 13. Converting drops Python skip-bearing records once. I have not counted how many files that makes stale on each host.
+- The `-B` restart fix is needed for the direct command to work once the wrapper is gone.
+
+The plan adds one public name, `release_python`, as the home the Decision requires for the Python 3.13 check. It adds no new command.
+
+## Shown working
+
+Use the existing fixtures and adapt the tests named here; add no other permanent test.
+
+- Rewrite `tests/test_test_graph_port.py::test_documented_release_verdict_keeps_only_complete_named_receipts` on its disposable roster with ordinary and release-only files. Show that `certify --release` reuses a green release-only result, runs a stale release-only file and records it, and reports a stale ordinary file without running it. A no-skip-tier file with a skipped case that has no native mark is a gap. The same file passes when the case's mark names the other host. A must-pass file whose cases all skipped is a gap.
+- Keep `test_release_skip_requires_same_case_active_condition_and_phase` as the check of `accepts_skip` itself.
+- Adapt `test_release_spot_check_runs_only_the_rounded_seeded_sample` so the seed selects a release-only file. Show the cases run in seeded order, a failing sampled file fails the check, and the store bytes are unchanged afterwards.
+- Adapt `tests/test_test_graph_store.py::test_format_11_graph_converts_on_write_and_keeps_its_results` and the certification-key cases. Formats 11 and 12 convert to 13 with a backup. The `certification` key and Python skip-bearing records go; other records stay.
+- Remove the receipt-only sites from `tests/test_test_graph_git_reads.py`, keeping the spot-check refusal. Update the `run_command` call in `test_a_failed_write_preserves_saved_evidence`.
+- Run the new digest test and the must-pass comparison in `tests/test_security_marker.py`. Check the Python-version refusal and the `-B` restart once each with a disposable probe.
+- Run each changed test file through `python -B dev/tools/test_graph.py run --files ...` under Cairn's Python 3.13. Get the Maintainer's approval first for a named Python run over ten files. Run the claim, link, snippet and neutrality prose gates and `python install/verify_integrity.py --target .`.
+
+The real `certify --release` and spot check on Mac, Linux and Windows are release Step 5, tracked as the release wait, not steps of this plan.
+
+<!-- cairn:slot acceptance-doc-tooling -->
+  Cairn's doc surface is mostly hand-authored Markdown read on GitHub;
+  the doc tooling is drift-prevention, not generation:
+  - **Snippet-sync** — `python dev/tools/sync_doc_snippets.py` pulls
+    fenced blocks from runnable example sources into docs; update the
+    source, then run the sync (never hand-edit a synced block).
+  - **Prose-integrity gate** — `python tests/check_cairn.py` resolves
+    every internal Markdown link / anchor and every claim-path; it is
+    the doc smoke for any Markdown change.
+  - **Link check** — `python dev/tools/link_check.py` for the broader
+    cross-reference sweep.
+  There is no schema-render generator; a plan that introduces one names
+  its source + render command here.
+  <!-- cairn:end acceptance-doc-tooling -->
+
+<!-- cairn:slot verification-commands -->
+Run applicable standing prose gates for prose. Keep canonical runtimes and standing project checks in their
+existing homes.
+
+
+<!-- cairn:end verification-commands -->
+
+## Plan costs
+
+<!-- The archive command fills this table from saved measurements. -->
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
