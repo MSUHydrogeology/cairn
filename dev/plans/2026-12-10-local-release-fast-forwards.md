@@ -1,7 +1,7 @@
 # Plan: Approved local release fast-forwards and cut sequence
 
 **Source proposal**: [Approved local release fast-forwards](../proposals/archive/2026-12-10-codex-authorize-local-release-fast-forwards.md#decision----maintainer----2026-12-10)
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-10
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`, `dev/rules/working-agreements.md`
