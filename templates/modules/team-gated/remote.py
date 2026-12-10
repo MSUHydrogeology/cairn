@@ -43,7 +43,8 @@ Promises:
   folder, refuses when the SHA-256 differs on the two ends or the host's checkout has
   changes, fast-forwards the checkout, keeps only that newest bundle of the project in the
   transfer folder (other projects' files stay), and binds the checkout to the
-  configured Python when it is not bound.
+  configured Python when the installer is present and it is not bound. Otherwise
+  it reports that the user must arrange the binding.
 - ``run`` runs one command in the host's checkout; ``{python}`` stands for the
   configured interpreter; on Windows the configured folder goes first on
   ``PATH`` for that command only. Each command gets its own default scratch
@@ -226,8 +227,9 @@ def sync(host: dict, branch: str) -> int:
              "[q.unlink() for q in Path(sys.argv[1]).glob('cairn-*.bundle') if q.name != keep]")
     _ssh(host, remote_command(host, ["{python}", "-c", prune, host["transfer"], name]))
     binding = ("import sys; sys.path.insert(0, '.'); from pathlib import Path; "
-               "from install._scaffold.install import write_local_env; "
-               "print('binding', write_local_env(Path('.').resolve())[-1])")
+               "print('binding', __import__('install._scaffold.install', fromlist=['write_local_env'])"
+               ".write_local_env(Path('.').resolve())[-1]) if Path('install/_scaffold').is_dir() "
+               "else print('sync: rerun the installer on the host to bind its interpreter')")
     return _ssh(host, remote_command(host, ["{python}", "-c", binding])).returncode
 
 

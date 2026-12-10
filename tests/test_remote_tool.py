@@ -12,6 +12,7 @@ Guards:
 from __future__ import annotations
 
 import base64
+import hashlib
 import io
 import json
 import os
@@ -97,6 +98,43 @@ def test_sync_refuses_hostile_branch_before_copy(monkeypatch, capsys):
     monkeypatch.setattr(remote, "_repo_root", lambda: pytest.fail("must refuse before accessing the checkout"))
     assert remote.sync(WINDOWS, 'x"&calc&"') == 2
     assert "branch must use" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("installer", [False, True])
+def test_sync_binds_only_when_installer_is_present(tmp_path, monkeypatch, capsys, installer):
+    checkout = tmp_path / "checkout"
+    checkout.mkdir()
+    if installer:
+        scaffold = checkout / "install" / "_scaffold"
+        scaffold.mkdir(parents=True)
+        (scaffold / "install.py").write_text(
+            "def write_local_env(path):\n    (path / 'bound').write_text('yes')\n    return [None, 'installed']\n"
+        )
+    host = {**POSIX, "checkout": str(checkout), "python": sys.executable}
+    monkeypatch.setattr(remote, "_repo_root", lambda: tmp_path)
+    real_run = subprocess.run
+    def run(words, **kwargs):
+        if words[0] == "git":
+            if "bundle" in words:
+                Path(words[words.index("create") + 1]).write_bytes(b"bundle")
+            return subprocess.CompletedProcess(words, 0, "12345678\n", "")
+        return real_run(words, **kwargs)
+    monkeypatch.setattr(remote.subprocess, "run", run)
+    monkeypatch.setattr(remote, "_copy_bundle", lambda host, bundle: True)
+    def ssh(host, command, *, capture=False):
+        words = shlex.split(command)
+        if "sha256sum" in words:
+            return subprocess.CompletedProcess(words, 0, hashlib.sha256(b"bundle").hexdigest(), "")
+        if "-c" in words and "write_local_env" in words[-1]:
+            result = real_run([sys.executable, "-c", words[-1]], cwd=checkout, text=True, capture_output=True)
+            print(result.stdout, end="")
+            return result
+        return subprocess.CompletedProcess(words, 0, "", "")
+    monkeypatch.setattr(remote, "_ssh", ssh)
+    assert remote.sync(host, "main") == 0
+    assert (checkout / "bound").exists() is installer
+    if not installer:
+        assert "rerun the installer" in capsys.readouterr().out
 
 
 def test_wsl_launcher_copies_bundle_and_uses_exec(tmp_path, monkeypatch):
