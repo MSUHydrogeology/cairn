@@ -128,6 +128,10 @@ The Maintainer supplied a GitHub screenshot showing eight open, high-severity Co
 
 The traces for alerts 5 and 6 identify the scanned commit as `8556337ae` and the empty `trusted` dictionary at line 2434 as the source. The only assignment to the dictionary adds a repository-relative module path as its key and a list of repository-relative test paths as its value. Alert 5 ends at line 4086, which prints the key and the number of tests. Alert 6 ends at line 4089, which prints each test path when long output is requested. Neither trace shows credentials or file contents reaching the print call. Alerts 7 and 8 point to the corresponding lines in the byte-identical shipped file. [Dictionary assignment](https://github.com/MSUHydrogeology/cairn/blob/8556337ae1dc7b85dbab94681c596cf92be2a8d7/dev/tools/test_graph.py#L2521-L2529) · [Output sites](https://github.com/MSUHydrogeology/cairn/blob/8556337ae1dc7b85dbab94681c596cf92be2a8d7/dev/tools/test_graph.py#L4085-L4089)
 
+I exported the three self-hosted files from `8556337ae` with `git show` and ran `python -I -m bandit -q -f json` over those copies on Mac, using Bandit 1.9.4 and Cairn Python 3.13.13. Bandit reported no scan errors. It reported zero findings in `link_check.py`, two in `hooks.py` and six in `test_graph.py`. None was on a CodeQL alert line. The three shipped copies are byte-identical at that commit, so I scanned one copy per pair. This comparison covers three files and the alert lines above.
+
+I found no reason in these alerts to add a Cairn rule for Markdown comments, hook framework markers or graph file names. For a reported gap at an actual network destination or a report containing credentials, the existing network and reporting controls give us the relevant checks to examine first.
+
 This is evidence from the host layer on `master`. It gives us findings to triage alongside Cairn's checks. The alerts do not supply results on the same revisions as the 30-commit sample. I did not open or dismiss any alert in GitHub.
 
 ## What the local security checks protect
