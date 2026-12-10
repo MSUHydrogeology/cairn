@@ -59,7 +59,7 @@ The saving is small and the proposal says so. An edit to a component still rerun
 
 ## Documentation / doctrine surface
 
-No rule text changes. `tests/README.md` or `dev/modules/` pages naming a moved test, if any, are repointed. Routing per [`dev/DOCUMENTATION_PLAN.md`](../DOCUMENTATION_PLAN.md).
+No rule text changes. `tests/README.md` or `dev/modules/` pages naming a moved test, if any, are repointed. Routing per [`dev/DOCUMENTATION_PLAN.md`](../../DOCUMENTATION_PLAN.md).
 
 ## Evidence / verification plan
 
