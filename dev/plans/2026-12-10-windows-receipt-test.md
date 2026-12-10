@@ -78,6 +78,19 @@ In response to the proposed single 35-minute named receipt run and launcher
 repair, the Maintainer said: “Go ahead with the windows issues”. Run the
 existing receipt case once with a 2,100-second outer bound and record its result.
 
+## Authorized Windows retry
+
+At `31c05fa0`, native Windows ran the same named pytest case and command
+recorded above with `C:\ProgramData\miniconda3\envs\cairn\python.exe` and a
+2,100-second outer bound. It passed: one test in 1,665.75 seconds; the wrapper
+reported 1,666.41 seconds and exit 0. The two concurrent acquisition attempts
+completed in 172.1 seconds and admitted one attempt. The single unrelated
+commit preserved the receipt origin and sequence without rerunning the target;
+the newer matching failure left a certification gap. The direct named pytest
+failure and final external verification executed. The final unregistered-skip
+acquisition took 179.6 seconds and its external verification 46.3 seconds.
+This is a focused test result, not release certification.
+
 ## Plan review -- Codex (Reviewer) -- 2026-12-10
 
 No findings. The plan follows Decision 2 and preserves the fixture's real
