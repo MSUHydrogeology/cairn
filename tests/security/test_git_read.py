@@ -1995,7 +1995,7 @@ def test_hook_index_reads_staged_paths_through_the_real_windows_worker(
         assert result.stdout == _HOOK_INDEX_EXPECTED[form]
 
 
-@pytest.mark.skipif(os.name != "nt", reason="the real Windows worker runs only on Windows")
+@pytest.mark.native("nt")
 @pytest.mark.skipif(shutil.which("git") is None, reason="real Git unavailable")
 def test_a_git_read_through_the_windows_worker_needs_no_binding(
         tmp_path: Path) -> None:
