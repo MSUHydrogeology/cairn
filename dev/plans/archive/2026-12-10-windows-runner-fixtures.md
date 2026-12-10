@@ -1,10 +1,10 @@
 # Plan: Windows runner fixtures
 
-**Source proposal**: [Finish the remaining Windows test graph checks](../proposals/archive/2026-12-10-codex-finish-windows-graph-checks.md), Decision 1
-**Status**: ready-to-archive
+**Source proposal**: [Finish the remaining Windows test graph checks](../../proposals/archive/2026-12-10-codex-finish-windows-graph-checks.md), Decision 1
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-10
-**Rules that apply**: [testing](../rules/testing.md), [protected surfaces](../rules/protected-surfaces.md), [certifying runs](../rules/certifying-runs.md)
+**Rules that apply**: [testing](../../rules/testing.md), [protected surfaces](../../rules/protected-surfaces.md), [certifying runs](../../rules/certifying-runs.md)
 
 ## Build summary
 
@@ -12,7 +12,7 @@ Make the existing runner tests exercise portable launcher behavior on Windows an
 
 ## What exists
 
-The shared `place_program` fixture in `tests/_windows_programs.py` makes a native executable on Windows and a script on POSIX. The launcher sees its own executable at `sys.argv[0]`. `run_child` already exercises Windows process cleanup and refusal of the POSIX inherited report descriptor in the [Windows runner plan](archive/2026-12-09-shared-windows-runner.md). The committed `native` mark tells both pytest and the graph which cases require a host. Both affected files belong to the unit tier and remain applicable on Windows.
+The shared `place_program` fixture in `tests/_windows_programs.py` makes a native executable on Windows and a script on POSIX. The launcher sees its own executable at `sys.argv[0]`. `run_child` already exercises Windows process cleanup and refusal of the POSIX inherited report descriptor in the [Windows runner plan](2026-12-09-shared-windows-runner.md). The committed `native` mark tells both pytest and the graph which cases require a host. Both affected files belong to the unit tier and remain applicable on Windows.
 
 ## The work
 
@@ -39,7 +39,7 @@ Test edits are commit `6148b79c`. On macOS with Python 3.13.13, `/Users/kendal30
 
 The following cases require POSIX: `test_each_file_gets_its_own_child_and_scratch_folder`, `test_a_one_child_row_runs_every_file_in_one_child`, `test_parallel_files_overlap_and_a_failing_file_fails_the_run`, `test_progress_reports_each_file_after_its_own_checks_and_only_for_the_approved_runtime`, `test_nothing_of_a_file_is_reported_before_its_after_check_passes`, and `test_a_row_filter_hands_its_removed_lines_to_the_after_check` use an inherited report descriptor that Windows refuses. `test_r_project_library_is_checked_and_an_unset_setting_uses_r_library` and `test_rust_host_folder_holds_no_cargo_configuration` need an accepted host folder; the existing colon refusal rejects Windows drive paths. The host-folder refusal case remains applicable on Windows.
 
-`test_a_launcher_that_changes_while_it_runs_gives_no_pass` needs POSIX because the Windows executable in this fixture cannot be rewritten while running. `test_a_timed_out_launcher_leaves_no_process` needs POSIX for its process-existence check. The [shared Windows runner evidence](archive/2026-12-09-shared-windows-runner.md) separately exercised timeout and forced descendant cleanup; it did not establish executable mutation.
+`test_a_launcher_that_changes_while_it_runs_gives_no_pass` needs POSIX because the Windows executable in this fixture cannot be rewritten while running. `test_a_timed_out_launcher_leaves_no_process` needs POSIX for its process-existence check. The [shared Windows runner evidence](2026-12-09-shared-windows-runner.md) separately exercised timeout and forced descendant cleanup; it did not establish executable mutation.
 
 Commit `76c97b8a` corrected R report paths to use the slash-rooted spelling on Windows and verifies that the spelling resolves to the same scratch path. On macOS the same graph command reran `tests/test_native_runners.py`: 81 passed, no skips, and its result was saved; it reused the earlier interpreted-runner pass. `python -B dev/tools/test_graph.py coverage 76c97b8a^ 76c97b8a` exited 0. A wider comparison from `6148b79c` to `76c97b8a` included intervening unrelated commits and exited 1; each fixture commit's immediate-parent comparison exited 0.
 
@@ -57,15 +57,29 @@ Accepted the review finding and updated the Decision 2 status; its work remains 
 
 ## Plan costs
 
+Overall coverage is unknown. Recent attribution recovery was partial. 14055 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| archive | gpt-6.2-sol | high | 1 | 26330.8 | none | unknown |
+| closeout | gpt-6.2-sol | high | 2 | 54030 | none | unknown |
+| code review | gpt-6.2-sol | high | 5 | 139024.8 | none | unknown |
+| implementation | gpt-6.1-terra | medium | 264 | 1575971.2 | 188.5 s | unknown |
+| record host run outcomes on the planning board | gpt-6.2-sol | high | 6 | 487105.6 | none | unknown |
+| record host run outcomes on the planning board | gpt-6.2-astra | frontier | 5 | 442363.2 | none | unknown |
+| implementation | gpt-6.2-astra | frontier | 60 | 3545990.4 | 188.5 s | unknown |
+| plan-authoring | gpt-6.2-astra | frontier | 87 | 7170913.6 | none | unknown |
+| disposition | gpt-6.1-terra | medium | 19 | 98505.8 | none | unknown |
+| plan-review | gpt-6.1-terra | medium | 5 | 20819.2 | none | unknown |
+| plan | gpt-6.1-terra | medium | 34 | 150915.2 | none | unknown |
+
+Commits: 12 before the archive commit (changed the plan or name it).
 
 ## Plan review -- Codex (Reviewer) -- 2026-12-10
 
 The plan covers Decision 1, with one stale status to correct. I found no other plan finding.
 
-1. **Correct the Decision 2 status.** The scope check says Decision 2 awaits a decision, but the proposal now records the Maintainer's acceptance. Update that sentence while keeping Decision 2 outside this plan. [Proposal Decision 2](../proposals/archive/2026-12-10-codex-finish-windows-graph-checks.md)
+1. **Correct the Decision 2 status.** The scope check says Decision 2 awaits a decision, but the proposal now records the Maintainer's acceptance. Update that sentence while keeping Decision 2 outside this plan. [Proposal Decision 2](../../proposals/archive/2026-12-10-codex-finish-windows-graph-checks.md)
 
 I reviewed plan commit `2d9241f74`, the accepted proposal, the affected test cases, the shared executable and symlink fixtures, and the testing and protected-surface rules. I searched for existing uses of the fixtures and checked named cases against the release and safety references. I ran no tests or Windows checks. The fixture's behavior on the affected cases and the final exclusions remain unverified until the planned host runs.
 

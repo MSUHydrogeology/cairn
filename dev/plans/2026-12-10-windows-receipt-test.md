@@ -24,7 +24,7 @@ Time the existing acquisition and later phases on Windows, and use a bounded acq
 
 ## Scope check
 
-Decision 2 is accepted at standard tier for the existing receipt test and one unrelated commit. Decision 1 has its own [runner fixtures plan](2026-12-10-windows-runner-fixtures.md), which owns the joint proposal's costs. Neither plan authorizes implementation in this planning and review assignment.
+Decision 2 is accepted at standard tier for the existing receipt test and one unrelated commit. Decision 1 has its own [runner fixtures plan](archive/2026-12-10-windows-runner-fixtures.md), which owns the joint proposal's costs. Neither plan authorizes implementation in this planning and review assignment.
 
 ## Shown working
 
