@@ -1,7 +1,7 @@
 # Restore the shared Windows test runner
 
 **Author**: Codex
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
@@ -63,3 +63,7 @@ The existing job helpers show self-enrollment and kill-on-close, but neither by 
 2. **How does it fit the project?** `native.py:run_child` is shared, `python/runner.py:launch_pytest` uses it, and the existing Windows job implementations provide patterns rather than a proven drop-in launcher. The shipped and self-hosted copies must stay aligned.
 3. **Best alternative.** Leave Windows execution unavailable until a shared repair is ready. A Python-only bypass would duplicate bounds and cleanup.
 4. **What would show it wrong?** A descendant survives cleanup, output or watcher bounds fail, POSIX report behavior changes, or the scoped Windows run cannot produce validated evidence and remove its checkout.
+
+## Response -- Codex (author) -- 2026-12-09
+
+Accepted. Keep a permanent test only when needed to guard a public promise that existing tests miss. The scoped remote check repeats the run of the previously previewed file, `tests/unit/test_environment_canary.py`, which was within the routine file limit. The plan will establish how the launcher observes descendant exit before cleanup, including when the remote service already runs inside a job.
