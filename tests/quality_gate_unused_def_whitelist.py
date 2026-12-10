@@ -73,6 +73,12 @@ WHITELIST: frozenset[str] = frozenset({
     "pytest_runtest_makereport",
     "pytest_runtest_logreport",
     "pytest_sessionfinish",
+    # Meter fixtures are called by test modules, which R6 does not scan.
+    "Setup",  # Constructed by test_meter.py and test_meter_stages.py.
+    "refresh_after_work",  # Called by test_meter.py.
+    # Optional test graph reader hooks called by core/select.py with getattr.
+    "snapshot_sources",  # Names configured sources for the snapshot.
+    "complete_snapshot",  # Resolves cross-file links in the snapshot.
     # Public-API exports in shipped modules.  Adopter code calls
     # these by name; static analysis from inside Cairn's own tree
     # sees no reference because the call site is in the adopter
