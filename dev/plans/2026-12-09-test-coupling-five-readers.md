@@ -1,7 +1,7 @@
 # Plan: Complete test coupling for five readers
 
 **Source proposal**: dev/proposals/archive/2026-12-09-claude-test-coupling-in-the-test-graph.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/conventions.md`, `dev/rules/testing.md`
@@ -100,7 +100,7 @@ The five readers now supply the supported source facts and links recorded in the
 
 A further Fortran different-owner check exposed an ancestor false positive: a renamed `USE` member from a different module was counted as a private ancestor member because its remote spelling occurred in the `USE` statement. The correction in `4f653f2e` excludes `USE` declarations from ancestor-use detection. The existing public case now imports `other_entry => other_call`, where `other_call` is also a private ancestor member, and expects one private reach for the actually reached ancestor member. The integrated Python 3.13.13 case passed (1 passed in 3.30 seconds); gfortran accepted the aliased fixture with `-fsyntax-only` on this Mac. The correction needs independent code review with the rest of the work.
 
-The committed family comparison `coverage dace4aad6 2e78a994` exited 1: it reported four new uncovered entries in intervening work, `dev/.cairn/base/dev/modules/README.md`, `dev/.cairn/base/dev/modules/remote.md`, `dev/modules/README.md`, and `dev/tools/_session/environment.py:set_host`, as well as existing repository-wide advisories. The first three belong to module documentation and the last to environment work, outside this reader implementation. The comparison reported callers and guards for the coupling, Git-read, MATLAB-reader and project-trust tests; the first two and project-trust were also changed tests. Output is in `/private/tmp/cairn-five-reader-coverage-2e78.txt` for this session. The later Fortran correction changes only that reader and its already listed coupling fixture; it does not change these comparison claims. No full graph refresh or certification ran.
+The committed family comparison `coverage dace4aad6 2e78a994` exited 1: it reported four new uncovered entries in intervening work, `dev/.cairn/base/dev/modules/README.md`, `dev/.cairn/base/dev/modules/remote.md`, `dev/modules/README.md`, and `dev/tools/_session/environment.py::set_host`, as well as existing repository-wide advisories. The first three belong to module documentation and the last to environment work, outside this reader implementation. The comparison reported callers and guards for the coupling, Git-read, MATLAB-reader and project-trust tests; the first two and project-trust were also changed tests. Output is in `/private/tmp/cairn-five-reader-coverage-2e78.txt` for this session. The later Fortran correction changes only that reader and its already listed coupling fixture; it does not change these comparison claims. No full graph refresh or certification ran.
 
 
 ## Plan costs
@@ -194,3 +194,11 @@ Verdict: **REVISE.** A Fortran local name can be reported as a private ancestor 
 **Scope and evidence.** I read the accepted scope, the five readers, shared snapshot and coupling changes, public fixtures, family evidence and the Fortran correction. I checked the changed reader and shared-file twins and the module pages for byte equality. I ran the temporary Fortran public-command probe described above on Python 3.13.13; I did not retain it. The earlier Python comparison is in commit `9fdae7b2a`: it compared 144 common tests after accounting for distinct-name counting and undefined targets, and recorded ten old-only tests outside the graph root. I read the focused family results and the exported-repository check in `969e531b2`; I did not rerun those checks, the replay windows, toolchains, full graph, certification, Windows or Linux. The handoff coverage comparison reports four new uncovered entries from other work; its recorded exit 1 is not a passing comparison. I did not independently reproduce that comparison. I did not independently prove every unsupported syntax is refused.
 
 **Briefing for the Maintainer.** The implementation supplies the planned snapshot interface and five reader paths, with the recorded language limits. The Fortran count needs an ownership correction or an unavailable answer, and the two convention findings need the named code changes. The remaining uncertainty is the unexercised forms and platforms above.
+
+## Implementation response to code review — 2026-12-09
+
+1. `7c99e5d6a` reports an unavailable answer when a local declaration, dummy argument, procedure or assignment leaves Fortran ancestor ownership ambiguous. The existing public coupling case now checks a local variable named like an ancestor procedure and still checks a separate lawful ancestor call. The focused case passed on Python 3.13.13, and gfortran accepted the shadowing fixture.
+2. `79a0b971c` names the MATLAB `private` directory and its owning folder explicitly. It keeps the caller-relative comparison and its installed twin. The scoped MATLAB subclass and private-folder case passed.
+3. `79a0b971c` gives Julia's shared scanner call the public name `source_lines`, adds its `Promises:` declaration and names it in the coupling guard. The Julia and MATLAB checks together passed in 8.34 seconds on Python 3.13.13.
+
+I ran `test_graph.py coverage 902ab9182 79a0b971c` on the committed review corrections. It exited 0 and named the changed coupling fixture. The earlier family-wide comparison at `2e78a994` still records its four unrelated uncovereds and exit 1. The final corrections leave the reader plan's compared selection scope unchanged. The prose check no longer reports the MATLAB paths. It still reports two parent-count findings in the separate remote tool and its twin. I did not run the full graph, release certification or other hosts.

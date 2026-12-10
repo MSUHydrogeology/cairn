@@ -1,7 +1,7 @@
 # Plan: Test coupling as a report of the test graph
 
 **Source proposal**: dev/proposals/archive/2026-12-09-claude-test-coupling-in-the-test-graph.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/conventions.md`, `dev/rules/testing.md`
@@ -152,3 +152,11 @@ Verdict: **REVISE.** The five unchecked languages are not shown to meet the acce
 > Keep the graph’s counting rule (Recommended)
 
 **Scope delta:** The Python report keeps distinct resolved private names and the graph's configured test list. The decision allows the differences documented in `9fdae7b2a`: repeat occurrences count once, undefined names do not count, and cases outside the configured test roots are outside the report. The existing dunder rule treats dunder names as public.
+
+## Implementation response to code review — 2026-12-09
+
+1. The [five-reader plan](2026-12-09-test-coupling-five-readers.md) supplied the missing Fortran, Java, Julia, MATLAB and Rust source facts and links. Each reader's evidence records the cases it can establish and the cases it reports as unavailable.
+2. `c35428410` distinguishes direct C and C++ source includes from header links. The public coupling fixture counts one reachable static name in each language through a direct include.
+3. `c35428410` surfaces unreadable imported source as incomplete. The public coupling fixture checks that strict mode fails for that case.
+
+The Maintainer accepted the reported Python counting differences above. The five-reader plan holds the final committed comparison and review outcome. I ran no full graph or release certification.
