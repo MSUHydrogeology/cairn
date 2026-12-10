@@ -64,6 +64,11 @@ not human-trial evidence or measurements of an adopter.
 
 ## Release Assessment
 
+For each release cut, add a dated ranked-recommendations subsection. For each
+ranked recommendation, name the copy, shared function, option needed,
+preserving test and lines it would delete. Give each rejected lead one line.
+Recommendations become work through the usual proposal or plan.
+
 ### v0.9 development snapshot — 2026-11-26
 
 **What changed shape?** Getting Cairn into a science project and checking a
