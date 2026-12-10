@@ -1,7 +1,7 @@
 # Audit slow tests and broad guards
 
 **Author**: Codex
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-Inventory timings for all current test files, then run a bounded set of experiments on the three slowest candidates. Keep changes that save measurable time or avoid unnecessary reruns while preserving the tests' promises and protected checks.
+Inventory saved timings and run bounded experiments on the three named candidates. Keep changes that measurably reduce runtime or unnecessary reruns while preserving the tests' promises and protected checks. Record possible removals for a separate proposal that names each test. Add a test only with a full justification and the Maintainer's approval. Broader coverage is outside the audit's objective.
 
 ## Context
 
@@ -113,3 +113,9 @@ I found no proposed change to a governing rule.
 1. The stored Python timings are summed pytest phase seconds. Record elapsed wall time separately. Compare passing results with the same named cases, host, Python interpreter, worker count and comparable load and fixture conditions. The three candidate files have changed since `d3d863a02`, so their saved durations rank candidates and do not serve as performance baselines without that comparison. Use an existing comparable pass first. For a selected performance question that lacks one, measure the same named cases once on each commit. Routine verification continues to use its existing rule. Mark an unresolved timing as a gap.
 2. Inventory every current tracked test file as usable, stale or missing before measuring gaps. The first experiments target `tests/test_test_graph_port.py`, `tests/test_upgrade.py` and `tests/test_upgrade_module_additions.py`. Use at most six individually named cases across the three files and at most 12 minutes of wall time for the experiments. A timing change earns its keep if the matched experiment saves at least 10 percent and two seconds of elapsed time for the selected group with the same outcome. End the experiment when the cases are decided or either limit is reached. If no measured change earns its keep, record the inventory and the open timing gaps. Case-file counts are cumulative within the original run scope.
 3. Record the promise, its other inputs and its host, process or installation boundary before editing a guard or invocation. Use one edit to the promised behavior and one unrelated edit that the broad guard used to select. Retain selection for any additional dependency or retain the broader guard. Keep the existing upgrade linked-path refusals, protected checks and native host reach. A change that reduces those protections needs its existing review and approval.
+
+## Maintainer Decision — 2026-12-09
+
+> I accept your proposal for the guard audit, with the proviso that test removal is a secondary goal. A follow-on proposal would list those to remove. Any added tests must be approved, and fully justified. The goal isn't more thorough test coverage here. There's little evidence that we have such an issue.
+
+Accepted at the proposed standard tier with those limits. The audit may streamline existing cases and narrow guards where the evidence supports it. Deletions require a separate proposal listing the tests. Adding a test requires a full justification and prior approval.
