@@ -5,15 +5,20 @@ Guards:
 - dev/tools/_test_graph/core/cli.py
 - dev/tools/_test_graph/languages/python/reader.py
 - dev/tools/_test_graph/languages/matlab/reader.py
+- dev/tools/_test_graph/languages/c/reader.py
+- dev/tools/_test_graph/languages/cpp/reader.py
 
 Whole-file guard reasons:
 dev/tools/_test_graph/core/coupling.py -- every case runs the report through the one command and reads its output.
 dev/tools/_test_graph/core/cli.py -- the cases call the `coupling` verb through the parser, with and without `--strict`.
 dev/tools/_test_graph/languages/python/reader.py -- the report counts names from the facts this reader gives; a change to its public rule changes the counts.
 dev/tools/_test_graph/languages/matlab/reader.py -- the not-checked case reads a MATLAB test through this reader.
+dev/tools/_test_graph/languages/c/reader.py -- the report distinguishes direct source includes from header links.
+dev/tools/_test_graph/languages/cpp/reader.py -- the report distinguishes direct source includes from header links.
 
 Promises:
 - Advisory mode exits 0 and strict mode exits 1 when a test reaches a private name, lacks a guard list or cannot be read.
+- An unreadable imported source gives no private reach count and makes strict mode fail.
 - A test reaches a private name only through a name its target file defines and its reader does not list as public.
 - A fixture or helper under the tests root, a test in a nested repository or virtual environment and a `test_*.py` tool outside the tests root are not reported.
 - For each language whose reader states what is public (python, c, cpp, javascript, r), a test that reaches one private and one public name of a project file, and one name the file does not define, has a private reach of one.
@@ -136,6 +141,13 @@ def test_failures_name_the_file_with_an_escaped_name(tmp_path):
     assert " " not in text
 
 
+def test_an_unreadable_import_is_incomplete_and_strict_fails(tmp_path):
+    root = _project(tmp_path, {"lib/mod.py": "def broken(:\n", "tests/test_import.py": GUARDED + "from lib import mod\nmod.shown()\n"})
+    status, rows, text, _ = _run(root, "--strict")
+    assert status == 1 and rows["tests/test_import.py"]["private_reach"] is None
+    assert '"unreadable:lib/mod.py"' in text and _run(root)[0] == 0
+
+
 def test_helpers_nested_trees_and_tools_outside_the_tests_root_are_not_reported(tmp_path):
     files = {
         "tests/helper.py": "def _secret():\n    pass\n",
@@ -179,12 +191,12 @@ _LANGUAGES = {
     "c": ("c", "setup.c", "// setup\n", "lib/lib.c",
           "// Promises:\n// - x\nstatic int hidden(void) { return 1; }\nint shown(void) { return 2; }\n",
           "tests/c/test_lib.c",
-          "// Guards:\n// - lib/lib.c\n#include \"../../lib/lib.h\"\nint main(void) { return hidden() + shown() + other(); }\n",
+          "// Guards:\n// - lib/lib.c\n#include \"../../lib/lib.c\"\nstatic int other(void) { return 0; }\nint main(void) { return hidden() + shown() + other(); }\n",
           True),
     "cpp": ("cpp", "setup.cpp", "// setup\n", "lib/lib.cpp",
             "// Promises:\n// - x\nstatic int hidden() { return 1; }\nint shown() { return 2; }\n",
             "tests/cpp/test_lib.cpp",
-            "// Guards:\n// - lib/lib.cpp\n#include \"../../lib/lib.h\"\nint main() { return hidden() + shown() + other(); }\n",
+            "// Guards:\n// - lib/lib.cpp\n#include \"../../lib/lib.cpp\"\nstatic int other(void) { return 0; }\nint main() { return hidden() + shown() + other(); }\n",
             True),
     "javascript": ("javascript", "setup.js", "// setup\n", "lib/lib.js",
                    "// Promises:\n// - x\nexport function shown() { return 1; }\nfunction hidden() { return 2; }\n",
@@ -215,7 +227,13 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
     plugin, setup, setup_text, code, code_text, test, test_text, counted = _LANGUAGES[language]
     table = (f'\n[tool.test_graph.plugins.{plugin}]\ntests = "tests/{plugin}"\nsetup = "{setup}"\n'
              f'canaries = ["{test}"]\n')
-    root = _project(tmp_path, {setup: setup_text, code: code_text, test: test_text})
+    files = {setup: setup_text, code: code_text, test: test_text}
+    if language in ("c", "cpp"):
+        header_test = test.replace("test_lib", "test_header")
+        files["lib/lib.h"] = "int shown(void);\n"
+        files[header_test] = (test_text.replace(f'../../lib/lib.{language}', '../../lib/lib.h')
+                              .replace("int main", "static int hidden(void) { return 3; }\nint main"))
+    root = _project(tmp_path, files)
     (root / "pyproject.toml").write_text(TABLE + table, encoding="utf-8")
     _git(root, "add", "-A")
     _git(root, "commit", "-qm", "plugin")
@@ -225,6 +243,8 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
     assert row["language"] == language and row["missing_promises"] is False
     if counted:
         assert row["private_reach"] == 1  # the private name, not the public one or the one the file lacks
+        if language in ("c", "cpp"):
+            assert rows[header_test]["private_reach"] == 0
     else:
         assert row["private_reach"] is None
         assert f"{language}: 1 test file(s); private reach not checked" in text

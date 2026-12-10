@@ -30,8 +30,8 @@ def _external(line, name, code):
 
 
 def _links(code):
-    """Read the quoted includes of a file: ``[('', reference, None)]`` (a whole file, no member)."""
-    return [('', found[1], None) for found in _INCLUDE.finditer(code)]
+    """Read quoted includes, retaining the reference so the report can distinguish a header from a source."""
+    return [(found[1], found[1], None) for found in _INCLUDE.finditer(code)]
 
 
 def _resolve(reference, path):

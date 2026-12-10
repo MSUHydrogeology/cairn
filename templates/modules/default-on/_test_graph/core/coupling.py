@@ -62,6 +62,31 @@ def _private(owner, name):
     return owner is not None and (name in owner['kinds'] or name in owner['imports']) and name not in owner['public']
 
 
+def _unreadable_imports(index, summary):
+    """Return opaque files reached by a test's imports and attribute chains."""
+    opaque, bound = set(), {}
+
+    def record(entity):
+        if entity is not None and entity[0] == 'opaque':
+            opaque.add(entity[1])
+        elif entity is not None and entity[0] == 'module' and entity[1] in index['opaque']:
+            opaque.add(index['opaque'][entity[1]])
+        return entity
+
+    for name, target, member in summary['allImports']:
+        if target not in index['packages']:
+            continue
+        entity = ('module', target) if member is None else select.resolve_member(index, target, member, set())
+        bound[name] = record(entity)
+    for chain in summary['chains']:
+        entity = bound.get(chain[0])
+        for part in chain[1:]:
+            if entity is None or entity[0] != 'module':
+                break
+            entity = record(select.resolve_member(index, entity[1], part, set()))
+    return opaque
+
+
 def _reach(index, summary, byPath, testsPrefix, byNames=False):
     """Return the ``{(path, name)}`` of private names this test uses from the project files it imports."""
     found = set()
@@ -78,7 +103,9 @@ def _reach(index, summary, byPath, testsPrefix, byNames=False):
         if member is None:
             entity = ('module', target)
             owner = index['modules'].get(target)
-            if byNames and owner is not None:  # the file as a whole: every private name the test spells
+            language = _language(summary['path'], index['config'])
+            direct = language not in ('c', 'cpp') or name.endswith(('.c', '.cpp'))
+            if byNames and direct and owner is not None:  # a direct whole-file import: names the test spells
                 for defined in owner['kinds']:
                     if defined in summary['names']:
                         count(owner, defined)
@@ -110,8 +137,8 @@ def scan(root, config):
     """Return ``(rows, failures)`` for the tests of the working tree, read the way ``coverage --current`` reads it.
 
     Promises:
-    - Give one row per readable test file with its language, ``private_reach`` (None when the language is not checked)
-      and ``missing_promises``; name each refused or unreadable test file in the failures.
+    - Give one row per readable test file with its language, ``private_reach`` (None when unchecked or incomplete)
+      and ``missing_promises``; name each refused or unreadable test or imported source file in the failures.
     - Start no test and write nothing.
     """
     refusals = StringIO()
@@ -128,12 +155,14 @@ def scan(root, config):
             continue  # a nested repository, worktree or virtual environment is a separate tree
         language = _language(path, config)
         counted = _checks_reach(path, config)
-        reach = len(_reach(index, summary, byPath, config['testsPrefix'], _by_names(path, config))) if counted else None
+        opaque = _unreadable_imports(index, summary)
+        failures.extend('unreadable:' + target for target in opaque)
+        reach = len(_reach(index, summary, byPath, config['testsPrefix'], _by_names(path, config))) if counted and not opaque else None
         rows.append({'language': language, 'path': path, 'private_reach': reach,
                      'missing_promises': not (summary['promises'] or summary['fileGuards'])})
     failures.extend('unreadable:' + path for path in index['opaque'].values() if select.is_test_file(path, config) and not _in_separate_tree(root, path))
     rows.sort(key=lambda row: (row['language'], -(row['private_reach'] or 0), not row['missing_promises'], row['path']))
-    return rows, sorted(failures)
+    return rows, sorted(set(failures))
 
 
 def report(root, config, out, *, strict=False):
@@ -149,10 +178,11 @@ def report(root, config, out, *, strict=False):
         sections[row['language']].append(row)
     print('Test coupling: read-only; no test was started and nothing was written.', file=out)
     print('Private reach counts the distinct private names a test uses from the project files it imports.', file=out)
+    print('A null private reach is unchecked or incomplete; see the language heading and scan failures.', file=out)
     print('Refusal tests and hostile-state tests using internal hooks stay; private reach is not a deletion list.', file=out)
     for language in sorted(sections):
         group = sections[language]
-        counted = group[0]['private_reach'] is not None
+        counted = _checks_reach(group[0]['path'], config)
         print(f'{language}: {len(group)} test file(s)' + (', worst first:' if counted else f'; {_REFUSED}:'), file=out)
         for row in group:
             print(json.dumps(row, ensure_ascii=True, sort_keys=True), file=out)
