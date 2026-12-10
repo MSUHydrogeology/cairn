@@ -63,3 +63,16 @@ The accepted work is the Cairn advisory report and the confirmed documentation r
 - Three focused public checks passed on macOS with Cairn Python 3.13, and the extended contextual fixture also passed after adding a review-only assertion. It exercises source-link priority, both manifest locations, review-only status, launcher failure and checkout mismatch. The installed and source checker copies match byte for byte. The shared-tree graph declined to record results because other tracked inputs changed during the run. The isolated run is still outstanding.
 - A scratch documentation-plan install supplied all three recipient files. The two corrected pasted blocks both named the installed project guide, and the root entry link resolved. The release lifecycle text and checklist passed the scoped claim, link and snippet checks. Neutrality still has the existing three findings in the session-routines document. The ZIP guard was not exercised by this implementation.
 - The lock hashes and changelog are pending a short shared-file edit after an overlapping work intent clears.
+
+## Code review by Codex (GPT-6.2 Sol, Internal) on 2026-12-09
+
+**Verdict. Revise two points.** I read product commit `97ae92e6a`, the accepted proposal, plan and reported focused checks. I ran the public detailed report with Cairn Python 3.13 on a scratch export of the product commit, with a short Markdown probe added to its index. I did not rerun the suite or build a ZIP.
+
+**Foundations**
+
+1. **What already exists?** The caller uses the published installer manifest and existing boundary reader. The focused fixture checks a direct checkout dependency beside an installer reference.
+2. **Is the arc complete?** The compact summary, detailed view, incomplete result, repaired paste passages and release procedure are present. The two gaps below affect what the program reports and whether the graph can identify the check.
+3. **Is there a simpler set?** Extend the existing positive fixture and correct its narrow guard. The two public functions carry promise blocks and the new private helpers have no external callers.
+
+1. **An enclosed checkout link with a space disappears.** In `dev/tools/link_check.py` at lines 127, 129 and 1304–1308, the existing token patterns split on whitespace before the Cairn classifier strips enclosing angle brackets. In the public probe, `[control](<../dev/README.md>)` reported a Cairn checkout reference. The report omitted both `[notes](<../dev/review notes.md>)` and `[notes ref]: <../dev/review notes.md>`, even with the target in the index. Capture an enclosed destination before the bare-target case in the Cairn report for both links and reference definitions. Use a spaced checkout target in the same public fixture and retain the adopter command's parsing.
+2. **The test graph cannot resolve the new guard.** The implementer's isolated graph coverage run reported the dotted `dev.release.report_boundary.main` guard unresolved. It is declared in `tests/test_doc_drift_tools.py` at line 14. Use the path-qualified symbol `dev/release/report_boundary.py::main` and confirm coverage resolves it.
