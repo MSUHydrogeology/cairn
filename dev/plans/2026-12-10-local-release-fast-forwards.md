@@ -96,3 +96,13 @@ Step 1 is `d341cf50f`. The local and shipped entry and collaboration clauses mat
 `prose_diff.py 25961e150 d341cf50f` reported 32 changed and five added prose units, with no removed units; it reports the YAML lock as raw data, checked separately above. The deliberate rule changes are the attended, directly approved local release fast-forward; the seven focused improvement sweeps; and the previous-security-list scope for test weakening. The cut keeps candidate-bound certification, shipped-prose and security checks. Its Step 3 serializes and rechecks the branch, tip and checkout; Step 6 reads the approved candidate; Steps 7–9 carry the signed tag object, gate commit and tried ZIP digest through the push and publication. Drain and unattended runs still park the merge. The Maintainer retains approval, signing, tagging, protected pushes and publication.
 
 I checked the listed clean, mismatched, dirty, detached, ahead, diverged and unattended conditions by reading the final clauses. I also traced the retained scanner, signing, push and publication commands against the prior procedure. I did not execute a merge, tag, push, scan, graph, test or cut. The cut's checks remain due on its candidate.
+
+## Code review -- Codex (Reviewer) -- 2026-12-10
+
+**ACCEPT.** I read the ready plan at `25961e150`, the nine-path implementation at `d341cf50f` and the verification record at `9e3dcb1c`. I found no material variance from the approved local authority or cut sequence. The collaboration clauses require direct approval in the acting agent's chat, serialization, the immediate branch, cleanliness and tip recheck, and the final exact-commit check; unattended runs park the merge. The release procedure binds both Step 6 ranges to the candidate and carries the signed tag object, gate commit and ZIP digest through the try-out and push. The recorded prose, twin, lock and integrity checks cover the implementation's stated changes. I ran no release command, test, merge or scan; candidate certification remains due at the cut.
+
+**Foundations**
+
+1. **What already exists?** The existing fast-forward command, release checks and push script remain in use. Planned symbols checked: none; the change adds no code symbols.
+2. **Is the arc complete?** The entry and collaboration rules, Consumer safeguard, skill twins, scoped lock rows and release procedure carry the approved rule and sequence; the Maintainer retains approval, signing and publication.
+3. **Is there a simpler set of changes, including fewer tests?** The existing prose and integrity checks plus the recorded direct reads fit this prose change; no new permanent test is needed.
