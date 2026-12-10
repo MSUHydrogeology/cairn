@@ -13,7 +13,6 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 ## Waiting on you
 
 - **Waiting on Maintainer**: Turn on the security settings for Cairn's repository on GitHub (step 1 of the accepted host security proposal).
-- **Waiting on Maintainer**: Name an adopter to run the verification example in the [Step 6 plan](plans/2026-12-09-validation-guide.md#shown-working).
 - **Waiting on Maintainer**: Two one-time checks from the release-preflight note: is GitHub's release immutability on for Cairn, and does Zenodo's v0.10.1 record preserve the release ZIP?
 - **Waiting on Maintainer**: Decision on the [architecture-module proposal](proposals/2026-12-09-claude-strengthen-the-architecture-module.md): accept at heavy tier?
 
@@ -71,7 +70,7 @@ Focus (Maintainer, 2026-12-07): make sure everything Cairn has built is well bui
 | 4 | Rebuild `test_coupling.py` as a language-independent test-graph report command, adding the graph's `public` answer and test-to-code links for every language it reads | accepted (standard) 2026-12-09; plan awaiting review | [proposal](proposals/archive/2026-12-09-claude-test-coupling-in-the-test-graph.md) · [plan](plans/2026-12-09-test-coupling-in-the-test-graph.md) |
 | 4 | Fold the interpreted runners' own execute steps (Python, Rust, MATLAB) into the shared row, and the build engine's R-only check into a spec step | accepted (standard) 2026-12-09; plan after the `_test_graph` rename | [proposal](proposals/2026-12-09-claude-fold-runner-execute-steps.md) |
 | 5 | ~~Benchmarking guide: how well does the code perform?~~ | done; plan archived | [plan](plans/archive/2026-12-09-benchmarking-guide.md) · [design note](strategy/2026-12-07-claude-benchmarking-and-validation.md) |
-| 6 | Validation guide: does the code meet its scientific objectives? | implemented and reviewed; adopter run pending | [plan](plans/2026-12-09-validation-guide.md) · [design note](strategy/2026-12-07-claude-benchmarking-and-validation.md) · [#19](https://github.com/MSUHydrogeology/cairn/issues/19) |
+| 6 | Validation guide: does the code meet its scientific objectives? | implemented and reviewed; ready to archive | [plan](plans/2026-12-09-validation-guide.md) · [design note](strategy/2026-12-07-claude-benchmarking-and-validation.md) · [#19](https://github.com/MSUHydrogeology/cairn/issues/19) |
 | 7 | Host security tools as a second layer beside Cairn's own checks | accepted; its plan is next; the Maintainer turns the settings on and reads the alerts | [proposal](proposals/2026-12-07-claude-host-security-layer.md) · [strategy note](strategy/2026-12-04-claude-host-security-tools.md) |
 | 8 | ~~Run the Consumer on modflow_tools, then decide whether to offer it~~ | done; archived 2026-12-09; the Maintainer keeps the Consumer local (`79502ee29`) | [proposal](proposals/archive/2026-12-07-claude-revisit-the-consumer-offer.md) · [the pass](measurement/consumer.md#adopter-pass-on-modflow_tools) |
 | 8 | ~~Adopter layout-page trial~~ | done; archived 2026-12-09; two pairs, no difference observed in copies of shared tools | [trial](plans/archive/2026-11-20-layout-page-trial.md) |
@@ -96,6 +95,8 @@ Not scheduled; each returns when its trigger fires.
 
 - Outside adopter interview and testimonial. Resume when an outside adopter agrees to participate. [Survey strategy](strategy/2026-10-27-antigravity-adopter-survey-instrument.md#recommendation).
 - Independent adopter feedback and the outside correctness trial. Resume when an outside science team agrees to try Cairn end to end.
+- Try the [benchmarking guide](../templates/modules/team-gated/benchmarking.md) on an adopter project. Resume when an adopter uses the guide to design a benchmark or update a baseline.
+- Try the [verification and validation guide](../templates/modules/team-gated/validation.md) on an adopter project. Resume when an adopter uses the guide to design a known-answer check or assess fit against observations.
 - Look up known vulnerabilities in conda-forge packages (Basilisk). Deferred until Basilisk offers batch requests, smaller responses, or a complete result for a named artifact in one request. [Archived plan](plans/archive/2026-12-02-basilisk-conda-forge-audit.md).
 - Evaluate Cairn Plain Language: late January 2027.
 - Move the architecture analysis tools out of the test graph and into the architecture module's toolset, so the code map does not need the test graph. The Maintainer, 2026-12-09: "Mark as a deferred follow-up that the architecture analysis tools should be moved out of the test graph and into the architecture module toolset." And: "For architecture analysis tools, I mean both the parts that explain the language to the core, but also a core that maps the functional relationships in a comprehensible way." Returns when a project wants the architecture module without the test graph, or on the Maintainer's word. [Proposal](proposals/2026-12-09-claude-strengthen-the-architecture-module.md).

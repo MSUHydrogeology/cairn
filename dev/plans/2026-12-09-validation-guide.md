@@ -1,8 +1,7 @@
 # Plan for the verification and validation guide
 
 **Source proposal**: dev/proposals/archive/2026-12-07-claude-validation-guide.md
-**Status**: implementing
-**Waiting on Maintainer**: name an adopter for the worked case
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/planning-board.md`, `dev/rules/working-agreements.md`
@@ -26,11 +25,13 @@ Ship an optional guide that helps scientific projects check whether their code s
 
 ## Scope check
 
-The accepted proposal supplies the adopter guide, including its brief worked case and the adopter run as acceptance evidence. The new work is descriptive guidance and its packaging. No governing rules, new tool, pass-or-fail gate or graph behavior changes. The reference model supplies evidence for the guide. Separate example projects, modifications to the reference ports and a wider scientific study are outside this pass.
+The accepted proposal supplies the adopter guide and its brief worked case. The new work is descriptive guidance and its packaging. No governing rules, new tool, pass-or-fail gate or graph behavior changes. The reference model supplies evidence for the guide. Separate example projects, modifications to the reference ports and a wider scientific study are outside this pass.
+
+**Scope delta.** The original proposal required an adopter run before closeout. The Maintainer, 2026-12-09: “Plans aren't supposed to have any Maintainer interaction unless some new scope comes up” and “Put deferred items to test benchmarking and validation guides on adopter projects”. The implementation closes on the checked Cairn example. An adopter trial is a separate follow-up on the board.
 
 ## Shown working
 
-- Read the full cited works before relying on them. Check relevant claims against the specification, the earlier evidence and LHM's verification documentation. Check the one-day case against its independently derived result and check that reversing recharge fails the same comparison. This is Cairn's internal evidence. The Maintainer can nominate a groundwater adopter, with LHM the candidate because its verification guide already uses the same water-balance terms. The adopter runs the guide's positive and sign-reversed cases under its run rules and records the revision, command, inputs, final heads, tolerance and outcome. Record the adopter evidence before closing the plan, or list the named wait separately on the board.
+- Read the full cited works before relying on them. Check relevant claims against the specification, the earlier evidence and LHM's verification documentation. Check the one-day case against its independently derived result and check that reversing recharge fails the same comparison. This is Cairn's implementation evidence. The separate adopter trial will check whether the guide supports work in an adopter project.
 - Use `python install/scaffold.py --manifest --config <profile>` with and without the module, then check explicit adoption in a scratch target. Confirm the guide can be selected on its own and that module inventory and lock reflect only the selected guides. Check installer integrity and existing module fidelity coverage. Use the standing claim, link, snippet and neutrality checks under Cairn's Python 3.13.
 
 ## Plan costs
@@ -66,11 +67,11 @@ Commit `4b6b3d4b0` adds the module, discovery and registration. I checked the ma
 
 I ran the guide's one-day case through the public Python run command using the reference model's own Python 3.13.13 environment. The control was within 1.69 × 10⁻¹⁴ m of 4 m at all eight cells. Reversing the solver's recharge sign in a scratch copy yielded 0 m at all eight cells and failed the unchanged 10⁻⁹ m comparison. I ran no field validation or other language ports.
 
-Remaining: an adopter runs the guide's worked case and records the comparison. Home: the Step 6 wait in `dev/PLANNING.md`.
+The adopter trial is recorded under Deferred follow-ups in `dev/PLANNING.md`.
 
 ## Code review response — Codex — 2026-12-09
 
-The guide now compares measured refinement to the method's expected convergence rate, says that disagreement can expose translation differences, and asks for observations representative of the intended conditions with their coverage stated. These wording changes address the findings in `ecf7b8b8`; the worked case, installer checks and tolerance are the same. The module implementation is complete. The adopter run is the remaining acceptance evidence.
+The guide now compares measured refinement to the method's expected convergence rate, says that disagreement can expose translation differences, and asks for observations representative of the intended conditions with their coverage stated. These wording changes address the findings in `ecf7b8b8`. The worked case, installer checks and tolerance are the same. The module implementation is complete.
 
 ## Code review by Codex (GPT-6.2 Sol, Internal) on 2026-12-09
 
