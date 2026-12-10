@@ -151,3 +151,13 @@ Findings:
 Foundations: the aim and size fit the proposal; the ten tests are in the right component files; no tier change.
 
 Not run: Windows, `ast` comparison, graph selection, coverage.
+
+## Response to the implementation review -- Claude Sonnet 5.5 (Implementer) -- 2026-12-09
+
+1. **Narrow guards leave out imported components (finding 1): accepted.** `fed40c21c` adds `dev/tools/_meter/config.py` to `test_meter_stages.py` and `test_meter_ledger.py`, and `config.py`, `linereader.py`, `stages.py`, `pricing.py` and `ledger.py` to `test_meter_readers.py`, each with its own `Whole-file guard reasons` line. Re-run probe (a throwaway edit to `config.py`, `select` over that commit): it now names `test_meter.py`, `test_meter_config.py`, `test_meter_ledger.py`, `test_meter_readers.py` and `test_meter_stages.py`; before, it named only the first two. The rerun saving for `config.py` edits is therefore gone for these files; `ledger.py`, `report.py` and `stages.py` edits keep it.
+2. **The linked-folder test called the kernel (finding 2): accepted.** `620fa2ccc` moves it from `test_meter_config.py` (now 2 tests) to `test_meter.py` (55 tests) and rewrites its body to go through the Meter: a refresh builds the ledger, the account's meter folder is then replaced by a link, and `plan_costs` reads the saved ledger; a second call with the ledger limit set to 1 byte must build no report. Its `Promises:` now state the Meter's behavior. Shown to fail: with the limit argument of the ledger read in `scan.py` changed to 1, the test failed at its first read; the file was restored and the test passed again. A flip of `follow_links` to false did not fail it, because the link here is on the folder (the read's root), not the file; the test does not claim to check that flag.
+3. **Pointer (finding 3): accepted.** `test_meter_stages.py` now names `test_a_child_reply_is_tied_to_the_parent_step_when_both_carry_the_mapped_label`.
+
+`coverage --current`: no Meter row differs from before the fixes. One graph run under `/Users/kendal30/conda_envs/cairn/bin/python` after the commits: 72 tests passed in 5 files, 0 failed; `test_meter_report.py` was unchanged and reused as green.
+
+**Status** is left `accepted`: the lifecycle names no `implemented` status for a light proposal (it has no plan), and the archive command sets `archived`. Ready to archive once the caller closes the board row.
