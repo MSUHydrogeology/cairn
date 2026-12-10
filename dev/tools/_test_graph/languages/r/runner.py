@@ -208,7 +208,6 @@ def _locked(root, config, tracked):
 def _plan(root, config, tracked, runtime, paths):
     """Return the package list to verify and a ``load`` line for each package on it."""
     locked = _locked(root, config, tracked)
-    refuse_test_folder_files(root, paths)
     return (_packages_name(config),), [('load', name) for name, _, _ in locked]
 
 
@@ -233,6 +232,7 @@ def _filter(raw):
 ROW = interpreted.Row(
     'r', 'R', 'CAIRN_R', '/usr/local/bin/Rscript', _PROBE, _BRIDGE_PATH, _DRIVER_PATH,
     lambda runtime: {'path': runtime['home'], 'version': runtime['version']}, refused=_FORBIDDEN,
-    refusals=_REFUSALS, identity_facts=_facts, plan=_plan, child=_child, filter=_filter, after=_after)
+    refusals=_REFUSALS, identity_facts=_facts, verify=refuse_test_folder_files, plan=_plan, child=_child,
+    filter=_filter, after=_after)
 
 globals().update(interpreted.interface(ROW))

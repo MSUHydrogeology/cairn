@@ -329,6 +329,20 @@ def test_each_file_gets_its_own_child_and_scratch_folder(stub_repo):
     assert list(evidence["files"]) == list(_paths("a", "b"))
 
 
+def test_a_row_verify_refusal_stops_the_run_before_any_child_starts(stub_repo):
+    root, config, log = stub_repo
+    seen = []
+
+    def refuse(checkout, paths):
+        seen.append((Path(checkout), tuple(paths)))
+        raise ValueError("this folder is refused")
+
+    with pytest.raises(ValueError, match="this folder is refused"):
+        interpreted.run(_stub_row(verify=refuse), root, _paths("a"), config=config)
+    assert seen == [(root.resolve(), _paths("a"))]
+    assert not log.exists() or "start" not in log.read_text()
+
+
 def test_a_one_child_row_runs_every_file_in_one_child(stub_repo):
     root, config, log = stub_repo
     interpreted.run(_stub_row(one_child=True), root, _paths("a", "b"), config=config)

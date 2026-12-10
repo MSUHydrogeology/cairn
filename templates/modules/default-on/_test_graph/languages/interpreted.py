@@ -72,6 +72,7 @@ class Row:
 
     The hooks are called in this order, each at the point shown: ``precheck(root)`` before anything is measured;
     ``identity_facts(root, config, program)`` (the identity fields; ``standard(program)`` by default);
+    ``verify(root, paths)`` (raises ``ValueError`` to refuse the run, before any child starts);
     ``plan(root, config, tracked, runtime, paths)`` giving ``(names to verify, extra request lines)``;
     ``child(runtime, folder, root, config, driver)`` giving ``(argv, env)``; ``filter(raw)`` giving
     ``(lines, removed)`` before the strict parse; ``after(root, config, tracked, runtime, removed)``; and, for the kept
@@ -99,6 +100,7 @@ class Row:
     one_child: bool = False  # one child for every file (start-up or builds are costly)
     precheck: object = None
     identity_facts: object = _facts
+    verify: object = None
     plan: object = None
     child: object = None
     filter: object = _keep
@@ -224,6 +226,8 @@ def run(row, root, paths, *, config, collect_only=False, workers=None, progress=
                           bridge=row.bridge, driver=row.driver, collect_only=collect_only,
                           check_host=row.refuse_host, no_collect=row.refuse_collect, precheck=row.precheck)
     shared.refuse_files(launch.tracked, row.refused)
+    if row.verify is not None:
+        row.verify(launch.root, launch.paths)
     names, extra = row.plan(launch.root, config, launch.tracked, launch.runtime, launch.paths) if row.plan else ((), ())
     launch.verified.update(names)
     files = launch.files()
