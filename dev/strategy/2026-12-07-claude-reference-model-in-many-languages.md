@@ -3,7 +3,7 @@
 **Author**: Claude Fable 5.2 (Strategy)
 **Model**: Claude Fable 5.2 (`claude-fable-5-2`)
 **Date**: 2026-12-07
-**Status**: draft
+**Status**: promoted (→ reference-model proposal and plans)
 **Type**: design-exploration
 **Surfaces this would feed**: the language-independent graph row in [`dev/PLANNING.md`](../PLANNING.md) ([#114](https://github.com/MSUHydrogeology/cairn/issues/114)); the accepted [benchmarking guide](../proposals/archive/2026-12-07-claude-benchmarking-guide.md) and [validation guide](../proposals/archive/2026-12-07-claude-validation-guide.md) proposals
 
@@ -99,3 +99,7 @@ The Maintainer, 2026-12-07: "That list of languages looks good to me. This shoul
 1. **The other languages:** R, C++, Fortran, C, Julia, Java, Rust and JavaScript. SQL and Shell are left out: no numerical model is written in them.
 2. **Ahead of benchmarking, validation and security,** which use the model. It was step 2 when the Maintainer said this; it is step 3 since the audits took step 1 the same day.
 3. **Each language gets a graph plugin,** tested on its copy of the model.
+
+## Outcome homes — 2026-12-10
+
+The [eight-language proposal](../proposals/archive/2026-12-07-claude-reference-model-in-eight-more-languages.md) and its archived plans record the model copies and plugins; the [v0.11 board](../PLANNING.md#v011) records their completion and the Python and MATLAB parity work. The [reference-model guide](../../reference-model/README.md) describes the current shared cases and commands. The [benchmarking](../plans/archive/2026-12-09-benchmarking-guide.md) and [validation](../plans/archive/2026-12-09-validation-guide.md) plans record how the guides used the model. Separate adopter trials and wider studies remain in the [board's deferred follow-ups](../PLANNING.md#deferred-follow-ups).
