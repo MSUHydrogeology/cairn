@@ -33,7 +33,7 @@ Measured at `6ffafdcb`: the installer's `_DEFAULT_ON_MODULES` and `_PRESETS` in 
 
 | Level | Starts with | Offered when |
 |---|---|---|
-| 1 Notebook | `AGENTS.md`, rules, conventions, session routines, light proposals only, the secrets rule, one result check | — |
+| 1 Notebook | `AGENTS.md`, rules, conventions, session routines, light proposals only, the secrets rule, available host secret scanning, one result check | — |
 | 2 Project | the full lifecycle (plans; standard and heavy tiers; independent review), claim check, documentation plan | a second contributor, or code others reuse |
 | 3 Team | work intents, the meter, the test graph, model selection | two agents work at once, or the test graph's trigger (below) |
 | 4a Large code | architecture review, code map, layout page, doc-drift prevention | the code passes a size or module count |

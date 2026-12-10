@@ -7,6 +7,8 @@
 
 # Module: web-hosting-security
 
+Use the security features your repository host provides as an additional layer. [GitHub](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-security-and-analysis-settings-for-your-repository) offers secret scanning, push protection, code scanning and Dependabot alerts; [GitLab](https://docs.gitlab.com/user/application_security/configuration/security_configuration_profiles/) offers secret detection, static application security testing (SAST) and dependency scanning. Your agent should check which features your host and tier provide and follow the project’s data rules and authorization before enabling them. These host features add to Cairn’s existing local and offline checks; keep those checks.
+
 > **Team-gated, explicit selection only.** Not derivable from the six
 > dimensional axes and absent from every preset — a project either hosts a site
 > whose transport posture matters or it does not, and no axis answer tells you

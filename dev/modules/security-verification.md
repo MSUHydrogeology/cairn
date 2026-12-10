@@ -6,6 +6,8 @@
      copy so every installed adopter passes its own claim checker too. -->
 # Module: security-verification
 
+Use the security features your repository host provides as an additional layer. [GitHub](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-security-and-analysis-settings-for-your-repository) offers secret scanning, push protection, code scanning and Dependabot alerts; [GitLab](https://docs.gitlab.com/user/application_security/configuration/security_configuration_profiles/) offers secret detection, static application security testing (SAST) and dependency scanning. Your agent should check which features your host and tier provide and follow the project’s data rules and authorization before enabling them. These host features add to Cairn’s existing local and offline checks; keep those checks.
+
 <!-- promises: Is left out when a module list or an opt-out excludes it. Is reported by the integrity check as altered when its installed copy is edited. Installs byte for byte as shipped, and Cairn's own copy matches it. Is installed by every preset. Carries the merge instruction that places the standing security text in the project's agent guide. -->
 
 **Selected when:** default-on — every adoption receives the dispatcher; an
