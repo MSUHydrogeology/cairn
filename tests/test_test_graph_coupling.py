@@ -10,6 +10,7 @@ Guards:
 - dev/tools/_test_graph/languages/c/reader.py
 - dev/tools/_test_graph/languages/cpp/reader.py
 - dev/tools/_test_graph/languages/java/reader.py
+- dev/tools/_test_graph/languages/fortran/reader.py
 
 Whole-file guard reasons:
 dev/tools/_test_graph/core/coupling.py -- every case runs the report through the one command and reads its output.
@@ -19,6 +20,7 @@ dev/tools/_test_graph/languages/matlab/reader.py -- the not-checked case reads a
 dev/tools/_test_graph/languages/c/reader.py -- the report distinguishes direct source includes from header links.
 dev/tools/_test_graph/languages/cpp/reader.py -- the report distinguishes direct source includes from header links.
 dev/tools/_test_graph/languages/java/reader.py -- the report uses both its visibility facts and completed type links.
+dev/tools/_test_graph/languages/fortran/reader.py -- the report uses its visibility facts and completed module links.
 
 Promises:
 - Advisory mode exits 0 and strict mode exits 1 when a test reaches a private name, lacks a guard list or cannot be read.
@@ -212,8 +214,12 @@ _LANGUAGES = {
           "tests/r/test-lib.R",
           "# Guards:\n# - lib/lib.R\nsource(\"../../lib/lib.R\")\nshown(); .hidden(); other()\n", True),
     "fortran": ("fortran", "setup.f90", "! setup\n", "lib/lib.f90",
-                "! Promises:\n! - x\nmodule lib\ncontains\nsubroutine shown()\nend subroutine shown\nend module lib\n",
-                "tests/fortran/test_lib.f90", "! Guards:\n! - lib/lib.f90\nprogram t\nuse lib\nend program t\n", False),
+                "! Promises:\n! - x\nmodule lib\nprivate\npublic :: &\n & shown\n"
+                "integer, public :: value = 1\ninterface\nmodule subroutine hidden()\nend subroutine hidden\n"
+                "module subroutine shown()\nend subroutine shown\nend interface\nend module lib\n",
+                "tests/fortran/test_lib.f90", "! Guards:\n! - lib/lib.f90\nsubmodule (lib) test_lib\ncontains\n"
+                "module procedure hidden\nend procedure hidden\nmodule procedure shown\nend procedure shown\n"
+                "subroutine exercise()\ncall hidden()\ncall shown()\nend subroutine exercise\nend submodule test_lib\n", True),
     "java": ("java", "Setup.java", "// setup\n", "lib/Lib.java", "// Promises:\n// - x\npublic class Lib { static void call() {} }\nclass Hidden { static void call() {} }\n",
              "tests/java/LibTest.java", "// Guards:\n// - lib/Lib.java\npublic class LibTest { Lib a; Hidden b; int other; }\n", True),
     "julia": ("julia", "setup.jl", "# setup\n", "lib/lib.jl", "# Promises:\n# - x\nshown() = 1\n",
@@ -232,6 +238,13 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
     table = (f'\n[tool.test_graph.plugins.{plugin}]\ntests = "tests/{plugin}"\nsetup = "{setup}"\n'
              f'canaries = ["{test}"]\n')
     files = {setup: setup_text, code: code_text, test: test_text}
+    if language == "fortran":
+        files["lib/bridge.f90"] = "module bridge\nuse lib, only: renamed => shown\nprivate\npublic :: renamed\nend module bridge\n"
+        files["tests/fortran/test_external.f90"] = ("! Guards:\n! - lib/lib.f90\nprogram external\n"
+            "use lib, only: alias => &\n & shown, value\ncall alias()\nprint *, value\nend program external\n")
+        files["tests/fortran/test_bridge.f90"] = ("! Guards:\n! - lib/lib.f90\nprogram test_bridge\n"
+            "use bridge, only: final => renamed\ncall final()\nend program test_bridge\n")
+        files["tests/fortran/test_unknown.f90"] = "! Guards:\n! - lib/lib.f90\nprogram test_unknown\nuse missing_module\nend program test_unknown\n"
     if language == "java":
         files["lib/other/Foreign.java"] = "package other;\nclass Hidden { }\n"
         files["tests/java/OtherTest.java"] = "// Guards:\n// - lib/Lib.java\npackage elsewhere;\nclass OtherTest { int Hidden; }\n"
@@ -255,6 +268,21 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
     assert row["language"] == language and row["missing_promises"] is False
     if counted:
         assert row["private_reach"] == 1  # the private name, not the public one or the one the file lacks
+        if language == "fortran":
+            assert rows["tests/fortran/test_external.f90"]["private_reach"] == 0
+            assert rows["tests/fortran/test_bridge.f90"]["private_reach"] == 0
+            assert rows["tests/fortran/test_unknown.f90"]["private_reach"] is None
+            source = root / "lib/lib.f90"
+            source.write_text(code_text.replace("integer, public :: value = 1", "integer, public :: value = 2"))
+            out, err = io.StringIO(), io.StringIO()
+            assert cli.main(["select", "HEAD"], out, err, root) == 0, err.getvalue()
+            assert "tests/fortran/test_bridge.f90" in out.getvalue()
+            (root / "lib/bridge.f90").write_text(files["lib/bridge.f90"].replace("use lib", "use missing_module"))
+            _, unavailable, _, _ = _run(root)
+            assert unavailable["tests/fortran/test_bridge.f90"]["private_reach"] is None
+            source.write_text(code_text.replace("value = 1", "value = 1)"))
+            _, malformed, _, _ = _run(root)
+            assert malformed["tests/fortran/test_external.f90"]["private_reach"] is None
         if language == "java":
             assert rows["tests/java/OtherTest.java"]["private_reach"] == 0
             assert rows["tests/java/ExprTest.java"]["private_reach"] == 1
