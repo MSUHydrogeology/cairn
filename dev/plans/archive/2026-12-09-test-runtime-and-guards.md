@@ -120,6 +120,19 @@ The 44 stale timings and four missing timings remain visible in the inventory. N
 
 **Closeout review response.** I assigned an audit disposition to each of the 48 gaps and recorded the source changes beside its saved time in `/private/tmp/cairn-runtime-audit.2au9up/gap-disposition.csv`. The three named stale files drove the experiment or setup inspection. Among the other 41 stale files, the highest saved phase time was 153.44 seconds for `tests/test_upgrade_removes_retired_files.py`, below the smallest named candidate's 248.00 seconds. Source changes make those timings provisional. I found no other evidence that these files would displace the pilot or support a different safe fixture change. The four missing files are `tests/test_remote_tool.py`, `tests/test_session_environment.py`, `tests/test_test_graph_coupling.py` and `tests/test_test_graph_project_trust.py`. Their recently changed paths are useful inputs to the next ordinary Mac graph check, which will fill their timing records. They do not establish a comparable baseline for this paired optimization. Keep all remaining gaps visible in the inventory and refresh them when those files run for ordinary work.
 
+## Later Mac graph evidence — 2026-12-10
+
+The ordinary Mac batches supplied all four missing file timings. I read the format-12 graph with Cairn Python 3.13.13 at `b3efa7cf3`. All four passes apply at that commit and each recorded zero skips.
+
+| File | Saved test time (seconds) | Run commit |
+|---|---:|---|
+| `tests/test_remote_tool.py` | 0.32 | `8a50aba68` |
+| `tests/test_session_environment.py` | 26.93 | `7e39a1dc3` |
+| `tests/test_test_graph_coupling.py` | 24.92 | `552f624bf` |
+| `tests/test_test_graph_project_trust.py` | 42.45 | `51a72df25` |
+
+These file timings fill the four inventory gaps. The experiment's two-case comparison still rests on its original paired runs.
+
 ## Plan costs
 
 <!-- The archive command fills this table from saved measurements. -->
