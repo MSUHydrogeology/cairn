@@ -126,7 +126,7 @@ def _compiler(role, root, entry=None, *, probe_project=False):
     if value is not None:
         path, tracked = shared.project_program(value, env, default, root=root, name=role)
         if tracked and not probe_project:
-            return {'path': str(path), 'sha256': '', 'version': '', 'version_sha256': '',
+            return {'path': tracked, 'sha256': '', 'version': '', 'version_sha256': '',
                     'harness_version': '', 'project_input': tracked}
         if tracked:
             with tempfile.TemporaryDirectory(prefix='cairn-version-') as folder:
@@ -158,7 +158,7 @@ def _jar(env_name, default, root, value=None):
     if value is not None:
         path, tracked = shared.project_program(value, env_name, str(Path.home() / default), root=root,
                                                section='settings', name=env_name, executable=False)
-        return {'path': str(path), 'sha256': '' if tracked else shared.file_sha256(path),
+        return {'path': tracked or str(path), 'sha256': '' if tracked else shared.file_sha256(path),
                 **({'project_input': tracked} if tracked else {})}
     value = os.environ.get(env_name) or str(Path.home() / default)
     root = Path(root).resolve()
@@ -215,7 +215,7 @@ def identity(language, root, *, config):
 
     Promises:
     - Bind host program identities and the build tools into the runner identity.
-    - Identify tracked project programs without running them for measurement.
+    - Identify tracked project programs by checkout-relative name without running them for measurement.
     """
     shared.refuse_host()
     root, row = Path(root).resolve(), ROWS[language]
@@ -231,9 +231,10 @@ def identity(language, root, *, config):
         tools = _compilers(row, root, entry)
         project_inputs = sorted(item['project_input'] for item in (jdk['java'], jdk['javac'], junit, gson, *tools.values())
                                 if 'project_input' in item)
-        return {'path': jdk['java']['path'], 'version': jdk['version'], 'sha256': jdk['java']['sha256'],
-                'version_sha256': jdk['java']['version_sha256'], 'reported': jdk['reported'],
-                'javac_path': jdk['javac']['path'], 'javac_sha256': jdk['javac']['sha256'],
+        project_java = jdk['java'].get('project_input')
+        return {'path': project_java or jdk['java']['path'], 'version': jdk['version'], 'sha256': jdk['java']['sha256'],
+                'version_sha256': jdk['java']['version_sha256'], 'reported': project_java or jdk['reported'],
+                'javac_path': jdk['javac'].get('project_input', jdk['javac']['path']), 'javac_sha256': jdk['javac']['sha256'],
                 'javac_version': jdk['javac']['version'], 'junit': junit, 'gson': gson,
                 **({'project_inputs': project_inputs} if project_inputs else {}),
                 **({'tools': tools, 'sdk': _sdk()} if tools else {}), **hashes}
@@ -243,6 +244,29 @@ def identity(language, root, *, config):
     return {'path': main['path'], 'version': main['harness_version'], 'sha256': main['sha256'],
             'version_sha256': main['version_sha256'], 'reported': main['path'], 'tools': tools,
             'sdk': _sdk(), **({'project_inputs': project_inputs} if project_inputs else {}), **hashes}
+
+
+def _execution_runtime(launch):
+    """Resolve and recheck the tracked paths when the acquired checkout is ready to run."""
+    identity = launch.runtime
+    if not identity.get('project_inputs'):
+        return identity
+    paths = {name: str(shared.committed_file(launch.root, launch.tracked, name)[0])
+             for name in dict.fromkeys(identity['project_inputs'])}
+
+    def absolute(path):
+        return paths.get(path, path)
+
+    runtime = dict(identity)
+    for name in ('path', 'reported', 'javac_path'):
+        if name in identity:
+            runtime[name] = absolute(identity[name])
+    for name in ('junit', 'gson'):
+        if name in identity:
+            runtime[name] = {**identity[name], 'path': absolute(identity[name]['path'])}
+    if 'tools' in identity:
+        runtime['tools'] = {role: {**tool, 'path': absolute(tool['path'])} for role, tool in identity['tools'].items()}
+    return runtime
 
 
 # ---------------------------------------------------------------------------
@@ -571,6 +595,7 @@ def run(language, root, paths, *, config, collect_only=False, **options):
 
     Promises:
     - Use the project's configured build when present; otherwise use the fixed build.
+    - Resolve and recheck checkout-relative programs against the acquisition before launch.
     - Refuse missing, linked or duplicate indexed build outputs.
     - Report additional compiler inputs without withholding the result unless ``strict_inputs`` requires refusal.
     """
@@ -584,7 +609,7 @@ def run(language, root, paths, *, config, collect_only=False, **options):
         shared.committed_file(root, tracked, shared.tool_file(config, name))
         verified.add(shared.tool_file(config, name))
     files = launch.files()
-    runtime = launch.runtime
+    runtime = _execution_runtime(launch)
     versions = {role: program['version'] for role, program in runtime.get('tools', {}).items()}
     version = runtime['version']
     if runtime.get('project_inputs'):
