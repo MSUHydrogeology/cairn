@@ -2688,7 +2688,8 @@ _CONFIG_LIST = 32
 _CONFIG_KINDS = {'package': 'walked', 'tests': 'walked', 'code': 'code', 'plain': 'plain',
                  'listed': 'listed', 'declared': 'declared'}
 _OPTIONAL_CONFIG_KEYS = {'watched_distributions', 'unread_folders', 'unread_files', 'text_guards', 'pythonpath', 'host_marker',
-                         'plugins', 'launchers', 'python_interpreter', 'pytest_config', 'canary_folders', 'canary'}
+                         'release_env_drop', 'plugins', 'launchers', 'python_interpreter', 'pytest_config',
+                         'canary_folders', 'canary'}
 _CONFIG_KEYS = {
     'roots': list, 'root_files': list, 'reexport_module': str, 'dispatch_file': str, 'dispatch_prefix': str,
     'skip_marker': str, 'skip_folder': str, 'skip_plugin': str, 'guard_marker': str,
@@ -2931,6 +2932,13 @@ def _validate_table(table):
     for key in ('skip_marker', 'skip_plugin', 'guard_marker'):
         _config_text(table[key], key, _NAME, empty=True)
     _config_text(table.get('host_marker', ''), 'host_marker', _NAME, empty=True)
+    drop = table.get('release_env_drop', [])
+    if not isinstance(drop, list) or len(drop) > _CONFIG_LIST:
+        raise ValueError(f'release_env_drop: use a list of at most {_CONFIG_LIST} variable names')
+    for key in drop:
+        _config_text(key, 'release_env_drop', r'[A-Za-z_][A-Za-z0-9_]*')
+    if len({key.upper() for key in drop}) != len(drop):
+        raise ValueError('release_env_drop: use distinct variable names')
     taken = {entry['path'].split('/')[0].casefold() for entry in roots}
     if 'pytest_config' in table:
         if len(_config_path(table['pytest_config'], 'pytest_config')) != 1:

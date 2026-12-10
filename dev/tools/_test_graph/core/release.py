@@ -25,18 +25,31 @@ from typing import Iterable, Mapping, NamedTuple
 from . import select
 
 
-def execution_environment(root: Path) -> dict[str, str]:
-    """Return the effective release child environment shared by launch and evidence.
+def execution_environment(root: Path, *, config) -> dict[str, str]:
+    """Assemble the pytest environment for a release candidate.
 
     Promises:
-    - Drop inherited test and Python settings and fixed launch-control variables.
-    - Set bytecode, import path and user-site controls for the candidate.
+    - Drop fixed launch controls and the additional inherited names the project lists.
+    - Apply only settled environment settings that survive those drops. Keep invocation overrides.
+    - Set controlled bytecode, user-site and import-path values for the candidate.
     """
     excluded = {'PWD', 'OLDPWD', 'SHLVL', '_', 'CAIRN_RELEASE_GATE_ACTIVE', 'CAIRN_FULL_SUITE',
                 'CAIRN_APPROVED_TEST_FILES'}
-    env = {key: value for key, value in os.environ.items() if key.upper() not in excluded
-           and not key.upper().startswith(('PYTEST_', 'PYTHON', 'CAIRN_NATIVE_RUN_'))}
-    env.update(PYTHONDONTWRITEBYTECODE='1', PYTHONPATH=str(root), PYTHONNOUSERSITE='1')
+    excluded.update(key.upper() for key in config.get('release_env_drop', ()))
+    prefixes = ('PYTEST_', 'PYTHON', 'CAIRN_NATIVE_RUN_')
+
+    def allowed(key):
+        name = key.upper()
+        return name not in excluded and not name.startswith(prefixes)
+
+    env = {key: value for key, value in os.environ.items() if allowed(key)}
+    settings = select.session_kernel().read_environment(root).get('settings', {})
+    overrides = {key.upper() for key in env}
+    for key, entry in settings.items():
+        if allowed(key) and key.upper() not in overrides and entry['state'] == 'settled' and isinstance(entry['value'], str):
+            env[key] = entry['value']
+    sources = [str(root / path) for path in config.get('pythonpath', ())]
+    env.update(PYTHONDONTWRITEBYTECODE='1', PYTHONPATH=os.pathsep.join([*sources, str(root)]), PYTHONNOUSERSITE='1')
     return env
 
 

@@ -323,10 +323,10 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, certificat
         def watch():
             progress(pathProgress)
     if shuffle_seed is not None:
-        args.append(f'--quality-gate-shuffle-seed={shuffle_seed}')
+        args.append(f'--graph-shuffle-seed={shuffle_seed}')
     args += ['--', *paths]
     if certificate:
-        env = release.execution_environment(root)
+        env = release.execution_environment(root, config=config)
         if initial and not collect_only and os.environ.get('CAIRN_FULL_SUITE') == '1':
             env['CAIRN_FULL_SUITE'] = '1'
     else:

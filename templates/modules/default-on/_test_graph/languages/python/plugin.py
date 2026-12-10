@@ -34,6 +34,7 @@ Promises:
   modules are included alongside ordinary module paths.
 - Certification records pytest, collector, callable and loaded plug-in code
   origins where inspect can identify them; unknown test sources remain null.
+- Release spot checks shuffle the collected cases with the supplied seed and keep the same case set.
 - With a progress folder, a test file's line is written once, only after every
   collected test of that file has a final outcome; a write that fails stops
   the progress lines and never fails the run.
@@ -46,6 +47,7 @@ import importlib.util
 import json
 import inspect
 import os
+import random
 import runpy
 import stat
 import sys
@@ -108,6 +110,9 @@ def pytest_addoption(parser):
         '--graph-certification', action='store_true', default=False,
         dest='graph_certification',
         help='include exact collection and per-phase certification evidence')
+    parser.getgroup('graph').addoption(
+        '--graph-shuffle-seed', type=int, default=None, dest='graph_shuffle_seed',
+        help='shuffle the collected cases for a release spot check')
     parser.getgroup('graph').addoption(
         '--graph-workers', type=int, default=0,
         help='worker count requested by the graph runner')
@@ -234,11 +239,18 @@ def pytest_collection_finish(session):
 
 @pytest.hookimpl(tryfirst=True, hookwrapper=True)
 def pytest_collection_modifyitems(session, config, items):
-    """Capture the collected order before collection modifiers run."""
+    """Record the initial collection and apply the release spot-check seed.
+
+    Promises:
+    - Preserve the case set while ordering a release spot check by its seed.
+    """
     state = _ACTIVE.get('state')
     certificate = state.get('certificate') if state is not None else None
     if certificate is not None and not certificate['initial']:
         certificate['initial'] = [item.nodeid for item in items]
+        seed = config.getoption('graph_shuffle_seed')
+        if seed is not None:
+            random.Random(seed).shuffle(items)
     yield
 
 
