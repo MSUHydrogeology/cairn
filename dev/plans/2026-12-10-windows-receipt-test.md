@@ -48,6 +48,30 @@ prints report the concurrent acquisition and each external graph command. The
 300-second acquisition wait is provisional: the earlier 45-second wait expired
 on Windows, and the measured run will determine whether this bound is suitable.
 
+## Windows implementation evidence
+
+At `2c65ca91b`, the first external verification exceeded its 45-second
+fixture wait; the named case failed after 48.53 seconds. Commit `76a8ee0b`
+raised that test-only wait to 300 seconds. At `25873428`, the named case ran
+on native Windows with `C:\ProgramData\miniconda3\envs\cairn\python.exe`
+using `-u -m pytest -s -q -p no:cacheprovider
+tests/test_test_graph_port.py::test_documented_release_verdict_keeps_only_complete_named_receipts`.
+The outer 1,500-second bound ended it at 1,500.32 seconds with exit 124. The
+concurrent acquisition finished in 160.6 seconds and admitted one attempt.
+The unrelated commit carried the original receipt with zero test files run;
+the newer failure left a gap. The race, retry, canary, direct named pytest
+failure, and guarded body, promise and removed-input checks executed. The last
+unregistered-skip acquisition was still running, so its assertion and final
+external verification did not complete. External commands took 21.1 to 157.2
+seconds each; repeated graph startup and verification consumed the run. The
+remote cleanup left `C:\Users\cairn\temp\cairn-remote-270z7ml1` after a
+PermissionError. Stop for Maintainer direction as required by this plan.
+
+`python -B dev/tools/test_graph.py coverage c3b00e0c4 76a8ee0b` exited 0 and
+reported the changed test with no incomplete comparison. Scoped claim, link,
+snippet and Cairn checks passed for the assertion account. No full Windows
+pass or release certification was recorded.
+
 ## Plan review -- Codex (Reviewer) -- 2026-12-10
 
 No findings. The plan follows Decision 2 and preserves the fixture's real
