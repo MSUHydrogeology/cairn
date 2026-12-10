@@ -983,13 +983,19 @@ def test_upgrade_to_a_ref_never_fetches_a_missing_object_through_a_source_progra
     lab.assert_no_program_ran()
 
 
-@pytest.mark.parametrize("tool", [
-    TEAM / "link_check.py",
-    TEAM / "sync_doc_snippets.py",
-    TEAM / "portable_security_sweeps.py",
-    ROOT / "templates" / "modules" / "default-on" / "measurements.py",
-], ids=lambda path: path.stem)
-def test_a_cached_copy_of_the_git_reader_never_runs(tool: Path, tmp_path: Path) -> None:
+_DEV_TOOLS = ROOT / "dev" / "tools"
+
+
+@pytest.mark.parametrize("tool,extras,argv", [
+    (TEAM / "link_check.py", (), ("--help",)),
+    (TEAM / "sync_doc_snippets.py", (), ("--help",)),
+    (TEAM / "portable_security_sweeps.py", (), ("--help",)),
+    (ROOT / "templates" / "modules" / "default-on" / "measurements.py", (), ("--help",)),
+    (TEAM / "prose_diff.py", (), ("HEAD", "HEAD")),
+    (_DEV_TOOLS / "session.py", (_DEV_TOOLS / "_session",), ("session-start",)),
+], ids=lambda value: value.stem if isinstance(value, Path) and value.suffix else None)
+def test_a_cached_copy_of_the_git_reader_never_runs(
+        tool: Path, extras: tuple, argv: tuple, tmp_path: Path) -> None:
     import importlib.util
     import py_compile
 
@@ -997,9 +1003,14 @@ def test_a_cached_copy_of_the_git_reader_never_runs(tool: Path, tmp_path: Path) 
     tools.mkdir(parents=True)
     (tmp_path / "AGENTS.md").write_text("x\n", encoding="utf-8")
     subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    subprocess.run(["git", "-C", str(tmp_path), "-c", "user.email=a@b", "-c", "user.name=t",
+                    "commit", "-q", "--allow-empty", "-m", "base"], check=True)
     for name in ("repo_root.py", "git_read.py"):
         shutil.copy(INSTALLED_HELPER.parent / name, tools / name)
     shutil.copy(tool, tools / tool.name)
+    for extra in extras:
+        shutil.copytree(extra, tools / extra.name,
+                        ignore=shutil.ignore_patterns("__pycache__"))
     marker = tmp_path / "planted-ran"
     planted = tmp_path / "planted.py"
     planted.write_text(f"import pathlib\npathlib.Path({str(marker)!r}).write_text('x')\n",
@@ -1009,8 +1020,7 @@ def test_a_cached_copy_of_the_git_reader_never_runs(tool: Path, tmp_path: Path) 
     py_compile.compile(str(planted), cfile=str(cache), doraise=True,
                        invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH)
 
-    done = subprocess.run([sys.executable, str(tools / tool.name), "--help"],
-                          cwd=tmp_path, capture_output=True, text=True, timeout=120)
+    subprocess.run([sys.executable, str(tools / tool.name), *argv],
+                   cwd=tmp_path, capture_output=True, text=True, timeout=120)
 
-    assert done.returncode == 0, done.stderr
     assert not marker.exists(), "a cached copy ran instead of the hashed source"

@@ -169,12 +169,15 @@ def _load_git_read_helper():
     if _GIT_READ_MODULE is not None:
         return _GIT_READ_MODULE
     path = os.path.abspath(os.path.join(str(_tool_folder()), "git_read.py"))
-    spec = importlib.util.spec_from_file_location("_cairn_verified_session_git_read", path)
-    if spec is None or spec.loader is None:
-        raise LifecycleError("Git read helper binding failed")
-    module = importlib.util.module_from_spec(spec)
     try:
-        spec.loader.exec_module(module)
+        # Compile the source bytes read here, never ``__pycache__``: the same
+        # steps as the dispatcher's ``_BoundSourceLoader``.
+        with open(path, "rb") as handle:
+            source = handle.read()
+        module = importlib.util.module_from_spec(
+            importlib.util.spec_from_loader("_cairn_verified_session_git_read", None))
+        module.__file__ = path
+        exec(compile(source, path, "exec", dont_inherit=True), module.__dict__)
     except Exception:
         raise LifecycleError("Git read helper binding failed") from None
     _GIT_READ_MODULE = module

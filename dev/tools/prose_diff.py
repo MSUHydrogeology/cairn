@@ -94,12 +94,15 @@ class Incomplete(Exception):
 
 def _load_git():
     path = _GIT_PATH
-    spec = importlib.util.spec_from_file_location("_cairn_prose_git_read", path)
-    if spec is None or spec.loader is None:
-        raise Incomplete("Git helper is unavailable")
-    mod = importlib.util.module_from_spec(spec)
     try:
-        spec.loader.exec_module(mod)
+        # Compile the source bytes read here, never ``__pycache__``: the same
+        # steps as the dispatcher's ``_BoundSourceLoader``.
+        with open(path, "rb") as handle:
+            source = handle.read()
+        mod = importlib.util.module_from_spec(
+            importlib.util.spec_from_loader("_cairn_prose_git_read", None))
+        mod.__file__ = path
+        exec(compile(source, path, "exec", dont_inherit=True), mod.__dict__)
     except Exception:
         raise Incomplete("Git helper failed to load") from None
     return mod
