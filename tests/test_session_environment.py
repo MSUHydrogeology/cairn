@@ -25,36 +25,50 @@ from tests.test_session_interpreter import _plain_repo, _write_binding, _load
 lifecycle = _load()
 
 
+def _recorded_location(section, path):
+    if section == 'interpreters':
+        return {'path': str(path), 'version': '1'}
+    return str(path)
+
+
 def test_record_updates_preserve_existing_entries_and_hard_links(tmp_path, capsys):
     root = _plain_repo(tmp_path, 'repo')
+    # The current folder policy refuses colons, including a Windows drive prefix.
+    section, name = ('interpreters', 'python') if os.name == 'nt' else ('folders', 'code')
+    value = _recorded_location(section, tmp_path / 'code')
+    replacement = _recorded_location(section, tmp_path / 'other')
+    interpreter = str(Path(sys.executable).resolve())
     with pytest.raises(lifecycle.LifecycleError, match='install'):
-        lifecycle.set_environment(root, 'folders', 'code', str(tmp_path / 'code'))
-    cfg = _write_binding(root, json.dumps({'interpreter': '/existing/python'}))
+        lifecycle.set_environment(root, section, name, value)
+    cfg = _write_binding(root, json.dumps({'interpreter': interpreter}))
     original = cfg.read_bytes()
     other = tmp_path / 'hardlink'
     os.link(cfg, other)
-    lifecycle.set_environment(root, 'folders', 'code', str(tmp_path / 'code'))
+    lifecycle.set_environment(root, section, name, value)
     assert other.read_bytes() == original
-    assert json.loads(cfg.read_text())['interpreter'] == '/existing/python'
-    assert lifecycle.read_environment(root)['folders']['code']['state'] == 'stale'
+    assert json.loads(cfg.read_text())['interpreter'] == interpreter
+    assert lifecycle.read_environment(root)[section][name]['state'] == 'stale'
     with pytest.raises(lifecycle.LifecycleError, match='--replace'):
-        lifecycle.set_environment(root, 'folders', 'code', str(tmp_path / 'other'))
-    lifecycle.set_environment(root, 'folders', 'code', str(tmp_path / 'other'), replace=True)
-    assert lifecycle.read_environment(root)['folders']['code']['value'] == str(tmp_path / 'other')
+        lifecycle.set_environment(root, section, name, replacement)
+    lifecycle.set_environment(root, section, name, replacement, replace=True)
+    value_key = 'recorded' if section == 'interpreters' else 'value'
+    assert lifecycle.read_environment(root)[section][name][value_key] == replacement
     assert 'before' in capsys.readouterr().out
 
 
 def test_concurrent_writers_keep_both_entries(tmp_path):
     root = _plain_repo(tmp_path, 'repo')
-    cfg = _write_binding(root, json.dumps({'interpreter': '/existing/python'}))
+    binding = {'interpreter': str(Path(sys.executable).resolve())}
+    cfg = _write_binding(root, json.dumps(binding))
     script = repository_root(Path(__file__)) / 'dev/tools/session.py'
-    cmds = [[sys.executable, str(script), 'environment', 'set', 'folders', name, json.dumps(str(tmp_path / name))]
-            for name in ('code', 'run')]
+    section, names = ('interpreters', ('python', 'node')) if os.name == 'nt' else ('folders', ('code', 'run'))
+    cmds = [[sys.executable, str(script), 'environment', 'set', section, name,
+             json.dumps(_recorded_location(section, tmp_path / name))] for name in names]
     processes = [subprocess.Popen(cmd, cwd=root, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) for cmd in cmds]
     for process in processes:
         out, err = process.communicate(timeout=30)
         assert process.returncode == 0, (out, err)
-    assert set(json.loads(cfg.read_text())['folders']) == {'code', 'run'}
+    assert set(json.loads(cfg.read_text())[section]) == set(names)
 
 
 def test_credentials_checked_on_read_and_write_without_echoing_values(tmp_path):
@@ -152,9 +166,7 @@ def test_version_check_refuses_oversized_output(tmp_path):
     from tests.test_session_interpreter import _source_repo, _commit, _run
     root = _source_repo(tmp_path)
     _commit(root)
-    program = tmp_path / 'noisy'
-    program.write_text('#!/bin/sh\n/usr/bin/yes x | /usr/bin/head -c 5000\n')
-    program.chmod(0o700)
+    program = place_program(tmp_path / 'noisy', f'#!{sys.executable}\nprint("x" * 5000, end="")\n')
     _write_binding(root, json.dumps({'interpreter': str(Path(sys.executable).resolve()),
         'interpreters': {'python': {'path': str(program), 'version': '1'}}}))
     checked = _run(root, 'environment', 'check', '--versions')
@@ -183,7 +195,8 @@ def test_set_host_preview_validation_replacement_and_wsl_preservation(tmp_path):
     assert write.returncode == 0, write.stderr
     hosts = json.loads(cfg.read_text())
     assert hosts['wsl'] == wsl and hosts['linux']['ssh'] == 'example'
-    assert cfg.stat().st_mode & 0o777 == 0o600
+    if os.name == 'posix':
+        assert cfg.stat().st_mode & 0o777 == 0o600
     after = cfg.read_bytes()
     assert subprocess.run(command + ['--confirm'], cwd=root, env=env, capture_output=True).returncode != 0
     assert cfg.read_bytes() == after

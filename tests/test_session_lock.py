@@ -348,6 +348,17 @@ def test_a_killed_holder_with_an_expired_lease_is_reclaimed(tmp_path):
 def test_a_reclaimed_holder_does_not_remove_the_new_holders_lock(tmp_path):
     path = tmp_path / "ledger.lock"
     first = lifecycle.HandoffLock(tmp_path, "meter", path=path).acquire()
+    if os.name == "nt":
+        try:
+            with pytest.raises(PermissionError) as blocked:
+                path.unlink()
+            assert blocked.value.winerror == 32
+            with pytest.raises(lifecycle.LockHeld):
+                lifecycle.HandoffLock(tmp_path, "meter", path=path).acquire()
+        finally:
+            first.release()
+        assert not path.exists()
+        return
     path.unlink()  # the lock is reclaimed and a second holder makes its own
     second = lifecycle.HandoffLock(tmp_path, "meter", path=path).acquire()
     first.release()
