@@ -31,6 +31,7 @@ from types import SimpleNamespace
 import pytest
 
 from tests._repo_root import repository_root
+from tests._windows_programs import make_symlink, place_program
 
 ROOT = repository_root(Path(__file__))
 native = importlib.import_module("dev.tools._test_graph.languages.native")
@@ -152,8 +153,7 @@ def test_a_program_inside_the_checkout_is_refused(tmp_path, monkeypatch, name):
     row = ROWS[name]
     program = tmp_path / "bin" / "tool"
     program.parent.mkdir()
-    program.write_text("#!/bin/sh\necho v26.0.0\n")
-    program.chmod(0o755)
+    program = place_program(program, f"#!{sys.executable}\nprint('v26.0.0')\n")
     monkeypatch.setenv(row.env, str(program))
     monkeypatch.setattr(sys, "platform", "darwin")
     with pytest.raises(ValueError, match="inside the checkout"):
@@ -229,8 +229,7 @@ def test_a_changed_interpreted_file_changes_the_identity(tmp_path, monkeypatch):
         shutil.copyfile(languages / name, base / name)
     program = tmp_path / "bin" / "node"
     program.parent.mkdir()
-    program.write_text("#!/bin/sh\necho v26.0.0\n")
-    program.chmod(0o755)
+    program = place_program(program, f"#!{sys.executable}\nprint('v26.0.0')\n")
     monkeypatch.setenv("CAIRN_NODE", str(program))
     monkeypatch.setattr(sys, "platform", "darwin")
     config = {"plugins": {"javascript": {"setup": "setup.js"}}, "toolFolder": "dev/tools"}
@@ -298,8 +297,7 @@ def stub_repo(tmp_path, monkeypatch):
     _git(root, "commit", "-qm", "fixture")
     program = tmp_path / "bin" / "stub"
     program.parent.mkdir()
-    program.write_text(_STUB.format(python=sys.executable))
-    program.chmod(0o755)
+    program = place_program(program, _STUB.format(python=sys.executable))
     log = tmp_path / "stub.log"
     monkeypatch.setenv("CAIRN_STUB", str(program))
     monkeypatch.setenv("STUB_LOG", str(log))
@@ -322,6 +320,7 @@ def _paths(*names):
     return tuple(f"tests/js/{name}.test.js" for name in names)
 
 
+@pytest.mark.native("posix")
 def test_each_file_gets_its_own_child_and_scratch_folder(stub_repo):
     root, config, log = stub_repo
     status, evidence = interpreted.run(_stub_row(), root, _paths("a", "b"), config=config)
@@ -344,12 +343,14 @@ def test_a_row_verify_refusal_stops_the_run_before_any_child_starts(stub_repo):
     assert not log.exists() or "start" not in log.read_text()
 
 
+@pytest.mark.native("posix")
 def test_a_one_child_row_runs_every_file_in_one_child(stub_repo):
     root, config, log = stub_repo
     interpreted.run(_stub_row(one_child=True), root, _paths("a", "b"), config=config)
     assert len([line for line in log.read_text().splitlines() if line.startswith("start")]) == 1
 
 
+@pytest.mark.native("posix")
 def test_parallel_files_overlap_and_a_failing_file_fails_the_run(stub_repo, monkeypatch):
     root, config, log = stub_repo
     monkeypatch.setenv("STUB_SLEEP", "1")
@@ -360,6 +361,7 @@ def test_parallel_files_overlap_and_a_failing_file_fails_the_run(stub_repo, monk
     assert evidence["files"][_paths("b")[0]]["outcomes"]["case"]["failed"]
 
 
+@pytest.mark.native("posix")
 def test_progress_reports_each_file_after_its_own_checks_and_only_for_the_approved_runtime(stub_repo):
     root, config, log = stub_repo
     row = _stub_row()
@@ -382,6 +384,7 @@ def test_progress_reports_each_file_after_its_own_checks_and_only_for_the_approv
         interpreted.run(row, root, _paths("a"), config=config, progress=progress)
 
 
+@pytest.mark.native("posix")
 def test_nothing_of_a_file_is_reported_before_its_after_check_passes(stub_repo):
     root, config, log = stub_repo
 
@@ -397,6 +400,7 @@ def test_nothing_of_a_file_is_reported_before_its_after_check_passes(stub_repo):
     assert seen == []
 
 
+@pytest.mark.native("posix")
 def test_a_row_filter_hands_its_removed_lines_to_the_after_check(stub_repo):
     root, config, log = stub_repo
     got = []
@@ -420,7 +424,7 @@ _LAUNCHER = textwrap.dedent('''\
     #!{python}
     import hashlib, json, os, sys, time
     from pathlib import Path
-    me = Path(__file__).resolve()
+    me = Path(sys.argv[0]).resolve()
     mode = os.environ.get("LAUNCHER_MODE", "")
     if sys.argv[1:] == ["identity"]:
         if mode == "no-identity":
@@ -445,8 +449,7 @@ _LAUNCHER = textwrap.dedent('''\
 def stub_launcher(tmp_path, monkeypatch):
     path = tmp_path / "host" / "stub"
     path.parent.mkdir()
-    path.write_text(_LAUNCHER.format(python=sys.executable))
-    path.chmod(0o755)
+    path = place_program(path, _LAUNCHER.format(python=sys.executable))
     root = tmp_path / "checkout"
     root.mkdir()
     monkeypatch.setenv("CAIRN_LAUNCHER_STUB", str(path))
@@ -496,10 +499,13 @@ def test_each_launcher_refusal_names_the_launcher(stub_launcher, monkeypatch, de
         path.unlink()
     elif defect == "link":
         link = path.with_name("link")
-        link.symlink_to(path)
+        make_symlink(link, path)
         monkeypatch.setenv("CAIRN_LAUNCHER_STUB", str(link))
     elif defect == "plain-file":
-        path.chmod(0o644)
+        if os.name == "nt":
+            path.write_bytes(b"not an executable")
+        else:
+            path.chmod(0o644)
     else:
         monkeypatch.setenv("LAUNCHER_MODE", defect)
     with pytest.raises(ValueError, match="stub|launcher"):
@@ -507,6 +513,7 @@ def test_each_launcher_refusal_names_the_launcher(stub_launcher, monkeypatch, de
     assert not Path(str(path) + ".record").exists()  # a refused launcher never ran the command
 
 
+@pytest.mark.native("posix")
 def test_a_launcher_that_changes_while_it_runs_gives_no_pass(stub_launcher, monkeypatch):
     path, root, config = stub_launcher
     monkeypatch.setenv("LAUNCHER_MODE", "change")
@@ -514,6 +521,7 @@ def test_a_launcher_that_changes_while_it_runs_gives_no_pass(stub_launcher, monk
         _run_through(root, config)
 
 
+@pytest.mark.native("posix")
 def test_a_timed_out_launcher_leaves_no_process(stub_launcher, monkeypatch):
     path, root, config = stub_launcher
     monkeypatch.setenv("LAUNCHER_MODE", "hang")

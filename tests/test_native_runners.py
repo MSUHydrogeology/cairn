@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import importlib
 import io
+import os
 import shutil
 import sys
 import textwrap
@@ -17,6 +18,7 @@ from pathlib import Path
 import pytest
 
 from tests._repo_root import repository_root
+from tests._windows_programs import make_symlink, place_program
 
 layer = importlib.import_module("dev.tools._test_graph.languages.native")
 
@@ -177,7 +179,11 @@ def test_host_folder(tmp_path, monkeypatch):
     with pytest.raises(ValueError):
         layer.host_folder("CAIRN_TEST_FOLDER", root)
     monkeypatch.setenv("CAIRN_TEST_FOLDER", str(depot))
-    assert layer.host_folder("CAIRN_TEST_FOLDER", root) == depot.resolve()
+    if os.name == "nt":
+        with pytest.raises(ValueError):
+            layer.host_folder("CAIRN_TEST_FOLDER", root)
+    else:
+        assert layer.host_folder("CAIRN_TEST_FOLDER", root) == depot.resolve()
     inside = root / "depot"
     inside.mkdir()
     for bad in (str(inside), "relative/depot", str(tmp_path / "missing"), f"{depot}:{depot}"):
@@ -203,7 +209,7 @@ def test_toolchain(tmp_path, monkeypatch):
     inside.write_text("#!/bin/sh\necho x\n")
     inside.chmod(0o755)
     link = tmp_path / "link"
-    link.symlink_to(inside)
+    make_symlink(link, inside)
     for bad in (str(inside), str(link), "tool", str(tmp_path / "missing")):
         monkeypatch.setenv("CAIRN_TEST_TOOL", bad)
         with pytest.raises(ValueError):
@@ -570,8 +576,7 @@ def test_julia_report_with_missing_case_is_failed(tmp_path):
 def test_javascript_runner_refuses_other_node_majors(tmp_path, monkeypatch):
     node = importlib.import_module("dev.tools._test_graph.languages.javascript.runner")
     fake = tmp_path / "node"
-    fake.write_text("#!/bin/sh\necho v24.1.0\n")
-    fake.chmod(0o755)
+    fake = place_program(fake, f"#!{sys.executable}\nprint('v24.1.0')\n")
     monkeypatch.setenv("CAIRN_NODE", str(fake))
     monkeypatch.setattr(sys, "platform", "darwin")
     with pytest.raises(ValueError):
@@ -668,7 +673,7 @@ def test_r_records_the_loaded_packages_and_refuses_an_outside_source(tmp_path):
     (tmp_path / "elsewhere" / "jsonlite" / "Meta").mkdir(parents=True)
     (tmp_path / "elsewhere" / "jsonlite" / "Meta" / "package.rds").write_bytes(b"a")
     outside = [("jsonlite", "2.0.0", str(tmp_path / "elsewhere" / "jsonlite")), loaded[1]]
-    (library / "linked").symlink_to(tmp_path / "elsewhere" / "jsonlite")
+    make_symlink(library / "linked", tmp_path / "elsewhere" / "jsonlite", target_is_directory=True)
     linked = [("jsonlite", "2.0.0", str(library / "linked")), loaded[1]]
     wrong_package = loaded + [("Matrix", "1.7-2", str(library / "jsonlite"))]
     extra = loaded + [("Matrix", "1.7-2", str(library / "Matrix"))]
@@ -744,6 +749,7 @@ def test_r_packages_load_only_from_the_place_packages_csv_names(tmp_path):
         layer.read_places(b"package,version,sha256,place\nbase,4.4.3,aa\n")
 
 
+@pytest.mark.native("posix")
 def test_r_project_library_is_checked_and_an_unset_setting_uses_r_library(tmp_path, monkeypatch):
     r = _r()
     library, host, data = _host_setup(tmp_path)
@@ -983,6 +989,7 @@ def test_rust_refuses_cargo_configuration_the_disk_would_read(tmp_path):
             layer.refuse_files({name: tracked[name]}, rust._FORBIDDEN)
 
 
+@pytest.mark.native("posix")
 def test_rust_host_folder_holds_no_cargo_configuration(tmp_path, monkeypatch):
     rust = _rust()
     home = tmp_path / "home"
