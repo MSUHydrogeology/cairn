@@ -1,0 +1,54 @@
+# Plan: Approved local release fast-forwards and cut sequence
+
+**Source proposal**: [Approved local release fast-forwards](../proposals/archive/2026-12-10-codex-authorize-local-release-fast-forwards.md#decision----maintainer----2026-12-10)
+**Status**: awaiting-plan-review
+**Plan review**: required(Internal + Internal Security Review)
+**Opened**: 2026-12-10
+**Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`, `dev/rules/working-agreements.md`
+
+## Build summary
+
+Align Cairn’s live and shipped rules for an approved local release fast-forward and put release evidence, signing, the ZIP try-out and publication in cut order.
+
+## What exists
+
+The entry and collaboration rules reserve merge execution to the Maintainer. The Consumer repeats that safeguard, drain parks the operation, and cut Step 3 already uses `git merge --ff-only`. Reuse that command, the existing authority route and the existing verification commands. The accepted proposal before archiving is at `15e8418c406d80b4335d6573912b51fc45da495d`, SHA-256 `e71fd7666d8c2e1bcfeb3b84d499fa9e47497c1f9ad722711c77485a32c1dc97`. The complete reviewed release diff has SHA-256 `7782e2ebe2717b25fd33352a3ae8441125cb4df85c3d9e9a5c9e3c6e59caf069` and passed `git apply --check` against `7be7729ad` and `a5f9b4f06`. That digest identifies the draft reviewed in scratch. The requirements below record the final procedure for use independently of that file.
+
+**Planned symbols.** None.
+
+## The work
+
+**Step 1. Make the exact prose replacements and refresh the three lock rows in one commit.** After the ordinary plan review and Security Review are closed, declare step 1 with `python dev/tools/intent.py stage --plan <plan> --step 1`. Claim the plan and the paths below using `python dev/tools/intent.py claim --files <paths> --action <action> --until-archived <plan>`. Inspect the current versions before replacing text, serialize with other writers and commit explicit paths. The changes touch governing rules, collaboration and skill instructions, the Consumer safeguard, and the Cairn-specific release procedure.
+
+| Paths | Required replacement |
+|---|---|
+| `AGENTS.md`, `templates/core/AGENTS.md` | Use identical shared text under Working tree and commits. Reserve approval of every merge and execution of other merges to the Maintainer. Allow an agent to execute a local release fast-forward only with the Maintainer’s direct approval of the exact commit and destination branch in that agent’s active chat. Keep the existing push, tag and signing rules and Cairn’s local `master` push restriction. |
+| `dev/agent_collaboration.md`, `templates/core/dev/agent_collaboration.md` | Use the same branch-neutral approval and execution clause in both Ordered remote actions passages. Make merge approval a Maintainer call in the local list and align the shipped starter’s Working tree and commits summary. Keep Delegated Decision’s limits. Require a clean checkout of the approved local branch, the full commit ID, and `git merge --ff-only <approved-commit>`. Check ancestry before moving the branch and confirm its final ID equals the approved ID. Stop on missing, ambiguous or relayed approval, mismatched checkout, detached or dirty checkout, or a target that is ahead of or diverges from the approved commit. The approval covers the local branch movement only. |
+| `dev/modules/consumer.md` | Align Safeguard 2 with the exact approval rule and its single execution exception. Preserve the safeguard’s change authority and its link to `AGENTS.md`. |
+| `.agents/skills/session-start/SKILL.md`, `templates/skills/session-start/SKILL.md` | Use an identical drain passage that parks a release merge even if the Maintainer previously approved that merge. Keep the existing drain restrictions and `$ARGUMENTS`. |
+| `dev/release/RELEASE_PROCESS.md` | Implement the release sequence below with exact replacements. Name local `master` only in Cairn-specific directions. |
+| `dev/.cairn/cairn-lock.yml` | Refresh only the `hash` values for destinations `AGENTS.md`, `dev/agent_collaboration.md`, and `.agents/skills/session-start/SKILL.md`, using the SHA-256 of each local file as in the current rows. |
+
+**Release sequence for Step 1.** Use the following to check every material effect of the draft and any Step 3 alignment needed to reflect the approved authority clause.
+
+- The seven improvement sweeps focus on release changes. Use A for documentation, B for bootstrap and tooling, C for tests and guards, D for neutrality, E for release mechanics, F for consolidation, and G for lifecycle closeout. Move the old cut Step 1 documentation and boundary checks into A. Record what each sweep covered and found. Settle findings that need a release decision, fix in-scope findings and give approved deferrals a home before the cut. The sweeps deliver improvement findings. Certification happens at the cut.
+- Cut Step 1 sets the version and date in `CITATION.cff` and `README.md`. Step 2 finishes content commits, refreshes the lock and Zenodo metadata, and settles the changelog emphasis. Step 3 moves local `master` to the full candidate commit the Maintainer explicitly approves with that branch in chat. Apply the collaboration rule’s checkout and fast-forward checks. Use the approved full commit as the command argument and check that local `master` points to it. The release agent prepares and checks Steps 1–6 and executes the approved Step 3.
+- Keep Step 4’s exact-candidate graph certification, host requirements, spot checks, install and upgrade gates. In Step 5, review every shipped prose source against the candidate’s tracked templates, install registries and manifest, including both onboarding files and prose in structured data. Run `tests/check_cairn.py` and `dev/tools/content_scan.py --audit` on the verified clean detached candidate. Carry earlier reads forward only for identical text and scanner results only for identical scanned files and relevant scanner inputs. Reconcile inventory and rerun affected scans on the final candidate. Keep the distinct Mac cut-clone `--bandit` and `--cut-sweep` commands, candidate binding, exit gates and evidence, including the final local `master` comparison to the gate commit before pushing.
+- Step 6 reads changed release and protected security checks. For test weakening use the previous release’s security family and security-tier lists, sourced from that tag’s `tests/security_manifest.py` and `pyproject.toml`. Follow moves, replacements and removals. Treat the two existing changed-line commands as leads and read related protected checks even when the filter misses or balances the lines. Report each material change and the replacement or Decision before signing.
+- Step 7 has the agent present the green graphs, spot checks, candidate-bound scan evidence and signing command. The Maintainer confirms the exact commit and signs its tag locally. Step 8 has the agent build that tag’s ZIP and pass its install and integrity try-out before any protected push. Step 9 has the Maintainer run the existing signed-release push and publish with that exact ZIP and prepared notes. The agent uses the same local ZIP and independent gate commit for the read-only check. Keep Step 10 for the DOI and keep the later retirement work at its existing trigger.
+
+## Scope check
+
+This delivers the proposal’s two approved scope changes to the improvement sweeps and previous-security-list test read. Keep the exact-candidate certification and security safeguards at the cut. The separate retirement-eligibility decision remains open. This plan authorizes the rule edit after plan review. A release branch move requires the distinct commit-and-branch approval described above.
+
+## Shown working
+
+- Run `claim_check.py`, `link_check.py` and `sync_doc_snippets.py --check` for edited prose and `tests/quality_gate.py --sub neutrality`. Run `python -B dev/tools/prose_diff.py <implementation-base> <implementation-commit>` and account for each changed rule. Search for former authority text and anchors across live guidance and inspect any remaining match. Compare both common rule pairs clause by clause in bytes, compare the two skill files in full, and check all three lock hashes against the installed destinations.
+- Read the exact final conditions against an approved, clean fast-forward to the named commit, a different commit or branch, missing or relayed approval, an ahead or diverged target, a detached or dirty checkout, and unattended drain. Only the approved local fast-forward may proceed. Check that no path lets the agent approve, sign, create the release tag, push protected refs or publish. Verify the approved source is a full commit ID and that local `master` is the branch checked before and after Step 3.
+- Trace a candidate through Steps 4–9 and verify which checks stop on stale evidence, failures, or mismatched commit or ZIP. Compare the moved scanner commands, retained Step 4 checks, Step 6 list sources, signing command, push script and publication check with their previous entries. Use direct reads for this documentation change. The cut remains the trigger for full qualification and actual release operations.
+
+## Plan costs
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
