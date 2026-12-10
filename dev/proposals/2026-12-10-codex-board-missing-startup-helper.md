@@ -40,3 +40,18 @@ Run the shipped board script from a temporary `dev/tools/` folder without its he
 ## Signals the change is wrong
 
 Revise if the normal board command or its template fallback fails, the command reports success on a missing helper, or the change alters where the board looks for the helper.
+
+## Review -- Codex (Proposal Reviewer) -- 2026-12-10
+
+**Tier**: usual
+
+**ACCEPT.** A missing helper should produce a useful path while the board continues to refuse startup. I read both board loaders and the protected-surface and review rules. Each loader first checks the sibling helper, then searches for a `templates` ancestor; an exhausted search currently raises `StopIteration`. The proposed change preserves that lookup and refusal. Light tier fits the stated diagnostic-only change: it does not change what the protected template accepts or executes.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. Naming the expected helper makes an incomplete installation easier to diagnose.
+2. **How does it fit the project?** The two board copies share the same loader and need matching changes and a refreshed lock entry.
+3. **Best alternative.** Keep the current refusal; it avoids an edit but leaves the missing file unnamed.
+4. **What would show it wrong?** A successful startup without the helper, a changed lookup, or a broken template fallback. The normal template has a sibling helper, so its proposed positive control does not exercise the fallback. During implementation, also check a temporary template-tree copy with the sibling absent and the shared fallback present.
+
+I ran no board tests and made no code change. The actual diagnostic and fallback remain to be checked after implementation.
