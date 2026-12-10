@@ -15,9 +15,16 @@ own and stop honest mistakes; they do not hold against malicious code.
 
 Python is a row too, with the one difference that is technical: pytest is a single process whose plug-in selects the
 tests (``-m``, keyword, deselect, ``--lf``, the shuffle seed, xdist's distribution) and writes pytest's own results, so
-it has no program setting, no fixed driver, no setup file, no per-file child and no request-bound report. Its row
+it has no program setting, no fixed driver, no setup file, no per-file child and no request-bound report. It also runs
+the working tree, while ``native.begin`` needs a committed HEAD and a driver and setup hash that Python's identity does
+not have; moving it onto that path would change which code is tested and what the evidence binds. Its row
 (``driver`` is None) gets the shared identity (this file's hash included), the host and runtime-unchanged checks, and
 its own ``execute``; its plug-in, results checks, progress, ``-n`` and release collection stay in ``python/``.
+
+Rust and MATLAB keep their own ``execute``: each builds a different child (Rust three cargo commands that run in the
+project folder, each with its own refusal text; MATLAB a request file, a start-up script and a preferences folder, with
+no scratch ``TMPDIR``), so a shared scratch-environment or child helper would only pass one call through and make this
+file and the total longer.
 
 Promises:
 - Find each program from host settings only (``native.toolchain``) and bind its hashes, the row's facts and this
