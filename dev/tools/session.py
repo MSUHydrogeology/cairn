@@ -68,6 +68,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import importlib.util
+import json
 import sys
 import types
 from pathlib import Path
@@ -242,7 +243,29 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_end.set_defaults(func=cmd_session_end)
 
+    p_environment = sub.add_parser("environment", help="Record a confirmed environment entry.")
+    environment_sub = p_environment.add_subparsers(dest="environment_action", required=True)
+    p_set = environment_sub.add_parser("set", help="Set one entry using a JSON value.")
+    p_set.add_argument("section")
+    p_set.add_argument("name")
+    p_set.add_argument("value", help="JSON value for the entry")
+    p_set.add_argument("--replace", action="store_true")
+    p_set.set_defaults(func=cmd_environment_set)
     return parser
+
+
+def cmd_environment_set(args: argparse.Namespace) -> int:
+    """Record a JSON entry supplied to the environment command.
+
+    Promises:
+    - Refuse invalid JSON and delegate validated updates to the environment writer.
+    """
+    try:
+        value = json.loads(args.value)
+    except ValueError as exc:
+        raise LifecycleError("Environment value is not valid JSON; supply one JSON value.") from exc
+    set_environment(_repo_root(), args.section, args.name, value, replace=args.replace)
+    return 0
 
 
 def main(argv: Optional[List[str]] = None) -> int:

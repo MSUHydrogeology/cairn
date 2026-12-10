@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from . import contained as _contained
 from . import encoder as _encoder
+from . import environment as _environment
 from . import end as _end
 from . import git_state as _git_state
 from . import handoff as _handoff
@@ -25,5 +26,5 @@ from . import shared as _shared
 from . import skill_copies as _skill_copies
 from . import start as _start
 
-for _module in (_contained, _encoder, _end, _git_state, _handoff, _interpreter, _lock, _shared, _skill_copies, _start):
+for _module in (_contained, _encoder, _environment, _end, _git_state, _handoff, _interpreter, _lock, _shared, _skill_copies, _start):
     globals().update({k: v for k, v in vars(_module).items() if not k.startswith("__")})

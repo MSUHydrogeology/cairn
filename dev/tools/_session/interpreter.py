@@ -125,6 +125,19 @@ def _binding_untrusted(root: Path, cfg: Path,
     return _INTERPRETER_TRACKED if interpreter_hit else None
 
 
+
+def is_tracked_program(root: Path, path: Path) -> bool:
+    """Check whether Git tracks a program inside the worktree.
+
+    Promises:
+    - Return whether Git tracks the path, and refuse if Git cannot be checked.
+    """
+    result = _binding_untrusted(root, root, path)
+    if result == _BINDING_UNVERIFIED:
+        raise LifecycleError(result)
+    return result is not None
+
+
 def _identity(st: os.stat_result) -> Tuple[int, int]:
     """What the disk calls one file: device and inode."""
     return (st.st_dev, st.st_ino)
