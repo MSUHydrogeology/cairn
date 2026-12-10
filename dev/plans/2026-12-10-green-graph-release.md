@@ -158,12 +158,12 @@ Checks named in the plan:
 
 - Chunk 5's `select` check: `select` reports `pyproject.toml` as "not analyzed" for any edit, so a policy edit selected nothing. I added `- pyproject.toml` to the Guards of `tests/test_security_marker.py`; the file's result key now includes it, so a policy edit turns the digest test stale and certification needs it rerun. The new digest is `d0c7d27d…`; the old policy still gives `f4685af7…`.
 - Probes in a disposable clone at `69a7c9180`: under Python 3.12.9, `certify --release` refused with "the release policy requires Python 3.13" (status 2). Started with 3.12 and `-B`, it restarted under the bound 3.13 and passed the `-B` check; no `__pycache__` appeared. That clone, `/private/tmp/claude-501/s/527265470736/scratchpad/probe-clone`, holds the probe's graph results, so I left it in place.
-- `-n` workers: pytest's report serialization keeps a skip's reason tuple and the `_graph_skip_source` attribute (checked directly with Python 3.13.13). No graph run here has yet saved a skipped case from workers, because converting this store dropped every skip-bearing Python record.
+- `-n` workers: an ordinary `run -n 2 --files tests/security/test_code_map.py` at `97e2abfc6` saved all four Windows-only skips with phase `setup`, reason "requires native nt test host" and source `{'kind': 'mark'}` (36 passed, 4 skipped).
 
 I changed the plan review's citation of the deleted wrapper to its bare name, as in the two citations of mine, so `claim_check` passes; the meaning is unchanged.
 
 Remaining: before the first cut run on each host, count the files the format conversion leaves stale (every Python file whose saved result counted skips) and the release-only files `certify --release` will run; a store that never recorded release-only files runs all of them, up to the batch limit. Home: release Step 5, board row "Verify the affected v0.11 test files on Mac, Linux and Windows".
-Remaining: the runners' `collect_only` launch option, the `refuse_collect` row option, `native.refuse_collect` and the MATLAB driver's collect-only path no longer have a core caller. Home: none yet; the coordinator names one at code review.
+The collect-only launch support that lost its caller is removed in `97e2abfc6` (code review finding 2).
 
 ## Code review -- Claude Sonnet 5.5 (Internal Reviewer) -- 2026-12-10
 
@@ -177,6 +177,16 @@ Remaining: the runners' `collect_only` launch option, the `refuse_collect` row o
 What I tried to break and could not: the old skip policy versus the new (`skip_gap` is stricter on unnamed and expected-failure skips, never looser); a format 11 or 12 record converting into a pass without names (`_without_unnamed_skips` drops it and the file shows stale); a non-Python backend record (left as is, and not in the protected tiers); the release-only run's limits (over the batch limit it runs nothing and names the files); the spot check writing nothing (it never calls `merge_run`). Not checked: Linux and Windows hosts, and the lock row refresh beyond the plan's `verify_integrity` claim.
 
 Planned symbols checked: all planned symbols present. Unplanned private names the closeout lists (`_certify_release`, `_release_gap`, `_without_unnamed_skips`, `_valid_skips`, `_with_skips`, `_skip_report`) have no near-copy that I found; no changed public function lacks a `Promises:` block that its old version had, and none is called from outside its module while named private.
+
+## Response to code review -- Claude Opus 5.5 (Implementation) -- 2026-12-10
+
+All three findings are fixed in `97e2abfc6`; finding 4 needs no action.
+
+1. The verdict's print loop now lists a no-skip-tier or must-pass file's saved skips and keeps the "accepted" line for other files, so an all-skipped approved security file gives a verdict, not a `KeyError`. The release verdict test gained that case: a no-skip-tier file whose cases all skip by a mark naming the other host passes and lists each skip.
+2. Removed on both twins after searching each name: `native.refuse_collect`, `begin`'s `collect_only` and `no_collect`, `Launch.collect_only`, the request's `collect_only` key and its report branch, `interpreted.Row.refuse_collect`, the `collect_only` parameter of the interpreted, build and Python runs and `start_pytest`, and the MATLAB request field, report check and driver branch. The runner notes, `core/runner.py`, the module page and its twin, and five test files are updated. `tests/test_broad_run_guard.py` still names pytest's own `--collect-only`, which is unrelated.
+3. An ordinary `run -n 2` on `tests/security/test_code_map.py` saved its four Windows-only skips with their details; the closeout shows them.
+
+Checks (Mac, Python 3.13.13, graph runs at `97e2abfc6`): the five changed test files are green (381 cases); `tests/test_reference_model_graph.py`, which runs the changed MATLAB driver through the installed graph, passed in 253 seconds; `verify_integrity` OK; the twins are byte-identical.
 
 ## Plan costs
 
