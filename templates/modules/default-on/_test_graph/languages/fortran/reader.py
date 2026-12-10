@@ -261,6 +261,7 @@ def complete_snapshot(code, modules, inputs, config):
         lines = list(_statements(parsed))
         links, dependencies, unavailable = [], set(), False
         text = '\n'.join(lines)
+        used_names = set(re.findall(r'\b\w+\b', '\n'.join(line for line in lines if not re.match(r'use\b', line))))
         for ancestor in re.findall(r'\bsubmodule\s*\(\s*(\w+)(?:\s*:\s*\w+)?\s*\)', text):
             matches = owners.get(ancestor, [])
             if len(matches) != 1:
@@ -269,7 +270,7 @@ def complete_snapshot(code, modules, inputs, config):
             target, members, unambiguous, _, _ = matches[0]
             unavailable |= not unambiguous
             for name in members:
-                if name in parsed.names:
+                if name in used_names:
                     source, member = redirects.get((target, name), (target, name))
                     links.append((name, source, member))
         for line in lines:

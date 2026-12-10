@@ -219,10 +219,10 @@ _LANGUAGES = {
     "fortran": ("fortran", "setup.f90", "! setup\n", "lib/lib.f90",
                 "! Promises:\n! - x\nmodule lib\nprivate\npublic :: &\n & shown\n"
                 "integer, public :: value = 1\ninterface\nmodule subroutine hidden()\nend subroutine hidden\n"
-                "module subroutine shown()\nend subroutine shown\nend interface\nend module lib\n",
-                "tests/fortran/test_lib.f90", "! Guards:\n! - lib/lib.f90\nsubmodule (lib) test_lib\ncontains\n"
+                "module subroutine shown()\nend subroutine shown\nmodule subroutine other_call()\nend subroutine other_call\nend interface\nend module lib\n",
+                "tests/fortran/test_lib.f90", "! Guards:\n! - lib/lib.f90\nsubmodule (lib) test_lib\nuse other, only: other_entry => other_call\ncontains\n"
                 "module procedure hidden\nend procedure hidden\nmodule procedure shown\nend procedure shown\n"
-                "subroutine exercise()\ncall hidden()\ncall shown()\nend subroutine exercise\nend submodule test_lib\n", True),
+                "subroutine exercise()\ncall hidden()\ncall shown()\ncall other_entry()\nend subroutine exercise\nend submodule test_lib\n", True),
     "java": ("java", "Setup.java", "// setup\n", "lib/Lib.java", "// Promises:\n// - x\npublic class Lib { static void call() {} }\nclass Hidden { static void call() {} }\n",
              "tests/java/LibTest.java", "// Guards:\n// - lib/Lib.java\npublic class LibTest { Lib a; Hidden b; int other; }\n", True),
     "julia": ("julia", "setup.jl", "# setup\n", "lib/lib.jl",
@@ -273,6 +273,7 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
              f'canaries = ["{test}"]\n')
     files = {setup: setup_text, code: code_text, test: test_text}
     if language == "fortran":
+        files["lib/other.f90"] = "module other\ncontains\nsubroutine other_call()\nend subroutine other_call\nend module other\n"
         files["lib/bridge.f90"] = "module bridge\nuse lib, only: renamed => shown\nprivate\npublic :: renamed\nend module bridge\n"
         files["tests/fortran/test_external.f90"] = ("! Guards:\n! - lib/lib.f90\nprogram external\n"
             "use lib, only: alias => &\n & shown, value\ncall alias()\nprint *, value\nend program external\n")
