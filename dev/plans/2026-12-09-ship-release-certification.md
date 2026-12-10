@@ -115,3 +115,31 @@ Prose gates: `python tests/check_cairn.py` and `python dev/tools/link_check.py`.
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Internal (Developer role, Sonnet 5.5) -- 2026-12-09
+
+Reviewed at `4572df673`. Verdict: **REVISE**. The shape is right: one core module, Cairn's own checks moved to `dev/release/`, no extension loader, and a baseline taken before any edit. Four findings need a plan change before work starts. I read this plan, the graph-trusts and runner-fold plans, `graph_release.py` (function list), `store.py` lines 1660 to 1675 and the references to `graph_release` under `dev/tools/_test_graph/`, `roster.py`'s header, the install lock and `install/_scaffold/config.py` lines 1650 to 1662. I ran nothing.
+
+**Findings**
+
+1. **The order section is out of date and now contradicts the sibling plans.** It says the graph-trusts plan "must land before this plan" and that the sibling plan files "do not exist yet". Both files now exist. The graph-trusts plan says the opposite: release certification "lands **before** this plan's collection step (step 7)", and its steps 1 to 3 may start first. The fold plan says no other plan has to land before it, while this plan says it must. Followed as written, the two plans wait on each other. Satisfier: rewrite the section against the three plan files: fold first (the graph-trusts plan agrees), then this plan, then the graph-trusts collection step (its step 7). Say which of this plan's steps, if any, need the graph-trusts steps 1 to 3 first (I see none). Update the "Three heavy plans are being written" wording and the shared-file list from the plans' own tables.
+
+2. **The lock comparison is described as protection, but a hostile commit changes the lock too.** Step 2 refuses core files that differ from the install lock, and the plan says that without a lock the result is "not protection against a changed certifier". That implies a lock is protection. The lock and the core files sit in the same committed tree being certified, so a branch that edits `core/release.py` and its lock row passes. The check catches drift (an accidental edit, a half-finished upgrade), not an attacker with a commit. The plan never says which of the two it means. Satisfier: name the attacker for this check. If it is drift, say so in the step and in the verdict line, and keep Cairn's independent `security_check` checkout verification (step 6) as the answer to a hostile commit. If it is meant to be more, say what it compares against (for example a lock read from a ref the candidate cannot move). This is also the plan's first Security Review target; I do not adjudicate it.
+
+3. **Step 1 leaves a hole that steps 2, 3 and 6 build on, and the Maintainer question is deferred.** For native marks the plan says "I have not found a home" and "the plan stops at the step that needs it". But `accepts_skip`, `collect_nodes` and `gap_reason` in step 3 read the mark, and step 2's keys are chosen before step 1 finishes. Execution would stop partway with a half-built core. The project's own rule is that a part fitting neither configuration nor a test comes back to the Maintainer. Satisfier: put the two options in this plan now (a per-host skip-reason key, checked by a Cairn test that every such reason comes from a marked test; or keep the mark reader in Cairn's release step and have the core refuse such a skip unless the step passes it in), with the cost of each, so the Maintainer decides at plan acceptance rather than mid-build. Otherwise split native marks into a later plan and say the first plan leaves `accepts_skip` unchanged for them.
+
+4. **The configurable approved-skip rows are visible only as a count.** The Scope check has the verdict name "the number of approved-skip rows and the no-skip tiers". A commit that swaps one approved row for another changes no count, and a reviewer cannot see which node was excused. The step 1 home for these rows is a committed roster key, so any commit loosens the certifier, which the rule in `protected-surfaces.md` ("a row needs approval") only guards by process. Satisfier: print the rows themselves, or a digest of them, in the verdict line, and add to Cairn's release step (step 6) a comparison of the rows against an approved list kept under `dev/release/`, so a new row fails Cairn's release without a person noticing it. This replaces the count test in "Shown working" with a check that would fail when a row is swapped.
+
+**Smaller points** (fix in the same revision, no separate finding):
+
+- "Shown working" lists nine groups. Three are pins the testing rule discourages: the "no file contains `graph_release`" test is the Maintainer's stated rule and stays, but the "lock does not list the core files" case belongs in the lock-mismatch test as one parameter, and "twins identical and lock rows match" is already the existing install check, so name it and add nothing.
+- Step 5 asks "if the environment plan has landed take its helper". The environment plan now exists and its Security Review is running; say that the join waits for it only if it lands first, and which file holds the fixed list, as it did for the other plans.
+- The plan says the proposal reached 18 places; I count the same set (store, cli, `native.py`, `python/runner.py`, docstrings). No change needed.
+
+**Foundations**
+
+1. **What already exists?** The plan reuses `select`, `git_read`, `roster.py`, `certify.py` and native toolchain hashing, each to be confirmed by measurement in step 1. Good; the measure is the proposal's promise.
+2. **Is the arc complete?** Mostly: twins, `InstallSpec` row, lock refresh, doctrine surfaces and test moves are named. Missing: the order fix (finding 1) and a decision for native marks (finding 3).
+3. **Is there a simpler set of changes?** Not materially. If the Maintainer wants a smaller first plan, finding 3 offers one cut (native marks later).
+
+**Checks I did not run**: any step 1 measurement, the existing release tests, `python tests/check_cairn.py`, a planted-input probe, and any host other than this Mac.
