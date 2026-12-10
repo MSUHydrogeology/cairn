@@ -988,12 +988,14 @@ class Launch:
 
 def begin(language, root, paths, config, identity, *, bridge, driver=None, collect_only=False, check_host=True,
           no_collect=True, precheck=None):
-    """Start one launch: refuse the host and collection (unless the row allows them), measure the identity, check scope.
+    """Start one test launch for the given checkout, paths and runner configuration.
 
-    ``identity(root, config=config)`` measures the runtime; ``precheck(root)`` may refuse the checkout first. The
-    scope check always runs; a row with no ``driver`` (pytest) has no plugin scope table, so only the batch bound and
-    distinct names are checked for it, and its ``Launch`` has no driver, setup or ``bound`` entries. Returns a
-    ``Launch`` holding the committed inputs and what ``finish`` will recheck.
+    Promises:
+    - Refuse an unsupported host or collection mode when its check is enabled.
+    - Run the optional checkout check before measuring runtime identity.
+    - Check the plugin's file scope for a row with a driver. For a row without a
+      driver, require a bounded batch of distinct paths and omit driver and setup bindings.
+    - Return a ``Launch`` with the committed inputs and runtime identity for later verification.
     """
     if collect_only and no_collect:
         refuse_collect()

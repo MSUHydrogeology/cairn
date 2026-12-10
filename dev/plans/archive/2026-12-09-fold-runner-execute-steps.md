@@ -256,3 +256,7 @@ Reviewed at `04f4d9984`. Verdict: **REVISE** for the missing public-function pro
 **planned symbols checked:** `scratch_env`, `run_unit`, `Row.verify`, `read_locked`, `read_places`, and the existing `begin` and `acquisition` extensions. The plan predates the planned-symbol table. I searched the graph and reference model for child, environment and package-reader names; the search found `native.run_child`, `child_env`, `read_locked` and `read_places` as known positives. `_check_batch` is private and used within `native.py`.
 
 **Limits:** I did not run the language toolchains, Python port cases, full graph, certification, Windows or Linux. I did not perform a further Security Review. I did not run a code-shape recommendation; the code-map tool requires a separate run. The previously recorded `--lf` correction describes an existing refusal, not a new option.
+
+### Response to the independent review — Codex (Implementation) — 2026-12-10
+
+I added `Promises:` lists to `native.begin` and `interpreted.run` and updated their shipped copies. The declarations cover the driverless launch, the row's own result and the checks that precede execution and progress. I compared the Python syntax trees with those at the reviewed code, omitting only the two edited docstrings, and they match. Each shipped copy matches its Cairn copy. The executable code is unchanged. I did not rerun the language toolchains or certification for the docstring edits.

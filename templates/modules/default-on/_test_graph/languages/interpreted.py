@@ -281,13 +281,16 @@ def _note(folder, evidence):
 
 
 def run(row, root, paths, *, config, collect_only=False, workers=None, progress=None, approved=None, **options):
-    """Run exact tracked test files of one row; return ``(status, verified evidence)``.
+    """Run the exact tracked test files requested for one runner row.
 
-    A row with no ``expected`` (Python) is run once, by its own ``execute(unit)``, and ``run`` returns what that returns;
-    its ``unit.options`` hold ``workers``, ``progress`` and every other argument the caller passed.
-    One child runs each file (all files, for a ``one_child`` row); with ``workers``, up to that many run at once.
-    ``progress`` (the core's per-file saver) is called after each file passes every check, and only when the core
-    passed the ``approved`` runtime binding and the measured runtime has it.
+    Promises:
+    - Check the launch and the row's file requirements before starting its tests.
+    - Run a row with no expected-case function once, forwarding workers, progress
+      and runner options. Return the row's own report after checking its inputs again.
+    - For other rows, return status and verified evidence. Start one child per
+      file, or one for all files when requested by the row, within the worker limit.
+    - For rows that report verified progress per file, refuse an unapproved
+      runtime binding and call progress only after that file's evidence passes verification.
     """
     launch = shared.begin(row.plugin, root, paths, config, lambda path, *, config: identity(row, path, config=config),
                           bridge=row.bridge, driver=row.driver, collect_only=collect_only,
