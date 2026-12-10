@@ -33,6 +33,10 @@ def _delegated_record(started_at):
 
 
 def test_a_parent_step_change_during_the_subagent_leaves_its_reply_untied():
+    """Promises:
+
+    - A reply from a sub-agent is not tied to any plan step when the parent's step changed while the sub-agent ran, so cost is never charged to the wrong step.
+    """
     tie = runpy.run_path(str(METER), run_name="meter_tie_test")["_tie_record"]
     stages = {("proj", "parent"): [
         (datetime(2026, 12, 2, 9, 59, tzinfo=timezone.utc), "planA", "s1"),
