@@ -87,7 +87,7 @@ Focus (Maintainer, 2026-12-07): unattended operation and the monitoring Dashboar
 
 Start v0.12 work after v0.11 is released, per the Maintainer's direction on 2026-12-09.
 
-- Audit guards across the entire test roster. The Maintainer's goal is to reduce whole-file guards substantially. Record the starting and ending counts, narrow each guard to the promises and inputs its tests rely on, and give a reason for each whole-file guard that remains. One input is the unsupported `tests/security/test_git_read_routes.py` guard on `templates/skills/_lib/tool_startup.py`: its fixture copies the self-hosted startup helper into both destinations. [v0.11 audit](plans/archive/2026-12-09-test-runtime-and-guards.md)
+- Audit test selection for every file covered by Cairn’s tests. Use the same representative edit to each covered file before and after the audit. Target a median of at most three selected test files per edit, and report which edits select the most. Substantially reduce whole-file guards by narrowing them to the promises and inputs the tests rely on. Record the before and after counts and justify each whole-file guard that remains. One input is the unsupported `tests/security/test_git_read_routes.py` guard on `templates/skills/_lib/tool_startup.py`: its fixture copies the self-hosted startup helper into both destinations. [v0.11 audit](plans/archive/2026-12-09-test-runtime-and-guards.md)
 
 - Improve the ranking in Code Map’s existing `--recommend` command. Compare against the v0.11 result: the known helper appeared in the top five for 1 of 7 historical jobs. [Replay record](plans/archive/2026-12-09-architecture-outline-and-comparison.md#maintainer-decision-on-the-replay--2026-12-09)
 
