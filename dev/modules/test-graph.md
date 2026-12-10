@@ -251,9 +251,12 @@ R runs `Rscript --vanilla` and sources the setup file for each test file. Use `C
 `Rscript`. R uses its own library by default. To make another library available, set `library` in
 `[tool.test_graph.plugins.r]` to an existing absolute folder outside the checkout, your home and your configured
 `R_LIBS_USER` folders. Use `host` in the `place` column of `packages.csv` for packages loaded from that folder.
-The runner checks the listed packages, installed versions and their locations. R package and test code runs
-with your rights, including file and network access. The graph checks the source origins of functions defined
-by the setup file.
+The runner loads the packages listed in `packages.csv` and checks their installed versions and locations.
+Tests may load additional packages from the allowed libraries. Each saved R result records a fingerprint of
+the packages its test loaded and the installed library metadata. A change in that metadata makes the R
+result stale. Python and other languages keep their own results. R package and test code runs with your
+rights, including file and network access. The graph checks the source origins of functions defined by
+the setup file.
 
 Rust builds offline from `Cargo.lock`:
 the run refuses `.cargo`, `build.rs`, `[patch]`, path and git dependencies, `harness = false` and a lock that differs
