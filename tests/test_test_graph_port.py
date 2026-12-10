@@ -820,8 +820,7 @@ def test_documented_release_verdict_keeps_only_complete_named_receipts(graph_roo
         _git(root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
              "commit", "-qm", message)
 
-    # Advance the current graph through more than the eight retained snapshots.
-    # The release receipt must keep its original acquisition and provenance.
+    # Unrelated commits leave this test green and preserve its original certification receipt.
     initial_receipt = json.loads(original)["certification"][TARGET]
     unrelated = "CHANGELOG.md"
     for index in range(9):
