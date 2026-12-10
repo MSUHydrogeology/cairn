@@ -1,7 +1,7 @@
 # Plan: Test coupling as a report of the test graph
 
 **Source proposal**: dev/proposals/archive/2026-12-09-claude-test-coupling-in-the-test-graph.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/conventions.md`, `dev/rules/testing.md`
@@ -66,7 +66,7 @@ Same as the proposal: preserved. Two readings the plan makes, for the reviewer t
 
 <!-- cairn:slot documentation-tier-home -->
 **Doc tier home rule** — route doc and doctrine changes by layer per
-[`dev/DOCUMENTATION_PLAN.md`](../DOCUMENTATION_PLAN.md):
+[`dev/DOCUMENTATION_PLAN.md`](../../DOCUMENTATION_PLAN.md):
 cross-cutting prescription → governing layer (`AGENTS.md`);
 deliberation about what to build → deliberation layer (`dev/`);
 description of the software as it is → descriptive layer (`docs/`). A
@@ -80,9 +80,22 @@ Prose gates: `python tests/check_cairn.py` and `python dev/tools/link_check.py`.
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Overall coverage is unknown. Recent attribution recovery was partial. 13535 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| decision | gpt-6.2-sol | high | 5 | 95080.8 | none | unknown |
+| review-fixes-2-3 | gpt-6.1-terra | medium | 34 | 269552.2 | none | unknown |
+| code-review | gpt-6.1-terra | medium | 12 | 121813.8 | none | unknown |
+| closeout | gpt-6.1-terra | medium | 16 | 127917.4 | none | unknown |
+| 4-rust | gpt-6.1-terra | medium | 5 | 115519.6 | none | unknown |
+| 7 | gpt-6.1-terra | medium | 28 | 159404.4 | none | unknown |
+| 6 | claude-sonnet-5-5 | medium | 39 | 1631284.3 | none | unknown |
+| 4 | claude-sonnet-5-5 | medium | 60 | 3664546.2 | none | unknown |
+| implement | claude-opus-5-5 | high | 3 | 183291.2 | none | unknown |
+| 2 | claude-sonnet-5-5 | medium | 62 | 1762729.5 | none | unknown |
+
+Commits: 11 before the archive commit (changed the plan or name it).
 
 ## Plan review -- Claude Sonnet 5.5 (Internal) -- 2026-12-09
 

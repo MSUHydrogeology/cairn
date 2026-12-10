@@ -1,7 +1,7 @@
 # Plan: Complete test coupling for five readers
 
 **Source proposal**: dev/proposals/archive/2026-12-09-claude-test-coupling-in-the-test-graph.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/conventions.md`, `dev/rules/testing.md`
@@ -18,7 +18,7 @@ The original plan measured and shipped coupling for five other languages. Its re
 
 ## The work
 
-1. **Establish the baseline and build order.** Read the committed result of the [original coupling plan](2026-12-09-test-coupling-in-the-test-graph.md), including the separate review fixes to the report and scanner. Once this plan is reviewed, reader work confined to unclaimed language files can proceed while [Graph trusts what the project trusts](2026-12-09-graph-trusts-what-the-project-trusts.md) is underway. Sequence shared selector and fact edits after that plan's overlapping commits and claim releases. Record the new baseline and recheck the shared code before editing. This plan needs no change to `languages/native.py`, `languages/build.py`, or runners. Read the [One reader interface board row](../PLANNING.md) alongside the [architecture outline plan](2026-12-09-architecture-outline-and-comparison.md). The outline's step 1 records the committed reader results and can use the existing per-file interface. Its prerequisite is complete after this work and the original plan's remaining review fixes have landed. The later reader-interface proposal and architecture extraction follow their board order. Stage and claim each implementation step before editing, with one commit per reader family and one for the shared facts.
+1. **Establish the baseline and build order.** Read the committed result of the [original coupling plan](2026-12-09-test-coupling-in-the-test-graph.md), including the separate review fixes to the report and scanner. Once this plan is reviewed, reader work confined to unclaimed language files can proceed while [Graph trusts what the project trusts](../2026-12-09-graph-trusts-what-the-project-trusts.md) is underway. Sequence shared selector and fact edits after that plan's overlapping commits and claim releases. Record the new baseline and recheck the shared code before editing. This plan needs no change to `languages/native.py`, `languages/build.py`, or runners. Read the [One reader interface board row](../../PLANNING.md) alongside the [architecture outline plan](../2026-12-09-architecture-outline-and-comparison.md). The outline's step 1 records the committed reader results and can use the existing per-file interface. Its prerequisite is complete after this work and the original plan's remaining review fixes have landed. The later reader-interface proposal and architecture extraction follow their board order. Stage and claim each implementation step before editing, with one commit per reader family and one for the shared facts.
 
    **Baseline:** `dace4aad6` includes the reviewed plan and the original report fixes at `c35428410` for C/C++ direct includes and unreadable imports. The original review's five-reader finding remains open and this plan addresses it. At this baseline, the graph-trusts work has uncommitted shared selector edits; recheck the committed shared code and claims before step 2.
 2. **Give readers the snapshot facts they need.** In `core/select.py`, use the existing listing and bounded read paths to carry explicitly requested regular non-code inputs alongside the source tree. Keep the file's blob ID for identity and change detection. Let the enabled reader request exact paths under existing snapshot scope, and give it the relevant snapshot bytes and source facts when completing links. Missing, unreadable, over-limit or refused inputs yield an unresolved fact. The Rust reader owns package folder and manifest interpretation. The graph owns the reads, index, test list, selection and results. Reuse the resolved import shape in `core/facts.py`, including the exact target file and member where known. Extend `languages/scan.py` and `languages/__init__.py` only as needed to publish and dispatch optional reader work. Keep resolved links available to `core/coverage.py` when it builds an index from precomputed summaries, as well as to coupling and selection. Feed the index each side's own inputs wherever callers previously supplied filtered code alone. Keep today's replay construction of the parent package plus the replayed commit's other files. A manifest outside the package therefore comes from the replayed commit on both sides. The selection path uses the actual sides supplied by its caller. Reader work is bounded and reads only bytes the graph passes. It runs no toolchain and executes no code being inspected.
@@ -42,7 +42,7 @@ The original plan measured and shipped coupling for five other languages. Its re
 
 <!-- cairn:slot documentation-tier-home -->
 **Doc tier home rule** — route doc and doctrine changes by layer per
-[`dev/DOCUMENTATION_PLAN.md`](../DOCUMENTATION_PLAN.md):
+[`dev/DOCUMENTATION_PLAN.md`](../../DOCUMENTATION_PLAN.md):
 cross-cutting prescription → governing layer (`AGENTS.md`);
 deliberation about what to build → deliberation layer (`dev/`);
 description of the software as it is → descriptive layer (`docs/`). A
@@ -105,9 +105,38 @@ The committed family comparison `coverage dace4aad6 2e78a994` exited 1: it repor
 
 ## Plan costs
 
+Overall coverage is unknown. Recent attribution recovery was partial. 13535 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
-|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+|---|---|---|---:|---:|---:|---:|
+| archive | gpt-6.2-sol | high | 2 | 37818.4 | none | unknown |
+| closeout | gpt-6.2-sol | high | 4 | 90631.6 | none | unknown |
+| 3 | gpt-6.2-sol | high | 12 | 176142 | none | unknown |
+| 3-fortran-review-fix | gpt-6.1-terra | medium | 16 | 163764.6 | none | unknown |
+| code-review | gpt-6.1-terra | medium | 21 | 123024.4 | none | unknown |
+| 3-fortran | gpt-6.1-terra | medium | 49 | 437504.4 | none | unknown |
+| 4-closeout | gpt-6.1-terra | medium | 23 | 118525.6 | none | unknown |
+| 3-julia | gpt-6.1-terra | medium | 130 | 3345281.9 | none | unknown |
+| matlab-evidence | gpt-6.1-terra | medium | 9 | 133300.8 | none | unknown |
+| matlab | gpt-6.1-terra | medium | 21 | 289844.2 | none | unknown |
+| matlab-prototype | gpt-6.1-terra | medium | 69 | 875009.6 | none | unknown |
+| board-java | gpt-6.2-sol | high | 32 | 2501887.6 | none | unknown |
+| java-evidence | gpt-6.1-terra | medium | 17 | 195295.6 | none | unknown |
+| java | gpt-6.1-terra | medium | 42 | 436877.8 | none | unknown |
+| 3-rust-record | gpt-6.1-terra | medium | 11 | 472379.1 | none | unknown |
+| 3-report-heading | gpt-6.1-terra | medium | 12 | 502065.7 | none | unknown |
+| 3-rust-integrate | gpt-6.1-terra | medium | 25 | 1037166.2 | none | unknown |
+| 3-rust-enum | gpt-6.1-terra | medium | 26 | 1067308 | none | unknown |
+| 3-rust-private | gpt-6.1-terra | medium | 133 | 4739511.4 | none | unknown |
+| 3-rust-snapshot | gpt-6.1-terra | medium | 55 | 1005232.1 | none | unknown |
+| 2 | gpt-6.1-terra | medium | 196 | 2366297.2 | none | unknown |
+| 3-java | gpt-6.1-terra | medium | 14 | 121975.4 | none | unknown |
+| 1 | gpt-6.1-terra | medium | 4 | 35185.4 | none | unknown |
+| revise plan after review | gpt-6.2-sol | high | 13 | 173515.2 | none | unknown |
+| draft plan | gpt-6.2-sol | high | 19 | 266737.6 | none | unknown |
+| plan-review | gpt-6.1-terra | medium | 7 | 49744 | none | unknown |
+
+Commits: 18 before the archive commit (changed the plan or name it).
 
 ## Plan review -- Codex GPT-6.1 Terra (Internal) -- 2026-12-09
 
