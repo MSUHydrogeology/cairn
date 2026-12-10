@@ -80,6 +80,13 @@ Rust and MATLAB are left as they are. I drafted the two helpers and counted:
 
 The plan's rule applies ("if a step would make that runner or `interpreted.py` longer, that language is left as it is, with the reason in `interpreted.py`'s header"). The reason goes in the header in step 3. Steps 4 and 5 do not depend on this.
 
+## Maintainer direction -- 2026-12-09
+
+After the code review (REVISE, findings 1 and 4), the coordinator asked the Maintainer "Do you want the fold finished as accepted?" and relayed the answer: "Yes, finish the fold as accepted". So the reductions recorded in "Step 1 result" and "Step 2 result" (Python, Rust and MATLAB keep their own `execute`) are withdrawn, and the plan's step 1 prohibition on editing `begin` ("Do not add a 'no driver' branch to `begin`") is dropped. Both results stay below as the record of what was measured. The Scope check stays at "preserved".
+
+- **Rust and MATLAB:** step 2 is built as written (the shared `scratch_env` and `run_unit` helpers, then Rust's and MATLAB's `execute` call them).
+- **Python (steps 1 (a) and 3):** one question went back to the Maintainer. `Launch.files()` checks every requested test file against its HEAD blob (`committed_file`), so on the shared path an uncommitted or untracked test file is refused, as it is for Rust today; Python's `start_pytest` has no such check. The `begin` change for a row with no driver, the `Unit` form of Python's `execute` and the deletion of `_whole` wait for that answer.
+
 ## Scope check
 
 Same as the proposal: preserved. Four readings, for the reviewer to confirm. (1) "Spec step" is read as the `Row.verify` field and the `build.json` `verify` field, one rule of naming, two callers (proposal item 3 allows two if the arguments force it). (2) The proposal's "ten `build.json` files, only R's gains the field" is kept. (3) Step 5's move of `read_places` and `read_locked` to a shared module is the proposal's "says where they live afterward"; the choice of module is mine. (4) `build.py`'s Java and Fortran branches are not touched, as the proposal says.
