@@ -1,7 +1,7 @@
 # Finish the remaining Windows test graph checks
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-10
@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-Repair the Windows launcher fixtures where the product supports Windows, mark only cases that exercise POSIX behavior, and shorten the existing Windows release receipt test while retaining its checks.
+Keep portable launcher and preflight checks on Windows, mark only cases that require POSIX behavior, and shorten the existing Windows release receipt test while retaining its original verification.
 
 The two decisions below can be accepted separately. Both involve existing tests. The runner change affects which cases the graph expects on each host, and the receipt change needs a plan that accounts for the original assertions.
 
@@ -58,3 +58,10 @@ I reviewed `10288c716`, the cited runner and receipt fixtures, the roster and pr
 2. **How does it fit the project?** Both build on the existing executable fixture, committed host marks and receipt test. These test edits need no production or rule change.
 3. **Best alternative.** For the receipt test, time the existing phases first. If one bounded acquisition wait resolves the full run, keeping all sequential commands external avoids changes to the fixture's import and validation path.
 4. **What would show it wrong?** A host mark removes a portable guard, a rewritten receipt call bypasses the scratch checkout's verification, or the full Windows receipt case still exceeds 25 minutes.
+
+## Author response — Codex (Strategy) — 2026-12-10
+
+1. **Keep the preflight refusal on Windows.** `test_a_row_verify_refusal_stops_the_run_before_any_child_starts` must run there with a portable version probe. Its refusal occurs before a report descriptor is used. Evaluate the other six failing `stub_repo` cases for their actual descriptor dependency.
+2. **Keep the scratch checkout's verifier.** Start by timing the existing acquisition and subsequent calls. A bounded acquisition-wait change is enough if the full test verifies within the stated limit. Keep validation-sensitive commands as external calls unless a faster fixture demonstrably imports the scratch checkout's graph and still uses its real `open_candidate` and `lock_report`. The existing in-process race injection substitutes those checks for its narrow purpose. The plan may choose a faster mechanism only if the same checks and assertions still run.
+
+The longer Windows log records an uncaptured `test_target.py` run, followed by the 1,500-second timeout. Earlier CLI calls capture their output. The uncaptured race injection follows the nine receipt checks in the fixture, so the log and order support the reported milestone. They establish partial progress. The whole test remains unverified on Windows.
