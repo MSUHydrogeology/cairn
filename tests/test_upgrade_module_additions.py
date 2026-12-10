@@ -115,7 +115,7 @@ _ADOPTION_MODULES = (
     "content-security", "python-security", "portable-security-sweeps",
     "api-access-security", "web-hosting-security", "architecture-review",
     "security-verification", "adopter-release", "scientific-operator",
-    "benchmarking", "validation",
+    "benchmarking", "validation", "remote",
 )
 
 
