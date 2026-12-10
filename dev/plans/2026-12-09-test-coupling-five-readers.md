@@ -68,6 +68,24 @@ Run `python tests/check_cairn.py` for the Markdown and claim paths, `python dev/
 Use the canonical Cairn interpreter and the standing scoped verification commands above.
 <!-- cairn:end verification-commands -->
 
+## Rust implementation evidence — 2026-12-09
+
+The Rust reader and the requested-root-source interface landed in `3fa90e3da`; `31802569` corrects the report heading when every estimate in a supported language is unavailable. The five-reader plan remains in implementation. The other readers, final documentation, handoff coverage comparison and code review are not complete.
+
+The reader uses the snapshot's Cargo manifest to link supported named and grouped imports and qualified references. It identifies unrestricted `pub` items as public. For a test that lawfully loads a file as a module, it can count a reached `pub(crate)` or `pub(super)` item as private. It follows a literal `#[path]` or an unambiguous `mod` file and resolves enum variants when their owner and variant are established from source. A test's local helper and an unrelated file do not add to its private reach. The generic index exposes only requested configured root-file sources; their existing tree values and Git IDs stay unchanged. The test's root-file dependencies use those IDs.
+
+The reader returns an unavailable answer for forms it cannot establish, including associated functions such as `Thing::new`, ambiguous or shadowed owners, conditional definitions, complex enum forms, macros and unsupported nested paths. This is a source limitation, not a measured zero. The current generic unavailable handling also marks a test's Cargo manifest dependency unverified when the unsupported form is unrelated to the manifest; coverage can consequently name a valid manifest as incomplete. The Rust and shared-interface changes need independent code review, including that limitation. The Rust reader's missing install-lock row remains in the release lock inventory; `3fa90e3da` updated the existing selector and facts rows.
+
+I ran the two public Rust report and snapshot cases in `tests/test_test_graph_git_reads.py` on Python 3.13.13: 2 passed in 13.65 seconds. They check lawful private and public access, root-file source facts and dependency selection, an unrequested root file, coverage and refused source, both committed manifest mappings with an unrelated live manifest, manifest-only selection and result keys, replay-side handling, and malformed-manifest refusal. Rust 1.100.1 compiled the restricted-enum, public-enum and unsupported-associated-function fixtures. The Rust unavailable-heading case and the mixed Python/MATLAB report case passed on Python 3.13.13: 2 passed in 1.78 seconds. I did not run the full graph, certification, Windows or Linux.
+
+I compared the reader before and after the change on the three commits that touch the Rust reference project's source, rebuilding the reference snapshots with their shared cases. Both lists are written here; there were no dropped, newly selected or unverified tests. Let **all five** mean `reference-model/rust/tests/test_benchmark.rs`, `reference-model/rust/tests/test_public.rs`, `reference-model/rust/tests/test_steady.rs`, `reference-model/rust/tests/test_transient.rs` and `reference-model/rust/tests/test_validation.rs`.
+
+| Source commit | Before | After |
+|---|---|---|
+| `f79836c39` | all five | all five |
+| `3d48da114` | none | none |
+| `dfdf3bc47` | all five | all five |
+
 ## Plan review
 
 Pending independent review.
