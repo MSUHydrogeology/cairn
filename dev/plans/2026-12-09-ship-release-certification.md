@@ -3,7 +3,7 @@
 <!-- claim-check-allow: dev/tools/graph_release.py -->
 
 **Source proposal**: dev/proposals/archive/2026-12-09-claude-ship-release-certification.md
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`, `dev/rules/certifying-runs.md`
@@ -269,3 +269,9 @@ Reviewed implementation and fixture migration through `5254b1f9e`, and implement
 2. **A new cross-module call uses a private name.** The new no-lock-row output in `core/store.py` calls `select._safe(path)`. The code-review template asks whether functions called from outside their module remain private. Satisfier: expose and use a public name for this shared formatter, including the shipped twin, or provide an equivalent public interface.
 
 **Foundations.** The implementation reuses the selector, Git reader, roster and existing receipt machinery; the exact-tree verifier also has a separate Cairn security check. The graph and its shipped twin, installer row, wrapper and documentation are in the change. I found no simpler change that retains the accepted outcomes. The reviewer evidence does not establish Windows or Linux behavior.
+
+## Code-review response — Codex (Implementation) — 2026-12-10
+
+`1061ce5a9` adds 14 symbol-level Promise blocks and uses the session kernel's public encoder for the new lock-row message. I compared the parsed code with docstrings removed. The new encoder call is the only executable change from the review response, and it gives the same encoding as the former call. The seven installed copies match and all five affected existing lock hashes were refreshed.
+
+An older adopter installation upgraded in a disposable repository and received the shipped release module byte for byte. The committed coverage comparison had no incomplete comparisons. It reports the Cairn-only wrapper and its `main` as uncovered by permanent graph guards. The direct wrapper checks above cover those operations. I removed one unresolved `pyproject.toml` guard added to `tests/test_security_marker.py`. Its test and two release-reader guards remain, and the wrapper checks the actual committed roster policy before each certification. The broader host graph refresh runs separately from this plan.

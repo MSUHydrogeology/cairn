@@ -8,7 +8,6 @@ Guards:
 - tests/security_manifest.py
 - dev/release/check_release_test_members.py::required_files
 - dev/tools/_test_graph/core/roster.py::release_policy
-- pyproject.toml
 """
 
 from __future__ import annotations
