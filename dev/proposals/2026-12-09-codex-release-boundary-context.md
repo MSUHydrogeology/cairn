@@ -1,0 +1,46 @@
+# Distinguish Cairn source paths from adopter paths in the release report
+
+**Author**: Codex (Strategy)
+**Status**: awaiting-review
+**Proposed tier**: standard
+**Plan review**: required(Internal)
+**Opened**: 2026-12-09
+**Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`
+
+Proposed paths:
+- `dev/release/report_boundary.py`
+
+## Decision summary
+
+Make Cairn's release report show references to files omitted from its ZIP first and summarize the installer destinations and ambiguous paths separately.
+
+Use the existing link checker, keep list, and installer manifest. Correct the stale release instruction found in the published lifecycle guide.
+
+## Context
+
+The [previous keep-list change](archive/2026-12-09-claude-adopter-release-keep-list-check.md) found 1,689 reference lines in 163 kept files. I ran `python -B dev/tools/link_check.py --release-boundary dev/release/keep.json` on macOS with Cairn's Python 3.13 at `57280839c`. It reported 336 kept files, 1,708 reference lines in 163 files, 38 folder-hygiene findings, 10 exempt entry-file pointers, and zero incomplete reads.
+
+I compared the reported lines with the 200 destinations from `python -B install/scaffold.py --manifest`. Of 1,708 reference lines, 976 contain an exact installed destination. Of those, 837 contain a destination that also exists under the same name in Cairn's own index. Examples include the lockfile and installed tools. A path string alone cannot tell which checkout an instruction refers to. The installer manifest establishes which files Cairn can install, and every project still chooses its own modules.
+
+The [lifecycle guide](../../docs/methodology/lifecycle.md) says Cairn's release security command invokes the documentation gate. I read the security command's actual CLI and the [release process](../release/RELEASE_PROCESS.md). The release process calls the documentation gate separately before certification. The [security policy](../../SECURITY.md) explicitly describes source-checkout commands in its Cairn-maintainer section. The release notes and source-layout history also name Cairn files as historical or maintenance context. These uses explain why a file can legitimately contain both kinds of paths.
+
+I exported the 336 selected files at `9c935d474` to a temporary folder. The standalone scaffold printed all 200 manifest rows without Cairn's root development tree. The ZIP's existing link check separately refused nine kept documents because links to directories such as the install profiles were compared with a set of regular files. All 27 such link occurrences I found point to directories with kept descendants. I did not build a tag-based archive. The directory-link refusal is a separate release blocker and deserves its own review because it affects the ZIP gate.
+
+## Proposal
+
+1. **Use the two existing inventories.** Add a small Cairn-only caller at `dev/release/report_boundary.py`, run from the source checkout, that passes the trusted installer manifest to the current report and uses the current flat keep file. The manifest already provides source-to-destination mappings. The reporting code receives those mappings as data. The installed adopter command continues to run with its own checkout and keep list as context.
+2. **Make the report actionable.** Preserve full detail for a link that resolves from the source to Cairn's root development tree or explicitly names that checkout. Use the manifest to resolve relative links from installed templates in their installed location. A source link into Cairn's omitted tree stays a finding even when the same spelling is a recognized installer destination. The shipped example files keep their own relative links under the example's folder.
+3. **Show what the checker can establish about literal names.** Summarize lines whose tokens match installer destinations, and group ambiguous literal mentions by source file. In particular, a name in both inventories is ambiguous without checkout context. A Cairn-only literal gets its own review group. Include a detailed view that shows the source line for every candidate, and keep the existing folder-hygiene and incomplete-read results visible. Use the same case and path rules, safe readers, keep classification and root entry-file exception already in the checker. Reporting remains advisory.
+4. **Fix the real documentation issue.** Correct the lifecycle guide's invocation and link to the source checkout release procedure. Make any other confirmed source-only dependency found during implementation usable from the release or explicitly route it to the source checkout. Check the identified cases from a keep-only snapshot. Leave intentional adopter instructions, example links and historical citations in their original context.
+
+## Rationale
+
+The source link, installed template destination and exact keep inventory give evidence the regex alone lacks. Grouping the unresolved literal matches keeps them available for review without burying actionable references.
+
+I considered excluding installer and template directories and keeping a list of today's known addresses. Both would be difficult to maintain and could conceal a new checkout link on a line that already contains a legitimate installer destination.
+
+## Documentation and verification
+
+The scoped changes are the report and its installed twin, the source-only caller and release invocation, and exact edits for confirmed documentation issues. The installer mappings and ZIP verifier remain the sources of their respective contracts. Refresh the installed checker lock row and compare its bytes with the template. Standard fits the advisory report and the reuse of a trusted in-memory manifest. The same bounded file and index readers handle the same external inputs.
+
+Extend the existing public release-boundary check with one fixture covering a template link to an installed destination, the same path spelling in both inventories, and a real checkout link on the same line as an installer destination. The real link must stay actionable. Compare the Cairn report with the recorded baseline, checking totals, detailed access to ambiguous references, and incomplete cases. Run the focused existing containment checks and the scoped prose gates. Use a keep-only snapshot to check corrected links and render the manifest. The permanent check guards the distinction between a checkout dependency and an installed-project reference.
