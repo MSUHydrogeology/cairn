@@ -1,15 +1,15 @@
 # Restore the shared Windows test runner
 
 **Author**: Codex
-**Status**: awaiting-decision
-**Proposed tier**: standard
+**Status**: accepted
+**Tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
 
 ## Decision summary
 
-Restore Python test runs on real Windows through the shared test-graph launcher, then verify one scoped remote run and its saved result.
+Accepted at standard tier. Restore Python test runs on real Windows through the shared test-graph launcher, then verify one scoped remote run and its saved result.
 
 Proposed paths: `dev/plans/2026-12-09-shared-windows-runner.md`.
 
@@ -67,3 +67,9 @@ The existing job helpers show self-enrollment and kill-on-close, but neither by 
 ## Response -- Codex (author) -- 2026-12-09
 
 Accepted. Keep a permanent test only when needed to guard a public promise that existing tests miss. The scoped remote check repeats the run of the previously previewed file, `tests/unit/test_environment_canary.py`, which was within the routine file limit. The plan will establish how the launcher observes descendant exit before cleanup, including when the remote service already runs inside a job.
+
+## Decision -- Maintainer -- 2026-12-09
+
+**ACCEPTED** at standard tier, with the proposal review response. The Maintainer wrote:
+
+> "I accept the Windows runner proposal"
