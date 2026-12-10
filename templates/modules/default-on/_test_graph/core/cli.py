@@ -298,7 +298,7 @@ def _store_command(args, out, err, start):
             return store._run_release_spot_check(candidate, board, pathStore, args.seed, out, err, config=config)
         if args.verb == 'certify':
             if candidate is not None:
-                return store.certify_release(candidate, out, err, config=config)
+                return store._certify_release(candidate, out, err, config=config)
             return store.certify_command(root, board, pathStore, out, err, config=config)
         if not board['seq']:
             reason = store._board_file_reason(pathStore, config=config)
@@ -345,7 +345,7 @@ def main(argv=None, out=None, err=None, start=None):
 
     ``certify`` says whether the tree is releasable from the records, without running a test (see
     ``certify_command``). ``certify --release`` first runs this host's stale release-only files on the exact
-    checkout, then gives the release verdict (see ``store.certify_release``). ``run --release-spot-check``
+    checkout, then gives the release verdict (see ``store._certify_release``). ``run --release-spot-check``
     reruns a seeded, shuffled tenth of this host's green release files and writes nothing. ``run [--full] [--retry] [--spot N [--seed S]] [-n N]`` selects, runs and
     records (see ``run_command``). ``--files PATH ...`` bounds the run to named files and eligible canaries.
     Status 0: every

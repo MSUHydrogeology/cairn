@@ -499,7 +499,7 @@ def test_parallel_graph_refuses_incomplete_or_foreign_worker_evidence():
         "codeFiles": {}, "workerCodeFiles": [{}, {}],
         "options": dict.fromkeys(python_runner._RESULT_OPTIONS) | {"markexpr": ""},
         "collected": [node], "collectErrors": [], "collectSkips": [],
-        "outcomes": {node: "passed"}, "seconds": {},
+        "outcomes": {node: "passed"}, "seconds": {}, "skipDetails": {},
     }
 
     def fold(results, workers=2):

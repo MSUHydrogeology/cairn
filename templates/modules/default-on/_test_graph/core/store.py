@@ -3529,7 +3529,7 @@ def _release_verdict(candidate, board, out, err, config, *, fingerprint=None):
     return 1 if gaps or not environment else 0
 
 
-def certify_release(candidate, out, err, *, config):
+def _certify_release(candidate, out, err, *, config):
     """Run this host's stale release-only files, then report the release verdict; return 0 to 4.
 
     Promises:
