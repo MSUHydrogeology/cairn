@@ -1,7 +1,7 @@
 # Plan: Audit test runtime and guard scope
 
 **Source proposal**: dev/proposals/archive/2026-12-09-codex-test-runtime-and-guards.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`
@@ -16,7 +16,7 @@ The [accepted audit proposal](../proposals/archive/2026-12-09-codex-test-runtime
 
 ## The work
 
-1. **Inventory.** At the starting commit, list every tracked test file in Cairn's configured graph roster. Match each file to its saved timing, commit, outcome and host where known. Mark the timing usable, stale or missing. Use saved figures to choose experiments. Record all remaining timing gaps with their scope and leave files outside the named experiments unrun. Record the inventory or its totals and the named decisions here. Keep raw local outputs in scratch.
+1. **Inventory.** At the starting commit, list every tracked test file in Cairn's configured graph roster. Match each file to its saved timing, commit, outcome and host where known. Mark the timing usable, stale or missing. A gap is meaningful if the missing figure could change which known cost the audit tackles or prevent a comparison of a proposed saving. Fill meaningful gaps from comparable saved passes first. For the rest, use results from existing scoped graph batches when they include the affected file, or name the smallest timing batch needed under the cumulative file and approval rules. The six-case and 12-minute limit governs the experiments in step 3. An unavailable comparable result stays visible in the inventory with its reason. Record the inventory or its totals and the named decisions here. Keep raw local outputs in scratch.
 2. **Choose existing cases.** Inspect `tests/test_test_graph_port.py`, `tests/test_upgrade.py` and `tests/test_upgrade_module_additions.py`. Before timing, record at most six existing case names across those files, the promise each checks, and what setup, Git activity, process, install or host boundary it needs. Keep the graph's two-worker case on its real subprocess route and keep the existing linked-path refusals and native host scope. A possible test deletion goes in an audit finding with its test name and reason. Any removal needs a follow-on proposal that lists the tests and the applicable review. Every existing test stays in this experiment.
 3. **Measure a performance question.** State the proposed fixture or invocation saving before running. Use a comparable passing measurement first. If it is missing, time the same named cases once on each of two isolated copies with matching interpreter, host, workers, fixture inputs and comparable load. Compare elapsed wall time separately from pytest phase time. Cap the combined experiment at 12 minutes of elapsed time, including both sides. Stop choosing new cases once the six-case or time limit is reached. Keep a runtime change only if the matched group still passes and saves at least 10 percent and two seconds. Record a gap when a comparable pair cannot fit. These measurements are performance experiments. Routine change checks retain their existing run limits and do not need a separate baseline.
 4. **Narrow guards where the owner is clear.** Start in the three experiment files. Name the owning promise and any other source needed by the case. Use read-only selection on an edit to the promised behavior and an unrelated edit the broad guard used to select. Check the selection of every separate dependency named for the guard. Keep the broader guard where the test's use of multiple owners requires it. Preserve all protected checks and their input, host and process boundaries.
@@ -40,7 +40,7 @@ The proposal's standard-tier Decision authorizes streamlining and useful guard n
 
 ## Shown working
 
-Record the inventory denominator, named cases, elapsed and phase time as available, passing outcomes, protected inputs kept, and selection evidence for each guard changed. A case that loses its promised failure, protected boundary or necessary selection keeps its existing setup or guard. Use no whole-file or whole-graph refresh as part of this plan.
+Record the inventory denominator, named cases, elapsed and phase time as available, passing outcomes, protected inputs kept, and selection evidence for each guard changed. A case that loses its promised failure, protected boundary or necessary selection keeps its existing setup or guard. Any timing batch states the exact host, file count and reason. The plan does not refresh the whole graph.
 
 <!-- cairn:slot acceptance-doc-tooling -->
 Run the standing claim, link, snippet and neutrality gates for the plan and related prose. Record inherited failures separately.
@@ -83,6 +83,10 @@ graph, or timing experiments. I did not inspect the saved timing store.
    the accepted limits, or record the scope delta and obtain the Maintainer's
    explicit allowance for leaving them unfilled. Recording the gaps alone does
    not establish that the accepted gap-filling outcome was met.
+
+## Implementation response to plan review — 2026-12-09
+
+I accepted the timing-gap finding. Step 1 now defines which gaps affect an audit decision and explains how to fill them from comparable records or an appropriately scoped batch. The approved limit still applies to the paired experiments. A gap that needs a separate named-run approval stays visible until that run is authorized. The audit preserves every existing test and requires prior approval before adding one. It records possible removals for the follow-on proposal.
 
 ## Code review
 
