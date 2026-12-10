@@ -911,13 +911,8 @@ def check_layout(root: Path) -> list[str]:
             errors.append(f"unused template: {path}")
     owned = {destination for _source, destination, _verbatim in manifest
              if destination.startswith("dev/tools/")}
-    # These tools belong to Cairn's own process; the installer has no source
-    # twin to own. Keep the exception to exact paths
-    # (tests/test_notice_install.py lists the same tools as never shipped).
-    owned.update({
-        "dev/tools/consumer.py",
-        "dev/tools/graph_release.py",
-    })
+    # Cairn's Consumer tool has no install twin.
+    owned.add("dev/tools/consumer.py")
     for path in tracked:
         if path.startswith("dev/tools/") and path not in owned:
             errors.append(f"unowned installed tool: {path}")

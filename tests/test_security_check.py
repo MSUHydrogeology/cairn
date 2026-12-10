@@ -3,6 +3,7 @@
 Guards:
 - dev/release/security_check.py
 - dev/release/portable_security_policy.json
+- dev/tools/_test_graph/core/release.py::read_native_marks
 - tests/conftest.py
 - tests/security_manifest.py
 """
@@ -465,6 +466,8 @@ def test_native_marks_skip_exactly_the_marked_cases_on_the_other_host(tmp_path) 
                 tests / "conftest.py")
     shutil.copy(CAIRN_ROOT / "dev/release/check_release_test_members.py",
                 root / "dev/release/check_release_test_members.py")
+    shutil.copytree(CAIRN_ROOT / "dev/tools/_test_graph", root / "dev/tools/_test_graph",
+                    ignore=shutil.ignore_patterns("__pycache__"))
     cases = ["shipped-admin", "shipped-binding-directory", "shipped-binding-leaf",
              "shipped-dot-git", "source-admin", "source-binding-directory",
              "source-binding-leaf", "source-dot-git"]

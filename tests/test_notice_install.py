@@ -46,10 +46,10 @@ CAIRN_ROOT = repository_root(Path(__file__))
 
 _HEADER_TOKEN = "SPDX-License-Identifier: MIT"
 
-# Cairn's own tools that never ship (tests/check_cairn.py lists the same tools).
+# Cairn's own tools that never ship.
 _OWN_ONLY_SCRIPTS = (
     "dev/tools/consumer.py",
-    "dev/tools/graph_release.py",
+    "dev/release/graph_release.py",
 )
 
 

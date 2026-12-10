@@ -8,7 +8,9 @@ Maintainer asks.
 
 **A green graph certifies.** The Maintainer, 2026-11-30: "A green graph certifies. That's it. Nothing fancier than that." On each required host (Mac, Linux and Windows), in a `git worktree` of the host's main checkout at the commit (or the main checkout itself when it has no uncommitted changes), with Python 3.13 and Git history, every applicable test file is green in the graph and `python -B dev/tools/test_graph.py certify` exits 0. A separate clone keeps its results in its own store, which is lost when the clone is deleted; `status` in the main checkout must show the certified result. Results from runs with workers count. `python -B dev/tools/test_graph.py run` fills a file the graph does not yet show green. A run of the whole roster needs the Maintainer's approval.
 
-**Spot check at a cut.** At a release cut, each host also reruns ten green test files chosen at random, `python -B dev/tools/test_graph.py run --spot 10`, as a check on the green graph ([release process](../release/RELEASE_PROCESS.md#release-spot-check)).
+**Certify at a cut.** Each host runs `python -B dev/release/graph_release.py certify` from the candidate checkout. Cairn's release step verifies the checkout and release policy before reading the graph's release verdict. To fill a named release gap, run `python -B dev/tools/test_graph.py run --certification --files <path>`.
+
+**Spot check at a cut.** After certification, each host runs `python -B dev/release/graph_release.py spot-check`. The graph reruns one tenth of that host's certified test files, rounding up, as a check on the saved evidence ([release process](../release/RELEASE_PROCESS.md#release-spot-check)).
 
 **A file that is not green.** A failure, or a skip the graph does not accept, leaves the file unpassed on that host. Fix the cause and run that file again.
 

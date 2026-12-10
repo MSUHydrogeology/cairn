@@ -1,11 +1,12 @@
 """Collection in a fixture tree: pytest's applied native marks and the reader must agree.
 
-The fixture tree holds conftest.py and the checker's reader, and nothing else of
-Cairn. Each case runs a real pytest in that tree.
+The fixture tree holds conftest.py, the checker, and the installed graph
+reader. Each case runs a real pytest in that tree.
 
 Guards:
 - tests/conftest.py
 - dev/release/check_release_test_members.py
+- dev/tools/_test_graph/core/release.py::read_native_marks
 """
 from __future__ import annotations
 
@@ -27,6 +28,8 @@ def _tree(tmp_path: Path, source: str) -> Path:
     shutil.copyfile(ROOT / "tests/conftest.py", tmp_path / "tests/conftest.py")
     shutil.copyfile(ROOT / "dev/release/check_release_test_members.py",
                     tmp_path / "dev/release/check_release_test_members.py")
+    shutil.copytree(ROOT / "dev/tools/_test_graph", tmp_path / "dev/tools/_test_graph",
+                    ignore=shutil.ignore_patterns("__pycache__"))
     (tmp_path / "tests/test_native_fixture.py").write_text(source, encoding="utf-8")
     return tmp_path
 

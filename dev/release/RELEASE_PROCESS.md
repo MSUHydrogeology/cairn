@@ -185,7 +185,7 @@ the candidate:
 These are the mechanical gates; a sweep is judgement on top of them, not a
 substitute for them.
 
-**A green graph certifies.** On each required host (Mac, Linux and Windows), in a `git worktree` of the host's main checkout at the candidate commit (or the main checkout itself when it has no uncommitted changes), with Python 3.13, every applicable test file is green and `python -B dev/tools/test_graph.py certify` exits 0. A separate clone keeps its results in its own store, which is lost when the clone is deleted; `status` in the main checkout must show the certified result. The [certifying-run procedure](../rules/certifying-runs.md) says what to do when a file is not green. Keep each host's verdict for the release notes.
+**A green graph certifies.** On each required host (Mac, Linux and Windows), in a `git worktree` of the host's main checkout at the candidate commit (or the main checkout itself when it has no uncommitted changes), use Python 3.13. Every applicable test file needs eligible release evidence, and `python -B dev/release/graph_release.py certify` must exit 0. The command checks the exact Cairn checkout and release policy, then reads the graph verdict. A separate clone keeps its results in its own store, which is lost when the clone is deleted; `status` in the main checkout must show the certified result. The [certifying-run procedure](../rules/certifying-runs.md) says how to fill gaps. Keep each host's verdict for the release notes.
 
 On the Mac, after the verdict succeeds, run the independent gates:
 
@@ -200,8 +200,8 @@ verification, run `python tests/check_cairn.py --layout-only`.
 
 The graph checks the independent platform roster. The Mac additionally
 requires the `SECURITY_FAMILY` files and `tests/test_security_marker.py`, with
-at least one passing case in each. A skip in that family needs a `native` mark on the test that names the
-other host; `dev/release/check_release_test_members.py` reads the mark.
+at least one passing case in each. On the Mac, the graph accepts a skip in
+that family only when the test's committed `native` mark names the other host.
 The reviewed family pin still runs through the marker test. Each separate
 safety, security and release check remains due at its existing trigger.
 
@@ -253,13 +253,14 @@ As part of the cut, after each host's graph is green, rerun a random sample
 of its green test files as a quality check on the graph:
 
 ```bash
-python -B dev/tools/test_graph.py run --spot 10
+python -B dev/release/graph_release.py spot-check
 ```
 
-The command picks ten green test files at random, about one in ten, reruns
-each whole and records the results. It prints its seed; `--seed N` repeats the
-same choice. A failure means a saved pass no longer holds: fix the cause and
-rerun on that host before proceeding. Mac, Linux and Windows can run theirs
+The command picks one tenth of the host's certified test files at random,
+rounding up, and checks that the rerun matches the saved collection and meets
+the release outcome rules. It prints its seed. Use `--seed N` to repeat the
+same choice. If the check fails, fix the cause and rerun on that host before
+proceeding. Mac, Linux and Windows can run theirs
 at the same time. The green graphs supply the release test evidence; the spot
 check needs no separate record.
 

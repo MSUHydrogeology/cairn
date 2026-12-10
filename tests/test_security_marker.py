@@ -6,12 +6,19 @@ this file, not as an edit to the manifest that passes on its own say-so.
 
 Guards:
 - tests/security_manifest.py
+- dev/release/check_release_test_members.py::required_files
+- dev/tools/_test_graph/core/roster.py::release_policy
+- pyproject.toml
 """
 
 from __future__ import annotations
 
 import importlib.util
 from pathlib import Path
+
+from dev.release.check_release_test_members import required_files
+from dev.tools._test_graph.core.roster import release_policy
+from tests._repo_root import repository_root
 
 TESTS_DIR = Path(__file__).resolve().parent
 
@@ -57,3 +64,8 @@ def test_the_manifest_still_names_exactly_the_reviewed_set() -> None:
     against this line, not a manifest edit that passes on its own say-so.
     """
     assert set(_manifest().SECURITY_FAMILY) == _REVIEWED_MEMBERS
+
+
+def test_mac_must_pass_roster_matches_the_independent_security_family() -> None:
+    root = repository_root(Path(__file__))
+    assert set(release_policy(root / "pyproject.toml")["must_pass"]["mac"]) == required_files(root, None)

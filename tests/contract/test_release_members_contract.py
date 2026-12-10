@@ -2,6 +2,7 @@
 
 Guards:
 - dev/release/check_release_test_members.py
+- dev/tools/_test_graph/core/release.py::read_native_marks
 - tests/security_manifest.py
 
 Whole-file guard reasons:
@@ -38,13 +39,19 @@ MANIFEST = ROOT / "tests/security_manifest.py"
 VICTIM = "tests/test_security_lint.py"
 
 
+def _copy_checker(root: Path) -> None:
+    scripts = root / "dev/release"
+    scripts.mkdir(parents=True)
+    shutil.copyfile(SCRIPT, scripts / SCRIPT.name)
+    shutil.copytree(ROOT / "dev/tools/_test_graph", root / "dev/tools/_test_graph",
+                    ignore=shutil.ignore_patterns("__pycache__"))
+
+
 @pytest.fixture
 def project(tmp_path: Path) -> Path:
     tests = tmp_path / "tests"
     tests.mkdir(parents=True)
-    scripts = tmp_path / "dev/release"
-    scripts.mkdir(parents=True)
-    shutil.copyfile(SCRIPT, scripts / SCRIPT.name)
+    _copy_checker(tmp_path)
     shutil.copyfile(MANIFEST, tests / MANIFEST.name)
     tree = ast.parse(MANIFEST.read_text(encoding="utf-8"))
     family = next(ast.literal_eval(node.value) for node in tree.body
@@ -393,8 +400,7 @@ NATIVE_SOURCE = {
 
 def _native_project(tmp_path: Path) -> Path:
     (tmp_path / "tests").mkdir(parents=True)
-    (tmp_path / "dev/release").mkdir(parents=True)
-    shutil.copyfile(SCRIPT, tmp_path / "dev/release" / SCRIPT.name)
+    _copy_checker(tmp_path)
     (tmp_path / "tests/security_manifest.py").write_text(
         "SECURITY_FAMILY: dict = {'test_alpha.py': 1, 'test_beta.py': 2}\n", encoding="utf-8")
     for path in REQUIRED:
@@ -459,34 +465,34 @@ class Verdict(NamedTuple):
         return found.group(1) if found else None
 
 
-def _load_checker(root: Path):
-    spec = importlib.util.spec_from_file_location(
-        "cairn_release_members_under_test", root / "dev/release" / SCRIPT.name)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+_SIMULATE_HOST = '''
+import importlib.util
+import sys
+
+script, host, *args = sys.argv[1:]
+spec = importlib.util.spec_from_file_location("cairn_release_members_under_test", script)
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+module._host_tag = lambda: host
+raise SystemExit(module.main(args))
+'''
 
 
 @pytest.fixture
-def judge(monkeypatch, capsys):
-    """Run the checker's public entry. A named host is simulated in process by
-    replacing the checker's private host helper (no command option exists for
-    it); host=None runs the real command on the real host. A rename of the
-    helper is caught by the acceptance tests, which fail for lack of the swap."""
+def judge():
+    """Run the public entry in a child, replacing the host helper for simulated hosts."""
     def run(root: Path, report: Path, start: int, *, host: str | None = None,
             configured: bool = False) -> Verdict:
         if host is None:
             result = _check(root, report, start, configured=configured)
             return Verdict(result.returncode, result.stdout, result.stderr)
-        module = _load_checker(root)
-        monkeypatch.setattr(module, "_host_tag", lambda: host, raising=False)
         argv = [str(report), "--started-ns", str(start), "--root", str(root)]
         if configured:
             argv += ["--required-files", str(root / "required.json")]
-        status = module.main(argv)
-        captured = capsys.readouterr()
-        return Verdict(status, captured.out, captured.err)
+        script = root / "dev/release" / SCRIPT.name
+        result = subprocess.run([sys.executable, "-B", "-c", _SIMULATE_HOST, str(script), host, *argv],
+                                cwd=root, env=_env(), capture_output=True, text=True, timeout=10)
+        return Verdict(result.returncode, result.stdout, result.stderr)
     return run
 
 
