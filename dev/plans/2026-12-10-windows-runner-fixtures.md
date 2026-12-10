@@ -1,0 +1,42 @@
+# Plan: Windows runner fixtures
+
+**Source proposal**: [Finish the remaining Windows test graph checks](../proposals/2026-12-10-codex-finish-windows-graph-checks.md), Decision 1
+**Status**: awaiting-plan-review
+**Plan review**: required(Internal)
+**Opened**: 2026-12-10
+**Rules that apply**: [testing](../rules/testing.md), [protected surfaces](../rules/protected-surfaces.md), [certifying runs](../rules/certifying-runs.md)
+
+## Build summary
+
+Make the existing runner tests exercise portable launcher behavior on Windows and retain POSIX-only checks on a supported POSIX host.
+
+## What exists
+
+The shared `place_program` fixture in `tests/_windows_programs.py` makes a native executable on Windows and a script on POSIX. The launcher sees its own executable at `sys.argv[0]`. `run_child` already exercises Windows process cleanup and refusal of the POSIX inherited report descriptor in the [Windows runner plan](archive/2026-12-09-shared-windows-runner.md). The committed `native` mark tells both pytest and the graph which cases require a host. Both affected files belong to the unit tier and remain applicable on Windows.
+
+## The work
+
+Edit only `tests/test_interpreted_rows.py` and `tests/test_native_runners.py`, reusing `tests/_windows_programs.py` without changing it. No doctrine surface changes. Decision 2 and its receipt test are outside this plan.
+
+- Use `place_program` for the launcher and JavaScript version probes, including the `stub_repo` version probe. Keep `test_a_row_verify_refusal_stops_the_run_before_any_child_starts` on Windows: the refusal precedes report-descriptor use. Keep the Python cases using that fixture portable. Read the launcher hash from `sys.argv[0]`; preserve arguments, scrubbed environment, exit status and each refusal, including the assertion that a refused launcher saves no result. For `plain-file`, use an invalid executable on Windows and the existing missing execute permission on POSIX. Use the existing symlink helper where Windows privilege matters.
+- Preserve the changed-launcher and timeout checks on Windows if the fixture can supply equivalent evidence. If executable mutation or process-existence checks cannot express the same promise, mark only `test_a_launcher_that_changes_while_it_runs_gives_no_pass` or `test_a_timed_out_launcher_leaves_no_process` as POSIX, respectively, and cite the shared runner's corresponding Windows coverage by promise. Do not claim the existing Windows cleanup check proves executable mutation.
+- Mark the following six `stub_repo` cases `native("posix")`: `test_each_file_gets_its_own_child_and_scratch_folder`, `test_a_one_child_row_runs_every_file_in_one_child`, `test_parallel_files_overlap_and_a_failing_file_fails_the_run`, `test_progress_reports_each_file_after_its_own_checks_and_only_for_the_approved_runtime`, `test_nothing_of_a_file_is_reported_before_its_after_check_passes`, and `test_a_row_filter_hands_its_removed_lines_to_the_after_check`. Their child writes to an inherited POSIX report descriptor, which Windows deliberately refuses.
+- Inspect each of the six native-runner failures. The following candidates use the POSIX package-folder contract, which rejects colon-separated paths and therefore Windows drive paths: `test_host_folder`, `test_r_project_library_is_checked_and_an_unset_setting_uses_r_library`, and `test_rust_host_folder_holds_no_cargo_configuration`. Mark only cases whose assertions cannot be expressed portably; preserve their portable assertions on Windows where possible. Keep `test_r_records_the_loaded_packages_and_refuses_an_outside_source`, `test_r_packages_load_only_from_the_place_packages_csv_names`, and `test_r_allows_tracked_startup_and_test_folder_files_and_keeps_vanilla` on Windows when the fixture can express their operations, including use of the symlink helper where appropriate. List every case actually excluded and its host requirement in this plan before code review.
+
+Before adding any mark, check the candidate against release documents, `install/SAFETY.md`, shipped guard references and the protected-surface rule. Both files are unit-tier, not security-family files; a named protected guard must remain on Windows. If excluding one needs Security Review, stop and bring a separate decision rather than weakening it here. No roster or production change is authorized.
+
+## Scope check
+
+This is Decision 1 at the Maintainer's accepted standard tier, limited to existing tests. The joint proposal stays active because Decision 2 awaits a decision.
+
+## Shown working
+
+After committing the test edits, use the existing cases to check the repaired behavior. Run the two affected files as the next Windows graph batch using the configured launcher and the Windows `cairn` Python; confirm both files remain applicable, the preflight refusal and portable assertions run, and a refused launcher leaves no result. On a supported POSIX host, run the same affected files and confirm each marked case actually runs. Record commands, interpreter versions, results and every exclusion in this plan. Use the existing graph host selection and inspect collection/roster evidence so a skip cannot masquerade as a pass. If equivalent Windows evidence for either launcher case is absent, record that limitation and the precise existing Windows promise that remains covered.
+
+Run `python -B dev/tools/test_graph.py coverage BASE HEAD` for the committed implementation and resolve incomplete comparisons. Follow the standing prose gates for this plan and run `python dev/tools/claim_check.py` on it before committing. Graph refreshes use committed inputs and follow the testing rule.
+
+## Plan costs
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
