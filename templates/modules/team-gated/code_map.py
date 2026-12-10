@@ -1011,6 +1011,7 @@ def _walk(root_fd: int, root_name: str, args: dict[str, Any],
     outline_mode = bool(args.get("outline") or args.get("planned") or args.get("recommend"))
     source_batch: list[tuple[str, bytes]] = []
     sources: dict[str, dict[str, Any]] = {}
+    parsed_sources: dict[str, dict[str, Any]] = {}
     dirs_seen: set[str] = set()
     total_bytes = 0
     total_nodes = 0
@@ -1192,13 +1193,20 @@ def _walk(root_fd: int, root_name: str, args: dict[str, Any],
             if record["language"] != "Python":
                 continue
             timeout = min(PER_FILE_SECONDS, remaining_time)
-            try:
-                parsed, elapsed = _parse_file(
-                    data, MAX_AST_NODES - total_nodes,
-                    MAX_SYMBOLS - total_definitions, timeout, outline_mode)
-            except subprocess.TimeoutExpired:
-                elapsed = timeout
-                parsed = {"ok": False, "error": "parser-file-time-limit"}
+            source = sources.get(relative)
+            cached = parsed_sources.get(source["digest"]) if source else None
+            if (cached is not None and data == cached["bytes"]
+                    and cached["nodes"] <= MAX_AST_NODES - total_nodes
+                    and cached["definitions"] <= MAX_SYMBOLS - total_definitions):
+                parsed, elapsed = cached, 0.0
+            else:
+                try:
+                    parsed, elapsed = _parse_file(
+                        data, MAX_AST_NODES - total_nodes,
+                        MAX_SYMBOLS - total_definitions, timeout, outline_mode)
+                except subprocess.TimeoutExpired:
+                    elapsed = timeout
+                    parsed = {"ok": False, "error": "parser-file-time-limit"}
             parser_time += elapsed
             result["budgets"]["parser_seconds"] = round(parser_time, 3)
             result["budgets"]["bytes_read"] = total_bytes
@@ -1220,16 +1228,17 @@ def _walk(root_fd: int, root_name: str, args: dict[str, Any],
                         parsing_open = False
                 continue
             nodes = int(parsed["nodes"])
-            if outline_mode:
-                sources[relative]["symbols"] = parsed["symbols"]
-                sources[relative]["links"] = parsed.get("links", [])
+            if source is not None:
+                source.update(ok=True, symbols=parsed["symbols"], links=parsed.get("links", []),
+                              nodes=nodes, definitions=parsed["definitions"])
+                if cached is None:
+                    parsed_sources[source["digest"]] = source
             total_nodes += nodes
             total_definitions += int(parsed["definitions"])
             result["budgets"]["ast_nodes"] = total_nodes
             for symbol in parsed["symbols"]:
-                symbol["path"] = relative
                 if symbol["kind"] == "function":
-                    symbol_rows.append(symbol)
+                    symbol_rows.append({**symbol, "path": relative})
             record["analysis"] = "parsed"
             record["public"] = [
                 {key: symbol[key] for key in
