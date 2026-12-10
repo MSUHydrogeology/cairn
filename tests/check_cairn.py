@@ -917,7 +917,6 @@ def check_layout(root: Path) -> list[str]:
     owned.update({
         "dev/tools/consumer.py",
         "dev/tools/graph_release.py",
-        "dev/tools/vm.py",  # this machine's test VMs and Cairn's own graph launcher for them; never shipped
     })
     for path in tracked:
         if path.startswith("dev/tools/") and path not in owned:

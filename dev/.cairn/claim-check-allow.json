@@ -61,6 +61,7 @@
         "tools/lifecycle_planner.py",
         "tools/suite_cost.py",
         "dev/tools/test_graph_run.py",
+        "dev/tools/vm.py",
         "dev/tools/test_graph_certify.py",
         "dev/tools/test_graph_coverage.py",
         "dev/tools/test_graph_environment.py",

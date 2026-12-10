@@ -1821,6 +1821,13 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
         InstallSpec("team-gated/prose_roots.txt",
                     "dev/.cairn/prose_roots.txt", verbatim=True),
     ],
+    # Run commands, or the test graph, on another machine over SSH: sync the
+    # checkout to a host, run there in a private scratch folder. Opt-in and
+    # team-gated; the adopter writes the host file and the launcher setting.
+    "remote": [
+        InstallSpec("team-gated/remote.md", "dev/modules/remote.md"),
+        InstallSpec("team-gated/remote.py", "dev/tools/remote.py", verbatim=True),
+    ],
     # The Python security gate stack (
     # surface 3).  Team-gated + opt-in -- never default-on, and never
     # installed for a non-Python adopter.  v1 self-audit scope only (a
@@ -2112,6 +2119,7 @@ _MODULE_DISCOVERY: dict[str, tuple[str, str, str, str]] = {
     "scientific-operator": ("Operate an existing scientific workflow and compare its result with a reference.", "dev/modules/scientific-operator.md", "Review the starter and agree on the supported entry, private run location and reference for one workflow.", "A reproducible comparison using the project's own operating rules."),
     "benchmarking": ("Design a repeatable speed or memory comparison when the project has a benchmark or a proposed performance change.", "dev/modules/benchmarking.md", "Choose one performance question, a fixed workload and a known answer.", "A candidate benchmark design and baseline record."),
     "validation": ("Design checks for a scientific workflow that has run guidance, observation data or a comparison command.", "dev/modules/validation.md", "Choose one scientific objective and an independent reference.", "An objective with a proposed check, tolerance and owner."),
+    "remote": ("Run commands or the test graph on another machine over SSH, such as a Linux or Windows virtual machine.", "dev/tools/remote.py", "Read the module, write the host file, then run `python dev/tools/remote.py sync <host>`.", "A synced host checkout and a command run there."),
     "content-security": ("Inspect chosen local content for prompt-injection patterns.", "dev/tools/content_scan.py", "Read the module and scanner usage, then scan a chosen local input.", "A scan report for human review."),
     "python-security": ("Audit a declared Python package with configured tools.", "dev/tools/security_audit.py", "Configure the required package value before running the audit.", "A configured audit input; network access remains opt-in."),
     "portable-security-sweeps": ("Run configured offline secret-exposure checks.", "dev/tools/portable_security_sweeps.py", "Configure the policy and required local adapter before a sweep.", "A configured offline sweep."),

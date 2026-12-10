@@ -243,8 +243,8 @@ results this host's own graph made. Local is the default. The names a run may pi
 executable file outside the checkout the graph runs from (a copy kept elsewhere, so a branch cannot edit its own launcher). The launcher answers `identity` with its name, its host and the SHA-256 of its own
 file, and `run COMMIT -- ARGUMENT ...` runs the command. It receives only the scrubbed environment the runners use.
 Its hash is read before its first run and again after, and what it returns (an exit code and text) is outside input.
-Cairn's own launcher is a copy of its development tool `vm.py` (one self-contained file) kept outside the checkout; it sends the commit to a test VM through its encoded command route,
-fails unless the VM's private worktree is that commit with no change before and after, and ends the command there when
+A launcher such as the `remote` module's tool is a copy of one self-contained file kept outside the checkout; it sends the commit to a test machine through its encoded command route,
+fails unless the host's private worktree is that commit with no change before and after, and ends the command there when
 this side ends.
 
 ## C, C++, Fortran and Java tests

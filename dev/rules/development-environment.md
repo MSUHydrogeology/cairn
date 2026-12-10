@@ -135,7 +135,7 @@ Both VMs use one layout for the VM user `cairn`, shared with modflow_tools
   per-run checkouts, copies, archives or logs in the user's folder; remove what
   you made when its result is committed, and delete nothing else without the
   Maintainer's approved list.
-- **Moving code.** On the Mac run `git bundle create <name>.bundle <branch> --tags` (`python dev/tools/vm.py sync <host>` does all of this for the current branch),
+- **Moving code.** On the Mac run `git bundle create <name>.bundle <branch> --tags` (`python dev/tools/remote.py sync <host>` does all of this for the current branch),
   `scp` it into `Transfer`, and compare SHA-256 on both ends. Clone from the
   bundle the first time. To update, copy a new bundle into `Transfer`, run
   `git fetch <new bundle> <branch> 'refs/tags/*:refs/tags/*'` (some upgrade tests read release tags) and `git merge --ff-only FETCH_HEAD` in the
@@ -161,9 +161,9 @@ Both VMs use one layout for the VM user `cairn`, shared with modflow_tools
   channel terms. Run one `conda create` at a time per Miniconda. Leave the
   `modflow_tools` environment alone.
 
-Use `python dev/tools/vm.py check <host>` to see the checkout commit, visible VM test processes, and latest graph run. It starts no tests. `vm.py clean <host>` checks for checkout changes and leaves all temporary folders alone.
+Use `python dev/tools/remote.py check <host>` to see the checkout commit, visible VM test processes, and latest graph run. It starts no tests. `remote.py clean <host>` checks for checkout changes and leaves all temporary folders alone.
 
-Run the graph on a VM one way: `python dev/tools/test_graph.py run --launcher cairn-vm …` (the host setting `CAIRN_LAUNCHER_CAIRN_VM` names a copy of `vm.py` kept outside the checkout; run `vm.py sync <host>` first and refresh the copy after each edit of `vm.py`). Use `vm.py run <host> -- {python} -m pytest …` for a verified private pytest folder. Other commands get a private default scratch folder and control any paths they choose explicitly. Cairn removes its own temporary folder after the command and reports the path if it cannot safely remove it.
+Run the graph on a VM one way: `python dev/tools/test_graph.py run --launcher cairn-remote …` (the host setting `CAIRN_LAUNCHER_CAIRN_REMOTE` names a copy of `remote.py` kept outside the checkout; run `remote.py sync <host>` first and refresh the copy after each edit of `remote.py`). Use `remote.py run <host> -- {python} -m pytest …` for a verified private pytest folder. Other commands get a private default scratch folder and control any paths they choose explicitly. Cairn removes its own temporary folder after the command and reports the path if it cannot safely remove it.
 
 ## Windows VM
 

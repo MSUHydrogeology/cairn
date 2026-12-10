@@ -121,7 +121,7 @@ certification, or claim of measured time savings follows from this read.
 
 **What changed shape since `309612f6`?** The signed gate, the reanchor and repin
 ceremony, and the gauge and tier inventory were removed. One test graph
-(`dev/tools/test_graph*.py`) replaced them. `consumer.py`, `vm.py`, `archive.py`
+(`dev/tools/test_graph*.py`) replaced them. `consumer.py`, `remote.py` (the VM tool), `archive.py`
 and the test-graph family were added. The `dev/tools` and templates copies are
 verbatim. The code map's similarity pass was not re-run, so its similarity
 findings are from the 2026-11-26 snapshot.

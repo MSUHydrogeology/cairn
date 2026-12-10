@@ -1,5 +1,5 @@
 [tool.test_graph]
-launchers = ["cairn-vm"]
+launchers = ["cairn-remote"]
 roots = [
     {path = "tests", kind = "tests"},
     {path = "dev", kind = "code"},
@@ -62,6 +62,7 @@ system_independent = [
     "test_onboarding_slot_substitution",
     "test_practice_modules",
     "test_presets",
+    "test_remote_tool",
     "test_profiles_smoke",
     "test_reference_scripts",
     "test_retire_wrapper",
@@ -75,7 +76,6 @@ system_independent = [
     "test_skills_onboarding",
     "test_stewardship_rules_ship",
     "test_verification_boundaries",
-    "test_vm_tool",
     "test_writing_rules_ship",
 ]
 
@@ -160,7 +160,7 @@ patterns = [
     "test_compiled_runners",
     "test_interpreted_rows",
     "test_reference_build",
-    "test_vm_tool",
+    "test_remote_tool",
 ]
 
 # End to end through a public command against a small installed fixture: install, upgrade, profiles
