@@ -108,6 +108,8 @@ def test_every_entry_resolves_with_planted_tools(tmp_path, monkeypatch):
     monkeypatch.setenv("CAIRN_MATLAB", str(_plant(tmp_path / "matlab-root", "bin/matlab")))
     monkeypatch.setattr(cli.build, "_sdk", lambda: {"path": "/sdk", "version": "1"})
     monkeypatch.setattr(cli.build, "_jdk", lambda root: {"java": {"path": "/jdk/bin/java"}, "javac": {"path": "/jdk/bin/javac"}})
+    checkout = tmp_path / "checkout"
+    checkout.mkdir()
     for language, actions in commands.items():
         folder = tmp_path / language
         project = _repo(folder / language, {"cases/demo.json": "{}"})
@@ -128,7 +130,7 @@ def test_every_entry_resolves_with_planted_tools(tmp_path, monkeypatch):
                             made.parent.mkdir(parents=True, exist_ok=True)
                             made.write_text("x", encoding="utf-8")
                             cli.git(project, "add", "--all")
-        values = cli.Values(project, language, folder=folder, source=tmp_path / "no-cairn", root=tmp_path / "checkout",
+        values = cli.Values(project, language, folder=folder, source=tmp_path / "no-cairn", root=checkout,
                             out=project / "out", case="demo.json", revision="abc1234", hardware="Test CPU", spec=spec)
         for steps in actions.values():
             for step in steps:
@@ -340,6 +342,7 @@ def _source(tmp_path):
                                        "reference-model/python/pyproject.toml": "[x]\n", "reference-model/cases/demo.json": "{}",
                                        "reference-model/SPEC.md": "spec\n", "other.txt": "x",
                                        "dev/tools/test_graph.py": "graph two\n", "dev/tools/repo_root.py": "r\n",
+                                       "dev/tools/git_read.py": "git reader\n",
                                        "dev/tools/_test_graph/core.py": "core two\n",
                                        "dev/tools/_session/kernel.py": "kernel\n"})
 
