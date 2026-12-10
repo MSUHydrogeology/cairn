@@ -63,7 +63,7 @@
    {"argv": ["{rscript}", "--vanilla", "R/groundwater_run.R", "plot", "{case}", "{out}/heads.svg"], "env": {"R_LIBS_USER": "{store}"}}
   ],
   "test": [
-   {"argv": ["{python}", "-B", "dev/tools/test_graph.py", "run", "--files", "{files:tests:test-*.R}"], "env": {"CAIRN_R_LIBRARY": "{store}"}}
+   {"argv": ["{python}", "-B", "dev/tools/test_graph.py", "run", "--files", "{files:tests:test-*.R}"]}
   ],
   "benchmark": [
    {"argv": ["{rscript}", "--vanilla", "benchmarks/groundwater_benchmark.R", "{cases}/benchmark.json", "{revision}", "{hardware}"], "env": {"R_LIBS_USER": "{store}"}}

@@ -182,13 +182,19 @@ print(json.dumps({path: info["state"] for path, info in report["files"].items()}
             raise AssertionError(f"expected {path} to be {required}, got {actual}")
 
 
-def verify(source, language):
+def verify(source, language, *, r_library=None):
     """Check both recorded evidence and change selection for one translation."""
     source = source.resolve()
     _git(source, "diff", "--quiet", "HEAD", "--", "install", "templates")
     revision = _git(source, "rev-parse", "HEAD").decode().strip()
     with tempfile.TemporaryDirectory(prefix=f"cairn-reference-{language}-") as directory:
         project = cli.prepare(source, revision, language, Path(directory))
+        if language == "r":
+            if r_library is None:
+                row = cli.r_runner.ROW
+                program = cli.native.toolchain(row.env, row.default, row.probe, root=project)
+                _, _, r_library = program["output"].splitlines()
+            cli.configure_r_test_library(project, r_library, temp_parent=directory)
         config = tomllib.loads((project / "pyproject.toml").read_text(encoding="utf-8"))
         probe = config["tool"]["cairn_reference"]
         affected, unaffected = probe["affected"], probe["unaffected"]
@@ -229,12 +235,13 @@ def verify(source, language):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("languages", nargs="+")
+    parser.add_argument("--r-library", type=Path, help="prebuilt R package folder if R's own library lacks the pins")
     arguments = parser.parse_args()
     source = repository_root(Path(__file__))
     for language in arguments.languages:
         if not language.isidentifier() or not (source / "reference-model" / language / "pyproject.toml").is_file():
             parser.error(f"unknown reference translation {language!r}")
-        verify(source, language)
+        verify(source, language, r_library=arguments.r_library)
 
 
 if __name__ == "__main__":

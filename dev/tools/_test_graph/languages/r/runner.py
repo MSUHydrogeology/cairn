@@ -14,7 +14,7 @@ system library that a local administrator can change (and, for the host folder b
 owner runs can change); it is not a signed pin. The locked crates of Rust and R's
 packages are trusted as the MATLAB installation is. Nothing is downloaded during a run.
 
-One host-set folder, ``CAIRN_R_LIBRARY``, may sit beside R's own library, for packages the host installs itself. Code
+One project-named folder may sit beside R's own library, for packages the host installs itself. Code
 under test runs with that owner's rights and can change an installed package's code unseen; ``packages.csv`` names the place each package must load from (the optional fourth column ``place``: ``library``
 or ``host``). A host package's ``sha256`` is its source tarball's, checked where the host built the folder, so the run
 checks only its name, version and place.
@@ -23,8 +23,8 @@ Promises:
 - Find Rscript from the host (``CAIRN_R``, else ``/usr/local/bin/Rscript``), never from project settings.
 - Refuse a copy with no ``packages.csv``.
 - Start the fixed driver with ``--vanilla`` and a user library path that does not exist, so only R's own library is seen;
-  with ``CAIRN_R_LIBRARY`` set (an absolute, existing folder outside the checkout, home and ``R_LIBS_USER``, with no
-  ``:`` in it), that folder is the one user library.
+  when ``[tool.test_graph.plugins.r]`` names a ``library`` (an absolute, existing folder outside the checkout, home
+  and ``R_LIBS_USER``, with no ``:`` in it), that folder is the one user library.
 - Give no pass unless the loaded packages equal ``packages.csv``, each lies in the place ``packages.csv`` names for it
   (R's own library unless it says ``host``), and every function the setup file defined was read from a tracked file
   inside the checkout.
@@ -44,7 +44,8 @@ _BRIDGE_PATH = '_test_graph/languages/r/runner.py'  # this file, below the tool 
 _DRIVER_PATH = '_test_graph/languages/r/test_graph_r_runner.R'  # the fixed driver beside it
 _PROBE = ['--vanilla', '-e', 'cat(R.version.string, normalizePath(R.home()), normalizePath(.Library), sep = "\\n")']
 _REFUSALS = {'driver': 'the R driver differs from the request'}
-HOST_LIBRARY = 'CAIRN_R_LIBRARY'  # the one host folder of installed packages beside R's own library
+_LIBRARY_SETTING = 'plugins.r.library'
+program_keys = frozenset({'library'})
 
 
 def _packages_name(config):
@@ -88,7 +89,7 @@ def check_places(host, places):
     """Refuse a ``host`` package when there is no host folder."""
     for name, place in places.items():
         if place == 'host' and host is None:
-            raise ValueError(f'packages.csv puts {name} in the host folder, but {HOST_LIBRARY} is unset')
+            raise ValueError(f'packages.csv puts {name} in the host folder, but {_LIBRARY_SETTING} is unset')
 
 
 def _home(name, places, library, host):
@@ -129,19 +130,46 @@ def check_loaded(root, tracked, library, packages, origins, locked, places=None,
             raise ValueError(f'the R function {function} was read from a file that is not tracked')
 
 
-def _host_library(root):
-    """Resolve the named R library without admitting the checkout or user libraries."""
-    value = os.environ[HOST_LIBRARY]
+def _library_path(value):
+    """Check the spelling before looking at the named folder."""
+    if not isinstance(value, str) or not value or len(value) > 4096 or not value.isprintable():
+        raise ValueError(f'{_LIBRARY_SETTING}: use a printable absolute folder path')
     if len(value) >= 2 and value[0] in '/\\' and value[1] in '/\\':
-        raise ValueError(f'{HOST_LIBRARY} must not name a network share')
-    folder = shared.host_folder(HOST_LIBRARY, root)
+        raise ValueError(f'{_LIBRARY_SETTING} must not name a network share')
+    folder = Path(value)
+    if not folder.is_absolute() or ':' in value:
+        raise ValueError(f'{_LIBRARY_SETTING} must name an absolute folder with no ":"')
+    return folder
+
+
+def validate_settings(entry):
+    """Check the optional R plugin setting without opening its folder.
+
+    Promises:
+    - Accept a printable absolute ``library`` path without ``:`` and refuse a network-share spelling.
+    """
+    if 'library' in entry:
+        _library_path(entry['library'])
+
+
+def library_folder(root, value):
+    """Resolve the named R library without admitting the checkout or user libraries.
+
+    Promises:
+    - Return the existing local folder outside the checkout, home and ``R_LIBS_USER``.
+    - Refuse inadmissible names before opening the named folder.
+    """
+    given = _library_path(value)
     excluded = [Path(root), Path.home()]
     excluded.extend(Path(part) for part in os.environ.get('R_LIBS_USER', '').split(os.pathsep) if part)
     try:
+        folder = given.resolve(strict=True)
+        if not folder.is_dir() or ':' in str(folder) or ':' in str(Path(root).resolve()):
+            raise ValueError(f'{_LIBRARY_SETTING} must name an existing folder and the paths must hold no ":"')
         if any(path.exists() and shared.same_folder(folder, path) for path in excluded):
-            raise ValueError(f'{HOST_LIBRARY} must be outside the checkout and user libraries')
+            raise ValueError(f'{_LIBRARY_SETTING} must be outside the checkout and user libraries')
     except (OSError, RuntimeError) as error:
-        raise ValueError(f'{HOST_LIBRARY} is unavailable') from error
+        raise ValueError(f'{_LIBRARY_SETTING} is unavailable') from error
     return folder
 
 
@@ -154,7 +182,8 @@ def _facts(root, config, program):
     library = str(Path(library).resolve())
     _, packages = shared.committed_file(root, shared.head_tracked(root), _packages_name(config))
     places = shared.read_places(packages)
-    host = str(_host_library(root)) if HOST_LIBRARY in os.environ else None
+    entry = config['plugins']['r']
+    host = str(library_folder(root, entry['library'])) if 'library' in entry else None
     check_places(host, places)
     installed = hashlib.sha256()
     for name, listed, _ in shared.read_locked(packages):  # an upgrade of a listed package changes the identity

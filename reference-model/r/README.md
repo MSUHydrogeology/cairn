@@ -3,7 +3,7 @@
 <!-- promises: Describes the R project, its three packages, demo outputs, scientific checks and timing workloads. -->
 
 This project uses R 4.4 or later (checked on 4.4.3) and three packages, `jsonlite` for reading the case files,
-`testthat` for the tests and `Matrix` (which ships with R) for the sparse system. `build` installs the packages that do not ship with R from their pinned CRAN source tarballs into `<modeling folder>/packages/r` (the host folder `CAIRN_R_LIBRARY` names for the graph); R's own packages load from R's own library. The solver, the CSV tables and the SVG plot are written here: no
+`testthat` for the tests and `Matrix` (which ships with R) for the sparse system. `build` installs the packages that do not ship with R from their pinned CRAN source tarballs into `<modeling folder>/packages/r`. For `test`, the CLI copies those packages to a private temporary library outside home and names it in the generated project's graph table. R's own packages load from R's own library. The solver, the CSV tables and the SVG plot are written here: no
 package gives the solver, and a plotting package would add a large dependency tree for about 50 lines of polyline.
 `packages.csv` lists every package the tests load (these three and what they pull in, with R's own base packages), each
 with its version, the place it loads from (`library` or `host`) and a SHA-256: the installed `Meta/package.rds` for R's own packages, the CRAN source tarball for a host package. Run each action from the Cairn checkout with the [shared CLI](../README.md#prepare-a-run-repository): `reference-model/commands.json` holds the steps, and the CLI works in this copy's run repository below the modeling folder, writing output to `<run repository>/out`.
@@ -30,10 +30,9 @@ maximum in seconds, with the R version, the Cairn revision (the short `HEAD`) an
 
 The `test` action runs every test file of this copy through the installed graph in the run repository, which records the results; the public test is the configured canary for the first run. When the graph asks for `--maintainer-approved N` (the number of files it names), pass it to the CLI; the CLI never adds it. Read the recorded states there with `python -B dev/tools/test_graph.py status`. Set `CAIRN_R` to the installed `Rscript` if it is not `/usr/local/bin/Rscript`.
 
-The graph starts `Rscript --vanilla` with no profile, no user library and a temporary folder of its own, sources
+The graph starts `Rscript --vanilla` with the library the project names and a temporary folder of its own, sources
 `setup_groundwater.R` for each test file and runs the file with `testthat`; each `test_that` block is one case. It
-refuses a test folder that holds a `helper*`, `setup*` or `teardown*` file, because `testthat` would run those for
-every file and no header guards them. After the run it gives no pass unless the packages that loaded are exactly the
+gives no pass after the run unless the packages that loaded are exactly the
 ones `packages.csv` lists, each from the place `packages.csv` names, with the recorded checksum for R's own packages and the recorded version for a host package. That is a version and location check
 of folders that an administrator (R's own library) or you and any program you run (the host folder) can change, not a signed pin. Like pytest and MATLAB, the plugin runs the
 branch's code with your rights, and R has no read sandbox and no network block. The origin check covers only functions the setup file defines; a function a test file defines in its own environment is not walked. After you change an installed package,

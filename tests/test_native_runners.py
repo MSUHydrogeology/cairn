@@ -738,30 +738,31 @@ def test_r_packages_load_only_from_the_place_packages_csv_names(tmp_path):
         layer.read_places(b"package,version,sha256,place\nbase,4.4.3,aa\n")
 
 
-def test_r_host_library_setting_is_checked_and_unset_behaves_as_before(tmp_path, monkeypatch):
+def test_r_project_library_is_checked_and_an_unset_setting_uses_r_library(tmp_path, monkeypatch):
     r = _r()
     library, host, data = _host_setup(tmp_path)
     root = tmp_path / "checkout"
     root.mkdir()
-    config = {"plugins": {"r": {"setup": "setup_groundwater.R"}}}
+    entry = {"setup": "setup_groundwater.R"}
+    config = {"plugins": {"r": entry}}
     monkeypatch.setattr(r.shared, "head_tracked", lambda _root: {})
     monkeypatch.setattr(r.shared, "committed_file", lambda *_: (None, data))
     program = {key: "x" for key in ("path", "version", "sha256", "version_sha256")}
     program["output"] = f"R version 4.4.3\n/opt/r\n{library}\n"
-    monkeypatch.delenv(r.HOST_LIBRARY, raising=False)
+    monkeypatch.setenv("CAIRN_R_LIBRARY", str(host))
     with pytest.raises(ValueError, match="unset"):  # a host package, and nowhere to find it
         r._facts(root, config, program)
-    monkeypatch.setenv(r.HOST_LIBRARY, str(host))
+    entry["library"] = str(host)
     facts = r._facts(root, config, program)
     assert facts["host_library"] == str(host.resolve())
     env = r._child(facts, tmp_path / "scratch", root, config, "driver")[1]
     assert env["R_LIBS_USER"] == str(host.resolve())
     for bad in (str(tmp_path / "missing"), "relative", f"{host}:{host}", str(root), ""):
-        monkeypatch.setenv(r.HOST_LIBRARY, bad)
+        entry["library"] = bad
         with pytest.raises(ValueError):
             r._facts(root, config, program)
     # unset, with a list that names only R's own library: the identity gains no field and the child is as before
-    monkeypatch.delenv(r.HOST_LIBRARY)
+    del entry["library"]
     plain = b"package,version,sha256\nstats,4.4.3,aa\n"
     monkeypatch.setattr(r.shared, "committed_file", lambda *_: (None, plain))
     facts = r._facts(root, config, program)
@@ -786,21 +787,44 @@ def test_r_refuses_a_copy_without_packages_csv(tmp_path, monkeypatch):
         r.identity(root, config={"plugins": {"r": {"setup": "setup_groundwater.R"}}, "toolFolder": "dev/tools"})
 
 
-def test_r_refuses_files_testthat_runs_for_the_folder(tmp_path):
+def test_r_allows_tracked_startup_and_test_folder_files_and_keeps_vanilla(tmp_path, monkeypatch):
+    import subprocess
+
     r = _r()
-    assert r.ROW.verify is r.refuse_test_folder_files  # the row runs the refusal, not only the function
-    (tmp_path / "tests").mkdir()
-    (tmp_path / "tests" / "support.R").write_text("")
-    r.refuse_test_folder_files(tmp_path, ["tests/test-a.R"])
-    for name in ("helper-cases.R", "Setup-x.r", "TEARDOWN.R"):
-        (tmp_path / "tests" / name).write_text("")
-        with pytest.raises(ValueError):
-            r.refuse_test_folder_files(tmp_path, ["tests/test-a.R"])
-        (tmp_path / "tests" / name).unlink()
-    tracked = {".Rprofile": ("0" * 40, None), "x/.RENVIRON": ("0" * 40, None), "src/Makevars": ("0" * 40, None)}
-    for name in tracked:
-        with pytest.raises(ValueError):
-            layer.refuse_files({name: tracked[name]}, r._FORBIDDEN)
+    root = tmp_path / "checkout"
+    path = "tests/test-a.R"
+    library, [(name, version, digest)] = _library(tmp_path, [("base", "4.4.3", b"metadata")])
+    language_dir = root / "dev/tools/_test_graph/languages"
+    (language_dir / "r").mkdir(parents=True)
+    (root / "tests").mkdir()
+    for filename in ("native.py", "interpreted.py", "r/runner.py", "r/test_graph_r_runner.R"):
+        (language_dir / filename).write_text("")
+    for filename in (path, "setup_groundwater.R", ".Rprofile", ".Renviron", "Makevars",
+                     "tests/helper-cases.R", "tests/setup-x.R", "tests/teardown.R"):
+        (root / filename).write_text("")
+    (root / "packages.csv").write_text(f"package,version,sha256\n{name},{version},{digest}\n")
+    for command in (("init", "-q"), ("add", "."), ("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "x")):
+        subprocess.run(("git", *command), cwd=root, check=True, capture_output=True)
+    runtime = {"path": "/opt/r/bin/Rscript", "version": "R version 4.4.3"}
+    program = {**runtime, "sha256": "x", "version_sha256": "x",
+               "output": f"{runtime['version']}\n/opt/r\n{library}\n"}
+    monkeypatch.setattr(r.shared, "toolchain", lambda *_args, **_options: program)
+    monkeypatch.setattr(sys, "platform", "darwin")
+
+    def child(argv, env, _cwd, _limits, *, stdin, **_options):
+        assert argv[1] == "--vanilla"
+        assert not Path(env["R_LIBS_USER"]).exists()
+        commit = next(line.split("\t")[1] for line in stdin.decode().splitlines() if line.startswith("commit\t"))
+        report = _lines(root, name=path, planned=("one",), cases=(("one", "passed"),),
+                        runtime={**runtime, "path": "/opt/r"}, commit=commit,
+                        extra=f"package\t{name}\t{version}\t{library / name}\n")
+        return 0, b"", report.encode()
+
+    monkeypatch.setattr(r.shared, "run_child", child)
+    entry = {"setup": "setup_groundwater.R", "tests": "tests"}
+    config = {"plugins": {"r": entry}, "toolFolder": "dev/tools", "testsPrefix": "tests/"}
+    status, evidence = r.run(root, [path], config=config)
+    assert status == 0 and _outcomes(evidence, path) == {"one": "passed"}
 
 
 # ---------------------------------------------------------------------------

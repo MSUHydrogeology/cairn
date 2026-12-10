@@ -7,8 +7,8 @@ and one `cases/` directory. The [Python](python/README.md), [MATLAB](matlab/READ
 [C](c/README.md), [C++](cpp/README.md), [Fortran](fortran/README.md) and [Java](java/README.md) guides give their own solve,
 plot, test and benchmark commands, run through one [CLI](#prepare-a-run-repository). C, C++ and Fortran share one case reader in `case-reader/` (a run repository carries
 it too). The graph runs the JavaScript, Julia, R, Rust, C, C++, Fortran and Java tests on the Mac only; `CAIRN_NODE`,
-`CAIRN_JULIA`, `CAIRN_JULIA_DEPOT`, `CAIRN_R`, `CAIRN_R_LIBRARY`, `CAIRN_CARGO`, `CAIRN_RUSTC` and `CAIRN_CARGO_HOME` name the host's Node,
-Julia, Julia package folder, Rscript, R package folder, cargo, rustc and cargo crate folder (the CLI sets the three folders). `CAIRN_CC`, `CAIRN_CXX`, `CAIRN_FC`,
+`CAIRN_JULIA`, `CAIRN_JULIA_DEPOT`, `CAIRN_R`, `CAIRN_CARGO`, `CAIRN_RUSTC` and `CAIRN_CARGO_HOME` name the host's Node,
+Julia, Julia package folder, Rscript, cargo, rustc and cargo crate folder (the CLI sets the Julia and cargo folders). `CAIRN_CC`, `CAIRN_CXX`, `CAIRN_FC`,
 `CAIRN_JAVA`, `CAIRN_JAVAC`, `CAIRN_JUNIT` and `CAIRN_GSON` name the compilers, the JDK and the two Java jars; JUnit is a
 host file, and the CLI sets `CAIRN_GSON` to the jar `build` fetched.
 
@@ -44,15 +44,16 @@ exits non-zero if any failed.
   action builds first (its compile once per output folder) and stops with the build's error. The stamp shows that setup
   finished, not that the store is untouched: tested code runs with your rights and can write the store.
 - **Test.** `test` runs every test file of the copy through the installed graph (`dev/tools/test_graph.py run
-  --files`), so each language's tests use the graph's own compile and host settings. The CLI passes
+  --files`), so each language's tests use the graph's own compile and host settings. For R, the CLI copies the
+  pinned host packages to a private temporary library outside home and records its path in the run repository's
+  `[tool.test_graph.plugins.r]` table. The CLI passes
   `--maintainer-approved N` and `--new-environment` only when you type them, and refuses both with `--all`.
 - **Benchmark label.** The report carries the short Cairn `HEAD` and this Mac's CPU name. There is no `-dirty` label:
   while the copy, `cases/`, `case-reader/` or `SPEC.md` has uncommitted changes in the Cairn tree, every action refuses
   and names the files, so a run is always of committed inputs. `--revision` and `--hardware` replace them; `--revision` is required outside the Cairn tree.
 - **Downloads.** `build` is the only action that touches the network: `fetch` entries are held by SHA-256 over HTTPS
   only, and setup steps (pip, `Pkg.instantiate`, `cargo fetch`, R's offline install) by their lock files or hashes. Every
-  store is `<modeling folder>/packages/<language>`, beside the run repositories, because the graph refuses a package
-  folder inside the repository it runs in.
+  build store is `<modeling folder>/packages/<language>`, beside the run repositories.
 - **Safety.** A step's first word is the host's program, found through the graph's own host settings; its arguments and
   the branch's code run with your rights, as with pytest, so review `commands.json` as code. The CLI reads only the
   `commands.json` beside it.
@@ -74,6 +75,7 @@ case counts with a verification run. Record each benchmark against its own
 runtime's measurements. Both exports use the installed graph from their own
 repository. On a licensed Mac, run the reusable check from the Cairn checkout
 with `python -B tests/verify_reference_graph.py python matlab javascript julia r rust c cpp fortran java` (set `CAIRN_JULIA_DEPOT` for
-Julia, `CAIRN_CARGO_HOME` for Rust and `CAIRN_R_LIBRARY` for R, each the folder `build` filled). It builds independent temporary repositories from the direct translations and checks
+Julia and `CAIRN_CARGO_HOME` for Rust to the folders `build` filled). If R's own library lacks the pinned packages,
+pass `--r-library <modeling folder>/packages/r` using the folder `r build` filled. It builds independent temporary repositories from the direct translations and checks
 that a tracked case edit invalidates only its guarding test file; for every language it also breaks
 the solver two ways (halved cell width, reversed recharge sign) and requires the affected tests to fail.

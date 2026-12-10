@@ -28,6 +28,7 @@ Promises:
 
 import argparse
 import fnmatch
+import hashlib
 import importlib
 import importlib.util
 import io
@@ -36,10 +37,12 @@ import os
 from pathlib import Path
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tarfile
 import tempfile
+import tomllib
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -56,7 +59,9 @@ if engine is None:
 native = importlib.import_module("dev.tools._test_graph.languages.native")
 build = importlib.import_module("dev.tools._test_graph.languages.build")
 interpreted = importlib.import_module("dev.tools._test_graph.languages.interpreted")
+r_runner = importlib.import_module("dev.tools._test_graph.languages.r.runner")
 rust = importlib.import_module("dev.tools._test_graph.languages.rust.runner")
+contained = importlib.import_module("dev.tools._session.contained")
 
 LANGUAGES = ("python", "matlab", "javascript", "julia", "r", "rust", "c", "cpp", "fortran", "java")
 ACTIONS = ("build", "run", "plot", "test", "benchmark")
@@ -82,6 +87,8 @@ _PLACEHOLDER = re.compile(r"\{([a-z_]+)(?::([^{}]*))?\}")
 _ENV_KEY = re.compile(r"[A-Z_][A-Z0-9_]*")
 _REVISION = re.compile(r"[A-Za-z0-9._+-]+")
 _CASE = re.compile(r"[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)*")
+_R_TABLE = "[tool.test_graph.plugins.r]\n"
+_R_PACKAGE = re.compile(r"[A-Za-z][A-Za-z0-9.]{0,99}")
 
 
 # ---------------------------------------------------------------------------
@@ -191,6 +198,21 @@ def _exclude(project, *names):
         path.write_text(text + ("" if not text or text.endswith("\n") else "\n") + "\n".join(add) + "\n", encoding="utf-8")
 
 
+def _r_table_value(raw):
+    return tomllib.loads(raw).get("tool", {}).get("test_graph", {}).get("plugins", {}).get("r", {}).get("library")
+
+
+def _with_r_library(raw, library):
+    before, header, after = raw.partition(_R_TABLE)
+    if not header or _R_TABLE in after:
+        raise ValueError("the reference R graph needs one [tool.test_graph.plugins.r] table")
+    if after.startswith("library = "):
+        _, _, after = after.partition("\n")
+    elif _r_table_value(raw) is not None:
+        raise ValueError("the reference R graph library setting was moved")
+    return before + header + f"library = {json.dumps(str(library), ensure_ascii=False)}\n" + after
+
+
 def prepare(source, revision, language, folder):
     """Return ``<folder>/<language>``: export it from committed inputs, or update an existing run repository in place.
 
@@ -231,6 +253,12 @@ def _update(source, revision, language, project):
         raise ValueError(f"{project} has uncommitted changes: commit or discard them, then run again")
     with tempfile.TemporaryDirectory(prefix=f"cairn-{language}-") as work:
         tree = _tree(source, revision, language, work)
+        existing_config = project / "pyproject.toml"
+        if language == "r" and existing_config.is_file():
+            library = _r_table_value(existing_config.read_text(encoding="utf-8"))
+            if library is not None:
+                target = tree / "pyproject.toml"
+                target.write_text(_with_r_library(target.read_text(encoding="utf-8"), library), encoding="utf-8")
         new = _files(tree)
         tops = {name.split("/")[0] for name in new}
         if old:
@@ -377,6 +405,74 @@ def load_spec(language, tree):
     """Read and check ``<tree>/build.json`` for ``language``: its setup and compile steps use the same step rules."""
     return engine.load_spec(tree, provides=PROVIDES, check_step=lambda step, phase: _step(
         language, "build" if phase == "compile" else "setup", step, True, "setup" if phase == "setup" else None))
+
+
+def _private_r_directory(folder):
+    info = folder.lstat()
+    if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o700:
+        raise ValueError("the R test library must be a plain owner-only folder")
+
+
+def _r_test_library(project, store, temp_parent):
+    parent = r_runner.library_folder(project, str(temp_parent))
+    parent_info = parent.stat()
+    if (parent_info.st_uid not in (0, os.getuid())
+            or parent_info.st_mode & 0o022 and not parent_info.st_mode & stat.S_ISVTX):
+        raise ValueError("the temporary parent for the R test library is not private or sticky")
+    project_id = hashlib.sha256(os.fsencode(project)).hexdigest()[:24]
+    cache = parent / f"cairn-reference-r-{os.getuid()}-{project_id}"
+    cache.mkdir(mode=0o700, exist_ok=True)
+    _private_r_directory(cache)
+    spec = load_spec("r", project)
+    library = cache / engine.stamp_value(spec)
+    if not library.exists() and not library.is_symlink():
+        pins = native.read_places((project / "packages.csv").read_bytes())
+        with tempfile.TemporaryDirectory(prefix="staging-", dir=cache) as scratch:
+            staged = Path(scratch) / "packages"
+            staged.mkdir(mode=0o700)
+            for name, place in pins.items():
+                if place != "host":
+                    continue
+                if not _R_PACKAGE.fullmatch(name):
+                    raise ValueError("packages.csv has an invalid R package name")
+                package = store / name
+                if package.is_symlink() or not package.is_dir():
+                    raise ValueError(f"the built R library has no plain package directory for {name}")
+                for path in package.rglob("*"):
+                    if not (stat.S_ISDIR(mode := path.lstat().st_mode) or stat.S_ISREG(mode)):
+                        raise ValueError(f"the built R package {name} contains a linked or non-regular file")
+                shutil.copytree(package, staged / name)
+            try:
+                staged.rename(library)
+            except OSError:
+                if not library.exists():
+                    raise
+    _private_r_directory(library)
+    return r_runner.library_folder(project, str(library))
+
+
+def configure_r_test_library(project, store, *, temp_parent=None):
+    """Set the generated R graph's library from the installed packages in ``store``.
+
+    Promises:
+    - Copy the host packages named in ``packages.csv`` to a private temporary library outside home.
+    - Reuse the library for the same generated project and build inputs.
+    - Commit the library setting only in the generated repository's ``pyproject.toml``.
+    """
+    if store is None:
+        raise ValueError("the reference R test needs the package folder from its build")
+    project = Path(project).resolve(strict=True)
+    store = Path(store)
+    if store.is_symlink() or not store.is_dir():
+        raise ValueError("the reference R test needs a plain package folder")
+    tracked = native.head_tracked(project)
+    config, raw = native.committed_file(project, tracked, "pyproject.toml")
+    library = _r_test_library(project, store, Path(temp_parent or tempfile.gettempdir()))
+    configured = _with_r_library(raw.decode("utf-8"), library).encode("utf-8")
+    if configured != raw:
+        contained.write_replacing(config, configured,
+                                  before_replace=lambda: native.committed_file(project, tracked, "pyproject.toml"))
+        git(project, "commit", "-qm", "Configure the reference R test library", "--", "pyproject.toml")
 
 
 # ---------------------------------------------------------------------------
@@ -546,11 +642,13 @@ def run_action(commands, language, action, *, folder, source=ROOT, root=ROOT, re
     fresh = action != "build" and mark.is_file() and mark.read_text(encoding="utf-8") == built
     if action == "build" and not spec.data:
         print(f"{language}: nothing to build", file=log)
-    engine.build(spec, language, folder, run_steps, compile=not fresh, fetch=fetch)
+    package_store = engine.build(spec, language, folder, run_steps, compile=not fresh, fetch=fetch)
     if spec.compile and not fresh:
         mark.write_text(built, encoding="utf-8")
     if action == "build":
         return
+    if language == "r" and action == "test":
+        configure_r_test_library(project, package_store)
     extra = (["--maintainer-approved", str(approved)] if approved is not None else []) + \
         (["--new-environment"] if new_environment else [])
     passthrough = {key: value for key, value in os.environ.items() if key.startswith("CAIRN_")} if action == "test" else None
