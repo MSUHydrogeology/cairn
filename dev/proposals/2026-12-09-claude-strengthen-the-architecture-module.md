@@ -69,7 +69,7 @@ The Maintainer has needed to point out shared code by hand. This week's [shared-
 
 No file is added to the install table. The helper table stays in Cairn's record. The added work: one list per plan and one review line, and one sweep read per release.
 
-**Deferred follow-up.** The Maintainer's words: "Mark as a deferred follow-up that the architecture analysis tools should be moved out of the test graph and into the architecture module toolset." It is recorded on the board under "Deferred follow-ups" and is not part of either plan. The coordinator's reading, not the Maintainer's words: the tools meant are the language readers this proposal borrows, 11 `reader.py` files and their shared `scan.py`, 2,663 lines by `wc -l` on 2026-12-09. They import only the standard library, each other and one test-graph module (`core/facts`, from three places).
+**Deferred follow-up.** The Maintainer's words: "Mark as a deferred follow-up that the architecture analysis tools should be moved out of the test graph and into the architecture module toolset." It is recorded on the board under "Deferred follow-ups" and is not part of either plan. Asked which tools they meant, the Maintainer said: "For architecture analysis tools, I mean both the parts that explain the language to the core, but also a core that maps the functional relationships in a comprehensible way." So the follow-up has two parts. The first is the language readers this proposal borrows: 11 `reader.py` files and their shared `scan.py`, 2,663 lines by `wc -l` on 2026-12-09, which import only the standard library, each other and one test-graph module (`core/facts`, from three places). The second is a core that maps how a project's functions relate, in a form a person can follow. Its design is not part of this proposal.
 
 ## Rationale
 
@@ -213,5 +213,9 @@ Offered three ways to get other languages: share the readers as a package neithe
 Then:
 
 > "Yes, rewrite the proposal"
+
+Told that the coordinator had read "the architecture analysis tools" as the language readers alone:
+
+> "For architecture analysis tools, I mean both the parts that explain the language to the core, but also a core that maps the functional relationships in a comprehensible way."
 
 The text before the 2026-12-09 rewrite, the author's response to the review and the coordinator's record of the correction-check withdrawal can be read at `a4c935b27`. The rewrite is `d5dd6c1b1`.
