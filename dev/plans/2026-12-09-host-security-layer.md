@@ -86,11 +86,19 @@ Step 2 added the host-security guidance to the seven planned shipped pages and f
   - private vulnerability reporting (the page offers "Disable");
   - the dependency graph, Dependabot alerts and malware alerts;
   - a branch protection rule on `master`, with "Allow force pushes" and "Allow deletions" off and "Do not allow bypassing the above settings" on. Its pull request, status check, signed commit and linear history requirements are off. The Maintainer's reason is that those would change how work reaches `master`.
-- **Off at the read, so step 1 stays open:**
-  - Dependabot security updates;
-  - CodeQL default setup (the page offers "Set up");
-  - Secret Protection, which carries secret scanning and push protection (the page offers "Enable"; its dialog says "No additional licenses will be consumed").
+- **Turned on later the same morning:** the Maintainer said "Okay, I did those steps" and then "Okay". A second read-back showed:
+  - Dependabot security updates on, with grouped security updates also on;
+  - CodeQL on, as "Default setup";
+  - Secret Protection on (the page offers "Disable"), with push protection on.
+- **Not chosen:** Dependabot version updates. The root `pyproject.toml` declares no package dependencies, and the pinned manifests under `reference-model/` are pinned so reference runs repeat.
 - **Alerts:** the Maintainer reads them. Claude read no alert.
+
+Step 1 is complete.
+
+**CodeQL coverage limit (for step 3).** Default setup scans the default branch, `master`. On 2026-12-10 that branch held Python and 15 MATLAB files, so CodeQL listed Python only. The C, C++, Fortran, Java, JavaScript, Julia, R and Rust files exist only on `0.11-dev` until 0.11 merges.
+- CodeQL supports JavaScript, C/C++, Java and Rust. After the merge, check the CodeQL setting to see whether those were added.
+- CodeQL does not support Fortran, Julia, R or MATLAB. For those, Cairn's own checks are the only layer.
+- Step 3's comparison must count CodeQL findings as covering Python only, until the merge.
 
 ## Plan costs
 
