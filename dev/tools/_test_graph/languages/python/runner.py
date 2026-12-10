@@ -218,7 +218,7 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, certificat
 
     The only place that starts pytest. It runs ``sys.executable -m pytest`` unless the project selected its own
     Python, which starts an isolated bootstrap. The fixed pytest arguments start
-    with ``-c <root>/<pytest_config>``, ``--rootdir``, ``--confcutdir <root>/<tests root>``,
+    with ``-c <root>/<pytest_config>`` when configured, ``--rootdir``, ``--confcutdir <root>/<tests root>``,
     ``-p no:<skip_plugin>`` (when the table names one), the plugin (the tool's folder as a dotted module
     name), a results file in a new temporary folder, the package or code roots' import names,
     the ``-m`` text (always passed, ``''`` included, so it
@@ -286,8 +286,9 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, certificat
     pathResults = pathTemp / 'results.json'
     originArgs = (['--graph-package', config['packageName']] if config['packagePrefix'] else [
         arg for name in config['codeRootNames'] for arg in ('--graph-code-root', name)])
+    settings = ['-c', str(root / config['pytest_config'])] if 'pytest_config' in config else []
     args = [
-        *prefix, '-c', str(root / config['pytest_config']), '--rootdir', str(root),
+        *prefix, *settings, '--rootdir', str(root),
         '--confcutdir', str(root.joinpath(*config['testsPrefix'].split('/')[:-1])),
         *(['-p', 'no:' + config['skip_plugin']] if config['skip_plugin'] else []), '-p', plugin_module(config),
         '--graph-results', str(pathResults), '--graph-workers', str(workers or 0), *originArgs, '-m', markExpr,

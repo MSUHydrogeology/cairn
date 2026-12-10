@@ -1071,6 +1071,8 @@ def _platform_companions(config):
         return None
     if config['root'] is None:  # a source-only caller has no registered companion marks
         return frozenset()
+    if 'pytest_config' not in config:
+        return None
     try:
         settings = _pytest_settings(Path(config['root']) / config['pytest_config'])
         args = _setting_args(settings, 'addopts')
@@ -1335,14 +1337,17 @@ def pytest_hash(root, *, config):
     - Return the hash of nothing, not an exception, for a missing or unreadable
       file.
     """
+    settings = config.get('pytest_config')
+    if settings is None:
+        return hashlib.sha256(b'').hexdigest()
     try:
-        if config['pytest_config'] == 'pyproject.toml':
+        if settings == 'pyproject.toml':
             raw = select._kernel().read_regular_bytes(
                 Path(root) / 'pyproject.toml', _PARSE_LIMIT, root=Path(root), follow_links=True)
             tool = tomllib.loads(raw.decode('utf-8')).get('tool')
             table = tool.get('pytest') if isinstance(tool, dict) else None
             return hashlib.sha256(json.dumps(table, sort_keys=True, default=str).encode('utf-8')).hexdigest()
-        return hashlib.sha256((Path(root) / config['pytest_config']).read_bytes()).hexdigest()
+        return hashlib.sha256((Path(root) / settings).read_bytes()).hexdigest()
     except (OSError, ValueError, RecursionError, MemoryError):
         return hashlib.sha256(b'').hexdigest()
 
@@ -1481,7 +1486,7 @@ def canary_parts(accepted, current, tree, *, config):
     """Return the canary parts for ``current`` against the newest accepted fingerprint.
 
     Each part is ``(markExpr, wanted)``: the ``-m`` text and the set of test paths in ``tree``.
-    Part G (the general ``-m`` text over the files of ``canary_folders``) when ``deps``, ``python`` or ``pytestIni`` changed,
+    Part G (the general ``-m`` text over the configured Python canaries) when ``deps``, ``python`` or ``pytestIni`` changed,
     when a changed program has no marker or no test file names its marker, when a home file
     changed, and when the stored ``programs`` cannot be read. A changed program with a marker gets
     ``'<marker> and not <skip_marker>'`` over the test files whose source names the marker. A marked
@@ -1515,9 +1520,10 @@ def canary_parts(accepted, current, tree, *, config):
 
 
 def _general_files(tree, *, config):
-    """Return the part G files: the test files of the listing under the table's ``canary_folders``."""
-    folders = tuple(config['testsPrefix'] + folder + '/' for folder in config['canary_folders'])
-    return {path for path in tree if _is_listed(path, config=config) and path.startswith(folders)
+    """Return listed Python canaries named directly or under the configured canary folders."""
+    folders = tuple(config['testsPrefix'] + folder + '/' for folder in config.get('canary_folders', ()))
+    return {path for path in tree if _is_listed(path, config=config)
+            and (path == config.get('canary') or path.startswith(folders))
             and _is_pytest_canary((path,), config)}
 
 
@@ -2564,6 +2570,8 @@ def _uses_pytest(config):
 
 def _startup_refusal(root, config):
     """Recognize settings that could redirect or remove the launch guard before pytest calls it."""
+    if 'pytest_config' not in config:
+        return 'pytest_config is required to run Python tests'
     path = root / config['pytest_config']
     disabled = 'no:' + runner_for('pytest').plugin_module(config)
     try:

@@ -69,6 +69,7 @@ Promises:
 
 import configparser
 import hashlib
+import io
 import json
 import os
 import re
@@ -2638,16 +2639,16 @@ _CONFIG_LIST = 32
 _CONFIG_KINDS = {'package': 'walked', 'tests': 'walked', 'code': 'code', 'plain': 'plain',
                  'listed': 'listed', 'declared': 'declared'}
 _OPTIONAL_CONFIG_KEYS = {'watched_distributions', 'unread_folders', 'unread_files', 'text_guards', 'pythonpath',
-                         'plugins', 'launchers', 'python_interpreter'}
+                         'plugins', 'launchers', 'python_interpreter', 'pytest_config', 'canary_folders', 'canary'}
 _CONFIG_KEYS = {
     'roots': list, 'root_files': list, 'reexport_module': str, 'dispatch_file': str, 'dispatch_prefix': str,
     'skip_marker': str, 'skip_folder': str, 'skip_plugin': str, 'guard_marker': str,
-    'pytest_config': str, 'canary_folders': list, 'broad_folders': list, 'program_folders': list, 'home_files': list,
+    'broad_folders': list, 'program_folders': list, 'home_files': list,
     'deps_skip_extras': list, 'deps_skip_packages': list, 'programs': list,
 }
 # Table keys that only steer what the selector reads or which files a canary runs. They cannot change a
 # test's result, so the environment fingerprint's settings hash leaves them out.
-_CLERICAL_KEYS = frozenset({'unread_folders', 'unread_files', 'canary_folders', 'broad_folders', 'text_guards',
+_CLERICAL_KEYS = frozenset({'unread_folders', 'unread_files', 'canary', 'canary_folders', 'broad_folders', 'text_guards',
                             'root_files', 'home_files', 'launchers'})
 _NAME = r'[A-Za-z_][A-Za-z0-9_]{0,99}'
 _PROGRAM_NAME = r'[A-Za-z0-9][A-Za-z0-9._-]{0,39}'
@@ -2757,7 +2758,9 @@ def _validate_plugins(table, testsPath):
             raise ValueError(f'{label}.tests: use a distinct scope inside the tests root')
         scopes.append(prefix.casefold())
         setup = '/'.join(_config_path(entry['setup'], label + '.setup'))
-        reserved = {table['pytest_config'], *table.get('unread_files', ())}
+        reserved = set(table.get('unread_files', ()))
+        if 'pytest_config' in table:
+            reserved.add(table['pytest_config'])
         if (not setup.endswith(plugin.declaration_extension) or plugin.test_name(setup.rsplit('/', 1)[-1])
                 or setup in reserved or any(setup.startswith(folder + '/') for folder in table.get('unread_folders', ()))):
             raise ValueError(f'{label}.setup: use a readable plugin source file outside test discovery')
@@ -2841,7 +2844,7 @@ def _validate_table(table):
         raise ValueError(f'{key}: folders must be unique')
     if not isinstance(table.get('text_guards', True), bool):
         raise ValueError('text_guards: must be true or false')
-    for key in ('root_files', 'canary_folders', 'broad_folders', 'program_folders', 'home_files', 'deps_skip_extras',
+    for key in ('root_files', 'broad_folders', 'program_folders', 'home_files', 'deps_skip_extras',
                 'deps_skip_packages'):
         if len(table[key]) > _CONFIG_LIST:
             raise ValueError(f'{key}: at most {_CONFIG_LIST} entries')
@@ -2878,9 +2881,11 @@ def _validate_table(table):
         raise ValueError('dispatch_prefix: empty exactly when dispatch_file is empty')
     for key in ('skip_marker', 'skip_plugin', 'guard_marker'):
         _config_text(table[key], key, _NAME, empty=True)
-    if len(_config_path(table['pytest_config'], 'pytest_config')) != 1:
-        raise ValueError('pytest_config: must be a file name in the root')
-    taken = {entry['path'].split('/')[0].casefold() for entry in roots} | {table['pytest_config'].casefold()}
+    taken = {entry['path'].split('/')[0].casefold() for entry in roots}
+    if 'pytest_config' in table:
+        if len(_config_path(table['pytest_config'], 'pytest_config')) != 1:
+            raise ValueError('pytest_config: must be a file name in the root')
+        taken.add(table['pytest_config'].casefold())
     for name in table['root_files']:
         if len(_config_path(name, 'root_files')) != 1 or name.casefold() in taken:
             raise ValueError('root_files: use distinct file names in the root that do not match other roots or pytest_config')
@@ -2888,9 +2893,19 @@ def _validate_table(table):
     skip = '/'.join(_config_path(table['skip_folder'], 'skip_folder', empty=True)).casefold()
     testsPath = next(entry['path'] for entry in roots if entry['kind'] == 'tests')
     _validate_plugins(table, testsPath)
-    if not table['canary_folders'] and not table.get('plugins'):
-        raise ValueError('canary_folders: at least one folder')
-    for folder in table['canary_folders']:
+    if 'canary' in table:
+        canary = '/'.join(_config_path(table['canary'], 'canary'))
+        if (test_graph_plugins.test_plugin(canary, testsPath + '/', table.get('plugins', {})) != 'pytest'
+                or canary in table.get('unread_files', ())
+                or any(canary.startswith(folder + '/') for folder in table.get('unread_folders', ()))
+                or skip and canary.casefold().startswith(f'{testsPath.casefold()}/{skip}/')):
+            raise ValueError('canary: name a Python test file in the tests root outside skipped and unread paths')
+    canaryFolders = table.get('canary_folders', [])
+    if not isinstance(canaryFolders, list) or len(canaryFolders) > _CONFIG_LIST:
+        raise ValueError(f'canary_folders: must be a list of at most {_CONFIG_LIST} folders')
+    if not (canaryFolders or 'canary' in table or table.get('plugins')):
+        raise ValueError('name a canary, at least one canary_folders entry, or a runner plugin')
+    for folder in canaryFolders:
         name = '/'.join(_config_path(folder, 'canary_folders')).casefold()
         if skip and (name == skip or name.startswith(skip + '/')):
             raise ValueError('canary_folders: a canary folder may not be inside the skip folder')
@@ -3069,7 +3084,13 @@ def load_config(start):
                         and (pathEntry / child / '__init__.py').is_file()
                         and not (pathEntry / child).is_symlink()):
                     config['codeRootNames'][child] = f'{entry}/{child}'
-    _exact_entry(folder, [table['pytest_config']], 'pytest_config', isFile=True)
+    if 'pytest_config' in table:
+        _exact_entry(folder, [table['pytest_config']], 'pytest_config', isFile=True)
+    else:
+        tests = config['testsPrefix']
+        testConfig = {**config, 'kinds': {tests: 'walked'}, 'rootFiles': frozenset(), 'plugins': {}}
+        if any(test_plugin(path, config) == 'pytest' for path in list_worktree(folder, testConfig, io.StringIO())):
+            raise ValueError('pytest_config: name a configuration file for the Python tests')
     for name in table['root_files']:
         _exact_entry(folder, [name], 'root_files', isFile=True)
     pathPackage = folder.joinpath(*config['packagePrefix'].split('/')[:-1])
@@ -3083,7 +3104,9 @@ def load_config(start):
     pathTests = folder.joinpath(*config['testsPrefix'].split('/')[:-1])
     if table['skip_folder']:
         _exact_entry(pathTests, table['skip_folder'].split('/'), 'skip_folder')
-    for name in table['canary_folders']:
+    if 'canary' in table:
+        _exact_entry(folder, table['canary'].split('/'), 'canary', isFile=True)
+    for name in table.get('canary_folders', ()):
         _exact_entry(pathTests, name.split('/'), 'canary_folders')
     for name in table['broad_folders']:
         _exact_entry(pathTests, name.split('/'), 'broad_folders')
