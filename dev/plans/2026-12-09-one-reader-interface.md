@@ -1,7 +1,7 @@
 # Plan: One reader interface for every language
 
 **Source proposal**: dev/proposals/archive/2026-12-09-codex-one-reader-interface.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/conventions.md`, `dev/rules/testing.md`, `dev/rules/planning-board.md`
@@ -89,9 +89,19 @@ I ran a disposable parity script with `PYTHONHASHSEED=0 python3.13 -B compare_re
 
 ## Step 2 evidence -- Codex (Implementation) -- 2026-12-09
 
-On Cairn Python 3.13.13, the named native reader and coupling cases returned 34 passes and one failure in 18.00 seconds. The Julia case `test_reader_finds_top_level_definitions[julia]` fails on the same assertion in `794790159`. It expects every reported name to lack a dot. The accepted coupling changes also provide module-qualified names. The reader migration preserves those names. The coordinator will correct the existing assertion after the R test changes land.
+On Cairn Python 3.13.13, the named native reader and coupling cases returned 34 passes and one failure in 18.00 seconds. The Julia case `test_reader_finds_top_level_definitions[julia]` fails on the same assertion in `794790159`. It expects every reported name to lack a dot. The accepted coupling changes also provide module-qualified names. The reader migration preserves those names. The scanner commit left this assertion as it was.
 
 I ran `PYTHONHASHSEED=0 python3.13 -B compare_native.py` in exports of `794790159` and its candidate with the scanner, plugin and facts files overlaid. `cmp baseline.json candidate.json` matched source and test summaries, definition and file digests, layouts and refusals for 11 native fixtures through the registered reader. The additional cases covered Fortran's adjacent comment and continued statement, a continued C++ directive, and a Rust `impl` target and refusal. I read all table rows and scanner branches. A search for the moved syntax tokens matched 19 lines in the committed scanner, zero in the candidate scanner and the expected plugin files in the candidate. The scanner still recognizes common quoted text, tracks brackets and applies supplied grammar. I checked all nine pairs of local and shipped files byte for byte. I started no test toolchain, graph run or certification.
+
+## Implementation closeout -- Codex (Implementation) -- 2026-12-09
+
+Python uses the common reader at `794790159`, and the table scanner's language syntax moved into plugins at `e442df653`. I compared all ten shipped and local blob pairs in the committed tree. The existing Python compatibility calls, compiler and interpreter trust, and architecture reader entry points remain available. The isolated behavior comparisons above covered the existing reader outputs. I did not run a full suite, reference replay or certification.
+
+The initial committed coverage comparison reported 21 new uncovered scanner declarations and zero incomplete entries. In `1b02fd3c` I added six exact method guards to the existing MATLAB reader fixture. A disposable `select.select_tests` check selected that file for a body edit to each named method and left it unselected for a body edit to `table_parser`. I left the other declarations visible in the coverage report. No test case was added.
+
+In `aaf482bf`, I updated the existing Julia row to expect `Inner.third`. The other rows still expect no qualified names. Only the existing `test_reader_finds_top_level_definitions[julia]` node was rerun after this change, and it passed in 0.10 seconds on Cairn Python 3.13.13.
+
+I ran `python -B dev/tools/test_graph.py coverage b24f7081f4bd6ddbb9f32e7b8dd5661196a85d48 aaf482bfe668cc30357e0c71be919b2f8a203a30` on Cairn Python 3.13.13. It exited 1 with 15 newly uncovered scanner declarations and zero incomplete entries. The six exact guards account for the reduction from 21. The comparison ran no tests and wrote no graph evidence.
 
 ## Plan costs
 
