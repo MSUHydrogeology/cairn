@@ -321,7 +321,7 @@ def _directory_identity(path: Path) -> tuple[int, int]:
     return info.st_dev, info.st_ino
 
 
-def _unlink_windows_readonly(moved, identity, parent_identity, quarantine_identity, candidates):
+def _unlink_windows_readonly(anchor, moved, identity, parent_identity, quarantine_identity, candidates):
     """Unlink read-only disk entries through pinned parents, without changing attributes."""
     import ctypes as C
     from ctypes import wintypes as W
@@ -399,7 +399,6 @@ def _unlink_windows_readonly(moved, identity, parent_identity, quarantine_identi
             if not kernel.CloseHandle(handle):
                 raise C.WinError(C.get_last_error())
 
-    anchor = moved.parent.parent
     if not re.fullmatch(r"[A-Za-z]:", anchor.drive):
         raise ValueError("read-only cleanup requires a local drive")
     with ExitStack() as roots:
@@ -422,11 +421,12 @@ def _remove_run_folder(root: Path, identity: tuple[int, int], parent_identity: t
     """Claim the original directory for deletion away from the path visible to the command."""
     quarantine = None
     pending = root
+    run_parent = root.parent
     try:
-        if (_directory_identity(root.parent) != parent_identity
+        if (_directory_identity(run_parent) != parent_identity
                 or _directory_identity(root) != identity):
             raise ValueError("temporary directory was replaced")
-        quarantine = Path(tempfile.mkdtemp(prefix="cairn-cleanup-", dir=root.parent))
+        quarantine = Path(tempfile.mkdtemp(prefix="cairn-cleanup-", dir=run_parent))
         quarantine_identity = _directory_identity(quarantine) if os.name == "nt" else None
         moved = quarantine / "run"
         root.rename(moved)
@@ -451,7 +451,7 @@ def _remove_run_folder(root: Path, identity: tuple[int, int], parent_identity: t
                       and info.st_file_attributes & stat.FILE_ATTRIBUTE_READONLY):
                     readonly.append((item.relative_to(moved).parts, (info.st_dev, info.st_ino)))
         if readonly:
-            _unlink_windows_readonly(moved, identity, parent_identity, quarantine_identity, readonly)
+            _unlink_windows_readonly(run_parent, moved, identity, parent_identity, quarantine_identity, readonly)
         if _directory_identity(moved) != identity:
             raise ValueError("temporary directory changed during cleanup")
         shutil.rmtree(moved)
