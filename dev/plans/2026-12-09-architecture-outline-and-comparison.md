@@ -2,7 +2,6 @@
 
 **Source proposal**: dev/proposals/archive/2026-12-09-claude-strengthen-the-architecture-module.md
 **Status**: implementing
-**Waiting on Maintainer**: Recommendation replay repair
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`, `dev/rules/testing.md`
@@ -64,7 +63,11 @@ The reader batch, outline and planned comparison are committed in `0bdb19807`, `
 
 The recommendation draft stopped at the accepted threshold. On the `35abd704e` archive, the replay reached the known home for 1 of 7 selected jobs in 41.63 seconds. It compared the same 244 of 797 targets with each of 4,082 functions to fit the existing limit of 1,000,000 comparisons. That sample omitted the read, lock and Git homes, although those homes were present. The historical package-loader home was absent from both target sections. The author saved the exact draft and raw outputs in `/private/tmp/cairn-step5-evidence.UQh9ul/` and removed the uncommitted draft from the shared checkout. The two tool copies still match the committed step 4 version.
 
-The proposed retry would rank candidates by relevant words before spending the same comparison budget on full scoring. It would keep the same seven jobs and the four-of-seven threshold. Step 5 remains stopped pending the Maintainer's decision.
+## Maintainer Decision on the replay — 2026-12-09
+
+> Try the bounded repair (Recommended)
+
+One retry is authorized. Rank candidates by relevant words before spending the same comparison budget on full scoring. Keep the same seven jobs and the four-of-seven threshold. If the retry still falls short, stop and preserve the result.
 
 ## Scope check
 
