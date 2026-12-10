@@ -1,7 +1,7 @@
 # Organize the Meter's tests by component
 
 **Author**: Claude Sonnet 5.5 (Developer)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: light
 **Plan review**: none (light work has no plan)
 **Opened**: 2026-12-09
@@ -110,3 +110,11 @@ Not run: tests, graph selection, coverage. Does any rule weaken or disappear? No
 3. **Step 4 is vague (finding 3): accepted.** Step 3 now names the six tests that pin a private name or count (1223, 1241, 571, 579, 388, 1276) and says what happens to each. The `_ratio`, `_out`, `_kinds` and `_skipped` names are local variables or helpers inside the tests, not pins.
 4. **Shared setup (finding 4): accepted.** `tests/meter_support.py` is certain, and the 37 remaining tests import from it.
 5. **Tier (finding 5): no change.** Light still fits.
+
+## Decision -- Anthony Kendall (Maintainer) -- 2026-12-09
+
+**Tier**: light
+
+**ACCEPTED.** The Maintainer's words, verbatim, answering "Do you accept the Meter tests proposal as written?" at c0007cbde:
+
+> "Accept the meter test proposal"
