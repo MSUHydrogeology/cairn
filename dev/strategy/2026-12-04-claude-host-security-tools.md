@@ -132,7 +132,9 @@ I exported the three self-hosted files from `8556337ae` with `git show` and ran 
 
 I found no reason in these alerts to add a Cairn rule for Markdown comments, hook framework markers or graph file names. For a reported gap at an actual network destination or a report containing credentials, the existing network and reporting controls give us the relevant checks to examine first.
 
-This is evidence from the host layer on `master`. It gives us findings to triage alongside Cairn's checks. The alerts do not supply results on the same revisions as the 30-commit sample. I did not open or dismiss any alert in GitHub.
+This is evidence from the host layer on `master`. It gives us findings to triage alongside Cairn's checks. The alerts do not supply results on the same revisions as the 30-commit sample.
+
+The Maintainer authorized the alert disposition on 2026-12-10: “Dismiss alerts #1–8 via API”. I matched all eight IDs, rule names and source locations to the reviewed commit before updating them. GitHub confirmed all eight as dismissed with the reason “false positive” and comments covering the three code paths above.
 
 ## What the local security checks protect
 
