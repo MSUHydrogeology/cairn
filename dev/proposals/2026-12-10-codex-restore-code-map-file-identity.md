@@ -47,3 +47,20 @@ A mismatched identity yields analyzed symbols, a matching identity is refused, o
 ## Scope delta
 
 **Scope delta**: preserved.
+
+## Review -- Codex GPT-6.1 Terra -- 2026-12-10
+
+**Tier**: usual
+
+The proposal restores the link between the file Code Map inspected and the file it analyzes while retaining the shared reader. I found no actionable defect in the proposal. The Maintainer's implementation decision remains open.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. The current POSIX collector records the first inspection's size, while the shared reader makes its own later inspection; the guide promises refusal of path races. The proposed identity comparison restores the earlier check before reading.
+2. **How does it fit the project?** Group 3 step 6 consolidated the reader; the proposal extends that reader rather than reinstating a copy. It retains the existing bounds and Windows backend, and updates both shipped pairs and the Code Map lock row.
+3. **Best alternative.** Keeping the current code avoids an option but leaves the first inspection unbound to the opened file. A separate reader would duplicate the checks group 3 consolidated.
+4. **What would show it wrong.** A mismatch returning analyzed symbols, a matching file being refused, or a changed refusal or budget would contradict the proposed outcome. The named collector check and existing guards address those questions; their results are still pending.
+
+**Tier assessment.** Heavy is appropriate: the proposal changes a shipped Python template's behavior at an existing filesystem input boundary. Its plan calls for the ordinary plan review and Security Review; the Maintainer sets the tier in the Decision.
+
+**Coverage and limits.** I read this proposal at `314bc165e`, group 3's accepted step 6, the current POSIX collector and shared reader, the pre-group-3 reader, the traversal promise in `docs/code-map.md`, and the review rules. The old reader compared device and inode; the current shared reader checks its own inspection against the opened descriptor, but does not receive the collector's earlier identity. I ran no tests, swapped no files and did not reproduce the race. The proposal's temporary check, graph guards and independent release checks remain to be performed after authorization.
