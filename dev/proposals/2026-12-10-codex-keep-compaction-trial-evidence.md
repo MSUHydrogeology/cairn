@@ -32,3 +32,18 @@ Removing the trial paragraph would discard the public evidence that Cairn's guid
 ## Verification
 
 Run the claim, link, snippet and vendor-neutrality checks. Inspect the prose diff to confirm that the only edit to the published file is the trial paragraph and that the dated evidence here still names the same three harnesses. The gate already reports the three offending words. A new test or a config change would add no evidence about this prose edit.
+
+## Review -- Codex (independent proposal reviewer) -- 2026-12-10
+
+**Tier**: usual, light (reviewed `3d2db7819`).
+
+**No findings.** The wording preserves the date, the reported success of the skill and refresh in three tools, and the use of each tool's own setup. The names and the Maintainer's account match commit `beee69b6b5`. On a separate copy of `3d2db7819`, `python -B tests/quality_gate.py --sub neutrality` reported exactly three failures, all on the trial paragraph at `docs/methodology/session-routines.md:105` (Python 3.12.9). I did not repeat the tool trials or run checks against an implemented edit.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. The published paragraph can report the result in tool-neutral language, and this proposal records which tools were tried and where the report came from.
+2. **How does it fit the project?** The existing instructions already leave setup to each tool. This edits one factual paragraph and uses the existing proposal archive to retain its source.
+3. **Best alternative.** Deleting the paragraph would clear the same violations but remove the dated result from the published account. A gate exemption would keep the names in published prose.
+4. **What would show it wrong?** A remaining neutrality finding, a change to the adjacent instructions, or loss of the named evidence or its source when this proposal archives.
+
+**Does any rule weaken or disappear?** No. The proposed replacement covers only the trial report below the setup instructions.
