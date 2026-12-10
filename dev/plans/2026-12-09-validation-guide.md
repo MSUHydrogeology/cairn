@@ -66,3 +66,19 @@ Commit `4b6b3d4b0` adds the module, discovery and registration. I checked the ma
 I ran the guide's one-day case through the public Python run command using the reference model's own Python 3.13.13 environment. The control was within 1.69 × 10⁻¹⁴ m of 4 m at all eight cells. Reversing the solver's recharge sign in a scratch copy yielded 0 m at all eight cells and failed the unchanged 10⁻⁹ m comparison. I ran no field validation or other language ports.
 
 Remaining: an adopter runs the guide's worked case and records the comparison. Home: the Step 6 wait in `dev/PLANNING.md`.
+
+## Code review by Codex (GPT-6.2 Sol, Internal) on 2026-12-09
+
+**Verdict. Revise three sentences in the guide.** I read product commit `4b6b3d4b0`, the accepted proposal, the shared groundwater specification, the existing adoption case and the implementation evidence at `f45ae3eb`. I also read the proxy-basin section of the cited Klemeš paper. I did not rerun the install or solver.
+
+**Foundations**
+
+1. **What exists?** The optional module registration and adoption case cover each guide independently. The scientific-operator pointer is conditional and the new guide works on its own. The patch adds no public function. The guide declares its promise.
+2. **Is the arc complete?** The guide gives the accepted checks and the worked example. The expected head is `2 + (0.25 × 1 ÷ 0.125) = 4` m, and changing the sign gives 0 m. The reported public run and planted fault distinguish them under the same tolerance. The adopter run remains open.
+3. **Is there a simpler set?** The existing adoption case adds one module to its parameter list and keeps the existing assertions for every other module. The manifest and scratch install evidence cover package selection and integrity. The findings below need prose corrections only.
+
+1. **Refinement needs an expected rate.** At line 28 of `templates/modules/team-gated/validation.md`, the reader is told to measure a rate but gets no basis for judging it. An implementation that loses an order of accuracy can still show decreasing error. The accepted proposal's Maintainer addition says to check the rate the method predicts. Add a sentence telling the reader to compare the measured rate with the expected order for the chosen method and case.
+2. **The comparison sentence reverses the outcome.** At line 30 of `templates/modules/team-gated/validation.md`, change “Agreement can expose translation differences” to “Disagreement can expose translation differences.” Keep the sentence about shared errors.
+3. **Match the observations to the intended conditions.** At lines 50–51 of `templates/modules/team-gated/validation.md`, requiring observations “from that system” rules out a representative proxy even for an ungauged target. The cited paper uses similar gauged basins to check geographic transfer and explains the limits. Say that claims about real systems need observations representative of the intended conditions, with the limits of a proxy reported when one is used. [Klemeš, proxy-basin and proxy differential split-sample tests](https://doi.org/10.1080/02626668609491024).
+
+The revision keeps the same module and assurance scope. The internal recharge check supports the worked example. Whether an adopter can set up and rerun it is still unverified.
