@@ -21,7 +21,7 @@ A project can name its own compilers, its own build and its own Python interpret
 - **Runner fold** (`dev/plans/archive/2026-12-09-fold-runner-execute-steps.md`). Step 4 builds on the shared runner's committed Python launch. The Maintainer withdrew step 7, so the existing host and collection rules hold.
 - **Project environment** (`dev/plans/2026-12-09-establish-the-project-environment.md`). Its loader and reader let step 1 read the host record. The joint verification of a changed recorded interpreter is step 9 of that plan.
 - **Release certification** (`dev/plans/2026-12-09-ship-release-certification.md`) lands **after** this plan. This plan changes no collection rule (step 7 is dropped), so that plan starts from release collection as it stands.
-- **Test coupling** (`dev/plans/archive/2026-12-09-test-coupling-in-the-test-graph.md`) and the five-reader work are committed. The [reader interface migration](2026-12-09-one-reader-interface.md) owns reader files. This plan owns the active runner, selector and store work. Recheck status and claims before editing a shared file.
+- **Test coupling** (`dev/plans/archive/2026-12-09-test-coupling-in-the-test-graph.md`) and the five-reader work are committed. The [reader interface migration](archive/2026-12-09-one-reader-interface.md) owns reader files. This plan owns the active runner, selector and store work. Recheck status and claims before editing a shared file.
 
 **Shared files, by sibling**
 

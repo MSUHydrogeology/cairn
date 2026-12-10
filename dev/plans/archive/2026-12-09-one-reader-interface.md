@@ -1,7 +1,7 @@
 # Plan: One reader interface for every language
 
 **Source proposal**: dev/proposals/archive/2026-12-09-codex-one-reader-interface.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/conventions.md`, `dev/rules/testing.md`, `dev/rules/planning-board.md`
@@ -12,11 +12,11 @@ Use one shared code reader for every language, with Python as the first example 
 
 ## What exists
 
-`languages.reader_for` names one reader module for a path. `select.code_reader` applies the existing plugin setting, then selection and saved result keys use the same module-level calls. Nine code plugins use `scan.Reader.install`. MATLAB illustrates a custom parser that returns `Parsed` and publishes the shared calls, with its own summary logic where it needs it. Python publishes those calls separately and caches its syntax tree inside the existing command-scoped source analysis. Reuse that route, the existing reader and parsed facts, and the existing layouts and digest operations where they fit. The separate Markdown and notebook document role stays in use. [Registry](../tools/_test_graph/languages/__init__.py) · [Selector](../tools/_test_graph/core/select.py) · [MATLAB plugin](../tools/_test_graph/languages/matlab/reader.py)
+`languages.reader_for` names one reader module for a path. `select.code_reader` applies the existing plugin setting, then selection and saved result keys use the same module-level calls. Nine code plugins use `scan.Reader.install`. MATLAB illustrates a custom parser that returns `Parsed` and publishes the shared calls, with its own summary logic where it needs it. Python publishes those calls separately and caches its syntax tree inside the existing command-scoped source analysis. Reuse that route, the existing reader and parsed facts, and the existing layouts and digest operations where they fit. The separate Markdown and notebook document role stays in use. [Registry](../../tools/_test_graph/languages/__init__.py) · [Selector](../../tools/_test_graph/core/select.py) · [MATLAB plugin](../../tools/_test_graph/languages/matlab/reader.py)
 
-I checked the committed coupling reviews and corrections at `ba66266c3`, `7c99e5d6a` and `79a0b971c`. The graph owns the bounded snapshot reads and retains their Git identities. Readers supply local summaries and interpret requested snapshot inputs. The report counts distinct resolved Python private names within the configured test roots, treats unreadable imports as incomplete, and gives an unavailable answer for source it cannot resolve. Code map commits `0bdb19807` and `07ea2bac4` load the installed reader package by its trusted location in an isolated worker. The worker consumes `reader_for` and `summarize`. Its Python outline uses its own parser. [Coupling plan](archive/2026-12-09-test-coupling-in-the-test-graph.md) · [Five-reader plan](archive/2026-12-09-test-coupling-five-readers.md) · [Architecture plan](2026-12-09-architecture-outline-and-comparison.md)
+I checked the committed coupling reviews and corrections at `ba66266c3`, `7c99e5d6a` and `79a0b971c`. The graph owns the bounded snapshot reads and retains their Git identities. Readers supply local summaries and interpret requested snapshot inputs. The report counts distinct resolved Python private names within the configured test roots, treats unreadable imports as incomplete, and gives an unavailable answer for source it cannot resolve. Code map commits `0bdb19807` and `07ea2bac4` load the installed reader package by its trusted location in an isolated worker. The worker consumes `reader_for` and `summarize`. Its Python outline uses its own parser. [Coupling plan](2026-12-09-test-coupling-in-the-test-graph.md) · [Five-reader plan](2026-12-09-test-coupling-five-readers.md) · [Architecture plan](../2026-12-09-architecture-outline-and-comparison.md)
 
-I read the compiler-trust changes at `d47961674`, `b7169abd3` and `e8b9c5ef7`. The graph records compiled inputs by default, with strict checking available by project configuration. A tracked compiler keeps a stable identity without running an executable chosen by the checkout during admission. The compiler-trust owner confirmed that the next Python runner step expects no reader or facts edits. This plan reads the selector, store, build and runner code as caller evidence. Preserve the exact `normalize_newlines` and `test_file_limit` calls used by the store. Before editing, recheck both lanes' paths and claims, including lock rows, and serialize any shared lockfile edits. [Compiler-trust plan](2026-12-09-graph-trusts-what-the-project-trusts.md)
+I read the compiler-trust changes at `d47961674`, `b7169abd3` and `e8b9c5ef7`. The graph records compiled inputs by default, with strict checking available by project configuration. A tracked compiler keeps a stable identity without running an executable chosen by the checkout during admission. The compiler-trust owner confirmed that the next Python runner step expects no reader or facts edits. This plan reads the selector, store, build and runner code as caller evidence. Preserve the exact `normalize_newlines` and `test_file_limit` calls used by the store. Before editing, recheck both lanes' paths and claims, including lock rows, and serialize any shared lockfile edits. [Compiler-trust plan](../2026-12-09-graph-trusts-what-the-project-trusts.md)
 
 ## The work
 
@@ -117,6 +117,21 @@ I ran `python -B dev/tools/test_graph.py coverage b24f7081f4bd6ddbb9f32e7b8dd566
 
 ## Plan costs
 
+Overall coverage is unknown. Recent attribution recovery was partial. 13637 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| closeout | gpt-6.2-sol | high | 4 | 396407.2 | none | unknown |
+| code-review | gpt-6.2-sol | high | 5 | 454876.8 | none | unknown |
+| code-review | gpt-6.1-terra | medium | 9 | 42253.4 | none | unknown |
+| code-review-handoff | gpt-6.2-sol | high | 17 | 1020621 | none | unknown |
+| julia-fixture-expectation | gpt-6.2-sol | high | 8 | 485291.8 | none | unknown |
+| scanner-guards | gpt-6.2-sol | high | 15 | 472324.4 | none | unknown |
+| table-grammar | gpt-6.2-sol | high | 45 | 1360879.6 | none | unknown |
+| python-reader | gpt-6.2-sol | high | 41 | 1193467.2 | none | unknown |
+| start-implementation | gpt-6.2-sol | high | 9 | 221170.8 | none | unknown |
+| plan-review | gpt-6.2-sol | high | 10 | 344166.8 | none | unknown |
+| open-plan | gpt-6.2-sol | high | 18 | 420367.2 | none | unknown |
+| dev&#47;proposals&#47;2026-12-09-codex-one-reader-interface.md&#58; decision | gpt-6.2-sol | high | 12 | 329949.2 | none | unknown |
+
+Commits: 10 before the archive commit (changed the plan or name it).
