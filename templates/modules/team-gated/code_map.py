@@ -1338,6 +1338,13 @@ def scan_worker() -> int:
     args = json.loads(sys.argv[2])
     root_name = os.path.abspath(args["root"])
     result = _empty_result(root_name, "filesystem")
+    try:
+        kernel = _kernel()
+    except RuntimeError as exc:  # the session kernel folder is missing or linked
+        result["diagnostics"].append(_diagnostic(
+            "secure-traversal-unavailable", root_name, str(exc),
+            "Run from a Cairn tools folder that holds a real _session/ folder."))
+        return _write_result(result, 1)
     if os.name == "nt":
         global _WINDOWS_WORKER_JOB
         try:
@@ -1362,13 +1369,6 @@ def scan_worker() -> int:
             for handle in reversed(root_handles):
                 api.close(handle)
         return _write_result(result, 1 if result["status"] == "incomplete" else 0)
-    try:
-        kernel = _kernel()
-    except RuntimeError as exc:  # the session kernel folder is missing or linked
-        result["diagnostics"].append(_diagnostic(
-            "secure-traversal-unavailable", root_name, str(exc),
-            "Run from a Cairn tools folder that holds a real _session/ folder."))
-        return _write_result(result, 1)
     if not kernel.DIR_FD_WALK:
         result["diagnostics"].append(_diagnostic(
             "secure-traversal-unavailable", root_name,

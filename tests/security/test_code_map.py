@@ -78,8 +78,9 @@ def _collector_with_test_limits(
         source = source.replace(entrypoint, delay_wrapper + entrypoint)
     # The copy sits in a throwaway folder: point its kernel loader at the real tool folder.
     here = "here = os.path.dirname(os.path.abspath(__file__))"
-    assert source.count(here) == 1
-    source = source.replace(here, f"here = {str(SCRIPT.parent)!r}")
+    kernel_line = here + '\n    helper = os.path.join(here, "repo_root.py")'
+    assert source.count(kernel_line) == 1
+    source = source.replace(kernel_line, kernel_line.replace(here, f"here = {str(SCRIPT.parent)!r}"))
     copied = directory / "code_map.py"
     copied.write_text(source, encoding="utf-8")
     return copied
@@ -570,7 +571,9 @@ def test_unsupported_platform_branch_is_explicit_not_a_fallback(
 ) -> None:
     body = """
 import json,sys
-ns['_kernel']().DIR_FD_WALK=False
+kernel=ns['_kernel']()
+kernel.DIR_FD_WALK=False
+ns['_kernel']=lambda: kernel
 ns['os'].name='posix'
 sys.argv=['code_map','--_scan-worker',json.dumps({'root':sys.argv[2],'changed':[],'release':False})]
 raise SystemExit(ns['scan_worker']())
