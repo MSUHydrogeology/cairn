@@ -42,7 +42,10 @@ def test_outline_planned_and_recommend(tmp_path):
 
 
 def test_outline_escapes_controls_after_cut(tmp_path):
-    (tmp_path / "api.py").write_text('def public():\n    """' + 'x' * 195 + '\u202e\U000e0041\x1b' + 'z' * 10 + '"""\n    pass\n')
+    (tmp_path / "api.py").write_text(
+        'def public():\n    """' + 'x' * 195 + '\u202e\U000e0041\x1b' + 'z' * 10 + '"""\n    pass\n',
+        encoding="utf-8",
+    )
     process, result = run_map(tmp_path, "--outline")
     assert process.returncode == 0
     summary = result["outline"][0]["summary"]
