@@ -1,7 +1,7 @@
 # Plan: Settle the project environment once, and let later agents read it
 
 **Source proposal**: dev/proposals/archive/2026-12-09-claude-establish-the-project-environment.md
-**Status**: awaiting-code-review
+**Status**: revising-code
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`, `dev/rules/testing.md`
@@ -51,7 +51,7 @@ Read at `21d31fd33`; nothing was run.
 
 ## The work
 
-One commit per step, exact replacement, each commit refreshes the template twin and the lock rows it touches. Before editing for a step, declare it (`intent.py stage`) and claim its files. Every new function, private ones included, carries a `Promises:` docstring, and a private function called from another file becomes public. Doctrine surface: `AGENTS.md` (one reading rule, with its `templates/core/AGENTS.md` twin), `OPERATOR.md` (with twin), `install/SAFETY.md`, and `dev/rules/development-environment.md` (a pointer, Cairn's own checkout only). No change under `docs/methodology/`. Routed by layer per `dev/DOCUMENTATION_PLAN.md`: the reading rule to the governing layer, the build to the deliberation layer.
+One commit per step, exact replacement, each commit refreshes the template twin and the lock rows it touches. Before editing for a step, declare it (`intent.py stage`) and claim its files. Each new public function carries a `Promises:` block. A function called from another file is public, except when the caller is a test. Doctrine surface: `AGENTS.md` (one reading rule, with its `templates/core/AGENTS.md` twin), `OPERATOR.md` (with twin), `install/SAFETY.md`, and `dev/rules/development-environment.md` (a pointer, Cairn's own checkout only). No change under `docs/methodology/`. Routed by layer per `dev/DOCUMENTATION_PLAN.md`: the reading rule to the governing layer, the build to the deliberation layer.
 
 **The record's shape, fixed here for review.** `local-env.json` keeps `interpreter` (Cairn's own, checks unchanged). Optional further keys, each an object, from this list and no other: `interpreters`, `compilers`, `folders`, `settings`, `credentials`. An unknown key is refused. An absent entry is "unsettled". An entry the human says does not apply is recorded as `{"not_used": true}`, so no one asks again. No entry is ever filled by default. **Each program has one home:** `compilers` holds `cc`, `cxx`, `fc`, `java`, `javac`, `rustc`, `cargo`; `interpreters` holds `python` (the project's own), `node`, `julia`, `r`, `matlab`. `settings` holds only the non-program names `CAIRN_JUNIT`, `CAIRN_GSON`, `CAIRN_JULIA_DEPOT`, `CAIRN_R_LIBRARY` and `CAIRN_CARGO_HOME`. The reader returns values; **no helper puts a variable into a child's environment**, and the graph plan decides how it uses what is returned.
 
@@ -253,3 +253,9 @@ The joint fixture initially refused to save a named Python run because the priva
 **Promises and names.** The new public functions I read have `Promises:` blocks. I did not inventory every changed public function or every cross-module private call, so I cannot claim that check is complete. Finding 2 concerns the plan's stricter private-function requirement.
 
 **Coverage.** I read the accepted plan, the committed environment reader and writer, the environment tests, the interpreter loader and resolver, and the caller-binding diff. I inspected the implementation commit reports and the joint closeout. The writer preserves `interpreter`, refuses replacement without `--replace`, and locks its read-modify-write; the tests cover concurrent writes and hard links. Plain checks and session start have a marker test for no recorded-program execution. The caller-binding diff reads the caller's record and checks both checkout locations for absolute programs; tracked programs remain bound to the acquisition. Existing interpreter refusal coverage was extended, not removed, in `94ee9a1eb`; I did not compare every other protected test or verify every named test run. I ran no tests, host commands, or environment mutations. I did not check Windows or Linux. Elapsed: unknown. Tokens: unknown.
+
+## Maintainer clarification applied — 2026-12-10
+
+> Sorry, private helpers don't
+
+This clarification applies to the plan's Promise requirement and resolves code-review finding 2. New public callables still carry their own Promise blocks. The installed files keep their private implementations and the existing test scope. The link-retarget evidence in finding 1 is being verified through the public environment command.
