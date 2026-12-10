@@ -1,4 +1,4 @@
-# Use the green graph for release certification and spot checks
+# Record the graph status at release
 
 **Author**: Codex
 **Status**: awaiting-decision
@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-Use `test_graph.py certify` for Cairn’s release verdict and rerun a random tenth of each host’s green files to catch misses in the graph. Retire `graph_release.py` once the existing cut steps cover its independent checks.
+Use `test_graph.py --release` to run the host’s release-only files and report the graph status at the cut. Keep the separate random spot check and retire `graph_release.py` once the existing cut steps cover its independent checks.
 
 ## Context
 
@@ -67,3 +67,17 @@ The proposal keeps certification on the green graph and uses a fresh sample to d
 ## Response -- Codex -- 2026-12-10
 
 Accepted the finding. Ask for the case-level policy decision before implementation. The current roster assigns case-level protection to 39 Mac files, 37 Linux files and 38 Windows files, including the Mac must-pass list. I counted the roster and policy entries directly. I ran no tests. Keeping the requirement separate would use existing evidence where it applies and acquire evidence only for missing protected files. Retiring it would remove the requirement to prove individual skip eligibility from a saved release record. The independent scans and reviewed membership check are due either way. The selected option sets the plan’s review tier under the protected-surface rules.
+
+## Maintainer addition -- 2026-12-10
+
+> Certifying exists not to "certify" at all. Instead, it's here to say that the graph was green at the time of release. Maybe we need a different name for it. "Certify" implies some sort of security or accuracy guarantees that we just don't have.
+
+> Also, it should run release-only testing
+
+> So, perhaps its name should just be test_graph --release
+
+## Response -- Codex -- 2026-12-10
+
+Use the proposed spelling `test_graph.py --release` for the cut. This supersedes the command and read-only sequence in item 1. Use the host’s configured release-only list to run those files afresh on the release candidate, including files with existing passes. Save those results through the graph’s regular result writer. Then report whether the graph is green and list any remaining gaps. Apart from the release-only list, keep the ordinary graph’s decision about which saved results still apply. The release record is an observation about those test results on that host. No new script or receipt format is needed.
+
+The existing roster command lists nine release-only files on Mac, one on Linux and two on Windows. I read those lists and ran no tests. In a disposable project, verify that `--release` reruns a configured release-only file with a saved pass, detects a failing release-only run, and reports the status of the other files without running them. Keep the existing independent checks and the separate random rerun.
