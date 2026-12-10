@@ -1,7 +1,7 @@
 # Triage the release-boundary report so it shows only real leaks
 
 **Author**: claude
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: light
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
@@ -9,20 +9,28 @@
 
 ## Decision summary
 
-Teach the release-boundary check to tell the adopter's own `dev/` from Cairn's, so its report lists only real leaks, and fix the leaks it then finds.
+Make the release-boundary report list only real leaks, meaning `dev/` references whose target would not exist in the adopter's tree, and fix the leaks it then finds. The report stays advisory (exit 0), as the release preflight runs it today; the Maintainer can change that at the Decision.
 
 ## Context
 
-`python dev/tools/link_check.py --release-boundary dev/release/keep.json` reports every kept line that contains `dev/` or links into it. On 2026-12-09 (57280839c) it reported 1,708 `dev reference` findings in 163 of 336 kept files. The board row counted 1,689 in 163 files at bc5c012df. The check cannot tell a path that names the adopter's `dev/` on purpose from one that points at Cairn's own development tree. Nobody can read 1,708 lines, so a real leak would be invisible.
+`python dev/tools/link_check.py --release-boundary dev/release/keep.json` flags every kept line that contains `dev/` or links into it. On 2026-12-09 (57280839c) it printed 1,746 findings: 1,708 `dev reference` in 163 of 336 kept files, plus 38 `missing folder README` (those are out of scope here). The board row counted 1,689 at bc5c012df. By count the 1,708 sit in `install/_scaffold` (520), `templates/modules` (371), `templates/core` (111), `docs/methodology` (109), `templates/skills` (95) and other `docs/` files (about 150), per the review's run. The check cannot tell an intended reference from a leak, so a real leak is invisible.
 
 ## Proposal
 
-1. Hand-sort the findings into three groups: (a) the adopter's own `dev/`, an intended name; (b) Cairn's `dev/`, a real leak; (c) unclear.
-2. Fix group (b) in the kept files.
-3. Change `link_check.py --release-boundary` so group (a) is not a finding. Likely rule: a reference in `install/`, `templates/` or `examples/` that names a path the installer creates in the adopter tree counts as intended. The exact rule comes from the hand sort, not from this proposal.
-4. Keep the exit status and the finding format for what remains.
+**Definition.** A leak is a `dev/` reference in a kept file whose target would not exist in the adopter's tree. The adopter's tree is mechanical: `templates/core/dev/` plus the installer's own creation list. No path-prefix rule: `install/` is not intended by location, so a line in `install/UPGRADE.md` pointing at a Cairn-only `dev/proposals/` file is a leak.
 
-It touches `dev/tools/link_check.py` and a few kept files. It does not alter the install contract, so it is light. It adds no new place where outside input enters the system. The risk is a rule so loose that it hides a leak, so the rule is checked against the sorted sample, with a leak planted in a test.
+**Groups.**
+- (a) Intended: the target resolves in the adopter's tree. It drops out of the report.
+- (b) Leak: it does not resolve and is not group (d). It stays in the report and is fixed.
+- (c) Unresolved: the path is built at run time or has placeholders. It stays in the report and is sorted by hand.
+- (d) Deliberate published citation of Cairn's own `dev/`: prose or a URL in `docs/` (for example `docs/case-studies/lhm.md`, `docs/build-a-board-view.md`) that cites archived proposals, `dev/PLANNING.md` or the strategy folder as a record. The check recognizes it only inside `docs/`, and only as prose or an absolute URL, not a relative link. It is listed in a short separate count, not as a leak.
+
+**Steps.**
+1. Implement the resolve-against-`templates/core/dev/` rule in `link_check.py --release-boundary`.
+2. Run it, report how many hits are left in (b) and (c), and sort those by hand. Fix real leaks in the kept files.
+3. **Exit status: advisory.** It exits 0 whenever the check completes; only `INCOMPLETE` exits 2. This is the proposal's choice: the preflight runs it today as a report a person reads. Alternative for the Decision: exit nonzero on any group (b) finding after triage. That changes what the check refuses, so it is the Maintainer's call.
+
+It touches `dev/tools/link_check.py` (and its installed copy under `templates/`, if one exists), plus the kept files where leaks are fixed. It does not alter the install contract or add an input path, so light fits. The risk is a rule that hides a leak; the tests below guard that.
 
 ## Rationale
 
@@ -31,8 +39,9 @@ A boundary check whose report is 99% noise has stopped checking. Filtering the i
 ## Alternatives considered
 
 - Do nothing: the report stays unreadable and a leak slips through.
-- An allowlist of files: it goes stale as files change; a rule on the path named ages better.
+- An allowlist of files: it goes stale as files change; resolving each path against the template tree ages better.
 - Drop `dev/` from the scan: loses the one check that catches leaks.
+- Path-prefix rule (`install/`, `templates/`, `examples/` are intended): rejected, it would pass a leak in `install/`.
 
 ## Documentation / doctrine surface
 
@@ -40,18 +49,17 @@ None expected beyond a one-line note in the check's help text. No methodology or
 
 ## Evidence / verification plan
 
-Measured: the 1,708 and 163 figures above, from running the command on 2026-12-09. Sorted by hand, every 110th finding (16 lines, a sample, not a full audit):
+Measured: the counts in Context, from running the command on 2026-12-09 and from the review's run of the same copy. An earlier 16-line sample of my own found no clear leak; it is too small to set the rule, so the rule comes from the resolve step, not the sample. Not run: the test suite, and a full hand sort.
 
-- 11 of 16 were intended adopter references: `install/_scaffold/*.py`, `install/UPGRADE.md`, `templates/**`, and one fidelity manifest.
-- 2 were in methodology docs (`docs/methodology/roles.md:65`, `CHANGELOG.md:115`). Adopters do receive a `dev/` tree and the names match it, so they look intended, but unconfirmed.
-- 1 was `examples/scientific-minimal/README.md:47`, linking the example's own archived plan, which exists inside the example, so intended.
-- 0 clear leaks in the sample. The sample is too small to say there are none; the full sort is part of the work.
+Tests, in `tests/test_doc_drift_tools.py`:
+- `test_installed_release_boundary_report` (line 940) and `test_release_boundary_accepts_flat_keep_list` (line 1018) drive `--release-boundary` with fixtures. Each gets a new fixture: one adopter reference that resolves (not reported), a link to a Cairn-only proposal file planted inside `install/` (reported), and the same planted inside `docs/` as a relative link (reported), plus a `docs/` prose citation (counted as group (d), not a leak).
+- Their existing assertions stay as they are; none is weakened to pass. If one fails, the rule is wrong, not the test. The two Windows and ancestor-replacement tests (lines 1072, 1104) drive the same flag and should still pass unchanged.
 
-Not run: any other checks. After the change: rerun the command and report the new count; add a test with one planted leak and one adopter reference.
+After the change: rerun the command and report the new count, and how many are in (b) and (c).
 
 ## Signals the change is wrong
 
-A known Cairn-only path (for example a `dev/proposals/` link in a kept file) stops being reported, or the count drops by nearly all findings without a hand-sorted reason.
+A planted Cairn-only path in `install/` or `docs/` stops being reported, or the count drops by nearly all findings without a hand-sorted reason.
 
 ## Scope delta
 
@@ -86,3 +94,13 @@ Measured:
 5. **Tier.** Light fits: the change makes the check report fewer things and adds no input path. The planted-case check in Foundation 4 carries the assurance.
 
 Not run: the test suite, and a full hand sort. Does any rule weaken or disappear? Not in prose. The check reports less by design; the planted-leak test is what keeps that from being a weakening.
+
+## Response -- claude -- 2026-12-09
+
+1. **Exit status is not a gate.** Accepted. The proposal now states the report is advisory (exit 0), as the preflight runs it, and offers a nonzero exit on group (b) as the Maintainer's alternative.
+2. **Group (b) undefined; count loose.** Accepted. Added the operational definition and the 1,708 of 1,746 figure.
+3. **Sample size.** Accepted. The rule now comes from resolving against `templates/core/dev/`; hits left in (b) and (c) get the hand sort.
+4. **Existing tests.** Accepted. The two test functions are named and none is weakened.
+5. **Tier.** Light kept, no change.
+
+Also taken from the Foundations: no path-prefix rule, a `docs/` group (d), and planted leaks in both `install/` and `docs/`.
