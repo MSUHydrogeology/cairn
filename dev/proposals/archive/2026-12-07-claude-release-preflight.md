@@ -179,7 +179,7 @@ These are development results, not final-candidate release checks:
 - **G:** At `712513272`, the advisory architecture sweep found no supported recommendation among 53 top leads. Repeat the release assessment on final inputs and record any supported output.
 - **H:** The plan-closeout sweep and its remaining homes are recorded above. `712513272` checked off development Step 4; final-candidate host certification, including the Linux host skips, remains due.
 
-The Maintainer declined the Code Map identity repair for v0.11, saying “I don't think anyone would care about that” after the recommendation to defer it, and “Gotcha” after the coordinator specified recording the limitation and disposition. The [proposal](../2026-12-10-codex-restore-code-map-file-identity.md) records the decision; the guide states the limitation. No future implementation is committed. Repeat the prescribed Step 6 diff read on final bytes, and complete the remaining release procedure checks and any resulting work before a release verdict.
+The Maintainer declined the Code Map identity repair for v0.11, saying “I don't think anyone would care about that” after the recommendation to defer it, and “Gotcha” after the coordinator specified recording the limitation and disposition. The [proposal](2026-12-10-codex-restore-code-map-file-identity.md) records the decision; the guide states the limitation. No future implementation is committed. Repeat the prescribed Step 6 diff read on final bytes, and complete the remaining release procedure checks and any resulting work before a release verdict.
 
 ## Candidate retirement and copy comparisons — Codex (Implementation) — 2026-12-10
 
