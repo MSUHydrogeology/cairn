@@ -72,6 +72,12 @@ reported the changed test with no incomplete comparison. Scoped claim, link,
 snippet and Cairn checks passed for the assertion account. No full Windows
 pass or release certification was recorded.
 
+## Maintainer direction — 2026-12-10
+
+In response to the proposed single 35-minute named receipt run and launcher
+repair, the Maintainer said: “Go ahead with the windows issues”. Run the
+existing receipt case once with a 2,100-second outer bound and record its result.
+
 ## Plan review -- Codex (Reviewer) -- 2026-12-10
 
 No findings. The plan follows Decision 2 and preserves the fixture's real
