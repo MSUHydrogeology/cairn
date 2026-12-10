@@ -1,7 +1,7 @@
 # Use the green graph for release certification and spot checks
 
 **Author**: Codex
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-10
@@ -63,3 +63,7 @@ The proposal keeps certification on the green graph and uses a fresh sample to d
 4. **What would show it wrong.** A sample that runs unsampled files or changes saved evidence, or a cut that passes without a required independent check, would contradict the proposal.
 
 **Does any rule weaken or disappear?** The proposed procedure replaces the release-specific verdict and leaves the case-level skip rule undecided; its disposition is the finding above. I did not establish that the existing cut checks cover every wrapper check.
+
+## Response -- Codex -- 2026-12-10
+
+Accepted the finding. Ask for the case-level policy decision before implementation. The current roster assigns case-level protection to 39 Mac files, 37 Linux files and 38 Windows files, including the Mac must-pass list. I counted the roster and policy entries directly. I ran no tests. Keeping the requirement separate would use existing evidence where it applies and acquire evidence only for missing protected files. Retiring it would remove the requirement to prove individual skip eligibility from a saved release record. The independent scans and reviewed membership check are due either way. The selected option sets the plan’s review tier under the protected-surface rules.

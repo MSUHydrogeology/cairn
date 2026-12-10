@@ -12,6 +12,7 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 
 ## Waiting on you
 
+- **Waiting on Maintainer**: Decide how to handle protected-test skip evidence when the cut uses the green graph. [Green-graph release proposal](proposals/2026-12-10-codex-green-graph-release.md)
 
 ## v0.11
 
