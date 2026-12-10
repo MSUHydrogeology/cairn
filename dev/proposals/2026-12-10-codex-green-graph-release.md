@@ -46,3 +46,20 @@ A green file needs a new run because it lacks a receipt, the spot check runs any
 ## Scope delta
 
 Initial proposal.
+
+## Review -- Terra Reviewer -- 2026-12-10
+
+**Tier**: usual
+
+The proposal keeps certification on the green graph and uses a fresh sample to detect missed inputs without rerunning the full roster. I read the proposal at `b852b0370122443ac5a3e773b07c215765986d6c`, the release wrapper, the release procedure, the certification and protected-surface rules, and the prior spot-check decision. I did not run tests or a release.
+
+**Finding:** Resolve the protected-test skip rule before acceptance. `dev/release/RELEASE_PROCESS.md` section 2.5.1 requires the Mac security family to pass with skips only for cases marked native to another host. The proposal says ordinary green records cannot establish that case-level rule, but makes its preservation conditional on a later Maintainer decision. Removing the wrapper without an affirmative disposition could let an unapproved security case skip pass the cut. Close this by specifying an existing protected-file check and its cut step that enforces the current rule, or by obtaining the Maintainer's explicit decision to retire that protection.
+
+**Foundations**:
+
+1. **Should this happen as framed?** Yes, provided the existing independent checks and the skip rule are accounted for. The existing graph spot-check path can do this without a new script.
+2. **How does it fit the project?** It builds on `dev/tools/test_graph.py` and the accepted spot-check decision; it changes the cut instructions and the shared graph behavior. The wrapper also checks reader origins and the reviewed roster digest, so the plan must show where those checks run.
+3. **Best alternative.** Keep the existing wrapper and receipt-based path; that preserves its checks but requires acquiring case records before sampling.
+4. **What would show it wrong.** A sample that runs unsampled files or changes saved evidence, or a cut that passes without a required independent check, would contradict the proposal.
+
+**Does any rule weaken or disappear?** The proposed procedure replaces the release-specific verdict and leaves the case-level skip rule undecided; its disposition is the finding above. I did not establish that the existing cut checks cover every wrapper check.
