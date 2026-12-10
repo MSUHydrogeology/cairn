@@ -1,7 +1,7 @@
 # Restore Code Map’s POSIX file identity check
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-10
@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-Restore the check that POSIX Code Map analyzes the same regular file it inspected. Proposal review and the Maintainer’s implementation decision are pending.
+Restore the check that POSIX Code Map analyzes the same regular file it inspected. Proposal review is complete; the Maintainer’s implementation decision is pending.
 
 ## Context
 
