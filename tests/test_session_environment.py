@@ -18,6 +18,7 @@ from pathlib import Path
 
 import pytest
 from tests._repo_root import repository_root
+from tests._windows_programs import make_symlink, place_program
 from tests.test_session_interpreter import _plain_repo, _write_binding, _load
 
 
@@ -113,10 +114,17 @@ def test_check_and_start_only_run_programs_when_versions_requested(tmp_path):
     _commit(root)
     marker = tmp_path / 'ran'
     program = tmp_path / 'python-version'
-    program.write_text('#!/bin/sh\nprintf "Python 3.13.13\\n"\ntouch "' + str(marker) + '"\n')
-    program.chmod(0o700)
+    expected = 'Python 3.13.13'
+    target = place_program(program, f'#!{sys.executable}\n'
+                           'import sys\nfrom pathlib import Path\n'
+                           'assert sys.argv[1:] == ["--version"]\n'
+                           f'Path({str(marker)!r}).touch()\nprint({expected!r})\n')
+    selected = target
+    if os.name != 'nt':
+        selected = tmp_path / 'selected-python'
+        make_symlink(selected, target)
     cfg = _write_binding(root, json.dumps({'interpreter': str(Path(sys.executable).resolve()),
-        'interpreters': {'python': {'path': str(program), 'version': 'Python 3.13.13'},
+        'interpreters': {'python': {'path': str(selected), 'version': expected},
                          'node': {'path': str(tmp_path / 'absent'), 'version': 'v1'}}}))
     before = cfg.read_bytes()
     plain = _run(root, 'environment', 'check')
@@ -125,11 +133,18 @@ def test_check_and_start_only_run_programs_when_versions_requested(tmp_path):
     start = _run(root, 'session-start')
     assert start.returncode == 0 and 'environment:' in start.stdout and not marker.exists()
     checked = _run(root, 'environment', 'check', '--versions')
-    assert checked.returncode == 0 and 'interpreters.python: version matches: Python 3.13.13' in checked.stdout
+    assert checked.returncode == 0 and f'interpreters.python: version matches: {expected}' in checked.stdout
     assert marker.exists() and cfg.read_bytes() == before
-    program.write_text('#!/bin/sh\nprintf "Python 9.9.9\\n"\n')
+    changed = 'Python 9.9.9'
+    body = f'#!{sys.executable}\nprint({changed!r})\n'
+    if os.name == 'nt':
+        place_program(program, body)
+    else:
+        replacement = place_program(tmp_path / 'different-python-version', body)
+        selected.unlink()
+        make_symlink(selected, replacement)
     drift = _run(root, 'environment', 'check', '--versions')
-    assert 'interpreters.python: version drift: Python 9.9.9' in drift.stdout
+    assert drift.returncode == 0 and f'interpreters.python: version drift: {changed}' in drift.stdout
     assert cfg.read_bytes() == before
 
 
