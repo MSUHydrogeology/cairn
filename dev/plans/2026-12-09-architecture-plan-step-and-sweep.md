@@ -54,6 +54,30 @@ plan's *Scope* must name the doctrine-surface touched (or an explicit
 "no doctrine surface").
 <!-- cairn:end documentation-tier-home -->
 
+## Plan review -- Claude Sonnet 5.5 (medium) -- 2026-12-09
+
+Read at `21d31fd33`. I read the plan, both template twins, the module page, `dev/measurement/architecture_review.md`, `RELEASE_PROCESS.md` and plan 1's step list; I ran `claim_check` on the plan (clean). I ran no other check.
+
+**Verdict**: REVISE. The arc is sound and prose-only; four small gaps below would otherwise surface at implementation.
+
+**Foundations**
+
+1. **What already exists?** The plan's own search is right. One miss: `dev/measurement/architecture_review.md` already has a `## Release Assessment` section (line 65) holding dated assessments, and sweep G already links to it as `#release-assessment`. Step 4 says "add the section the sweep writes into", which would duplicate it (finding 1).
+2. **Is the arc complete?** Mostly. Gaps in findings 2 and 3.
+3. **Is there a simpler set of changes, including fewer tests?** Steps 1 to 4 are already minimal. Step 5 overlaps plan 1 step 5 (finding 4); otherwise nothing to cut.
+
+**Findings**
+
+1. **Step 4 adds a section that exists.** `## Release Assessment` is the sweep's home today. Satisfier: reword step 4 to "add a ranked-recommendations subsection format under the existing Release Assessment heading (one dated subsection per release cut)", or name why a separate section is needed.
+2. **The two template twins are not byte-identical.** Diffing them shows differences (the shipped twin has the `promises:` comment, a plain-language line and an "External-repo paths" line, and other wording). "Match byte for byte where they are meant to" in "Shown working" does not say which parts. Satisfier: say that the added "Planned symbols" and code-review wording is identical in both, and that step 1 and 2 edits are applied to each file by its own exact replacement; check the added lines match, not the files.
+3. **The shipped template cannot name a tool it may not have.** The core template installs without the `architecture-review` module (it is team-gated), so a `code_map.py --planned` pointer there would dangle for most adopters. Step 1 says "where the module is installed", which is right, but also say it must be an unlinked, conditional mention, so `check_cairn` and `link_check` do not flag it and adopters without the module are not told to run a missing tool. The same holds for step 2's "word lead and shape lead": define them in one clause or name `--recommend`, since an adopter without the module has neither.
+4. **Step 5 does not say which code runs against `35abd704e`.** That commit predates `--outline`, `--planned` and `--recommend`. State that the tip's `code_map.py` is run on a `git archive` copy of `35abd704e` through `--root`, as plan 1 step 5 does, and that the replay agent is given no access to the shared-helpers proposal or the archived plan that names the answer. Also say why this is not a repeat of plan 1 step 5: that step measures the lead alone; this one measures an agent using the plan step and the sweep text. Without that sentence, a reader will see the same 4-of-7 test twice.
+5. **Minor drift.** "Read at `9c935d474`" while the plan is at `21d31fd33` (no relevant file changed between them, per `git show --stat`, but say so or update the commit). The "(one line ... in a project without the test graph)" clause in step 1 is hard to parse; split it into two sentences.
+
+**What I did not check**: that the replay can score seven jobs fairly (it depends on plan 1's tool, not yet built); that the lock rows named in the work (`dev/.cairn/cairn-lock.yml`) will refresh without conflict; whether the template edits touch a protected surface (I found none listed, but did not read `dev/rules/protected-surfaces.md` in full).
+
+**Satisfiers**: findings 1 to 4 are doc edits to the plan (`accept` at archive); finding 5 is a doc edit.
+
 ## Plan costs
 
 <!-- The archive command fills this table from saved measurements. -->
