@@ -3,7 +3,7 @@
 <!-- claim-check-allow: dev/tools/graph_release.py -->
 
 **Source proposal**: dev/proposals/archive/2026-12-09-claude-ship-release-certification.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`, `dev/rules/certifying-runs.md`
@@ -21,7 +21,7 @@ An adopter can run `test_graph run --release-spot-check` and `certify --release`
 - **Runner fold** (standard). Rewrites `python/runner.py`, `matlab/runner.py`, `interpreted.py` and possibly `native.py`; `interpreted.py`'s bytes are in every MATLAB evidence identity (`_INTERPRETED_LAYER`), which step 3 rebuilds.
 - **Environment plan**, steps 2 and 3 only (the loader and reader). They must land first because step 5 below reads the child environment through them if they exist; this plan does not wait for its later steps. Shared files: `install/_scaffold/config.py` and possibly the module page's twin pair.
 - **Graph trusts** (`dev/plans/archive/2026-12-09-graph-trusts-what-the-project-trusts.md`). The active steps affect `select.py`, `store.py`, `native.py` and the Python and R runners. Their final committed behavior supplies the inputs here.
-- **Test coupling** (`dev/plans/archive/2026-12-09-test-coupling-in-the-test-graph.md`) and its five-reader follow-on are committed and archived. The [reader interface migration](archive/2026-12-09-one-reader-interface.md) reuses the same facts and reader calls. Coordinate with its author only if the release work needs a file that author has claimed.
+- **Test coupling** (`dev/plans/archive/2026-12-09-test-coupling-in-the-test-graph.md`) and its five-reader follow-on are committed and archived. The [reader interface migration](2026-12-09-one-reader-interface.md) reuses the same facts and reader calls. Coordinate with its author only if the release work needs a file that author has claimed.
 
 Files this plan shares with those plans: `core/store.py`, `core/cli.py`, `core/runner.py`, `languages/native.py`, `languages/python/runner.py`, `languages/matlab/runner.py`, `install/_scaffold/config.py`, `dev/.cairn/cairn-lock.yml`, `dev/modules/test-graph.md` and its `templates/` twin, and `tests/test_test_graph_port.py` (which imports `graph_release`).
 
@@ -164,7 +164,7 @@ Not run by this plan's author: any test, and any host other than the Mac. Window
 
 <!-- cairn:slot documentation-tier-home -->
 **Doc tier home rule** — route doc and doctrine changes by layer per
-[`dev/DOCUMENTATION_PLAN.md`](../DOCUMENTATION_PLAN.md):
+[`dev/DOCUMENTATION_PLAN.md`](../../DOCUMENTATION_PLAN.md):
 cross-cutting prescription → governing layer (`AGENTS.md`);
 deliberation about what to build → deliberation layer (`dev/`);
 description of the software as it is → descriptive layer (`docs/`). A
@@ -178,9 +178,29 @@ Prose gates: `python tests/check_cairn.py` and `python dev/tools/link_check.py`.
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Overall coverage is unknown. Recent attribution recovery was partial. 13757 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| code-review-response | gpt-6.2-sol | high | 20 | 1681281.6 | none | unknown |
+| code-review | gpt-6.2-sol | high | 17 | 1340336.2 | none | unknown |
+| code-review | gpt-6.1-terra | medium | 8 | 41814.2 | none | unknown |
+| 7 | gpt-6.2-sol | high | 43 | 3134183.2 | none | unknown |
+| 7 | gpt-6.1-terra | medium | 111 | 692415.6 | none | unknown |
+| 4 | gpt-6.1-terra | medium | 66 | 561932.8 | none | unknown |
+| 6 | gpt-6.2-sol | high | 38 | 2878087.6 | none | unknown |
+| 5 | gpt-6.2-sol | high | 25 | 1679864.6 | none | unknown |
+| 3 | gpt-6.2-sol | high | 101 | 3589458 | none | unknown |
+| 3 | gpt-6.1-terra | medium | 22 | 148721.4 | none | unknown |
+| 2 | gpt-6.1-terra | medium | 66 | 393651.4 | none | unknown |
+| 1 | gpt-6.2-sol | high | 29 | 1411169.2 | none | unknown |
+| record Maintainer direction on native marks | claude-opus-5-5 | high | 8 | 440473 | none | unknown |
+| plan-writing | claude-sonnet-5-5 | medium | 23 | 1614160.3 | none | unknown |
+| answer plan reviews | claude-opus-5-5 | high | 3 | 291712.8 | none | unknown |
+| security-review | claude-opus-5-5 | high | 29 | 1617260.6 | none | unknown |
+| plan review | claude-opus-5-5 | high | 2 | 216304.8 | none | unknown |
+
+Commits: 17 before the archive commit (changed the plan or name it).
 
 ## Plan review -- Internal (Developer role, Sonnet 5.5) -- 2026-12-09
 
