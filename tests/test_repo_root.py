@@ -65,6 +65,24 @@ def test_checkout_copies_are_byte_identical() -> None:
     assert SOURCE.read_bytes() == TEMPLATE.read_bytes()
 
 
+def test_source_loader_registration_and_failure_cleanup(tmp_path: Path) -> None:
+    loader = _load(SOURCE).load_source
+    path = tmp_path / "module.py"
+    name = "_cairn_source_loader_test"
+    source = b"import sys\nregistered = sys.modules.get(__name__) is not None\n"
+    ordinary = loader(name, path, source)
+    assert ordinary.__file__ == str(path) and not ordinary.registered
+    assert name not in sys.modules
+    try:
+        registered = loader(name, path, source, register=True)
+        assert registered.registered and sys.modules[name] is registered
+        with pytest.raises(ValueError):
+            loader(name, path, b"raise ValueError('failed')\n", register=True)
+        assert name not in sys.modules
+    finally:
+        sys.modules.pop(name, None)
+
+
 def test_dev_tools_place_returns_its_root(tmp_path: Path) -> None:
     helper = _tree(tmp_path, ("dev", "tools"))
     assert _load(helper).repo_root() == tmp_path.resolve()
