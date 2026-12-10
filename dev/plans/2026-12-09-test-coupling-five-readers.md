@@ -119,3 +119,11 @@ Verdict: **REVISE, small.** The five-reader scope and language-neutral division 
 **Coverage.** I read the plan at `0fbe33a4`, the original review, `dev/rules/testing.md`, and the existing reader, facts, coverage and selector interfaces. I searched for snapshot, resolver and replay mechanisms and checked positive hits in `core/select.py`; I did not execute the fixtures, toolchains, tests or replay, or independently verify all language syntax. The graph-trusts selector has concurrent uncommitted edits, so my selector citations refer to the committed baseline, not that work in progress.
 
 **Briefing for the Maintainer.** The plan delivers the five readers under the expanded direction. The remaining plan change is to make manifest-only dependency changes visible to selection and saved evidence; its cost can be checked in the existing snapshot fixture.
+
+## Java implementation evidence -- Codex -- 2026-12-09
+
+`f639d9f9` adds Java package and top-level type facts, public visibility and links for explicit imports, same-package type positions and unambiguous class-qualified expressions. A possibly shadowed qualified name, project wildcard import or project static import reports an unavailable answer. These limits preserve uncertainty instead of reporting a measured zero.
+
+The public Java coupling case passed in an isolated copy with the committed shared core and Python 3.13.13 (1 passed). It checks public and package-private types, a same-spelled variable in another package, an explicit import, a wildcard import, qualified calls and a shadowed name. The Java toolchain was not run, so the fixture's language syntax was not independently compiled.
+
+The reference-project replay used the five Cairn commits that touch Java source. Before and after selected the same lists: at `3d48da114`, `reference-model/java/tests/PublicTest.java`; at each of `a3c8f519a`, `3a3ad067e`, `d65be2069` and `42526b80d`, `reference-model/java/tests/BenchmarkTest.java`, `reference-model/java/tests/PublicTest.java`, `reference-model/java/tests/SteadyTest.java`, `reference-model/java/tests/TransientTest.java` and `reference-model/java/tests/ValidationTest.java`. No tests were newly selected, dropped or unverified. The paired lists are in `/private/tmp/cairn-java-replay-a2xycg7z/selection-lists.json` for this session. No full graph refresh ran.
