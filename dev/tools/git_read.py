@@ -1050,6 +1050,8 @@ def _capture_posix_git(argv: list[str], env: dict[str, str], cwd: str,
                               kill_at if not kill_sent else cleanup_deadline)
             events = selector.select(max(0.0, min(0.05, wake_at - now)))
             for key, _mask in events:
+                if selector.get_map().get(key.fd) != key:
+                    continue
                 stream = key.fileobj
                 if stream is input_stream:
                     assert input_data is not None

@@ -660,7 +660,7 @@
     {
       "base_hash": "sha256:d0af0e6b021dcb5c8581e9462fd591b4d2e142c37db6b6aba651b75a14411e4e",
       "dst": "dev/tools/git_read.py",
-      "hash": "sha256:6b3fce459807dcf24ce6d17bd243b98e7da1e078407ae7876b578406c35dde85",
+      "hash": "sha256:5113ca5745bf5b26287975f8250d531203ff770357534d0ee5e4260930907d7c",
       "src": "skills/_lib/git_read.py",
       "verbatim": true
     },
