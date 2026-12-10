@@ -61,3 +61,17 @@ Both findings are addressed above. The source pointer makes the offer discoverab
 Commit `901d6d35c` adds the guide, discovery and registration. The guide uses the 25% advisory example verified in modflow_tools' benchmark comparison documentation, with the project unnamed to satisfy template neutrality. I checked manifest selection and omission, ran a scratch scientific-operator-only install followed by explicit benchmarking adoption, and verified installed content, inventory and lock integrity. The existing benchmarking adoption case and roster test passed (2 tests, macOS, Cairn Python 3.13). Scoped prose, claim, link and snippet checks passed. The neutrality gate flagged three vendor names in the existing session-routines text and none in this change. I ran no model or performance measurement.
 
 The pre-commit hook reported another agent's changelog claim after the last overlap check. I checked the resulting commit's changelog diff. It contains only this guide's entry.
+
+## Code review — Codex GPT-6.2 Sol (Internal) — 2026-12-09
+
+**Verdict. Revise one paragraph.** I read the product at `901d6d35c`, the accepted proposal, and the verification record at `f09d4470`.
+
+**Foundations**
+
+1. **What already exists?** The guide uses the existing optional-module mapping, discovery table and adoption path. Its fixed-workload and independent-answer advice matches the reference benchmark's design.
+2. **Is the arc complete?** The manifest and scratch-adoption evidence cover both selection and omission. Point-of-need discovery is available without the Operator module through the optional-module guidance and the bootstrap page.
+3. **Is there a simpler set?** The roster and the added parameter for the existing first-adoption test cover the new registration. The test's prior cases and assertions are unchanged. The guide adds no executable check.
+
+**Finding. Keep timing runs separate from routine tests.** The accepted proposal keeps benchmarks outside the test graph and uses their thresholds as advisory flags. In `templates/modules/team-gated/benchmarking.md` at lines 37 to 49, a reader learns to report flagged results and put raw output outside the test folders. That leaves the timing run itself open to being added to routine tests as a gate. Add “Run benchmarks separately from routine correctness tests. Use timing and memory thresholds as review flags.” This is a prose fix.
+
+**Maintainer briefing.** The guide and its optional install path are present. One sentence pair can carry the agreed boundary into the adopter guide. I reviewed the recorded manifest and adoption checks and did not repeat them or run the model. Live adopter use of the guide remains unobserved.
