@@ -448,8 +448,6 @@ def interface(row):
             return row.observation_stamp(identity_of(root, config=config))
 
         names['observation_stamp'] = observation_stamp_of
-    if not row.refuse_collect:
-        names.update(collect=shared.collect, receipts=shared.receipts)
     if not row.one_child:
         names.update(live_progress=True, ProgressReader=ProgressReader, admit_evidence=admit_evidence,
                      progress_pass=progress_pass)

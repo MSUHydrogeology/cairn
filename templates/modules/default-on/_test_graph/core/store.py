@@ -44,8 +44,7 @@ Promises:
 - A result stays green while its stored key matches today's, however many runs
   pass between. A failure at a different key does not block a later pass, and a
   record converted from an older store carries no commit.
-- Release and certification paths refuse with one line where Cairn's own
-  ``graph_release.py`` is not installed.
+- Release certification checks the exact committed checkout and saved evidence.
 - The local run log records observed additional compiler inputs and the wrapper's
   compiler order. These observations do not change the run's verdict.
 - A project Python's admitted version and watched installation can be checked
@@ -70,7 +69,6 @@ import ast
 import contextlib
 import dataclasses
 import hashlib
-import importlib
 import io
 import json
 import math
@@ -85,7 +83,7 @@ import time
 import tomllib
 from pathlib import Path
 
-from . import facts, select
+from . import facts, release, select
 from ..languages import runner_for
 from ..languages.python import reader as python_reader
 from ..languages.python import environment as test_graph_environment
@@ -1716,28 +1714,13 @@ def _tracked_tests(root, config):
 
 
 
-def _tool_package():
-    """The dotted prefix of the tool folder's modules: ``dev.tools.`` when this package is imported as part of one,
-    empty when the entry script put the tool folder on ``sys.path``."""
-    parts = __name__.split('.')
-    return '.'.join(parts[:parts.index('_test_graph')]) + '.' if parts.index('_test_graph') else ''
-
-
-def _release_support():
-    if not (select.tool_folder() / 'graph_release.py').is_file():
-        print('refused: release certification is part of Cairn\'s own tooling and is not installed here',
-              file=sys.stderr)
-        raise SystemExit(2)
-    return importlib.import_module(f'{_tool_package()}graph_release')
-
-
 def _certify_core():
     """Load the shared verdict core lazily, after release admission when applicable."""
     from . import certify as test_graph_certify
     return test_graph_certify
 
 
-def _release_gap(release, candidate, path, receipt, report, verified_tests):
+def _release_gap(candidate, path, receipt, report, verified_tests):
     """Apply release admission to one receipt, by the file's status in the graph report."""
     return release.gap_reason(
         candidate, path, receipt, report['files'].get(path), report['keys'].get(path),
@@ -1839,21 +1822,20 @@ def _fold_plugin(backend, root, paths, status, raw, workers=None, mark=None, *, 
 def _collect_release(candidate, paths, *, config, fingerprint=None):
     """Collect exact IDs without executing any case, using the regular launch path."""
     candidate.verify()
-    release = _release_support()
     collected = {}
     for backend, files in _plugin_batches(paths, config).items():
         status, raw = _launch_plugin(backend, candidate.root, files, config=config,
                                      fingerprint=fingerprint, certificate=True, collect_only=True)
         if status != 0 or raw is None:
             raise ValueError('the independent serial collection failed or used a foreign plug-in')
-        collected.update(runner_for(backend).collect(release, candidate, raw, files, config=config))
+        collected.update(runner_for(backend).collect(candidate, raw, files, config=config))
     candidate.verify()
     return collected
 
 
-def _plugin_receipts(release, backend, candidate, raw, paths, expected, origin, *, config):
+def _plugin_receipts(backend, candidate, raw, paths, expected, origin, *, config):
     """Use the acquisition reader for the selected file's framework."""
-    return runner_for(backend).receipts(release, candidate, raw, paths, expected, origin, config=config)
+    return runner_for(backend).receipts(candidate, raw, paths, expected, origin, config=config)
 
 
 def _receipt_origin(path, origin, config):
@@ -1969,7 +1951,6 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
     name = select._safe(Path(root).name)[:200]
     if candidate is not None:
         candidate.verify()
-        release = _release_support()
     selections = {}
     report = board_report(board, tree, ids, config=config, cache=selections)  # one report drives the run and its misses
     keys = report['keys']
@@ -1994,12 +1975,11 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
     evidence = {}
     expected = {}
     if candidate is not None:
-        release = _release_support()
         saved = board.get(_CERTIFICATION_KEY, {})
         verified_tests = release.verified_acquisition_tests(candidate, saved, chosenFiles)
         projection = _certify_core().project(
             board, chosenFiles,
-            lambda path, receipt, source: _release_gap(release, candidate, path, receipt, report, verified_tests),
+            lambda path, receipt, source: _release_gap(candidate, path, receipt, report, verified_tests),
             admitted=True)
         wanted = set(projection['gaps'])
         rested = set()
@@ -2029,7 +2009,7 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
                     candidate, fresh.get(_CERTIFICATION_KEY, {}), chosenFiles)
                 current = fresh.setdefault(_CERTIFICATION_KEY, {})
                 for path, nodes in expected.items():
-                    if _release_gap(release, candidate, path, current.get(path), fresh_report, fresh_tests):
+                    if _release_gap(candidate, path, current.get(path), fresh_report, fresh_tests):
                         collection = hashlib.sha256(
                             json.dumps(sorted(nodes)).encode('utf-8')).hexdigest()
                         current[path] = {'origin': _receipt_origin(path, origin, config),
@@ -2114,7 +2094,7 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
                 selected = set(files) & expected.keys()
                 if selected:
                     try:
-                        receipts = _plugin_receipts(release, backend, candidate, found, files,
+                        receipts = _plugin_receipts(backend, candidate, found, files,
                                                     {path: expected[path] for path in selected}, origin, config=config)
                         evidence.update(receipts)
                     except ValueError as error:
@@ -2175,7 +2155,7 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
                 carried = _certify_core().project(
                     fresh, candidate.files,
                     lambda path, receipt, source: _release_gap(
-                        release, candidate, path, receipt, fresh_report, fresh_tests),
+                        candidate, path, receipt, fresh_report, fresh_tests),
                     admitted=True)['rows']
                 for path, receipt in list(carried.items()):
                     head = receipt.get('origin', {}).get('head')
@@ -3733,8 +3713,6 @@ def certify_command(root, board, pathStore, out, err, *, config):
 
 def _release_verdict(candidate, board, pathStore, out, err, config, *, fingerprint=None):
     """Report whether every required release file has a retained eligible receipt."""
-    graph_release = _release_support()
-
     try:
         candidate.verify()
         tree, ids = select.read_worktree(candidate.root, config, err)
@@ -3743,12 +3721,12 @@ def _release_verdict(candidate, board, pathStore, out, err, config, *, fingerpri
             config = _scope_plugins(config, candidate.files)
             fingerprint = environment_fingerprint(candidate.root, config=config)
         accepted = _is_admitted(board, fingerprint)
-        verified_tests = graph_release.verified_acquisition_tests(
+        verified_tests = release.verified_acquisition_tests(
             candidate, board.get(_CERTIFICATION_KEY, {}), candidate.files)
         projection = _certify_core().project(
             board, candidate.files,
             lambda path, receipt, source: _release_gap(
-                graph_release, candidate, path, receipt, report, verified_tests),
+                candidate, path, receipt, report, verified_tests),
             admitted=True)
         receipts = board.get(_CERTIFICATION_KEY, {})
         retained = sorted(projection['rows'])
@@ -3756,10 +3734,20 @@ def _release_verdict(candidate, board, pathStore, out, err, config, *, fingerpri
         gaps = sorted(gapReasons)
         if not gaps:
             candidate.verify()
+        lock = release.lock_report(candidate.root, candidate.exact_tree.entries)
     except (OSError, RuntimeError, ValueError, MemoryError, ImportError) as error:
         print(f'release certification refused: {select._safe(str(error))}', file=err)
         return 2
     print(f'release candidate: {candidate.head} host {candidate.host} Python {candidate.python}', file=out)
+    print(f"release policy: {len(candidate.policy['approved_skips'])} approved skip row(s); "
+          f"digest {candidate.policy['digest']}", file=out)
+    if lock['present']:
+        print("the certifier's files match the lock committed with them; "
+              "this detects an unrefreshed edit, not a deliberate one", file=out)
+        for path in lock['missing']:
+            print(f'  no lock row: {select._safe(path)}', file=out)
+    else:
+        print("no install lock; the certifier's files were not compared", file=out)
     print(f'release receipts: {len(retained)} retained; {len(candidate.files)} required; {len(gaps)} gaps', file=out)
     skipped = sum(len(receipts[path]['skips']) for path in retained)
     passed = sum(len(receipts[path]['nodes']) for path in retained) - skipped
@@ -3806,7 +3794,6 @@ def _run_release_spot_check(candidate, board, path_store, seed, out, err, *, con
         if candidate.origin(environment_fingerprint(candidate.root, config=config)) != origin:
             raise ValueError('the release environment changed before execution')
         receipts = {}
-        release = _release_support()
         for backend, files in _plugin_batches(paths, config).items():
             code, raw = _launch_plugin(backend, candidate.root, files, config=config, certificate=True,
                                        fingerprint=fingerprint, shuffle_seed=seed)
@@ -3816,7 +3803,7 @@ def _run_release_spot_check(candidate, board, path_store, seed, out, err, *, con
             folded, why = _fold_plugin(backend, candidate.root, files, code, raw, config=config)
             if code != 0 or folded is None:
                 raise ValueError(why or f'{backend} exited with status {code}')
-            receipts.update(_plugin_receipts(release, backend, candidate, raw, files,
+            receipts.update(_plugin_receipts(backend, candidate, raw, files,
                                              {path: expected[path] for path in files}, origin, config=config))
         if set(receipts) != selected:
             raise ValueError('accepted outcomes are incomplete for the sampled files')

@@ -31,7 +31,7 @@ import time
 from contextlib import nullcontext
 from pathlib import Path
 
-from . import coupling, launcher, plugins as test_graph_plugins, select
+from . import coupling, launcher, plugins as test_graph_plugins, release, select
 from .. import languages
 from . import store
 
@@ -216,7 +216,7 @@ def _store_command(args, out, err, start):
             top = select.git_reader().run_git(str(directory), ('rev-parse', '--show-toplevel'))
             if not top.ok or not top.stdout:
                 raise ValueError('the certification checkout does not identify a Git root')
-            candidate = store._release_support().open_candidate(Path(os.fsdecode(top.stdout.rstrip(b'\r\n'))))
+            candidate = release.open_candidate(Path(os.fsdecode(top.stdout.rstrip(b'\r\n'))))
         config = select.load_config(pathStart)
         if candidate is not None and config['root'].resolve() != candidate.root:
             raise ValueError('the graph settings belong to a different checkout')

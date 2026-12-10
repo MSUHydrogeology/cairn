@@ -25,6 +25,21 @@ from typing import Iterable, Mapping, NamedTuple
 from . import select
 
 
+def execution_environment(root: Path) -> dict[str, str]:
+    """Return the effective release child environment shared by launch and evidence.
+
+    Promises:
+    - Drop inherited test and Python settings and fixed launch-control variables.
+    - Set bytecode, import path and user-site controls for the candidate.
+    """
+    excluded = {'PWD', 'OLDPWD', 'SHLVL', '_', 'CAIRN_RELEASE_GATE_ACTIVE', 'CAIRN_FULL_SUITE',
+                'CAIRN_APPROVED_TEST_FILES'}
+    env = {key: value for key, value in os.environ.items() if key.upper() not in excluded
+           and not key.upper().startswith(('PYTEST_', 'PYTHON', 'CAIRN_NATIVE_RUN_'))}
+    env.update(PYTHONDONTWRITEBYTECODE='1', PYTHONPATH=str(root), PYTHONNOUSERSITE='1')
+    return env
+
+
 def _identity(root):
     head = select.verify_revision(root, 'HEAD')
     if head is None:
@@ -258,7 +273,7 @@ def open_candidate(root: Path) -> Candidate:
     matlab = frozenset(path for path in native if select.test_plugin(path, config) == 'matlab') if host == 'mac' else frozenset()
     setup = config['plugins']['matlab']['setup'] if matlab else ''
     return Candidate(root, exact.head, exact.tree, host, platform.python_version(), files, must, marks, protected,
-                     python_reader.test_file_limit(root, 'BROAD_RUN_FILE_THRESHOLD'), exact, policy,
+                     python_reader.test_file_limit(root, 'BROAD_RUN_FILE_THRESHOLD', default=10), exact, policy,
                      lock_report(root, exact.entries), matlab, setup)
 
 

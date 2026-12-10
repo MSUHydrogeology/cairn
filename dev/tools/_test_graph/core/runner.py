@@ -22,9 +22,8 @@ Promises:
   code and returns their SHA-256. A runner that offers it supplies a per-file ``observation`` from both ``fold`` and
   ``progress_pass``, as ``v1:<installed inputs SHA-256>:<observed inputs SHA-256>``. The ordinary graph records this
   with the file's source key and checks the installed inputs again before saving or reusing the result.
-- ``collect(release, candidate, raw, paths, *, config)`` and ``receipts(release, candidate, raw, paths, expected,
-  origin, *, config)`` are the release acquisition for the language. They call the readers in ``graph_release.py``,
-  which stay there because that module reads the candidate tree; the runner only names which readers apply.
+- ``collect(candidate, raw, paths, *, config)`` and ``receipts(candidate, raw, paths, expected,
+  origin, *, config)`` admit release evidence using the readers for that language.
 - ``live_progress`` says whether the run reports files as they finish. A runner where it is true also offers
   ``ProgressReader``, ``admit_evidence`` and ``progress_pass``, which the core's per-file saver calls.
 - ``native`` says the runner's files carry their backend name in the release origin and their runtime in the

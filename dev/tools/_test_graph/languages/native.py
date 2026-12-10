@@ -1035,16 +1035,6 @@ def fold(raw):
     return rows, ''
 
 
-def collect(release, candidate, raw, paths, *, config):
-    """Return the release acquisition's exact case ids (``graph_release.collect_native``)."""
-    return release.collect_native(candidate, raw, set(paths), config=config)
-
-
-def receipts(release, candidate, raw, paths, expected, origin, *, config):
-    """Admit the release receipts of a run (``graph_release.native_receipts``)."""
-    return release.native_receipts(candidate, raw, set(paths), expected, origin, config=config)
-
-
 # ---------------------------------------------------------------------------
 # The runner interface
 # ---------------------------------------------------------------------------
@@ -1061,10 +1051,10 @@ def interface(identity, run, **names):
     def fold_of(root, paths, status, raw, *, config, **options):
         return fold(raw)
 
-    def collect_of(release, candidate, raw, paths, *, config):
+    def collect_of(candidate, raw, paths, *, config):
         refuse_collect()
 
-    def receipts_of(release, candidate, raw, paths, expected, origin, *, config):
+    def receipts_of(candidate, raw, paths, expected, origin, *, config):
         refuse_collect()
 
     return {'native': True, 'live_progress': False, 'identity': identity, 'run': run, 'fold': fold_of,

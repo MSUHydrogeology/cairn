@@ -352,3 +352,21 @@ def native_receipts(candidate, raw, paths, expected, origin, *, config):
                         'driver': raw['driver'], 'setup': raw['setup']},
         }
     return accepted
+
+
+def collect(candidate, raw, paths, *, config):
+    """Collect exact MATLAB case IDs for release evidence.
+
+    Promises:
+    - Admit only a verified independent MATLAB collection for the requested paths.
+    """
+    return collect_native(candidate, raw, set(paths), config=config)
+
+
+def receipts(candidate, raw, paths, expected, origin, *, config):
+    """Admit MATLAB release receipts for independently collected cases.
+
+    Promises:
+    - Require complete passing outcomes and matching independent case IDs.
+    """
+    return native_receipts(candidate, raw, set(paths), expected, origin, config=config)

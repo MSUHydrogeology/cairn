@@ -23,7 +23,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from ...core import select, store
+from ...core import release, select, store
 from ...core.store import (
     _MAX_SEED, _RUN_TOTALS, _binding, _is_count, _mark_expr, read_json, _refuse_constant,
     _refuse_duplicates, classify_file)
@@ -326,7 +326,7 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, certificat
         args.append(f'--quality-gate-shuffle-seed={shuffle_seed}')
     args += ['--', *paths]
     if certificate:
-        env = store._release_support().execution_environment(root)
+        env = release.execution_environment(root)
         if initial and not collect_only and os.environ.get('CAIRN_FULL_SUITE') == '1':
             env['CAIRN_FULL_SUITE'] = '1'
     else:
@@ -696,7 +696,7 @@ def fold(root, paths, status, raw, *, config, workers=None, mark=None, **options
     return fold_results(root, paths, status, raw, workers, mark, config=config, **options)
 
 
-def collect(release, candidate, raw, paths, *, config):
+def collect(candidate, raw, paths, *, config):
     """Return the release acquisition's exact case ids, once the serial collection came from this candidate's plug-in."""
     if (Path(raw['plugin']).resolve() != _plugin_file(candidate.root, config).resolve()
             or raw['workerCollections'] or raw['workerPlugins'] or raw['workerFiles']
@@ -709,6 +709,6 @@ def collect(release, candidate, raw, paths, *, config):
     return nodes
 
 
-def receipts(release, candidate, raw, paths, expected, origin, *, config):
-    """Admit the release receipts of a pytest run (``graph_release.receipts``)."""
+def receipts(candidate, raw, paths, expected, origin, *, config):
+    """Admit the release receipts of a pytest run."""
     return release.receipts(candidate, raw, set(paths), expected, origin)
