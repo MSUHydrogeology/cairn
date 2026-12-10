@@ -1,7 +1,7 @@
 # Plan for the Cairn release-boundary report
 
 **Source proposal**: dev/proposals/archive/2026-12-09-codex-release-boundary-context.md
-**Status**: awaiting-code-review
+**Status**: revising-code
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`, `dev/rules/planning-board.md`
@@ -60,7 +60,7 @@ The accepted work is the Cairn advisory report and the confirmed documentation r
 ## Implementation evidence by Codex on 2026-12-09
 
 - Product changes landed in `97ae92e6a`. On an indexed scratch export of those committed bytes, the original report printed 1,747 lines and the Cairn report printed 245, with zero incomplete reads in either. The detailed view retained the individual locations. It identified 168 lines naming possible adopter destinations, four lines linking to kept example files, 103 lines with Cairn-only literal names and 1,473 ambiguous lines. A line can occur in more than one group. The 38 folder-hygiene findings remained visible.
-- Three focused public checks passed on macOS with Cairn Python 3.13, and the extended contextual fixture also passed after adding a review-only assertion. It exercises source-link priority, both manifest locations, review-only status, launcher failure and checkout mismatch. The installed and source checker copies match byte for byte. The shared-tree graph declined to record results because other tracked inputs changed during the run. The isolated run is still outstanding.
+- Three focused public checks passed on macOS with Cairn Python 3.13, and the extended contextual fixture also passed after adding a review-only assertion. It exercises source-link priority, both manifest locations, review-only status, launcher failure and checkout mismatch. The installed and source checker copies match byte for byte. The shared-tree graph declined to record results because other tracked inputs changed during the run. An isolated worktree recorded the initial product commit green with 62 tests passed and one native-Windows skip using Python 3.13.13.
 - A scratch documentation-plan install supplied all three recipient files. The two corrected pasted blocks both named the installed project guide, and the root entry link resolved. The release lifecycle text and checklist passed the scoped claim, link and snippet checks. Neutrality still has the existing three findings in the session-routines document. The ZIP guard was not exercised by this implementation.
 - The lock hashes and changelog are pending a short shared-file edit after an overlapping work intent clears.
 
@@ -76,3 +76,7 @@ The accepted work is the Cairn advisory report and the confirmed documentation r
 
 1. **An enclosed checkout link with a space disappears.** In `dev/tools/link_check.py` at lines 127, 129 and 1304–1308, the existing token patterns split on whitespace before the Cairn classifier strips enclosing angle brackets. In the public probe, `[control](<../dev/README.md>)` reported a Cairn checkout reference. The report omitted both `[notes](<../dev/review notes.md>)` and `[notes ref]: <../dev/review notes.md>`, even with the target in the index. Capture an enclosed destination before the bare-target case in the Cairn report for both links and reference definitions. Use a spaced checkout target in the same public fixture and retain the adopter command's parsing.
 2. **The test graph cannot resolve the new guard.** The implementer's isolated graph coverage run reported the dotted `dev.release.report_boundary.main` guard unresolved. It is declared in `tests/test_doc_drift_tools.py` at line 14. Use the path-qualified symbol `dev/release/report_boundary.py::main` and confirm coverage resolves it.
+
+## Code review response by Codex on 2026-12-09
+
+Commit `1bc73d963` captures angle-bracketed link and reference-definition targets with spaces in the Cairn report. Both forms are covered in the existing fixture, which passed with Cairn Python 3.13. The fixture now names the command's entry point with a path-qualified guard. The final isolated graph check is running on the reviewed fix.
