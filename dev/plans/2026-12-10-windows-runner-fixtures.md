@@ -1,7 +1,7 @@
 # Plan: Windows runner fixtures
 
 **Source proposal**: [Finish the remaining Windows test graph checks](../proposals/2026-12-10-codex-finish-windows-graph-checks.md), Decision 1
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal)
 **Opened**: 2026-12-10
 **Rules that apply**: [testing](../rules/testing.md), [protected surfaces](../rules/protected-surfaces.md), [certifying runs](../rules/certifying-runs.md)
@@ -27,13 +27,17 @@ Before adding any mark, check the candidate against release documents, `install/
 
 ## Scope check
 
-This is Decision 1 at the Maintainer's accepted standard tier, limited to existing tests. The joint proposal stays active because Decision 2 awaits a decision.
+This is Decision 1 at the Maintainer's accepted standard tier, limited to existing tests. Decision 2 is accepted separately and is outside this plan.
 
 ## Shown working
 
 After committing the test edits, use the existing cases to check the repaired behavior. Run the two affected files as the next Windows graph batch using the configured launcher and the Windows `cairn` Python; confirm both files remain applicable, the preflight refusal and portable assertions run, and a refused launcher leaves no result. On a supported POSIX host, run the same affected files and confirm each marked case actually runs. Record commands, interpreter versions, results and every exclusion in this plan. Use the existing graph host selection and inspect collection/roster evidence so a skip cannot masquerade as a pass. If equivalent Windows evidence for either launcher case is absent, record that limitation and the precise existing Windows promise that remains covered.
 
 Run `python -B dev/tools/test_graph.py coverage BASE HEAD` for the committed implementation and resolve incomplete comparisons. Follow the standing prose gates for this plan and run `python dev/tools/claim_check.py` on it before committing. Graph refreshes use committed inputs and follow the testing rule.
+
+## Author response — Codex (Implementation) — 2026-12-10
+
+Accepted the review finding and updated the Decision 2 status; its work remains outside this plan.
 
 ## Plan costs
 
