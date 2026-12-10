@@ -1,7 +1,7 @@
 # Restore Code Map’s POSIX file identity check
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: rejected
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-10
@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-Restore the check that POSIX Code Map analyzes the same regular file it inspected. Proposal review is complete; the Maintainer’s implementation decision is pending.
+The Maintainer declined the proposed Code Map identity repair for v0.11. The guide records the current POSIX limitation; no future implementation is committed.
 
 ## Context
 
@@ -64,3 +64,7 @@ The proposal restores the link between the file Code Map inspected and the file 
 **Tier assessment.** Heavy is appropriate: the proposal changes a shipped Python template's behavior at an existing filesystem input boundary. Its plan calls for the ordinary plan review and Security Review; the Maintainer sets the tier in the Decision.
 
 **Coverage and limits.** I read this proposal at `314bc165e`, group 3's accepted step 6, the current POSIX collector and shared reader, the pre-group-3 reader, the traversal promise in `docs/code-map.md`, and the review rules. The old reader compared device and inode; the current shared reader checks its own inspection against the opened descriptor, but does not receive the collector's earlier identity. I ran no tests, swapped no files and did not reproduce the race. The proposal's temporary check, graph guards and independent release checks remain to be performed after authorization.
+
+## Decision -- Maintainer -- 2026-12-10
+
+**REJECTED for v0.11.** The Maintainer said, “I don't think anyone would care about that,” after the recommendation to defer the repair from v0.11, and “Gotcha” after the coordinator specified recording the limitation in the guide and this disposition. The guide describes the current behavior. This decision commits no future implementation.

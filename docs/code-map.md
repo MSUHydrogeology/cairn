@@ -87,8 +87,11 @@ forms, drive aliases such as SUBST, or non-NTFS volumes. Unsupported roots,
 missing native APIs, and unverifiable identities produce an `incomplete`
 result; the collector does not switch to weaker path-based traversal.
 
-Both backends refuse symbolic links or reparse points, special files, path
-races and inaccessible roots. On Windows, parser workers run under a
+Both backends refuse symbolic links or reparse points, special files and
+inaccessible roots. They check file identity during opening and reading. On
+POSIX, the earlier directory observation and the later checked open are
+separate: if the file changes between them, the report can contain the earlier
+size and analysis of the later file. On Windows, parser workers run under a
 kill-on-worker-exit job so a terminated scan does not leave parser descendants
 running. These limits address the collector's work and traversal boundaries;
 they are not containment of a compromised host.
