@@ -511,6 +511,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     if env_result[3] == "installed":
         print(f"  Wrote interpreter binding: {env_result[0]} (Git administration)")
+        print("  Environment unsettled: the agent will ask when an entry is needed.")
     elif env_result[3] in {"skipped-no-worktree", "skipped-not-root"}:
         print(
             "  No interpreter binding was written: initialize Git at the install "
