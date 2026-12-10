@@ -764,7 +764,6 @@ def read_worktree(root, config, err=None):
     """
     entries = list_worktree(root, config, err)
     tree, ids = _Snapshot(), {}
-    tree.reader_inputs = _snapshot_inputs(root, entries, config, worktree=True)
     for path, (blobId, content) in entries.items():
         if _is_code_path(path, config):
             tree[path] = _declared_input(path, content, blobId) if _is_declared_source(path, config) else content
@@ -778,6 +777,7 @@ def read_worktree(root, config, err=None):
             tree[path] = content if content is not None else b'\0unverified ' + value
         else:
             tree[path] = value
+    tree.reader_inputs = _snapshot_inputs(root, entries, config, worktree=True)
     return tree, ids
 
 
@@ -821,7 +821,6 @@ def build_trees(root, baseEntries, headEntries, worktreeUsed, config):
     ]
     blobs = _read_blobs(root, needHead, {entry[0]: path for path, entry in headEntries.items()})
     newTree = _Snapshot()
-    newTree.reader_inputs = _snapshot_inputs(root, headEntries, config, worktree=isinstance(headEntries, _WorktreeListing))
     for path, (blobId, content) in headEntries.items():
         if path in config['rootFiles'] and _refused_source(content) and not _is_tracked(path, content):
             continue
@@ -837,7 +836,6 @@ def build_trees(root, baseEntries, headEntries, worktreeUsed, config):
     ]
     blobs = _read_blobs(root, needBase, {entry[0]: path for path, entry in baseEntries.items()})
     oldTree = _Snapshot()
-    oldTree.reader_inputs = _snapshot_inputs(root, baseEntries, config, worktree=isinstance(baseEntries, _WorktreeListing))
     for path, (blobId, content) in baseEntries.items():
         if path in config['rootFiles'] and _refused_source(content) and not _is_tracked(path, content):
             continue
@@ -851,6 +849,8 @@ def build_trees(root, baseEntries, headEntries, worktreeUsed, config):
                 oldTree[path] = load_source(path, blobId, content, blobs)
         elif not worktreeUsed or _is_data(path, config):
             oldTree[path] = _data_value(path, blobId, content)
+    newTree.reader_inputs = _snapshot_inputs(root, headEntries, config, worktree=isinstance(headEntries, _WorktreeListing))
+    oldTree.reader_inputs = _snapshot_inputs(root, baseEntries, config, worktree=isinstance(baseEntries, _WorktreeListing))
     return oldTree, newTree
 
 
@@ -975,6 +975,7 @@ def build_index(codeTree, config, needles=(), *, removedImports=None, summaries=
     - Parse source only; no project code is imported or run. A module that cannot be read is listed as opaque.
     - With ``infer`` false, skip the map of what each test reaches.
     - Let enabled readers complete links from the supplied snapshot without changing cached per-file summaries.
+    - Index only reader-requested root-file sources, without changing their tree values or Git IDs.
     """
     index = {
         'modules': {}, 'opaque': {}, 'packages': set(),
@@ -1003,14 +1004,33 @@ def build_index(codeTree, config, needles=(), *, removedImports=None, summaries=
             index['conftests'][path] = summary
         if is_test_file(path, config):
             index['tests'][path] = summary
-    # Complete optional cross-file facts on copies: coverage may cache the original per-file summaries.
+    # Add source facts only for requested bounded inputs; their normal tree entries remain data.
     readers = {reader for path in codeTree if (reader := code_reader(path, config)) is not None}
+    inputs = getattr(snapshot, 'reader_inputs', {})
+    sourceTree = {path: raw for path, raw in codeTree.items() if _is_code_path(path, config)}
+    for reader in readers:
+        request = getattr(reader, 'snapshot_sources', None)
+        if request is None:
+            continue
+        for path in request(codeTree, snapshot or {}, config):
+            raw = (snapshot or {}).get(path)
+            if raw is None or _refused_source(raw) or code_reader(path, config) is not reader or _kind(path, config) != 'root_file':
+                continue
+            summary = _summarize(path, raw, config, needles, declarations=summaries is not None)
+            dotted = _dotted_name(path, config)
+            parts = dotted.split('.')
+            index['packages'].update('.'.join(parts[:end]) for end in range(1, len(parts) + 1))
+            if summary is None:
+                index['opaque'][dotted] = path
+            else:
+                sourceTree[path] = raw
+                index['modules'][dotted] = summary
+    # Complete optional cross-file facts on copies: coverage may cache the original per-file summaries.
     for reader in readers:
         complete = getattr(reader, 'complete_snapshot', None)
         if complete is None:
             continue
-        inputs = getattr(snapshot, 'reader_inputs', {})
-        for path, (links, dependencies, unavailable) in complete(codeTree, index['modules'], inputs, config).items():
+        for path, (links, dependencies, unavailable) in complete(sourceTree, index['modules'], inputs, config).items():
             summary = index['tests'].get(path)
             if summary is None or code_reader(path, config) is not reader:
                 continue
@@ -2440,7 +2460,7 @@ def result_keys(tree, ids, config):
     _add_plugin_keys(keys, tree, ids, config, calls, unreadable, pluginGuards, edges)
     for test, paths in index['readerDependencies'].items():
         for path in paths:
-            blob, raw = getattr(tree, 'reader_inputs', {}).get(path, (None, None))
+            blob, raw = getattr(tree, 'reader_inputs', {}).get(path, (ids.get(path), tree.get(path)))
             value = ('unresolved' if blob is None else
                      'unverified:' + blob if raw is None or test in index['readerUnavailable'] else blob)
             keys[test]['plugin:file:' + path] = value

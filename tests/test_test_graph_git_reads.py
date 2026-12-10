@@ -4,19 +4,20 @@ Guards:
 - dev/tools/_test_graph/core/select.py
 - dev/tools/_test_graph/core/roster.py
 - dev/tools/_test_graph/core/coverage.py
-- dev/tools/_test_graph/languages/rust/reader.py::snapshot_inputs
-- dev/tools/_test_graph/languages/rust/reader.py::complete_snapshot
+- dev/tools/_test_graph/languages/rust/reader.py
 - dev/tools/graph_release.py
 
 Whole-file guard reasons:
 dev/tools/_test_graph/core/select.py — the test calls its Git adapter and its blob reads.
 dev/tools/_test_graph/core/roster.py — the test plants a refused Git read at its one call site.
 dev/tools/_test_graph/core/coverage.py — the test plants a refused Git read at its one call site.
+dev/tools/_test_graph/languages/rust/reader.py — the report reads its public facts, module links and manifest resolution.
 dev/tools/graph_release.py — the test plants a refused Git read at its call sites.
 """
 
 import copy
 import io
+import json
 import os
 import shutil
 import stat
@@ -33,9 +34,7 @@ from tests._repo_root import repository_root
 pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="real Git unavailable")
 
 
-def test_rust_manifest_uses_each_snapshot_and_invalidates_saved_evidence(repo, tmp_path):
-    (repo / 'tests/test_a.py').unlink()
-    config_text = '''[tool.test_graph]
+_RUST_TABLE = '''[tool.test_graph]
 roots = [{path = "tests", kind = "tests"}, {path = "src", kind = "code"}]
 root_files = ["setup.rs"]
 pytest_config = "pyproject.toml"
@@ -58,7 +57,63 @@ tests = "tests"
 setup = "setup.rs"
 canaries = ["tests/test_rust.rs"]
 '''
-    (repo / 'pyproject.toml').write_text(config_text)
+
+
+def test_rust_report_counts_only_lawful_private_module_reach(repo):
+    (repo / 'tests/test_a.py').unlink()
+    (repo / 'pyproject.toml').write_text(_RUST_TABLE.replace(
+        'root_files = ["setup.rs"]', 'root_files = ["setup.rs", "rootlib.rs", "unused.rs"]'))
+    (repo / 'src').mkdir()
+    (repo / 'src/lib.rs').write_text(
+        'pub fn shown() -> i32 { 1 }\npub(crate) fn hidden() -> i32 { 2 }\n'
+        'pub enum Error { Balance(i32), Case(i32) }\npub(crate) enum Secret { Variant }\n'
+        'pub struct Thing;\nimpl Thing { pub fn new() -> Self { Thing } }\n')
+    (repo / 'src/other.rs').write_text('pub(crate) fn ghost() -> i32 { 9 }\n')
+    (repo / 'tests/support.rs').write_text('pub(crate) fn fixture() -> i32 { 0 }\n')
+    (repo / 'setup.rs').write_text('fn setup() {}\n')
+    (repo / 'rootlib.rs').write_text('pub(crate) fn root_hidden() -> i32 { 4 }\n')
+    (repo / 'unused.rs').write_text('pub(crate) fn other() {}\n')
+    (repo / 'Cargo.toml').write_text('[package]\nname = "demo"\n')
+    (repo / 'tests/test_rust.rs').write_text(
+        '// Guards:\n// - setup.rs\n#[path = "../src/lib.rs"]\nmod subject;\n#[path = "../rootlib.rs"]\nmod root;\nmod support;\nuse support::{fixture};\nuse subject::{Secret};\n'
+        'fn ghost() -> i32 { 3 }\n#[test]\nfn works() { assert!(matches!(Secret::Variant, Secret::Variant)); assert_eq!(subject::shown() + subject::hidden() + root::root_hidden() + ghost() + fixture(), 10); }\n')
+    (repo / 'tests/test_external.rs').write_text(
+        '// Guards:\n// - setup.rs\nuse demo::{shown, Error};\nfn hidden() {}\n#[test]\nfn works() { shown(); hidden(); let _ = Error::Balance(2); }\n')
+    (repo / 'tests/test_unknown.rs').write_text(
+        '// Guards:\n// - setup.rs\nuse demo::Thing;\n#[test]\nfn works() { let _ = Thing::new(); }\n')
+    _git(repo, 'add', '-A'); _git(repo, 'commit', '-qm', 'Rust access fixture')
+    out, err = io.StringIO(), io.StringIO()
+    assert cli.main(['coupling'], out, err, repo) == 0, err.getvalue()
+    rows = {row['path']: row for line in out.getvalue().splitlines() if line.startswith('{')
+            for row in [json.loads(line)]}
+    assert rows['tests/test_rust.rs']['private_reach'] == 3
+    assert rows['tests/test_external.rs']['private_reach'] == 0
+    assert rows['tests/test_unknown.rs']['private_reach'] is None
+    config = select.load_config(repo)
+    tree, ids = select.read_worktree(repo, config)
+    assert tree['rootlib.rs'] == (repo / 'rootlib.rs').read_bytes()
+    assert ids['rootlib.rs'] == _git(repo, 'hash-object', 'rootlib.rs').decode().strip()
+    index = select.build_index(tree, config, infer=False, snapshot=tree)
+    assert 'rootlib.rs' in index['modules'] and 'unused.rs' not in index['modules']
+    coverage_out, coverage_err = io.StringIO(), io.StringIO()
+    assert cli.main(['coverage', 'HEAD', 'HEAD'], coverage_out, coverage_err, repo) == 2
+    assert 'tests/test_unknown.rs' in coverage_err.getvalue()
+    strict_out, strict_err = io.StringIO(), io.StringIO()
+    assert cli.main(['coupling', '--strict'], strict_out, strict_err, repo) == 1
+    (repo / 'rootlib.rs').write_text('pub(crate) fn root_hidden() -> i32 { 5 }\n')
+    select_out, select_err = io.StringIO(), io.StringIO()
+    assert cli.main(['select', 'HEAD'], select_out, select_err, repo) == 0, select_err.getvalue()
+    assert 'tests/test_rust.rs' in select_out.getvalue()
+    assert 'tests/test_external.rs' not in select_out.getvalue()
+    (repo / 'rootlib.rs').write_text('pub(crate) fn broken(\n')
+    refused_out, refused_err = io.StringIO(), io.StringIO()
+    assert cli.main(['coupling', '--strict'], refused_out, refused_err, repo) == 1
+    assert 'unavailable:tests/test_rust.rs' in refused_out.getvalue()
+
+
+def test_rust_manifest_uses_each_snapshot_and_invalidates_saved_evidence(repo, tmp_path):
+    (repo / 'tests/test_a.py').unlink()
+    (repo / 'pyproject.toml').write_text(_RUST_TABLE)
     (repo / 'src').mkdir()
     for name in ('a', 'b'):
         (repo / 'src' / f'{name}.rs').write_text('pub fn shown() {}\n')

@@ -47,6 +47,9 @@ is reported as "private reach not checked". A reader that also sets ``REACH_BY_N
 import or ``source`` (member None) by the names the test spells (``names``), because the language has no attribute
 chain to follow.
 
+An enabled reader may supply ``snapshot_sources(code, snapshot, config)`` to name configured root-file sources
+needed for its links. The graph indexes only those supplied sources; their tree values and Git IDs do not change.
+
 An enabled reader may provide ``snapshot_inputs(paths, config)`` to request exact metadata paths and
 ``complete_snapshot(code, modules, inputs, config)`` to finish cross-file links. Inputs map each requested path to its
 snapshot blob ID and bounded bytes, with None for absent or unreadable values. Completion returns each affected test's
