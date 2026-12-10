@@ -1,0 +1,51 @@
+# Let an agent carry out an approved local release fast-forward
+
+**Author**: Codex (Strategy)
+**Status**: awaiting-review
+**Proposed tier**: heavy
+**Plan review**: required(Internal + Internal Security Review)
+**Opened**: 2026-12-10
+**Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`, `dev/rules/working-agreements.md`
+
+## Decision summary
+
+Let an agent fast-forward a local release branch to the exact commit the Maintainer approves in chat, and put the agreed release checks and handoffs in the order they occur.
+
+## Context
+
+Cairn’s working rules reserve all merge execution to the Maintainer. The release procedure calls for a local fast-forward in Step 3 and assigns the agent preparation work. The Maintainer clarified that they approve merges into `master` and want an agent to carry them out. They asked to align the other copies of the rule and authorized updating the release procedure. Cairn has already recorded an agent carrying out a local fast-forward after direct Maintainer approval in an adopter trial. [Current rule](../../AGENTS.md#working-tree-and-commits) · [Current cut](../release/RELEASE_PROCESS.md#23-step-3-merge-into-master) · [Recorded trial](../measurement/consumer.md#adopter-pass-on-modflow_tools)
+
+## Proposal
+
+Require the Maintainer to approve the exact candidate commit and destination branch directly in the acting agent’s current chat. The agent verifies the approved target in a clean local checkout, uses `git merge --ff-only` with the approved full commit ID, and verifies that the destination now points to that commit. Stop on missing or ambiguous approval, a dirty checkout, a different target branch, or a target that is ahead of or diverges from the approved commit. Keep unattended drain parked on release merges. The Maintainer retains approval of merges, execution of other merges reserved by the current rule, choice of push targets, release pushes, signing, tag creation and publication.
+
+Use branch-neutral wording in the paired operating rules. Update both Working tree and commits clauses, both Ordered remote actions clauses, the shipped collaboration guide’s starter summary, Consumer Safeguard 2, and both copies of the session-start drain instruction. Keep Cairn’s Step 3 specific to local `master` and refresh the affected hash rows in Cairn’s lockfile. [Local agent rules](../../AGENTS.md) · [Shipped agent rules](../../templates/core/AGENTS.md) · [Local collaboration rules](../agent_collaboration.md#ordered-remote-actions) · [Shipped collaboration rules](../../templates/core/dev/agent_collaboration.md#ordered-remote-actions) · [Consumer safeguard](../modules/consumer.md#safeguards) · [Local session-start skill](../../.agents/skills/session-start/SKILL.md#choose-the-next-local-action) · [Shipped session-start skill](../../templates/skills/session-start/SKILL.md#choose-the-next-local-action) · [Lockfile](../.cairn/cairn-lock.yml)
+
+Carry the discussed release-procedure draft into the cut instructions. Move the old Step 1 documentation checks to Sweep A and reletter the seven sweeps A–G. Start the cut with the version and date. Put the full shipped-instruction review and its candidate-bound scans in Step 5, keeping the inventory, clean checkout, byte-equality and rerun requirements. Step 6 traces test weakening through moves, replacements and removals for the previous release’s security lists and reviews changes to protected release and security checks. Read those changes even when the line filter misses them. Steps 7–9 put local Maintainer signing first, ZIP build and successful try-out second, and Maintainer push and publication third. The agent prepares the evidence, commands, notes and verified ZIP and runs the read-only publication check. Retirement eligibility remains a separate decision. [Current procedure](../release/RELEASE_PROCESS.md) · [Retirement decision](../PLANNING.md)
+
+## Rationale
+
+The Maintainer controls the exact release branch move while the agent runs a command that can only move the branch forward to the authorized commit. The release procedure places the security review on the same candidate as the cut and gives each human action a clear prerequisite. Heavy tier applies because the change revises authority for a protected branch move and revises a Consumer safeguard. The safeguard requires a Maintainer Decision and Security Review for a security guard. Use one ordinary proposal review, then an ordinary plan review and one Security Review at plan stage. [Protected surfaces](../rules/protected-surfaces.md) · [Consumer change authority](../modules/consumer.md#safeguards) · [Review rules](../agent_collaboration.md#review-rules)
+
+## Alternatives considered
+
+Keeping human execution would leave the Maintainer running an already approved Git command. Changing the release procedure alone would leave conflicting instructions in the working rules, the Consumer safeguard and the drain skill.
+
+## Documentation / doctrine surface
+
+Keep the working rule in the paired agent entry files, the execution and approval details in the paired collaboration guides, and the release-specific sequence in the cut procedure. Align the other live instructions with those homes. [Documentation layers](../DOCUMENTATION_PLAN.md)
+
+## Evidence / verification plan
+
+I read the live authority clauses and the local `cairn-release-process-proposed.diff` draft. Its SHA-256 is `7782e2ebe2717b25fd33352a3ae8441125cb4df85c3d9e9a5c9e3c6e59caf069`. `git apply --check` passed on `7be7729ad`. I performed no merge or cut action.
+
+- Run the prose diff, claim, link, snippet and neutrality checks on the edited files. Compare the changed shared clauses byte for byte within each operating-rule pair and compare both session-start copies in full. Check that the live references agree, the release links resolve after relettering and renumbering, and the matching lock rows record the changed shipped text.
+- Read the final rules against four cases: exact chat approval, no direct approval, a diverged target and unattended drain. Trace the cut from the approved commit through the candidate-bound scanners, the previous security lists, signing, successful ZIP try-out, protected push and publication. Keep all protected checks and their existing authorities. This verification reads the rules and command routes.
+
+## Signals the change is wrong
+
+The text permits a branch move using a moving reference, relayed approval or unattended drain. A local rule grants more authority than its shipped clause. A cut can pass on missing or stale security evidence or expose a release before the ZIP try-out passes.
+
+## Scope delta
+
+**Scope delta**: preserved.
