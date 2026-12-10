@@ -204,7 +204,7 @@ comments in JavaScript and `#` comments in Julia and R. Definitions count only a
 reruns on any edit to the whole definition, so a method belongs to its class. That selects more tests,
 never fewer.
 
-Host settings choose the programs, never the repository: `CAIRN_NODE` (the `node` program, default
+Host settings for these runners include `CAIRN_NODE` (the `node` program, default
 `/opt/homebrew/bin/node`, Node 26 only), `CAIRN_JULIA` (default `/opt/homebrew/bin/julia`) and
 `CAIRN_JULIA_DEPOT` (a depot folder you installed the packages into, outside the checkout). A run never
 downloads anything. Julia reads the setup folder's `Project.toml` and committed `Manifest.toml`: each
@@ -255,6 +255,10 @@ A launcher such as the `remote` module's tool is a copy of one self-contained fi
 fails unless the host's private worktree is that commit with no change before and after, and ends the command there when
 this side ends.
 
+For runners that support project program settings, the committed project table says what program to use. The
+per-worktree environment record says where to find it; an explicit `CAIRN_*` variable overrides the record for that
+run, and the result says when it does. Run `python dev/tools/session.py environment check` to inspect the record.
+
 ## C, C++, Fortran and Java tests
 
 C (`tests/test_*.c`), C++ (`tests/test_*.cpp`), Fortran (`tests/test_*.f90`) and Java (JUnit 5, `tests/*Test.java`) run
@@ -268,7 +272,7 @@ names them, by the file's content. Each test file has a `Guards:` list in the pl
 Fortran). Definitions count at the top level (a class for Java), so a guard reruns on any edit to the whole
 definition.
 
-Host settings choose the programs, never the repository: `CAIRN_CC`, `CAIRN_CXX` (default: Apple clang through
+Host settings for these runners include `CAIRN_CC`, `CAIRN_CXX` (default: Apple clang through
 `xcrun`), `CAIRN_FC` (default `/opt/homebrew/bin/gfortran`), `CAIRN_JAVA` and `CAIRN_JAVAC` (JDK 11), `CAIRN_JUNIT`
 (default `~/.local/share/junit/junit-platform-console-standalone-1.13.4.jar`) and `CAIRN_GSON` (default
 `~/.local/share/gson/gson-2.15.0.jar`, used by the Java reference model). Each jar's SHA-256 joins the identity; a run
