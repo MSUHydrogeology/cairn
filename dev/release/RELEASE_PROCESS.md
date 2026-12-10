@@ -10,13 +10,13 @@ Letters mark the sweeps because their order does not matter; numbers mark the cu
 
 **How to go about it.**
 
-1. Before the cut, run the [sweeps](#the-sweeps) by the [method](#method-for-every-sweep) until the gate condition in [The cut](#the-cut) holds: every sweep is green or its findings are triaged.
-2. Follow [The cut](#the-cut), steps 1 to 10, in order.
-3. [After the tag](#after-the-tag), the Consumer pass goes first on the next version's board. The release never waits for it.
+1. Before the cut, run the [sweeps](#1-the-sweeps) by the [method](#11-method-for-every-sweep) until the gate condition in [The cut](#2-the-cut) holds: every sweep is green or its findings are triaged.
+2. Follow [The cut](#2-the-cut), steps 1 to 10, in order.
+3. [After the tag](#3-after-the-tag), the Consumer pass goes first on the next version's board. The release never waits for it.
 
 The process is version-independent: the roster, the method, and the cut steps are the same every time; only the findings change. Each cut's actual sweep records — who ran what, what they found, how it was triaged — live with the cut.
 
-## The sweeps
+## 1. The sweeps
 
 Eight independent review areas. Different owners can run them in parallel and report to one findings list for the Maintainer to triage before the release.
 
@@ -35,7 +35,7 @@ The lenses overlap slightly by design, but each **owns** a distinct question so 
 
 **Ownership is assigned, not fixed.** The Maintainer assigns; an agent planning a sweep slots into the matching row or proposes a new lens.
 
-### Method, for every sweep
+### 1.1 Method, for every sweep
 
 * **Findings report first.** Survey and write a prioritized list. Then fix genuinely easy items already authorized, with their applicable checks. Bring material scope, tradeoff and release-readiness choices to the Maintainer for triage; ordinary authorized fixes need no extra decision.
 * **Route work by its existing authority.** Eligible trivial repairs take the direct path with any needed test and no code review. Other substantive work starts with a proposal and a Maintainer Decision sets its tier. Light keeps implementation and final verification on the accepted proposal, including multi-chunk work. Standard and heavy retain plan triage and their required reviews, checks and fences; heavy adds one Security Review, at the plan stage. A change gets the heavy tier when it alters what a high-risk surface does or accepts, or adds a place where outside input meets the system; merely touching a surface does not. When in doubt, take the lighter lane and say why. A project rule that names its own Security Review still applies. Deferred work goes to a durable home with a revival condition — never to an untracked note.
@@ -43,7 +43,7 @@ The lenses overlap slightly by design, but each **owns** a distinct question so 
 * **Verify before recording a finding.** A large fraction of first signals are false positives that one more check dissolves; this has held on every sweep run so far. Treat the first cheap signal as a *candidate*, confirm it against the real file, then record it. This is verify-before-asserting applied to the sweep itself, and it is what keeps the report trustworthy rather than noisy.
 * **Coordinate on contended files.** Cairn is a live multi-agent tree: claim before editing, read the active claim set, commit with explicit paths.
 
-### Sweep details
+### 1.2 Sweep details
 
 #### Sweep B: read shipped prose on the release candidate
 
@@ -91,11 +91,11 @@ Write a ranked list in the assessment; each recommendation names the copy, share
 
 **Retire addressed strategies and reconcile the release board.** Compare each relevant strategy's commitments with delivered work and the follow-up dispositions above. Archive a strategy only when all its outcomes are addressed, preserving its record and repairing links; age or an associated plan's archive is not sufficient. Keep a strategy live if it still owns unresolved work. Reconcile this version's `dev/PLANNING.md` rows under the board's existing completion and removal rules. Move unfinished items to the next release with their remaining scope, source records, owner or next action, prerequisites and revival condition intact. Name the carryovers and the Maintainer's scheduling authorization in the existing release sweep evidence. Rescheduling is not completion or permission to release with an unmet requirement; retain applicable fences and obtain any required scope or release-readiness disposition rather than silently dropping work.
 
-### Adding a sweep type
+### 1.3 Adding a sweep type
 
 Propose the lens, the question it owns, and why an existing lens does not cover it. A new sweep earns its place by owning a question, not by adding coverage that another lens already provides — the roster is a cost paid at every cut.
 
-## The cut
+## 2. The cut
 
 **Maintainer-performed and mechanical.** The sweep does not perform the cut; it produces the confidence the cut rests on.
 
@@ -253,7 +253,7 @@ Ask the Maintainer for the version DOI Zenodo mints for the published Release, a
 
 * **After Zenodo mints the version DOI** for the new release, ask the Maintainer for it. Record it in the version-DOI comment at the foot of `CITATION.cff`, on the next development branch, since the tagged commit cannot change. The `doi:` field and the README badge hold the concept DOI, which covers all versions and does not change. Then confirm that the Zenodo record names the released version and note which archive it preserves. Put the version DOI in the GitHub release notes; the concept DOI stays the general citation.
 
-## After the tag
+## 3. After the tag
 
 The first work of the next version is a Consumer pass, run by an Implementation agent following the [Consumer module](../modules/consumer.md). The pass is not part of the release gate: a release never waits for it.
 
@@ -261,7 +261,7 @@ When you reconcile the release board, add "Run the Consumer's pass after the vX.
 
 Keep the pre-cut sweep in effect while the Consumer is unavailable and preserve the sweep's other jobs.
 
-## Why a sweep before every cut
+## 4. Why a sweep before every cut
 
 Three structural forces make a whole-tree pass worth running before *any* release, not just a large one.
 
