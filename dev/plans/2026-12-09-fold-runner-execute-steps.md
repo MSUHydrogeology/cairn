@@ -72,7 +72,7 @@ Measured at `a8c909b17` (line counts by `wc -l`): `interpreted.py` 373, `python/
 
 ## Step 2 result -- Implementer -- 2026-12-09
 
-Rust and MATLAB are left as they are. I drafted the two helpers and counted:
+**Superseded by "Maintainer direction" below: step 2 was built (`d6e41d1d`).** Rust and MATLAB were left as they are. I drafted the two helpers and counted:
 
 - `run_unit` would be one `shared.run_child(argv, env, cwd, row.limits, stdin=..., report=..., watch=unit.watch)` call. The error texts differ (Rust's own `cargo metadata failed` and `cargo could not build or list the tests`, MATLAB's text with no output tail, `_child`'s text with a tail), and Rust runs in `work`, not the scratch folder, so the helper cannot hold the error text and is a pass-through of one call.
 - `scratch_env` would be `shared.child_env({'TMPDIR': unit.folder, **extra})`. MATLAB sets no `TMPDIR` today, so using it there changes the child's environment, which cannot be shown safe without a MATLAB run.

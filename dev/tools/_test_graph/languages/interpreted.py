@@ -21,17 +21,18 @@ identity does not have); moving it onto that path would end running on uncommitt
 (``driver`` is None) gets the shared identity (this file's hash included), the host and runtime-unchanged checks, and
 its own ``execute``; its plug-in, results checks, progress, ``-n`` and release collection stay in ``python/``.
 
-Rust and MATLAB keep their own ``execute``: each builds a different child (Rust three cargo commands that run in the
-project folder, each with its own refusal text; MATLAB a request file, a start-up script and a preferences folder, with
-no scratch ``TMPDIR``), so a shared scratch-environment or child helper would only pass one call through and make this
-file and the total longer.
+Rust and MATLAB keep an ``execute`` for what only they do (Rust's three cargo commands and their parsers; MATLAB's
+request file, start-up script and preferences folder), and start their children through ``scratch_env`` and ``run_unit``
+here, as the other rows do through ``_child``.
 
 Promises:
 - Find each program from host settings only (``native.toolchain``) and bind its hashes, the row's facts and this
   file into the evidence identity.
 - Run a row's ``verify(root, paths)`` after the commit and forbidden-file checks and before any child starts; a
   ``ValueError`` from it ends the run with no child started.
-- Give every child the environment its row builds from ``native.child_env`` and the row's argument list.
+- Start every child through ``run_unit`` with the row's limits and the unit's stop check; ``scratch_env`` gives the
+  scratch-folder environment. Give every child the environment its row builds from ``native.child_env`` and the row's
+  argument list.
 - Parse every report with the strict ``native.parse_lines``; a row's ``filter`` takes lines out before the parse and
   hands them to its ``after`` check, so no language's report may carry a line nobody checks.
 - Save nothing for a file until that file's own report, ``after`` check and the commit, runtime and input checks
