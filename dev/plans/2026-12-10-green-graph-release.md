@@ -116,6 +116,28 @@ existing homes.
 
 <!-- cairn:end verification-commands -->
 
+## Plan review -- Claude Sonnet 5.5 (Internal Reviewer) -- 2026-12-10
+
+No blocking defect; fold in the three items below before or during implementation. I read the plan at `314b0d2c8`, `AGENTS.md`, the review rules, the proposal's Decision and reviews, `core/certify.py`, `store.py` (format and conversion), `release.py` (`accepts_skip`, `gap_reason`, `open_candidate`), the Python plug-in and `fold_results`, `dev/release/graph_release.py` and release steps 2.5 to 2.6. I confirmed with `cmp` that the seven core files named are byte-identical to their shipped twins. I ran no tests, because this is a plan review. I did not verify that skip source and reason survive xdist serialization; the plan already assigns that check to chunk 1, and I expect it to work because xdist copies a report's attributes.
+
+1. **Name what a module-level skip does.** A file that skips itself at import has no case id, so `accepts_skip` cannot match it: it needs a path and a case name. Say in chunk 3 that a no-skip-tier file whose outcome comes from a collection skip is a gap, and say what the details map holds for it (nothing).
+2. **Say what a missing details map means.** A record with `skipped` above zero and no details (a non-Python backend, or a record from before format 13 that conversion did not drop) must make `skip_gap` name a gap for a no-skip-tier file, not pass it. State that in the `skip_gap` promise and test it once.
+3. **Complete the wrapper's check list.** The wrapper also calls `security_check._require_checkout_root` and `_verify_committed_checkout`, a second and independent check of the checkout, and requires that the release and select modules share one graph. Chunk 7 maps its checks to new homes but omits these. The Decision keeps the independent scans in release Step 4, which both run through `security_check.py`. Say so in chunk 7 and in the "Certify at a cut" rule, so the retired check has a named home.
+
+Smaller notes:
+
+- The conversion makes every Python file with a recorded skip stale on each host, and the plan says it has not counted them. The protected tiers alone hold about 39 Mac files. Count them from the stores before the first cut run, because refilling over ten files needs your approval.
+- `CAIRN_FULL_SUITE` stays in use by `tests/conftest.py`, `dev/tools/remote.py` and many tests. Remove only the graph's receipt start (`store.py` and `runner.py`), not the variable.
+- A result is keyed by file inputs, not by the interpreter or launch, so a green release-only result recorded by an earlier ordinary run counts at the cut. That is the Decision's trade ("a green graph certifies"); the plan's note that `open_candidate` refuses a wrong interpreter covers only the certifying process. Say this in the rule so no one reads it as stronger.
+
+**Foundations**
+
+1. **What already exists?** Planned symbols reuse `accepts_skip`, `merge_run`, `ExactTree`, `lock_report` and the existing format-11 conversion. `skip_gap` and `release_python` are new and I found no existing equivalent; the plug-in already computes the skip source and reason that the release launch alone saves.
+2. **Is the arc complete?** Mostly: callers, twins, lock rows, tests and documents are named. Items 1 to 3 above are the gaps. The `dev/PLANNING.md` row belongs to the board, not this plan.
+3. **Is there a simpler set of changes, including fewer tests?** I found none that keeps the case-level skip rule and drops receipts; the plan already adds no permanent test beyond the digest check.
+
+**Briefing for the Maintainer.** The plan does what the Decision says and the code claims I checked are true. Fold in the three items, count the files that conversion makes stale, and implementation can proceed.
+
 ## Plan costs
 
 <!-- The archive command fills this table from saved measurements. -->
