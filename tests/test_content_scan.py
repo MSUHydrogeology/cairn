@@ -18,7 +18,7 @@ Guards:
 - install._scaffold.install.install_modules
 - install._scaffold.config._MODULE_MAPPINGS
 - templates/modules/team-gated/content_scan.py
-- templates/skills/_lib/repo_root.py
+- templates/skills/_lib/tool_startup.py
 - templates/modules/team-gated/prose_diff.py
 - templates/modules/team-gated/exact_replace.py
 - templates/modules/team-gated/prose_roots.txt
@@ -27,7 +27,7 @@ Guards:
 
 Whole-file guard reasons:
 templates/modules/team-gated/content_scan.py — the test exercises every detection pattern of the scanner and reads the file for raw invisible code points.
-templates/skills/_lib/repo_root.py — the installed scanner finds its allowlist through this file's settings_dir, and the test reads that allowlist from the installed tree.
+templates/skills/_lib/tool_startup.py — the installed scanner finds its allowlist through this file's settings_dir, and the test reads that allowlist from the installed tree.
 templates/modules/team-gated/prose_diff.py — the test compares the installed copy byte for byte with this file.
 templates/modules/team-gated/exact_replace.py — the test compares the installed copy byte for byte with this file.
 templates/modules/team-gated/prose_roots.txt — the test compares the installed copy byte for byte with this file.

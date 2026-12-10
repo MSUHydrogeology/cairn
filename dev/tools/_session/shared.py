@@ -21,6 +21,7 @@ from __future__ import annotations
 import datetime as _dt
 import importlib.util
 import os
+import runpy
 import re
 import secrets
 import subprocess
@@ -170,14 +171,9 @@ def _load_git_read_helper():
         return _GIT_READ_MODULE
     path = os.path.abspath(os.path.join(str(_tool_folder()), "git_read.py"))
     try:
-        # Compile the source bytes read here, never ``__pycache__``: the same
-        # steps as the dispatcher's ``_BoundSourceLoader``.
         with open(path, "rb") as handle:
             source = handle.read()
-        module = importlib.util.module_from_spec(
-            importlib.util.spec_from_loader("_cairn_verified_session_git_read", None))
-        module.__file__ = path
-        exec(compile(source, path, "exec", dont_inherit=True), module.__dict__)
+        module = runpy.run_path(str(_tool_folder() / "tool_startup.py"))["load_source"]("_cairn_verified_session_git_read", path, source)
     except Exception:
         raise LifecycleError("Git read helper binding failed") from None
     _GIT_READ_MODULE = module

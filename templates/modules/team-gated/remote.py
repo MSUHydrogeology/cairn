@@ -91,9 +91,9 @@ _SECONDS = 24 * 3600  # the whole graph on a host: no real run takes a day
 def _repo_root() -> Path:
     """The checkout this tool is in; read only when a command needs it, so a copy kept elsewhere imports cleanly."""
     import runpy  # noqa: PLC0415 (only the sync commands need the checkout)
-    helper = Path(__file__).resolve().parent / "repo_root.py"
+    helper = Path(__file__).resolve().parent / "tool_startup.py"
     if not helper.is_file():  # a template copy: the shared helper in templates/skills/_lib
-        helper = next(p for p in Path(__file__).resolve().parents if p.name == "templates").parent / "templates" / "skills" / "_lib" / "repo_root.py"
+        helper = next(p for p in Path(__file__).resolve().parents if p.name == "templates").parent / "templates" / "skills" / "_lib" / "tool_startup.py"
     return Path(runpy.run_path(str(helper))["repo_root"]())
 
 

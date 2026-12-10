@@ -30,10 +30,10 @@ import difflib
 from pathlib import Path
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
-_ROOT_HELPER = os.path.join(_HERE, "repo_root.py")
+_ROOT_HELPER = os.path.join(_HERE, "tool_startup.py")
 if not os.path.isfile(_ROOT_HELPER):  # a team-gated source copy: the shared helper in templates/skills/_lib
     _ROOT_HELPER = os.path.join(
-        next(p for p in Path(_HERE).parents if p.name == "templates"), "skills", "_lib", "repo_root.py")
+        next(p for p in Path(_HERE).parents if p.name == "templates"), "skills", "_lib", "tool_startup.py")
 _ROOT_API = runpy.run_path(_ROOT_HELPER)
 _ROOT = str(_ROOT_API["repo_root"]())
 _GIT_PATH = os.path.join(str(_ROOT_API["tool_dir"]()), "git_read.py")
@@ -95,14 +95,9 @@ class Incomplete(Exception):
 def _load_git():
     path = _GIT_PATH
     try:
-        # Compile the source bytes read here, never ``__pycache__``: the same
-        # steps as the dispatcher's ``_BoundSourceLoader``.
         with open(path, "rb") as handle:
             source = handle.read()
-        mod = importlib.util.module_from_spec(
-            importlib.util.spec_from_loader("_cairn_prose_git_read", None))
-        mod.__file__ = path
-        exec(compile(source, path, "exec", dont_inherit=True), mod.__dict__)
+        mod = _ROOT_API["load_source"]("_cairn_prose_git_read", path, source)
     except Exception:
         raise Incomplete("Git helper failed to load") from None
     return mod

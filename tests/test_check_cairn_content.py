@@ -86,7 +86,7 @@ def _check_cairn_delivery(base: Path, *, literal_decoy: bool = False,
         "templates/modules/team-gated/link_check.py",
         "dev/tools/git_read.py",
         "templates/skills/_lib/git_read.py",
-        "templates/skills/_lib/repo_root.py",
+        "templates/skills/_lib/tool_startup.py",
     )
     for rel in files:
         dst = root / rel
@@ -156,7 +156,7 @@ class TestContentComposition:
         result, _marker = _run_check_cairn_cli(root, tmp_path)
         assert result.returncode == 1, result.stdout
         assert "broken.md" in result.stderr and "broken link target" in result.stderr
-        # AGENTS.md is a second scanned Markdown file: repo_root.py needs it at the root.
+        # AGENTS.md is a second scanned Markdown file: tool_startup.py needs it at the root.
         assert "across 2 file(s)" in result.stderr
 
     @pytest.mark.skipif(

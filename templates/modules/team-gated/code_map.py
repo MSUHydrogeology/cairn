@@ -115,12 +115,12 @@ def _empty_result(root: str, mode: str) -> dict[str, Any]:
 
 
 def _kernel():
-    """The session kernel (``_session/``): beside this tool, or the shared copy beside ``repo_root.py``."""
+    """The session kernel (``_session/``): beside this tool, or the shared copy beside ``tool_startup.py``."""
     here = os.path.dirname(os.path.abspath(__file__))
-    helper = os.path.join(here, "repo_root.py")
+    helper = os.path.join(here, "tool_startup.py")
     if not os.path.isfile(helper):  # a team-gated source copy: the shared helper in templates/skills/_lib
         helper = os.path.join(next(p for p in PurePosixPath(here).parents if p.name == "templates"),
-                              "skills", "_lib", "repo_root.py")
+                              "skills", "_lib", "tool_startup.py")
     folder = here if os.path.exists(os.path.join(here, "_session")) else os.path.dirname(helper)
     return runpy.run_path(helper)["load_package"](folder, "_session", "_cairn_code_map_session")
 
@@ -708,7 +708,7 @@ def _reader_worker() -> int:
     request = json.load(sys.stdin)
     here = os.path.dirname(os.path.abspath(__file__))
     try:
-        loader = runpy.run_path(os.path.join(here, "repo_root.py"))["load_package"]
+        loader = runpy.run_path(os.path.join(here, "tool_startup.py"))["load_package"]
         package = loader(here, "_test_graph", "_cairn_code_map_graph")
         import importlib
         languages = importlib.import_module(package.__name__ + ".languages")

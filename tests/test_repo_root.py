@@ -2,21 +2,21 @@
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 """What a Cairn tool relies on from its project-root helper.
 
-A tool loads ``repo_root.py`` by file path from a known place and asks it for
+A tool loads ``tool_startup.py`` by file path from a known place and asks it for
 the root. These tests copy the helper into throwaway trees and check the root
 it returns, the error it raises for a wrong layout, and a symlinked tool
 folder. They also check the real checkout and both shipped copies.
 
 Guards:
-- dev/tools/repo_root.py
-- templates/skills/_lib/repo_root.py
+- dev/tools/tool_startup.py
+- templates/skills/_lib/tool_startup.py
 - templates/modules/default-on/claim_check.py
 - dev/.cairn/root-count-allow.json
 - tests.check_cairn.root_count_errors
 
 Whole-file guard reasons:
-dev/tools/repo_root.py — the tests run the helper itself from each place it knows.
-templates/skills/_lib/repo_root.py — the template copy is run from the template tree.
+dev/tools/tool_startup.py — the tests run the helper itself from each place it knows.
+templates/skills/_lib/tool_startup.py — the template copy is run from the template tree.
 templates/modules/default-on/claim_check.py — a second migrated tool, run the same way.
 dev/.cairn/root-count-allow.json — the parent-counting check reads the allowlist from this file.
 """
@@ -37,8 +37,8 @@ from tests._repo_root import repository_root
 from tests._windows_programs import make_symlink
 
 REPO = repository_root(Path(__file__))
-SOURCE = REPO / "dev" / "tools" / "repo_root.py"
-TEMPLATE = REPO / "templates" / "skills" / "_lib" / "repo_root.py"
+SOURCE = REPO / "dev" / "tools" / "tool_startup.py"
+TEMPLATE = REPO / "templates" / "skills" / "_lib" / "tool_startup.py"
 
 
 def _load(path: Path):
@@ -57,8 +57,8 @@ def _tree(root: Path, folder: tuple[str, ...], *, agents: bool = True) -> Path:
         (root / "AGENTS.md").write_text("# agents\n", encoding="utf-8")
     place = root.joinpath(*folder)
     place.mkdir(parents=True)
-    shutil.copy(SOURCE, place / "repo_root.py")
-    return place / "repo_root.py"
+    shutil.copy(SOURCE, place / "tool_startup.py")
+    return place / "tool_startup.py"
 
 
 def test_checkout_copies_are_byte_identical() -> None:
@@ -89,7 +89,7 @@ def test_wrong_layout_names_computed_root_and_file(tmp_path: Path) -> None:
 
 
 def test_unknown_folder_raises_and_names_the_file(tmp_path: Path) -> None:
-    helper = tmp_path / "scripts" / "repo_root.py"
+    helper = tmp_path / "scripts" / "tool_startup.py"
     helper.parent.mkdir(parents=True)
     (tmp_path / "AGENTS.md").write_text("# agents\n", encoding="utf-8")
     shutil.copy(SOURCE, helper)
@@ -103,7 +103,7 @@ def test_symlinked_tool_folder_resolves_to_real_place(tmp_path: Path) -> None:
     helper = _tree(real, ("dev", "tools"))
     link = tmp_path / "linked"
     make_symlink(link, helper.parent)
-    assert _load(link / "repo_root.py").repo_root() == real.resolve()
+    assert _load(link / "tool_startup.py").repo_root() == real.resolve()
 
 
 @pytest.mark.parametrize(
@@ -123,13 +123,13 @@ def test_tool_dir_follows_a_symlinked_tool_folder_to_the_real_place(
     helper = _tree(real, ("dev", "tools"))
     link = tmp_path / "linked"
     make_symlink(link, helper.parent)
-    assert _load(link / "repo_root.py").tool_dir() == helper.parent.resolve()
+    assert _load(link / "tool_startup.py").tool_dir() == helper.parent.resolve()
 
 
 def test_tool_dir_refuses_an_unknown_place_and_a_root_without_agents(
     tmp_path: Path,
 ) -> None:
-    unknown = tmp_path / "a" / "scripts" / "repo_root.py"
+    unknown = tmp_path / "a" / "scripts" / "tool_startup.py"
     unknown.parent.mkdir(parents=True)
     (tmp_path / "a" / "AGENTS.md").write_text("# agents\n", encoding="utf-8")
     shutil.copy(SOURCE, unknown)

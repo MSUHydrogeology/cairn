@@ -14,10 +14,11 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 import runpy
-_ROOT_HELPER = Path(__file__).resolve().parent / "repo_root.py"
+_ROOT_HELPER = Path(__file__).resolve().parent / "tool_startup.py"
 if not _ROOT_HELPER.is_file():  # a template copy: the shared helper in templates/skills/_lib
-    _ROOT_HELPER = next(p for p in Path(__file__).resolve().parents if p.name == "templates").parent / "templates" / "skills" / "_lib" / "repo_root.py"
-_REPO_ROOT = Path(runpy.run_path(str(_ROOT_HELPER))["repo_root"]())
+    _ROOT_HELPER = next(p for p in Path(__file__).resolve().parents if p.name == "templates").parent / "templates" / "skills" / "_lib" / "tool_startup.py"
+_ROOT_API = runpy.run_path(str(_ROOT_HELPER))
+_REPO_ROOT = Path(_ROOT_API["repo_root"]())
 
 #: The Cairn repo root (this file lives in ``<cairn>/dev/tools/``).
 _CAIRN_ROOT = _REPO_ROOT
@@ -34,14 +35,9 @@ def _load_verified_git_read():
     """
     path = os.path.abspath(os.path.join(_REPO_ROOT, "dev", "tools", "git_read.py"))
     try:
-        # Compile the source bytes read here, never ``__pycache__``: the same
-        # steps as the dispatcher's ``_BoundSourceLoader``.
         with open(path, "rb") as handle:
             source = handle.read()
-        module = importlib.util.module_from_spec(
-            importlib.util.spec_from_loader("_cairn_verified_git_read", None))
-        module.__file__ = path
-        exec(compile(source, path, "exec", dont_inherit=True), module.__dict__)
+        module = _ROOT_API["load_source"]("_cairn_verified_git_read", path, source)
     except Exception:
         raise RuntimeError("git-read-binding-failed") from None
     return module

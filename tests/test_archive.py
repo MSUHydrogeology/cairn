@@ -46,7 +46,7 @@ def repo(tmp_path):
     tools = root / "dev/tools"
     tools.mkdir(parents=True)
     (root / "AGENTS.md").write_text("# agents\n", encoding="utf-8")
-    for name in ("archive.py", "git_read.py", "meter.py", "repo_root.py"):
+    for name in ("archive.py", "git_read.py", "meter.py", "tool_startup.py"):
         shutil.copy2(ROOT / "dev/tools" / name, tools / name)
     for package in ("_meter", "_session"):
         shutil.copytree(ROOT / "dev/tools" / package, tools / package,

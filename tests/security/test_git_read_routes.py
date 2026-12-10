@@ -10,7 +10,7 @@ a quiet result means something.
 
 Guards:
 - templates/skills/_lib/git_read.py
-- templates/skills/_lib/repo_root.py
+- templates/skills/_lib/tool_startup.py
 - dev/tools/git_read.py
 - templates/modules/team-gated/content_scan.py
 - templates/modules/team-gated/content_scan_allowlist.txt
@@ -282,12 +282,12 @@ class Lab:
         """Create and commit a repository holding *files* and copies of *copy*."""
         repo = self.base / name
         repo.mkdir(parents=True)
-        # repo_root.py needs AGENTS.md at the root and finds its own folder by place.
+        # tool_startup.py needs AGENTS.md at the root and finds its own folder by place.
         if not copy:
             files = {"AGENTS.md": "# fixture\n", **files}
-            root_helper = (ROOT / "dev" / "tools" / "repo_root.py").read_bytes()
-            files.setdefault("dev/tools/repo_root.py", root_helper)
-            files.setdefault("templates/skills/_lib/repo_root.py", root_helper)
+            root_helper = (ROOT / "dev" / "tools" / "tool_startup.py").read_bytes()
+            files.setdefault("dev/tools/tool_startup.py", root_helper)
+            files.setdefault("templates/skills/_lib/tool_startup.py", root_helper)
         for rel, content in files.items():
             target = repo / rel
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -991,7 +991,7 @@ _DEV_TOOLS = ROOT / "dev" / "tools"
     (TEAM / "sync_doc_snippets.py", (), ("--help",)),
     (TEAM / "portable_security_sweeps.py", (), ("--help",)),
     (ROOT / "templates" / "modules" / "default-on" / "measurements.py", (), ("--help",)),
-    (TEAM / "prose_diff.py", (), ("HEAD", "HEAD")),
+    (TEAM / "prose_diff.py", (_DEV_TOOLS / "_session",), ("HEAD", "HEAD")),
     (_DEV_TOOLS / "session.py", (_DEV_TOOLS / "_session",), ("session-start",)),
 ], ids=lambda value: value.stem if isinstance(value, Path) and value.suffix else None)
 def test_a_cached_copy_of_the_git_reader_never_runs(
@@ -1003,9 +1003,14 @@ def test_a_cached_copy_of_the_git_reader_never_runs(
     tools.mkdir(parents=True)
     (tmp_path / "AGENTS.md").write_text("x\n", encoding="utf-8")
     subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    policy = tmp_path / "dev/.cairn"
+    policy.mkdir()
+    (policy / "content_scan_roots.txt").write_text("# content-scan-roots v1\nAGENTS.md\n")
+    (policy / "prose_roots.txt").write_text("# prose-roots v1\nAGENTS.md\n")
+    subprocess.run(["git", "-C", str(tmp_path), "add", "AGENTS.md", "dev/.cairn"], check=True)
     subprocess.run(["git", "-C", str(tmp_path), "-c", "user.email=a@b", "-c", "user.name=t",
-                    "commit", "-q", "--allow-empty", "-m", "base"], check=True)
-    for name in ("repo_root.py", "git_read.py"):
+                    "commit", "-q", "-m", "base"], check=True)
+    for name in ("tool_startup.py", "git_read.py"):
         shutil.copy(INSTALLED_HELPER.parent / name, tools / name)
     shutil.copy(tool, tools / tool.name)
     for extra in extras:
@@ -1020,7 +1025,16 @@ def test_a_cached_copy_of_the_git_reader_never_runs(
     py_compile.compile(str(planted), cfile=str(cache), doraise=True,
                        invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH)
 
-    subprocess.run([sys.executable, str(tools / tool.name), *argv],
-                   cwd=tmp_path, capture_output=True, text=True, timeout=120)
+    done = subprocess.run([sys.executable, str(tools / tool.name), *argv],
+                          cwd=tmp_path, capture_output=True, text=True, timeout=120)
+    assert done.returncode == 0, done.stdout + done.stderr
+    if argv == ("--help",) and tool.name != "measurements.py":
+        assert "usage:" in done.stdout
+    elif tool.name == "session.py":
+        assert "session-start gather complete" in done.stdout
+    elif tool.name == "prose_diff.py":
+        assert "INCOMPLETE" not in done.stderr
+    else:
+        assert done.stdout == ""
 
     assert not marker.exists(), "a cached copy ran instead of the hashed source"

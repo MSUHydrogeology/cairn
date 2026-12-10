@@ -74,7 +74,7 @@ class Repo:
         tools = root / "dev/tools"
         tools.mkdir(parents=True)
         (root / "AGENTS.md").write_text("# test root\n", encoding="utf-8")
-        shutil.copy2(ROOT / "dev/tools/repo_root.py", tools / "repo_root.py")
+        shutil.copy2(ROOT / "dev/tools/tool_startup.py", tools / "tool_startup.py")
         shutil.copy2(ROOT / "dev/tools/intent.py", tools / "intent.py")
         shutil.copy2(ROOT / "dev/tools/git_read.py", tools / "git_read.py")
         for package in ("_intent", "_session"):

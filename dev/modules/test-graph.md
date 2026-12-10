@@ -89,7 +89,7 @@ configuration; the core reads a `.m` file only when `[tool.test_graph.plugins.ma
 set, so a `.m` file in a project without the plugin stays data.
 
 The command also loads `dev/tools/_session/` (the session tool's folder, beside
-`repo_root.py`) for the display escape, the link-refusing file reads and the atomic
+`tool_startup.py`) for the display escape, the link-refusing file reads and the atomic
 write it shares with `session.py`, the Meter and `prose_diff.py`. It stops with status 2
 and one named line when that folder is missing or linked. A name printed with a
 backslash, a bar, a tab or an invisible character shows escaped. The store refuses

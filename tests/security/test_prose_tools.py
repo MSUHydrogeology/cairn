@@ -6,7 +6,7 @@ Guards:
 - dev/tools/prose_diff.py
 - dev/tools/exact_replace.py
 - dev/tools/git_read.py
-- dev/tools/repo_root.py
+- dev/tools/tool_startup.py
 - install/_scaffold/install.py
 - install/_scaffold/upgrade.py
 """
@@ -31,7 +31,7 @@ from tests._repo_root import repository_root
 ROOT = repository_root(Path(__file__))
 TEMPLATE = ROOT / "templates" / "modules" / "team-gated"
 GIT_HELPER = ROOT / "dev" / "tools" / "git_read.py"
-ROOT_HELPER = ROOT / "dev" / "tools" / "repo_root.py"
+ROOT_HELPER = ROOT / "dev" / "tools" / "tool_startup.py"
 GIT_SHA = hashlib.sha256(GIT_HELPER.read_bytes()).hexdigest()
 
 
@@ -60,8 +60,8 @@ def _repo(tmp_path: Path) -> tuple[Path, str]:
     source_helper.mkdir(parents=True)
     shutil.copyfile(GIT_HELPER, source_helper / "git_read.py")
     shutil.copyfile(GIT_HELPER, scripts / "git_read.py")
-    shutil.copyfile(ROOT_HELPER, source_helper / "repo_root.py")
-    shutil.copyfile(ROOT_HELPER, scripts / "repo_root.py")
+    shutil.copyfile(ROOT_HELPER, source_helper / "tool_startup.py")
+    shutil.copyfile(ROOT_HELPER, scripts / "tool_startup.py")
     for folder in (source_helper, scripts):
         shutil.copytree(ROOT / "dev" / "tools" / "_session", folder / "_session",
                         ignore=shutil.ignore_patterns("__pycache__"))

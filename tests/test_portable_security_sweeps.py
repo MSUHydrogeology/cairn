@@ -16,7 +16,7 @@ Guards:
 - templates/modules/team-gated/portable_security_sweeps.py
 - templates/modules/team-gated/portable_security_policy.json
 - templates/skills/_lib/git_read.py
-- templates/skills/_lib/repo_root.py
+- templates/skills/_lib/tool_startup.py
 
 Whole-file guard reasons:
 dev/modules/portable-security-sweeps.md — the installed doctrine must match the shipped source.
@@ -26,7 +26,7 @@ templates/modules/team-gated/portable-security-sweeps.md — the shipped doctrin
 templates/modules/team-gated/portable_security_sweeps.py — the suite loads the shipped runner and checks its installed bytes.
 templates/modules/team-gated/portable_security_policy.json — the shipped policy is an install and parser input.
 templates/skills/_lib/git_read.py — the runner delegates Git reads to the shipped helper.
-templates/skills/_lib/repo_root.py — the runner finds its default policy through this file's settings_dir.
+templates/skills/_lib/tool_startup.py — the runner finds its default policy through this file's settings_dir.
 
 Run from the cairn repo root:
     python -m pytest bootstrap/tests/test_portable_security_sweeps.py
@@ -152,13 +152,13 @@ def runner_copy(tmp_path: Path, admissions: dict | None = None) -> Path:
     else:
         body = "_ADMITTED_ARTIFACTS: dict[tuple[str, str, str], Admission] = {}\n"
     text = _ADMISSIONS_BLOCK_RE.sub(rf"\g<1>{body}\g<2>", text, count=1)
-    # The runner finds its root through repo_root.py, which accepts only a known
+    # The runner finds its root through tool_startup.py, which accepts only a known
     # place: a dev/tools folder under a root that holds AGENTS.md.
     dest_dir = tmp_path / "dev" / "tools"
     dest_dir.mkdir(parents=True, exist_ok=True)
     (tmp_path / "AGENTS.md").write_text("", encoding="utf-8")
-    (dest_dir / "repo_root.py").write_bytes(
-        (CAIRN_ROOT / "dev" / "tools" / "repo_root.py").read_bytes()
+    (dest_dir / "tool_startup.py").write_bytes(
+        (CAIRN_ROOT / "dev" / "tools" / "tool_startup.py").read_bytes()
     )
     dest = dest_dir / RUNNER_SRC.name
     dest.write_text(text, encoding="utf-8")

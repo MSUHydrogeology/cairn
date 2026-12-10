@@ -89,9 +89,9 @@ import time
 from pathlib import Path
 from typing import NamedTuple
 import runpy
-_ROOT_HELPER = Path(__file__).resolve().parent / "repo_root.py"
+_ROOT_HELPER = Path(__file__).resolve().parent / "tool_startup.py"
 if not _ROOT_HELPER.is_file():  # a template copy: the shared helper in templates/skills/_lib
-    _ROOT_HELPER = next(p for p in Path(__file__).resolve().parents if p.name == "templates").parent / "templates" / "skills" / "_lib" / "repo_root.py"
+    _ROOT_HELPER = next(p for p in Path(__file__).resolve().parents if p.name == "templates").parent / "templates" / "skills" / "_lib" / "tool_startup.py"
 _REPO_ROOT = Path(runpy.run_path(str(_ROOT_HELPER))["repo_root"]())
 
 _HERE = Path(__file__).resolve().parent
@@ -124,7 +124,7 @@ _MODULE_APPARATUS = {
     ),
     "python-security": (
         (_TOOL_PREFIX + "security_audit.py"),
-        (_TOOL_PREFIX + "repo_root.py"),
+        (_TOOL_PREFIX + "tool_startup.py"),
     ),
 }
 

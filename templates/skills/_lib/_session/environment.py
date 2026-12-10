@@ -23,7 +23,7 @@ from .contained import path_has_link
 from .encoder import encode_display
 from .interpreter import is_tracked_program, load_local_env, validate_local_env_keys
 from .lock import HandoffLock
-from .shared import LifecycleError, LockHeld
+from .shared import LifecycleError, LockHeld, _tool_folder
 
 _NAMES = {
     'interpreters': {'python', 'node', 'julia', 'r', 'matlab'},
@@ -304,7 +304,7 @@ def set_host(root: Path, remote_file: Path, name: str, host: dict, *, confirm: b
     - Serialize writes, refuse linked targets and preserve existing hosts.
     """
     import stat
-    import types
+    import runpy
 
     if not isinstance(name, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,63}', name):
         raise LifecycleError('Host name is invalid; use letters, numbers, dots, underscores or hyphens.')
@@ -314,9 +314,8 @@ def set_host(root: Path, remote_file: Path, name: str, host: dict, *, confirm: b
         raise LifecycleError('The remote module is not installed as a regular file; install it before setting a host.')
     try:
         source = remote_file.read_bytes()
-        remote = types.ModuleType('_cairn_remote_validator')
-        remote.__file__ = str(remote_file)
-        exec(compile(source, str(remote_file), 'exec'), remote.__dict__)
+        loader = runpy.run_path(str(_tool_folder() / 'tool_startup.py'))['load_source']
+        remote = loader('_cairn_remote_validator', str(remote_file), source)
     except (OSError, SyntaxError) as exc:
         raise LifecycleError('The remote module could not be loaded.') from exc
     raw_path = os.environ.get('CAIRN_REMOTES')

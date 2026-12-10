@@ -87,9 +87,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 _HERE = Path(__file__).resolve().parent
-_ROOT_HELPER = _HERE / "repo_root.py"
+_ROOT_HELPER = _HERE / "tool_startup.py"
 if not _ROOT_HELPER.is_file():  # a team-gated source copy: the shared helper in templates/skills/_lib
-    _ROOT_HELPER = next(p for p in _HERE.parents if p.name == "templates") / "skills" / "_lib" / "repo_root.py"
+    _ROOT_HELPER = next(p for p in _HERE.parents if p.name == "templates") / "skills" / "_lib" / "tool_startup.py"
 _ROOT_API = runpy.run_path(str(_ROOT_HELPER))
 _REPO_ROOT = Path(_ROOT_API["repo_root"]())
 _GIT_PATH = Path(_ROOT_API["tool_dir"]()) / "git_read.py"
@@ -99,14 +99,9 @@ def _load_verified_git_read():
     """Load this delivery's sibling Git reader by its file path."""
     path = os.path.abspath(_GIT_PATH)
     try:
-        # Compile the source bytes read here, never ``__pycache__``: the same
-        # steps as the dispatcher's ``_BoundSourceLoader``.
         with open(path, "rb") as handle:
             source = handle.read()
-        module = importlib.util.module_from_spec(
-            importlib.util.spec_from_loader("_cairn_verified_git_read", None))
-        module.__file__ = path
-        exec(compile(source, path, "exec", dont_inherit=True), module.__dict__)
+        module = _ROOT_API["load_source"]("_cairn_verified_git_read", path, source)
     except Exception:
         raise RuntimeError("git-read-binding-failed") from None
     return module

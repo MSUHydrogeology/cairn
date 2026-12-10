@@ -586,7 +586,7 @@ Use the existing conflict steps below before applying.
   *needs a value*.
 * **Verbatim scripts use a hash check, not a text merge.** A shipped
   reference script (`claim_check.py`, `intent.py`, `lifecycle_metrics.py`,
-  `lifecycle.py`, `link_check.py`, `repo_root.py`, `sync_doc_snippets.py`) is meant to be
+  `lifecycle.py`, `link_check.py`, `tool_startup.py`, `sync_doc_snippets.py`) is meant to be
   byte-for-byte. If yours is unmodified it updates to the new upstream; if
   you forked it, the upgrade **flags it and does not clobber** — a forked
   tool may break against new doctrine, so that is a real decision for you to

@@ -179,6 +179,15 @@ def test_set_host_preview_validation_replacement_and_wsl_preservation(tmp_path):
     root = _source_repo(tmp_path)
     shutil.copy2(repository_root(Path(__file__)) / 'dev/tools/remote.py', root / 'dev/tools/remote.py')
     _commit(root)
+    import importlib.util
+    import py_compile
+    marker = tmp_path / 'alternate-cache-ran'
+    planted = tmp_path / 'alternate.py'
+    planted.write_text(f'import pathlib\npathlib.Path({str(marker)!r}).write_text("ran")\n')
+    cache = Path(importlib.util.cache_from_source(str(root / 'dev/tools/remote.py')))
+    cache.parent.mkdir(exist_ok=True)
+    py_compile.compile(str(planted), cfile=str(cache), doraise=True,
+                       invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH)
     cfg = tmp_path / 'remotes.json'
     wsl = {'wsl': 'test-distro', 'os': 'posix', 'checkout': '/code', 'transfer': '/transfer',
            'transfer_windows': 'C:/transfer', 'python': '/python'}
@@ -208,6 +217,7 @@ def test_set_host_preview_validation_replacement_and_wsl_preservation(tmp_path):
     assert subprocess.run(missing + ['--confirm'], cwd=root, env=env, capture_output=True).returncode != 0
     assert cfg.read_bytes() == after
     assert subprocess.run(command + ['--confirm', '--replace'], cwd=root, env=env, capture_output=True).returncode == 0
+    assert not marker.exists()
     assert not (root / '.git/cairn/local-env.json').exists()
     _write_binding(root, json.dumps({'interpreter': str(Path(sys.executable).resolve()), 'hosts': {}}))
     with pytest.raises(lifecycle.LifecycleError, match='update Cairn'):

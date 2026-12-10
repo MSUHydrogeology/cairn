@@ -326,8 +326,10 @@ candidate without fetching more refs. Run
 Record its exit and summary. Any nonzero exit stops the cut, including
 missing Bandit or an incomplete scan. In the same clone, run
 `python -B dev/release/security_check.py --cut-sweep <full-candidate-commit>`.
-The command checks that HEAD and the exact runner and release policy bytes
-match the candidate before running the sweep.
+The command checks that HEAD and the exact startup helper, runner and release
+policy bytes match the candidate before running the sweep. It starts the
+verified helper from a private temporary file and passes the verified runner
+bytes to it.
 It scans the tree and every branch and tag in the clone. Only exit 0
 (CLEAN) passes. An input refusal or exit 5 (a scan leg did not run fully),
 10 (findings) or 20 (degraded) stops the cut. Triage findings privately

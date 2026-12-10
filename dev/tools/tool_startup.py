@@ -25,11 +25,12 @@ Promises:
 - Use only the standard library and needs no Python newer than 3.11.
 """
 
+import importlib.machinery
 import importlib.util
 import sys
 from pathlib import Path
 
-_THIS_FILE = Path(__file__).resolve()
+_THIS_FILE = Path(globals().get("__cairn_startup_file__", __file__)).resolve()
 
 # (folder parts that name the place, steps up from that folder to the root)
 _PLACES = (
@@ -129,3 +130,38 @@ def load_package(tool_dir, package: str, module_name: str, *, attrs=None):
         raise
     loaded.__cairn_loaded__ = True
     return loaded
+
+
+class _SourceBytesLoader(importlib.machinery.SourceFileLoader):
+    """Compile supplied bytes without consulting a bytecode cache."""
+
+    def __init__(self, name, path, source):
+        super().__init__(name, str(path))
+        self.source = source
+
+    def get_code(self, fullname):
+        return self.source_to_code(self.source, self.path)
+
+
+def load_source(name, path, source, *, register=False, attrs=None):
+    """Load a module from supplied source bytes at its caller-provided origin.
+
+    Promises:
+    - Execute the supplied source bytes without consulting a bytecode cache.
+    - Return the module, registering it before execution only when requested;
+      remove a failed registration.
+    """
+    loader = _SourceBytesLoader(name, path, source)
+    spec = importlib.util.spec_from_file_location(name, str(path), loader=loader)
+    module = importlib.util.module_from_spec(spec)
+    for key, value in (attrs or {}).items():
+        setattr(module, key, value)
+    if register:
+        sys.modules[name] = module
+    try:
+        loader.exec_module(module)
+    except BaseException:
+        if register and sys.modules.get(name) is module:
+            del sys.modules[name]
+        raise
+    return module

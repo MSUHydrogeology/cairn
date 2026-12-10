@@ -87,13 +87,13 @@ from .. import languages
 
 
 def repo_root_api():
-    """Load ``repo_root.py`` (its ``repo_root`` and ``tool_dir``) from the folder that holds the tools, or from the
+    """Load ``tool_startup.py`` (its ``repo_root`` and ``tool_dir``) from the folder that holds the tools, or from the
     shared copy in ``templates/skills/_lib`` when this package sits in a source checkout's templates."""
     for folder in Path(__file__).resolve().parents:
-        for helper in (folder / 'repo_root.py', folder / 'skills' / '_lib' / 'repo_root.py'):
+        for helper in (folder / 'tool_startup.py', folder / 'skills' / '_lib' / 'tool_startup.py'):
             if helper.is_file():
                 return runpy.run_path(str(helper))
-    raise FileNotFoundError('repo_root.py was not found above the test graph package')
+    raise FileNotFoundError('tool_startup.py was not found above the test graph package')
 
 
 def tool_folder():

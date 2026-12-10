@@ -355,7 +355,7 @@ _REGISTRY: dict[str, RegistryEntry] = {
             (_SETTINGS_PREFIX + "content_scan_residuals.txt"),
             (_SETTINGS_PREFIX + "content_scan_allowlist.txt"),
             (_TOOL_PREFIX + "git_read.py" if _TOOL_PREFIX == "dev/tools/" else "tools/git_read.py"),
-            (_TOOL_PREFIX + "repo_root.py"),
+            (_TOOL_PREFIX + "tool_startup.py"),
         ),
     ),
     "api-access-security": RegistryEntry(

@@ -5,7 +5,7 @@
 ``session.py`` is a short launcher over the private ``_session/`` folder. These
 tests check how it loads that folder (once, from its own folder only, refusing a
 link, an outside folder or a missing one), how a patch on a launcher name
-reaches the code that moved, that the tool folder comes from ``repo_root.py``
+reaches the code that moved, that the tool folder comes from ``tool_startup.py``
 and never from a project ``tools/`` folder, and that every file of the package
 has install rows.
 
@@ -124,10 +124,10 @@ def test_a_launcher_outside_a_known_cairn_place_is_refused(tmp_path):
 
 def test_a_missing_repo_root_helper_is_refused(tmp_path):
     tools = install_session(tmp_path)
-    (tools / "repo_root.py").unlink()
+    (tools / "tool_startup.py").unlink()
     done = _run(tools, "session-start")
     assert done.returncode == 1
-    assert "repo_root.py" in done.stderr and "Traceback" not in done.stderr
+    assert "tool_startup.py" in done.stderr and "Traceback" not in done.stderr
 
 
 # --- a patch on the launcher reaches the moved code ------------------------
@@ -140,7 +140,7 @@ def test_a_patch_on_a_launcher_name_reaches_the_code_that_moved(monkeypatch):
     assert module._do_reflection.__globals__["_today"]() == "1999-12-31"
 
 
-# --- the tool folder comes from repo_root.py -------------------------------
+# --- the tool folder comes from tool_startup.py -------------------------------
 
 
 def test_the_tool_folder_is_the_one_repo_root_names(tmp_path):

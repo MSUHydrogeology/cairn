@@ -42,7 +42,7 @@ def _install_kernel(root: Path) -> None:
     tools = root / "dev" / "tools"
     tools.mkdir(parents=True, exist_ok=True)
     (root / "AGENTS.md").write_text("# fixture\n", encoding="utf-8")
-    shutil.copyfile(SCRIPT.parent / "repo_root.py", tools / "repo_root.py")
+    shutil.copyfile(SCRIPT.parent / "tool_startup.py", tools / "tool_startup.py")
     shutil.copytree(SCRIPT.parent / "_session", tools / "_session",
                     ignore=shutil.ignore_patterns("__pycache__"), dirs_exist_ok=True)
 
@@ -78,7 +78,7 @@ def _collector_with_test_limits(
         source = source.replace(entrypoint, delay_wrapper + entrypoint)
     # The copy sits in a throwaway folder: point its kernel loader at the real tool folder.
     here = "here = os.path.dirname(os.path.abspath(__file__))"
-    kernel_line = here + '\n    helper = os.path.join(here, "repo_root.py")'
+    kernel_line = here + '\n    helper = os.path.join(here, "tool_startup.py")'
     assert source.count(kernel_line) == 1
     source = source.replace(kernel_line, kernel_line.replace(here, f"here = {str(SCRIPT.parent)!r}"))
     copied = directory / "code_map.py"

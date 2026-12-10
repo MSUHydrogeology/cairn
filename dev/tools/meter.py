@@ -50,10 +50,10 @@ _PACKAGE_NAME = "_cairn_meter_" + hashlib.sha256(
 def _load_package():
     """Load ``_meter/`` once, from this file's own folder, and return it."""
     tool_dir = _LAUNCHER_PATH.parent
-    helper = tool_dir / "repo_root.py"
+    helper = tool_dir / "tool_startup.py"
     if helper.is_symlink() or not helper.is_file():
         raise RuntimeError(
-            f"repo_root.py beside meter.py at {helper} is missing or a link -- "
+            f"tool_startup.py beside meter.py at {helper} is missing or a link -- "
             f"refusing to run")
     spec = importlib.util.spec_from_file_location("_cairn_meter_repo_root", helper)
     module = importlib.util.module_from_spec(spec)

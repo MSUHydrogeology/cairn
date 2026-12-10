@@ -596,6 +596,16 @@ _CORE_MAPPINGS: tuple[tuple[str, str], ...] = (
 _RETIRED_INSTALLS: tuple[
     tuple[str, str, bool, tuple[tuple[str, str, str], ...]], ...
 ] = (
+    ('skills/_lib/repo_root.py',
+     'dev/tools/repo_root.py', True,
+     (('a6b1fb68194542bb26a1bc3ae786a99a7144c0e668ab12d4c72250ee6fb7ea2d',
+       '8556337ae1dc7b85dbab94681c596cf92be2a8d7',
+       'b2c478dd1c57830a297deeeb235a72d6a01e9aa5'),)),
+    ('skills/_lib/repo_root.py',
+     'tools/repo_root.py', True,
+     (('a6b1fb68194542bb26a1bc3ae786a99a7144c0e668ab12d4c72250ee6fb7ea2d',
+       '8556337ae1dc7b85dbab94681c596cf92be2a8d7',
+       'b2c478dd1c57830a297deeeb235a72d6a01e9aa5'),)),
     ('modules/default-on/evolution_infer.py',
      'dev/tools/evolution_infer.py',
      True,
@@ -1358,7 +1368,7 @@ _RETIRED_INSTALLS: tuple[
 #: and a token-/slot-aware 3-way merge on upgrade, exactly like ``core/`` docs).
 _SKILLS_MAPPINGS: tuple[tuple[str, str, bool], ...] = (
     ("skills/_lib/git_read.py",           "dev/tools/git_read.py",                          True),
-    ("skills/_lib/repo_root.py",          "dev/tools/repo_root.py",                         True),
+    ("skills/_lib/tool_startup.py",       "dev/tools/tool_startup.py",                         True),
     ("skills/_lib/session.py",           "dev/tools/session.py",                         True),
     ("skills/_lib/_session/__init__.py", "dev/tools/_session/__init__.py",               True),
     ("skills/_lib/_session/encoder.py", "dev/tools/_session/encoder.py", True),
@@ -1834,7 +1844,7 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
         # reviewed-residual baseline, URL allowlist).  All verbatim -- policy
         # data, not token-substituted templates.  They install into dev/.cairn/
         # with the project's other settings; the tools find them through
-        # repo_root.settings_dir().
+        # tool_startup.settings_dir().
         InstallSpec("team-gated/content_scan_roots.txt",
                     "dev/.cairn/content_scan_roots.txt", verbatim=True),
         InstallSpec("team-gated/content_scan_residuals.txt",

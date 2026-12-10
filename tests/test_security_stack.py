@@ -31,7 +31,7 @@ Guards:
 - templates/modules/team-gated/portable_security_sweeps.py
 - templates/modules/team-gated/sync_doc_snippets.py
 - templates/skills/_lib/git_read.py
-- templates/skills/_lib/repo_root.py
+- templates/skills/_lib/tool_startup.py
 - templates/skills/_lib/session.py
 - templates/modules/team-gated/python-security.md
 
@@ -734,11 +734,11 @@ def test_scan_exits_two_when_it_cannot_vouch_for_its_set(tmp_path, hostile):
     root = tmp_path / "delivery"
     root.mkdir()
     _git_repo(root); _seed_apparatus(root)
-    # The runner finds its root and the Git reader through repo_root.py, so it runs from dev/tools/.
+    # The runner finds its root and the Git reader through tool_startup.py, so it runs from dev/tools/.
     tool_dir = root / "dev" / "tools"
     shutil.copytree(root / "scripts", tool_dir, dirs_exist_ok=True)
     (root / "AGENTS.md").touch()
-    for helper in ("git_read.py", "repo_root.py"):
+    for helper in ("git_read.py", "tool_startup.py"):
         shutil.copy(TEMPLATES_ROOT / "skills" / "_lib" / helper, tool_dir / helper)
     _git_commit_all(root)
     env = {**os.environ, "PYTHONPATH": ""}
@@ -944,12 +944,12 @@ class TestOrchestrator:
 
     def test_an_edited_repo_root_helper_fails_the_preflight(self, orch, tmp_path):
         root, lock = self._adopter(tmp_path)
-        helper = root / "dev" / "tools" / "repo_root.py"
+        helper = root / "dev" / "tools" / "tool_startup.py"
         # A comment line keeps the file importable, so only the hash can object.
         helper.write_text(helper.read_text(encoding="utf-8") + "\n# edited\n",
                           encoding="utf-8")
         with pytest.raises(orch.AuditDegraded,
-                           match="dev/tools/repo_root.py.*does not match its lockfile hash"):
+                           match="dev/tools/tool_startup.py.*does not match its lockfile hash"):
             orch.integrity_preflight(root, lock)
 
     def test_python_package_validation(self, orch, tmp_path):
@@ -1271,7 +1271,7 @@ def _scan_tree(root: Path, *, flag: bool = False, stale: bool = False,
         _FLAGGED if flag else "A clean line.\n", encoding="utf-8")
     shutil.copy(_SCAN_SRC, tool_dir / "content_scan.py")
     if helpers:
-        for helper in ("git_read.py", "repo_root.py"):
+        for helper in ("git_read.py", "tool_startup.py"):
             shutil.copy(TEMPLATES_ROOT / "skills" / "_lib" / helper, tool_dir / helper)
     settings = root / "dev" / ".cairn"
     if roots:
@@ -1332,14 +1332,14 @@ class TestOneContentScanTool:
 
     def test_a_plain_scan_needs_no_git_reader_and_import_runs_no_sibling_file(self, tmp_path):
         script = _scan_tree(tmp_path, helpers=False)
-        shutil.copy(TEMPLATES_ROOT / "skills" / "_lib" / "repo_root.py",
-                    script.parent / "repo_root.py")
+        shutil.copy(TEMPLATES_ROOT / "skills" / "_lib" / "tool_startup.py",
+                    script.parent / "tool_startup.py")
         assert not (script.parent / "git_read.py").exists()
         done = _run_scan(tmp_path, script, "dev/doc.md")
         assert done.returncode == 0, done.stdout + done.stderr
 
         marker = tmp_path / "sibling-ran"
-        for sibling in ("repo_root.py", "git_read.py"):
+        for sibling in ("tool_startup.py", "git_read.py"):
             (script.parent / sibling).write_text(
                 f"from pathlib import Path\nPath({str(marker)!r}).write_text('ran')\n",
                 encoding="utf-8")

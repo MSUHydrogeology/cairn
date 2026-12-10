@@ -24,13 +24,13 @@ import sys
 from pathlib import Path, PurePosixPath
 from typing import List, Optional
 
-#: The engine sits in a package folder beside its launcher and repo_root.py.
-#: A team-gated source copy has no repo_root.py there and uses the shared one.
+#: The engine sits in a package folder beside its launcher and tool_startup.py.
+#: A team-gated source copy has no tool_startup.py there and uses the shared one.
 _ENGINE_DIR = Path(__file__).resolve().parent
 _TOOL_DIR = _ENGINE_DIR.parent
-_ROOT_HELPER = _TOOL_DIR / "repo_root.py"
+_ROOT_HELPER = _TOOL_DIR / "tool_startup.py"
 if not _ROOT_HELPER.is_file():
-    _ROOT_HELPER = next(p for p in _ENGINE_DIR.parents if p.name == "templates") / "skills" / "_lib" / "repo_root.py"
+    _ROOT_HELPER = next(p for p in _ENGINE_DIR.parents if p.name == "templates") / "skills" / "_lib" / "tool_startup.py"
 _REPO_ROOT = Path(runpy.run_path(str(_ROOT_HELPER))["repo_root"]())
 # The trusted caller supplies its raw filename before package execution. It is
 # validation data only: it cannot choose the code anchor or a different log root.
@@ -46,7 +46,7 @@ def _kernel():
     """The session kernel (``_session/``), loaded on first use through ``repo_root.load_package``.
 
     It sits in the tool folder; a team-gated source copy has none there and uses the shared one beside
-    ``repo_root.py`` in ``templates/skills/_lib``. A missing or linked folder raises ``RuntimeError``.
+    ``tool_startup.py`` in ``templates/skills/_lib``. A missing or linked folder raises ``RuntimeError``.
     """
     global _KERNEL
     if _KERNEL is None:

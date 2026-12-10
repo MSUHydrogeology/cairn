@@ -85,10 +85,10 @@ _PACKAGE_NAME = "_cairn_session_" + hashlib.sha256(
 def _load_package():
     """Load ``_session/`` once, from this file's own folder, and return it."""
     tool_dir = _LAUNCHER_PATH.parent
-    helper = tool_dir / "repo_root.py"
+    helper = tool_dir / "tool_startup.py"
     if helper.is_symlink() or not helper.is_file():
         raise RuntimeError(
-            f"repo_root.py not found beside session.py at {helper} -- "
+            f"tool_startup.py not found beside session.py at {helper} -- "
             f"refusing to run (it must be a regular file in the tool folder)")
     spec = importlib.util.spec_from_file_location("_cairn_session_repo_root", helper)
     module = importlib.util.module_from_spec(spec)

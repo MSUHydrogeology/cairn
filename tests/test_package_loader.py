@@ -11,13 +11,13 @@ named refusal of the two callers that had no loader before: the graph and
 ``test_session_split.py``, ``test_meter_split.py`` and ``test_intents.py``.
 
 Guards:
-- dev/tools/repo_root.py
+- dev/tools/tool_startup.py
 - dev/tools/_test_graph/core/select.py
 - dev/tools/_test_graph/core/cli.py
 - dev/tools/prose_diff.py
 
 Whole-file guard reasons:
-dev/tools/repo_root.py — the tests call its loader from a throwaway tool folder.
+dev/tools/tool_startup.py — the tests call its loader from a throwaway tool folder.
 dev/tools/_test_graph/core/select.py — the tests run the graph without its session folder.
 dev/tools/_test_graph/core/cli.py — the refusal line is printed by the graph's one parser.
 dev/tools/prose_diff.py — the tests run the tool without its session folder.
@@ -56,14 +56,14 @@ def _tools(project: Path, *names: str) -> Path:
 
 def _helper(tools: Path):
     spec = importlib.util.spec_from_file_location("loader_test_repo_root_" + str(abs(hash(tools))),
-                                                  tools / "repo_root.py")
+                                                  tools / "tool_startup.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
 def test_a_package_is_loaded_once_and_told_where_it_sits(tmp_path):
-    tools = _tools(tmp_path, "repo_root.py", "_session")
+    tools = _tools(tmp_path, "tool_startup.py", "_session")
     helper = _helper(tools)
     name = "loader_test_once_" + str(abs(hash(tmp_path)))
     try:
@@ -79,7 +79,7 @@ def test_a_package_is_loaded_once_and_told_where_it_sits(tmp_path):
 
 @pytest.mark.parametrize("damage", ["missing", "linked", "unknown place"])
 def test_a_missing_linked_or_misplaced_package_is_refused_and_never_runs(tmp_path, damage):
-    tools = _tools(tmp_path / "project", "repo_root.py", "_session")
+    tools = _tools(tmp_path / "project", "tool_startup.py", "_session")
     helper = _helper(tools)
     marker = tmp_path / "marker"
     if damage == "missing":
@@ -102,7 +102,7 @@ def test_a_missing_linked_or_misplaced_package_is_refused_and_never_runs(tmp_pat
 
 
 def test_a_package_that_fails_to_load_leaves_no_module_behind(tmp_path):
-    tools = _tools(tmp_path, "repo_root.py", "_session")
+    tools = _tools(tmp_path, "tool_startup.py", "_session")
     (tools / "_session" / "__init__.py").write_text("raise ImportError('planted')\n", encoding="utf-8")
     helper = _helper(tools)
     with pytest.raises(ImportError):
@@ -110,7 +110,7 @@ def test_a_package_that_fails_to_load_leaves_no_module_behind(tmp_path):
     assert not [key for key in sys.modules if key.startswith("loader_test_failed")]
 
 
-GRAPH_FILES = ("test_graph.py", "repo_root.py", "_test_graph")
+GRAPH_FILES = ("test_graph.py", "tool_startup.py", "_test_graph")
 
 
 @pytest.mark.parametrize("damage", ["missing", "linked"])
@@ -130,7 +130,7 @@ def test_the_graph_stops_with_one_named_line_without_its_session_kernel(tmp_path
 
 @pytest.mark.parametrize("damage", ["missing", "linked"])
 def test_prose_diff_exits_2_with_an_incomplete_line_without_its_session_kernel(tmp_path, damage):
-    tools = _tools(tmp_path / "project", "prose_diff.py", "repo_root.py", "git_read.py")
+    tools = _tools(tmp_path / "project", "prose_diff.py", "tool_startup.py", "git_read.py")
     if damage == "linked":
         outside = tmp_path / "outside"
         shutil.copytree(TOOLS / "_session", outside, ignore=shutil.ignore_patterns("__pycache__"))

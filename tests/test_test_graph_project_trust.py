@@ -414,7 +414,7 @@ def _compiled_project(tmp_path, strict, bypass):
     tools = root / 'dev/tools'
     tools.mkdir(parents=True)
     source = repository_root(Path(__file__)) / 'dev/tools'
-    for name in ('test_graph.py', 'repo_root.py', 'git_read.py'):
+    for name in ('test_graph.py', 'tool_startup.py', 'git_read.py'):
         shutil.copyfile(source / name, tools / name)
     for name in ('_test_graph', '_session'):
         shutil.copytree(source / name, tools / name, ignore=shutil.ignore_patterns('__pycache__'))

@@ -31,9 +31,9 @@ import json
 import sys
 from pathlib import Path
 import runpy
-_ROOT_HELPER = Path(__file__).resolve().parent / "repo_root.py"
+_ROOT_HELPER = Path(__file__).resolve().parent / "tool_startup.py"
 if not _ROOT_HELPER.is_file():  # a template copy: the shared helper in templates/skills/_lib
-    _ROOT_HELPER = next(p for p in Path(__file__).resolve().parents if p.name == "templates").parent / "templates" / "skills" / "_lib" / "repo_root.py"
+    _ROOT_HELPER = next(p for p in Path(__file__).resolve().parents if p.name == "templates").parent / "templates" / "skills" / "_lib" / "tool_startup.py"
 _REPO_ROOT = Path(runpy.run_path(str(_ROOT_HELPER))["repo_root"]())
 
 # Vendor-wrapper names an adopter might auto-load (renamed from VENDOR.md).

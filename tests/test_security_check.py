@@ -876,7 +876,7 @@ def test_candidate_config_filters_ignored_files_and_environment_cannot_steer_ban
     assert (saw is not None, steered) == (checker_runs, False)
 
 
-def test_direct_cut_sweep_uses_only_the_candidate_policy(tmp_path, monkeypatch):
+def test_direct_cut_sweep_uses_only_the_candidate_policy(tmp_path, monkeypatch, capsys):
     # The scratch checkout must not receive bytecode: an in-process import or a
     # subprocess that writes __pycache__ into it trips the cut sweep's
     # fail-closed tree check (seen on Windows).
@@ -905,8 +905,8 @@ def test_direct_cut_sweep_uses_only_the_candidate_policy(tmp_path, monkeypatch):
     (repo / "dev" / "tools" / "git_read.py").write_bytes(
         src_git_read.read_bytes()
     )
-    (repo / "dev" / "tools" / "repo_root.py").write_bytes(
-        (security_check.CAIRN_ROOT / "dev" / "tools" / "repo_root.py").read_bytes()
+    (repo / "dev" / "tools" / "tool_startup.py").write_bytes(
+        (security_check.CAIRN_ROOT / "dev" / "tools" / "tool_startup.py").read_bytes()
     )
     (repo / "AGENTS.md").write_text("", encoding="utf-8")
     (repo / "a.txt").write_text("clean\n", encoding="utf-8")
@@ -921,6 +921,9 @@ def test_direct_cut_sweep_uses_only_the_candidate_policy(tmp_path, monkeypatch):
 
     def load_for_cut(root, **kwargs):
         runner = real_loader(root, **kwargs)
+        assert runner._ROOT_API is kwargs["startup_api"]
+        assert runner._ROOT_API["tool_dir"]() == root / "dev/tools"
+        assert runner._ROOT_API["repo_root"]() == root
 
         def scan(argv):
             args = runner.build_parser().parse_args(argv)
@@ -934,6 +937,16 @@ def test_direct_cut_sweep_uses_only_the_candidate_policy(tmp_path, monkeypatch):
         return runner
 
     monkeypatch.setattr(security_check, "_load_portable_sweeps_runner", load_for_cut)
+    helper = repo / "dev/tools/tool_startup.py"
+    original = helper.read_bytes()
+    marker = tmp_path / "helper-ran"
+    helper.write_bytes(original + f"\nfrom pathlib import Path\nPath({str(marker)!r}).write_text('ran')\n".encode())
+    with monkeypatch.context() as changed:
+        changed.setattr(security_check, "_dirty_entries", lambda: [])
+        assert security_check.main(["--cut-sweep", head]) == 1
+    assert "dev/tools/tool_startup.py" in capsys.readouterr().err
+    assert not marker.exists() and not scanned
+    helper.write_bytes(original)
     assert security_check.main(["--cut-sweep", head]) == 0
     release_policy, = scanned
     with monkeypatch.context() as outside:

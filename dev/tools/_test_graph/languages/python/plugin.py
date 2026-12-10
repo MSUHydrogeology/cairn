@@ -139,7 +139,7 @@ def session_kernel(folder):
     if not stat.S_ISDIR(info.st_mode) or stat.S_ISLNK(info.st_mode) or getattr(
             info, 'st_file_attributes', 0) & getattr(stat, 'FILE_ATTRIBUTE_REPARSE_POINT', 0):
         raise RuntimeError('the tool folder is not a plain folder')
-    api = runpy.run_path(str(Path(folder) / 'repo_root.py'))
+    api = runpy.run_path(str(Path(folder) / 'tool_startup.py'))
     return api['load_package'](Path(folder), '_session', '_cairn_graph_plugin_session')
 
 

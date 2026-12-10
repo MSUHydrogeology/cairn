@@ -14,8 +14,8 @@ Promises:
 from __future__ import annotations
 
 import hashlib
-import importlib.machinery
 import importlib.util
+import runpy
 import json
 import os
 import shutil
@@ -918,36 +918,31 @@ def run_bandit() -> int:
 
 
 _SWEEP_RUNNER_PATH = "dev/tools/portable_security_sweeps.py"
+_STARTUP_PATH = "dev/tools/tool_startup.py"
 _RELEASE_SWEEP_POLICY_PATH = "dev/release/portable_security_policy.json"
 
 
-class _VerifiedSweepLoader(importlib.machinery.SourceFileLoader):
-    """Load the verified source buffer without consulting bytecode on disk."""
-
-    def __init__(self, name: str, path: str, source: bytes) -> None:
-        super().__init__(name, path)
-        self.source = source
-
-    def get_code(self, fullname: str):
-        return self.source_to_code(self.source, self.path)
-
-
 def _load_portable_sweeps_runner(root: Path = CAIRN_ROOT, *,
-                                 verified_source: bytes | None = None):
-    import sys as _sys
+                                 verified_source: bytes | None = None,
+                                 startup_api=None):
     runner_path = root / _SWEEP_RUNNER_PATH
     name = "_cairn_portable_sweeps"
-    loader = None
     if verified_source is not None:
-        loader = _VerifiedSweepLoader(name, str(runner_path), verified_source)
-    elif not runner_path.is_file():
+        return startup_api["load_source"](
+            name, runner_path, verified_source, register=True,
+            attrs={"__cairn_startup_api__": startup_api})
+    if not runner_path.is_file():
         runner_path = CAIRN_ROOT / _SWEEP_RUNNER_PATH
-    spec = importlib.util.spec_from_file_location(name, runner_path, loader=loader)
+    spec = importlib.util.spec_from_file_location(name, runner_path)
     if spec is None or spec.loader is None:
         raise ValueError(f"cannot load portable sweeps runner at {runner_path}")
     module = importlib.util.module_from_spec(spec)
-    _sys.modules[spec.name] = module
-    spec.loader.exec_module(module)
+    sys.modules[spec.name] = module
+    try:
+        spec.loader.exec_module(module)
+    except BaseException:
+        sys.modules.pop(spec.name, None)
+        raise
     return module
 
 
@@ -955,7 +950,7 @@ def _verified_release_sweep_inputs(root: Path, head: str):
     """Load the candidate runner and validate the explicit candidate policy."""
     root = root.resolve(strict=True)
     committed = _committed_blobs(root, head)
-    for rel in (_SWEEP_RUNNER_PATH, _RELEASE_SWEEP_POLICY_PATH):
+    for rel in (_SWEEP_RUNNER_PATH, _STARTUP_PATH, _RELEASE_SWEEP_POLICY_PATH):
         entry = committed.get(rel)
         path = root / rel
         if (entry is None or entry[0] not in {"100644", "100755"}
@@ -969,7 +964,21 @@ def _verified_release_sweep_inputs(root: Path, head: str):
     if (_blob_oid_at(root, runner_bytes) != committed[_SWEEP_RUNNER_PATH][1]
             or (root / _SWEEP_RUNNER_PATH).read_bytes() != runner_bytes):
         raise ValueError("sweep runner differs from the candidate")
-    runner = _load_portable_sweeps_runner(root, verified_source=runner_bytes)
+    startup_bytes = _read_committed_payloads(
+        root, {_STARTUP_PATH: committed[_STARTUP_PATH]},
+    )[_STARTUP_PATH]
+    if (_blob_oid_at(root, startup_bytes) != committed[_STARTUP_PATH][1]
+            or (root / _STARTUP_PATH).read_bytes() != startup_bytes):
+        raise ValueError("sweep startup helper differs from the candidate: " + _STARTUP_PATH)
+    with tempfile.TemporaryDirectory(prefix="cairn-sweep-startup-") as folder:
+        startup_copy = Path(folder) / "tool_startup.py"
+        startup_copy.write_bytes(startup_bytes)
+        startup_api = runpy.run_path(
+            str(startup_copy),
+            init_globals={"__cairn_startup_file__": str(root / _STARTUP_PATH)},
+        )
+    runner = _load_portable_sweeps_runner(
+        root, verified_source=runner_bytes, startup_api=startup_api)
 
     policy_entry = committed[_RELEASE_SWEEP_POLICY_PATH]
     limit = runner._POLICY_MAX_BYTES

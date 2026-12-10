@@ -71,7 +71,7 @@ def _install(project: Path) -> Path:
     tools = project / "dev" / "tools"
     tools.mkdir(parents=True, exist_ok=True)
     (project / "AGENTS.md").write_text("# agents\n", encoding="utf-8")
-    for name in ("meter.py", "repo_root.py"):
+    for name in ("meter.py", "tool_startup.py"):
         shutil.copy2(LIB / name, tools / name)
     for package in ("_meter", "_session"):
         shutil.copytree(LIB / package, tools / package,

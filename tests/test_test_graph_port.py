@@ -146,7 +146,7 @@ def _commit_fixture(root, *paths):
 
 def _copy_graph_tools(root):
     """Copy the one command, its package, the session kernel, the Git reader, the pytest plugin and the root helper into a fixture's dev/tools."""
-    for name in ("test_graph.py", "repo_root.py", "git_read.py"):
+    for name in ("test_graph.py", "tool_startup.py", "git_read.py"):
         shutil.copyfile(ROOT / "dev/tools" / name, root / "dev/tools" / name)
     (root / "AGENTS.md").touch()  # the tool folder is a known Cairn place only under a project root
     for package in ("_test_graph", "_session"):

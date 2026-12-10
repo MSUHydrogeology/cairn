@@ -49,6 +49,7 @@ from __future__ import annotations
 import ast
 import importlib.util
 import os
+import runpy
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -65,14 +66,9 @@ def _load_verified_git_read():
     if not os.path.exists(path):
         path = os.path.abspath(os.path.join(_REPO_ROOT, "tools", "git_read.py"))
     try:
-        # Compile the source bytes read here, never ``__pycache__``: the same
-        # steps as the dispatcher's ``_BoundSourceLoader``.
         with open(path, "rb") as handle:
             source = handle.read()
-        module = importlib.util.module_from_spec(
-            importlib.util.spec_from_loader("_cairn_verified_git_read", None))
-        module.__file__ = path
-        exec(compile(source, path, "exec", dont_inherit=True), module.__dict__)
+        module = runpy.run_path(str(Path(path).with_name("tool_startup.py")))["load_source"]("_cairn_verified_git_read", path, source)
     except Exception:
         raise RuntimeError("git-read-binding-failed") from None
     return module

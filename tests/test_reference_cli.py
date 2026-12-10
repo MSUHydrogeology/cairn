@@ -350,7 +350,7 @@ def _source(tmp_path):
     return _repo(tmp_path / "cairn", {"reference-model/python/src/a.py": "one\n", "reference-model/python/src/old.txt": "gone\n",
                                        "reference-model/python/pyproject.toml": "[x]\n", "reference-model/cases/demo.json": "{}",
                                        "reference-model/SPEC.md": "spec\n", "other.txt": "x",
-                                       "dev/tools/test_graph.py": "graph two\n", "dev/tools/repo_root.py": "r\n",
+                                       "dev/tools/test_graph.py": "graph two\n", "dev/tools/tool_startup.py": "r\n",
                                        "dev/tools/git_read.py": "git reader\n",
                                        "dev/tools/_test_graph/core.py": "core two\n",
                                        "dev/tools/_session/kernel.py": "kernel\n"})

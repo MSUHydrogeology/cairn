@@ -22,7 +22,7 @@ object, which a swap would leave empty. No ``import _intent`` statement appears
 here, so the stdlib-only AST gate sees only stdlib imports.
 
 Root resolution (bound contract 3): the engine's ``shared`` leaf gets
-``_REPO_ROOT`` / ``INTENTS_LOG_PATH`` from ``repo_root.py`` (``repo_root()``), and
+``_REPO_ROOT`` / ``INTENTS_LOG_PATH`` from ``tool_startup.py`` (``repo_root()``), and
 the launcher path
 the git hooks must invoke is computed file-relative by the engine
 (``_intent/hooks.py`` ``_intent_tool_path``). The engine package is loaded
@@ -50,13 +50,13 @@ _TOOL_PATH = _RAW_TOOL_PATH.resolve()
 def _load_engine():
     """Load ``_intent/`` once, from this file's own folder, and return it."""
     tool_dir = _TOOL_PATH.parent
-    helper = tool_dir / "repo_root.py"
+    helper = tool_dir / "tool_startup.py"
     if not helper.is_file():  # a team-gated source copy: the shared helper in templates/skills/_lib
         helper = next((p for p in tool_dir.parents if p.name == "templates"),
-                      tool_dir) / "skills" / "_lib" / "repo_root.py"
+                      tool_dir) / "skills" / "_lib" / "tool_startup.py"
     if helper.is_symlink() or not helper.is_file():
         raise RuntimeError(
-            f"repo_root.py for intent.py at {helper} is missing or a link — "
+            f"tool_startup.py for intent.py at {helper} is missing or a link — "
             f"refusing to run (it must be a regular file)")
     spec = importlib.util.spec_from_file_location("_cairn_intent_repo_root", helper)
     module = importlib.util.module_from_spec(spec)

@@ -133,6 +133,7 @@ def _run_public_git_route(
     shutil.copyfile(CAIRN_ROOT / rel, caller)
     tools = delivery / "tools"
     tools.mkdir(exist_ok=True)
+    shutil.copy(CAIRN_ROOT / "dev/tools/tool_startup.py", tools / "tool_startup.py")
     helper = tools / "git_read.py"
     helper_bytes = (CAIRN_ROOT / "dev/tools/git_read.py").read_bytes() + (
         b"\nimport os as _route_os\n"
@@ -300,6 +301,7 @@ def _bound_member_run(base: Path, rel: str, mutation: str | None = None):
     shutil.copyfile(CAIRN_ROOT / rel, caller)
     tools = delivery / "tools"
     tools.mkdir(exist_ok=True)
+    shutil.copy(CAIRN_ROOT / "dev/tools/tool_startup.py", tools / "tool_startup.py")
     helper = tools / "git_read.py"
     helper_bytes = (CAIRN_ROOT / "dev/tools/git_read.py").read_bytes() + (
         b"\nimport os as _binding_os\n"
@@ -493,6 +495,7 @@ def test_main_exit_status_separates_failure_from_visible_skip(
     (tmp_path / "tools").mkdir()
     shutil.copy(VERIFY_COUNTS_SRC, scripts / "verify_counts.py")
     shutil.copy(CAIRN_ROOT / "dev" / "tools" / "git_read.py", tmp_path / "tools" / "git_read.py")
+    shutil.copy(CAIRN_ROOT / "dev" / "tools" / "tool_startup.py", tmp_path / "tools" / "tool_startup.py")
     root = f"Path({str(tmp_path)!r})"
     (scripts / "measurements.py").write_text(
         MEASUREMENTS_SRC.read_text(encoding="utf-8")

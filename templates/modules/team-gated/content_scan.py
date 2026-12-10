@@ -217,11 +217,11 @@ prose is detected by neither ``suspicious-url`` nor ``egress`` because egress
 requires a supported transfer verb near the destination. This trusted-tree
 scanner is a human-review tripwire, not a proof that prose is safe.
 
-*Nothing runs at import.* The audit's paths (``repo_root.py``, the project
+*Nothing runs at import.* The audit's paths (``tool_startup.py``, the project
 root, tool folder and settings files) are computed on first use, and the
 sibling ``git_read.py`` is loaded by file path on first use, in audit and
 dispatcher mode only. Importing this file runs no sibling file; a plain scan
-runs ``repo_root.py`` only to find the default allowlist.
+runs ``tool_startup.py`` only to find the default allowlist.
 
 Promises:
 - Scan requested text or files for the documented unsafe content classes,
@@ -260,10 +260,10 @@ _HERE = Path(__file__).resolve().parent
 
 
 def _root_api() -> dict:
-    """Run the shared ``repo_root.py`` helper and return its functions."""
-    helper = _HERE / "repo_root.py"
+    """Run the shared ``tool_startup.py`` helper and return its functions."""
+    helper = _HERE / "tool_startup.py"
     if not helper.is_file():  # a team-gated source copy: the shared helper in templates/skills/_lib
-        helper = next(p for p in _HERE.parents if p.name == "templates") / "skills" / "_lib" / "repo_root.py"
+        helper = next(p for p in _HERE.parents if p.name == "templates") / "skills" / "_lib" / "tool_startup.py"
     return runpy.run_path(str(helper))
 
 
@@ -1000,14 +1000,9 @@ def _load_verified_git_read():
     """Load this delivery's sibling Git reader by its file path."""
     path = os.path.abspath(_audit_paths().git_path)
     try:
-        # Compile the source bytes read here, never ``__pycache__``: the same
-        # steps as the dispatcher's ``_BoundSourceLoader``.
         with open(path, "rb") as handle:
             source = handle.read()
-        module = importlib.util.module_from_spec(
-            importlib.util.spec_from_loader("_cairn_verified_git_read", None))
-        module.__file__ = path
-        exec(compile(source, path, "exec", dont_inherit=True), module.__dict__)
+        module = _root_api()["load_source"]("_cairn_verified_git_read", path, source)
     except Exception:
         raise RuntimeError("git-read-binding-failed") from None
     return module

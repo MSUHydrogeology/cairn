@@ -31,10 +31,10 @@ import time
 from pathlib import Path
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
-_ROOT_HELPER = os.path.join(_HERE, "repo_root.py")
+_ROOT_HELPER = os.path.join(_HERE, "tool_startup.py")
 if not os.path.isfile(_ROOT_HELPER):  # a team-gated source copy: the shared helper in templates/skills/_lib
     _ROOT_HELPER = os.path.join(
-        next(p for p in Path(_HERE).parents if p.name == "templates"), "skills", "_lib", "repo_root.py")
+        next(p for p in Path(_HERE).parents if p.name == "templates"), "skills", "_lib", "tool_startup.py")
 _ROOT_API = runpy.run_path(_ROOT_HELPER)
 _ROOT = str(_ROOT_API["repo_root"]())
 _GIT_PATH = os.path.join(str(_ROOT_API["tool_dir"]()), "git_read.py")
@@ -55,7 +55,7 @@ class Refused(Exception):
 
 
 def _kernel():
-    """The session kernel (``_session/``): beside this tool, or the shared copy beside ``repo_root.py``."""
+    """The session kernel (``_session/``): beside this tool, or the shared copy beside ``tool_startup.py``."""
     global _KERNEL
     if _KERNEL is None:
         folder = Path(_HERE) if os.path.exists(os.path.join(_HERE, "_session")) else Path(_ROOT_HELPER).parent
