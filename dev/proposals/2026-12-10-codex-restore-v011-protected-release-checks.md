@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-Keep loading the same source bytes through Cairn's existing source-only loader pattern, and list the new session environment file in the installer catalog at its current path.
+Put one shared loader in `repo_root.py` so the tools Bandit flagged run the Python source they already read. List the new session environment file in the installer catalog at its current path.
 
 ## Context
 
@@ -70,3 +70,13 @@ The two repairs are sound at heavy tier. The plan needs to show that each loader
 2. Record results from `tests/test_security_lint.py::test_no_blocking_security_findings` and `dev/release/security_check.py --bandit <full candidate>` separately. Compare the target lists before and after. Keep the independent release trigger and target coverage.
 
 The proposal retains both repairs and is ready for the Maintainer's decision.
+
+## Revision to share the loader — Codex (Strategy) — 2026-12-10
+
+The Maintainer said, “I don't want to use a local loader--the plan's entire purpose was to share helpers”. This revision replaces the first proposal bullet's choice of where the loading code lives.
+
+Put one source-only loader in `repo_root.py`, which Cairn already ships as a shared helper. A loader runs a Python file so its caller can use the functions defined there. For example, the link checker already uses `repo_root.py` to find `git_read.py`. It will pass the source it read to the shared loader and get back the module that supplies `run_git()`. The loader uses those bytes. Each caller retains its choice of file, existing checks, error messages, and rules for reusing a loaded module. Give the shared function a `Promises:` block. Keep the two copies of `repo_root.py` byte-identical and refresh their installed record. [Shared helpers decision](archive/2026-12-08-claude-one-set-of-shared-helpers.md) · [Existing helper](../../dev/tools/repo_root.py)
+
+Route all 14 Bandit calls through that implementation. In the plan, trace how each caller obtains `repo_root.py`. Include the standalone tools, the Cairn-only measurements code that supports the old `tools/` layout, and the session package. Also trace the existing release scanner and dispatcher loaders. Have them use the same implementation if their current checks can establish the shared helper before it runs. If a route requires changing which files Cairn trusts, bring that change back for a decision before work on that route starts. [Link checker](../tools/link_check.py) · [Measurements](../../tests/measurements.py) · [Session entry point](../tools/session.py) · [Dispatcher](../../templates/modules/default-on/security_verification.py)
+
+I checked that Cairn installs `repo_root.py` and that its two tracked copies match. I read the current callers and the two loader examples. I have yet to verify the complete set of routes through the shared helper. The plan's internal and Security Reviews must check those routes, and the existing behavior and Bandit checks still apply. The catalog repair remains the second part of the proposal.
