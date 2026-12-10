@@ -46,8 +46,8 @@ an **adopter-facing surface** (a `templates/` file the bootstrap install set
 copies) references a **Cairn-internal-only path** (`docs/methodology/*`, or the
 retired `doctrine/*` spelling) that is neither
 transplanted into the install set nor marked a deliberate citation. When run:
-`python tests/check_cairn.py` — at review time, and in the **maintainer-run**
-[release checklist](https://github.com/MSUHydrogeology/cairn/blob/v0.9.0/release/RELEASE_PROCESS.md#checks-to-run). Such a reference resolves in the Cairn source tree (so the generic
+`python tests/check_cairn.py` — at review time, and by the Maintainer before
+each release. Such a reference resolves in the Cairn source tree (so the generic
 `link_check` passes it) but **dangles once installed** in an adopter — the
 failure that produced fold-back #57 and the un-shipped 9-lens review roster.
 The lens scans both backticked path tokens and raw Markdown link targets; a

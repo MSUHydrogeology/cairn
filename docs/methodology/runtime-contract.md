@@ -213,7 +213,6 @@ test run only).
 
 **The Maintainer runs the container check.** It has a separate trigger
 from the native graph and spot checks and the independent release scans.
-See [Cairn's release checklist](https://github.com/MSUHydrogeology/cairn/blob/v0.9.0/release/RELEASE_PROCESS.md#checks-to-run).
 The host test in `tests/test_python_floor.py` runs `vermin` directly and
 its evidence is required by the Mac release graph.
 

@@ -78,7 +78,7 @@ or upgrading Cairn. The verification steps for an adopter are in
 steps are in [`install/BOOTSTRAP.md`](install/BOOTSTRAP.md) and
 [`install/UPGRADE.md`](install/UPGRADE.md).*
 
-The [release process](https://github.com/MSUHydrogeology/cairn/blob/master/dev/release/RELEASE_PROCESS.md#241-checks-to-run) requires
+Cairn's release process requires
 green test graphs on Mac, Linux and Windows. Each host also runs a shuffled
 spot check for quality control. The independent documentation and quality
 checks and two scans from the clean Mac release clone are also required:

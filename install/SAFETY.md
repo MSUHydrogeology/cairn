@@ -153,7 +153,6 @@ findings and dispositions in the existing release evidence. The reader also
 runs both scanners from a fresh, clean checkout of that candidate; the scanners'
 narrower file selections do not define the read. If candidate bytes change,
 the reader reconciles coverage and reads changed or new prose before release.
-The release procedure owns the exact commands and evidence fields.
 
 This release read replaces change-by-change injection review only for the
 shipped prose it covers. Those prose-only template edits are not high-risk by

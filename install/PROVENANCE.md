@@ -93,7 +93,7 @@ of these routes before running candidate code. The ordinary route trusts the
 official GitHub distribution channel and needs no signing-key setup. The
 optional stronger route also checks the release signature against fingerprints
 you establish independently. Neither route changes the publisher's signing,
-testing or publication duties in [release procedure](https://github.com/MSUHydrogeology/cairn/blob/master/dev/release/RELEASE_PROCESS.md).
+testing or publication duties.
 An adopter policy that already requires a signature remains binding; this
 ordinary option does not override it. Security-conscious adopters may choose
 the stronger route. Unless your policy requires a signature, the ordinary route
@@ -667,7 +667,6 @@ maintainer's:
   attached and none of this repository's controls attached; an unsigned
   tag archived beside a claim of signing is not correctable in place.
 * **The release checks run first. Sign the tag on the same commit.**
-  Follow [Cairn's release checklist](https://github.com/MSUHydrogeology/cairn/blob/v0.9.0/release/RELEASE_PROCESS.md#checks-to-run).
   Keep the green graph verdicts from Mac, Linux and Windows as test evidence.
   Record the independent Bandit and portable security scan results and confirm
   both scans name the commit you will push and sign. Attach those records
