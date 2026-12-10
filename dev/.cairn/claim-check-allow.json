@@ -14,6 +14,12 @@
         "dev/measurement/gitleaks-version-support.md"
       ]
     },
+    "dev/plans/2026-12-09-ship-the-vm-tool.md": {
+      "paths": [
+        "dev/tools/vm.py",
+        "tests/test_vm_tool.py"
+      ]
+    },
     "CHANGELOG.md": {
       "paths": [
         "bootstrap/tests/test_lifecycle_cli.py",

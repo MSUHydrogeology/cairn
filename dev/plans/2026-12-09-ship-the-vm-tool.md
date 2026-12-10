@@ -8,13 +8,6 @@
 
 Heavy tier (Decision 2026-12-09, "Accept at the heavy tier, with the provision that there isn't a Python-only part for pytest, that it uses the same other language conventions (bring those to parity, essentially)"). The provision overrides proposal item 4: this plan deletes the direct-pytest guard instead of keeping it. The plan also carries the first real VM run (board row, step 8) and lets a run name its host (step 4).
 
-Proposed paths:
-- `dev/tools/remote.py`
-- `dev/modules/remote.md`
-- `templates/modules/team-gated/remote.py`
-- `templates/modules/team-gated/remote.md`
-- `tests/test_remote_tool.py`
-
 ## Build summary
 
 Cairn ships its VM tool to adopters as an optional `remote` module (`dev/tools/remote.py`) that syncs a checkout to an SSH host, VM or WSL distribution and runs the test graph there, with Python treated like every other language and a run able to name its host.
@@ -131,3 +124,18 @@ Every finding answered in the steps above, by exact replacement; no re-review. D
 - **Security S2:** accepted. `sync` refuses branch names outside `[A-Za-z0-9._/-]`, with one refusal test using `x"&calc&"` (step 5). Fixing `_quote` for every `cmd.exe` case is not done.
 - **Security S3:** page text only (step 3 and step 7); no Python-only environment scrubbing, per the Decision's provision. The environment-tuple edit and step 1(a)'s SSH-session environment are written into steps 3 and 1.
 - **Security S4:** accepted. The page says refresh every copy; step 8 records each copy's SHA-256 beside `dev/tools/remote.py`'s (step 4).
+
+## Closeout (partial, handoff) -- Claude Sonnet 5.5 (Implementer) -- 2026-12-09
+
+Steps 1 and 2 are done and committed; steps 3 to 8 are not started. The plan stays at ready-to-implement for the next agent.
+
+Done: step 1 at `015ef9a8b` (measurements in its message); step 2 at `ae5b5b9d4` (the rename, the `remote` install row, the module twin and first page), `23b275158` (lock rows for `dev/measurement/architecture_review.md` and `dev/modules/test-graph.md`) and `188f97656` (the adoption roster test lists `remote`).
+
+Remaining:
+- **The 29 failures.** Cause found and fixed. The 13-file run at `ae5b5b9d4` failed 29 cases; a rerun of `tests/test_upgrade_module_additions.py` and `tests/test_upgrade.py` at that commit failed 25 (full ids in `/private/tmp/claude-501/s/527265470736/scratchpad/remote-failures.txt`, outside the repository), all of them `test_each_first_adoption_appends_its_task_after_original_board[<module>]`. Cause: `assert set(_ADOPTION_MODULES) == set(_MODULE_MAPPINGS)` failed because the roster lacked `remote`. At `f2afdbed3` (throwaway worktree, since removed with nothing in it) the `reflections` case passes in 1.0 s; at HEAD it failed in 0.08 s with "Extra items in the right set: 'remote'". Adding `remote` to `_ADOPTION_MODULES` makes the `remote` and `reflections` cases pass (2 passed). I did not rerun all 25, the three `test_upgrade.py` cases that failed in the first run (they passed in the second), or the 13-file batch after the fix. Rerun `tests/test_upgrade_module_additions.py` and `tests/test_upgrade.py` before step 3.
+- **Lock adoption: not done.** The coordinator said go ahead and records that the Maintainer's accepted Decision covers it: the proposal names the lock file among what it touches, and `remote.py` replaces Cairn's own `vm.py`, so leaving it unlocked would lose coverage `vm.py` had. Still to do: add `remote` under `modules_add` in `dev/.cairn/profile.yml`, then `python install/scaffold.py upgrade --target . --adopt-module remote`, commit the lock in the same command, and check whether the new `remote` adoption case in the roster test still passes. Record that the coordinator decided this, and why, in the final closeout.
+- **Steps left:** 3 (delete the pytest guard; remove only `CAIRN_REMOTE_PYTEST_BASETEMP` from the `_run_here` environment tuple; the `-m pytest` `tmp_path` test; delete the guard test near line 715 of `tests/test_interpreted_rows.py` and the guard cases in `tests/test_remote_tool.py`; edit line 64 of `tests/quality_gate_unused_def_whitelist.py`), 4 (host from the launcher file name), 5 (`wsl`, `transfer_windows`, branch-name refusal), 6 (`write_local_env` only when `install/_scaffold` exists), 7 (full module page, description row check, CHANGELOG entries, `scaffold.py --dry-run`), 8 (first real run). Each step: stage, claim alone, refresh the template twin and its lock rows.
+- **Host file and launcher copies.** `~/.cairn/remotes.json` is a 0600 copy of `~/.cairn/vms.json` (identical bytes); `vms.json` stays until this plan is archived. No launcher copy exists yet and no `CAIRN_LAUNCHER_CAIRN_REMOTE_*` setting is made; step 8 makes them (real copies named `cairn-remote-linux` and `cairn-remote-windows`, no `.py`, shebang, executable bit, outside the checkout). `pyproject.toml` already has `launchers = ["cairn-remote"]` and needs `cairn-remote-linux` and `cairn-remote-windows` at step 8. No WSL host exists in the host file. Keep `load_hosts` as the format's one owner (the environment plan's later `set-host` calls it).
+- **Step 8: report the approved file count to the coordinator before the first real run.** Also, from the coordinator: during the real Windows run, find out how a Python graph run goes there through the graph's own runner, not plain pytest. `native.run_child` (`dev/tools/_test_graph/languages/native.py`) uses `os.killpg`, `os.pread` and `pass_fds` with `start_new_session`, and Python's runner calls it (`languages/python/runner.py` line 139; its `stop()` runs in a `finally`). Record the command and its output: does the run pass, does `stop()` fail, does Windows take another path. Report it as a fact; do not change `run_child` in this plan.
+- **Test runs so far.** Mac, Python 3.13.13: `tests/test_remote_tool.py`, `test_interpreted_rows.py`, `test_notice_install.py` (87 passed); the 13-file batch above (29 failed, 453 passed); the two-file rerun (25 failed, 294 passed). `tests/check_cairn.py` fails at `dev/release/report_boundary.py:57`, which another plan owns; leave it.
+- **Uncommitted files.** None of mine. The working tree holds other agents' edits (`pyproject.toml`, `install/_scaffold/config.py`, `layout_catalog.py`, the lock and `tests/test_interpreted_rows.py` carry another build's hunks with no `remote` content; check `git diff` shows only your lines before committing any of them).
