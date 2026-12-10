@@ -13,7 +13,7 @@ The Maintainer approved correcting the pre-push confidentiality check to cover e
 
 ## Context
 
-The [accepted push rule](archive/2026-12-08-claude-simplify-the-push-rule.md) asks agents to confirm that pushed commits hold no credentials or private data. Sweep B on commit `3b62af674e654cba537c14c73414a8adffaebca3` found that the specified `git diff <upstream>..HEAD --stat` reports file names and counts, and shows only the net difference between the two trees.
+The [accepted push rule](2026-12-08-claude-simplify-the-push-rule.md) asks agents to confirm that pushed commits hold no credentials or private data. Sweep B on commit `3b62af674e654cba537c14c73414a8adffaebca3` found that the specified `git diff <upstream>..HEAD --stat` reports file names and counts, and shows only the net difference between the two trees.
 
 ## Proposal
 
@@ -33,7 +33,7 @@ Keeping the diffstat leaves the check unable to see contents. Reading one full d
 
 ## Documentation / doctrine surface
 
-Make the same exact replacement in [`dev/agent_collaboration.md`](../agent_collaboration.md#ordered-remote-actions) and [`templates/core/dev/agent_collaboration.md`](../../templates/core/dev/agent_collaboration.md#ordered-remote-actions). The self-hosted and installed instructions each state the pre-push check where the agent follows it.
+Make the same exact replacement in [`dev/agent_collaboration.md`](../../agent_collaboration.md#ordered-remote-actions) and [`templates/core/dev/agent_collaboration.md`](../../../templates/core/dev/agent_collaboration.md#ordered-remote-actions). The self-hosted and installed instructions each state the pre-push check where the agent follows it.
 
 ## Evidence / verification plan
 
@@ -69,3 +69,9 @@ The proposal makes the existing confidentiality check cover the history a push s
 **ACCEPTED.** The Maintainer selected the first option, “Approve the narrow wording repair,” in the chat dialog about privately checking the outgoing commits. Their exact reply was:
 
 > 1
+
+## Implementation verification -- Codex Sol -- 2026-12-10
+
+Implemented at `cf020e7e71b0388b33f06a52d2375192e91dcff2`. I compared both collaboration files with the accepted revision and found exactly the approved replacement in each. The rule still requires the same Maintainer request, branch choice, pre-commit checks and push limits. Scoped finalize refreshed the existing collaboration lock digest alone.
+
+On Python 3.13.13 in a fresh, detached checkout of that commit, claim, link, snippet and neutrality checks passed. The prose comparison reported one changed sentence in each guide. The integrity verifier matched 107 recorded files. Both release prose scans exited 0. `tests/check_cairn.py` found no issues across 229 Markdown files, with two existing advisories and 365 external links unprobed. `content_scan.py --audit` found no flags across 199 files. I ran no push or behavioral test. The release's final candidate still needs its own Sweep B checks.
