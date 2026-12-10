@@ -18,6 +18,7 @@ Guards:
 - templates/modules/default-on/claim_check.py
 - tests/measurements.py
 - dev/tools/git_read.py
+- dev/tools/tool_startup.py
 - tests/verify_counts.py
 
 Whole-file guard reasons:
@@ -28,6 +29,7 @@ templates/skills/_lib/git_read.py — the test's reader checks run through this 
 templates/modules/default-on/claim_check.py — check_cairn composes this checker.
 tests/measurements.py — check_cairn loads this registry.
 dev/tools/git_read.py — the test copies this helper beside the scripts it runs and mutates its text to assert the reader checks.
+dev/tools/tool_startup.py — the copied self-check loads this helper to execute the Git reader.
 tests/verify_counts.py — the test copies this verifier beside check_cairn, which loads it.
 """
 
@@ -85,6 +87,7 @@ def _check_cairn_delivery(base: Path, *, literal_decoy: bool = False,
         "templates/modules/team-gated/content_scan.py",
         "templates/modules/team-gated/link_check.py",
         "dev/tools/git_read.py",
+        "dev/tools/tool_startup.py",
         "templates/skills/_lib/git_read.py",
         "templates/skills/_lib/tool_startup.py",
     )
