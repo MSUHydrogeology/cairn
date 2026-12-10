@@ -18,8 +18,6 @@ The process is version-independent: the roster, the method, and the cut steps ar
 
 ## The sweeps
 
-### The sweep roster
-
 Eight independent review areas. Different owners can run them in parallel and report to one findings list for the Maintainer to triage before the release.
 
 Each sweep owns one question:
@@ -45,7 +43,9 @@ The lenses overlap slightly by design, but each **owns** a distinct question so 
 * **Verify before recording a finding.** A large fraction of first signals are false positives that one more check dissolves; this has held on every sweep run so far. Treat the first cheap signal as a *candidate*, confirm it against the real file, then record it. This is verify-before-asserting applied to the sweep itself, and it is what keeps the report trustworthy rather than noisy.
 * **Coordinate on contended files.** Cairn is a live multi-agent tree: claim before editing, read the active claim set, commit with explicit paths.
 
-### Sweep B: read shipped prose on the release candidate
+### Sweep details
+
+#### Sweep B: read shipped prose on the release candidate
 
 The Maintainer-assigned security reader reads every prose source the exact release candidate ships before the cut. Start with the candidate's tracked template inventory:
 
@@ -66,7 +66,7 @@ Before either command, verify that checkout `HEAD` is the candidate and that tra
 
 If candidate bytes change, reconcile the inventory, read changed and new shipped prose, and rerun affected scans from a fresh verified checkout of the final candidate. Carry an earlier read forward only after byte equality; carry scan results forward only after checking byte equality for the scanned files and relevant scanner inputs. This is the existing sweep B procedure, not an automatic release gate. Scanner silence is not proof of safety.
 
-### Sweep D: promises and guards
+#### Sweep D: promises and guards
 
 Sweep D also checks the promises and guards that changed since the last release. One reviewer, at the medium tier, reads the change from the last release tag to the candidate:
 
@@ -77,7 +77,7 @@ Sweep D also checks the promises and guards that changed since the last release.
 5. A finding on a protected test goes to the Maintainer, not into an ordinary edit. A protected test is one a release document names as a guard, a security-family test, or a guard on a shipped file (see `dev/rules/protected-surfaces.md`).
 6. Findings join the sweep's findings list for the Maintainer to triage. Other fixes are ordinary edits under the existing rules. The check does not ask to change how the graph selects, saves or certifies results; a graph-rule concern goes to the Maintainer as a design question.
 
-### Sweep G: redundancy and consolidation
+#### Sweep G: redundancy and consolidation
 
 Start from the latest [architecture assessment](../measurement/architecture_review.md#release-assessment), check what changed between its recorded commit and the release candidate, and update the assessment with what is worth combining or keeping separate.
 
@@ -85,7 +85,7 @@ Run `python -I dev/tools/code_map.py --recommend` and read one ranked lead per f
 
 Write a ranked list in the assessment; each recommendation names the copy, shared function, option needed, preserving test and lines it would delete. Give each rejected lead one line. A recommendation becomes work only through the usual proposal or plan.
 
-### Sweep H: lifecycle closeout
+#### Sweep H: lifecycle closeout
 
 **Close out lifecycle records before the cut.** Review the latest committed state of active and archived plans and any change-note records for accepted scope, required checks, unresolved findings, follow-ups and deferred work. Use the changes since the previous release to identify plans implemented wholly or partly in this version, including plans already archived; do not rely only on the active-plan list. For each follow-up, locate its recorded disposition: acted on with evidence, declined with a reason by the authorized decision-maker, filed as a linked issue, or retained as a named item on `dev/PLANNING.md`. Confirm that issue and board homes actually exist and carry enough context to resume the work. Filing an issue or board item does not itself authorize deferral of accepted scope or close a required check. Record the plans examined and unresolved items with the cut's existing sweep evidence; add no separate follow-up ledger. Treat old pending language as historical when later records supersede it. Fix genuinely easy, already-authorized items with applicable checks; bring meaningful remaining choices to the Maintainer in one batch. Defer only with the Maintainer's explicit disposition, a named live home and a revival condition. An unmet required check or criterion stays open.
 
@@ -139,6 +139,44 @@ Merge that commit into `master` with `git merge --ff-only`, so the tagged commit
 ### Step 4. Certify on every host
 
 Follow [Checks to run](#checks-to-run) on Mac, Linux and Windows using Python 3.13, and save each host's green verdict. If the candidate changes, confirm the graphs are green for it and run the security scans (step 5) on the commit to be signed. Then run the [spot check](#release-spot-check) on each host.
+
+#### Checks to run
+
+These are the mechanical gates; a sweep is judgement on top of them, not a substitute for them.
+
+**A green graph certifies.** On each required host (Mac, Linux and Windows), in a `git worktree` of the host's main checkout at the candidate commit (or the main checkout itself when it has no uncommitted changes), use Python 3.13. Every applicable test file needs eligible release evidence, and `python -B dev/release/graph_release.py certify` must exit 0. The command checks the exact Cairn checkout and release policy, then reads the graph verdict. A separate clone keeps its results in its own store, which is lost when the clone is deleted; `status` in the main checkout must show the certified result. The [certifying-run procedure](../rules/certifying-runs.md) says how to fill gaps. Keep each host's verdict for the release notes.
+
+On the Mac, after the verdict succeeds, run the independent gates:
+
+```bash
+python tests/quality_gate.py --sub neutrality --sub redundancy
+python tests/check_cairn.py
+```
+
+The existing whole-tree layout check refuses symlinks recorded in Git and symlinks or Windows junctions in Cairn's own checkout. For local layout-only verification, run `python tests/check_cairn.py --layout-only`.
+
+The graph checks the independent platform roster. The Mac additionally requires the `SECURITY_FAMILY` files and `tests/test_security_marker.py`, with at least one passing case in each. On the Mac, the graph accepts a skip in that family only when the test's committed `native` mark names the other host. The reviewed family pin still runs through the marker test. Each separate safety, security and release check remains due at its existing trigger.
+
+Name the interpreter alongside every suite figure — see `install/DEPENDENCY_BUDGET.md` for the canonical one. Security-capability sweeps are run through their own module runners rather than this list; see `install/SAFETY.md` for which surfaces carry which gate.
+
+**Retired files — a person runs this; nothing else fires it.** `upgrade --remove-retired` removes only files on the list `_RETIRED_INSTALLS` in `install/_scaffold/config.py`, so a template deleted without a row there leaves its file in every project, and nothing warns. Before each cut, run `git diff --name-status --no-renames --diff-filter=D <previous-tag> <new-tag> -- templates`. Then run the manifest comparison, which the diff cannot do and which also sees a template that stays while its mapping drops the destination: extract each tag with `git archive <tag>`, run `python install/scaffold.py --manifest` in each extraction, and list the destinations the old manifest has and the new one lacks. Add a row for each template an install could have written, with the SHA-256 of the template at the previous tag, at the new tag and at the commit before the one that deleted it (`git cat-file blob <rev>:<template>`; stop on a nonzero git exit, because a revision without the template would hash as the empty file). A template renamed to a destination still shipped needs no row: the comparison decides, not the diff. Control: from v0.3.0 to v0.4.0 the diff lists 20 templates, the collaboration agreement among them, and the comparison lists the same 20 destinations.
+
+**Upgrade check.** On the Mac, upgrade a project installed by each release the candidate upgrades from directly: every tag of the two previous minor releases and every earlier tag of the current minor (at 0.9.1: v0.7.0, v0.8.0, v0.8.1 and v0.9.0). For each, in scratch, install from a clone at the tag with a collaborative-team profile and commit, then follow `install/UPGRADE.md` with the candidate. `install/verify_integrity.py` must say OK at the end. A refusal, or a manual step the guide does not name, stops the cut. Put each route's result in the release notes.
+
+Two techniques that earned their place in past runs:
+
+* **Grep the tree for the outgoing version string first.** It proves the version is single-sourced in one command — the highest confidence per effort of any release check. Make it the first release-mechanics step.
+* **Test upgrades against a real prior version with `git worktree add <old-commit>`.** A throwaway worktree gives a genuine older base without touching the live checkout, so the upgrade round-trip runs on real trees rather than synthetic fixtures.
+
+#### Release spot check
+
+As part of the cut, after each host's graph is green, rerun a random sample of its green test files as a quality check on the graph:
+
+```bash
+python -B dev/release/graph_release.py spot-check
+```
+
+The command picks one tenth of the host's certified test files at random, rounding up, and checks that the rerun matches the saved collection and meets the release outcome rules. It prints its seed. Use `--seed N` to repeat the same choice. If the check fails, fix the cause and rerun on that host before proceeding. Mac, Linux and Windows can run theirs at the same time. The green graphs supply the release test evidence; the spot check needs no separate record.
 
 ### Step 5. Run the security scans in the cut clone
 
@@ -214,44 +252,6 @@ Then publish the Release and run the publication check with that local ZIP.
 Ask the Maintainer for the version DOI Zenodo mints for the published Release, and record it.
 
 * **After Zenodo mints the version DOI** for the new release, ask the Maintainer for it. Record it in the version-DOI comment at the foot of `CITATION.cff`, on the next development branch, since the tagged commit cannot change. The `doi:` field and the README badge hold the concept DOI, which covers all versions and does not change. Then confirm that the Zenodo record names the released version and note which archive it preserves. Put the version DOI in the GitHub release notes; the concept DOI stays the general citation.
-
-### Checks to run
-
-These are the mechanical gates; a sweep is judgement on top of them, not a substitute for them.
-
-**A green graph certifies.** On each required host (Mac, Linux and Windows), in a `git worktree` of the host's main checkout at the candidate commit (or the main checkout itself when it has no uncommitted changes), use Python 3.13. Every applicable test file needs eligible release evidence, and `python -B dev/release/graph_release.py certify` must exit 0. The command checks the exact Cairn checkout and release policy, then reads the graph verdict. A separate clone keeps its results in its own store, which is lost when the clone is deleted; `status` in the main checkout must show the certified result. The [certifying-run procedure](../rules/certifying-runs.md) says how to fill gaps. Keep each host's verdict for the release notes.
-
-On the Mac, after the verdict succeeds, run the independent gates:
-
-```bash
-python tests/quality_gate.py --sub neutrality --sub redundancy
-python tests/check_cairn.py
-```
-
-The existing whole-tree layout check refuses symlinks recorded in Git and symlinks or Windows junctions in Cairn's own checkout. For local layout-only verification, run `python tests/check_cairn.py --layout-only`.
-
-The graph checks the independent platform roster. The Mac additionally requires the `SECURITY_FAMILY` files and `tests/test_security_marker.py`, with at least one passing case in each. On the Mac, the graph accepts a skip in that family only when the test's committed `native` mark names the other host. The reviewed family pin still runs through the marker test. Each separate safety, security and release check remains due at its existing trigger.
-
-Name the interpreter alongside every suite figure — see `install/DEPENDENCY_BUDGET.md` for the canonical one. Security-capability sweeps are run through their own module runners rather than this list; see `install/SAFETY.md` for which surfaces carry which gate.
-
-**Retired files — a person runs this; nothing else fires it.** `upgrade --remove-retired` removes only files on the list `_RETIRED_INSTALLS` in `install/_scaffold/config.py`, so a template deleted without a row there leaves its file in every project, and nothing warns. Before each cut, run `git diff --name-status --no-renames --diff-filter=D <previous-tag> <new-tag> -- templates`. Then run the manifest comparison, which the diff cannot do and which also sees a template that stays while its mapping drops the destination: extract each tag with `git archive <tag>`, run `python install/scaffold.py --manifest` in each extraction, and list the destinations the old manifest has and the new one lacks. Add a row for each template an install could have written, with the SHA-256 of the template at the previous tag, at the new tag and at the commit before the one that deleted it (`git cat-file blob <rev>:<template>`; stop on a nonzero git exit, because a revision without the template would hash as the empty file). A template renamed to a destination still shipped needs no row: the comparison decides, not the diff. Control: from v0.3.0 to v0.4.0 the diff lists 20 templates, the collaboration agreement among them, and the comparison lists the same 20 destinations.
-
-**Upgrade check.** On the Mac, upgrade a project installed by each release the candidate upgrades from directly: every tag of the two previous minor releases and every earlier tag of the current minor (at 0.9.1: v0.7.0, v0.8.0, v0.8.1 and v0.9.0). For each, in scratch, install from a clone at the tag with a collaborative-team profile and commit, then follow `install/UPGRADE.md` with the candidate. `install/verify_integrity.py` must say OK at the end. A refusal, or a manual step the guide does not name, stops the cut. Put each route's result in the release notes.
-
-Two techniques that earned their place in past runs:
-
-* **Grep the tree for the outgoing version string first.** It proves the version is single-sourced in one command — the highest confidence per effort of any release check. Make it the first release-mechanics step.
-* **Test upgrades against a real prior version with `git worktree add <old-commit>`.** A throwaway worktree gives a genuine older base without touching the live checkout, so the upgrade round-trip runs on real trees rather than synthetic fixtures.
-
-### Release spot check
-
-As part of the cut, after each host's graph is green, rerun a random sample of its green test files as a quality check on the graph:
-
-```bash
-python -B dev/release/graph_release.py spot-check
-```
-
-The command picks one tenth of the host's certified test files at random, rounding up, and checks that the rerun matches the saved collection and meets the release outcome rules. It prints its seed. Use `--seed N` to repeat the same choice. If the check fails, fix the cause and rerun on that host before proceeding. Mac, Linux and Windows can run theirs at the same time. The green graphs supply the release test evidence; the spot check needs no separate record.
 
 ## After the tag
 
