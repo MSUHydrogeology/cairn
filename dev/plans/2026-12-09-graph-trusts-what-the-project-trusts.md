@@ -141,18 +141,33 @@ existing homes.
 
 <!-- cairn:end verification-commands -->
 
-## Plan review -- <reviewer> -- <YYYY-MM-DD>
+## Plan review -- Internal reviewer (Claude Sonnet 5.5) -- 2026-12-09
 
-One review of the plan. Say what you did, what did not work, and what would fix
-it.
+**Verdict: REVISE.** The scope matches the Decision, and the steps are the right size. Four things need fixing before anyone implements: the order against the three sibling plans contradicts them, step 5 misses places that read `pytest_config`, step 0 leaves the build contract to the implementer, and a Decision is labelled as if it were settled. I read the plan, the code it cites at `0e2806954` and the sibling plans' headers. I ran nothing.
 
 **Foundations** (one line each):
 
-1. **What already exists?** <what in the code already does this, or part of it, that the plan could use instead of building new>
-2. **Is the arc complete?** <what else has to change for this to work end to end: callers, twins, shipped copies, documents>
-3. **Is there a simpler set of changes, including fewer tests?** <one that delivers the same thing>
+1. **What already exists?** The reuse list is sound (`native.run_child`, `child_env`, `host_folder`, `build.dependencies`); I confirmed each exists in `languages/native.py` and `languages/build.py`. One gap: the wrapper must know the real compiler to call, and `_compiler` already resolves it, so say the wrapper receives that path from `_compiler` rather than looking it up again.
+2. **Is the arc complete?** No. See findings 1 and 2.
+3. **Is there a simpler set of changes, including fewer tests?** Mostly yes. The 12 test bullets are at the limit; the "kept refusals still fire" bullet re-tests code this plan does not edit and can go. Step 3's `strict_inputs` is the one optional mechanism (finding 4).
 
-A plan review does not reopen whether the idea should happen.
+**Findings**
+
+1. **The ordering contradicts the sibling plans, which now exist (blocking).** This plan says none is "on the board as a plan yet" (line 19); all three have plans at `awaiting-plan-review`, and they disagree with it.
+   - Release certification's plan (lines 19 to 20) says it must land after the graph trusts plan. This plan's step 7 waits for release certification. Neither can start.
+   - The environment plan (line 15) says its reader (its steps 2 to 5) lands before this plan's Python row and compiler lookups. This plan (line 23) says environment lands after its steps 1 and 4.
+   - The fold plan (line 41) recommends fold, then this plan, which agrees with this plan.
+   - Fix: pick one order for all four plans and say it once. The least costly: fold first; environment reader second (so step 1 reads one more source rather than leaving a hook); this plan; release certification last, as its own plan already says. Then step 7 no longer waits on release certification, and release certification handles the parity this plan produces. Replace the "written at the same time" paragraph with what the sibling plans actually say, and ask the Maintainer to confirm the order, since three plans are involved.
+2. **Step 5 lists too few edit sites (blocking).** `pytest_config` is read in more places than "Part G" and the `select.py` checks:
+   - `core/store.py` line 1071 (`_pytest_settings` reads the file with no guard), lines 1322 to 1341 (`pytest_hash`), and line 2449.
+   - `languages/python/runner.py` line 203 passes `-c <root>/<pytest_config>` to pytest.
+   Making the key optional means each of these takes the no-file case. Name them in the step and add `languages/python/runner.py` to its file list; the "non-Python project runs with no `pytest_config`" test in "Shown working" only covers them if they are all reached. Check by reading each site, not by a wide run.
+3. **Step 0 pushes design decisions to the implementer (should fix).** The build contract (what variables the build gets, what it must leave behind) and the program-naming rule are the interface that adopters will write projects against, so they are the Maintainer's to see before step 2, not a paragraph the implementer writes mid-flight. The plan already recommends answers; move them from "recommendation" into a short "Contract" section of this plan, flagged as the open question, so the Maintainer can accept it with the plan. Also name two spike risks in step 0 (b): CMake and `make` probe the compiler with `--version` and `-dM -E` before the real build, so the wrapper must pass those through unlogged and unchanged; and a wrapper run as `CC` needs an executable with an absolute interpreter in its first line, so it cannot use `/usr/bin/env`. The plan says "`/usr/bin/env`-free" but not why; one clause would help the implementer.
+4. **A Decision is written as settled (should fix).** Step 3 labels `strict_inputs` "(Decision)". Only the Maintainer decides, and line 89 lists it as an open question. Relabel it "Recommendation". My read: keep the key, because the Maintainer's words ("They can tighten it if they want") ask for a way to tighten, and a project test or build script cannot refuse an input the graph already read. If the Maintainer wants no key, step 3 shrinks.
+5. **Step 7 rests on one reply (should confirm).** "Yes, widen group 3 that way" is the only word for removing `refuse_host`; the plan itself says the survey reads those refusals as "not yet tested elsewhere", and nothing here has run on a non-Mac host. Put the open question to the Maintainer in these words: "Remove the Mac-only refusal for JavaScript, Julia, R and Rust, with the platform recorded in each result?" and name the list it refers to, so the answer is unambiguous.
+6. **Step 1 and the stripped environment (note for the Security Review, not a finding of mine).** Letting a project name a program inside the checkout, and run its own build, is a trust-boundary change. The plan keeps `child_env` and hashes the program, which is the right shape; I did not judge the sufficiency.
+
+**Not checked:** whether the wrapper approach works on `clang` and `gfortran` (step 0 measures it); the sibling plans beyond their ordering paragraphs; the module-page line numbers 199 and 263 (I saw the first paragraph at line 199 only); any non-Mac host.
 
 ## Code review -- <reviewer> -- <YYYY-MM-DD>
 
