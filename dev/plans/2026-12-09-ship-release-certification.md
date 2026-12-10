@@ -6,7 +6,7 @@
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`, `dev/rules/certifying-runs.md`
 
-Heavy tier, as the Decision fixed it. The proposal's body is not the whole scope: the Decision carries two Maintainer notes that change it (see "Scope check"). Read at `21d31fd33` (the proposal was reviewed at `9d162d60f`); nothing was run, and no test has been run for this plan.
+Heavy tier, as the Decision fixed it. The proposal's body is not the whole scope: the Decision carries two Maintainer notes that change it (see "Scope check"). The plan author read `21d31fd33` and reviewed proposal revision `9d162d60f`. The implementation checks are recorded below.
 
 ## Build summary
 
@@ -99,6 +99,14 @@ The existing independent exact-tree check took 19.44 seconds on Cairn's 1,516 tr
 
 At `d9287c2b0`, 31 of 54 tracked graph and Git reader Python sources lacked a lock row. The native-mark reader recognized 189 functions and methods, including 50 marks that name 197 variants. The two approved Windows skip rows are both in protected tests, where adding a native mark requires Security Review. Step 3 preserves their existing allowances and source predicates. `tests/test_security_marker.py` is in the `security` tier and in the 14-file Mac must-pass set. Use it for the independent membership check while retaining its existing manifest guard.
 
+## Candidate and receipt implementation — 2026-12-10
+
+`68364d981` implements the exact candidate, strict Git listing, installed-reader origin checks and roster policy. The disposable Mac candidate opened with 151 required files and 14 must-pass files. It refused a planted extra file. Two focused cases passed with Python 3.13.13. The new release file is registered in the installer. `3c61fcec8` records its hash in Cairn's lock, using the row from a clean scratch install.
+
+I timed the exact checkout check from the Step 3 source on macOS with Python 3.13.13. It took 9.48 seconds for the first check and 0.59 seconds for a repeat on Cairn's 1,518 leaves. On a disposable copy of LHM `6a25b1bc483b` (2,636 leaves), it took 14.72 seconds and 1.23 seconds respectively. The repeated check rereads and hashes local leaves against the committed bytes verified on the first check. Cairn's independent release verifier remains separate.
+
+`3c61fcec8` also reads host marks and acquisition receipts from committed blobs and checks each test's committed parent `conftest.py` files. The new mark reader matched all 189 current marks across 151 Python test files. In a clean detached candidate it accepted an exact opposite-host skip and refused the same skip on its own host and with no matching mark. It verified a recorded acquisition and refused an altered tree ID. Three existing focused Git and result-key checks passed in 2.50 seconds with macOS Python 3.13.13. `6ed740f06` moves MATLAB receipt handling to its runner with the existing macOS checks. A disposable comparison with the old implementation matched 11 report scenarios using stub Git reads. The public graph still needs the Step 4 call-site switch before the production receipt comparison.
+
 ## Scope check
 
 The proposal's goal and its two Maintainer directions stand: generalize the release certification, reuse rather than copy, and leave nothing in `_test_graph` that refers to `graph_release.py`. Two differences from the proposal's body, both the Maintainer's, quoted in its Decision:
@@ -110,7 +118,7 @@ Not in this plan and left on the board: removing `check_release_test_members.py`
 
 ## Shown working
 
-Proposed paths:
+Implementation paths:
 - `dev/tools/_test_graph/core/release.py`
 - `templates/modules/default-on/_test_graph/core/release.py`
 - `dev/release/graph_release.py`
