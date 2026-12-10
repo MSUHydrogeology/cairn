@@ -305,6 +305,9 @@ def test_real_cli_refuses_fifo(tmp_path: Path) -> None:
     codes = {item["code"] for item in result["diagnostics"]}
     assert "special-file" in codes
     assert "source.py" not in [row["path"] for row in result["files"]]
+    completed, result = _run(tmp_path / "real", "--planned", str(tmp_path / "pipe.py"))
+    assert completed.returncode == 1
+    assert "plan-read" in {item["code"] for item in result["diagnostics"]}
 
 
 @pytest.mark.skipif(os.name != "posix", reason="POSIX no-follow root walk")

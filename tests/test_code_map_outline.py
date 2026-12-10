@@ -1,0 +1,50 @@
+"""Public CLI checks for the architecture outline and reuse leads.
+
+Guards:
+- dev.tools.code_map.main
+- dev/tools/code_map.py
+"""
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+from tests._repo_root import repository_root
+
+SCRIPT = repository_root(Path(__file__)) / "dev/tools/code_map.py"
+
+
+def run_map(root, *args):
+    result = subprocess.run([sys.executable, "-I", str(SCRIPT), "--root", str(root), *args],
+                            capture_output=True, timeout=65, check=False)
+    return result, json.loads(result.stdout)
+
+
+def test_outline_planned_and_recommend(tmp_path):
+    (tmp_path / "api.py").write_text(
+        'def read_data():\n    """Read data records."""\n    return 1\n'
+        'def _read_copy():\n    """Read data records."""\n    return 1\n')
+    (tmp_path / "consumer.py").write_text('from api import _read_copy\n')
+    (tmp_path / "twin.py").write_bytes((tmp_path / "api.py").read_bytes())
+    plan = tmp_path / "plan.md"
+    plan.write_text('## Planned symbols\n| Symbol | Job |\n|---|---|\n| read_data | Read data records |\n')
+    process, result = run_map(tmp_path, "--outline")
+    assert process.returncode == 0, result["diagnostics"]
+    assert [(x["name"], x["summary"]) for x in result["outline"]] == [("read_data", "Read data records.")]
+    assert [x["name"] for x in result["shared_but_private"]] == ["_read_copy"]
+    process, result = run_map(tmp_path, "--planned", str(plan))
+    assert process.returncode == 0
+    assert result["planned"][0]["leads"][0]["name"] == "read_data"
+    process, result = run_map(tmp_path, "--recommend")
+    assert process.returncode == 0
+    assert result["recommendations"]["private_functions"] > 0
+    assert any(x["name"] == "read_data" for group in result["recommendations"]["folders"] for x in group["leads"])
+
+
+def test_outline_escapes_controls_after_cut(tmp_path):
+    (tmp_path / "api.py").write_text('def public():\n    """' + 'x' * 195 + '\u202e\U000e0041\x1b' + 'z' * 10 + '"""\n    pass\n')
+    process, result = run_map(tmp_path, "--outline")
+    assert process.returncode == 0
+    summary = result["outline"][0]["summary"]
+    assert '\\u202e' in summary and '\\U000e0041' in summary and '\\x1b' in summary
+    assert summary.endswith('zz')

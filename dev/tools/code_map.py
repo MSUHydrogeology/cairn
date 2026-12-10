@@ -2,15 +2,17 @@
 # SPDX-License-Identifier: MIT
 """Bounded, read-only filesystem map for the optional architecture module.
 
-The collector never imports or executes inspected files. It uses descriptor-
+The collector never imports or executes inspected files. Language readers load
+only from the tool's own installation, not from the inspected root. It uses descriptor-
 relative no-follow traversal on POSIX and a handle-relative backend for local
 NTFS roots on 64-bit Windows; unsupported systems receive an explicit
 incomplete result. Git revisions and HTML rendering are intentionally outside
 this filesystem-only first stage.
 
 Promises:
-- In isolated mode, emit bounded JSON describing Python symbols and
-  similarity neighbors without importing or executing scanned files.
+- In isolated mode, emit bounded JSON describing symbols and similarity
+  neighbors without importing or executing scanned files; load language
+  readers only from the tool's own installation.
 - Refuse unsupported or unsafe filesystem traversal with an explicit
   incomplete result, and report budget exhaustion instead of implying a
   complete scan.
@@ -918,26 +920,76 @@ def _planned_lines(path: str) -> tuple[list[dict[str, str]], str | None]:
     return [], None
 
 
-def _word_lead(text: str, outline: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def _lead_words(value: str) -> set[str]:
     common = {"a", "an", "and", "as", "at", "be", "by", "for", "from", "in", "is", "of", "on", "or", "the", "to", "with"}
-    def words(value):
-        return set(re.findall(r"[a-z0-9]+", re.sub(r"([a-z])([A-Z])", r"\1 \2", value).lower())) - common
-    wanted = words(text)
-    ranked = [(len(wanted & words(item["name"] + " " + item["summary"])), item) for item in outline]
+    return set(re.findall(r"[a-z0-9]+", re.sub(r"([a-z])([A-Z])", r"\1 \2", value).lower())) - common
+
+
+def _word_lead(text: str, outline: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    wanted = _lead_words(text)
+    ranked = [(len(wanted & _lead_words(item["name"] + " " + item["summary"])), item) for item in outline]
     ranked.sort(key=lambda pair: (-pair[0], pair[1]["path"], pair[1]["line"]))
     return [{"score": score, **item} for score, item in ranked[:5] if score]
+
+
+def _recommendations(symbols: list[dict[str, Any]], outline: list[dict[str, Any]],
+                     shared: list[dict[str, Any]]) -> dict[str, Any]:
+    by_key = {(item["path"], item["qualified_name"]): item for item in symbols}
+    targets = list(outline)
+    for item in shared:
+        source = by_key.get((item["path"], item["name"]))
+        if source:
+            targets.append({**item, "kind": source["kind"], "summary": source["summary"]})
+    private = [item for item in symbols if not item["public"]]
+    groups: dict[str, dict[tuple[str, str], dict[str, Any]]] = {}
+    quota = min(len(targets), MAX_COMPARISONS // max(1, len(private)))
+    index: dict[str, list[int]] = collections.defaultdict(list)
+    for position, target in enumerate(targets):
+        for word in _lead_words(target["name"] + " " + target["summary"]):
+            index[word].append(position)
+    for item in private:
+        folder = os.path.dirname(item["path"]) or "."
+        group = groups.setdefault(folder, {})
+        scores: collections.Counter[int] = collections.Counter()
+        for word in _lead_words(item["name"] + " " + item["summary"]):
+            scores.update(index.get(word, ()))
+        ordered = sorted(scores, key=lambda pos: (-scores[pos], targets[pos]["path"], targets[pos]["line"]))
+        word_quota = quota * 3 // 4
+        selected = ordered[:word_quota]
+        selected_set = set(selected)
+        remaining = [pos for pos in range(len(targets)) if pos not in selected_set]
+        fallback = min(quota - len(selected), len(remaining))
+        selected.extend(remaining[i * len(remaining) // fallback] for i in range(fallback))
+        choices = [targets[pos] for pos in selected]
+        choices = [choice for choice in choices if (choice["path"], choice["name"]) != (item["path"], item["qualified_name"])]
+        words = _word_lead(item["name"] + " " + item["summary"], choices)
+        candidates = [by_key[(choice["path"], choice["name"])] for choice in choices
+                      if (choice["path"], choice["name"]) in by_key]
+        shape, _ = _neighbors(candidates + [item], [item], False)
+        shape_leads = shape[0]["neighbors"] if shape else []
+        for kind, leads in (("word", words), ("shape", shape_leads)):
+            for lead in leads:
+                name = lead.get("name", lead.get("qualified_name"))
+                key = (lead["path"], name)
+                record = group.setdefault(key, {"path": key[0], "name": key[1], "word": 0, "shape": 0})
+                record[kind] += 1
+    return {"private_functions": len(private), "comparisons": quota * len(private),
+            "sampling": "up to three quarters by shared-word count; remainder evenly spaced among other targets",
+            "folders": [{"folder": folder, "leads": sorted(rows.values(),
+                         key=lambda row: (-(row["word"] + row["shape"]), row["path"], row["name"]))}
+                        for folder, rows in sorted(groups.items())]}
 
 
 def _walk(root_fd: int, root_name: str, args: dict[str, Any],
           filesystem: _PosixFilesystem | _WindowsFilesystem | None = None
           ) -> dict[str, Any]:
     filesystem = filesystem or _PosixFilesystem()
-    result = _empty_result(root_name, "planned" if args.get("planned") else "outline" if args.get("outline") else "release" if args["release"] else
+    result = _empty_result(root_name, "recommend" if args.get("recommend") else "planned" if args.get("planned") else "outline" if args.get("outline") else "release" if args["release"] else
                            "changed" if args["changed"] else "map")
     diagnostics = result["diagnostics"]
     records: list[dict[str, Any]] = []
     symbol_rows: list[dict[str, Any]] = []
-    outline_mode = bool(args.get("outline") or args.get("planned"))
+    outline_mode = bool(args.get("outline") or args.get("planned") or args.get("recommend"))
     source_batch: list[tuple[str, bytes]] = []
     sources: dict[str, dict[str, Any]] = {}
     dirs_seen: set[str] = set()
@@ -1183,6 +1235,9 @@ def _walk(root_fd: int, root_name: str, args: dict[str, Any],
         result["budgets"]["parser_seconds"] = round(parser_time + time.monotonic() - started, 3)
         result["budgets"]["symbols"] += sum(len(row.get("kinds", {})) for row in readers["files"])
         result.update(_outline_entries(sources, readers, diagnostics))
+        if args.get("recommend"):
+            result["recommendations"] = _recommendations(symbol_rows, result["outline"], result["shared_but_private"])
+            result["budgets"]["comparisons"] = result["recommendations"]["comparisons"]
         if args.get("planned"):
             planned, error = _planned_lines(args["planned"])
             if error:
@@ -1468,11 +1523,13 @@ def main(argv: list[str] | None = None) -> int:
                       help="compare the whole tree using the bounded pair sample")
     mode.add_argument("--outline", action="store_true", help="list public definitions")
     mode.add_argument("--planned", metavar="PLAN", help="compare a plan's symbol table")
+    mode.add_argument("--recommend", action="store_true", help="group reuse leads by folder")
     args = parser.parse_args(argv)
     changed, rejected = _changed_paths(args.changed)
     root = os.path.abspath(args.root)
     packed = {"root": root, "changed": changed, "release": bool(args.release),
-              "outline": bool(args.outline), "planned": os.path.abspath(args.planned) if args.planned else None}
+              "outline": bool(args.outline), "planned": os.path.abspath(args.planned) if args.planned else None,
+              "recommend": bool(args.recommend)}
     if rejected:
         result = _empty_result(root, "changed")
         result["diagnostics"].extend(
