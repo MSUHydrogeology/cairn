@@ -294,3 +294,9 @@ The test-graph coverage comparison `83961d1ec..bf614d850` reported no new or inc
 | `tests/integration` | 125 |
 | `tests/security` | 458 |
 | `tests/unit` | 37 |
+
+## Windows outline retry — 2026-12-10
+
+The Windows graph run at `1fd82cc85` ran 83 files: 73 passed, nine skipped and one failed. The failing case, `tests/test_code_map_outline.py::test_outline_escapes_controls_after_cut`, raised `UnicodeEncodeError` while writing its fixture with Windows CP1252, before Code Map ran. The run reported 2,212 cases passed, 456 skipped and one failed.
+
+Commit `c0f0235e6` writes that fixture as UTF-8. On the Windows VM, Python 3.13.17 and pytest 9.0.3, the requested graph retry of `tests/test_code_map_outline.py` passed all four cases: one file passed, none skipped or failed. The graph reported 85 green files reused, 14 stale files outside the run and nine skipped files at that content. Those remaining files and release certification are not resolved by this retry.
