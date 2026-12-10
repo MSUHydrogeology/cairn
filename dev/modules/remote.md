@@ -16,6 +16,8 @@ such as a Linux virtual machine or a Windows virtual machine. Team-gated and opt
 The hosts are described in `~/.cairn/remotes.json` (or the file named by `CAIRN_REMOTES`), one entry per host, with the
 keys `ssh`, `os` (`posix` or `windows`), `checkout`, `transfer` and `python`. The file's docstring shows an example.
 
+For each named host, keep a real executable copy of `remote.py` outside the checkout, named `cairn-remote-<host>` with no `.py` suffix. Add that name to `[tool.test_graph] launchers` and point its `CAIRN_LAUNCHER_CAIRN_REMOTE_<HOST>` setting to the copy, replacing hyphens in the host name with underscores and using uppercase. The host name must match the host file exactly and use letters, digits or hyphens; the whole launcher name has a 40-character limit. A `"launcher": true` mark on a different host is refused. A copy named `cairn-remote` instead uses the marked host, or the only host when there is no mark. The graph checks each copy's hash against itself, not against `dev/tools/remote.py`; refresh every copy after each edit.
+
 This page is completed as the tool's behaviour is settled; read the tool's own docstring for what it promises today.
 
 The private scratch folder is a default, not a restriction. A tool can ignore `TMPDIR`. Pytest can also use a different folder when `--basetemp` is passed as an argument, through `PYTEST_ADDOPTS`, or in a project's `addopts`; pytest empties that folder when it starts, including any files the user needs. `PYTEST_DEBUG_TEMPROOT` replaces the temporary root. The host's shell environment passes through to the command, so variables set in its shell profile apply to every run.

@@ -14,12 +14,12 @@ The hosts are the user's own, so they live in ``~/.cairn/remotes.json`` (or the 
                  "python": "C:\\\\ProgramData\\\\miniconda3\\\\envs\\\\project\\\\python.exe",
                  "path_prefix": "C:\\\\Program Files\\\\Git\\\\usr\\\\bin"}}
 
-The optional key ``"launcher": true`` marks the host this tool sends ``test_graph.py run --launcher`` commands to; without
-it the only host is used, and several hosts are refused.
+For a copy named ``cairn-remote-<host>``, the suffix selects that exact host. For ``cairn-remote``, the optional key
+``"launcher": true`` marks the host; without it the only host is used, and several hosts are refused.
 
-The graph runs on a host one way: ``test_graph.py run --launcher cairn-remote ...``. The host setting
-``CAIRN_LAUNCHER_CAIRN_REMOTE`` names a copy of this one file kept outside the checkout (``[tool.test_graph] launchers``
-lists the name); the graph hashes that copy before its first run and after each run. The copy needs nothing beside it.
+For example, ``test_graph.py run --launcher cairn-remote-linux ...`` uses a copy named ``cairn-remote-linux``.
+``CAIRN_LAUNCHER_CAIRN_REMOTE_LINUX`` names that copy outside the checkout (``[tool.test_graph] launchers`` lists the
+name); the graph hashes that copy before its first run and after each run. The copy needs nothing beside it.
 The remote half runs from the host's own checkout (``dev/tools/remote.py _run_here``), so run ``sync`` before the first launcher
 run, and refresh the outside copy after each edit of this file (its SHA-256 is the launcher's identity). The preview
 (``--preview``), the approved file count (``--maintainer-approved``), ``-n`` and ``--retry`` are the graph's own ``run``
@@ -47,8 +47,8 @@ Promises:
   ``PATH`` for that command only. Each command gets its own default scratch
   folder. Cleanup touches only that invocation's folder.
   Importing this file only defines names.
-- ``identity`` answers the launcher's name, its host and the SHA-256 of this file, so the core can refuse a wrapper
-  whose target changes.
+- ``identity`` answers the launcher name, its selected host and the SHA-256 of this file; it refuses an unknown
+  host or a conflicting launcher mark, so the core can refuse a wrapper whose target changes.
 - ``run COMMIT -- ARGUMENT ...`` (a hex commit, not a host name) sends COMMIT to the host in a bundle and runs the graph's
   ``run`` arguments there, in a private worktree whose ``HEAD`` equals COMMIT with no change before and after;
   otherwise the remote half exits 3 and the run gives no pass. A closed standard input, or the time limit, ends the
@@ -462,9 +462,26 @@ def _run_remote(host: dict, words: list[str], route: str) -> int:
 # ---------------------------------------------------------------------------
 
 
+def _launcher_name():
+    name = Path(__file__).name
+    if name == "remote.py":
+        return NAME
+    if name == NAME or (len(name) <= 40 and re.fullmatch(r"cairn-remote-[A-Za-z0-9-]+", name)):
+        return name
+    raise ValueError("launcher file must be named cairn-remote or cairn-remote-<host>")
+
+
 def _launcher_host(hosts):
-    chosen = [host for host in hosts.values() if host.get("launcher") is True] or (
-        list(hosts.values()) if len(hosts) == 1 else [])
+    name = _launcher_name()
+    marked = [key for key, host in hosts.items() if host.get("launcher") is True]
+    if name != NAME:
+        key = name[len(NAME) + 1:]
+        if key not in hosts:
+            raise ValueError(f"launcher host {key!r} is not in the host file")
+        if any(mark != key for mark in marked):
+            raise ValueError(f"launcher host {key!r} contradicts the marked host")
+        return hosts[key]
+    chosen = [hosts[key] for key in marked] or (list(hosts.values()) if len(hosts) == 1 else [])
     if len(chosen) != 1:
         raise ValueError('name one host with "launcher": true in the host file')
     return chosen[0]
@@ -473,7 +490,7 @@ def _launcher_host(hosts):
 def identity():
     """Return the answer to ``identity``: name, host and the SHA-256 of this file."""
     host = _launcher_host(load_hosts())
-    return {"name": NAME, "host": host["ssh"], "sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
+    return {"name": _launcher_name(), "host": host["ssh"], "sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
 
 
 def _bundle(commit, folder):

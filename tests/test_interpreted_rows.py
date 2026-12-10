@@ -668,7 +668,8 @@ def test_the_local_half_sends_the_graph_command_only_through_the_payload_route(m
     monkeypatch.chdir(repo)
     host = {"ssh": "vm", "os": "posix", "checkout": "/home/c/cairn", "transfer": "/home/c/Transfer",
             "python": "/home/c/py", "launcher": True}
-    monkeypatch.setattr(remote_tool, "load_hosts", lambda path=None: {"linux": host})
+    monkeypatch.setattr(remote_tool, "__file__", str(tmp_path / "cairn-remote-linux"))
+    monkeypatch.setattr(remote_tool, "load_hosts", lambda path=None: {"linux": host, "other": {**host, "ssh": "other", "launcher": False}})
     sent, digests = [], []
     real_run, real_popen = subprocess.run, subprocess.Popen
 
@@ -697,6 +698,7 @@ def test_the_local_half_sends_the_graph_command_only_through_the_payload_route(m
     payload = line.rsplit(" ", 1)[1]
     route, words = json.loads(base64.urlsafe_b64decode(payload))
     assert code == 7 and route == "launch" and words[1] == commit and words[2] == digests[0] and words[3] == "--"
+    assert sent[0][-2] == "vm"
     assert words[4:] == ["/home/c/py", "dev/tools/test_graph.py", "run", "--files", "tests/a & b.py", "$(x)"]
     assert "a & b" not in line and "$(x)" not in line  # the arguments travel inside the encoded payload only
     assert not _git(repo, "for-each-ref", "refs/cairn-launch").stdout  # the temporary ref is gone
@@ -711,6 +713,31 @@ def test_the_launcher_answers_its_name_host_and_file_hash(monkeypatch):
     monkeypatch.setattr(remote_tool, "load_hosts", lambda path=None: {"one": host, "two": host})
     with pytest.raises(ValueError, match="launcher"):
         remote_tool.identity()
+
+
+@pytest.mark.parametrize("name, marked, expected", [
+    ("cairn-remote", "one", "vm-one"),
+    ("cairn-remote-two", None, "vm-two"),
+    ("cairn-remote-two", "two", "vm-two"),
+    ("cairn-remote-missing", None, None),
+    ("cairn-remote", None, None),
+    ("cairn-remote-two", "one", None),
+])
+def test_launcher_identity_selects_named_or_marked_host(tmp_path, monkeypatch, name, marked, expected):
+    copy = tmp_path / name
+    copy.write_bytes(Path(remote_tool.__file__).read_bytes())
+    hosts = {key: {"ssh": f"vm-{key}", "os": "posix", "checkout": "c", "transfer": "t", "python": "p"}
+             for key in ("one", "two")}
+    if marked:
+        hosts[marked]["launcher"] = True
+    monkeypatch.setattr(remote_tool, "__file__", str(copy))
+    monkeypatch.setattr(remote_tool, "load_hosts", lambda path=None: hosts)
+    if expected is None:
+        with pytest.raises(ValueError, match="launcher|host"):
+            remote_tool.identity()
+    else:
+        assert remote_tool.identity() == {"name": name, "host": expected,
+                                           "sha256": hashlib.sha256(copy.read_bytes()).hexdigest()}
 
 
 # ---------------------------------------------------------------------------
