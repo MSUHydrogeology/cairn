@@ -1,7 +1,7 @@
 # Plan: The plan's symbol list, the reviewer's check and the release-cut recommendations
 
 **Source proposal**: dev/proposals/archive/2026-12-09-claude-strengthen-the-architecture-module.md
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/conventions.md`, `dev/rules/testing.md`
@@ -79,6 +79,28 @@ Read at `21d31fd33`. I read the plan, both template twins, the module page, `dev
 **What I did not check**: that the replay can score seven jobs fairly (it depends on plan 1's tool, not yet built); that the lock rows named in the work (`dev/.cairn/cairn-lock.yml`) will refresh without conflict; whether the template edits touch a protected surface (I found none listed, but did not read `dev/rules/protected-surfaces.md` in full).
 
 **Satisfiers**: findings 1 to 4 are doc edits to the plan (`accept` at archive); finding 5 is a doc edit.
+
+## Implementation and blind replays, 2026-12-10
+
+Steps 1 to 4 landed in `36f42b644`, `ada4e8afc`, `f6c38fe9d` and `d310e799f`. The closeout fixes in `1fd82cc85` corrected historical citations and removed three unused onboarding exceptions. The implementation agent reported exit 0 for the claim, link, snippet, neutrality, whole-tree and integrity checks on Cairn Python 3.13.13. The whole-tree check still reports that one link exception is unused. The standalone link check needs it for a link in instructions pasted into another file.
+
+Two independent agents used the current Code Map and an archive of `35abd704e` on Mac with Cairn Python 3.13.13. Both read the source before drawing conclusions. They received no expected helper names. The plan author received seven job descriptions.
+
+| Job | Plan author's chosen home | Matched the historical shared home |
+|---|---|---|
+| Bounded file read | `_session/contained.py::_read_regular_bytes` | Yes |
+| Atomic replacement | `_meter/ledger.py::_write_beside_and_rename` | No. The reference uses the session's shared replacement. |
+| Writer lock | `_graph/core/store.py::_writer_lock` | No. The reference moves the Meter copy to the session lease lock and leaves the graph lock in place. |
+| Display escape | `run_security_audit.py::escape_controls` | No. The author also named the session display encoder as a broader alternative. |
+| Sibling package loading | `session.py::_load_package` | No. The author found an existing copy. The reference moves the job to a shared loader. |
+| Bounded Git reads | `git_read.py::run_git` | Yes |
+| Checkout interpreter | `_session/interpreter.py::_resolve_interpreter` | Yes |
+
+I counted 3 of 7 chosen homes against the [shared-helpers reference](../proposals/archive/2026-12-08-claude-one-set-of-shared-helpers.md). That count excludes alternatives. The author ran `python -I dev/tools/code_map.py --root ARCHIVE --planned JOBS`. The measured run completed in 24.12 seconds with zero diagnostics. The report records code reading in addition to the ranked output, so the count measures the author workflow.
+
+The sweep reviewer ran `python -I dev/tools/code_map.py --root ARCHIVE --recommend` in 40.61 seconds with zero diagnostics. Code Map sampled candidates under its comparison budget and emitted 9,890 leads across 34 folders. The reviewer read the top lead per folder and made no actionable reuse recommendation, a score of 0 of 7 against the same reference. That result is for the bounded review and gives no estimate of all reuse candidates in the archive. The reviewer recorded each rejection privately. No extra tests ran.
+
+The plan-author score falls below the four-of-seven threshold in step 5. The Maintainer's earlier decision accepts the ranking tool as advisory. The remaining decision is whether to accept the measured plan-author workflow on the same terms for v0.11.
 
 ## Plan costs
 
