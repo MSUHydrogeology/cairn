@@ -1,5 +1,7 @@
 # Plan: Ship release certification in the graph core
 
+<!-- claim-check-allow: dev/tools/graph_release.py -->
+
 **Source proposal**: dev/proposals/archive/2026-12-09-claude-ship-release-certification.md
 **Status**: implementing
 **Plan review**: required(Internal + Internal Security Review)
@@ -106,6 +108,14 @@ At `d9287c2b0`, 31 of 54 tracked graph and Git reader Python sources lacked a lo
 I timed the exact checkout check from the Step 3 source on macOS with Python 3.13.13. It took 9.48 seconds for the first check and 0.59 seconds for a repeat on Cairn's 1,518 leaves. On a disposable copy of LHM `6a25b1bc483b` (2,636 leaves), it took 14.72 seconds and 1.23 seconds respectively. The repeated check rereads and hashes local leaves against the committed bytes verified on the first check. Cairn's independent release verifier remains separate.
 
 `3c61fcec8` also reads host marks and acquisition receipts from committed blobs and checks each test's committed parent `conftest.py` files. The new mark reader matched all 189 current marks across 151 Python test files. In a clean detached candidate it accepted an exact opposite-host skip and refused the same skip on its own host and with no matching mark. It verified a recorded acquisition and refused an altered tree ID. Three existing focused Git and result-key checks passed in 2.50 seconds with macOS Python 3.13.13. `6ed740f06` moves MATLAB receipt handling to its runner with the existing macOS checks. A disposable comparison with the old implementation matched 11 report scenarios using stub Git reads. The public graph still needs the Step 4 call-site switch before the production receipt comparison.
+
+## Graph entry and Cairn release wrapper — 2026-12-10
+
+`cf33eb367` switches the installed graph to its core verifier and the language runners' receipt handlers. Four existing native report checks passed on macOS with Python 3.13.13. In a disposable adopter, the public release verdict initially listed two gaps. After named acquisitions it kept both receipts and exited 0. The shipped graph no longer references Cairn's release tools.
+
+`a47797503` applies the fixed and configured child environment drops and restores the configured Python source path during release tests. In a disposable `src/` project without Cairn's release tools, security manifest or roster table, the configured import worked and a settled environment setting reached the test. Fixed and additional drops held, including a name present in the environment record. The verdict kept both receipts, and seed 17 selected and passed the source-layout file. The installed pytest plugin now owns the existing case shuffle so the spot check works without Cairn's conftest. These checks ran on macOS with Python 3.13.13.
+
+`7334e2ad` moves the Cairn-only entry to `dev/release/graph_release.py`. It retains the independent checkout and membership checks and verifies the policy digest before launching the graph under the same Python 3.13 with `-B`. Across its focused runs 122 cases passed with one existing Windows-only skip. Seven disposable probes checked the wrapper's interpreter, launch options, child exit, and refusals for an untracked initializer, missing required reader and same-count policy change. The adapter now delegates mark parsing to the graph reader. No test ran on a non-Mac host for this implementation stage.
 
 ## Scope check
 

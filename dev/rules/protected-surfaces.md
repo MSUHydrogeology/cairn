@@ -36,3 +36,5 @@ incomplete and has no egress path. The Meter,
 is copied byte-for-byte to `dev/tools/meter.py` and `dev/tools/_meter/`.
 
 Tests exempt from the promise-only cut. Cut only through a Security Review: tests of the surfaces above; the security-family files and `native` marks in test source; tests that a release document, `install/SAFETY.md`, `install/_scaffold/SECURITY_MUTATIONS.md` or a shipped file names as a guard. Other refusal, hostile-state and negative-guard tests take ordinary review. In a security-tier or `SECURITY_FAMILY` file, adding a `native` mark, changing its host, or dropping or widening its `variants` counts as a cut on the hosts the test leaves, and takes a Security Review.
+
+In the roster table, adding or widening an approved-skip row, removing a tier from the no-skip tiers, or removing a file from a host's must-pass list counts as a cut and takes a Security Review.

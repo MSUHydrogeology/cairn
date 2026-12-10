@@ -108,13 +108,13 @@ has `runner_for(backend)`, the one lookup that names it. Python's is
 `languages/python/runner.py`, which starts pytest and loads the plug-in beside it
 (`plugin.py`); MATLAB's is `languages/matlab/runner.py`, with its driver
 `test_graph_matlab_runner.m` in the same folder. A runner gives the core five things:
-`identity` (the runtime's evidence identity, or `None`; Python gives `None`), `run`
+`identity` (the runtime's evidence identity), `run`
 (start the named files and return a status and the evidence), `fold` (the per-file
 results to record), `collect` and `receipts` (the release acquisition for that
 language), and `live_progress` (whether files are reported as they finish). The core
 starts, folds and checks a run through these names and tests no framework name. The
-release readers `collect` and `receipts` call stay in `graph_release.py`, which reads
-the candidate tree. `core/runner.py` has the exact signatures.
+release check uses per-file evidence from `core/release.py` and the framework
+runner. `core/runner.py` has the exact signatures.
 
 A reader turns one file into facts: its code without comments and blank lines, one
 unit per definition (qualified name, kind, public or private, a digest, the names it
@@ -321,10 +321,26 @@ Skipped and aborted tests count as incomplete, and a crash fails every case it d
 Compiled tests and the JVM run with your rights and can read files and use the network. The compiler record shows
 the inputs the runner observed. Release collection for these compiled plugins remains unavailable.
 
-## Cairn's own parts
+## Release certification
 
-Release certification (`run --certification`, `certify --release`) and the
-release roster checks use Cairn's own `graph_release.py` and
-`tests/security_manifest.py`, which are not installed. These commands refuse
-with one line here. `_test_graph/core/roster.py` reads a `[tool.test_graph_roster]`
-table only if the project writes one.
+Run the release check from a clean checkout of the candidate commit and use `-B`
+to keep Python bytecode files out of it. The verdict lists the required files with
+missing or stale receipts. Record evidence for those files with
+`python -B dev/tools/test_graph.py run --certification --files <paths>`, then run
+`python -B dev/tools/test_graph.py certify --release` again. To rerun a sample of
+a certified roster, use `python -B dev/tools/test_graph.py run --release-spot-check`.
+
+The graph uses the project's configured tests when there is no roster table.
+A `[tool.test_graph_roster]` table can define tiers, platform membership and
+release skip rules. Set `host_marker = "native"` in `[tool.test_graph]` to read
+`@pytest.mark.native("nt")` or `@pytest.mark.native("posix")` from committed
+Python tests. An optional `variants=(...)` names exact parameter IDs. A marked
+case needs an applicable host whose roster runs its file.
+
+Release pytest uses the configured `pythonpath` directories. Use
+`release_env_drop = ["VARIABLE"]` in `[tool.test_graph]` to exclude additional
+inherited variables. A settled project setting from the worktree's environment
+record can supply a value when that name survives the drop list and the invocation
+does not set it.
+
+Cairn applies its own independent release checks in addition to the graph verdict.
