@@ -376,10 +376,10 @@ faithful at all three checkpoints of the loop:
    surface references a Cairn-internal-only path (`docs/methodology/*`) that is neither
    transplanted into the install set nor marked a deliberate citation — a
    reference that resolves in the Cairn source but **dangles once installed**.
-   When run: `python tests/check_cairn.py` — at review time, and in the
-   **maintainer-run** release checklist (`dev/release/security_check.py` invokes
-   it, when a maintainer runs that). This is the automatable flagship; its
-   mechanics live in
+   Cairn runs `python tests/check_cairn.py` directly from its source checkout
+   at review time and during the
+   [source checkout release procedure](https://github.com/MSUHydrogeology/cairn/blob/master/dev/release/RELEASE_PROCESS.md#checks-to-run).
+   Its mechanics live in
    [`../../install/fidelity-check.md`](../../install/fidelity-check.md) >
    "The loop-fidelity gate".
 3. **Adoption → canonical (#54) — drift surfacing.** A session-start / goodnight

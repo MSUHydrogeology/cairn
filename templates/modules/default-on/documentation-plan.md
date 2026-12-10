@@ -2,8 +2,8 @@
 <!-- `docs/developer/` below is an illustrative example doc-tier (where an
      adopter might fold style guidance), not a claim about this tree —
      exempted from claim_check path resolution. -->
-<!-- The three blocks below are merged into files at the project root, where
-     `dev/DOCUMENTATION_PLAN.md` resolves; from this file's own folder it does not. -->
+<!-- The AGENTS.md block links from the project root. The plan and proposal
+     blocks give the path from the project root in text. -->
 # Module: documentation-plan
 
 <!-- promises: Installs by default, and a pinned module list that omits it leaves it uninstalled. Names only sections of the installed AGENTS.md that exist there. -->
@@ -129,7 +129,7 @@ helper integration lands.
 ### Block 2: `dev/proposals/_template.md` -- slot `documentation-tier-home`
 
 > **Doc tier home rule** -- route doc and doctrine changes by layer
-> per [`dev/DOCUMENTATION_PLAN.md`](dev/DOCUMENTATION_PLAN.md):
+> per the project's `dev/DOCUMENTATION_PLAN.md`:
 > cross-cutting prescription → governing layer (`AGENTS.md`);
 > deliberation about what to build → deliberation layer (`dev/`);
 > description of the software as it is → descriptive layer (`docs/`).
@@ -139,7 +139,7 @@ helper integration lands.
 ### Block 3: `dev/plans/_template.md` -- slot `documentation-tier-home`
 
 > **Doc tier home rule** -- route doc and doctrine changes by layer
-> per [`dev/DOCUMENTATION_PLAN.md`](dev/DOCUMENTATION_PLAN.md):
+> per the project's `dev/DOCUMENTATION_PLAN.md`:
 > cross-cutting prescription → governing layer (`AGENTS.md`);
 > deliberation about what to build → deliberation layer (`dev/`);
 > description of the software as it is → descriptive layer (`docs/`).

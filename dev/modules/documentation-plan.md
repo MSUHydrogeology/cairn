@@ -126,7 +126,7 @@ helper integration lands.
 ### Block 2: `dev/proposals/_template.md` -- slot `documentation-tier-home`
 
 > **Doc tier home rule** -- route doc and doctrine changes by layer
-> per [`dev/DOCUMENTATION_PLAN.md`](dev/DOCUMENTATION_PLAN.md):
+> per the project's `dev/DOCUMENTATION_PLAN.md`:
 > cross-cutting prescription → governing layer (`AGENTS.md`);
 > deliberation about what to build → deliberation layer (`dev/`);
 > description of the software as it is → descriptive layer (`docs/`).
@@ -136,7 +136,7 @@ helper integration lands.
 ### Block 3: `dev/plans/_template.md` -- slot `documentation-tier-home`
 
 > **Doc tier home rule** -- route doc and doctrine changes by layer
-> per [`dev/DOCUMENTATION_PLAN.md`](dev/DOCUMENTATION_PLAN.md):
+> per the project's `dev/DOCUMENTATION_PLAN.md`:
 > cross-cutting prescription → governing layer (`AGENTS.md`);
 > deliberation about what to build → deliberation layer (`dev/`);
 > description of the software as it is → descriptive layer (`docs/`).

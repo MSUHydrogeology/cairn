@@ -85,7 +85,7 @@ import urllib.request
 from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path, PureWindowsPath
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import unquote, urljoin, urlsplit
 from typing import Any
 
 
@@ -1243,7 +1243,100 @@ def _boundary_selector(value: object) -> str:
     return value
 
 
-def release_boundary(root: Path, scope_path: Path) -> int:
+_BOUNDARY_LITERAL = re.compile(r'(?<![\w/])dev[\\/][\w.\-/\\]*')
+_BOUNDARY_CAIRN = re.compile(r'`(cairn[\\/]dev(?:[\\/][^`]*)?)`', re.IGNORECASE)
+_CHECKOUT_REFERENCE = 'Cairn checkout reference'
+_ADOPTER_REFERENCE = 'possible adopter destination'
+_EXAMPLE_REFERENCE = 'kept example reference'
+_CHECKOUT_LITERAL = 'Cairn-only literal'
+_AMBIGUOUS_REFERENCE = 'ambiguous reference'
+
+
+def _boundary_resolve(source: str, target: str) -> str:
+    if target.startswith('/'):
+        return posixpath.normpath(target.lstrip('/'))
+    return posixpath.normpath(posixpath.join(posixpath.dirname(source), target))
+
+
+def _boundary_is_development(path: str) -> bool:
+    return path == 'dev' or path.startswith('dev/')
+
+
+def _boundary_link_context(
+    path: str,
+    target: str,
+    kept: set[str],
+    installed_sources: dict[str, tuple[str, ...]],
+    installed_paths: set[str],
+) -> str | None:
+    if target.startswith('<') and target.endswith('>'):
+        target = target[1:-1]
+    parsed = urlsplit(target)
+    if not parsed.path or parsed.scheme or parsed.netloc:
+        return None
+    name = unquote(parsed.path).replace('\\', '/')
+    source_target = _boundary_resolve(path, name)
+    if _boundary_is_development(source_target):
+        return _CHECKOUT_REFERENCE
+    if (path.startswith('examples/') and source_target.startswith('examples/')
+            and source_target in kept and '/dev/' in source_target):
+        return _EXAMPLE_REFERENCE
+    targets = [_boundary_resolve(dst, name) for dst in installed_sources.get(path, ())]
+    if any(_boundary_is_development(resolved) for resolved in targets):
+        if all(resolved in installed_paths and _boundary_is_development(resolved)
+               for resolved in targets):
+            return _ADOPTER_REFERENCE
+        return _AMBIGUOUS_REFERENCE
+    return None
+
+
+def _boundary_context_references(
+    path: str,
+    line: str,
+    kept: set[str],
+    tracked: set[str],
+    installed_sources: dict[str, tuple[str, ...]],
+    installed_paths: set[str],
+) -> tuple[dict[str, set[str]], bool]:
+    references: dict[str, set[str]] = {}
+    malformed = False
+    literal_text = list(line)
+    links = list(_LINK_RE.finditer(line))
+    if definition := _REFDEF_RE.match(line):
+        links.append(definition)
+    for match in links:
+        target = match[1]
+        try:
+            context = _boundary_link_context(path, target, kept, installed_sources, installed_paths)
+        except ValueError:
+            malformed = True
+            continue
+        if context:
+            references.setdefault(context, set()).add(target)
+            start, stop = match.span()
+            literal_text[start:stop] = ' ' * (stop - start)
+    for match in _BOUNDARY_CAIRN.finditer(line):
+        references.setdefault(_CHECKOUT_REFERENCE, set()).add(match[1])
+    for match in _BOUNDARY_LITERAL.finditer(''.join(literal_text)):
+        token = match[0].replace('\\', '/').rstrip('.')
+        adopted, checkout = token in installed_paths, token in tracked
+        if adopted and not checkout:
+            context = _ADOPTER_REFERENCE
+        elif checkout and not adopted:
+            context = _CHECKOUT_LITERAL
+        else:
+            context = _AMBIGUOUS_REFERENCE
+        references.setdefault(context, set()).add(token)
+    return references, malformed
+
+
+def release_boundary(
+    root: Path,
+    scope_path: Path,
+    *,
+    installed_sources: dict[str, tuple[str, ...]] | None = None,
+    details: bool = False,
+) -> int:
     """Report literal release references and tracked folder hygiene, offline.
 
     Promises:
@@ -1256,8 +1349,11 @@ def release_boundary(root: Path, scope_path: Path) -> int:
     - Accept the scope as a flat keep-list array or as an object with exactly
       ``kept`` and ``development``.
     - Work offline from the stage-zero index.
+    - With a published installer manifest, report confirmed Cairn checkout
+      references before grouped literal and installed-project references.
+      Keep ambiguous references visible and include their locations and
+      spellings when details are requested.
     """
-    from urllib.parse import unquote
     findings, incomplete, exempt = [], [], 0
     try:
         rel = scope_path if not scope_path.is_absolute() else scope_path.relative_to(root)
@@ -1329,7 +1425,11 @@ def release_boundary(root: Path, scope_path: Path) -> int:
         for directory in sorted(d for d in directories if d.count('/') == 1):
             if directory.split('/')[1] + '/' not in table:
                 findings.append(f'unlisted top folder: {directory}')
-    literal = re.compile(r'(?<![\w/])dev[\\/][\w.\-/\\]*')
+    references: dict[str, list[tuple[str, int, set[str]]]] = {}
+    kept_paths = set(kept)
+    tracked = set(paths)
+    installed_paths = {dst for destinations in (installed_sources or {}).values()
+                       for dst in destinations}
     for path in kept:
         if not regular(path):
             incomplete.append(f'nonregular kept index entry: {path}')
@@ -1340,11 +1440,24 @@ def release_boundary(root: Path, scope_path: Path) -> int:
             incomplete.append(f'{path}: {exc}')
             continue
         for number, line in enumerate(text.splitlines(), 1):
+            if installed_sources is not None:
+                contexts, malformed = _boundary_context_references(
+                    path, line, kept_paths, tracked, installed_sources, installed_paths)
+                if malformed:
+                    incomplete.append(f'malformed link: {path}:{number}')
+                if contexts and path == 'AGENTS.md':
+                    exempt += 1
+                    continue
+                for context, tokens in contexts.items():
+                    if context == _CHECKOUT_REFERENCE:
+                        findings.append(f'{context}: {path}:{number}')
+                    references.setdefault(context, []).append((path, number, tokens))
+                continue
             targets = [m.group(1) for m in _LINK_RE.finditer(line)]
             ref = _REFDEF_RE.match(line)
             if ref:
                 targets.append(ref.group(1))
-            hit = bool(literal.search(line))
+            hit = bool(_BOUNDARY_LITERAL.search(line))
             for target in targets:
                 try:
                     parsed = urlsplit(target)
@@ -1369,8 +1482,23 @@ def release_boundary(root: Path, scope_path: Path) -> int:
         print(f'  FINDING {item}')
     for item in sorted(incomplete):
         print(f'  INCOMPLETE {item}')
+    if installed_sources is not None:
+        for context in (_ADOPTER_REFERENCE, _EXAMPLE_REFERENCE, _CHECKOUT_LITERAL,
+                        _AMBIGUOUS_REFERENCE):
+            lines = references.get(context, [])
+            per_file = Counter(path for path, _, _ in lines)
+            print(f'  {context}: {len(lines)} line(s) in {len(per_file)} file(s)')
+            if context in (_CHECKOUT_LITERAL, _AMBIGUOUS_REFERENCE) and not details:
+                for path, count in per_file.items():
+                    print(f'    REVIEW {path}: {count} line(s)')
+        if details:
+            for context, lines in references.items():
+                for path, number, tokens in lines:
+                    names = ', '.join(repr(token) for token in sorted(tokens))
+                    print(f'    {context}: {path}:{number}: {names}')
     print(f'release-boundary: {len(kept)} kept file(s), {developed} development file(s) outside dev/')
-    status = 'INCOMPLETE' if incomplete else ('WITH FINDINGS' if findings else 'CLEAN')
+    needs_review = references.get(_CHECKOUT_LITERAL) or references.get(_AMBIGUOUS_REFERENCE)
+    status = 'INCOMPLETE' if incomplete else ('WITH FINDINGS' if findings or needs_review else 'CLEAN')
     print(f'release-boundary: {status}; {len(findings)} finding(s), {len(incomplete)} incomplete, {exempt} AGENTS.md pointer(s) exempt')
     return 2 if incomplete else 0
 

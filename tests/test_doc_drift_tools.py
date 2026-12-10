@@ -11,6 +11,7 @@ Guards:
 - install._scaffold.cli.main
 - install._scaffold.install.install_modules
 - install._scaffold.config._MODULE_MAPPINGS
+- dev.release.report_boundary.main
 - templates/modules/team-gated/link_check.py
 - templates/modules/team-gated/sync_doc_snippets.py
 - templates/skills/_lib/git_read.py
@@ -1047,6 +1048,83 @@ def test_release_boundary_accepts_flat_keep_list(tmp_path: Path):
     assert run().returncode == 2 and 'AGENTS.md must be tracked and kept' in run().stdout
     keep.write_text(json.dumps(['AGENTS.md', 'dev/tools/README.md']))
     assert 'overlapping classification: dev/tools/README.md' in run().stdout
+
+
+def test_cairn_release_report_distinguishes_checkout_and_installed_paths(tmp_path: Path):
+    import json
+
+    root = (tmp_path / "cairn").resolve()
+    root.mkdir()
+    assert _scaffold(root, ["doc-drift-prevention"]) == 0
+
+    def write(path: str, text: str) -> None:
+        target = root / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding="utf-8")
+
+    write("AGENTS.md", "Development entry.\n")
+    write("dev/README.md", "## The tree\n\n| Folder | Use |\n| `tools/` | Tools |\n")
+    write("dev/tools/README.md", "Tools.\n")
+    write("dev/tools/worker.py", "# source checkout worker\n")
+    write("dev/internal.md", "Cairn development notes.\n")
+    write("templates/guide.md",
+          "[installed](../tools/worker.py) and [checkout](<../dev/README.md>)\n"
+          "[unknown](../tools/unknown.py)\n")
+    write("templates/mixed.md", "[mixed](../tools/worker.py)\n")
+    write("docs/guide.md", "`dev/tools/worker.py`\n`dev/internal.md`\n")
+    write("examples/one/README.md", "[example](dev/notes.md)\n")
+    write("examples/one/dev/notes.md", "Kept example notes.\n")
+    scope = "dev/release/keep.json"
+    write(scope, json.dumps(["AGENTS.md", "templates/", "docs/", "examples/"]))
+
+    manifest = (
+        "# Cairn install manifest (destination<TAB>source<TAB>verbatim|substituted)\n"
+        "dev/modules/guide.md\tguide.md\tsubstituted\n"
+        "dev/onboarding/guide.md\tguide.md\tsubstituted\n"
+        "dev/modules/mixed.md\tmixed.md\tsubstituted\n"
+        "other/mixed.md\tmixed.md\tsubstituted\n"
+        "dev/tools/worker.py\tworker.py\tverbatim\n"
+    )
+    write("install/scaffold.py", f"print({manifest!r}, end='')\n")
+    caller = root / "dev/release/report_boundary.py"
+    shutil.copyfile(CAIRN_ROOT / "dev/release/report_boundary.py", caller)
+    subprocess.run(["git", "-C", str(root), "init", "-q"], check=True)
+    subprocess.run(["git", "-C", str(root), "add", "-f", "AGENTS.md", "dev/README.md",
+                    "dev/tools/README.md", "dev/tools/worker.py", "dev/internal.md",
+                    "templates", "docs", "examples"], check=True)
+
+    def run(*args: str, cwd: Path = root) -> subprocess.CompletedProcess[str]:
+        return subprocess.run([sys.executable, "-B", str(caller), *args], cwd=cwd,
+                              text=True, capture_output=True, check=False)
+
+    compact = run()
+    assert compact.returncode == 0, compact.stdout + compact.stderr
+    assert "FINDING Cairn checkout reference: templates/guide.md:1" in compact.stdout
+    assert "possible adopter destination:" in compact.stdout
+    assert "kept example reference:" in compact.stdout
+    assert "Cairn-only literal:" in compact.stdout
+    assert "REVIEW templates/mixed.md" in compact.stdout
+    assert "../tools/unknown.py" not in compact.stdout
+
+    detail = run("--details")
+    assert detail.returncode == 0, detail.stdout + detail.stderr
+    assert "possible adopter destination: templates/guide.md:1:" in detail.stdout
+    assert "ambiguous reference: templates/guide.md:2:" in detail.stdout
+    assert "ambiguous reference: templates/mixed.md:1:" in detail.stdout
+    assert "ambiguous reference: docs/guide.md:1:" in detail.stdout
+    assert "Cairn-only literal: docs/guide.md:2:" in detail.stdout
+    assert "kept example reference: examples/one/README.md:1:" in detail.stdout
+
+    write("templates/guide.md", "[installed](../tools/worker.py)\n")
+    review_only = run()
+    assert review_only.returncode == 0 and "WITH FINDINGS" in review_only.stdout
+    assert "  FINDING " not in review_only.stdout
+
+    wrong_root = run(cwd=tmp_path)
+    assert wrong_root.returncode == 2 and "INCOMPLETE" in wrong_root.stdout
+    write("install/scaffold.py", "raise SystemExit(1)\n")
+    missing_manifest = run()
+    assert missing_manifest.returncode == 2 and "INCOMPLETE" in missing_manifest.stdout
 
 
 def test_project_tests_can_use_both_locations_and_release_without_dev(tmp_path: Path):
