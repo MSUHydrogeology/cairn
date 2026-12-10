@@ -45,16 +45,14 @@ Promises:
 - ``run`` runs one command in the host's checkout; ``{python}`` stands for the
   configured interpreter; on Windows the configured folder goes first on
   ``PATH`` for that command only. Each command gets its own default scratch
-  folder. Direct configured Python pytest launches require an
-  explicit owned pytest base. Cleanup touches only that invocation's folder.
-  Importing this file only defines names (pytest loads it as a plugin on a host).
+  folder. Cleanup touches only that invocation's folder.
+  Importing this file only defines names.
 - ``identity`` answers the launcher's name, its host and the SHA-256 of this file, so the core can refuse a wrapper
   whose target changes.
 - ``run COMMIT -- ARGUMENT ...`` (a hex commit, not a host name) sends COMMIT to the host in a bundle and runs the graph's
   ``run`` arguments there, in a private worktree whose ``HEAD`` equals COMMIT with no change before and after;
   otherwise the remote half exits 3 and the run gives no pass. A closed standard input, or the time limit, ends the
   command's whole process group. No argument reaches a shell: the request travels as a base64 payload.
-- The pytest guard (below) refuses a second ``--basetemp``, an ``addopts`` override and a worker with another base.
 - ``check`` reports the checkout commit, visible test process count and last
   graph-run summary without changing the host. It never displays process arguments.
 - ``clean`` reports checkout changes and leaves temporary folders alone.
@@ -78,18 +76,11 @@ import threading
 import time
 from pathlib import Path
 
-try:
-    import pytest
-except ImportError:  # the local half and the commands run without pytest
-    pytest = None
-
 SSH_OPTIONS = ("-o", "ConnectTimeout=30", "-o", "ServerAliveInterval=60")
 KEYS = ("ssh", "os", "checkout", "transfer", "python")
 NAME = "cairn-remote"
 _COMMIT = re.compile(r"[a-f0-9]{40,64}\Z")  # a commit or a SHA-256 in hex
-_BASETEMP = "CAIRN_REMOTE_PYTEST_BASETEMP"
 _SECONDS = 24 * 3600  # the whole graph on a host: no real run takes a day
-_hookimpl = pytest.hookimpl if pytest is not None else (lambda **_: (lambda function: function))
 
 
 def _repo_root() -> Path:
@@ -335,58 +326,6 @@ def _raise_walk_error(error):
 
 
 # ---------------------------------------------------------------------------
-# The pytest guard (direct pytest on a host)
-# ---------------------------------------------------------------------------
-
-
-def check_basetemp(options, args):
-    """Refuse a run that does not use the one private base named by ``CAIRN_REMOTE_PYTEST_BASETEMP``."""
-    expected = os.environ.get(_BASETEMP)
-    if expected is None:
-        return
-    path = Path(expected)
-    flags = args[:args.index("--")] if "--" in args else args
-    bases = sum(arg == "--basetemp" or arg.startswith("--basetemp=") for arg in flags)
-    overrides = getattr(options, "override_ini", None) or ()
-    if (bases != 1 or any(item.partition("=")[0].strip() == "addopts" for item in overrides)
-            or not path.is_absolute() or path.resolve() != path
-            or not options.basetemp or Path(options.basetemp) != path
-            or getattr(options, "tx", None) or getattr(options, "px", None)):
-        raise pytest.UsageError("managed pytest requires its single private temporary base")
-
-
-class DirectTempGuard:
-    @_hookimpl(wrapper=True, tryfirst=True)
-    def pytest_load_initial_conftests(self, early_config, args):
-        check_basetemp(early_config.known_args_namespace, args)
-        if not early_config.pluginmanager.hasplugin(__name__):
-            raise pytest.UsageError("managed pytest requires the temporary-base plugin")
-        return (yield)
-
-
-def managed_pytest_main():
-    """Start direct managed pytest with a guard that a plugin-name option cannot remove."""
-    if not os.environ.get(_BASETEMP):
-        raise SystemExit("managed pytest has no temporary base")
-    raise SystemExit(pytest.main(sys.argv[1:], plugins=[DirectTempGuard(), sys.modules[__name__]]))
-
-
-@_hookimpl(wrapper=True, tryfirst=True)
-def pytest_load_initial_conftests(early_config, args):
-    check_basetemp(early_config.known_args_namespace, args)
-    return (yield)
-
-
-def pytest_configure(config):
-    """Each local worker uses its own child of the base."""
-    expected = os.environ.get(_BASETEMP)
-    if expected is not None and hasattr(config, "workerinput"):
-        worker = Path(expected) / ("popen-" + config.workerinput["workerid"])
-        if not config.option.basetemp or Path(config.option.basetemp) != worker:
-            raise pytest.UsageError("managed pytest worker has a different temporary base")
-
-
-# ---------------------------------------------------------------------------
 # The remote half: one command in a private worktree of one commit
 # ---------------------------------------------------------------------------
 
@@ -477,17 +416,6 @@ def launch_here(words, root, *, env=None, seconds=_SECONDS):
         _git(".", "worktree", "prune")
 
 
-def _configured_pytest(words: list[str]) -> int | None:
-    """Find a direct '-m pytest' invocation through the configured interpreter."""
-    executable = shutil.which(words[0])
-    if executable is None or Path(executable).resolve() != Path(sys.executable).resolve():
-        return None
-    index = 1
-    while index < len(words) and words[index] in ("-B", "-u", "-s", "-E"):
-        index += 1
-    return index if words[index:index + 2] == ["-m", "pytest"] else None
-
-
 def _run_here(payload: str) -> int:
     try:
         request = json.loads(base64.b64decode(payload, altchars=b"-_", validate=True))
@@ -509,21 +437,12 @@ def _run_here(payload: str) -> int:
         return 2
     try:
         env = dict(os.environ, TMPDIR=str(root), TEMP=str(root), TMP=str(root))
-        for key in ("CAIRN_REMOTE_PYTEST_BASETEMP", "CAIRN_GRAPH_LAUNCH_REQUEST",
+        for key in ("CAIRN_GRAPH_LAUNCH_REQUEST",
                     "CAIRN_APPROVED_TEST_FILES", "CAIRN_FULL_SUITE", "CAIRN_RELEASE_GATE_ACTIVE"):
             env.pop(key, None)
-        direct = _configured_pytest(words) if route == "run" else None
         if route == "launch":
             return launch_here(words, root, env=env)
-        if direct is not None:
-            base = str(root / "pytest")
-            env["CAIRN_REMOTE_PYTEST_BASETEMP"] = base
-            plugin = "dev.tools.remote"
-            words = [*words[:direct], "-c", f"from {plugin} import managed_pytest_main; managed_pytest_main()",
-                     "-p", plugin, "--basetemp", base, *words[direct + 2:]]
-        elif route == "run":
-            print("remote: private default scratch only. For enforced pytest isolation "
-                  "run the configured Python directly with -m pytest.", file=sys.stderr, flush=True)
+        print("remote: private default scratch only.", file=sys.stderr, flush=True)
         return subprocess.run(words, env=env, check=False).returncode
     except OSError as error:
         print(f"remote: could not start command: {error}", file=sys.stderr)

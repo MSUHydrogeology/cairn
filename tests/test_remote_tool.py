@@ -131,7 +131,6 @@ def local_vm(tmp_path, monkeypatch):
     checkout = tmp_path / "checkout"
     tools = checkout / "dev/tools"
     tools.mkdir(parents=True)
-    shutil.copy(Path(remote.__file__), tools / "remote.py")  # the guard pytest loads
     scratch = tmp_path / "scratch"
     scratch.mkdir()
     monkeypatch.chdir(checkout)
@@ -141,30 +140,19 @@ def local_vm(tmp_path, monkeypatch):
     return checkout, scratch
 
 
-@pytest.mark.parametrize("source", ["none", "command", "environment", "config"])
-def test_direct_pytest_uses_its_base_and_refuses_conflicts_before_setup(local_vm, monkeypatch, source):
+def test_direct_pytest_uses_and_removes_private_scratch(local_vm):
     checkout, scratch = local_vm
-    sentinel = checkout.parent / "another-project"
-    sentinel.mkdir()
-    marker = sentinel / "collected"
-    (checkout / "conftest.py").write_text(
-        f"from pathlib import Path\nPath({str(marker)!r}).touch()\n", encoding="utf-8")
+    result = checkout / "used-temp"
     (checkout / "test_example.py").write_text(
         'import os\nfrom pathlib import Path\n'
         'def test_private_base(tmp_path):\n'
-        '    assert tmp_path.is_relative_to(Path(os.environ["CAIRN_REMOTE_PYTEST_BASETEMP"]))\n',
+        '    Path("used-temp").write_text(str(tmp_path))\n'
+        '    assert tmp_path.is_relative_to(Path(os.environ["TMPDIR"]))\n',
         encoding="utf-8")
-    words = [sys.executable, "-B", "-m", "pytest", "-q", "test_example.py"]
-    if source == "command":
-        words += ["--basetemp", str(sentinel)]
-    elif source == "environment":
-        monkeypatch.setenv("PYTEST_ADDOPTS", f'--basetemp="{sentinel}"')
-    elif source == "config":
-        (checkout / "pytest.ini").write_text(f'[pytest]\naddopts = --basetemp="{sentinel}"\n', encoding="utf-8")
-        words += ["-o", "addopts="]  # the override would otherwise hide the conflict
-    assert remote.main(["_run_here", _request(words)]) == (0 if source == "none" else 4)
-    assert marker.exists() == (source == "none")
-    assert sentinel.is_dir() and not list(scratch.iterdir())
+    assert remote.main(["_run_here", _request([sys.executable, "-m", "pytest", "-q", "test_example.py"])]) == 0
+    used = Path(result.read_text())
+    assert used.is_relative_to(scratch) and not used.exists()
+    assert not list(scratch.iterdir())
 
 
 @pytest.mark.parametrize("status", [0, 7])

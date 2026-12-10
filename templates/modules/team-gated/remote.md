@@ -17,3 +17,5 @@ The hosts are described in `~/.cairn/remotes.json` (or the file named by `CAIRN_
 keys `ssh`, `os` (`posix` or `windows`), `checkout`, `transfer` and `python`. The file's docstring shows an example.
 
 This page is completed as the tool's behaviour is settled; read the tool's own docstring for what it promises today.
+
+The private scratch folder is a default, not a restriction. A tool can ignore `TMPDIR`. Pytest can also use a different folder when `--basetemp` is passed as an argument, through `PYTEST_ADDOPTS`, or in a project's `addopts`; pytest empties that folder when it starts, including any files the user needs. `PYTEST_DEBUG_TEMPROOT` replaces the temporary root. The host's shell environment passes through to the command, so variables set in its shell profile apply to every run.

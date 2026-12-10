@@ -61,7 +61,7 @@ WHITELIST: frozenset[str] = frozenset({
     # names that conftest plugins / pytest discovers by attribute name.
     "pytest_collection_modifyitems",
     "pytest_addoption",
-    # The test graph's pytest plugin (templates/modules/default-on/_test_graph/languages/python/plugin.py) and the VM guard (dev/tools/vm.py).
+    # The test graph's pytest plugin (templates/modules/default-on/_test_graph/languages/python/plugin.py).
     "pytest_load_initial_conftests",
     "pytest_cmdline_main",
     "pytest_configure",

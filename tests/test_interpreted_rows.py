@@ -713,19 +713,6 @@ def test_the_launcher_answers_its_name_host_and_file_hash(monkeypatch):
         remote_tool.identity()
 
 
-def test_the_pytest_guard_refuses_a_second_base_and_an_addopts_override(monkeypatch, tmp_path):
-    pytest.importorskip("pytest")
-    base = tmp_path.resolve() / "base"
-    monkeypatch.setenv("CAIRN_REMOTE_PYTEST_BASETEMP", str(base))
-    options = SimpleNamespace(basetemp=str(base), override_ini=None)
-    remote_tool.check_basetemp(options, ["--basetemp", str(base), "--", "t.py"])
-    for args, extra in ((["--", "t.py"], {}), (["--basetemp=a", "--basetemp", str(base)], {}),
-                        (["--basetemp", str(base)], {"override_ini": ["addopts="]}),
-                        (["--basetemp", str(base)], {"basetemp": str(tmp_path / "other")})):
-        with pytest.raises(pytest.UsageError):
-            remote_tool.check_basetemp(SimpleNamespace(**{**vars(options), **extra}), args)
-
-
 # ---------------------------------------------------------------------------
 # Python is a row: the shared identity and checks, its own execute
 # ---------------------------------------------------------------------------
