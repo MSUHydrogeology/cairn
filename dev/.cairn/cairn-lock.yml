@@ -104,7 +104,7 @@
     },
     {
       "dst": "dev/.cairn/scanner-check-allow.json",
-      "hash": "sha256:d63d057f99ed90f60ee213259dfc3ac4d11ea8c190b07a37c89a4f436fefb5f7",
+      "hash": "sha256:73cadaea7bf6c2ef01145db814441510d54e9474817b6ef9725fc97f68cf1248",
       "src": "modules/default-on/scanner-check-allow.json",
       "unrecoverable_base": true,
       "verbatim": false
@@ -147,7 +147,7 @@
     },
     {
       "dst": "dev/measurement/architecture_review.md",
-      "hash": "sha256:27930b50d4c3b98add3a702091754d0c50097491962f376c02c8be861452356b",
+      "hash": "sha256:94fef5d769c1b6a2729f8c5233a4c857fd05acf2a325e2ab473616d54336d6e5",
       "src": "modules/team-gated/architecture_review_template.md",
       "unrecoverable_base": true,
       "verbatim": false

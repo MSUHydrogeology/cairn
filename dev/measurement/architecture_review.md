@@ -134,7 +134,7 @@ findings are from the 2026-11-26 snapshot.
 ### v0.9.1 release assessment — 2026-12-02
 
 **What changed shape since `v0.9.0`?** One new shared helper:
-`dev/tools/repo_root.py` (byte-identical to `templates/skills/_lib/repo_root.py`)
+[the root helper](https://github.com/MSUHydrogeology/cairn/blob/4aaecf34f/dev/tools/repo_root.py) (byte-identical at that candidate to [its template copy](https://github.com/MSUHydrogeology/cairn/blob/4aaecf34f/templates/skills/_lib/repo_root.py))
 returns the project root from the file's own fixed place and checks for
 `AGENTS.md`. Most `dev/tools` files and their template twins now load it; a
 check in `tests/check_cairn.py` refuses new parent counting outside
