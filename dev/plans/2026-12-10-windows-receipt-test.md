@@ -32,6 +32,22 @@ After the test edit is committed, run the existing named receipt case on native 
 
 Run `python -B dev/tools/test_graph.py coverage BASE HEAD` for the committed implementation and resolve incomplete comparisons. Follow the standing prose gates for this plan and run `python dev/tools/claim_check.py` on it before committing. Graph refreshes use committed inputs and follow the testing rule.
 
+## Implementation assertion account
+
+Before the Windows run, the edited case was compared with its prior version.
+All assertions remain unchanged except that the zero-file run and original
+receipt origin and sequence comparisons execute once after one unrelated
+commit instead of nine times. The separate retention test is unchanged. The
+case still checks initial gaps and approval refusal; one admitted concurrent
+acquisition and its output; retained receipts, native skips and missing runtime
+origins; newer matching failures and the publication race; retry and read-only
+verification; missing receipt and canary behavior; guarded body, promise and
+document changes; the direct named pytest failure; and the unregistered skip.
+All graph CLI calls remain external except the original race injection. Timing
+prints report the concurrent acquisition and each external graph command. The
+300-second acquisition wait is provisional: the earlier 45-second wait expired
+on Windows, and the measured run will determine whether this bound is suitable.
+
 ## Plan review -- Codex (Reviewer) -- 2026-12-10
 
 No findings. The plan follows Decision 2 and preserves the fixture's real
