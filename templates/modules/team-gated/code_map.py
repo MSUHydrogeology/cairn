@@ -882,16 +882,62 @@ def _outline_entries(sources: dict[str, dict[str, Any]], readers: dict[str, Any]
     return {"outline": entries, "shared_but_private": shared}
 
 
+def _planned_lines(path: str) -> tuple[list[dict[str, str]], str | None]:
+    import importlib
+    contained = importlib.import_module(_kernel().__name__ + ".contained")
+    try:
+        raw = contained.read_regular_bytes(os.path.abspath(path), MAX_SOURCE)
+        lines = raw.decode("utf-8").splitlines()
+    except (OSError, ValueError, UnicodeError, RuntimeError) as exc:
+        return [], "Plan file could not be read safely: " + str(exc)
+    inside = False
+    for index, line in enumerate(lines):
+        if re.search(r"\bplanned symbols\b", line, re.IGNORECASE):
+            inside = True
+            continue
+        if inside and re.match(r"^#{1,3}\s", line):
+            break
+        if not inside or not line.strip().startswith("|"):
+            continue
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if cells != ["Symbol", "Job"]:
+            continue
+        result = []
+        for row in lines[index + 2:]:
+            if not row.strip().startswith("|"):
+                break
+            if len(row) > 400 or len(result) >= 200:
+                return [], "Planned symbols table exceeds its row or line limit."
+            cells = [cell.strip().strip("`") for cell in row.strip().strip("|").split("|")]
+            if len(cells) != 2:
+                return [], "Planned symbols table must have two columns."
+            if cells[0].lower() == "none":
+                return [], None
+            result.append({"symbol": cells[0], "job": cells[1]})
+        return result, None
+    return [], None
+
+
+def _word_lead(text: str, outline: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    common = {"a", "an", "and", "as", "at", "be", "by", "for", "from", "in", "is", "of", "on", "or", "the", "to", "with"}
+    def words(value):
+        return set(re.findall(r"[a-z0-9]+", re.sub(r"([a-z])([A-Z])", r"\1 \2", value).lower())) - common
+    wanted = words(text)
+    ranked = [(len(wanted & words(item["name"] + " " + item["summary"])), item) for item in outline]
+    ranked.sort(key=lambda pair: (-pair[0], pair[1]["path"], pair[1]["line"]))
+    return [{"score": score, **item} for score, item in ranked[:5] if score]
+
+
 def _walk(root_fd: int, root_name: str, args: dict[str, Any],
           filesystem: _PosixFilesystem | _WindowsFilesystem | None = None
           ) -> dict[str, Any]:
     filesystem = filesystem or _PosixFilesystem()
-    result = _empty_result(root_name, "outline" if args.get("outline") else "release" if args["release"] else
+    result = _empty_result(root_name, "planned" if args.get("planned") else "outline" if args.get("outline") else "release" if args["release"] else
                            "changed" if args["changed"] else "map")
     diagnostics = result["diagnostics"]
     records: list[dict[str, Any]] = []
     symbol_rows: list[dict[str, Any]] = []
-    outline_mode = bool(args.get("outline"))
+    outline_mode = bool(args.get("outline") or args.get("planned"))
     source_batch: list[tuple[str, bytes]] = []
     sources: dict[str, dict[str, Any]] = {}
     dirs_seen: set[str] = set()
@@ -1137,6 +1183,17 @@ def _walk(root_fd: int, root_name: str, args: dict[str, Any],
         result["budgets"]["parser_seconds"] = round(parser_time + time.monotonic() - started, 3)
         result["budgets"]["symbols"] += sum(len(row.get("kinds", {})) for row in readers["files"])
         result.update(_outline_entries(sources, readers, diagnostics))
+        if args.get("planned"):
+            planned, error = _planned_lines(args["planned"])
+            if error:
+                diagnostics.append(_diagnostic("plan-read", args["planned"], error,
+                                               "Use a readable regular plan file without linked path parts."))
+            elif not planned:
+                diagnostics.append(_diagnostic("planned-symbols-missing", args["planned"],
+                                               "No planned symbols table was found.",
+                                               "Add a Planned symbols table with Symbol and Job columns."))
+            result["planned"] = [{**row, "leads": _word_lead(row["symbol"] + " " + row["job"], result["outline"])}
+                                 for row in planned]
     result["diagnostics"].extend(
         _diagnostic("changed-path-missing", path,
                     "requested changed path was not found as a contained regular file",
@@ -1151,7 +1208,7 @@ def _walk(root_fd: int, root_name: str, args: dict[str, Any],
         result["neighbors"], result["sampling"] = _neighbors(
             symbol_rows, focal, args["release"])
         result["budgets"]["comparisons"] = result["sampling"]["compared"]
-    result["status"] = "incomplete" if result["diagnostics"] else "complete"
+    result["status"] = "incomplete" if any(d["code"] != "planned-symbols-missing" for d in result["diagnostics"]) else "complete"
     if outline_mode:
         def escape(value):
             if isinstance(value, str):
@@ -1410,11 +1467,12 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--release", action="store_true",
                       help="compare the whole tree using the bounded pair sample")
     mode.add_argument("--outline", action="store_true", help="list public definitions")
+    mode.add_argument("--planned", metavar="PLAN", help="compare a plan's symbol table")
     args = parser.parse_args(argv)
     changed, rejected = _changed_paths(args.changed)
     root = os.path.abspath(args.root)
     packed = {"root": root, "changed": changed, "release": bool(args.release),
-              "outline": bool(args.outline)}
+              "outline": bool(args.outline), "planned": os.path.abspath(args.planned) if args.planned else None}
     if rejected:
         result = _empty_result(root, "changed")
         result["diagnostics"].extend(
