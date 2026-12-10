@@ -175,7 +175,7 @@
     },
     {
       "dst": "dev/modules/documentation-plan.md",
-      "hash": "sha256:7621ebbb8caaaf499ca2a0ae946fd4629f78d68f0ca8498994fbb81769f47f3f",
+      "hash": "sha256:5b26ca6ee0eff3968b2073bbcc4a1336fcd8c0b4f46d940cbe4b1354bb1d8ac1",
       "src": "modules/default-on/documentation-plan.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -666,7 +666,7 @@
     {
       "base_hash": "sha256:b85b0009279daf15d0aca3a31a02205235241e1238938641083ffef0b85f39b2",
       "dst": "dev/tools/link_check.py",
-      "hash": "sha256:54c98955a31034cd0f376eb34740b0b656c42c770b0f71fb0ef52a8d94f1cec9",
+      "hash": "sha256:a2c429b0e4fe71e251ef1e95bac1bb7387337cb96ff635bce9e14becb7126234",
       "src": "modules/team-gated/link_check.py",
       "verbatim": true
     },
