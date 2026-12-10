@@ -454,6 +454,16 @@ with (folder / 'input').open('rb') as feed:
 _WINDOWS_STOP_SECONDS = 5.0
 
 
+@dataclass
+class _WindowsScratch:
+    folder: Path
+    removable: bool = True
+
+    def cleanup(self):
+        if self.removable:
+            shutil.rmtree(self.folder)
+
+
 class _WindowsJob:
     """An unnamed job the supervisor owns until it has checked descendant exit."""
 
@@ -534,13 +544,14 @@ class _WindowsJob:
 
 
 @contextmanager
-def _windows_process(folder, output):
+def _windows_process(scratch, output):
     job = _WindowsJob()
     process = None
     enrolled = False
     try:
+        scratch.removable = False
         try:
-            process = subprocess.Popen([sys.executable, '-I', '-S', '-B', '-c', _WINDOWS_WORKER, str(folder)],
+            process = subprocess.Popen([sys.executable, '-I', '-S', '-B', '-c', _WINDOWS_WORKER, str(scratch.folder)],
                                        stdin=subprocess.PIPE, stdout=output, stderr=subprocess.STDOUT)
         except OSError as error:
             raise ValueError('a native program could not start') from error
@@ -553,25 +564,30 @@ def _windows_process(folder, output):
             raise ValueError('the Windows native worker could not be released') from error
         yield process
     finally:
-        deadline = time.monotonic() + _WINDOWS_STOP_SECONDS
         try:
-            if process is not None:
-                if enrolled:
-                    job.stop(deadline)
-                elif process.poll() is None:
-                    process.kill()
+            _stop_windows_process(job, process, enrolled)
+        except BaseException as error:
+            raise ValueError(f'Windows native cleanup could not be confirmed; files kept at {scratch.folder}') from error
+        scratch.removable = True
+
+
+def _stop_windows_process(job, process, enrolled):
+    deadline = time.monotonic() + _WINDOWS_STOP_SECONDS
+    try:
+        if process is not None:
+            if enrolled:
+                job.stop(deadline)
+            elif process.poll() is None:
+                process.kill()
+    finally:
+        try:
+            job.close()
         finally:
-            try:
-                job.close()
-            finally:
-                if process is not None:
-                    try:
-                        process.stdin.close()
-                    finally:
-                        try:
-                            process.wait(timeout=max(0.0, deadline - time.monotonic()))
-                        except subprocess.TimeoutExpired as error:
-                            raise ValueError('the Windows native worker did not stop') from error
+            if process is not None:
+                try:
+                    process.stdin.close()
+                finally:
+                    process.wait(timeout=max(0.0, deadline - time.monotonic()))
 
 
 def _windows_status(folder, process):
@@ -598,7 +614,8 @@ def run_child(argv, env, cwd, limits, *, stdin=b'', report=False, watch=None, ec
     - Return the program's status and merged stdout and stderr. Echo bounded output while it runs if requested,
       and call ``watch`` about every two seconds while it runs and once after it ends.
     - Stop the POSIX group or Windows job when the run ends or is interrupted. Raise ``ValueError`` on a timeout,
-      oversized output or a program that cannot start, or when the Windows job cannot confirm cleanup.
+      oversized output or a program that cannot start. If Windows cleanup cannot be confirmed, raise ``ValueError``
+      with the path of the private files kept for inspection.
     - With ``report`` on POSIX, return the bytes sent to the inherited ``CAIRN_REPORT_FD``. On Windows, refuse
       ``report`` before starting a program.
     """
@@ -609,14 +626,16 @@ def run_child(argv, env, cwd, limits, *, stdin=b'', report=False, watch=None, ec
         if windows:
             if report:
                 raise ValueError('a native report descriptor is available on POSIX only')
-            folder = Path(files.enter_context(tempfile.TemporaryDirectory()))
+            folder = Path(tempfile.mkdtemp(prefix='cairn-native-'))
+            scratch = _WindowsScratch(folder)
+            files.callback(scratch.cleanup)
             words = os.fsdecode(argv) if isinstance(argv, (str, bytes, os.PathLike)) else list(map(os.fsdecode, argv))
             request = words, None if cwd is None else os.fsdecode(cwd), dict(env)
             (folder / 'request').write_text(json.dumps(request), encoding='ascii')
             (folder / 'input').write_bytes(stdin)
             writer = files.enter_context((folder / 'output').open('wb'))
             output = files.enter_context((folder / 'output').open('rb', buffering=0))
-            launch = _windows_process(folder, writer)
+            launch = _windows_process(scratch, writer)
         else:
             feed = files.enter_context(tempfile.TemporaryFile())
             output = files.enter_context(tempfile.TemporaryFile())
