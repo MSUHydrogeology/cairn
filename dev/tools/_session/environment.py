@@ -12,6 +12,10 @@ from __future__ import annotations
 import json
 import os
 import re
+import signal
+import subprocess
+import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -178,3 +182,114 @@ def set_environment(root: Path, section: str, name: str, value, *, replace: bool
         print(f'Environment {encode_display(section)}.{encode_display(name)} after: {shown}')
     finally:
         lock.release()
+
+_VERSION_ARGS = {
+    'python': ('--version',), 'node': ('--version',), 'julia': ('--version',),
+    'r': ('--version',), 'cc': ('--version',), 'cxx': ('--version',),
+    'fc': ('--version',), 'java': ('-version',), 'javac': ('--version',),
+    'rustc': ('--version',), 'cargo': ('--version',),
+}
+
+
+def _version(path, args):
+    """Run a bounded version query without a shell or inherited secrets."""
+    env = {'PATH': os.defpath}
+    for name in ('SystemRoot', 'WINDIR'):
+        if name in os.environ:
+            env[name] = os.environ[name]
+    with tempfile.TemporaryDirectory(prefix='cairn-version-') as cwd:
+        try:
+            process = subprocess.Popen([path, *args], cwd=cwd, env=env,
+                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                start_new_session=(os.name == 'posix'))
+        except OSError:
+            return None, 'could not start'
+        output = bytearray()
+
+        def collect():
+            while len(output) <= 4096:
+                chunk = process.stdout.read(min(1024, 4097 - len(output)))
+                if not chunk:
+                    break
+                output.extend(chunk)
+        reader = threading.Thread(target=collect, daemon=True)
+        reader.start()
+        deadline = time.monotonic() + 30
+        reason = None
+        while process.poll() is None or reader.is_alive():
+            if len(output) > 4096:
+                reason = 'output exceeded 4 KB'
+                break
+            if time.monotonic() >= deadline:
+                reason = 'timed out after 30 seconds'
+                break
+            reader.join(0.02)
+        if len(output) > 4096:
+            reason = 'output exceeded 4 KB'
+        if reason:
+            try:
+                if os.name == 'posix':
+                    os.killpg(process.pid, signal.SIGKILL)
+                else:
+                    process.kill()
+            except (ProcessLookupError, PermissionError):
+                pass
+        process.wait()
+        reader.join(timeout=1)
+        if not reader.is_alive():
+            process.stdout.close()
+        if reason:
+            return None, reason
+        text = bytes(output).decode('utf-8', 'replace').strip()
+        if process.returncode or not text:
+            return None, 'version query failed'
+        return text, None
+
+
+def environment_summary(root: Path) -> str:
+    """Summarize recorded environment states without running programs.
+
+    Promises:
+    - Inspect recorded paths and return counts of settled, stale and unsettled entries.
+    """
+    sections = read_environment(root)
+    settled = sum(entry['state'] == 'settled' for values in sections.values() for entry in values.values())
+    stale = sum(entry['state'] == 'stale' for values in sections.values() for entry in values.values())
+    unsettled = sum(len(names - sections.get(section, {}).keys()) for section, names in _NAMES.items())
+    return f'environment: {settled} settled, {stale} stale, {unsettled} unsettled'
+
+
+def check_environment(root: Path, *, versions: bool = False) -> None:
+    """Report recorded states and unsettled entries without changing the record.
+
+    Promises:
+    - Run no recorded program unless versions is true; report stale and unsettled entries.
+    - Limit requested version queries to fixed arguments, 30 seconds and 4 KB output.
+    """
+    try:
+        sections = read_environment(root)
+        print(environment_summary(root))
+        for section, names in _NAMES.items():
+            for name in sorted(names - sections.get(section, {}).keys()):
+                print(f'{section}.{name}: unsettled')
+        for section, entries in sections.items():
+            for name, entry in sorted(entries.items()):
+                status = entry['state']
+                if versions and section in ('interpreters', 'compilers') and status == 'settled' and entry['value'] != {'not_used': True}:
+                    args = _VERSION_ARGS.get(name)
+                    if args is None:
+                        status = 'version not checked'
+                    else:
+                        current = read_environment(root)[section][name]
+                        if current['state'] != 'settled' or current['value'] != entry['value']:
+                            status = 'stale'
+                        else:
+                            actual, error = _version(current['value']['path'], args)
+                            if error:
+                                status = error
+                            else:
+                                status = 'version matches' if actual.splitlines()[0].strip() == current['value']['version'] else 'version drift'
+                                status += ': ' + encode_display(actual)
+                print(f'{encode_display(section)}.{encode_display(name)}: {status}')
+    except LifecycleError as exc:
+        print('environment check could not inspect the record: ' + encode_display(str(exc)))

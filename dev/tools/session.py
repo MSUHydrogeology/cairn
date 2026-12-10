@@ -251,7 +251,20 @@ def build_parser() -> argparse.ArgumentParser:
     p_set.add_argument("value", help="JSON value for the entry")
     p_set.add_argument("--replace", action="store_true")
     p_set.set_defaults(func=cmd_environment_set)
+    p_check = environment_sub.add_parser("check", help="Report environment state.")
+    p_check.add_argument("--versions", action="store_true", help="Run bounded version queries.")
+    p_check.set_defaults(func=cmd_environment_check)
     return parser
+
+
+def cmd_environment_check(args: argparse.Namespace) -> int:
+    """Report environment state without modifying the record.
+
+    Promises:
+    - Report environment status and return success, including when entries are stale.
+    """
+    check_environment(_repo_root(), versions=args.versions)
+    return 0
 
 
 def cmd_environment_set(args: argparse.Namespace) -> int:

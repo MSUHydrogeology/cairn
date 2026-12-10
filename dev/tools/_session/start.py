@@ -103,6 +103,10 @@ def cmd_session_start(args: argparse.Namespace) -> int:
     # Make the (otherwise hidden) interpreter trust root visible.
     _emit_section("resolved project interpreter")
     _emit(f"interpreter: {encode_display_path(interpreter)}  (from {interp_source})")
+    try:
+        _emit(environment_summary(root))
+    except LifecycleError as exc:
+        _warn("environment summary unavailable: " + encode_display(str(exc)))
     _emit("session-start gather complete.")
     return 0
 
@@ -110,6 +114,7 @@ def cmd_session_start(args: argparse.Namespace) -> int:
 # Names from components that import this one are bound last, so a cycle of
 # calls between components resolves once every definition exists.
 from .encoder import encode_display, encode_display_path  # noqa: E402
+from .environment import environment_summary  # noqa: E402
 from .git_state import _in_flight, _in_flight_status_advisory  # noqa: E402
 from .handoff import _surface_intents  # noqa: E402
 from .interpreter import resolve_interpreter  # noqa: E402

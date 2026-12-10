@@ -105,3 +105,42 @@ def test_tracked_program_is_stale_and_unusable(tmp_path):
     assert entry['state'] == 'stale' and entry['value'] is None
     with pytest.raises(lifecycle.LifecycleError):
         lifecycle.set_environment(root, 'interpreters', 'node', {'path': str(program), 'version': '1'})
+
+
+def test_check_and_start_only_run_programs_when_versions_requested(tmp_path):
+    from tests.test_session_interpreter import _source_repo, _commit, _run
+    root = _source_repo(tmp_path)
+    _commit(root)
+    marker = tmp_path / 'ran'
+    program = tmp_path / 'python-version'
+    program.write_text('#!/bin/sh\nprintf "Python 3.13.13\\n"\ntouch "' + str(marker) + '"\n')
+    program.chmod(0o700)
+    cfg = _write_binding(root, json.dumps({'interpreter': str(Path(sys.executable).resolve()),
+        'interpreters': {'python': {'path': str(program), 'version': 'Python 3.13.13'},
+                         'node': {'path': str(tmp_path / 'absent'), 'version': 'v1'}}}))
+    before = cfg.read_bytes()
+    plain = _run(root, 'environment', 'check')
+    assert plain.returncode == 0 and 'interpreters.node: stale' in plain.stdout
+    assert 'compilers.cc: unsettled' in plain.stdout and not marker.exists()
+    start = _run(root, 'session-start')
+    assert start.returncode == 0 and 'environment:' in start.stdout and not marker.exists()
+    checked = _run(root, 'environment', 'check', '--versions')
+    assert checked.returncode == 0 and 'interpreters.python: version matches: Python 3.13.13' in checked.stdout
+    assert marker.exists() and cfg.read_bytes() == before
+    program.write_text('#!/bin/sh\nprintf "Python 9.9.9\\n"\n')
+    drift = _run(root, 'environment', 'check', '--versions')
+    assert 'interpreters.python: version drift: Python 9.9.9' in drift.stdout
+    assert cfg.read_bytes() == before
+
+
+def test_version_check_refuses_oversized_output(tmp_path):
+    from tests.test_session_interpreter import _source_repo, _commit, _run
+    root = _source_repo(tmp_path)
+    _commit(root)
+    program = tmp_path / 'noisy'
+    program.write_text('#!/bin/sh\n/usr/bin/yes x | /usr/bin/head -c 5000\n')
+    program.chmod(0o700)
+    _write_binding(root, json.dumps({'interpreter': str(Path(sys.executable).resolve()),
+        'interpreters': {'python': {'path': str(program), 'version': '1'}}}))
+    checked = _run(root, 'environment', 'check', '--versions')
+    assert checked.returncode == 0 and 'output exceeded 4 KB' in checked.stdout
