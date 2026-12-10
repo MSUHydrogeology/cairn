@@ -18,7 +18,7 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 - **Waiting on Maintainer**: Decide the protected-check repair for the source-only loaders Bandit flags and the missing session environment layout entry. [Proposal](proposals/2026-12-10-codex-restore-v011-protected-release-checks.md)
 - **Waiting on Maintainer**: Decide which Windows runner cases to make portable and which to mark POSIX. [Decision 1](proposals/2026-12-10-codex-finish-windows-graph-checks.md#decision-1-run-portable-launcher-checks-on-windows)
 - **Waiting on Maintainer**: Decide the scope of a repair for the long Windows receipt-replay fixture. [Decision 2](proposals/2026-12-10-codex-finish-windows-graph-checks.md#decision-2-keep-the-receipt-test-within-a-usable-windows-run)
-- **Waiting on Maintainer**: Decide where to record the named harnesses from the compaction trial so the published methodology passes neutrality. [Session routines](../docs/methodology/session-routines.md)
+- **Waiting on Maintainer**: Decide where to record the named harnesses from the compaction trial so the published methodology passes neutrality. [Proposal](proposals/2026-12-10-codex-keep-compaction-trial-evidence.md)
 
 ## v0.11
 
