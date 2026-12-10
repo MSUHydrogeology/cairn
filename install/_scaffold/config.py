@@ -1768,6 +1768,8 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
                     "dev/tools/_test_graph/languages/harness/cairn_test.h", verbatim=True),
         InstallSpec("default-on/_test_graph/languages/harness/cairn_test.f90",
                     "dev/tools/_test_graph/languages/harness/cairn_test.f90", verbatim=True),
+        InstallSpec("default-on/_test_graph/languages/harness/cairn_cc_wrap.py",
+                    "dev/tools/_test_graph/languages/harness/cairn_cc_wrap.py", verbatim=True),
         InstallSpec("default-on/_test_graph/languages/java/CairnJUnitDriver.java",
                     "dev/tools/_test_graph/languages/java/CairnJUnitDriver.java", verbatim=True),
         InstallSpec("default-on/_test_graph/languages/scan.py",
