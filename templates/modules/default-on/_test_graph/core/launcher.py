@@ -68,7 +68,10 @@ def _ask(path, shared):
 def check_identity(name, path, shared):
     """Ask the launcher who it is; return its host. It must answer its name, a host and the hash of its own file."""
     digest = shared.file_sha256(path)
-    code, answer = _ask(path, shared)
+    try:
+        code, answer = _ask(path, shared)
+    except ValueError as error:
+        raise ValueError(f'launcher {name}: {error}') from error
     if (code or not isinstance(answer, dict) or set(answer) != {'name', 'host', 'sha256'}
             or answer['name'] != name or answer['sha256'] != digest
             or not isinstance(answer['host'], str) or not answer['host'].isprintable() or not answer['host']):

@@ -29,6 +29,8 @@ Before adding any mark, check the candidate against release documents, `install/
 
 This is Decision 1 at the Maintainer's accepted standard tier, limited to existing tests. Decision 2 is accepted separately and is outside this plan.
 
+**Scope delta — Maintainer, 2026-12-10:** “Go ahead with the windows issues,” in response to the request to fix the shared launcher and shipped copy so a startup refusal names the launcher, and rerun the checks. The underlying process failure remains in the error.
+
 ## Shown working
 
 ### Implementation evidence — 2026-12-10
