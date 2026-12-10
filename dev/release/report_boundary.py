@@ -54,9 +54,11 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--details", action="store_true", help="show individual references")
     args = parser.parse_args(argv)
-    root = Path(__file__).absolute().parents[2]
     try:
-        if Path.cwd().resolve() != root or Path(__file__).resolve() != Path(__file__).absolute():
+        root = Path.cwd().resolve()
+        expected = root / "dev/release/report_boundary.py"
+        script = Path(__file__).absolute()
+        if script != expected or script.resolve() != expected:
             raise ValueError("run from the Cairn checkout that contains this command")
         checker = root / "dev/tools/link_check.py"
         if checker.resolve() != checker:
