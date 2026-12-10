@@ -302,6 +302,31 @@ def test_project_build_refuses_missing_and_duplicate_outputs(tmp_path, monkeypat
         build._project_build(state, files)
 
 
+def _wrapper_compiler_stub(tmp_path, compiler):
+    program = tmp_path / compiler
+    program.write_text(f'#!{sys.executable} -I\n' + r'''from pathlib import Path
+import sys
+
+args = sys.argv[1:]
+if args == ['--version']:
+    print(f'fixture {Path(sys.argv[0]).name}')
+elif args == ['-dM', '-E', '-']:
+    print('#define FIXTURE_COMPILER 1')
+elif args[:1] == ['-M']:
+    flags = ['-cpp'] if Path(sys.argv[0]).name == 'gfortran' else []
+    if len(args) != len(flags) + 2 or args[1:-1] != flags:
+        raise SystemExit(f'unexpected dependency arguments: {args!r}')
+    source = args[-1].replace('$', '$$').replace('#', r'\#').replace(' ', r'\ ')
+    print(f'fixture.o: {source}')
+elif len(args) == 4 and args[0] == '-c' and args[2] == '-o':
+    Path(args[3]).write_bytes(b'fixture object\0' + Path(args[1]).read_bytes())
+else:
+    raise SystemExit(f'unexpected compiler arguments: {args!r}')
+''', encoding='utf-8')
+    program.chmod(0o700)
+    return str(program)
+
+
 @pytest.mark.native("posix")
 @pytest.mark.parametrize('compiler,role,suffix,source', [
     ('clang', 'cc', '.c', 'int f(void) { return 42; }\n'),
@@ -309,10 +334,9 @@ def test_project_build_refuses_missing_and_duplicate_outputs(tmp_path, monkeypat
     ('gfortran', 'fc', '.f90', 'integer function f()\nf = 42\nend function f\n'),
 ])
 def test_wrapper_keeps_compiler_outputs_and_logs_dependencies(tmp_path, compiler, role, suffix, source):
-    import shutil
-    import subprocess
-    import sys
     program = shutil.which(compiler)
+    if program is None and sys.platform == 'linux':
+        program = _wrapper_compiler_stub(tmp_path, compiler)
     if program is None:
         pytest.skip(f'{compiler} is not installed')
     wrapper = repository_root(Path(__file__)) / 'dev/tools' / build.WRAPPER
