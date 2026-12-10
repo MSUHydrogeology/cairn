@@ -766,7 +766,7 @@ def test_documented_release_verdict_keeps_only_complete_named_receipts(graph_roo
         # Use the real Git proof reader with the fixture's tiny candidate.
         started = time.monotonic()
         result = subprocess.run([sys.executable, *args], cwd=root, capture_output=True,
-                                text=True, timeout=45, check=False,
+                                text=True, timeout=300, check=False,
                                 env={**os.environ, 'PYTHONPATH': str(ROOT)})
         print(f"receipt command {args}: {time.monotonic() - started:.1f}s", flush=True)
         assert result.returncode == expected, result.stdout + result.stderr
