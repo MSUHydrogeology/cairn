@@ -65,6 +65,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+from contextlib import ExitStack, contextmanager
 import hashlib
 import json
 import os
@@ -320,6 +321,103 @@ def _directory_identity(path: Path) -> tuple[int, int]:
     return info.st_dev, info.st_ino
 
 
+def _unlink_windows_readonly(moved, identity, parent_identity, quarantine_identity, candidates):
+    """Unlink read-only disk entries through pinned parents, without changing attributes."""
+    import ctypes as C
+    from ctypes import wintypes as W
+
+    class UnicodeName(C.Structure):
+        _fields_ = [("length", W.USHORT), ("capacity", W.USHORT), ("text", C.c_void_p)]
+
+    class ObjectAttributes(C.Structure):
+        _fields_ = [("length", W.ULONG), ("parent", W.HANDLE), ("name", C.POINTER(UnicodeName)),
+                    ("flags", W.ULONG), ("security", C.c_void_p), ("quality", C.c_void_p)]
+
+    class IoStatus(C.Structure):
+        _fields_ = [("status_or_pointer", C.c_void_p), ("information", C.c_size_t)]
+
+    class FileId(C.Structure):
+        _fields_ = [("volume", C.c_uint64), ("number", C.c_ubyte * 16)]
+
+    class AttributeTag(C.Structure):
+        _fields_ = [("attributes", W.DWORD), ("tag", W.DWORD)]
+
+    try:
+        nt = C.WinDLL("ntdll.dll", winmode=0x800)
+        kernel = C.WinDLL("kernel32.dll", winmode=0x800, use_last_error=True)
+        nt.NtCreateFile.argtypes = [C.POINTER(W.HANDLE), W.ULONG, C.POINTER(ObjectAttributes),
+                                   C.POINTER(IoStatus), C.c_void_p, W.ULONG, W.ULONG, W.ULONG,
+                                   W.ULONG, C.c_void_p, W.ULONG]
+        nt.NtCreateFile.restype = C.c_int32
+        kernel.CloseHandle.argtypes, kernel.CloseHandle.restype = [W.HANDLE], W.BOOL
+        kernel.GetFileType.argtypes, kernel.GetFileType.restype = [W.HANDLE], W.DWORD
+        information_args = [W.HANDLE, C.c_int, C.c_void_p, W.DWORD]
+        kernel.GetFileInformationByHandleEx.argtypes = information_args
+        kernel.GetFileInformationByHandleEx.restype = W.BOOL
+        kernel.SetFileInformationByHandle.argtypes = information_args
+        kernel.SetFileInformationByHandle.restype = W.BOOL
+    except AttributeError as error:
+        raise OSError("Windows handle cleanup APIs are unavailable") from error
+
+    @contextmanager
+    def opened(name, parent=None, *, directory, expected=None):
+        if parent is not None and (not name or name in {".", ".."} or any(c in name for c in "\\/:\0")):
+            raise ValueError("temporary entry is not one name")
+        # Windows names use UTF-16 code units, which can include isolated surrogates.
+        encoded = name.encode("utf-16-le", errors="surrogatepass")
+        if len(encoded) > (65532 if parent is None else 510):
+            raise ValueError("temporary entry name is too long")
+        buffer = C.create_string_buffer(encoded + b"\0\0")
+        text = UnicodeName(len(encoded), len(encoded) + 2, C.cast(buffer, C.c_void_p))
+        attributes = ObjectAttributes(C.sizeof(ObjectAttributes), parent, C.pointer(text), 0, None, None)
+        handle = W.HANDLE()
+        status = IoStatus()
+        access = 0x80 | 0x100000  # FILE_READ_ATTRIBUTES | SYNCHRONIZE
+        access |= 1 if directory else 0x10000 | 0x100  # list, or DELETE | FILE_WRITE_ATTRIBUTES
+        options = 0x00200000 | 0x20  # FILE_OPEN_REPARSE_POINT | FILE_SYNCHRONOUS_IO_NONALERT
+        options |= 1 if directory else 0x40  # FILE_DIRECTORY_FILE or FILE_NON_DIRECTORY_FILE
+        # FILE_SHARE_READ only: the open handles pin the checked names against rename.
+        result = nt.NtCreateFile(C.byref(handle), access, C.byref(attributes), C.byref(status),
+                                 None, 0, 1, 1, options, None, 0)
+        if result != 0:
+            raise OSError(f"temporary entry open failed (NTSTATUS 0x{result & 0xffffffff:08x})")
+        try:
+            tag, file_id = AttributeTag(), FileId()
+            if (kernel.GetFileType(handle) != 1  # FILE_TYPE_DISK
+                    or not kernel.GetFileInformationByHandleEx(handle, 9, C.byref(tag), C.sizeof(tag))
+                    or not kernel.GetFileInformationByHandleEx(handle, 18, C.byref(file_id), C.sizeof(file_id))):
+                raise OSError("temporary entry identity could not be verified")
+            found = file_id.volume, int.from_bytes(file_id.number, "little")
+            if (tag.attributes & (0x400 | 0x40)  # reparse point or device
+                    or bool(tag.attributes & 0x10) != directory
+                    or not found[1] or found[0] != identity[0] or (expected is not None and found != expected)):
+                raise ValueError("temporary entry was redirected or replaced")
+            if not directory and not tag.attributes & stat.FILE_ATTRIBUTE_READONLY:
+                raise ValueError("temporary entry is no longer read-only")
+            yield handle
+        finally:
+            if not kernel.CloseHandle(handle):
+                raise C.WinError(C.get_last_error())
+
+    anchor = moved.parent.parent
+    if not re.fullmatch(r"[A-Za-z]:", anchor.drive):
+        raise ValueError("read-only cleanup requires a local drive")
+    with ExitStack() as roots:
+        parent = roots.enter_context(opened("\\??\\" + str(anchor), directory=True, expected=parent_identity))
+        quarantine = roots.enter_context(opened(moved.parent.name, parent, directory=True,
+                                                expected=quarantine_identity))
+        root = roots.enter_context(opened(moved.name, quarantine, directory=True, expected=identity))
+        for parts, expected in candidates:
+            with ExitStack() as pinned:
+                parent = root
+                for part in parts[:-1]:
+                    parent = pinned.enter_context(opened(part, parent, directory=True))
+                leaf = pinned.enter_context(opened(parts[-1], parent, directory=False, expected=expected))
+                flags = W.DWORD(0x01 | 0x10)  # DELETE | IGNORE_READONLY_ATTRIBUTE
+                if not kernel.SetFileInformationByHandle(leaf, 21, C.byref(flags), C.sizeof(flags)):
+                    raise C.WinError(C.get_last_error())
+
+
 def _remove_run_folder(root: Path, identity: tuple[int, int], parent_identity: tuple[int, int]) -> None:
     """Claim the original directory for deletion away from the path visible to the command."""
     quarantine = None
@@ -329,6 +427,7 @@ def _remove_run_folder(root: Path, identity: tuple[int, int], parent_identity: t
                 or _directory_identity(root) != identity):
             raise ValueError("temporary directory was replaced")
         quarantine = Path(tempfile.mkdtemp(prefix="cairn-cleanup-", dir=root.parent))
+        quarantine_identity = _directory_identity(quarantine) if os.name == "nt" else None
         moved = quarantine / "run"
         root.rename(moved)
         pending = moved
@@ -336,6 +435,7 @@ def _remove_run_folder(root: Path, identity: tuple[int, int], parent_identity: t
             raise ValueError("temporary directory changed during cleanup")
         # Permission recovery by pathname could reach another job through a
         # replacement or redirect. Leave those paths for inspection.
+        readonly = []
         for folder, dirs, files in os.walk(moved, followlinks=False, onerror=_raise_walk_error):
             for name in (*dirs, *files):
                 item = Path(folder) / name
@@ -347,6 +447,11 @@ def _remove_run_folder(root: Path, identity: tuple[int, int], parent_identity: t
                         dirs.remove(name)
                 elif info.st_dev != identity[0]:
                     raise ValueError("temporary directory contains a mounted path")
+                elif (os.name == "nt" and stat.S_ISREG(info.st_mode)
+                      and info.st_file_attributes & stat.FILE_ATTRIBUTE_READONLY):
+                    readonly.append((item.relative_to(moved).parts, (info.st_dev, info.st_ino)))
+        if readonly:
+            _unlink_windows_readonly(moved, identity, parent_identity, quarantine_identity, readonly)
         if _directory_identity(moved) != identity:
             raise ValueError("temporary directory changed during cleanup")
         shutil.rmtree(moved)
