@@ -152,7 +152,7 @@ Follow [Checks to run](#251-checks-to-run) on Mac, Linux and Windows using Pytho
 
 Run these checks against the release candidate.
 
-**A green graph certifies.** On each host, certify the candidate as [Certifying runs](../rules/certifying-runs.md) describes: `python -B dev/release/graph_release.py certify` must exit 0. Keep each host's verdict for the release notes.
+**A green graph certifies.** On each host, in a clean worktree at the candidate, certify it as [Certifying runs](../rules/certifying-runs.md) describes: `python -B dev/tools/test_graph.py certify --release` must exit 0. It runs that host's stale release-only files, then gives the verdict from the graph's saved results. Keep each host's verdict for the release notes.
 
 On the Mac, after the verdict succeeds, run the independent gates:
 
@@ -163,7 +163,7 @@ python tests/check_cairn.py
 
 The existing whole-tree layout check refuses symlinks recorded in Git and symlinks or Windows junctions in Cairn's own checkout. For local layout-only verification, run `python tests/check_cairn.py --layout-only`.
 
-The graph checks the independent platform roster. The Mac additionally requires the `SECURITY_FAMILY` files and `tests/test_security_marker.py`, with at least one passing case in each. On the Mac, the graph accepts a skip in that family only when the test's committed `native` mark names the other host. The reviewed family pin still runs through the marker test. Each separate safety, security and release check remains due at its existing trigger.
+The graph checks the independent platform roster. The Mac additionally requires the `SECURITY_FAMILY` files and `tests/test_security_marker.py`, with at least one passing case in each. On the Mac, the graph accepts a skip in that family only when the test's committed `native` mark names the other host; it reads each skipped case from the details saved with the file's result. The reviewed family pin still runs through the marker test. Each separate safety, security and release check remains due at its existing trigger.
 
 Name the interpreter alongside every suite figure — see `install/DEPENDENCY_BUDGET.md` for the canonical one. Security-capability sweeps are run through their own module runners rather than this list; see `install/SAFETY.md` for which surfaces carry which gate.
 
@@ -176,7 +176,7 @@ Name the interpreter alongside every suite figure — see `install/DEPENDENCY_BU
 After each host's graph is green, run the spot check on that host ([Certifying runs](../rules/certifying-runs.md) says what it checks):
 
 ```bash
-python -B dev/release/graph_release.py spot-check
+python -B dev/tools/test_graph.py run --release-spot-check
 ```
 
 If it fails, fix the cause and rerun on that host before proceeding. Use `--seed N` to repeat a choice. Hosts can run theirs at the same time, and the spot check needs no separate record.
