@@ -479,7 +479,7 @@ def _data_blob_id(pathFile):
         return facts.UNREADABLE_ID
 
 
-def _read_tracked(root, path, readSource, *, reportRefusal=False):
+def read_tracked(root, path, readSource, *, reportRefusal=False):
     """Return ``(blob id, content or None)`` for a tracked file, or None if it is not a regular file here.
 
     ``path`` has passed the name checks of ``_list_tracked``. It is opened with
@@ -496,6 +496,15 @@ def _read_tracked(root, path, readSource, *, reportRefusal=False):
     bytes are also kept: more than that is opaque. The stand-in is the fixed
     unreadable id and, for a code ``.py``, a null-byte stand-in (opaque, as in
     the walk).
+
+    Promises:
+    - Return the git blob id of a tracked regular file, with its content when
+      the caller asks for watched source (``readSource``) and None otherwise.
+    - Return None for a missing file or a path through a plain file. Return
+      None for a link or a leaf that is not a regular file, or the unreadable
+      stand-in when ``reportRefusal`` is set.
+    - Return the unreadable stand-in, not an exception, for any other read
+      error, a change during the read or too little memory.
     """
     unreadable = (facts.UNREADABLE_ID, b'\0unreadable' if readSource else None)
     pathFile = Path(root) / path
@@ -561,7 +570,7 @@ def _list_tracked(root, config, err, *, declarations=False):
             refusedId = hashlib.sha1(b'refused path ' + blobId.encode('ascii'), usedforsecurity=False).hexdigest()
             entries[path] = (refusedId, b'\0refused path' if readSource or _is_prose(path) else None)
             continue
-        found = _read_tracked(root, path, readSource,
+        found = read_tracked(root, path, readSource,
                               reportRefusal=readDocument or _is_declared_source(path, config))
         if found is not None:
             entries[path] = _tag_tracked(path, found)
@@ -619,7 +628,7 @@ def _list_worktree(root, config, err=None, *, declarations=False):
                     document = _document_reader(relative)
                     if document is not None and (document.is_markdown(relative)
                                                  or declarations and document.is_notebook(relative)):
-                        found = _read_tracked(root, relative, declarations,
+                        found = read_tracked(root, relative, declarations,
                                               reportRefusal=declarations)
                         if found is not None:
                             entries[relative] = _tag_tracked(relative, found)
@@ -2104,11 +2113,11 @@ def _guarded_content(token, ids, config, tracked, tree=None):
         if path in ids:
             raw = (tree or {}).get(path)
             if python and raw is None:
-                found = _read_tracked(root, path, True)
+                found = read_tracked(root, path, True)
                 raw = None if found is None else found[1]
             pairs.append([path, _stable_hash(path, raw, _blob_of(path, ids), config)])
             continue
-        found = _read_tracked(root, path, python)
+        found = read_tracked(root, path, python)
         if found is not None:
             pairs.append([path, _stable_hash(path, found[1], found[0], config)])
     if not pairs:

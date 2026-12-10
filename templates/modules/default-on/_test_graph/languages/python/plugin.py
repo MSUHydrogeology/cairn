@@ -90,7 +90,11 @@ _PROGRESS_NAME = 'progress.jsonl'
 
 
 def pytest_addoption(parser):
-    """Add the option that names the results file."""
+    """Add the option that names the results file.
+
+    Promises:
+    - Register the ``--graph-*`` options the runner passes; add no other option.
+    """
     parser.getgroup('graph').addoption(
         '--graph-results', action='store', default=None, dest='graph_results',
         help='file the promise graph plugin writes its results to')
@@ -118,8 +122,14 @@ def pytest_addoption(parser):
         help='the folder that holds the Cairn tools; a worker loads the session kernel from it to write its report')
 
 
-def _session_kernel(folder):
-    """The session kernel from the tool folder the runner named: refused when the folder is missing or a link."""
+def session_kernel(folder):
+    """The session kernel from the tool folder the runner named: refused when the folder is missing or a link.
+
+    Promises:
+    - Return the session kernel loaded from the tool folder the runner named.
+    - Raise ``OSError`` for a missing folder and ``RuntimeError`` for a folder
+      that is a link or not a plain folder.
+    """
     info = os.lstat(folder)  # raises for a missing folder; the worker then writes no report
     if not stat.S_ISDIR(info.st_mode) or stat.S_ISLNK(info.st_mode) or getattr(
             info, 'st_file_attributes', 0) & getattr(stat, 'FILE_ATTRIBUTE_REPARSE_POINT', 0):
@@ -199,7 +209,13 @@ def pytest_configure(config):
 
 
 def pytest_collection_finish(session):
-    """Note the collected node ids (without xdist); a worker writes its origin report to the progress folder."""
+    """Note the collected node ids (without xdist); a worker writes its origin report to the progress folder.
+
+    Promises:
+    - Record the collected node ids for the active run.
+    - In a worker, write its origin report to the progress folder. On any write
+      failure write nothing and do not raise, so the runner saves no results.
+    """
     state = _ACTIVE.get('state')
     if state is not None:
         state['collected'].update(item.nodeid for item in session.items)
@@ -209,7 +225,7 @@ def pytest_collection_finish(session):
     if folder and workerinput is not None:
         report = dict(_origin_report(config), collected=sorted(item.nodeid for item in session.items))
         try:
-            _session_kernel(config.getoption('graph_tool_folder')).write_replacing(
+            session_kernel(config.getoption('graph_tool_folder')).write_replacing(
                 Path(folder) / f"worker-{workerinput['workerid']}.json",
                 json.dumps(report, allow_nan=False).encode('utf-8'))
         except (OSError, KeyError, TypeError, ValueError, RuntimeError):

@@ -79,7 +79,14 @@ def join(base, name):
 
 
 def plain_file(root, name):
-    """Find a regular file through plain paths beneath a physical directory."""
+    """Find a regular file through plain paths beneath a physical directory.
+
+    Promises:
+    - Return the path of a regular file named by a printable relative name, with
+      no link on the way below ``root``.
+    - Raise ``ValueError`` for a name with an empty, ``.`` or ``..`` part, a
+      backslash or a colon, or for a file that is missing, linked or not regular.
+    """
     if not isinstance(name, str) or not name.isprintable() or '\\' in name or ':' in name:
         raise ValueError('invalid native input path')
     parts = name.split('/')
@@ -96,7 +103,14 @@ def plain_file(root, name):
 
 
 def read(path, limit, follow_links=False):
-    """Read bounded bytes from one regular file (the session kernel's shared read); a link is refused unless ``follow_links``."""
+    """Read bounded bytes from one regular file (the session kernel's shared read); a link is refused unless ``follow_links``.
+
+    Promises:
+    - Return at most ``limit`` bytes of one regular file; follow a link only with
+      ``follow_links``.
+    - Raise ``ValueError``, with no file content, for a file that is missing,
+      linked, changed during the read or over the limit.
+    """
     kernel = select._kernel()
     path = Path(path)
     try:
@@ -109,6 +123,11 @@ def file_sha256(path):
     """Return the SHA-256 of a regular file read in blocks (a program may be far over the input limit).
 
     Raises ``OSError`` or the kernel's ``LifecycleError`` for a link, a file that is not regular, a change while read.
+
+    Promises:
+    - Return the SHA-256 of a regular file read in blocks, with no size limit.
+    - Raise ``OSError`` or the kernel's ``LifecycleError`` for a link, a file that
+      is not regular, or a change during the read.
     """
     path = Path(path)
     digest = hashlib.sha256()
@@ -119,7 +138,14 @@ def file_sha256(path):
 
 
 def committed_file(root, tracked, name):
-    """Return ``(path, bytes)`` of a tracked plain file whose bytes equal its blob in the acquisition commit."""
+    """Return ``(path, bytes)`` of a tracked plain file whose bytes equal its blob in the acquisition commit.
+
+    Promises:
+    - Return the path and bytes of a tracked plain file whose bytes equal its blob
+      in the acquisition commit.
+    - Raise ``ValueError`` for a name that is not tracked or not a plain file, or
+      whose bytes differ from the commit.
+    """
     entry = tracked.get(name)
     if entry is None or entry[1] is not None:
         raise ValueError('native input is not a tracked plain file')
@@ -139,7 +165,14 @@ def head_tracked(root):
 
 
 def source_hashes(root, config, **files):
-    """Return ``{name_sha256: digest}`` for this module and each named tool file (``bridge``, ``driver``)."""
+    """Return ``{name_sha256: digest}`` for this module and each named tool file (``bridge``, ``driver``).
+
+    Promises:
+    - Return the SHA-256 of this module and of each named tool file, read as plain
+      files under ``root``, keyed ``<name>_sha256``.
+    - Raise ``ValueError`` when a named file is missing, linked or over the input
+      limit.
+    """
     paths = {'native': NATIVE_PATH, **files}
     return {f'{key}_sha256': hashlib.sha256(read(plain_file(root, tool_file(config, name)), INPUT_LIMIT, follow_links=True)).hexdigest()
             for key, name in paths.items()}

@@ -298,11 +298,11 @@ def test_a_tracked_file_reads_with_its_git_blob_id_whether_or_not_it_has_another
     (root / "tests").mkdir(parents=True)
     (root / "tests" / "a.py").write_bytes(b"x = 1\n")
     os.link(root / "tests" / "a.py", tmp_path / "other-name")
-    assert select._read_tracked(root, "tests/a.py", True) == (_blob_id(b"x = 1\n"), b"x = 1\n")
-    assert select._read_tracked(root, "tests/a.py", False) == (_blob_id(b"x = 1\n"), None)
+    assert select.read_tracked(root, "tests/a.py", True) == (_blob_id(b"x = 1\n"), b"x = 1\n")
+    assert select.read_tracked(root, "tests/a.py", False) == (_blob_id(b"x = 1\n"), None)
     big = b"y" * (select.facts.SIZE_LIMIT_BYTES + 5)  # hashed in full, no cap; kept up to the limit plus one
     (root / "tests" / "big.py").write_bytes(big)
-    found = select._read_tracked(root, "tests/big.py", True)
+    found = select.read_tracked(root, "tests/big.py", True)
     assert found[0] == _blob_id(big) and len(found[1]) == select.facts.SIZE_LIMIT_BYTES + 1
 
 
@@ -312,7 +312,7 @@ def test_a_tracked_checkout_root_that_is_a_link_is_not_checked_but_what_is_below
     (real / "tests" / "a.py").write_bytes(b"x = 1\n")
     link = tmp_path / "root"
     _make_link(link, real)
-    assert select._read_tracked(link, "tests/a.py", False)[0] == _blob_id(b"x = 1\n")
+    assert select.read_tracked(link, "tests/a.py", False)[0] == _blob_id(b"x = 1\n")
 
 
 def _make_link(link, target):
@@ -333,7 +333,7 @@ def test_each_unreadable_tracked_path_gets_its_one_answer(tmp_path, reportRefusa
     _make_link(root / "tests" / "linked_folder", outside)
     stand_in = (select.facts.UNREADABLE_ID, b"\0unreadable")
     refused = stand_in if reportRefusal else None
-    read = lambda name: select._read_tracked(root, name, True, reportRefusal=reportRefusal)
+    read = lambda name: select.read_tracked(root, name, True, reportRefusal=reportRefusal)
     assert read("tests/absent.py") is None                      # missing
     assert read("tests/absent/inner.py") is None                # missing folder
     assert read("tests/plain.txt/inner.py") is None             # a path through a plain file
@@ -357,5 +357,5 @@ def test_a_tracked_file_that_changes_during_the_read_gets_the_unreadable_stand_i
         return real(size)
 
     monkeypatch.setattr(select, "_blob_digest", changing)
-    assert select._read_tracked(root, "tests/a.py", True) == (select.facts.UNREADABLE_ID, b"\0unreadable")
-    assert select._read_tracked(root, "tests/a.py", False) == (select.facts.UNREADABLE_ID, None)
+    assert select.read_tracked(root, "tests/a.py", True) == (select.facts.UNREADABLE_ID, b"\0unreadable")
+    assert select.read_tracked(root, "tests/a.py", False) == (select.facts.UNREADABLE_ID, None)

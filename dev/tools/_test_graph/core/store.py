@@ -391,13 +391,21 @@ class _PublishRefused(Exception):
     """A check just before the graph file is replaced refused; the old file stays."""
 
 
-def _read_json(pathFile, limit, *, refuse_large=False):
+def read_json(pathFile, limit, *, refuse_large=False):
     """Return the parsed JSON of a plain regular file, or None if it is missing or not acceptable.
 
     The file must be neither a link nor outside its folder, at most ``limit`` bytes (checked by
     the open file's size and again on the bounded read). Refuse invalid UTF-8,
     repeated keys and non-finite constants. With ``refuse_large``, report an
     oversized result separately from JSON that cannot be read.
+
+    Promises:
+    - Return the parsed JSON of a plain regular file inside its folder no longer
+      than ``limit`` bytes.
+    - Return None for a missing, linked, oversized, non-UTF-8 or invalid file,
+      duplicate keys or a non-finite constant.
+    - With ``refuse_large``, raise instead of returning None when the file is over
+      the limit.
     """
     kernel = select._kernel()
     try:
@@ -428,7 +436,7 @@ def _legacy_result(pathBoard):
             return f'{folder}/{pathBoard.name}'
         earlier = earlierStore / oldName
         if os.path.lexists(earlier):
-            stub = _read_json(earlier, _STUB_LIMIT)
+            stub = read_json(earlier, _STUB_LIMIT)
             if stub != {'format': _STUB_FORMAT, 'movedTo': pathBoard.name} or type(stub['format']) is not int:
                 return f'{folder}/{oldName}'
     return ''
@@ -447,7 +455,7 @@ def _read_store_file(pathBoard, *, for_write=False):
             raise _StoredBoardError(_legacy_reason(name))
         return None, _legacy_reason(name) if name else 'no graph file is stored for this host'
     try:
-        board = _read_json(pathBoard, _BOARD_LIMIT, refuse_large=True)
+        board = read_json(pathBoard, _BOARD_LIMIT, refuse_large=True)
     except _StoredBoardError as error:
         if for_write:
             raise
@@ -1316,6 +1324,12 @@ def pytest_hash(root, *, config):
     When the file is named exactly ``pyproject.toml`` the hash covers the parsed ``tool.pytest`` table whole
     (it holds ``ini_options`` when present), as sorted JSON; so ``[project]`` edits change ``deps``,
     ``[tool.pytest]`` edits change this hash, and other sections change nothing. Otherwise it hashes the file bytes.
+
+    Promises:
+    - Return the SHA-256 of the table's ``pytest_config`` file; for
+      ``pyproject.toml`` hash only its ``tool.pytest`` table.
+    - Return the hash of nothing, not an exception, for a missing or unreadable
+      file.
     """
     try:
         if config['pytest_config'] == 'pyproject.toml':
@@ -1393,6 +1407,15 @@ def environment_fingerprint(root, *, config):
     ``pytestIni`` is the hash of the table's ``pytest_config`` file (``pytest_hash``: the hash of nothing when it is
     absent or unreadable): an edit to it changes the fingerprint and so runs the canary, instead of
     emptying the graph. Nothing is executed, asked for a version or cached.
+
+    Promises:
+    - Return the ``deps``, ``python``, ``programs``, ``config`` and ``pytestIni``
+      parts of the environment fingerprint without running anything.
+    - Change the fingerprint when a package the project depends on, the Python
+      major.minor, a table program, a result-affecting table key or the
+      ``pytest_config`` file changes, so the canary runs again.
+    - Give a fixed value for an unparseable ``pyproject.toml`` or
+      ``environment.yml``, never an exception.
     """
     pathext = os.environ.get('PATHEXT', '') if os.name == 'nt' else ''
     extensions = [''] + [ext for ext in pathext.split(';') if ext]
@@ -1588,7 +1611,7 @@ def environment_gate(board, full, err, *, explicit=False):
     return None
 
 
-def _test_paths(root, tree, wanted=None, *, config):
+def test_paths(root, tree, wanted=None, *, config):
     """Return the test files that may reach pytest: the listing in ``tree``, filtered.
 
     The list is built by going through ``tree`` (the current worktree listing)
@@ -1596,6 +1619,11 @@ def _test_paths(root, tree, wanted=None, *, config):
     ``::``, is printable, has no empty, ``.`` or ``..`` part, is in ``wanted``
     (when given), and, checked now, is a regular file under ``root`` whose own
     path and parent folders are neither a symlink nor a junction.
+
+    Promises:
+    - Return, sorted, the listed test paths that are regular files under ``root``
+      with no link in the path, limited to ``wanted`` when given.
+    - Leave out any path with an empty, ``.`` or ``..`` part.
     """
     paths = []
     for path in sorted(tree):
@@ -1850,7 +1878,7 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
         except (OSError, ValueError):
             print('nothing recorded: the tracked test listing is unavailable', file=err)
             return 4
-        chosenFiles = set(_test_paths(root, tree, tracked & set(named), config=config))
+        chosenFiles = set(test_paths(root, tree, tracked & set(named), config=config))
         if len(chosenFiles) != len(named):
             print('nothing recorded: --files requires unique tracked, regular test files under the tests root',
                   file=err)
@@ -1871,7 +1899,7 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
     if status is not None:
         return status
     config = _scope_plugins(config, chosenFiles if chosenFiles is not None
-                            else _test_paths(root, tree, config=config))
+                            else test_paths(root, tree, config=config))
     fingerprint = environment_fingerprint(root, config=config)
     if candidate is not None:
         origin = candidate.origin(fingerprint)
@@ -1919,7 +1947,7 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
             and isinstance(saved[path].get('nodes'), list)
             and saved[path]['nodes'])}
         if collect:
-            paths = _test_paths(root, tree, _tracked_tests(root, config) & collect, config=config)
+            paths = test_paths(root, tree, _tracked_tests(root, config) & collect, config=config)
             if set(paths) != collect:
                 print('nothing recorded: a required test changed before collection', file=err)
                 return 4
@@ -1989,7 +2017,7 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
         """One start and its fold: ``(status, folded results or None, why)``. Nothing is recorded here."""
         if chosenFiles is not None:
             try:
-                eligible = _test_paths(root, tree, _tracked_tests(root, config) & set(paths), config=config)
+                eligible = test_paths(root, tree, _tracked_tests(root, config) & set(paths), config=config)
             except (OSError, ValueError):
                 return 4, None, 'the tracked test listing is unavailable at launch'
             if eligible != paths:
@@ -2036,7 +2064,7 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
         if chosenFiles is not None:
             return []
         wanted_spread = set(select.failure_spread(tree, failedPaths, config)) - ran - release_only
-        return _test_paths(root, tree, wanted_spread, config=config)
+        return test_paths(root, tree, wanted_spread, config=config)
 
     def record(stamp):
         """Write the code blobs, then the graph with this run's results; True if the graph was written."""
@@ -2126,12 +2154,12 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
             if canary_files is not None:
                 wantedPart = wantedPart & canary_files
             wantedPart = wantedPart - release_only
-            paths = _test_paths(root, tree, wantedPart, config=config)
+            paths = test_paths(root, tree, wantedPart, config=config)
             if not paths and canary_files is not None and not marked and pytestPart:
                 # A Mac-only canary cannot run here. Check one requested file from this host.
                 candidates = {path for path in wanted or chosenFiles if _is_pytest_canary((path,), config)}
                 if candidates:
-                    paths = _test_paths(root, tree, {min(candidates)}, config=config)
+                    paths = test_paths(root, tree, {min(candidates)}, config=config)
             if not paths and chosenFiles is not None and not (marked and canary_files is not None):
                 print('environment not accepted: no tracked, regular test file for a required canary', file=err)
                 return 4
@@ -2173,7 +2201,7 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
             return 4
         canaryPassed = True
     need = None if wanted is None else wanted - ran
-    batch = _test_paths(root, tree, need, config=config)
+    batch = test_paths(root, tree, need, config=config)
     if need is not None and len(batch) < len(need):
         print(f'not started: {len(need) - len(batch)} file(s) failed the path checks', file=err)
         if chosenFiles is not None:
@@ -2251,7 +2279,7 @@ def _ordinary_roster(tree, config, named):
 def _ordinary_paths(root, tree, config, named):
     roster = _ordinary_roster(tree, config, named)
     wanted = {path for path in roster & _tracked_tests(root, config) if _valid_path(path, config=config)}
-    return set(_test_paths(root, tree, wanted, config=config))
+    return set(test_paths(root, tree, wanted, config=config))
 
 
 def _named_paths(root, tree, names, *, config):
@@ -2259,7 +2287,7 @@ def _named_paths(root, tree, names, *, config):
     if (not names or len(names) != len(set(names)) or len(names) > _MAX_PATHS
             or any(not _valid_path(path, config=config) for path in names)):
         raise ValueError('--files requires unique repository-relative test files')
-    if set(names) != set(_test_paths(root, tree, _tracked_tests(root, config) & set(names), config=config)):
+    if set(names) != set(test_paths(root, tree, _tracked_tests(root, config) & set(names), config=config)):
         raise ValueError('--files requires tracked, regular test files under the tests root')
     return tuple(sorted(names))
 
@@ -2311,7 +2339,7 @@ def _valid_pending(pending, seq, *, config, generation, namedAllowed=True):
 
 def _read_recipe(store, board, config):
     """Admit a compatible recipe as data, tied to a validated graph sequence."""
-    recipe = _read_json(store / _PENDING_NAME, _BOARD_LIMIT) if _store_is_plain(store) else None
+    recipe = read_json(store / _PENDING_NAME, _BOARD_LIMIT) if _store_is_plain(store) else None
     try:
         if _valid_pending(recipe, board['seq'], config=config, generation=board['generation']):
             return recipe
@@ -3170,7 +3198,7 @@ def _execute_ordinary(caller, root, head, plan, full, limit, approved, out, err)
             return None, None
         if (not set(batch.paths) <= scope
                 or not set(batch.paths) <= _tracked_tests(root, config)
-                or batch.paths != _test_paths(root, plan.tree, set(batch.paths), config=config)):
+                or batch.paths != test_paths(root, plan.tree, set(batch.paths), config=config)):
             print(f'nothing recorded: path checks changed before {batch.label}', file=err)
             return None, None
         if plan.named is not None:
@@ -3347,7 +3375,7 @@ def _execute_ordinary(caller, root, head, plan, full, limit, approved, out, err)
     return 4 if refusedBatches else status
 
 
-def _read_accepted(root, *, config, err=None):
+def read_accepted(root, *, config, err=None):
     """Return ``{test path: reason}`` for this platform from ``graph_accepted.txt`` in the tests root.
 
     The one fixed file; a missing file is no entries. A file under the earlier name ``board_accepted.txt`` is read
@@ -3358,6 +3386,15 @@ def _read_accepted(root, *, config, err=None):
     ``..`` part, and a reason of at most 400 characters. Every line is checked, whatever its platform;
     only this platform's (and ``*``) are returned. The text is data: it is never a path to open, an
     argument or a command. A malformed file raises ``ValueError`` naming the line (no file content).
+
+    Promises:
+    - Return ``{test path: reason}`` for this platform and ``*`` from the accepted
+      file; a missing file gives no entries.
+    - Read the earlier file name with a note on ``err`` to rename it; refuse both
+      names present.
+    - Refuse, with ``ValueError`` naming the line and no file content, a file over
+      64 KiB, not UTF-8 or not a plain regular file, and a malformed line,
+      unknown test path or reason over 400 characters.
     """
     shown = config['testsPrefix'] + _ACCEPTED_NAME
     shownOld = config['testsPrefix'] + _OLD_ACCEPTED_NAME
@@ -3419,7 +3456,7 @@ def certify_command(root, board, pathStore, out, err, *, config):
     tree or the accepted file is printed through ``_safe``.
     """
     try:
-        accepted = _read_accepted(root, config=config, err=err)
+        accepted = read_accepted(root, config=config, err=err)
     except ValueError as error:
         print(f'certify: {select._safe(str(error))}', file=err)
         return 2

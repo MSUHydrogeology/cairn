@@ -67,14 +67,14 @@ def test_a_worker_writes_its_report_through_the_session_kernel_and_refuses_a_mis
 
     tools = ROOT / "dev" / "tools"
     with pytest.raises(OSError):
-        plugin._session_kernel(tmp_path / "absent")
+        plugin.session_kernel(tmp_path / "absent")
     linked = tmp_path / "linked-tools"
     try:
         make_symlink(linked, tools, target_is_directory=True)
     except (OSError, TypeError):
         pytest.skip("links are not available here")
     with pytest.raises(RuntimeError):
-        plugin._session_kernel(linked)
+        plugin.session_kernel(linked)
 
 
 @pytest.mark.parametrize("defect", ["empty", "duplicate", "missing", "incomplete"])
@@ -3024,20 +3024,20 @@ def test_the_accepted_files_list_reads_either_name_and_refuses_both(graph_root):
     line = f"* {TARGET} left out on purpose\n"
     new, old = graph_root / "tests/graph_accepted.txt", graph_root / "tests/board_accepted.txt"
     err = io.StringIO()
-    assert runner._read_accepted(graph_root, config=config, err=err) == {} and err.getvalue() == ""
+    assert runner.read_accepted(graph_root, config=config, err=err) == {} and err.getvalue() == ""
     old.write_text(line, encoding="utf-8")
-    assert runner._read_accepted(graph_root, config=config, err=err) == {TARGET: "left out on purpose"}
+    assert runner.read_accepted(graph_root, config=config, err=err) == {TARGET: "left out on purpose"}
     assert "rename tests/board_accepted.txt to tests/graph_accepted.txt" in err.getvalue()
     new.write_text(line, encoding="utf-8")
     with pytest.raises(ValueError, match="both tests/board_accepted.txt and tests/graph_accepted.txt"):
-        runner._read_accepted(graph_root, config=config, err=io.StringIO())
+        runner.read_accepted(graph_root, config=config, err=io.StringIO())
     old.unlink()
     quiet = io.StringIO()
-    assert runner._read_accepted(graph_root, config=config, err=quiet) == {TARGET: "left out on purpose"}
+    assert runner.read_accepted(graph_root, config=config, err=quiet) == {TARGET: "left out on purpose"}
     assert quiet.getvalue() == ""
     new.write_text("* nowhere/test_x.py reason\n", encoding="utf-8")
     with pytest.raises(ValueError, match="line 1"):  # the same checks on the new name
-        runner._read_accepted(graph_root, config=config, err=io.StringIO())
+        runner.read_accepted(graph_root, config=config, err=io.StringIO())
 
 
 def test_a_native_mark_needs_a_roster_that_runs_its_file():

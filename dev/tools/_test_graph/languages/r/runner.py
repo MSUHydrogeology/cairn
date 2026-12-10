@@ -92,7 +92,12 @@ def read_places(data):
 
 
 def package_checksum(path):
-    """Return the SHA-256 of an installed package's ``Meta/package.rds`` (its metadata), or ``''`` if absent."""
+    """Return the SHA-256 of an installed package's ``Meta/package.rds`` (its metadata), or ``''`` if absent.
+
+    Promises:
+    - Return the SHA-256 of an installed package's ``Meta/package.rds``, or
+      ``''`` when it is absent, linked or unreadable; never raise.
+    """
     try:
         return shared.file_sha256(Path(path) / 'Meta' / 'package.rds')
     except (OSError, RuntimeError):      # RuntimeError: the kernel's refusal

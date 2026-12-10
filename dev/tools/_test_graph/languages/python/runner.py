@@ -25,7 +25,7 @@ from pathlib import Path
 
 from ...core import select, store
 from ...core.store import (
-    _MAX_SEED, _RUN_TOTALS, _binding, _is_count, _mark_expr, _read_json, _refuse_constant,
+    _MAX_SEED, _RUN_TOTALS, _binding, _is_count, _mark_expr, read_json, _refuse_constant,
     _refuse_duplicates, classify_file)
 from .. import interpreted
 from .. import native as shared
@@ -58,10 +58,10 @@ _DROPPED_VARIABLES = ('PYTEST_ADDOPTS', 'PYTEST_PLUGINS')
 def _load_results(pathResults):
     """Return the parsed results file of the plugin, or None if it is missing or not well formed.
 
-    Read by ``_read_json`` (at most 64 MiB), then every string must encode to UTF-8 and the shape is
+    Read by ``read_json`` (at most 64 MiB), then every string must encode to UTF-8 and the shape is
     checked. A missing or empty file is never a result.
     """
-    return _valid_results(_read_json(pathResults, _RESULTS_LIMIT))
+    return _valid_results(read_json(pathResults, _RESULTS_LIMIT))
 
 
 def _valid_results(data):
@@ -155,7 +155,7 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, certificat
     minus ``PYTEST_ADDOPTS`` and ``PYTEST_PLUGINS``, with ``PYTHONPATH`` the root followed by
     any inherited value. A package root whose import name differs from its folder is named to the
     plug-in, which resolves that name to the folder under ``root``. Callers must build ``paths``
-    with ``_test_paths``.
+    with ``test_paths``.
     Ordinary approval is derived from the checked batch and bound to the
     child's file arguments. With ``progress`` (ordinary runs only), the plug-in also writes
     per-file progress to a folder beside the results file and ``progress(folder)`` is called
@@ -174,6 +174,14 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, certificat
     -------
     tuple
         pytest's exit status and the results file (see ``_load_results``).
+
+    Promises:
+    - Start pytest once, with a fixed argument list and no shell, and return its
+      exit status with the parsed results file (None if there is none).
+    - Refuse, with ``ValueError`` and before starting anything, a worker count
+      outside 1 to 64, a shuffle seed that is not a bounded integer on a serial
+      release execution, and a ``-m`` text the table does not allow.
+    - Run the child without ``PYTEST_ADDOPTS`` or ``PYTEST_PLUGINS``.
     """
     root = Path(root)
     if workers is not None and not (isinstance(workers, int) and not isinstance(workers, bool)
@@ -511,7 +519,7 @@ class ProgressReader:
             names = sorted(path.name for path in folder.iterdir() if _WORKER_REPORT.fullmatch(path.name))
             if self.workers is not None and len(names) < self.workers:
                 return None
-            reports = {name[len('worker-'):-len('.json')]: _read_json(folder / name, _RESULTS_LIMIT)
+            reports = {name[len('worker-'):-len('.json')]: read_json(folder / name, _RESULTS_LIMIT)
                        for name in names}
             header = self.header
             results = {
