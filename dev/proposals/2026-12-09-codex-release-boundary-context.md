@@ -1,7 +1,7 @@
 # Distinguish Cairn source paths from adopter paths in the release report
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
@@ -60,3 +60,11 @@ The advisory split is sound once the installed-target rule is explicit. I confir
 1. Keep every destination for a template source. Classify a template link as installed-project guidance only when its normalized target is an exact manifest destination from each applicable installed location. A source-relative link into Cairn's omitted tree takes priority. Show mixed and unmatched results in the review groups and include both in the focused public check.
 2. In the [documentation-plan guide](../../templates/modules/default-on/documentation-plan.md), fix the two links intended for pasting into plan and proposal templates. Both resolve to an extra `dev/` level today. The entry-file block resolves correctly. Check the corrected blocks after pasting them in a scratch install and refresh the guide's installed copy and lock record.
 3. Run the source report from a bound Cairn checkout with `python -B -m dev.release.report_boundary`. A manifest load failure or checkout mismatch must report `INCOMPLETE` and exit with the existing incomplete status. Exercise that outcome through the new command. The installed checker retains its existing invocation.
+
+## Decision by the Maintainer on 2026-12-09
+
+**Tier**: standard
+
+**ACCEPTED.**
+
+> Okay, I accept the release-report proposal at standard tier. Go ahead with the plan and implementation.
