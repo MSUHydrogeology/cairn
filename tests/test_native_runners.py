@@ -656,6 +656,16 @@ def test_r_report_with_extra_lines_and_a_missing_case(tmp_path):
                           _request(tmp_path, ("tests/test-a.R",)), {"r": 1}, runtime)
 
 
+def _r_report_path(path):
+    """Spell a scratch path as the R report requires, on the current drive."""
+    path = Path(path)
+    reported = path.as_posix()
+    if os.name == "nt":
+        reported = reported[len(path.drive):]
+        assert Path(reported).resolve() == path.resolve()
+    return reported
+
+
 def test_r_records_the_loaded_packages_and_refuses_an_outside_source(tmp_path):
     r = _r()
     library, locked = _library(tmp_path, [("jsonlite", "2.0.0", b"a"), ("testthat", "3.2.3", b"b"),
@@ -665,19 +675,19 @@ def test_r_records_the_loaded_packages_and_refuses_an_outside_source(tmp_path):
     (root / "R").mkdir(parents=True)
     (root / "R" / "solve.R").write_text("")
     tracked = {"R/solve.R": ("0" * 40, None)}
-    loaded = [("jsonlite", "2.0.0", str(library / "jsonlite")), ("testthat", "3.2.3", str(library / "testthat"))]
-    origins = [("solve", str(root / "R" / "solve.R"))]
+    loaded = [("jsonlite", "2.0.0", _r_report_path(library / "jsonlite")), ("testthat", "3.2.3", _r_report_path(library / "testthat"))]
+    origins = [("solve", _r_report_path(root / "R" / "solve.R"))]
     original = r.check_loaded(root, tracked, library, loaded, origins, locked)
     assert r.check_loaded(root, tracked, library, list(reversed(loaded)), origins, locked) == original
 
     (tmp_path / "elsewhere" / "jsonlite" / "Meta").mkdir(parents=True)
     (tmp_path / "elsewhere" / "jsonlite" / "Meta" / "package.rds").write_bytes(b"a")
-    outside = [("jsonlite", "2.0.0", str(tmp_path / "elsewhere" / "jsonlite")), loaded[1]]
+    outside = [("jsonlite", "2.0.0", _r_report_path(tmp_path / "elsewhere" / "jsonlite")), loaded[1]]
     make_symlink(library / "linked", tmp_path / "elsewhere" / "jsonlite", target_is_directory=True)
-    linked = [("jsonlite", "2.0.0", str(library / "linked")), loaded[1]]
-    wrong_package = loaded + [("Matrix", "1.7-2", str(library / "jsonlite"))]
-    extra = loaded + [("Matrix", "1.7-2", str(library / "Matrix"))]
-    newer = [("jsonlite", "2.0.1", str(library / "jsonlite")), loaded[1]]
+    linked = [("jsonlite", "2.0.0", _r_report_path(library / "linked")), loaded[1]]
+    wrong_package = loaded + [("Matrix", "1.7-2", _r_report_path(library / "jsonlite"))]
+    extra = loaded + [("Matrix", "1.7-2", _r_report_path(library / "Matrix"))]
+    newer = [("jsonlite", "2.0.1", _r_report_path(library / "jsonlite")), loaded[1]]
     missing = loaded[:1]
     for bad in (outside, linked, wrong_package, loaded + loaded[:1]):
         with pytest.raises(ValueError):
@@ -687,7 +697,7 @@ def test_r_records_the_loaded_packages_and_refuses_an_outside_source(tmp_path):
     (library / "jsonlite" / "Meta" / "package.rds").write_bytes(b"changed")  # an upgrade in place
     assert r.check_loaded(root, tracked, library, loaded, origins, locked) != original
     (library / "jsonlite" / "Meta" / "package.rds").write_bytes(b"a")
-    for function in ([("f", "/elsewhere/solve.R")], [("f", "<text>")], [("f", str(root / "R" / "other.R"))]):
+    for function in ([("f", "/elsewhere/solve.R")], [("f", "<text>")], [("f", _r_report_path(root / "R" / "other.R"))]):
         with pytest.raises(ValueError):
             r.check_loaded(root, tracked, library, loaded, function, locked)
 
@@ -726,18 +736,18 @@ def test_r_packages_load_only_from_the_place_packages_csv_names(tmp_path):
     assert places == {"jsonlite": "host", "stats": "library"}
     root = tmp_path / "checkout"
     root.mkdir()
-    loaded = [("jsonlite", "2.0.0", str(host / "jsonlite")), ("stats", "4.4.3", str(library / "stats"))]
+    loaded = [("jsonlite", "2.0.0", _r_report_path(host / "jsonlite")), ("stats", "4.4.3", _r_report_path(library / "stats"))]
     r.check_places(host, places)
     r.check_loaded(root, {}, library, loaded, [], locked, places, host)
 
-    swapped = [("jsonlite", "2.0.0", str(library / "stats")), loaded[1]]  # a listed host package from R's own folder
-    for bad in (swapped, [loaded[0], ("stats", "4.4.3", str(host / "jsonlite"))]):
+    swapped = [("jsonlite", "2.0.0", _r_report_path(library / "stats")), loaded[1]]  # a listed host package from R's own folder
+    for bad in (swapped, [loaded[0], ("stats", "4.4.3", _r_report_path(host / "jsonlite"))]):
         with pytest.raises(ValueError, match="outside its place"):
             r.check_loaded(root, {}, library, bad, [], locked, places, host)
     (host / "stats" / "Meta").mkdir(parents=True)  # a copy of R's own stats, metadata included, in the host folder
     (host / "stats" / "Meta" / "package.rds").write_bytes(b"s")
     with pytest.raises(ValueError, match="outside its place"):
-        r.check_loaded(root, {}, library, [loaded[0], ("stats", "4.4.3", str(host / "stats"))], [], locked, places, host)
+        r.check_loaded(root, {}, library, [loaded[0], ("stats", "4.4.3", _r_report_path(host / "stats"))], [], locked, places, host)
     shutil.rmtree(host / "stats")
     with pytest.raises(ValueError, match="unset"):
         r.check_places(None, places)
@@ -827,7 +837,7 @@ def test_r_allows_tracked_startup_and_test_folder_files_and_keeps_vanilla(tmp_pa
         commit = next(line.split("\t")[1] for line in stdin.decode().splitlines() if line.startswith("commit\t"))
         report = _lines(root, name=path, planned=("one",), cases=(("one", "passed"),),
                         runtime={**runtime, "path": "/opt/r"}, commit=commit,
-                        extra=f"package\t{name}\t{version}\t{library / name}\n")
+                        extra=f"package\t{name}\t{version}\t{_r_report_path(library / name)}\n")
         return 0, b"", report.encode()
 
     monkeypatch.setattr(r.shared, "run_child", child)
