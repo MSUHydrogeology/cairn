@@ -3,7 +3,7 @@
 # Plan: The test graph trusts what the project trusts
 
 **Source proposal**: dev/proposals/archive/2026-12-09-claude-graph-trusts-what-the-project-trusts.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`
@@ -137,7 +137,7 @@ The same investigation found a Step 1 defect. A tracked compiler ran in an ordin
 
 **Step 8. Documents.** Replace the "Host settings choose the programs, never the repository" paragraphs (lines 199 and 263 of the module page and twin) and the promise blocks of `build.py`, `native.py`, `r/runner.py`, `python/runner.py` and `interpreted.py`; update the `[tool.test_graph]` schema reference in the module page; say plainly that the plan reverses a stated design. The page claims no more than the code does: "credentials stay stripped" holds for native children only, since ordinary Python runs pass the whole environment except a few named variables (`python/runner.py` line 241).
 
-**Step 8 guide result (2026-12-10).** `0a3bd02ca` documented the verified build, interpreter, compiler and R library settings. The module page and its shipped twin also describe what the R result records and when its saved result becomes stale. The existing project-trust test file still needs a roster entry that keeps its Mac checks and runs its applicable checks on Linux and Windows.
+**Step 8 result (2026-12-10).** `0a3bd02ca` documented the verified build, interpreter, compiler and R library settings. `8fabadc9f` adds the R package evidence to the module page and its shipped twin. `3b0853fd` places the existing project-trust test file in the unit roster for Mac, Linux and Windows. It keeps the Mac compiled-run assertions, exercises the Linux refusal, and applies POSIX marks to two shell-only cases. All 22 cases passed on macOS with Python 3.13.13 in 44.53 seconds. The strict roster check included the file on all three hosts. I did not run the file on Linux or Windows at this step.
 
 ## Scope check
 
@@ -300,9 +300,11 @@ Every finding is answered. The plan is revised in place and set to ready-to-impl
 
 One review of the code, in the same form. Does every new or changed public function carry a `Promises:` block, and is any function or method called from outside its module, file or class (not counting tests) still named private?
 
-## Implementation closeout -- <agent> -- <YYYY-MM-DD>
+## Implementation closeout -- Codex (Implementation) -- 2026-12-10
 
-Whether it works, what was not done, and where each leftover went.
+The step records above cover the selected programs, wrapper, compiled inputs, Python canary and R library. `68c5c4a29` preserves the caller's confirmed environment record throughout private graph acquisition. The joint disposable check ran, reused and certified a Python test. An interpreter version change required explicit admission and one canary. The caller record stayed byte-identical. The subsequent `e68894478` public environment check covers version drift after retargeting a symlink.
+
+The program and package checks used disposable sources on macOS. I did not run a real CMake build or compile on Linux or Windows for this plan. The existing Mac-only runner policy stays. The broader host graph runs have their own evidence record.
 
 ## Plan costs
 
