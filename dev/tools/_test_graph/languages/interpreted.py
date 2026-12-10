@@ -15,11 +15,11 @@ own and stop honest mistakes; they do not hold against malicious code.
 
 Python is a row too, with the one difference that is technical: pytest is a single process whose plug-in selects the
 tests (``-m``, keyword, deselect, ``--lf``, the shuffle seed, xdist's distribution) and writes pytest's own results, so
-it has no program setting, no fixed driver, no setup file, no per-file child and no request-bound report. It also runs
-on an uncommitted tree, while ``native.begin`` needs a committed HEAD (and a driver and setup hash that Python's
-identity does not have); moving it onto that path would end running on uncommitted work. Its row
-(``driver`` is None) gets the shared identity (this file's hash included), the host and runtime-unchanged checks, and
-its own ``execute``; its plug-in, results checks, progress, ``-n`` and release collection stay in ``python/``.
+it has no program setting, no fixed driver, no setup file, no per-file child and no request-bound report. Its row
+(``driver`` and ``expected`` are None) gets the shared launch: the identity (this file's hash included), the host
+and collection refusals, the committed acquisition and test files (a graph run needs them committed, like every
+language), and the commit, runtime and input checks after the run. Its own ``execute(unit)`` starts pytest; its
+plug-in, results checks, progress, ``-n`` and release collection stay in ``python/``.
 
 Rust and MATLAB keep an ``execute`` for what only they do (Rust's three cargo commands and their parsers; MATLAB's
 request file, start-up script and preferences folder), and start their children through ``scratch_env`` and ``run_unit``
@@ -79,8 +79,8 @@ class Row:
     ``plan(root, config, tracked, runtime, paths)`` giving ``(names to verify, extra request lines)``;
     ``child(runtime, folder, root, config, driver)`` giving ``(argv, env)``; ``filter(raw)`` giving
     ``(lines, removed)`` before the strict parse; ``after(root, config, tracked, runtime, removed)``; and, for the kept
-    differences, ``execute(unit)`` (runs the unit and returns the raw report) and ``shape(raw, request)`` (turns it
-    into the report dictionary).
+    differences, ``execute(unit)`` (runs the unit and returns the raw report; with no ``expected`` it returns the row's
+    own result, which ``run`` returns) and ``shape(raw, request)`` (turns it into the report dictionary).
     """
 
     plugin: str
@@ -121,6 +121,7 @@ class Unit:
     folder: Path
     extra: tuple
     watch: object
+    options: dict = field(default_factory=dict)  # what the caller of ``run`` passed beyond the shared arguments
 
 
 def identity(row, root, *, config):
@@ -189,16 +190,24 @@ def _child(row, unit):
     return run_unit(row, unit, argv, env, report=True, stdin=lines)[2]
 
 
-def _one(row, launch, files, extra, stop):
-    """Run one unit and return its verified evidence; nothing of it counts before every check has passed."""
+def _one(row, launch, files, extra, stop, options=None):
+    """Run one unit and return its verified evidence; nothing of it counts before every check has passed.
+
+    A row with no ``expected`` (pytest) selects and reports for itself: its ``execute(unit)`` result is returned as it
+    is, after the commit, runtime and input checks.
+    """
 
     def watch():
         if stop.is_set():
             raise ValueError('the run stopped')
 
     with tempfile.TemporaryDirectory(prefix=f'cairn-{row.plugin}-') as scratch:
-        unit = Unit(launch, files, Path(scratch).resolve(), extra, watch)
+        unit = Unit(launch, files, Path(scratch).resolve(), extra, watch, options or {})
         raw = row.execute(unit) if row.execute is not None else _child(row, unit)
+        if row.expected is None:
+            shared.check_after(launch.root, launch.commit, launch.tracked, launch.verified, launch.measure,
+                               launch.runtime)
+            return raw
         request = launch.request(files)
         report, removed = _report(row, raw, request)
         evidence = shared.validate_report(report, request, row.expected(launch.runtime), launch.bound, launch.runtime,
@@ -220,33 +229,15 @@ def _note(folder, evidence):
                                      'outcomes': outcomes, 'seconds': seconds}).encode('utf-8') + b'\n')
 
 
-def _whole(row, root, paths, config, collect_only, workers, progress, options):
-    """Run a row whose tool selects and reports for itself: measure the identity, run it once, measure it again."""
-    if row.refuse_host:
-        shared.refuse_host()
-    if collect_only and row.refuse_collect:
-        shared.refuse_collect()
-    root = Path(root).resolve()
-    if row.precheck is not None:
-        row.precheck(root)
-    runtime = identity(row, root, config=config)
-    result = row.execute(root, tuple(paths), config, {**options, 'collect_only': collect_only, 'workers': workers,
-                                                      'progress': progress})
-    if identity(row, root, config=config) != runtime:
-        raise ValueError('the runner changed during execution')
-    return result
-
-
 def run(row, root, paths, *, config, collect_only=False, workers=None, progress=None, approved=None, **options):
     """Run exact tracked test files of one row; return ``(status, verified evidence)``.
 
-    A row with no ``driver`` (Python) is run once by its own ``execute(root, paths, config, options)``.
+    A row with no ``expected`` (Python) is run once, by its own ``execute(unit)``, and ``run`` returns what that returns;
+    its ``unit.options`` hold ``workers``, ``progress`` and every other argument the caller passed.
     One child runs each file (all files, for a ``one_child`` row); with ``workers``, up to that many run at once.
     ``progress`` (the core's per-file saver) is called after each file passes every check, and only when the core
     passed the ``approved`` runtime binding and the measured runtime has it.
     """
-    if row.driver is None:
-        return _whole(row, root, paths, config, collect_only, workers, progress, options)
     launch = shared.begin(row.plugin, root, paths, config, lambda path, *, config: identity(row, path, config=config),
                           bridge=row.bridge, driver=row.driver, collect_only=collect_only,
                           check_host=row.refuse_host, no_collect=row.refuse_collect, precheck=row.precheck)
@@ -256,6 +247,8 @@ def run(row, root, paths, *, config, collect_only=False, workers=None, progress=
     names, extra = row.plan(launch.root, config, launch.tracked, launch.runtime, launch.paths) if row.plan else ((), ())
     launch.verified.update(names)
     files = launch.files()
+    if row.expected is None:  # the row's tool selects and reports for itself: one unit, the row's own result
+        return _one(row, launch, files, extra, threading.Event(), {**options, 'workers': workers, 'progress': progress})
     live = None
     if progress is not None and not row.one_child:
         from ..core.store import _binding  # noqa: PLC0415 (the core imports the runners lazily)

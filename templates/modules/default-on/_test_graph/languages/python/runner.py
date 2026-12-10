@@ -568,10 +568,12 @@ def progress_pass(line, paths, evidence, workers):
     return path, result
 
 
-def _execute(root, paths, config, options):
-    """Start pytest once on ``paths`` (the row's own run: pytest selects and reports for itself)."""
-    return start_pytest(root, list(paths), options.pop('workers'), options.pop('mark', None), config=config,
-                        collect_only=options.pop('collect_only'), **options)
+def _execute(unit):
+    """Start pytest once on the unit's files (the row's own run: pytest selects and reports for itself)."""
+    options, launch = dict(unit.options), unit.launch
+    names = [name for name, _ in unit.files]
+    return start_pytest(launch.root, names, options.pop('workers'), options.pop('mark', None), config=launch.config,
+                        collect_only=launch.collect_only, **options)
 
 
 ROW = interpreted.Row('python', 'pytest', None, None, None, _BRIDGE_PATH, None, None, refuse_host=False,

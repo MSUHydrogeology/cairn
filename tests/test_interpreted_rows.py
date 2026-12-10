@@ -731,32 +731,56 @@ def test_the_pytest_guard_refuses_a_second_base_and_an_addopts_override(monkeypa
 # ---------------------------------------------------------------------------
 
 
-def test_python_is_a_row_with_the_shared_identity_and_its_own_run():
+def _python_row(**more):
+    """The Python row, bound to the stub checkout's committed files and given its own ``execute``."""
+    python = importlib.import_module("dev.tools._test_graph.languages.python.runner")
+    return dataclasses.replace(python.ROW, bridge="_test_graph/languages/javascript/runner.py", **more)
+
+
+def test_python_is_a_row_with_the_shared_identity_and_its_own_run(stub_repo):
     python = importlib.import_module("dev.tools._test_graph.languages.python.runner")
     assert interpreted.rows()["python"] is python.ROW
-    config = {"toolFolder": "dev/tools"}
-    found = python.identity(ROOT, config=config)
-    assert set(found) == {"native_sha256", "bridge_sha256", "interpreted_sha256"}
+    assert set(python.identity(ROOT, config={"toolFolder": "dev/tools"})) == {
+        "native_sha256", "bridge_sha256", "interpreted_sha256"}
+    root, _, _ = stub_repo
     seen = {}
 
-    def execute(root, paths, config, options):
-        seen.update(root=root, paths=paths, options=options)
+    def execute(unit):
+        seen.update(files=[name for name, _ in unit.files], options=unit.options, collect_only=unit.launch.collect_only,
+                    root=unit.launch.root)
         return 0, {"plugin": "x"}
 
-    row = dataclasses.replace(python.ROW, execute=execute)
-    assert interpreted.run(row, ROOT, ["tests/a.py"], config=config, workers=3, mark="m") == (0, {"plugin": "x"})
-    assert seen["paths"] == ("tests/a.py",)
-    assert seen["options"]["workers"] == 3 and seen["options"]["mark"] == "m" and seen["options"]["collect_only"] is False
-
-
-def test_a_row_run_whole_gives_no_pass_when_its_identity_changes_during_the_run(monkeypatch):
-    python = importlib.import_module("dev.tools._test_graph.languages.python.runner")
     config = {"toolFolder": "dev/tools"}
-    states = iter([{"a": "1"}, {"a": "2"}])
-    monkeypatch.setattr(interpreted, "identity", lambda row, root, *, config: next(states))
-    row = dataclasses.replace(python.ROW, execute=lambda *args: (0, {}))
+    result = interpreted.run(_python_row(execute=execute), root, list(_paths("a", "b")), config=config, workers=3,
+                             mark="m", collect_only=True)
+    assert result == (0, {"plugin": "x"})
+    assert seen["files"] == list(_paths("a", "b")) and seen["root"] == root.resolve() and seen["collect_only"] is True
+    assert seen["options"]["workers"] == 3 and seen["options"]["mark"] == "m" and seen["options"]["progress"] is None
+
+
+def test_a_python_graph_run_refuses_an_uncommitted_test_edit_and_never_starts_pytest(stub_repo):
+    root, _, _ = stub_repo
+    started = []
+    row = _python_row(execute=lambda unit: started.append(unit) or (0, {}))
+    config = {"toolFolder": "dev/tools"}
+    (root / _paths("a")[0]).write_text("// an edit nobody committed\n")
+    with pytest.raises(ValueError, match="differs from the acquisition commit"):
+        interpreted.run(row, root, list(_paths("a")), config=config)
+    (root / "tests/js/new.test.js").write_text("// untracked\n")
+    with pytest.raises(ValueError, match="not a tracked plain file"):
+        interpreted.run(row, root, ["tests/js/new.test.js"], config=config)
+    assert started == []
+
+
+def test_a_row_with_its_own_report_gives_no_pass_when_its_identity_changes_during_the_run(stub_repo, monkeypatch):
+    root, _, _ = stub_repo
+    row = _python_row(execute=lambda unit: (0, {}))
+    config = {"toolFolder": "dev/tools"}
+    real = interpreted.identity(row, root, config=config)
+    states = iter([real, {**real, "later": "1"}])
+    monkeypatch.setattr(interpreted, "identity", lambda row, path, *, config: next(states))
     with pytest.raises(ValueError, match="changed during execution"):
-        interpreted.run(row, ROOT, ["tests/a.py"], config=config)
+        interpreted.run(row, root, list(_paths("a")), config=config)
 
 
 def test_a_launcher_with_the_release_spot_check_is_refused_not_dropped():

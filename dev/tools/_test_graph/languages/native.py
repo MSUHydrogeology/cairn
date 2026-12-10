@@ -24,8 +24,8 @@ Promises:
 - ``validate_report`` returns evidence only for the requested files, the verified runtime and the requested origins;
   a planned case with no row, or a requested file with no result, counts as failed, never as passed.
 - ``refuse_host`` and ``refuse_collect`` give the one refusal each.
-- ``begin`` refuses the host, release collection and a file outside the plugin's scope (the last always), then binds
-  the committed inputs; ``finish`` checks the report, then the commit, runtime and inputs again, and gives the status.
+- ``begin`` refuses the host, release collection and a file outside the plugin's scope (the last always; a row with no
+  driver has only the batch bound), then binds the committed inputs; ``finish`` checks the report, then the commit, runtime and inputs again, and gives the status.
 - ``interface`` builds the names ``core/runner.py`` describes for a runner from its ``identity`` and ``run``.
 """
 
@@ -601,35 +601,46 @@ def validate_report(report, request, expected, bound, runtime, *, backend, refus
 # ---------------------------------------------------------------------------
 
 
-def acquisition(root, config, plugin, runtime, *, bridge, driver):
+def acquisition(root, config, plugin, runtime, *, bridge, driver=None):
     """Read the committed inputs every launch binds: the commit, the tracked list, the driver and the setup.
 
     ``runtime`` holds the identity's ``native_sha256``, ``bridge_sha256`` and ``driver_sha256``; each committed
     file must have exactly those bytes. Returns ``(commit, tracked, driver path, setup path, setup bytes,
-    verified)`` where ``verified`` is the set of tracked names to check again after the run.
+    verified)`` where ``verified`` is the set of tracked names to check again after the run. A row with no ``driver``
+    (pytest, which selects and reports for itself) has no driver, setup or ``driver_sha256``: those come back as
+    ``None``, ``None`` and ``b''``.
     """
     commit = select._verify_revision(root, 'HEAD')
     if commit is None:
         raise ValueError('a native plugin requires a committed checkout')
     tracked = select._list_revision(root, commit)
-    setup = config['plugins'][plugin]['setup']
-    driver_path, driver_bytes = committed_file(root, tracked, tool_file(config, driver))
-    setup_path, setup_bytes = committed_file(root, tracked, setup)
     _, bridge_bytes = committed_file(root, tracked, tool_file(config, bridge))
     _, native_bytes = committed_file(root, tracked, tool_file(config, NATIVE_PATH))
-    for data, key in ((driver_bytes, 'driver_sha256'), (bridge_bytes, 'bridge_sha256'),
-                      (native_bytes, 'native_sha256')):
+    found = [(bridge_bytes, 'bridge_sha256'), (native_bytes, 'native_sha256')]
+    verified = {tool_file(config, bridge), tool_file(config, NATIVE_PATH)}
+    driver_path = setup_path = None
+    setup_bytes = b''
+    if driver is not None:
+        setup = config['plugins'][plugin]['setup']
+        driver_path, driver_bytes = committed_file(root, tracked, tool_file(config, driver))
+        setup_path, setup_bytes = committed_file(root, tracked, setup)
+        found.append((driver_bytes, 'driver_sha256'))
+        verified |= {tool_file(config, driver), setup}
+    for data, key in found:
         if hashlib.sha256(data).hexdigest() != runtime[key]:
             raise ValueError('the native runner differs from its measured identity')
-    verified = {tool_file(config, driver), setup, tool_file(config, bridge), tool_file(config, NATIVE_PATH)}
     return commit, tracked, driver_path, setup_path, setup_bytes, verified
+
+
+def _check_batch(paths):
+    if not paths or len(paths) > FILE_LIMIT or len(set(paths)) != len(paths):
+        raise ValueError('a native plugin requires a bounded batch of distinct files')
 
 
 def check_scope(paths, config, plugin):
     """Check that every path is a distinct test file of the plugin's configured scope."""
     from ..core import plugins as test_graph_plugins  # noqa: PLC0415 (the core imports the runners lazily)
-    if not paths or len(paths) > FILE_LIMIT or len(set(paths)) != len(paths):
-        raise ValueError('a native plugin requires a bounded batch of distinct files')
+    _check_batch(paths)
     scope = config['plugins'][plugin]['tests'].rstrip('/') + '/'
     for name in paths:
         if (not isinstance(name, str)
@@ -679,12 +690,14 @@ class Launch:
                 'files': [{'path': name, 'absolute': str(path)} for name, path in files]}
 
 
-def begin(language, root, paths, config, identity, *, bridge, driver, collect_only=False, check_host=True,
+def begin(language, root, paths, config, identity, *, bridge, driver=None, collect_only=False, check_host=True,
           no_collect=True, precheck=None):
     """Start one launch: refuse the host and collection (unless the row allows them), measure the identity, check scope.
 
     ``identity(root, config=config)`` measures the runtime; ``precheck(root)`` may refuse the checkout first. The
-    scope check always runs. Returns a ``Launch`` holding the committed inputs and what ``finish`` will recheck.
+    scope check always runs; a row with no ``driver`` (pytest) has no plugin scope table, so only the batch bound and
+    distinct names are checked for it, and its ``Launch`` has no driver, setup or ``bound`` entries. Returns a
+    ``Launch`` holding the committed inputs and what ``finish`` will recheck.
     """
     if collect_only and no_collect:
         refuse_collect()
@@ -694,14 +707,18 @@ def begin(language, root, paths, config, identity, *, bridge, driver, collect_on
     if precheck is not None:
         precheck(root)
     runtime = identity(root, config=config)
-    check_scope(paths, config, language)
+    if driver is None:
+        _check_batch(paths)
+    else:
+        check_scope(paths, config, language)
     commit, tracked, driver_path, setup_path, setup_bytes, verified = acquisition(
         root, config, language, runtime, bridge=bridge, driver=driver)
     launch = Launch(language, root, config, paths, runtime, commit, tracked, driver_path, setup_path, setup_bytes,
                     verified, lambda: identity(root, config=config), collect_only)
-    launch.bound = {'driver': {'path': tool_file(config, driver), 'sha256': runtime['driver_sha256']},
-                    'setup': {'path': config['plugins'][language]['setup'],
-                              'sha256': hashlib.sha256(setup_bytes).hexdigest()}}
+    if driver is not None:
+        launch.bound = {'driver': {'path': tool_file(config, driver), 'sha256': runtime['driver_sha256']},
+                        'setup': {'path': config['plugins'][language]['setup'],
+                                  'sha256': hashlib.sha256(setup_bytes).hexdigest()}}
     return launch
 
 
