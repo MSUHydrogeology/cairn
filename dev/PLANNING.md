@@ -12,7 +12,6 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 
 ## Waiting on you
 
-- **Waiting on Maintainer**: Decide whether retirement eligibility covers released bytes only. [Preflight evidence](proposals/archive/2026-12-07-claude-release-preflight.md#candidate-retirement-and-copy-comparisons--codex-implementation--2026-12-10)
 
 ## v0.11
 
