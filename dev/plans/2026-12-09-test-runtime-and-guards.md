@@ -1,7 +1,7 @@
 # Plan: Audit test runtime and guard scope
 
 **Source proposal**: dev/proposals/archive/2026-12-09-codex-test-runtime-and-guards.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`
@@ -117,6 +117,8 @@ I accepted the timing-gap finding. Step 1 now defines which gaps affect an audit
 The timing inventory and the two-case experiment are recorded above. Both upgrade files already use the existing public installer entry in process for routine setup and upgrade calls. The recorded-release cases in `tests/test_upgrade.py` use a real Git repository to distinguish a committed template from changed upstream bytes. The module-addition file's whole-file upgrade guard covers several entry points and the protected link and collision refusals. I kept those boundaries. The graph-port file's whole-file selector guard covers `read_worktree`, `result_keys` and `select_tests` among other entry points. A guard for only one of them would miss promises still exercised by the same file. I kept all three files' test and guard declarations.
 
 The 44 stale timings and four missing timings remain visible in the inventory. None is a comparable baseline for the named pair. Later approved graph batches can supply current timings without an audit-only refresh. I found no justified test addition or named removal for this audit. The only candidate code was in the disposable experiment and did not meet the saving threshold. I ran no full graph or suite for the audit.
+
+**Closeout review response.** I assigned an audit disposition to each of the 48 gaps and recorded the source changes beside its saved time in `/private/tmp/cairn-runtime-audit.2au9up/gap-disposition.csv`. The three named stale files drove the experiment or setup inspection. Among the other 41 stale files, the highest saved phase time was 153.44 seconds for `tests/test_upgrade_removes_retired_files.py`, below the smallest named candidate's 248.00 seconds. Source changes make those timings provisional. I found no other evidence that these files would displace the pilot or support a different safe fixture change. The four missing files are `tests/test_remote_tool.py`, `tests/test_session_environment.py`, `tests/test_test_graph_coupling.py` and `tests/test_test_graph_project_trust.py`. Their recently changed paths are useful inputs to the next ordinary Mac graph check, which will fill their timing records. They do not establish a comparable baseline for this paired optimization. Keep all remaining gaps visible in the inventory and refresh them when those files run for ordinary work.
 
 ## Plan costs
 

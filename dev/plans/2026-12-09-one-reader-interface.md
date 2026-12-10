@@ -1,7 +1,7 @@
 # Plan: One reader interface for every language
 
 **Source proposal**: dev/proposals/archive/2026-12-09-codex-one-reader-interface.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/conventions.md`, `dev/rules/testing.md`, `dev/rules/planning-board.md`
