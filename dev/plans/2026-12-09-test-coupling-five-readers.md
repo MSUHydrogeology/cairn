@@ -1,0 +1,83 @@
+# Plan: Complete test coupling for five readers
+
+**Source proposal**: dev/proposals/archive/2026-12-09-claude-test-coupling-in-the-test-graph.md
+**Status**: awaiting-plan-review
+**Plan review**: required(Internal)
+**Opened**: 2026-12-09
+**Rules that apply**: `dev/rules/conventions.md`, `dev/rules/testing.md`
+
+## Build summary
+
+The test graph resolves test-to-code links and reports private reach from source for Fortran, Java, Julia, MATLAB and Rust.
+
+## What exists
+
+The original plan measured and shipped coupling for five other languages. Its review at `29bb5990e` found that the five remaining readers lack facts the source can supply. The review also found incorrect C and C++ reach and a missing refusal in coupling. Those fixes belong to the original plan. This follow-on delivers the outstanding reader work and uses the original plan's incomplete-scan behavior once it lands.
+
+`languages/scan.py` already turns definitions, visibility and parsed links into the facts in `core/facts.py`. Its existing resolver receives only a reference and the importing file's path. `core/select.py` already reads bounded source bytes for the working tree and committed sides, then indexes resolved links by path before inferring test reach. The Rust reference project already tracks `Cargo.toml`, which names its library and entry path. That file enters the graph today as a blob ID. The Rust runner's manifest reader serves committed runs and is tied to HEAD. The graph's bounded snapshot reader is the reusable part for historical analysis. The code-map worker calls `summarize` with fixed settings and one file's bytes, which remains a usable entry point for definition and public facts.
+
+## The work
+
+1. **Establish the baseline and build order.** Read the committed result of the [original coupling plan](2026-12-09-test-coupling-in-the-test-graph.md), including the separate review fixes to the report and scanner. Once this plan is reviewed, reader work confined to unclaimed language files can proceed while [Graph trusts what the project trusts](2026-12-09-graph-trusts-what-the-project-trusts.md) is underway. Sequence shared selector and fact edits after that plan's overlapping commits and claim releases. Record the new baseline and recheck the shared code before editing. This plan needs no change to `languages/native.py`, `languages/build.py`, or runners. Read the [One reader interface board row](../PLANNING.md) alongside the [architecture outline plan](2026-12-09-architecture-outline-and-comparison.md). The outline's step 1 records the committed reader results and can use the existing per-file interface. Its prerequisite is complete after this work and the original plan's remaining review fixes have landed. The later reader-interface proposal and architecture extraction follow their board order. Stage and claim each implementation step before editing, with one commit per reader family and one for the shared facts.
+2. **Give readers the snapshot facts they need.** In `core/select.py`, use the existing listing and bounded read paths to carry explicitly requested regular non-code inputs alongside the source tree. Keep the file's blob ID for identity and change detection. Let the enabled reader request exact paths under existing snapshot scope, and give it the relevant snapshot bytes and source facts when completing links. Missing, unreadable, over-limit or refused inputs yield an unresolved fact. The Rust reader owns package folder and manifest interpretation. The graph owns the reads, index, test list, selection and results. Reuse the resolved import shape in `core/facts.py`, including the exact target file and member where known. Extend `languages/scan.py` and `languages/__init__.py` only as needed to publish and dispatch optional reader work. Keep resolved links available to `core/coverage.py` when it builds an index from precomputed summaries, as well as to coupling and selection. Feed the index each side's own inputs wherever callers previously supplied filtered code alone. Keep today's replay construction of the parent package plus the replayed commit's other files. A manifest outside the package therefore comes from the replayed commit on both sides. The selection path uses the actual sides supplied by its caller. Reader work is bounded and reads only bytes the graph passes. It runs no toolchain and executes no code being inspected.
+3. **Implement the five source-based rules.** The listed forms establish the minimum supported cases. Use the existing `public` set for visibility and exact member links for reach. Keep a numeric answer only where the reader can account for relevant uses. A specific unresolved form can produce an unchecked result with its source limitation recorded. An unavailable fact must never become a measured zero. Record unsupported cases with evidence from source during implementation and bring any narrower language outcome to the Maintainer.
+
+   | Reader | Source facts and smallest useful links | Valid case showing private reach |
+   | --- | --- | --- |
+   | Fortran | Parse module members and case-insensitive visibility from default and named `PUBLIC` and `PRIVATE` statements and declaration attributes. Resolve `USE` of a known module, including `ONLY` and renames, and the ancestor of a declared submodule. | A test in a descendant submodule reaches a private ancestor procedure and a public one. An ordinary external `USE` cannot gain access to the private procedure. |
+   | Java | Record package and top-level class identities and `public` visibility. Resolve explicit class imports and unambiguous class names used in a type position in the same package. Include the unnamed package within the project scope. | A same-package test uses a public class and a package-private class. An identical spelling in another package or a local variable contributes no reach. |
+   | Julia | Record module members and declared exports and `public` where supported by the source. Follow literal local `include` and named local modules, then explicit imports or module-qualified member use. | A test accesses an exported member and an unexported, non-public member through the linked module. |
+   | MATLAB | Keep the existing entry and method visibility facts. Resolve a statically named project class, explicit superclass or callable where source provides its identity. Interpret `private/` access relative to the caller when the production owner is in graph scope. | A subclass test invokes an inherited protected method and a public one. A local function or `Access=private` method is inaccessible from a separate test file. |
+   | Rust | Derive the crate name and library entry from `[lib]`, with Cargo's package-name and default-path fallback for a simple local package. Resolve explicit named and grouped `use` and qualified references, plus literal `#[path]` or unambiguous `mod` links. Distinguish unrestricted `pub` from restricted and absent `pub`. | An integration test resolves a public library import through the manifest. A test in a lawfully linked module uses a restricted item and an unrestricted `pub` item. An ordinary separate integration crate cannot reach restricted library items. |
+
+4. **Wire reach and document the limits.** In `core/coupling.py`, consume the existing public facts and resolved links, with a generic unavailable-answer path where needed. Keep declaration reporting, strict mode and the original plan's relevant-source refusal handling. Each language's policy stays in its `reader.py`. The shared reader may expose the context its language rows need to emit facts, including nested definitions, while existing digest and guard ownership behavior remains compatible. Update `dev/modules/test-graph.md` and `templates/modules/default-on/test-graph.md` with covered forms and how to read the unavailable answer.
+
+**File set.** Within `dev/tools/_test_graph/`, the shared paths are `core/select.py`, `core/facts.py`, `core/coupling.py`, `core/coverage.py`, `languages/scan.py` and `languages/__init__.py`. The five language paths are `languages/fortran/reader.py`, `languages/java/reader.py`, `languages/julia/reader.py`, `languages/matlab/reader.py` and `languages/rust/reader.py`. Each changed package file has the identical relative path under `templates/modules/default-on/_test_graph/`. Tests use `tests/test_test_graph_coupling.py` and `tests/test_test_graph_git_reads.py`. Refresh the touched install lock entries in `dev/.cairn/cairn-lock.yml` through the existing finalizer. The doctrine surface is the descriptive module page and its installed twin.
+
+**Promises and guards.** Update the public owners' `Promises:` blocks for snapshot input and replay behavior, pure reader facts, and resolved or unavailable report answers where those contracts change. Name any new cross-module callable publicly and give it a `Promises:` block. Guard those owners from the scoped tests using exact `Guards:` entries. Exercise the graph commands and public reader contracts. Use whole-file guards only where the combined file behavior is what the test verifies, with a stated reason.
+
+<!-- cairn:slot documentation-tier-home -->
+**Doc tier home rule** — route doc and doctrine changes by layer per
+[`dev/DOCUMENTATION_PLAN.md`](../DOCUMENTATION_PLAN.md):
+cross-cutting prescription → governing layer (`AGENTS.md`);
+deliberation about what to build → deliberation layer (`dev/`);
+description of the software as it is → descriptive layer (`docs/`). A
+plan's *Scope* must name the doctrine-surface touched (or an explicit
+"no doctrine surface").
+<!-- cairn:end documentation-tier-home -->
+
+## Scope check
+
+This plan completes the five reader outcomes in the accepted coupling proposal, under the Maintainer's direction, “Expand the reader work in v0.11” and “It's clear to you that the goal of the test_graph work is a language neutral core that does all the real work, and language-specific plugins, right?” The code-map worker can continue consuming per-file public facts from `summarize`. The board tracks the later common reader-interface proposal and the deferred architecture extraction separately. The original plan owns its C and C++ corrections, refusal fix and Python comparison. No independent scientific check was proposed for this reader work.
+
+## Shown working
+
+- Extend the five existing unchecked rows in `tests/test_test_graph_coupling.py` with valid fixtures using the cases above. Check one public and one lawful private reach and a name that belongs to a different owner. Exercise the report's declaration line and verified versus unavailable answer. When a case uses syntax that is easy to get wrong, check it with the corresponding reference toolchain on a supported host or record the independent language evidence and what did not run.
+- In `tests/test_test_graph_git_reads.py`, exercise bounded Rust manifest reads through the graph's public selection or snapshot entry point. Give the two commits different crate names or library paths and an unrelated live manifest. Verify each constructed snapshot resolves its own facts, and preserve the replay rule for a manifest outside its package roots. Check refusal for non-regular or malformed input through a public result, without reading a path the manifest points outside the snapshot.
+- Run the scoped coupling, Git-read, MATLAB-reader and reference CLI checks on the canonical interpreter. Keep the existing graph selection and reference-model graph checks unchanged. For each changed language compare before and after selection across the last 30 commits touching its code, or record the shorter reference-project window and both lists. Name every newly selected test and investigate any dropped test as a defect. Run `coverage BASE HEAD` as the committed handoff comparison and resolve incomplete comparisons. Record which reference-toolchain checks ran, what they measured and which platforms were unavailable. Full graph refresh and certification are separate work.
+
+<!-- cairn:slot acceptance-doc-tooling -->
+Run `python tests/check_cairn.py` for the Markdown and claim paths, `python dev/tools/link_check.py` for cross-references, and `python dev/tools/claim_check.py` for this plan. Record failures against the baseline where relevant.
+<!-- cairn:end acceptance-doc-tooling -->
+
+<!-- cairn:slot verification-commands -->
+Use the canonical Cairn interpreter and the standing scoped verification commands above.
+<!-- cairn:end verification-commands -->
+
+## Plan review
+
+Pending independent review.
+
+## Code review
+
+Pending implementation.
+
+## Implementation closeout
+
+Pending implementation.
+
+## Plan costs
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---:|---:|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
