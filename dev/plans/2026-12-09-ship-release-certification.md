@@ -3,7 +3,7 @@
 <!-- claim-check-allow: dev/tools/graph_release.py -->
 
 **Source proposal**: dev/proposals/archive/2026-12-09-claude-ship-release-certification.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`, `dev/rules/certifying-runs.md`
@@ -116,6 +116,14 @@ I timed the exact checkout check from the Step 3 source on macOS with Python 3.1
 `a47797503` applies the fixed and configured child environment drops and restores the configured Python source path during release tests. In a disposable `src/` project without Cairn's release tools, security manifest or roster table, the configured import worked and a settled environment setting reached the test. Fixed and additional drops held, including a name present in the environment record. The verdict kept both receipts, and seed 17 selected and passed the source-layout file. The installed pytest plugin now owns the existing case shuffle so the spot check works without Cairn's conftest. These checks ran on macOS with Python 3.13.13.
 
 `7334e2ad` moves the Cairn-only entry to `dev/release/graph_release.py`. It retains the independent checkout and membership checks and verifies the policy digest before launching the graph under the same Python 3.13 with `-B`. Across its focused runs 122 cases passed with one existing Windows-only skip. Seven disposable probes checked the wrapper's interpreter, launch options, child exit, and refusals for an untracked initializer, missing required reader and same-count policy change. The adapter now delegates mark parsing to the graph reader. No test ran on a non-Mac host for this implementation stage.
+
+## Implementation handoff — 2026-12-10
+
+`882f18291` updates the installed guide and adds the reviewed rule for changes to release skip and must-pass policy. `5254b1f9e` moves the existing receipt, Git and MATLAB tests to the shipped interfaces and updates their Guards. On macOS with Python 3.13.13, the migrated checks passed 18 unit and contract cases plus the adopter preflight, receipt history, seeded spot check and omitted-file case. The two fixture cases that initially failed passed after their setup was corrected.
+
+I ran `python -B dev/release/graph_release.py certify` on a clean detached Cairn checkout at `7334e2ad`. It reported the same 151 named gaps as the old `d9287c2b0` checkout, with no receipts in either isolated store. Both exited 1. The new wrapper took 51.04 seconds with Python 3.13.13, including Cairn's independent check.
+
+In that same disposable checkout, I appended a comment to each of `tests/conftest.py` and `pyproject.toml` separately. `release.open_candidate` refused both uncommitted edits. The already opened candidate's `verify` refused both edits as well. The check passed after restoring each scratch file. In a separate disposable Git tree, I supplied one missing loose test blob and a test file larger than 2 MiB. `verified_acquisition_tests` retained the healthy test. `gap_reason` kept both other files as acquisition gaps. These probes were disposable and did not change a host or shared checkout.
 
 ## Scope check
 
