@@ -59,11 +59,10 @@ def test_absolute_case_alias_inside_checkout_is_refused(tmp_path):
     compiler = tmp_path / 'cc'
     compiler.write_text('')
     compiler.chmod(0o755)
-    alias = str(compiler).upper()
-    if not Path(alias).exists():
-        pytest.skip('filesystem is case-sensitive')
+    alias = Path(str(compiler).upper())
+    inside_checkout = alias if alias.exists() else compiler
     with pytest.raises(ValueError, match='inside the checkout'):
-        shared.project_program(alias, 'CAIRN_CC', None, root=tmp_path)
+        shared.project_program(str(inside_checkout), 'CAIRN_CC', None, root=tmp_path)
 
 
 def test_project_input_is_a_test_guard():
@@ -170,6 +169,7 @@ build_files = ["Makefile"]
     assert select.settings_hash(table) != select.settings_hash({'plugins': {'c': changed}})
 
 
+@pytest.mark.native("posix")
 def test_external_compiler_change_changes_identity(tmp_path):
     root = tmp_path / 'checkout'
     root.mkdir()
@@ -204,6 +204,7 @@ def test_bare_program_uses_record_then_environment_override(monkeypatch, tmp_pat
     assert shared.project_program(str(recorded), 'CAIRN_CC', None, root=root, name='cc')[0] == recorded
 
 
+@pytest.mark.native("posix")
 def test_two_distinct_compiler_versions_are_recorded_in_role_order(monkeypatch, tmp_path):
     root = tmp_path / 'checkout'
     root.mkdir()
@@ -460,7 +461,6 @@ build = ["scripts/build"]
 
 
 @pytest.mark.native('posix')
-@pytest.mark.skipif(sys.platform != 'darwin', reason='the C graph runner works on macOS')
 @pytest.mark.parametrize(('strict', 'bypass', 'refusal'), [
     (False, False, ''), (True, False, 'a compile input'), (True, True, 'recorded by the wrapper'),
 ])
@@ -473,6 +473,10 @@ def test_compiled_inputs_are_local_evidence_and_strict_mode_is_opt_in(tmp_path, 
                               capture_output=True, text=True, timeout=60)
 
     run = graph('run', '--files', test)
+    if sys.platform != 'darwin':
+        assert run.returncode == 4, run.stdout + run.stderr
+        assert 'runs on a Mac only' in run.stderr
+        return
     assert run.returncode == (4 if refusal else 0), run.stdout + run.stderr
     if refusal:
         assert refusal in run.stderr
