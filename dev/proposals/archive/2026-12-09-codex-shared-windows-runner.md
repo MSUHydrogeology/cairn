@@ -5,7 +5,7 @@
 **Tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
-**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
+**Rules that apply**: [Testing](../../rules/testing.md), [Protected surfaces](../../rules/protected-surfaces.md)
 
 ## Decision summary
 
@@ -15,7 +15,7 @@ Proposed paths: `dev/plans/2026-12-09-shared-windows-runner.md`.
 
 ## Context
 
-In the remote smoke on `1c4eed307`, both host previews exited 0 and Linux recorded six cases in one test file. Real Windows exited 4, reported `WinError 32` while removing its private checkout, and yielded no usable graph result. A separate disposable probe through `remote.py` on Windows Python 3.13.17 reached `native.run_child` and raised first on the missing `os.pread`, then on the missing `os.killpg` in cleanup. The probe establishes a launcher defect. The relationship to the checkout removal failure still needs the end-to-end rerun. See the [remote tool plan](../plans/2026-12-09-ship-the-vm-tool.md).
+In the remote smoke on `1c4eed307`, both host previews exited 0 and Linux recorded six cases in one test file. Real Windows exited 4, reported `WinError 32` while removing its private checkout, and yielded no usable graph result. A separate disposable probe through `remote.py` on Windows Python 3.13.17 reached `native.run_child` and raised first on the missing `os.pread`, then on the missing `os.killpg` in cleanup. The probe establishes a launcher defect. The relationship to the checkout removal failure still needs the end-to-end rerun. See the [remote tool plan](../../plans/2026-12-09-ship-the-vm-tool.md).
 
 ## Proposal
 
@@ -23,7 +23,7 @@ Keep `languages/native.py:run_child` as the one bounded launcher used by Python.
 
 Use a Windows Job Object, an OS-managed process group, for a run's descendants. Follow the existing self-enrollment pattern in `code_map.py:install_worker_job` and `git_read.py` where suitable. A fixed, trusted worker can enroll before starting the requested program and hold the job handle for its lifetime. Scope the job to one invocation, and make startup or enrollment failure visible to the caller. Require a race-free order in which the requested program can execute only after containment is established. On return, timeout or interruption, stop and reap the launch and ensure descendant exit before reporting success or removing temporary files. The plan review should check handle ownership, shutdown ordering, and behavior if the remote service already runs inside a job. Keep the same argument, environment and working-directory inputs. The Windows Python graph run uses its existing pytest results file. Its launcher request does not need `report=True`; keep the Windows report-descriptor case explicitly unsupported.
 
-The shipped launcher and its self-hosted twin should match. Coordinate their claims with [graph-trusts](../plans/2026-12-09-graph-trusts-what-the-project-trusts.md), which also edits `native.py` for toolchain selection and build tracking. Review each side's current commit before editing the shared files. Its dropped Step 7, native-language host support, test selection, result validation and recording, and the remote transport and cleanup rules are outside this proposal.
+The shipped launcher and its self-hosted twin should match. Coordinate their claims with [graph-trusts](../../plans/2026-12-09-graph-trusts-what-the-project-trusts.md), which also edits `native.py` for toolchain selection and build tracking. Review each side's current commit before editing the shared files. Its dropped Step 7, native-language host support, test selection, result validation and recording, and the remote transport and cleanup rules are outside this proposal.
 
 ## Rationale
 

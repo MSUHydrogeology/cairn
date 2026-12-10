@@ -1,0 +1,41 @@
+# Plan: Restore the shared Windows test runner
+
+**Source proposal**: dev/proposals/archive/2026-12-09-codex-shared-windows-runner.md
+**Status**: awaiting-plan-review
+**Plan review**: required(Internal)
+**Opened**: 2026-12-09
+**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), [Certifying runs](../rules/certifying-runs.md)
+
+## Build summary
+
+Restore bounded Python test execution and saved graph results on Windows through the shared launcher.
+
+## What exists
+
+- `run_child` in `dev/tools/_test_graph/languages/native.py` holds the timeout, merged output cap, watcher, process-group cleanup and optional report descriptor. `launch_pytest` in `dev/tools/_test_graph/languages/python/runner.py` uses it with live echo and without a report descriptor. Python's existing result file then goes through the graph's usual validation. The adopted copy lives under `templates/modules/default-on/_test_graph/languages/native.py`.
+- `install_worker_job` in `dev/tools/code_map.py` and `_worker_job` in `dev/tools/git_read.py` create an unnamed Windows Job Object, set kill-on-close and enroll a trusted worker before it runs the requested work. Reuse those ordering and handle patterns. Their current interfaces own their tool's worker and cannot confirm that all descendants of this launcher have exited. Keep the Windows adapter private to `native.py`; importing the protected Git or code-map machinery would add unrelated policy and an installed dependency.
+- The [remote plan](2026-12-09-ship-the-vm-tool.md#implementation-and-host-evidence-partial-2026-12-09) records a Windows preview that exited 0 and a real run that exited 4 with WinError 32 and no graph result at `1c4eed307`. A disposable native Windows child probe then hit missing `os.pread` and missing `os.killpg`. The probe confirms a launcher defect. The process holding the checkout during the remote failure has not been identified.
+
+## The work
+
+1. **Prepare and contain the Windows launch.** Keep the work in `native.py` and its byte-identical twin. Keep one public `run_child` and one polling and watcher loop. The Windows branch starts a fixed trusted helper with the active Python in isolated mode and a gate on its input. The helper waits before it starts the requested program. The parent creates and owns an unnamed, non-inheritable job with kill-on-close and no breakaway permission, assigns the helper, and releases the gate only after assignment succeeds. A closed gate means exit without starting the program. Keep the target's original arguments, environment, working directory and input bytes. Pass those as data, with the target input separate from the gate. Use the private temporary directory for file-backed inputs so a blocked startup cannot hang the supervisor on a large pipe write. Keep Windows API bindings, the fixed helper and the protocol private to the owner module. Use only the standard library. Preserve target exit status and distinguish a target that could not start from a target that returned a nonzero code.
+2. **Bound output and cleanup.** On Windows use an independently opened reader of the merged output file. Seek the reader only, check size before each bounded echo and after descendant cleanup, and advance the read cursor by bytes actually read. Retain watcher cadence and the timeout while output arrives. Preserve POSIX `pread`, `start_new_session`, process-group cleanup and report descriptor. The Windows branch refuses `report=True` before a launch. On any Windows exit path, terminate the owned job as needed and, while holding its handle, check that its active-process count is zero within a finite cleanup deadline. Reap the helper and close handles before reading final output or deleting files. If launch, assignment, termination or confirmation fails, report the failure and return no result. An already assigned remote-service process may allow a nested job. If Windows refuses enrollment, exit before releasing the gate. Handle an exception between starting and enrolling the helper by closing the gate and reaping it within the cleanup budget. Do not rely on closing a job handle alone to prove that termination has finished.
+3. **Coordinate and ship.** Claim both native files only after coordinating their edits with [graph-trusts](2026-12-09-graph-trusts-what-the-project-trusts.md). Read its latest committed edits before changing the pair. State the public launcher promises in its docstring and edit `tests/test_native_runners.py` only to keep a permanent test needed to guard a public promise that existing tests miss. Keep the POSIX report check and the graph's existing independent check triggers. At handoff run the read-only `test_graph.py coverage BASE HEAD` on the committed change and resolve incomplete comparison evidence.
+
+## Scope check
+
+The Maintainer accepted the standard-tier proposal in `7c6f735bc`. The Windows Python test path, output and time limits, descendant cleanup and the one-file remote rerun are the scope. Language enablement, remote transport and deletion rules, graph selection, evidence validation, certification, and governing doctrine are outside this plan. The transport's existing completion step owns the historical smoke record. Record new measurements in this plan and give the remote owner the exact evidence to close that step.
+
+## Shown working
+
+- On macOS with the canonical Cairn Python, run the existing `tests/test_native_runners.py` cases `test_child_is_bounded_and_scrubbed` and `test_run_child_reports_progress_and_echoes_output`, plus the affected Python graph path. The POSIX check covers stdin, the optional descriptor, launch failure, timeout, output refusal, echo and the watcher. Compare the two native file copies and run the applicable standing checks.
+- On Windows ARM64 with the canonical Cairn Python, run focused launcher checks through `run_child`. Verify binary output from both streams arrives before exit and matches the final bytes. Check timeout, oversized output before echo, and a watcher that interrupts a live child. For normal completion and forced cleanup, use a child that starts a descendant which opens a disposable file with Windows sharing that denies deletion. Synchronize on the descendant having opened the file, then require removal immediately after launcher completion. A failed job enrollment must prevent the target from starting. Use a disposable probe where a permanent test would duplicate an existing promise check.
+- On the committed fix, use `remote.py sync windows` and the configured `cairn-remote-windows` launcher. Preview `python -B dev/tools/test_graph.py run --launcher cairn-remote-windows --files tests/unit/test_environment_canary.py --preview` from the canonical macOS interpreter, then use the same command without `--preview` for one real run. Record the one-file count before starting it. Verify exit 0, the saved one passing file with six passing cases if the file is unchanged, and cleanup of the owned checkout. Record commit, host, interpreter, the command and observed result. A remaining checkout-sharing failure keeps this step open. Refresh affected graph results through the established batch process, scoped to named files.
+
+## Plan costs
+
+<!-- The archive command fills this table from saved measurements. -->
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
