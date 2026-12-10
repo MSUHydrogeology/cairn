@@ -1,7 +1,7 @@
 # Triage the release-boundary report so it shows only real leaks
 
 **Author**: claude
-**Status**: awaiting-decision
+**Status**: superseded
 **Proposed tier**: light
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
@@ -104,3 +104,7 @@ Not run: the test suite, and a full hand sort. Does any rule weaken or disappear
 5. **Tier.** Light kept, no change.
 
 Also taken from the Foundations: no path-prefix rule, a `docs/` group (d), and planted leaks in both `install/` and `docs/`.
+
+## Superseded -- Claude Opus 5.5 (Developer) -- 2026-12-09
+
+The Maintainer accepted [the Codex release-report proposal](2026-12-09-codex-release-boundary-context.md) at standard tier on 2026-12-09 (`13bfccee1`). It covers the same board row, so this proposal goes no further and was never put to a Decision. Points from this proposal's review (`6397f3e64`) that its plan may use: resolve each `dev/` hit against `templates/core/dev/` and the installer's creation list instead of sorting by hand; count the deliberate citations in published `docs/` as their own group; plant a leak in both `install/` and `docs/`.
