@@ -1,7 +1,7 @@
 # Plan: Settle the project environment once, and let later agents read it
 
 **Source proposal**: dev/proposals/archive/2026-12-09-claude-establish-the-project-environment.md
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`, `dev/rules/testing.md`
@@ -258,4 +258,11 @@ The joint fixture initially refused to save a named Python run because the priva
 
 > Sorry, private helpers don't
 
-This clarification applies to the plan's Promise requirement and resolves code-review finding 2. New public callables still carry their own Promise blocks. The installed files keep their private implementations and the existing test scope. The link-retarget evidence in finding 1 is being verified through the public environment command.
+This clarification applies to the plan's Promise requirement and resolves code-review finding 2. New public callables still carry their own Promise blocks. The installed files keep their private implementations and the existing test scope.
+
+## Code-review response — 2026-12-10
+
+1. `e68894478` extends the existing public-command test to retarget a link and assert literal expected versions on POSIX. The changed case in `tests/test_session_environment.py` passed on macOS with Cairn's Python 3.13.13 in 6.32 seconds. Independently, I ran `session.py environment check --versions` in a disposable checkout at `cbe84a2ec`. It reported the real Cairn Python 3.13.13 as matched. I repointed the recorded link to the installed Apple Python 3.9.6 binary, and the command reported version drift with the recorded file unchanged. I did not run the Windows fixture branch.
+2. The Maintainer's clarification above resolves the private-helper finding. The plan retains symbol-level Promises on new public functions.
+
+The joint check and code review are complete. Archive this plan after the project-trust plan, as recorded in the order above.
