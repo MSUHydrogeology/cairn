@@ -40,3 +40,20 @@ The recorded Linux failure is one observation, not a frequency estimate. Run the
 ## Signals the change is wrong
 
 Withdraw or revise if a stale event can be mistaken for a live event, over-limit output is retained or returned, input completion is falsely reported, cleanup is skipped, or the repair changes a trust decision.
+
+## Review -- Codex (Reviewer) -- 2026-12-10
+
+**Tier**: usual
+
+The proposal restores the existing refusal when a readiness event outlives its input stream. I read the proposal and POSIX capture loop at commit `f1425bb9`, the existing origin-read test, and the recorded Linux traceback. I ran no tests and did not inspect the Windows capture path. The traceback establishes the closed-stream exception; the stale input event is consistent with the loop but was not independently reproduced.
+
+**Foundations**:
+
+1. **Should this happen as framed?** Yes: a refused oversized output should return a failure instead of escaping as an exception.
+2. **How does it fit the project?** It repairs the shared Git reader and its installed twin while preserving the existing security control and lock entry.
+3. **Best alternative.** Leave the current behavior only if the project accepts an uncaught exception on the refusal path; that does not meet the stated outcome.
+4. **What would show it wrong.** A skipped live event, returned over-limit data, or bypassed cleanup would make the proposed mechanism wrong.
+
+**Finding: the verification does not require the event order that failed.** The existing test at `tests/security/test_git_read.py:1247` starts a real child but does not control the order in which selector events are returned. A graph pass can therefore occur without the stale input event, as the proposal itself recognizes. The proposed deterministic probe is conditional, so a broken stale-event repair could pass the named check. Close this by requiring a temporary deterministic probe that delivers an output-overflow event followed by the already selected input event, asserts the public call returns failure with empty output, and records the result alongside the Linux graph run. Retain the existing security test.
+
+**Implementation caution.** A registration lookup using the closed stream object can itself raise `ValueError`: Python's selector mapping resolves the object's file descriptor before lookup. Compare the saved selector key's numeric descriptor and registration identity, or otherwise avoid calling `fileno()` on the closed object. This is an implementation choice, not a second finding.
