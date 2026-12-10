@@ -3,10 +3,13 @@
 Guards:
 - dev/tools/_test_graph/core/coupling.py
 - dev/tools/_test_graph/core/cli.py
+- dev/tools/_test_graph/core/select.py::build_index
+- dev/tools/_test_graph/core/select.py::select_tests
 - dev/tools/_test_graph/languages/python/reader.py
 - dev/tools/_test_graph/languages/matlab/reader.py
 - dev/tools/_test_graph/languages/c/reader.py
 - dev/tools/_test_graph/languages/cpp/reader.py
+- dev/tools/_test_graph/languages/java/reader.py
 
 Whole-file guard reasons:
 dev/tools/_test_graph/core/coupling.py -- every case runs the report through the one command and reads its output.
@@ -15,13 +18,14 @@ dev/tools/_test_graph/languages/python/reader.py -- the report counts names from
 dev/tools/_test_graph/languages/matlab/reader.py -- the not-checked case reads a MATLAB test through this reader.
 dev/tools/_test_graph/languages/c/reader.py -- the report distinguishes direct source includes from header links.
 dev/tools/_test_graph/languages/cpp/reader.py -- the report distinguishes direct source includes from header links.
+dev/tools/_test_graph/languages/java/reader.py -- the report uses both its visibility facts and completed type links.
 
 Promises:
 - Advisory mode exits 0 and strict mode exits 1 when a test reaches a private name, lacks a guard list or cannot be read.
 - An unreadable imported source gives no private reach count and makes strict mode fail.
 - A test reaches a private name only through a name its target file defines and its reader does not list as public.
 - A fixture or helper under the tests root, a test in a nested repository or virtual environment and a `test_*.py` tool outside the tests root are not reported.
-- For each language whose reader states what is public (python, c, cpp, javascript, r), a test that reaches one private and one public name of a project file, and one name the file does not define, has a private reach of one.
+- For each language whose reader states what is public (python, c, cpp, java, javascript, r), a test that reaches one private and one public name of a project file, and one name the file does not define, has a private reach of one.
 - A language whose reader does not say which names are private prints "private reach not checked" and no number, and the other languages still report.
 - The report starts no test and changes no file.
 """
@@ -210,8 +214,8 @@ _LANGUAGES = {
     "fortran": ("fortran", "setup.f90", "! setup\n", "lib/lib.f90",
                 "! Promises:\n! - x\nmodule lib\ncontains\nsubroutine shown()\nend subroutine shown\nend module lib\n",
                 "tests/fortran/test_lib.f90", "! Guards:\n! - lib/lib.f90\nprogram t\nuse lib\nend program t\n", False),
-    "java": ("java", "Setup.java", "// setup\n", "lib/Lib.java", "// Promises:\n// - x\npublic class Lib { }\n",
-             "tests/java/LibTest.java", "// Guards:\n// - lib/Lib.java\npublic class LibTest { Lib a; }\n", False),
+    "java": ("java", "Setup.java", "// setup\n", "lib/Lib.java", "// Promises:\n// - x\npublic class Lib { static void call() {} }\nclass Hidden { static void call() {} }\n",
+             "tests/java/LibTest.java", "// Guards:\n// - lib/Lib.java\npublic class LibTest { Lib a; Hidden b; int other; }\n", True),
     "julia": ("julia", "setup.jl", "# setup\n", "lib/lib.jl", "# Promises:\n# - x\nshown() = 1\n",
               "tests/julia/test_lib.jl", "# Guards:\n# - lib/lib.jl\nshown()\n", False),
     "matlab": ("matlab", "setup.m", "function setup\nend\n", "lib/lib.m",
@@ -228,6 +232,14 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
     table = (f'\n[tool.test_graph.plugins.{plugin}]\ntests = "tests/{plugin}"\nsetup = "{setup}"\n'
              f'canaries = ["{test}"]\n')
     files = {setup: setup_text, code: code_text, test: test_text}
+    if language == "java":
+        files["lib/other/Foreign.java"] = "package other;\nclass Hidden { }\n"
+        files["tests/java/OtherTest.java"] = "// Guards:\n// - lib/Lib.java\npackage elsewhere;\nclass OtherTest { int Hidden; }\n"
+        files["tests/java/ExprTest.java"] = "// Guards:\n// - lib/Lib.java\nclass ExprTest { void test() { Hidden.call(); Lib.call(); } }\n"
+        files["tests/java/ShadowTest.java"] = "// Guards:\n// - lib/Lib.java\nclass ShadowTest { void test() { Object Hidden = null; Hidden.toString(); } }\n"
+        files["lib/pkg/Visible.java"] = "// Promises:\n// - Version one.\npackage pkg;\npublic class Visible { }\n"
+        files["tests/java/ImportTest.java"] = "// Guards:\n// - lib/mod.py\npackage elsewhere;\nimport pkg.Visible;\nclass ImportTest { int value; }\n"
+        files["tests/java/WildcardTest.java"] = "// Guards:\n// - lib/mod.py\npackage elsewhere;\nimport pkg.*;\nclass WildcardTest { Visible value; }\n"
     if language in ("c", "cpp"):
         header_test = test.replace("test_lib", "test_header")
         files["lib/lib.h"] = "int shown(void);\n"
@@ -243,6 +255,18 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
     assert row["language"] == language and row["missing_promises"] is False
     if counted:
         assert row["private_reach"] == 1  # the private name, not the public one or the one the file lacks
+        if language == "java":
+            assert rows["tests/java/OtherTest.java"]["private_reach"] == 0
+            assert rows["tests/java/ExprTest.java"]["private_reach"] == 1
+            assert rows["tests/java/ShadowTest.java"]["private_reach"] is None
+            assert rows["tests/java/ImportTest.java"]["private_reach"] == 0
+            assert rows["tests/java/WildcardTest.java"]["private_reach"] is None
+            assert '"unavailable:tests/java/WildcardTest.java"' in text
+            source = root / "lib/pkg/Visible.java"
+            source.write_text(files["lib/pkg/Visible.java"].replace("Version one", "Version two"))
+            out, err = io.StringIO(), io.StringIO()
+            assert cli.main(["select", "HEAD"], out, err, root) == 0, err.getvalue()
+            assert "tests/java/ImportTest.java" in out.getvalue()
         if language in ("c", "cpp"):
             assert rows[header_test]["private_reach"] == 0
     else:

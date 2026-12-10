@@ -6,7 +6,8 @@ It reads ``.java`` files only when the project's configuration holds the ``java`
 ``class``, ``interface``, ``enum``, ``record`` or ``@interface`` (with any modifiers); a method belongs to its class,
 so a guard on a class reruns on any edit to its methods. Annotation lines above a class belong to it. Blocks are the
 braces. Comments are ``//`` and ``/* */``; strings and character literals are one-line. The header is the first ``//``
-comment block, after any ``package`` or ``import`` line.
+comment block, after any ``package`` or ``import`` line. A top-level type is public when its declaration has the
+``public`` modifier; otherwise it is package-private.
 
 Promises:
 - The reader gives the core the facts ``languages/scan.py`` describes; a refused file is opaque, never an error.
@@ -19,6 +20,12 @@ from .. import scan
 ROLE = 'code'
 PLUGIN = 'java'
 
+
+def _public(line, name, code):
+    """A top-level type with the ``public`` modifier is visible outside its package."""
+    return bool(re.match(r'(?:(?:public|private|protected|static|final|abstract|sealed|strictfp)\s+)*public\b', line))
+
+
 TABLE = scan.Language(
     plugin=PLUGIN, suffix='.java', comment='//', block=('/*', '*/'),
     starts=(
@@ -26,7 +33,80 @@ TABLE = scan.Language(
          r'\s+(?P<name>\w+)', 'class'),
     ),
     leading=re.compile(r'@\w+(?:\(.*\))?$'),
-    skip=re.compile(r'(?:package|import)\b'),
+    skip=re.compile(r'(?:package|import)\b'), public=_public,
 )
 
-scan.Reader(plugin=PLUGIN, suffix=TABLE.suffix, parse=scan.table_parser(TABLE)).install(__name__)
+_parse = scan.table_parser(TABLE)
+scan.Reader(plugin=PLUGIN, suffix=TABLE.suffix, parse=_parse, private_reach=True).install(__name__)
+
+
+def complete_snapshot(code, modules, inputs, config):
+    """Resolve Java type uses from the supplied source snapshot.
+
+    Promises:
+    - Return exact member links for supported unambiguous explicit imports and same-package type uses.
+    - Mark ambiguous or unsupported uses as unavailable; do not open files or execute project code.
+    """
+    sources = {}
+    for path, raw in code.items():
+        if not path.endswith('.java'):
+            continue
+        parsed = _parse(raw) if isinstance(raw, bytes) and len(raw) <= scan.SIZE_LIMIT_BYTES else None
+        if parsed is None:
+            continue
+        text = '\n'.join(line for line in parsed.code if line)
+        text = re.sub(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'', '', text)
+        package = re.search(r'\bpackage\s+([\w.]+)\s*;', text)
+        sources[path] = (package.group(1) if package else '', text)
+    unreadable = any(path.endswith('.java') and path not in sources for path in code)
+    types, visibility = {}, {}
+    for summary in modules.values():
+        path = summary['path']
+        if path in sources:
+            visibility[path] = summary['public']
+            for name in summary['kinds']:
+                types.setdefault((sources[path][0], name), []).append(path)
+    result = {}
+    for path, (package, text) in sources.items():
+        if not any(summary['path'] == path and 'fileGuards' in summary for summary in modules.values()):
+            continue
+        imports = {name.rsplit('.', 1)[-1]: name.rsplit('.', 1)[0] for name in
+                   re.findall(r'\bimport\s+(?!static\b)([\w.]+)\s*;', text) if '.' in name}
+        body = re.sub(r'\b(?:package|import)\s+[^;]+;', '', text)
+        links, unavailable = [], unreadable
+        for static, reference in re.findall(r'\bimport\s+(static\s+)?([\w.]+(?:\*)?)\s*;', text):
+            if static:
+                unavailable |= any(reference.startswith((pkg + '.' if pkg else '') + name + '.')
+                                   for pkg, name in types)
+            elif reference.endswith('.*'):
+                unavailable |= any(pkg == reference[:-2] for pkg, _ in types)
+        for name, target_package in imports.items():
+            owners = types.get((target_package, name), [])
+            if len(owners) > 1:
+                unavailable = True
+            elif owners and owners[0] != path and (target_package == package or name in visibility[owners[0]]):
+                links.append((name, owners[0], name))
+        for name in {name for _, name in types}:
+            escaped = re.escape(name)
+            target_package = imports.get(name, package)
+            owners = types.get((target_package, name), [])
+            if re.search(r'\b[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*\.' + escaped + r'\b', body):
+                unavailable = True
+            if not owners or owners == [path]:
+                continue
+            qualified = re.search(r'(?<![\w.$])' + escaped + r'\s*\.\s*[A-Za-z_$][\w$]*', body)
+            rest = re.sub(r'(?<![\w.$])' + escaped + r'\s*\.', '', body)
+            shadowed = bool(qualified and re.search(r'\b' + escaped + r'\b', rest))
+            if qualified and shadowed:
+                unavailable = True
+            if not re.search(r'\b(?:new|extends|implements|instanceof|throws)\s+' + escaped + r'\b|(?<![\w.$])' + escaped + r'\s+[A-Za-z_$]\w*\b', body) and not (qualified and not shadowed):
+                remaining = re.sub(r'\b(?:boolean|byte|short|int|long|float|double|char)\s+' + escaped + r'\b', '', body)
+                if re.search(r'(?<![\w.$])' + escaped + r'\b', remaining):
+                    unavailable = True
+                continue
+            if len(owners) > 1:
+                unavailable = True
+            elif owners and owners[0] != path and (target_package == package or name in visibility[owners[0]]):
+                links.append((name, owners[0], name))
+        result[path] = (sorted(set(links)), (), unavailable)
+    return result
