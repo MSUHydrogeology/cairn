@@ -1,10 +1,10 @@
 # Plan: Record the graph status at release
 
 **Source proposal**: dev/proposals/archive/2026-12-10-codex-green-graph-release.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-10
-**Rules that apply**: [Certifying runs](../rules/certifying-runs.md), [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
+**Rules that apply**: [Certifying runs](../../rules/certifying-runs.md), [Testing](../../rules/testing.md), [Protected surfaces](../../rules/protected-surfaces.md)
 
 ## Build summary
 
@@ -60,11 +60,11 @@ Do the code in chunks 1 to 4 on both twins at once, with the shipped copy byte-i
 6. **Restart with `-B`.** In `test_graph.py` and its twin, pass `-B` to the bound interpreter when the starting interpreter had it.
 7. **Retire the wrapper.** Delete `graph_release.py` from `dev/release/` and remove it from `_OWN_ONLY_SCRIPTS` in `tests/test_notice_install.py`. It never shipped, so no retirement row is needed. Each of its checks has a home: Python 3.13 in chunk 5; `-B` and the exact checkout in `open_candidate`; graph module origins in `lock_report`; must-pass membership in `tests/test_security_marker.py`; the digest in chunk 5. The independent second check of the checkout (`security_check._require_checkout_root` and `_verify_committed_checkout`) stays in release Step 3, where `security_check.py --bandit` and `--cut-sweep` verify the candidate's HEAD and bytes in the cut clone. The check that the release and select modules come from one graph is covered by `lock_report`, which refuses any graph module loaded from outside the checkout. Its checks of readers it alone imported retire with it.
 8. **Documents.** These are the doctrine surfaces.
-   - [Release procedure](../release/RELEASE_PROCESS.md) Steps 2.5, 2.5.1 and 2.5.2: run `python -B dev/tools/test_graph.py certify --release` and `run --release-spot-check` in a clean worktree at the candidate, and record each host's verdict. Keep the independent gates and the Mac skip sentence.
-   - [Certifying runs](../rules/certifying-runs.md) "Certify at a cut" and "Spot check at a cut": the same commands and what each reads, runs and writes. Say that a saved result is keyed by the file's inputs, not by the interpreter that ran it, so an earlier green result counts at the cut; the Python check covers the certifying process only. Name release Step 3 as the home of the independent checkout check. This is a deliberate rule change; put the `prose_diff.py` output in its commit.
-   - The module page [`dev/modules/test-graph.md`](../modules/test-graph.md) and its byte-identical twin `templates/modules/default-on/test-graph.md`: the runner hooks, "Release certification", `release_python`, and the format 13 conversion.
-   - [`CHANGELOG.md`](../../CHANGELOG.md), 0.11.0 section: the highlight line, the "release certification for your project" entry and the format conversion sentence.
-   - [`tests/test_python_floor.py`](../../tests/test_python_floor.py) docstring: drop the `run --certification` instruction.
+   - [Release procedure](../../release/RELEASE_PROCESS.md) Steps 2.5, 2.5.1 and 2.5.2: run `python -B dev/tools/test_graph.py certify --release` and `run --release-spot-check` in a clean worktree at the candidate, and record each host's verdict. Keep the independent gates and the Mac skip sentence.
+   - [Certifying runs](../../rules/certifying-runs.md) "Certify at a cut" and "Spot check at a cut": the same commands and what each reads, runs and writes. Say that a saved result is keyed by the file's inputs, not by the interpreter that ran it, so an earlier green result counts at the cut; the Python check covers the certifying process only. Name release Step 3 as the home of the independent checkout check. This is a deliberate rule change; put the `prose_diff.py` output in its commit.
+   - The module page [`dev/modules/test-graph.md`](../../modules/test-graph.md) and its byte-identical twin `templates/modules/default-on/test-graph.md`: the runner hooks, "Release certification", `release_python`, and the format 13 conversion.
+   - [`CHANGELOG.md`](../../../CHANGELOG.md), 0.11.0 section: the highlight line, the "release certification for your project" entry and the format conversion sentence.
+   - [`tests/test_python_floor.py`](../../../tests/test_python_floor.py) docstring: drop the `run --certification` instruction.
    
    Leave the saved merge base under `dev/.cairn/base/` to the lock tooling.
 
@@ -201,6 +201,10 @@ Not checked: the graph and MATLAB runs the commit message says "follow" (the Res
 
 <!-- The archive command fills this table from saved measurements. -->
 
+No current matching Meter costs: checkout is not configured for Meter.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+
+Commits: 12 before the archive commit (changed the plan or name it).
