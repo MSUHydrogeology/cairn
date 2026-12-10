@@ -1,7 +1,7 @@
 # Plan for the benchmarking guide
 
 **Source proposal**: dev/proposals/archive/2026-12-07-claude-benchmarking-guide.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/planning-board.md`, `dev/rules/working-agreements.md`
@@ -61,6 +61,10 @@ Both findings are addressed above. The source pointer makes the offer discoverab
 Commit `901d6d35c` adds the guide, discovery and registration. The guide uses the 25% advisory example verified in modflow_tools' benchmark comparison documentation, with the project unnamed to satisfy template neutrality. I checked manifest selection and omission, ran a scratch scientific-operator-only install followed by explicit benchmarking adoption, and verified installed content, inventory and lock integrity. The existing benchmarking adoption case and roster test passed (2 tests, macOS, Cairn Python 3.13). Scoped prose, claim, link and snippet checks passed. The neutrality gate flagged three vendor names in the existing session-routines text and none in this change. I ran no model or performance measurement.
 
 The pre-commit hook reported another agent's changelog claim after the last overlap check. I checked the resulting commit's changelog diff. It contains only this guide's entry.
+
+## Code review response — Codex — 2026-12-09
+
+The guide now asks projects to run benchmarks separately from routine correctness tests and states that speed and memory flags are advisory. The change is prose only and meets the finding in `eeeda62c`.
 
 ## Code review — Codex GPT-6.2 Sol (Internal) — 2026-12-09
 

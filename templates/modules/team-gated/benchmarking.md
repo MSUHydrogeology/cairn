@@ -34,11 +34,12 @@ the baseline and candidate and report the sample count, a typical result
 and the spread. A long run you can afford to do once gives one sample.
 Comparable step times can show variation within it.
 
-Use the observed spread to decide which differences merit a closer look.
+Run benchmarks separately from routine correctness tests. Use the
+observed spread to decide which differences merit a closer look.
 Mark a change within measurement noise as inconclusive. One project flags a
-25% wall-time change for review. Set your own flag from your measurements
-and project needs. Report flagged changes for the Maintainer to weigh
-against the benefit of the change.
+25% wall-time change for review. Choose advisory flags based on your
+measurements and project needs. Report flagged changes for the Maintainer
+to weigh against the benefit of the change.
 
 ## Record the result
 
