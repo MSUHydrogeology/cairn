@@ -1,6 +1,6 @@
 # Plan: Windows runner fixtures
 
-**Source proposal**: [Finish the remaining Windows test graph checks](../proposals/2026-12-10-codex-finish-windows-graph-checks.md), Decision 1
+**Source proposal**: [Finish the remaining Windows test graph checks](../proposals/archive/2026-12-10-codex-finish-windows-graph-checks.md), Decision 1
 **Status**: ready-to-implement
 **Plan review**: required(Internal)
 **Opened**: 2026-12-10
@@ -49,7 +49,7 @@ Accepted the review finding and updated the Decision 2 status; its work remains 
 
 The plan covers Decision 1, with one stale status to correct. I found no other plan finding.
 
-1. **Correct the Decision 2 status.** The scope check says Decision 2 awaits a decision, but the proposal now records the Maintainer's acceptance. Update that sentence while keeping Decision 2 outside this plan. [Proposal Decision 2](../proposals/2026-12-10-codex-finish-windows-graph-checks.md)
+1. **Correct the Decision 2 status.** The scope check says Decision 2 awaits a decision, but the proposal now records the Maintainer's acceptance. Update that sentence while keeping Decision 2 outside this plan. [Proposal Decision 2](../proposals/archive/2026-12-10-codex-finish-windows-graph-checks.md)
 
 I reviewed plan commit `2d9241f74`, the accepted proposal, the affected test cases, the shared executable and symlink fixtures, and the testing and protected-surface rules. I searched for existing uses of the fixtures and checked named cases against the release and safety references. I ran no tests or Windows checks. The fixture's behavior on the affected cases and the final exclusions remain unverified until the planned host runs.
 

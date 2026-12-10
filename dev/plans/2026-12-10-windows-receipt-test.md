@@ -1,0 +1,39 @@
+# Plan: Windows receipt test
+
+**Source proposal**: [Finish the remaining Windows test graph checks](../proposals/archive/2026-12-10-codex-finish-windows-graph-checks.md), Decision 2
+**Status**: awaiting-plan-review
+**Plan review**: required(Internal)
+**Opened**: 2026-12-10
+**Rules that apply**: [testing](../rules/testing.md), [protected surfaces](../rules/protected-surfaces.md), [certifying runs](../rules/certifying-runs.md)
+
+## Build summary
+
+Make the existing release receipt test finish within a usable Windows run while retaining its verification and assertions.
+
+## What exists
+
+`test_documented_release_verdict_keeps_only_complete_named_receipts` in `tests/test_test_graph_port.py` builds a committed scratch checkout and uses external graph commands to exercise candidate verification, collection and receipt storage. Its fixture wraps the real `open_candidate` after verification and narrows the candidate roster. The later race injection runs in process with substituted `open_candidate` and `lock_report` for that specific race; it does not establish the same verification as the external commands. The existing `test_a_green_survives_more_runs_than_the_old_snapshot_cap` separately exercises retention beyond the old snapshot cap.
+
+## The work
+
+Change only the existing receipt test in `tests/test_test_graph_port.py`. No doctrine surface, graph implementation, production time limit or receipt policy changes. Keep the two real subprocesses for concurrent acquisition and the direct named pytest failure.
+
+Replace the nine unrelated commits and their repeated checks with one unrelated commit. Still assert the command runs zero test files and the original receipt's origin and sequence carry forward. The separate retention case remains unchanged; this receipt test no longer proves nine-commit retention.
+
+Time the existing acquisition and later phases on Windows, and use a bounded acquisition wait appropriate to the measured host. If the one-commit change and wait do not finish the whole case within the 25-minute outer bound, reduce repeated startup only where the same committed scratch checkout and real candidate and module-origin verification still execute. Keep validation-sensitive commands external unless an alternative demonstrably imports the scratch checkout's graph and executes its real `open_candidate` and `lock_report`; the race injection's substitutes are not evidence of that. Retain at least one external `test_graph.py` invocation, exit-code and output checks, real stored receipts, and the newer matching failure's certification gap. Preserve every other existing assertion or its equivalent; account for each assertion against the edited test before running it. If the full case still exceeds 25 minutes, record the measured bottleneck and stop for the Maintainer's direction.
+
+## Scope check
+
+Decision 2 is accepted at standard tier for the existing receipt test and one unrelated commit. Decision 1 has its own [runner fixtures plan](2026-12-10-windows-runner-fixtures.md), which owns the joint proposal's costs. Neither plan authorizes implementation in this planning and review assignment.
+
+## Shown working
+
+After the test edit is committed, run the existing named receipt case on native Windows with the project's `cairn` Python and a 25-minute outer bound. Record interpreter, command, acquisition timing, total elapsed time, exit status and result. Inspect the assertion account and confirm the two external acquisitions admit one attempt, the single unrelated commit carries the receipt without rerunning the file, and a newer failure leaves a certification gap. Verify that the direct named pytest failure and the final external verification still execute. Use no new tests.
+
+Run `python -B dev/tools/test_graph.py coverage BASE HEAD` for the committed implementation and resolve incomplete comparisons. Follow the standing prose gates for this plan and run `python dev/tools/claim_check.py` on it before committing. Graph refreshes use committed inputs and follow the testing rule.
+
+## Plan costs
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
