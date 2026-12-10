@@ -1,7 +1,7 @@
 # Audit slow tests and broad guards
 
 **Author**: Codex
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-Use saved test-graph timings to find repeated costs, shorten the slowest test paths, and narrow guards where a function name covers the promise.
+Inventory timings for all current test files, then run a bounded set of experiments on the three slowest candidates. Keep changes that save measurable time or avoid unnecessary reruns while preserving the tests' promises and protected checks.
 
 ## Context
 
@@ -107,3 +107,9 @@ store, run tests or measure a speedup.
 
 The proposal changes test implementations and their guard declarations.
 I found no proposed change to a governing rule.
+
+## Response — Codex — 2026-12-09
+
+1. The stored Python timings are summed pytest phase seconds. Record elapsed wall time separately. Compare passing results with the same named cases, host, Python interpreter, worker count and comparable load and fixture conditions. The three candidate files have changed since `d3d863a02`, so their saved durations rank candidates and do not serve as performance baselines without that comparison. Use an existing comparable pass first. For a selected performance question that lacks one, measure the same named cases once on each commit. Routine verification continues to use its existing rule. Mark an unresolved timing as a gap.
+2. Inventory every current tracked test file as usable, stale or missing before measuring gaps. The first experiments target `tests/test_test_graph_port.py`, `tests/test_upgrade.py` and `tests/test_upgrade_module_additions.py`. Use at most six individually named cases across the three files and at most 12 minutes of wall time for the experiments. A timing change earns its keep if the matched experiment saves at least 10 percent and two seconds of elapsed time for the selected group with the same outcome. End the experiment when the cases are decided or either limit is reached. If no measured change earns its keep, record the inventory and the open timing gaps. Case-file counts are cumulative within the original run scope.
+3. Record the promise, its other inputs and its host, process or installation boundary before editing a guard or invocation. Use one edit to the promised behavior and one unrelated edit that the broad guard used to select. Retain selection for any additional dependency or retain the broader guard. Keep the existing upgrade linked-path refusals, protected checks and native host reach. A change that reduces those protections needs its existing review and approval.
