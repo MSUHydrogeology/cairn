@@ -114,6 +114,33 @@ The planned pip-audit command exited before its query because its cache depends 
 
 I have no adopter-agent record establishing GitLab feature availability and data permission for a sampled adopter. The adopter comparison is unavailable. No evidence here justifies retiring a Cairn guard.
 
+After publication, I also queried the public `commits/SHA/check-runs` endpoint for each sampled commit. All 30 returned zero check runs. This establishes what the public checks endpoint showed at the time of the read. Secret-scanning coverage and private alert counts remain unknown.
+
+## What the local security checks protect
+
+I read the following control paths at `915c7025a`. The comparisons above measure advisory results and host coverage. This inventory records a separate judgment about what a researcher would lose if each control were removed. Repeated checks with the same purpose share a row.
+
+| Tool and control | Input it checks and reason to keep it |
+|---|---|
+| Portable sweep — policy, executable and version | `parse_policy`, `resolve_executable`, `probe_version`, `select_mode` and `revalidate` check the scanner and its approved configuration. A repository being scanned must not choose the program that declares it safe. An absent scanner or an unverified version cannot give a clean result. |
+| Portable sweep — Git inputs | `refuse_candidate_ignore_files`, `screen_local_config`, `select_git_reader_token` and the supervised Git invocation check reject local overrides and bind the Git reader to the inspected program. Otherwise project settings could hide material from a scan. |
+| Portable sweep — tree, history and workspace | `materialize_workspace`, `probe_reachable_commit` and the invocation checks distinguish a scanned tree from a scanned history. The private workspace, time and output limits, process cleanup and Windows workspace protections keep the scanner's temporary files and child processes under the runner's control. |
+| Portable sweep — result and private triage | `read_report`, `classify_leg`, `aggregate` and the private triage writer validate redaction, report shape and exit status. They keep a secret or raw child output out of the published report. An incomplete scan stays visible even if another part succeeds. |
+| Python audit — installation and input selection | `integrity_preflight`, `validate_python_package` and `run_adopted_executable_gate` check the installed tools, policy and target paths. The agent can tell which project and installed Python files received the check, including tools copied into an adopter. |
+| Python audit — tool execution and results | `build_child_env`, `_run_tool`, `load_bandit_policy`, `run_bandit_pass` and `aggregate_tier` limit what child processes inherit, bound their work, validate their reports and preserve failures. The optional content check distinguishes an absent module from a successful check. |
+| Python audit — dependency coverage | `run_pip_audit_pass`, `classify_pip_audit_output`, `survey_local_builds` and `conda_non_coverage` record what the active Python installation exposes. Network lookups require consent. Missing responses, local builds and conda packages outside the checked set must not imply a clean scientific environment. Dependency reachability is a triage aid. |
+| Security verification — which checks may run | The registry and `_bind_runner` / `_bind_policy` tie local capability, runner, interpreter and policy to the installation records. A project cannot use a local verification command as permission for a deployed or credentialed operation. |
+| Security verification — child and verdict | `_run_child`, `_parse_child_object`, `_evaluate_capability` and `_build_report` limit the child's environment, runtime and output. They check the returned identity, schema and exit status. An installation that selected no applicable check receives a distinct result. |
+| Release checker — candidate and Git objects | `repo_state_preflight`, `_detached_checkout`, the committed index and checkout verifiers, and `repo_state_postflight` bind the result to the requested commit, its complete bytes and a clean checkout. A published pass would otherwise be attributable to the wrong source. |
+| Release checker — target set and reports | `scan_targets`, `validate_report`, `run_bandit` and `_verified_release_sweep_inputs` check shipped members, report values, exceptions and the runner's committed inputs. A missing tool or skipped source cannot certify the software downstream researchers receive. |
+| Content scanner — scope and exceptions | `load_audit_roots`, `audited_text_files`, `_load_verified_git_read`, `load_url_allowlist` and `load_residual_baseline_checked` bind what is read and what may be suppressed. Unreadable inputs, ambiguous exceptions or an altered reader can hide a change in instructions delivered to an agent. |
+| Content scanner — what an agent sees | `scan_text`, its rule-specific scanners, and `_parse_suppressions` check hidden or misleading text, instructions to override the project, external destinations, and the scope of deliberate exceptions. These checks cover the prose a research agent acts on, beyond dependency or Python-code advisories. |
+| Network checks — package and declared policy | `verify_engine_complete` checks that all required engine members are present and load. The policy parser checks allowed fields, principals, methods, targets, hostnames, status expectations and credential references. A malformed policy or secret literal must not expand the scope of a check or disclose a project credential. |
+| Network checks — destination and response | `normalize_base_url`, `open_validated_connection`, `tls_context`, `perform_request` and `classify_redirect` constrain connections, verify the destination, bound response reads and decline to follow redirects. These are live process protections even when a host scanner has reviewed every source file. |
+| Network checks — findings and evidence files | `build_finding`, `Fingerprinter`, `create_report_dir`, `write_report` and `child_document` restrict reported values, file location and permissions. A report should let the researcher triage an issue without copying observed data or credentials into the repository. |
+
+The public advisory comparison tests one dependency list. It does not test any of these execution, reporting or privacy controls. I found no basis in this sample to propose removing one.
+
 ## Fold-up note
 
 N/A: this note is about Cairn's own design.
