@@ -1,7 +1,7 @@
 # Plan: Windows receipt test
 
 **Source proposal**: [Finish the remaining Windows test graph checks](../proposals/archive/2026-12-10-codex-finish-windows-graph-checks.md), Decision 2
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal)
 **Opened**: 2026-12-10
 **Rules that apply**: [testing](../rules/testing.md), [protected surfaces](../rules/protected-surfaces.md), [certifying runs](../rules/certifying-runs.md)
@@ -49,6 +49,10 @@ I did not run the case or measure Windows timings.
 1. **What already exists?** The receipt case already runs real external graph commands and has a separate in-process race injection. The retention case separately covers the old snapshot cap.
 2. **Is the arc complete?** The plan accounts for the existing assertions, the scratch checkout's verification, the Windows bound and the required coverage comparison. No production or doctrine change is in scope.
 3. **Is there a simpler set of changes, including fewer tests?** First try one unrelated commit and a measured bounded wait; keep the external commands if that finishes in time. The plan adds no tests.
+
+## Author response — Codex (Implementation) — 2026-12-10
+
+The review found no issues. The Windows timing remains to be measured during implementation.
 
 ## Plan costs
 
