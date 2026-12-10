@@ -18,7 +18,7 @@ Guards:
 - dev/tools/_test_graph/core/certify.py
 - dev/tools/_test_graph/core/plugins.py
 - dev/tools/_test_graph/languages/interpreted.py
-- dev/tools/graph_release.py
+- dev/tools/_test_graph/core/release.py
 
 Whole-file guard reasons:
 dev/tools/test_graph.py — the fixture copies and invokes the one command.
@@ -38,7 +38,7 @@ dev/tools/_test_graph/core/coverage.py — the fixture copies the coverage repor
 dev/tools/_test_graph/languages/python/environment.py — the fixture copies the environment admission code.
 dev/tools/_test_graph/core/certify.py — the fixture copies the shared verdict code.
 dev/tools/_test_graph/core/plugins.py — the fixture exercises the registered pytest entry.
-dev/tools/graph_release.py — the Python release fixture exercises receipt replay and candidate checks together.
+dev/tools/_test_graph/core/release.py — the Python release fixture exercises receipt replay and candidate checks together.
 """
 
 import ast
@@ -189,9 +189,6 @@ def graph_root(tmp_path, monkeypatch):
     (tmp_path / "dev/tools").mkdir(parents=True)
     (tmp_path / "tests/unit").mkdir(parents=True)
     _copy_graph_tools(tmp_path)
-    (tmp_path / "dev/release").mkdir(parents=True)
-    shutil.copyfile(ROOT / "dev/release/check_release_test_members.py",
-                    tmp_path / "dev/release/check_release_test_members.py")
     config = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     config = config.partition("\n[tool.test_graph_roster]")[0] + "\n"
     for directory in ("install", "release", "bootstrap", "examples", "docs", "templates"):
@@ -672,30 +669,39 @@ def test_a_green_survives_more_runs_than_the_old_snapshot_cap(graph_root):
     assert report["files"][TARGET]["state"] == "stale"
 
 
+def _install_fixture_release(root, files, *, marked=(), limit):
+    """Narrow this fixture's candidate after the real committed checkout is verified."""
+    support = root / "dev/tools/_test_graph/core/release.py"
+    with support.open("a", encoding="utf-8") as stream:
+        stream.write(f"""
+_real_open_candidate = open_candidate
+
+def open_candidate(root):
+    from dataclasses import replace
+    candidate = _real_open_candidate(root)
+    marks = _candidate_marks(candidate.exact_tree, {list(marked)!r}, 'native')
+    return replace(candidate, files=frozenset({list(files)!r}), marks=marks, batch_limit={limit})
+""")
+
+
 def test_documented_release_verdict_keeps_only_complete_named_receipts(graph_root, monkeypatch):
-    from dev.tools import graph_release
+    from dev.tools._test_graph.core import release as graph_release
     from dev.tools._test_graph.core import cli as graph_cli, store as graph_store
     from dev.tools._test_graph.languages.python import runner as python_runner
     from dev.release import security_check
 
     root = graph_root
+    signals = root.parent / f"{root.name}-release-signals"
+    signals.mkdir()
+    monkeypatch.setenv("GRAPH_FIXTURE_SIGNALS", str(signals))
     # The independent roster and byte verifier are exercised separately.
     # Keep their boundary small here while running the real CLI, collector, and receipt store.
     other_node = NEIGHBOR + '::test_other_platform'
     host = {'darwin': 'mac', 'linux': 'linux', 'win32': 'windows'}[sys.platform]
     opposite = 'posix' if os.name == 'nt' else 'nt'
     native_reason = f'requires native {opposite} test host'
-    source = (ROOT / "dev/tools/graph_release.py").read_text(encoding="utf-8")
-    support = root / "dev/tools/graph_release.py"
-    support.write_text(source + f'''
-def open_candidate(root):
-    head, tree = _identity(root)
-    return Candidate(root, head, tree, {host!r}, platform.python_version(),
-                     frozenset(('tests/test_target.py', 'tests/test_failure.py',
-                                'tests/test_neighbor.py', 'tests/test_indirect.py')),
-                     frozenset(), _native_reader(root).native_marks(root, [{NEIGHBOR!r}]),
-                     frozenset(), 3, lambda root, head: None)
-''', encoding="utf-8")
+    _install_fixture_release(root, [TARGET, FAILURE, NEIGHBOR, "tests/test_indirect.py"],
+                             marked=[NEIGHBOR], limit=3)
     (root / "tests/conftest.py").write_text(
         'import pytest\n'
         'def pytest_collection_modifyitems(items):\n'
@@ -789,10 +795,13 @@ def open_candidate(root):
 
     def current_candidate(path):
         head, tree = graph_release._identity(path)
+        exact = graph_release.ExactTree(path, head)
+        marks = graph_release._candidate_marks(exact, [NEIGHBOR], 'native')
+        policy = {'approved_skips': [], 'no_skip_tiers': [],
+                  'must_pass': {'mac': [], 'linux': [], 'windows': []}}
         return graph_release.Candidate(path, head, tree, host, platform.python_version(),
                                        frozenset((TARGET, FAILURE, NEIGHBOR, indirect)),
-                                       frozenset(), graph_release._native_reader(path).native_marks(
-                                           path, [NEIGHBOR]), frozenset(), 3, lambda root, head: None)
+                                       frozenset(), marks, frozenset(), 3, exact, policy, {})
 
     # A failure newer than the file's pass, at the same key, blocks the receipt.
     board = json.loads(original)
@@ -854,8 +863,8 @@ def open_candidate(root):
         return report
 
     with monkeypatch.context() as concurrent:
-        concurrent.setattr(graph_store, '_release_support', lambda: graph_release)
         concurrent.setattr(graph_release, 'open_candidate', current_candidate)
+        concurrent.setattr(graph_release, 'lock_report', lambda root, entries: {})
         concurrent.setattr(python_runner, 'start_pytest', publish_newer_failure)
         out, err = io.StringIO(), io.StringIO()
         assert graph_cli.main([*fill[2:], TARGET], out=out, err=err, start=root / 'dev/tools') == 1
@@ -935,7 +944,7 @@ def open_candidate(root):
 def test_release_skip_requires_same_case_active_condition_and_phase(tmp_path, monkeypatch):
     from dataclasses import replace
 
-    from dev.tools import graph_release
+    from dev.tools._test_graph.core import release as graph_release
 
     path = tmp_path / TARGET
     path.parent.mkdir()
@@ -947,12 +956,15 @@ def test_release_skip_requires_same_case_active_condition_and_phase(tmp_path, mo
         'def test_inactive():\n    raise AssertionError\n'
         'def test_dynamic():\n    if missing_tool():\n        pytest.skip("native fixture")\n',
         encoding="utf-8")
-    (tmp_path / 'dev/release').mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(ROOT / 'dev/release/check_release_test_members.py',
-                    tmp_path / 'dev/release/check_release_test_members.py')
-    reader = graph_release._native_reader(tmp_path)
+    from types import SimpleNamespace
+
+    reader = graph_release
+    policy = {'approved_skips': []}
+    exact = SimpleNamespace(entries={TARGET: ('100644', 'fixture')})
+    monkeypatch.setattr(graph_release.select, 'read_local_blobs',
+                        lambda root, ids: {'fixture': path.read_bytes()})
     candidate = graph_release.Candidate(tmp_path, '', '', 'fixture', '', frozenset({TARGET}),
-                                        frozenset(), {}, frozenset(), 4, None)
+                                        frozenset(), {}, frozenset(), 4, exact, policy, {})
     node, reason = TARGET + '::test_active', 'native fixture'
     marker = {'kind': 'mark'}
     assert candidate.accepts_skip(node, reason, 'setup', marker)
@@ -971,8 +983,9 @@ def test_release_skip_requires_same_case_active_condition_and_phase(tmp_path, mo
 
     protected = replace(candidate, protected=frozenset({TARGET}))
     assert not protected.accepts_skip(node, reason, 'setup', marker)
-    monkeypatch.setattr(graph_release, '_REVIEWED_ROUTINE_SKIPS',
-                        frozenset({('fixture', node, reason, (f'os.name == {os.name!r}',))}))
+    protected = replace(protected, policy={'approved_skips': [
+        {'host': 'fixture', 'node': node, 'reason': reason,
+         'predicates': [f'os.name == {os.name!r}']}]})
     assert protected.accepts_skip(node, reason, 'setup', marker)
     assert not replace(protected, host='other').accepts_skip(node, reason, 'setup', marker)
     assert not replace(protected, mac_required=frozenset({TARGET})).accepts_skip(node, reason, 'setup', marker)
@@ -994,14 +1007,7 @@ def test_release_spot_check_runs_only_the_rounded_seeded_sample(graph_root, monk
             "def test_second():\n    note('test_second')\n",
             encoding="utf-8")
     shutil.copyfile(ROOT / "tests/conftest.py", root / "tests/conftest.py")
-    support = (ROOT / "dev/tools/graph_release.py").read_text(encoding="utf-8")
-    (root / "dev/tools/graph_release.py").write_text(support + f"""
-def open_candidate(root):
-    head, tree = _identity(root)
-    host = dict(darwin='mac', linux='linux', win32='windows')[sys.platform]
-    return Candidate(root, head, tree, host, platform.python_version(), frozenset({roster!r}),
-                     frozenset(), {{}}, frozenset(), 40, lambda root, head: None)
-""", encoding="utf-8")
+    _install_fixture_release(root, roster, limit=40)
     _git(root, "add", "dev", "tests")
     _git(root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
          "commit", "-qm", "Set up the spot-check roster")
@@ -1033,18 +1039,19 @@ def open_candidate(root):
 
 
 def test_release_preflight_refuses_untracked_code_before_imports(graph_root):
-    tool = "dev/tools/graph_release.py"
-    shutil.copyfile(ROOT / tool, graph_root / tool)
-    _git(graph_root, "add", tool)
-    _git(graph_root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
-         "commit", "-qm", "Install production release entry point")
+    assert not (graph_root / "dev/release").exists()
+    assert not (graph_root / "tests/security_manifest.py").exists()
+    clean = subprocess.run([sys.executable, "-B", "dev/tools/test_graph.py", "certify", "--release"],
+                           cwd=graph_root, capture_output=True, text=True, timeout=45, check=False)
+    assert clean.returncode == 1, clean.stdout + clean.stderr
+    assert "gap" in clean.stdout.lower(), clean.stdout + clean.stderr
     extra = graph_root / "dev/release/__init__.py"
     extra.parent.mkdir(exist_ok=True)
     extra.write_text('raise RuntimeError("untracked initialization ran")\n', encoding="utf-8")
     result = subprocess.run([sys.executable, "-B", "dev/tools/test_graph.py", "certify", "--release"],
                             cwd=graph_root, capture_output=True, text=True, timeout=15, check=False)
     assert result.returncode == 2
-    assert 'missing or extra paths before release imports' in result.stderr
+    assert 'checkout has missing or extra paths' in result.stderr
     assert 'untracked initialization ran' not in result.stdout + result.stderr
 
 
@@ -2986,18 +2993,12 @@ print(json.dumps({'seen': seen, 'status': status}))
 
 def test_a_release_required_file_the_mark_leaves_out_is_still_a_gap(graph_root, monkeypatch):
     root = graph_root
+    signals = root.parent / f"{root.name}-release-signals"
+    signals.mkdir()
+    monkeypatch.setenv("GRAPH_FIXTURE_SIGNALS", str(signals))
     _commit_host_skipped_file(root)
     shutil.copyfile(ROOT / "tests/conftest.py", root / "tests/conftest.py")  # the release launch requires it
-    support = (ROOT / "dev/tools/graph_release.py").read_text(encoding="utf-8")
-    # A stand-in release candidate for this fixture only: its roster is the two files named below, and it
-    # does not stand for a real release candidate. It is appended to the fixture's copy of graph_release.py.
-    (root / "dev/tools/graph_release.py").write_text(support + f"""
-def open_candidate(root):
-    head, tree = _identity(root)
-    host = dict(darwin='mac', linux='linux', win32='windows')[sys.platform]
-    return Candidate(root, head, tree, host, platform.python_version(), frozenset({{{SKIPPED!r}, {TARGET!r}}}),
-                     frozenset(), {{}}, frozenset(), 40, lambda root, head: None)
-""", encoding="utf-8")
+    _install_fixture_release(root, [SKIPPED, TARGET], limit=40)
     _git(root, "add", "dev", "tests")
     _git(root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
          "commit", "-qm", "Set up a release roster with a skipped file")
@@ -3041,9 +3042,9 @@ def test_the_accepted_files_list_reads_either_name_and_refuses_both(graph_root):
 
 
 def test_a_native_mark_needs_a_roster_that_runs_its_file():
-    from dev.tools import graph_release
+    from dev.tools._test_graph.core import release as graph_release
 
-    reader = graph_release._native_reader(ROOT)
+    reader = graph_release
     marks = {NEIGHBOR + '::test_other_platform': reader.NativeMark('nt', None)}
     # Windows runs the file: no problem. Only Mac and Linux run it: refused.
     assert graph_release.native_roster_problems(marks, {

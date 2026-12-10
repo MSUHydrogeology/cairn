@@ -5,14 +5,16 @@ Guards:
 - dev/tools/_test_graph/core/roster.py
 - dev/tools/_test_graph/core/coverage.py
 - dev/tools/_test_graph/languages/rust/reader.py
-- dev/tools/graph_release.py
+- dev/tools/_test_graph/core/release.py::_identity
+- dev/tools/_test_graph/core/release.py::verify_candidate_checkout
+- dev/tools/_test_graph/core/release.py::_origin_entries
+- dev/tools/_test_graph/core/release.py::_origin_tree
 
 Whole-file guard reasons:
 dev/tools/_test_graph/core/select.py — the test calls its Git adapter and its blob reads.
 dev/tools/_test_graph/core/roster.py — the test plants a refused Git read at its one call site.
 dev/tools/_test_graph/core/coverage.py — the test plants a refused Git read at its one call site.
 dev/tools/_test_graph/languages/rust/reader.py — the report reads its public facts, module links and manifest resolution.
-dev/tools/graph_release.py — the test plants a refused Git read at its call sites.
 """
 
 import copy
@@ -26,7 +28,7 @@ from pathlib import Path
 
 import pytest
 
-from dev.tools import graph_release
+from dev.tools._test_graph.core import release as graph_release
 from dev.tools._test_graph.core import coverage, roster, select
 from dev.tools._test_graph.core import cli
 from tests._repo_root import repository_root
@@ -246,9 +248,9 @@ def _walked(kinds=None):
 def _release_calls(repo):
     return {
         "_identity": lambda: graph_release._identity(repo),
-        "_verify_readers": lambda: graph_release._verify_readers(repo, select.verify_revision(repo, "HEAD")),
-        "_origin_tests": lambda: graph_release._origin_tests.__wrapped__(repo, select.verify_revision(repo, "HEAD")),
-        "_origin_tree": lambda: graph_release._origin_tree.__wrapped__(repo, select.verify_revision(repo, "HEAD")),
+        "_verify_readers": lambda: graph_release.verify_candidate_checkout(repo),
+        "_origin_tests": lambda: graph_release._origin_entries.__wrapped__(repo, select.verify_revision(repo, "HEAD")),
+        "_origin_tree": lambda: graph_release._origin_tree(repo, select.verify_revision(repo, "HEAD")),
     }
 
 
@@ -265,8 +267,8 @@ def _release_calls(repo):
     ("coverage._renames", "diff-tree -r --name-status", RuntimeError),
     ("graph_release._identity", "rev-parse --verify", ValueError),
     ("graph_release._origin_tree", "rev-parse --verify", None),
-    ("graph_release._verify_readers", "ls-tree -rz", ValueError),
-    ("graph_release._origin_tests", "ls-tree -rz", RuntimeError),
+    ("graph_release._verify_readers", "ls-tree -r -z --full-tree", RuntimeError),
+    ("graph_release._origin_tests", "ls-tree -r -z --full-tree", RuntimeError),
 ])
 def test_every_graph_call_site_stops_on_a_refused_git_read(repo, monkeypatch, site, form, answer):
     head = select.verify_revision(repo, "HEAD")

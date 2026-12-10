@@ -13,13 +13,12 @@ placed exactly once.
 Guards:
 - dev/tools/_test_graph/core/roster.py
 - dev/tools/_test_graph/core/select.py
-- dev/tools/graph_release.py
+- dev/tools/_test_graph/core/release.py::lock_report
 - pyproject.toml
 
 Whole-file guard reasons:
 dev/tools/_test_graph/core/roster.py — the test's subject: every roster rule and refusal in this whole file.
 dev/tools/_test_graph/core/select.py — the test checks the roster tool and the release reader refuse a foreign selector.
-dev/tools/graph_release.py — the foreign-origin refusal the test asserts is raised in this whole file.
 pyproject.toml — the test reads the real roster table and checks every test file is placed.
 """
 from __future__ import annotations
@@ -473,56 +472,42 @@ def _stand_in(name: str, tmp_path: Path) -> types.ModuleType:
 
 
 def test_certification_loads_the_roster_module_from_the_candidate(tmp_path, monkeypatch):
-    from dev.tools import graph_release
+    from dev.tools._test_graph.core import release
 
-    prefix = f"{graph_release.__package__}._test_graph.core"
-    roster_name, graph_name = f"{prefix}.roster", f"{prefix}.select"
-    core_module = sys.modules[prefix]
+    folder = ROOT / "dev/tools/_test_graph"
+    committed = {f"dev/tools/_test_graph/{path.relative_to(folder).as_posix()}": None
+                 for path in folder.rglob("*.py")}
+    prefix = release.__package__
+    release.lock_report(ROOT, committed)
     for name in ("roster", "select"):
-        monkeypatch.setattr(core_module, name, getattr(core_module, name))
-        monkeypatch.setitem(sys.modules, f"{prefix}.{name}", sys.modules[f"{prefix}.{name}"])
-
-    decoy = _stand_in(roster_name, tmp_path)
-    monkeypatch.setitem(sys.modules, roster_name, decoy)
-    monkeypatch.setattr(core_module, "roster", decoy)
-    loaded = graph_release._import_roster(ROOT)
-    assert loaded is not decoy and sys.modules[roster_name] is loaded
-    assert Path(loaded.__file__).resolve() == (ROOT / "dev/tools/_test_graph/core/roster.py").resolve()
-
-    with pytest.raises(ValueError, match="foreign origin: dev/tools/_test_graph/core/roster.py"):
-        graph_release._import_roster(tmp_path)
-
-    foreign = _stand_in(graph_name, tmp_path)
-    monkeypatch.setitem(sys.modules, graph_name, foreign)
-    monkeypatch.setattr(core_module, "select", foreign)
-    with pytest.raises(ValueError, match="different test_graph"):
-        graph_release._import_roster(ROOT)
-    monkeypatch.setattr(graph_release, "select", foreign)
-    with pytest.raises(ValueError, match="foreign origin: dev/tools/_test_graph/core/select.py"):
-        graph_release._import_roster(ROOT)
+        module_name = f"{prefix}.{name}"
+        with monkeypatch.context() as changed:
+            changed.setitem(sys.modules, module_name, _stand_in(module_name, tmp_path))
+            with pytest.raises(ValueError, match="foreign module"):
+                release.lock_report(ROOT, committed)
 
 
 def test_certification_refuses_a_foreign_module_anywhere_in_the_graph_package(tmp_path, monkeypatch):
-    from dev.tools import graph_release
+    from dev.tools._test_graph.core import release as graph_release
 
     folder = ROOT / "dev/tools/_test_graph"
     committed = sorted(f"dev/tools/_test_graph/{path.relative_to(folder).as_posix()}" for path in folder.rglob("*.py"))
-    prefix = f"{graph_release.__package__}._test_graph.core"
-    graph_release._graph_origins(ROOT, committed)
+    prefix = graph_release.__package__
+    graph_release.lock_report(ROOT, committed)
 
     foreign = _stand_in(f"{prefix}.select", tmp_path)
     monkeypatch.setitem(sys.modules, f"{prefix}.select", foreign)
-    with pytest.raises(ValueError, match="foreign origin: dev/tools/_test_graph/core/select.py"):
-        graph_release._graph_origins(ROOT, committed)
+    with pytest.raises(ValueError, match="foreign module"):
+        graph_release.lock_report(ROOT, committed)
     monkeypatch.undo()
 
-    runner_name = f"{graph_release.__package__}._test_graph.languages.python.runner"
+    runner_name = f"{graph_release.__package__.rsplit('.', 1)[0]}.languages.python.runner"
     monkeypatch.setitem(sys.modules, runner_name, _stand_in(runner_name, tmp_path))
-    with pytest.raises(ValueError, match="foreign origin: dev/tools/_test_graph/languages/python/runner.py"):
-        graph_release._graph_origins(ROOT, committed)
+    with pytest.raises(ValueError, match="foreign module"):
+        graph_release.lock_report(ROOT, committed)
     monkeypatch.undo()
 
     planted = _stand_in(f"{prefix}.planted", tmp_path)
     monkeypatch.setitem(sys.modules, f"{prefix}.planted", planted)
-    with pytest.raises(ValueError, match="does not commit"):
-        graph_release._graph_origins(ROOT, committed)
+    with pytest.raises(ValueError, match="uncommitted module"):
+        graph_release.lock_report(ROOT, committed)
