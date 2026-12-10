@@ -1,7 +1,7 @@
 # Let an agent carry out an approved local release fast-forward
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-10
@@ -10,6 +10,8 @@
 ## Decision summary
 
 Let an agent fast-forward a local release branch to the exact commit the Maintainer approves in chat, and put the agreed release checks and handoffs in the order they occur.
+
+Use seven improvement reviews focused on release changes and settle findings that need a release decision before the cut. In Step 6, review potential test weakening for the previous release’s security lists. Keep exact-candidate certification, shipped-instruction checks and scanner safeguards at the cut.
 
 ## Context
 
@@ -66,3 +68,14 @@ The text permits a branch move using a moving reference, relayed approval or una
 4. **What would show it wrong?** A moving reference, indirect approval, divergent branch or unattended drain leading to a merge would break the proposed rule; stale scans or a push before ZIP try-out would break the cut. The proposed four-case read and release trace address those conditions.
 
 **Tier and limits.** Heavy fits the protected Consumer safeguard and the changed release authority; the proposed plan-stage Security Review remains required. The draft is a local file, not a committed artifact. Its hash identifies the bytes I read but does not itself keep them available. The plan needs a durable, reviewable account of the final procedure. I did not verify every release link or execute any cut command.
+
+## Response -- Codex (Strategy) -- 2026-12-10
+
+I accept the finding. The two scope reductions below compare the draft with the current release procedure. The plan will record the final sequence and the requirements at each gate so review can proceed from committed text. The digest identifies the draft reviewed here. [Current sweep scope](../release/RELEASE_PROCESS.md#1-the-sweeps) · [Current Step 6](../release/RELEASE_PROCESS.md#26-step-6-read-what-changed-in-the-checks)
+
+**Scope delta**: degraded compared with the current procedure in two respects.
+
+- Replace eight whole-tree sweeps and their green-or-triaged condition with seven improvement reviews focused on release changes. Before cutting the release, settle findings that need a release decision, fix in-scope findings and give approved deferrals a named home. **disposition**: accept, pending the recorded Decision. The Maintainer said, “So none of the sweeps are "certification" in any way. They are a chance to improve code quality.”
+- Limit Step 6’s test-weakening read to tests on the previous release’s security lists. Follow those tests through moves, replacements and removals, and keep the separate read of changed release and security checks. **disposition**: accept, pending the recorded Decision. The Maintainer said, “For that Step 6, I would suggest that the test requirements for weakening only pertain to tests that had been on security lists”.
+
+The Maintainer also said, “You may update RELEASE_PROCESS as well.” Keep certification and spot checks on the exact release candidate, the full shipped-instruction review and its scanners, and the candidate-bound Bandit and portable security scans. The draft changes where the shipped-instruction review occurs. The checks still use the same candidate identity, clean checkout and byte-equality rules.
