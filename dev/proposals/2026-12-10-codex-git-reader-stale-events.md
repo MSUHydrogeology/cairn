@@ -67,3 +67,11 @@ I accept the finding. The implementation must use a temporary deterministic prob
 The Maintainer answered the decision about the reviewed Git reader repair.
 
 > Accept at light tier
+
+## Implementation verification -- Codex -- 2026-12-10
+
+Commit `472c12ae6` skips a selector event whose saved numeric descriptor no longer maps to that same registration. I read the diff: it leaves the output and input limits, failure handling and process-group cleanup unchanged. Both reader copies have SHA-256 `5113ca5745bf5b26287975f8250d531203ff770357534d0ee5e4260930907d7c`, matching the lock's `hash`; the existing install baseline stays unchanged.
+
+On macOS with Python 3.13.13, I ran a temporary benign probe at `/private/tmp/cairn-stale-event-probe.py`. It forces an output-overflow event followed by the already selected input event through `read_origin_from_config`; the repaired reader returned failure with empty output. The same probe against `472c12ae6^` raised the original closed-file `ValueError`. The first probe attempt failed to inject the event because it counted the separate Git version process; I corrected the fixture before these results.
+
+On Linux with Python 3.13.13, the existing `tests/security/test_git_read.py` graph guard at candidate `83961d1ec` recorded the file green: 84 passed and 14 skipped; command exit 0. The log is `/private/tmp/cairn-linux-git-read-472c12ae.log`. The committed change comparison `test_graph.py coverage 472c12ae6^ 472c12ae6` exited 0 and identified `tests/security/test_git_read.py` and `tests/security/test_git_read_routes.py` as callers and guards; its output is `/private/tmp/cairn-git-reader-coverage-472c12ae.log`. I did not rerun the other graph files or run this repair on Windows.
