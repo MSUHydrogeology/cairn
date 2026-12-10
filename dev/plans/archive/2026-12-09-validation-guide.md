@@ -1,7 +1,7 @@
 # Plan for the verification and validation guide
 
 **Source proposal**: dev/proposals/archive/2026-12-07-claude-validation-guide.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/planning-board.md`, `dev/rules/working-agreements.md`
@@ -12,9 +12,9 @@ Ship an optional guide that helps scientific projects check whether their code s
 
 ## What exists
 
-- The [groundwater specification](../../reference-model/SPEC.md#acceptance-cases) shares scientific references across ten languages. Steady resistance checks interface flux against an independent calculation. The recharge parabola illustrates why a case useful at one grid size can be a poor test of convergence. Transient refinement separates spatial and temporal error by making the other error small. Mirroring a pumped domain is a relation that should hold after a known change in the input. Port agreement can expose translation errors, including errors that only one language introduces. All ports share the model specification and can share a mistake in the equations or expected results.
-- The [synthetic held-out observations](../../reference-model/SPEC.md#synthetic-held-out-observations) fix the fit using two locations, then check error at six separate locations against observations generated from a different aquifer and explicit noise. This exercises fitting and scoring under controlled conditions. Field adequacy requires observations of the system within the intended conditions of use. I read the specification, the Python validation check and the native evidence recorded in the archived [shared CLI plan](archive/2026-12-09-reference-model-shared-command-cli.md). I did not run the scientific cases.
-- LHM's verification page describes conservation checks and uses the same verification and validation split. I read it locally. The existing scientific-operator guide already covers the separate question of whether a result changed, and gives a private comparison record. The [design note](../strategy/2026-12-07-claude-benchmarking-and-validation.md#research-the-guides-draw-on) lists the research sources.
+- The [groundwater specification](../../../reference-model/SPEC.md#acceptance-cases) shares scientific references across ten languages. Steady resistance checks interface flux against an independent calculation. The recharge parabola illustrates why a case useful at one grid size can be a poor test of convergence. Transient refinement separates spatial and temporal error by making the other error small. Mirroring a pumped domain is a relation that should hold after a known change in the input. Port agreement can expose translation errors, including errors that only one language introduces. All ports share the model specification and can share a mistake in the equations or expected results.
+- The [synthetic held-out observations](../../../reference-model/SPEC.md#synthetic-held-out-observations) fix the fit using two locations, then check error at six separate locations against observations generated from a different aquifer and explicit noise. This exercises fitting and scoring under controlled conditions. Field adequacy requires observations of the system within the intended conditions of use. I read the specification, the Python validation check and the native evidence recorded in the archived [shared CLI plan](2026-12-09-reference-model-shared-command-cli.md). I did not run the scientific cases.
+- LHM's verification page describes conservation checks and uses the same verification and validation split. I read it locally. The existing scientific-operator guide already covers the separate question of whether a result changed, and gives a private comparison record. The [design note](../../strategy/2026-12-07-claude-benchmarking-and-validation.md#research-the-guides-draw-on) lists the research sources.
 
 ## The work
 
@@ -36,9 +36,20 @@ The accepted proposal supplies the adopter guide and its brief worked case. The 
 
 ## Plan costs
 
+Overall coverage is unknown. Recent attribution recovery was partial. 12753 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| archive | gpt-6.2-sol | high | 5 | 128898 | none | unknown |
+| closeout | gpt-6.2-sol | high | 5 | 149509.2 | none | unknown |
+| review-closeout-and-board | gpt-6.2-sol | high | 19 | 502682 | none | unknown |
+| code-review-response | gpt-6.2-sol | high | 9 | 222599.6 | none | unknown |
+| implementation-closeout | gpt-6.2-sol | high | 10 | 237016.8 | none | unknown |
+| 1-guide-and-install | gpt-6.2-sol | high | 21 | 526370.4 | none | unknown |
+| plan-review-response | gpt-6.2-sol | high | 4 | 115042.8 | none | unknown |
+| open-plan | gpt-6.2-sol | high | 13 | 268304 | none | unknown |
+
+Commits: 8 before the archive commit (changed the plan or name it).
 
 ## Plan review by Codex (GPT-6.2 Sol, Internal) on 2026-12-09
 
