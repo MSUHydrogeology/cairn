@@ -32,10 +32,22 @@ provides that system-wide review when an adopter needs it.
   JSON output names omissions and incomplete analysis. Similarity is a lead,
   not evidence of equivalent behavior or permission to delete. Unsupported
   operating-system traversal remains incomplete, never a clean scan.
+  Before code, use `--planned` to compare planned jobs with outline entries;
+  at code review, compare unplanned symbols; at a release cut, use
+  `--recommend` to rank leads. `--outline` generates an outline for inspection;
+  never commit that generated outline. Without the test graph it outlines only
+  Python. A lead is not evidence of equivalent behavior.
 
 ## Applying the frame
 
 Use `python -I dev/tools/code_map.py --root PATH --recommend` for suggestions about where code could be reused. Inspect the suggested functions and their Promises. The v0.11 ranking missed six of seven known matches in a replay on Cairn. Use `--outline` to inspect a folder’s public functions and classes when the suggestions miss the code you need.
+
+Before writing code, use `--planned` on the plan's symbol table to find
+possible existing homes. At code review, compare added symbols with that list
+and use `--recommend` for unplanned symbols. At the release cut, inspect and
+rank the recommendations in the assessment. These are leads, not evidence of
+equivalent behavior; read the code and its promises. The generated outline is
+never committed, and covers only Python without the test graph.
 
 Record the current homes of safety-sensitive helpers in the existing rubric:
 regular-file reading, write containment, terminal encoding and Git execution.
@@ -46,8 +58,8 @@ fork, add a narrow check in its existing test home, shown once to refuse one
 dangerous example. This is not a universal duplicate-code ban.
 
 At releases using this module, update the assessment in the same record with
-the map and its omissions, neighbor dispositions, endpoint growth and ranked
-consolidation candidates with preserving tests. Missing evidence stays unknown;
+the map and its omissions, neighbor dispositions, endpoint growth and the ranked
+recommendations and preserving tests. Missing evidence stays unknown;
 lines repeatedly edited are not net growth. This adds no approval stage or
 deletion quota. Use the testing rules in `dev/rules/testing.md`
 for test selection and execution cost; do not duplicate its rules here.
