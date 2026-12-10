@@ -56,6 +56,7 @@ from __future__ import annotations
 
 import argparse
 import fnmatch
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -83,6 +84,46 @@ def _table(config: Path) -> dict:
     if not isinstance(table, dict):
         raise ValueError(f"{config.name}: no [tool.test_graph_roster] table")
     return table
+
+
+def release_policy(config: Path = CONFIG) -> dict:
+    """Read the committed release skip and must-pass policy.
+
+    Promises:
+    - Refuse malformed or duplicate policy entries.
+    - Return a canonical digest covering all policy entries.
+    """
+    table = _table(config)
+    tiers = table.get('no_skip_tiers')
+    must = table.get('must_pass')
+    rows = table.get('approved_skips')
+    def strings(items):
+        return isinstance(items, list) and all(isinstance(x, str) and x for x in items) and len(set(items)) == len(items)
+    if not strings(tiers) or not isinstance(must, dict) or set(must) != {'mac', 'linux', 'windows'}:
+        raise ValueError('the release policy has invalid tiers or hosts')
+    if not set(tiers) <= {item['name'] for item in load_tiers(config)}:
+        raise ValueError('the release policy names an unknown tier')
+    if any(not strings(paths) or any(not p.startswith('tests/') or '..' in p.split('/') or '\\' in p for p in paths)
+           for paths in must.values()):
+        raise ValueError('the release policy has invalid must-pass paths')
+    if not isinstance(rows, list):
+        raise ValueError('the release policy has invalid approved skips')
+    normalized = []
+    for row in rows:
+        if (not isinstance(row, dict) or set(row) != {'host', 'node', 'reason', 'predicates'}
+                or row['host'] not in must or not isinstance(row['node'], str) or '::' not in row['node']
+                or not row['node'].startswith('tests/') or not isinstance(row['reason'], str) or not row['reason']
+                or not strings(row['predicates']) or not row['predicates']):
+            raise ValueError('the release policy has an invalid approved skip')
+        normalized.append({'host': row['host'], 'node': row['node'], 'reason': row['reason'],
+                           'predicates': list(row['predicates'])})
+    normalized.sort(key=lambda row: (row['host'], row['node'], row['reason'], row['predicates']))
+    if len({(r['host'], r['node'], r['reason']) for r in normalized}) != len(normalized):
+        raise ValueError('the release policy repeats an approved skip')
+    policy = {'no_skip_tiers': sorted(tiers), 'must_pass': {h: sorted(p) for h, p in sorted(must.items())},
+              'approved_skips': normalized}
+    policy['digest'] = hashlib.sha256(json.dumps(policy, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+    return policy
 
 
 def load_tiers(config: Path = CONFIG) -> list[dict]:

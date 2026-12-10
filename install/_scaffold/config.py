@@ -1680,6 +1680,8 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
                     "dev/tools/_test_graph/core/__init__.py", verbatim=True),
         InstallSpec("default-on/_test_graph/core/certify.py",
                     "dev/tools/_test_graph/core/certify.py", verbatim=True),
+        InstallSpec("default-on/_test_graph/core/release.py",
+                    "dev/tools/_test_graph/core/release.py", verbatim=True),
         InstallSpec("default-on/_test_graph/core/cli.py",
                     "dev/tools/_test_graph/core/cli.py", verbatim=True),
         InstallSpec("default-on/_test_graph/core/launcher.py",

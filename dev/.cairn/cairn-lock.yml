@@ -371,7 +371,7 @@
     {
       "base_hash": "sha256:5cc8705ac84d1e0242b2ec69f8634005a5833f4c39790a835f9d73aaec85120e",
       "dst": "dev/tools/_test_graph/core/roster.py",
-      "hash": "sha256:5cc8705ac84d1e0242b2ec69f8634005a5833f4c39790a835f9d73aaec85120e",
+      "hash": "sha256:8fc72a2771826ce4f6a09cac29610f11c85e969e9b566b6622556bd10d1a1c22",
       "src": "modules/default-on/_test_graph/core/roster.py",
       "verbatim": true
     },
@@ -385,7 +385,7 @@
     {
       "base_hash": "sha256:99f57fcf01e7eeedd16dfe2f1e95e4331f75dec63f4b700ec0ef434f756bee93",
       "dst": "dev/tools/_test_graph/core/select.py",
-      "hash": "sha256:252f0a08fd40398791ac1c1ac73a9ec337f5fd2bc6b3de5b5e8f28f09f1dd1f6",
+      "hash": "sha256:a0dc9ce2688417ef02eb1874cc4326e9fb612a985e073cb7c1d15d1396932895",
       "src": "modules/default-on/_test_graph/core/select.py",
       "verbatim": true
     },

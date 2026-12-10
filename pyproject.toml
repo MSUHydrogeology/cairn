@@ -34,8 +34,15 @@ home_files = []
 deps_skip_extras = []
 deps_skip_packages = []
 programs = []
+host_marker = "native"
 
 [tool.test_graph_roster]
+no_skip_tiers = ["security"]
+must_pass = { mac = ["tests/test_api_access_security.py", "tests/test_default_security_stance.py", "tests/test_portable_security_sweeps.py", "tests/test_security_capability_install.py", "tests/test_security_check.py", "tests/test_security_finding_confidentiality.py", "tests/test_security_leaf.py", "tests/test_security_lint.py", "tests/test_security_marker.py", "tests/test_security_net.py", "tests/test_security_stack.py", "tests/test_security_verification.py", "tests/test_skills_security.py", "tests/test_web_hosting_security.py"], linux = [], windows = [] }
+approved_skips = [
+    { host = "windows", node = "tests/security/test_git_read.py::test_hook_index_uses_private_snapshot_and_closed_child_environment", reason = "the test replaces the POSIX capture function; Windows runs the hook-index read in its worker", predicates = ["os.name == 'nt'"] },
+    { host = "windows", node = "tests/test_portable_security_sweeps.py::test_generated_git_shim_uses_bound_log_and_no_contact_url_forms", reason = "the POSIX Git shim; Windows reaches Git through a compiled relay", predicates = ["os.name != 'posix'"] },
+]
 # Cairn's test roster: which tier each test file belongs to and which hosts run it at certification.
 # Read by dev/tools/_test_graph/core/roster.py; it is not part of the graph's settings above and does not
 # change their hash.

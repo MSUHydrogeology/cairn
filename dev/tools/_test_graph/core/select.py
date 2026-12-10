@@ -447,6 +447,47 @@ def _read_local_blob(root, blobId):
     return _read_local_blobs(root, [blobId]).get(blobId)
 
 
+def _revision_listing(root, sha):
+    """Read one bounded tree listing through the verified Git snapshot."""
+    git = _git_read()
+    result = git.run_git(str(root), ('ls-tree', '-r', '-z', '--full-tree', sha),
+                         executable=_git_snapshot(root), timeout=60.0, output_limit=git.HISTORY_MAX_BYTES)
+    if not result.ok:
+        raise RuntimeError('git ls-tree failed')
+    return result.stdout
+
+
+def list_revision_strict(root, sha):
+    """Return committed paths and their modes and blob IDs, or refuse the tree.
+
+    Promises:
+    - Reject malformed, unsafe, duplicate, non-blob and unsupported entries.
+    - Read through the selector's verified Git snapshot without opening paths.
+    """
+    listing = _revision_listing(root, sha)
+    if not listing or not listing.endswith(b'\0'):
+        raise ValueError('the committed tree could not be listed completely')
+    entries = {}
+    for record in listing[:-1].split(b'\0'):
+        meta, sep, raw_path = record.partition(b'\t')
+        fields = meta.split(b' ')
+        if not sep or len(fields) != 3 or fields[0] not in (b'100644', b'100755', b'120000') or fields[1] != b'blob':
+            raise ValueError('the committed tree has a malformed or unsupported entry')
+        try:
+            path = raw_path.decode('utf-8')
+            oid = fields[2].decode('ascii')
+        except UnicodeDecodeError:
+            raise ValueError('the committed tree has an unsafe path or object ID') from None
+        valid = path.isprintable() and all(
+            part not in ('', '.', '..') and not set(part) & set('\\:*?"<>|')
+            and not part.endswith(('.', ' ')) and part.split('.', 1)[0].rstrip(' ').upper() not in _RESERVED_NAMES
+            and part.casefold() != '.git' for part in path.split('/'))
+        if not valid or path in entries or not re.fullmatch(_HEX40, oid):
+            raise ValueError('the committed tree has an unsafe or repeated path or invalid object ID')
+        entries[path] = (fields[0].decode('ascii'), oid)
+    return entries
+
+
 def _list_revision(root, sha):
     """Return ``{path: (blob id, content or None)}`` for the blobs of a commit.
 
@@ -454,13 +495,9 @@ def _list_revision(root, sha):
     not 100644 or 100755, is never read: its content is a null-byte stand-in,
     which is opaque.
     """
-    git = _git_read()
-    result = git.run_git(str(root), ('ls-tree', '-r', '-z', '--full-tree', sha),
-                         executable=_git_snapshot(root), timeout=60.0, output_limit=git.HISTORY_MAX_BYTES)
-    if not result.ok:
-        raise RuntimeError('git ls-tree failed')
+    listing = _revision_listing(root, sha)
     entries = {}
-    for record in result.stdout.split(b'\0'):
+    for record in listing.split(b'\0'):
         if not record:
             continue
         meta, _, rawPath = record.partition(b'\t')
@@ -2639,7 +2676,7 @@ _CONFIG_STRING = 100
 _CONFIG_LIST = 32
 _CONFIG_KINDS = {'package': 'walked', 'tests': 'walked', 'code': 'code', 'plain': 'plain',
                  'listed': 'listed', 'declared': 'declared'}
-_OPTIONAL_CONFIG_KEYS = {'watched_distributions', 'unread_folders', 'unread_files', 'text_guards', 'pythonpath',
+_OPTIONAL_CONFIG_KEYS = {'watched_distributions', 'unread_folders', 'unread_files', 'text_guards', 'pythonpath', 'host_marker',
                          'plugins', 'launchers', 'python_interpreter', 'pytest_config', 'canary_folders', 'canary'}
 _CONFIG_KEYS = {
     'roots': list, 'root_files': list, 'reexport_module': str, 'dispatch_file': str, 'dispatch_prefix': str,
@@ -2882,6 +2919,7 @@ def _validate_table(table):
         raise ValueError('dispatch_prefix: empty exactly when dispatch_file is empty')
     for key in ('skip_marker', 'skip_plugin', 'guard_marker'):
         _config_text(table[key], key, _NAME, empty=True)
+    _config_text(table.get('host_marker', ''), 'host_marker', _NAME, empty=True)
     taken = {entry['path'].split('/')[0].casefold() for entry in roots}
     if 'pytest_config' in table:
         if len(_config_path(table['pytest_config'], 'pytest_config')) != 1:
