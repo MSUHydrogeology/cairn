@@ -127,3 +127,22 @@ Verdict: **REVISE, small.** The five-reader scope and language-neutral division 
 The public Java coupling case passed in an isolated copy with the committed shared core and Python 3.13.13 (1 passed). It checks public and package-private types, a same-spelled variable in another package, an explicit import, a wildcard import, qualified calls and a shadowed name. The Java toolchain was not run, so the fixture's language syntax was not independently compiled.
 
 The reference-project replay used the five Cairn commits that touch Java source. Before and after selected the same lists: at `3d48da114`, `reference-model/java/tests/PublicTest.java`; at each of `a3c8f519a`, `3a3ad067e`, `d65be2069` and `42526b80d`, `reference-model/java/tests/BenchmarkTest.java`, `reference-model/java/tests/PublicTest.java`, `reference-model/java/tests/SteadyTest.java`, `reference-model/java/tests/TransientTest.java` and `reference-model/java/tests/ValidationTest.java`. No tests were newly selected, dropped or unverified. The paired lists are in `/private/tmp/cairn-java-replay-a2xycg7z/selection-lists.json` for this session. No full graph refresh ran.
+
+## Fortran implementation evidence -- Codex -- 2026-12-09
+
+`079ced4c` adds case-insensitive module member and accessibility facts, source-proven `USE` and ancestor links, and one-hop public re-exports. The configured setup file is indexed only when it is a tracked configured root file; tests that use it register a dependency. The plugin supplies `cairn_test` through its shipped harness. Unknown modules, ambiguous owners, unsupported generic or operator access, unproved re-exports and other unreadable forms give an unavailable answer. A source file containing multiple modules also remains unavailable for reach. These limits require independent code review; an unavailable answer is not a measured zero. There was no existing Fortran reader entry in `dev/.cairn/cairn-lock.yml` to refresh.
+
+On Python 3.13.13, the Fortran public coupling and selection fixture and existing Python report fixture passed (2 passed); the Fortran fixture also passed after adding the malformed-declaration check (1 passed). The fixtures cover lawful descendant access to both a private and a public procedure; named access, data attributes and continuation; ordinary `USE` with `ONLY` and rename; a public use-associated re-export and its upstream selection; and unavailable answers for unknown modules and malformed declarations. The local `/opt/homebrew/bin/gfortran -fsyntax-only` accepted the descendant, continued declaration and import, and re-export examples. It checked syntax, not runtime behavior. Windows and Linux toolchains were not run.
+
+The read-only selection comparison used the six Cairn commits touching the Fortran reference copy and the replay rule's parent code with the commit's other inputs. Before and after produced identical lists. **All five** means `reference-model/fortran/tests/test_benchmark.f90`, `reference-model/fortran/tests/test_public.f90`, `reference-model/fortran/tests/test_steady.f90`, `reference-model/fortran/tests/test_transient.f90`, and `reference-model/fortran/tests/test_validation.f90`.
+
+| Source commit | Before | After |
+|---|---|---|
+| `dbd6e5d74` | none | none |
+| `d1464f1e8` | all five | all five |
+| `ce00477c2` | none | none |
+| `dee10eaa4` | none | none |
+| `3d48da114` | `reference-model/fortran/tests/test_public.f90` | `reference-model/fortran/tests/test_public.f90` |
+| `ecdf4dca5` | all five | all five |
+
+No tests were newly selected or dropped in that comparison. I did not run a full graph refresh, certification, or the committed handoff coverage comparison; those remain with the plan's remaining work.
