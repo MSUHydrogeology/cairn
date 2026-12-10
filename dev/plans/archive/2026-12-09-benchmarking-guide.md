@@ -1,7 +1,7 @@
 # Plan for the benchmarking guide
 
 **Source proposal**: dev/proposals/archive/2026-12-07-claude-benchmarking-guide.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/planning-board.md`, `dev/rules/working-agreements.md`
@@ -12,9 +12,9 @@ Ship an optional guide that helps scientific projects design and interpret their
 
 ## What exists
 
-- [Groundwater reference specification](../../reference-model/SPEC.md#benchmarks) and [command table](../../reference-model/commands.json). All ten ports share two fixed workloads, 128 cells × 32 steps and 512 × 128. The timed interval covers the in-memory solve and result collection. The benchmark checks head, storage and water balance against independent references and reports five individual wall times plus their median and range. The specification records one warm-up as a choice for this exercise. The archived [shared CLI plan](archive/2026-12-09-reference-model-shared-command-cli.md) records a successful ten-language benchmark run on macOS. I read the specification, workload and command table and did not rerun the ten languages.
-- The [reference model's idiomatic pass](archive/2026-12-09-reference-model-idiomatic-pass.md) records how a data representation changed MATLAB's fixed overhead and how short runs limited what the measurements could distinguish. I also read modflow_tools' benchmark README and baselines page in its benchmarks directory. They document separate wall time and traced Python allocation measurements and a tracked baseline with revision and environment. No adopter timings were repeated.
-- The [design note](../strategy/2026-12-07-claude-benchmarking-and-validation.md#research-the-guides-draw-on) lists the research. The scientific-operator guide already gives the full private run-record pattern. The install module mappings and discovery table already describe independently selectable modules.
+- [Groundwater reference specification](../../../reference-model/SPEC.md#benchmarks) and [command table](../../../reference-model/commands.json). All ten ports share two fixed workloads, 128 cells × 32 steps and 512 × 128. The timed interval covers the in-memory solve and result collection. The benchmark checks head, storage and water balance against independent references and reports five individual wall times plus their median and range. The specification records one warm-up as a choice for this exercise. The archived [shared CLI plan](2026-12-09-reference-model-shared-command-cli.md) records a successful ten-language benchmark run on macOS. I read the specification, workload and command table and did not rerun the ten languages.
+- The [reference model's idiomatic pass](2026-12-09-reference-model-idiomatic-pass.md) records how a data representation changed MATLAB's fixed overhead and how short runs limited what the measurements could distinguish. I also read modflow_tools' benchmark README and baselines page in its benchmarks directory. They document separate wall time and traced Python allocation measurements and a tracked baseline with revision and environment. No adopter timings were repeated.
+- The [design note](../../strategy/2026-12-07-claude-benchmarking-and-validation.md#research-the-guides-draw-on) lists the research. The scientific-operator guide already gives the full private run-record pattern. The install module mappings and discovery table already describe independently selectable modules.
 
 ## The work
 
@@ -33,9 +33,18 @@ The accepted structure and offer trigger stand. The only new shipped content is 
 
 ## Plan costs
 
+Overall coverage is unknown. Recent attribution recovery was partial. 12744 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| archive | gpt-6.2-sol | high | 6 | 147692.4 | none | unknown |
+| code-review-response | gpt-6.2-sol | high | 14 | 334316.8 | none | unknown |
+| implementation-closeout | gpt-6.2-sol | high | 4 | 89758.4 | none | unknown |
+| 1-guide-and-install | gpt-6.2-sol | high | 13 | 297012.8 | none | unknown |
+| plan-review-response | gpt-6.2-sol | high | 4 | 99132.8 | none | unknown |
+| open-plan | gpt-6.2-sol | high | 14 | 234157.6 | none | unknown |
+
+Commits: 7 before the archive commit (changed the plan or name it).
 
 ## Plan review — Codex GPT-6.2 Sol (Internal) — 2026-12-09
 
