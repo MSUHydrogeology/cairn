@@ -145,10 +145,10 @@ def test_a_patch_on_a_launcher_name_reaches_the_code_that_moved(monkeypatch):
 
 def test_the_tool_folder_is_the_one_repo_root_names(tmp_path):
     module = _load(LAUNCHER)
-    assert module._tool_folder() == LIB
+    assert module.tool_folder() == LIB
     assert module._tool_rel() == "templates/skills/_lib"
     installed = _load(install_session(tmp_path) / "session.py")
-    assert installed._tool_folder() == (tmp_path / "dev" / "tools").resolve()
+    assert installed.tool_folder() == (tmp_path / "dev" / "tools").resolve()
     assert installed._tool_rel() == "dev/tools"
 
 

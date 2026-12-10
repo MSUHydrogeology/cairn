@@ -141,11 +141,12 @@ class LockHeld(LifecycleError):
     """A lock is held by another holder and may not be taken."""
 
 
-def _tool_folder() -> Path:
-    """The folder holding the installed tools, as ``repo_root.tool_dir()`` named it.
+def tool_folder() -> Path:
+    """Return the tool folder supplied by the session package loader.
 
-    The loader of this package sets it before any code here runs, so no file in
-    the package works out a tool folder from its own location.
+    Promises:
+    - Return the folder supplied by the loader, without searching for it.
+    - Refuse a package loaded without its tool folder.
     """
     folder = getattr(sys.modules.get(__package__), "__cairn_tool_dir__", None)
     if folder is None:
@@ -169,11 +170,11 @@ def _load_git_read_helper():
     global _GIT_READ_MODULE
     if _GIT_READ_MODULE is not None:
         return _GIT_READ_MODULE
-    path = os.path.abspath(os.path.join(str(_tool_folder()), "git_read.py"))
+    path = os.path.abspath(os.path.join(str(tool_folder()), "git_read.py"))
     try:
         with open(path, "rb") as handle:
             source = handle.read()
-        module = runpy.run_path(str(_tool_folder() / "tool_startup.py"))["load_source"]("_cairn_verified_session_git_read", path, source)
+        module = runpy.run_path(str(tool_folder() / "tool_startup.py"))["load_source"]("_cairn_verified_session_git_read", path, source)
     except Exception:
         raise LifecycleError("Git read helper binding failed") from None
     _GIT_READ_MODULE = module
@@ -343,7 +344,7 @@ def _sibling_tool(name: str) -> Optional[Path]:
     skip-with-note, never a crash -- the default-on lifecycle skill must not
     hard-require a team-gated module.
     """
-    candidate = _tool_folder() / name
+    candidate = tool_folder() / name
     return candidate if candidate.is_file() else None
 
 

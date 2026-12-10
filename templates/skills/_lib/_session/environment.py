@@ -23,7 +23,7 @@ from .contained import path_has_link
 from .encoder import encode_display
 from .interpreter import is_tracked_program, load_local_env, validate_local_env_keys
 from .lock import HandoffLock
-from .shared import LifecycleError, LockHeld, _tool_folder
+from .shared import LifecycleError, LockHeld, tool_folder
 
 _NAMES = {
     'interpreters': {'python', 'node', 'julia', 'r', 'matlab'},
@@ -314,7 +314,7 @@ def set_host(root: Path, remote_file: Path, name: str, host: dict, *, confirm: b
         raise LifecycleError('The remote module is not installed as a regular file; install it before setting a host.')
     try:
         source = remote_file.read_bytes()
-        loader = runpy.run_path(str(_tool_folder() / 'tool_startup.py'))['load_source']
+        loader = runpy.run_path(str(tool_folder() / 'tool_startup.py'))['load_source']
         remote = loader('_cairn_remote_validator', str(remote_file), source)
     except (OSError, SyntaxError) as exc:
         raise LifecycleError('The remote module could not be loaded.') from exc
