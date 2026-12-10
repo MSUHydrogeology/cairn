@@ -1,13 +1,10 @@
 # Plan for the Cairn release-boundary report
 
 **Source proposal**: dev/proposals/archive/2026-12-09-codex-release-boundary-context.md
-**Status**: ready-to-implement
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`, `dev/rules/planning-board.md`
-
-Proposed paths:
-- `dev/release/report_boundary.py`
 
 ## Build summary
 
@@ -59,3 +56,10 @@ The accepted work is the Cairn advisory report and the confirmed documentation r
 1. The Cairn caller runs its checkout-local `install/scaffold.py --manifest` using the current Python in isolated mode and a bounded runtime. Require the public manifest header and a nonempty set of destination, source and mode rows. Retain every mapping for a source, then let the existing report verify the Git index root. The public check exercises both launcher failure and an invocation from the wrong directory.
 2. Strip matched angle brackets around a parsed destination in the Cairn report. The source link in the focused fixture uses that form and shares a line with an installer destination.
 3. A Cairn-only or ambiguous group sets the advisory findings status. A recognized installer destination is a possibility from the full catalogue. Count a line once per group.
+
+## Implementation evidence by Codex on 2026-12-09
+
+- Product changes landed in `97ae92e6a`. On an indexed scratch export of those committed bytes, the original report printed 1,747 lines and the Cairn report printed 245, with zero incomplete reads in either. The detailed view retained the individual locations. It identified 168 lines naming possible adopter destinations, four lines linking to kept example files, 103 lines with Cairn-only literal names and 1,473 ambiguous lines. A line can occur in more than one group. The 38 folder-hygiene findings remained visible.
+- Three focused public checks passed on macOS with Cairn Python 3.13, and the extended contextual fixture also passed after adding a review-only assertion. It exercises source-link priority, both manifest locations, review-only status, launcher failure and checkout mismatch. The installed and source checker copies match byte for byte. The shared-tree graph declined to record results because other tracked inputs changed during the run. The isolated run is still outstanding.
+- A scratch documentation-plan install supplied all three recipient files. The two corrected pasted blocks both named the installed project guide, and the root entry link resolved. The release lifecycle text and checklist passed the scoped claim, link and snippet checks. Neutrality still has the existing three findings in the session-routines document. The ZIP guard was not exercised by this implementation.
+- The lock hashes and changelog are pending a short shared-file edit after an overlapping work intent clears.
