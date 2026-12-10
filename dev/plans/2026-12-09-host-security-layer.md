@@ -73,3 +73,15 @@ Pending implementation.
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- GPT-6.1 Terra (Reviewer) -- 2026-12-09
+
+**Finding: the accepted remeasurement is missing.** The proposal's Evidence / verification plan and response to review 6 say the dated figures will be remeasured at the plan. The plan's What exists section instead labels the 2026-12-04 measurements as dated, and the work names no refresh of the wrapper and test line counts, module word counts, or commits-ahead figure. The setting readback covers settings, subject to authorization. Add a bounded remeasurement of the remaining figures with its revision, date and commands, or obtain the Maintainer's explicit allowance for the scope reduction. A direct read of the resulting record settles this finding.
+
+**Foundations**
+
+1. **What already exists?** The existing security modules describe Gitleaks, Bandit and pip-audit; the portable sweep already describes private triage. `install/_scaffold/config.py` maps module pages to installed copies.
+2. **Is the arc complete?** The plan names the shipped pages, installed twins, lock finalizer, settings handoff, comparison and audit. The accepted remeasurement above is missing.
+3. **Is there a simpler set of changes, including fewer tests?** I found no smaller set that delivers the accepted outcomes. The plan reuses the existing checks and strategy note.
+
+I reviewed commit `971411cfe`, the accepted proposal, applicable rules, the plan template, the strategy note, module guidance and installer mapping. I searched the existing security modules and installer mapping for the named checks, and separately searched the sweep and Python module for their existing triage and scanner scope. I did not run scanners, inspect credentials or repository settings, verify host documentation, or run tests. The future comparison may remain incomplete where host results or permissions are unavailable; the plan requires those cases to be reported as unavailable.
