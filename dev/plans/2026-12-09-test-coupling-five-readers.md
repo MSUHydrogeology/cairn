@@ -146,3 +146,22 @@ The read-only selection comparison used the six Cairn commits touching the Fortr
 | `ecdf4dca5` | all five | all five |
 
 No tests were newly selected or dropped in that comparison. I did not run a full graph refresh, certification, or the committed handoff coverage comparison; those remain with the plan's remaining work.
+
+## MATLAB implementation evidence -- Codex -- 2026-12-09
+
+`4dc6ae9b7` links uniquely named source entries, direct superclass methods and caller-relative `private/` functions. Protected superclass methods count as private reach; inaccessible methods, unproved transitive access, changed receivers and dynamic calls report an unavailable answer. A private helper under the tests root is not counted as production reach. These limits do not assert a zero where access is unproved.
+
+On Python 3.13.13, 22 existing MATLAB reader checks and two public coupling cases passed in a disposable copy (24 passed). The public fixture covers public and protected superclass calls, inaccessible private methods, a reassigned receiver, transitive inheritance, and private-folder calls from the parent and another folder. After integration with the Fortran fixture, the two MATLAB cases and the existing Fortran case passed (3 passed). On this Mac, an ARM64 MATLAB R2026a disposable fixture independently confirmed public and protected subclass calls, a parent-folder private function and refusal of a private superclass method. Linux and Windows MATLAB were not run.
+
+The six-commit MATLAB reference replay used the same parent-code comparison as the plan and produced identical before and after selections. **All five** means `reference-model/matlab/tests/testBenchmark.m`, `reference-model/matlab/tests/testPublic.m`, `reference-model/matlab/tests/testSteady.m`, `reference-model/matlab/tests/testTransient.m` and `reference-model/matlab/tests/testValidation.m`.
+
+| Source commit | Before | After |
+|---|---|---|
+| `2d1aa566f` | all five | all five |
+| `e082adbeb` | all five | all five |
+| `a19d3cce1` | `reference-model/matlab/tests/testPublic.m` | `reference-model/matlab/tests/testPublic.m` |
+| `ee33e72fb` | all five | all five |
+| `3d48da114` | none | none |
+| `a2958456b` | all five | all five |
+
+No tests were newly selected, dropped or unverified. The paired lists are in `/private/tmp/cairn-matlab-replay-kd6iv5qk/selection-lists.json` for this session. No full graph refresh or certification ran.
