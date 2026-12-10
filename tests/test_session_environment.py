@@ -144,3 +144,82 @@ def test_version_check_refuses_oversized_output(tmp_path):
         'interpreters': {'python': {'path': str(program), 'version': '1'}}}))
     checked = _run(root, 'environment', 'check', '--versions')
     assert checked.returncode == 0 and 'output exceeded 4 KB' in checked.stdout
+
+
+def test_set_host_preview_validation_replacement_and_wsl_preservation(tmp_path):
+    from tests.test_session_interpreter import _source_repo, _commit, _run
+    import shutil
+    root = _source_repo(tmp_path)
+    shutil.copy2(repository_root(Path(__file__)) / 'dev/tools/remote.py', root / 'dev/tools/remote.py')
+    _commit(root)
+    cfg = tmp_path / 'remotes.json'
+    wsl = {'wsl': 'test-distro', 'os': 'posix', 'checkout': '/code', 'transfer': '/transfer',
+           'transfer_windows': 'C:/transfer', 'python': '/python'}
+    cfg.write_text(json.dumps({'wsl': wsl}))
+    env = dict(os.environ, CAIRN_REMOTES=str(cfg))
+    command = [sys.executable, 'dev/tools/session.py', 'environment', 'set-host', 'linux',
+               '--ssh', 'example', '--os', 'posix', '--checkout', '/code',
+               '--transfer', '/transfer', '--python', '/python']
+    before = cfg.read_bytes()
+    preview = subprocess.run(command, cwd=root, env=env, text=True, capture_output=True)
+    assert preview.returncode == 0 and 'Commits will be sent to example, folder /transfer.' in preview.stdout
+    assert cfg.read_bytes() == before
+    write = subprocess.run(command + ['--confirm'], cwd=root, env=env, text=True, capture_output=True)
+    assert write.returncode == 0, write.stderr
+    hosts = json.loads(cfg.read_text())
+    assert hosts['wsl'] == wsl and hosts['linux']['ssh'] == 'example'
+    assert cfg.stat().st_mode & 0o777 == 0o600
+    after = cfg.read_bytes()
+    assert subprocess.run(command + ['--confirm'], cwd=root, env=env, capture_output=True).returncode != 0
+    assert cfg.read_bytes() == after
+    bad = command.copy()
+    bad[bad.index('posix')] = 'invalid'
+    assert subprocess.run(bad + ['--confirm', '--replace'], cwd=root, env=env, capture_output=True).returncode != 0
+    assert cfg.read_bytes() == after
+    missing = command[:command.index('--python')]
+    assert subprocess.run(missing + ['--confirm'], cwd=root, env=env, capture_output=True).returncode != 0
+    assert cfg.read_bytes() == after
+    assert subprocess.run(command + ['--confirm', '--replace'], cwd=root, env=env, capture_output=True).returncode == 0
+    assert not (root / '.git/cairn/local-env.json').exists()
+    _write_binding(root, json.dumps({'interpreter': str(Path(sys.executable).resolve()), 'hosts': {}}))
+    with pytest.raises(lifecycle.LifecycleError, match='update Cairn'):
+        lifecycle.resolve_interpreter(root)
+
+
+def test_set_host_concurrent_and_link_handling(tmp_path):
+    from tests.test_session_interpreter import _source_repo, _commit
+    import shutil
+    root = _source_repo(tmp_path)
+    shutil.copy2(repository_root(Path(__file__)) / 'dev/tools/remote.py', root / 'dev/tools/remote.py')
+    _commit(root)
+    cfg = tmp_path / 'remotes.json'
+    env = dict(os.environ, CAIRN_REMOTES=str(cfg))
+    base = [sys.executable, 'dev/tools/session.py', 'environment', 'set-host']
+    suffix = ['--ssh', 'example', '--os', 'posix', '--checkout', '/code', '--transfer', '/transfer', '--python', '/python', '--confirm']
+    processes = [subprocess.Popen(base + [name] + suffix, cwd=root, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE) for name in ('one', 'two')]
+    for process in processes:
+        out, err = process.communicate(timeout=30)
+        assert process.returncode == 0, (out, err)
+    assert set(json.loads(cfg.read_text())) == {'one', 'two'}
+    old = cfg.read_bytes()
+    hard = tmp_path / 'hard'
+    os.link(cfg, hard)
+    assert subprocess.run(base + ['three'] + suffix, cwd=root, env=env, capture_output=True).returncode == 0
+    assert hard.read_bytes() == old
+    link = tmp_path / 'link'
+    link.symlink_to(cfg)
+    env['CAIRN_REMOTES'] = str(link)
+    assert subprocess.run(base + ['four'] + suffix, cwd=root, env=env, capture_output=True).returncode != 0
+
+
+def test_set_host_requires_remote_module(tmp_path):
+    from tests.test_session_interpreter import _source_repo, _commit
+    root = _source_repo(tmp_path)
+    _commit(root)
+    cfg = tmp_path / 'remotes.json'
+    env = dict(os.environ, CAIRN_REMOTES=str(cfg))
+    result = subprocess.run([sys.executable, 'dev/tools/session.py', 'environment', 'set-host', 'one',
+        '--ssh', 'example', '--os', 'posix', '--checkout', '/code', '--transfer', '/transfer', '--python', '/python', '--confirm'],
+        cwd=root, env=env, text=True, capture_output=True)
+    assert result.returncode != 0 and 'remote module is not installed' in result.stderr
+    assert not cfg.exists()

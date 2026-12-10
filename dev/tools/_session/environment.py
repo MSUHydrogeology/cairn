@@ -293,3 +293,102 @@ def check_environment(root: Path, *, versions: bool = False) -> None:
                 print(f'{encode_display(section)}.{encode_display(name)}: {status}')
     except LifecycleError as exc:
         print('environment check could not inspect the record: ' + encode_display(str(exc)))
+
+
+def set_host(root: Path, remote_file: Path, name: str, host: dict, *, confirm: bool = False, replace: bool = False) -> None:
+    """Preview or record an SSH host in the remote module's host file.
+
+    Promises:
+    - Without confirmation, print the destination and change no files.
+    - Validate the staged host file with the remote module before atomic replacement.
+    - Serialize writes, refuse linked targets and preserve existing hosts.
+    """
+    import stat
+    import types
+
+    if not isinstance(name, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,63}', name):
+        raise LifecycleError('Host name is invalid; use letters, numbers, dots, underscores or hyphens.')
+    if not isinstance(host, dict) or 'ssh' not in host or 'wsl' in host:
+        raise LifecycleError('This command sets up SSH hosts; configure WSL hosts in the remote host file.')
+    if not remote_file.is_file() or path_has_link(remote_file):
+        raise LifecycleError('The remote module is not installed as a regular file; install it before setting a host.')
+    try:
+        source = remote_file.read_bytes()
+        remote = types.ModuleType('_cairn_remote_validator')
+        remote.__file__ = str(remote_file)
+        exec(compile(source, str(remote_file), 'exec'), remote.__dict__)
+    except (OSError, SyntaxError) as exc:
+        raise LifecycleError('The remote module could not be loaded.') from exc
+    raw_path = os.environ.get('CAIRN_REMOTES')
+    target = Path(raw_path) if raw_path else Path.home() / '.cairn' / 'remotes.json'
+    if not target.is_absolute() or '..' in target.parts or any(ord(c) < 32 or ord(c) == 127 for c in str(target)):
+        raise LifecycleError('The remote host file must be an absolute path without parent traversal or control characters.')
+    try:
+        if target.is_relative_to(root.resolve()) or target.resolve().is_relative_to(root.resolve()) or path_has_link(target):
+            raise LifecycleError('The remote host file must be outside the checkout and reached without links.')
+    except (OSError, ValueError, RuntimeError) as exc:
+        raise LifecycleError('The remote host file path could not be safely inspected.') from exc
+
+    def existing():
+        if path_has_link(target):
+            raise LifecycleError('The remote host file path contains a link; refusing to write.')
+        try:
+            info = os.lstat(target)
+        except FileNotFoundError:
+            return {}
+        if not stat.S_ISREG(info.st_mode):
+            raise LifecycleError('The remote host file is not a regular file.')
+        try:
+            return remote.load_hosts(target)
+        except (OSError, ValueError) as exc:
+            raise LifecycleError('The existing remote host file is invalid: ' + encode_display(str(exc))) from exc
+
+    def preview(hosts):
+        old = hosts.get(name)
+        shown = encode_display(json.dumps({'old': old, 'new': host}, ensure_ascii=True))
+        print('Commits will be sent to ' + encode_display(str(host.get('ssh', ''))) +
+              ', folder ' + encode_display(str(host.get('transfer', ''))) + '.')
+        print('Host ' + encode_display(name) + ' before: ' + shown)
+        return shown
+
+    if not confirm:
+        preview(existing())
+        print('Pass --confirm to write this host.')
+        return
+    if not target.parent.exists():
+        if raw_path or target.parent != Path.home() / '.cairn':
+            raise LifecycleError('The remote host file parent is absent; create a regular parent folder first.')
+        target.parent.mkdir(mode=0o700)
+    lock = HandoffLock(target.parent, 'environment-host', path=target.parent / '.remotes.lock', mode=0o600)
+    for attempt in range(300):
+        try:
+            lock.acquire()
+            break
+        except LockHeld:
+            if attempt == 299:
+                raise
+            time.sleep(0.1)
+    try:
+        hosts = existing()
+        if name in hosts and not replace:
+            raise LifecycleError('Host ' + encode_display(name) + ' already exists; pass --replace to change it.')
+        shown = preview(hosts)
+        hosts[name] = host
+        tmp = target.with_name('.remotes-' + os.urandom(8).hex())
+        try:
+            fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            with os.fdopen(fd, 'w', encoding='utf-8') as stream:
+                json.dump(hosts, stream, indent=2, ensure_ascii=True)
+                stream.write('\n')
+            try:
+                remote.load_hosts(tmp)
+            except (OSError, ValueError) as exc:
+                raise LifecycleError('The host was not written: ' + encode_display(str(exc))) from exc
+            existing()
+            os.replace(tmp, target)
+        finally:
+            if tmp.exists():
+                tmp.unlink()
+        print('Host ' + encode_display(name) + ' after: ' + shown)
+    finally:
+        lock.release()

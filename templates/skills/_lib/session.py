@@ -254,7 +254,36 @@ def build_parser() -> argparse.ArgumentParser:
     p_check = environment_sub.add_parser("check", help="Report environment state.")
     p_check.add_argument("--versions", action="store_true", help="Run bounded version queries.")
     p_check.set_defaults(func=cmd_environment_check)
+    p_host = environment_sub.add_parser("set-host", help="Set an SSH host.",
+        description="Set an SSH host; configure WSL hosts in the remote host file.")
+    p_host.add_argument("name")
+    p_host.add_argument("--ssh", required=True)
+    p_host.add_argument("--os", required=True)
+    p_host.add_argument("--checkout", required=True)
+    p_host.add_argument("--transfer", required=True)
+    p_host.add_argument("--python", required=True)
+    p_host.add_argument("--path-prefix")
+    p_host.add_argument("--launcher", action="store_true")
+    p_host.add_argument("--replace", action="store_true")
+    p_host.add_argument("--confirm", action="store_true")
+    p_host.set_defaults(func=cmd_environment_set_host)
     return parser
+
+
+def cmd_environment_set_host(args: argparse.Namespace) -> int:
+    """Preview or save a confirmed SSH host.
+
+    Promises:
+    - Send the host to the validated remote host writer, never local-env.json.
+    """
+    host = {key: getattr(args, key) for key in ('ssh', 'os', 'checkout', 'transfer', 'python')}
+    if args.path_prefix is not None:
+        host['path_prefix'] = args.path_prefix
+    if args.launcher:
+        host['launcher'] = True
+    set_host(_repo_root(), _LAUNCHER_PATH.parent / 'remote.py', args.name, host,
+             confirm=args.confirm, replace=args.replace)
+    return 0
 
 
 def cmd_environment_check(args: argparse.Namespace) -> int:
