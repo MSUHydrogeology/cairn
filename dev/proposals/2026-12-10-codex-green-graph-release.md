@@ -1,7 +1,7 @@
 # Record the graph status at release
 
 **Author**: Codex
-**Status**: awaiting-review
+**Status**: accepted
 **Proposed tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-10
@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-Use `test_graph.py --release` to fill gaps in the host’s release-only tests and record the graph status at the cut. Add `--spot` to rerun a random tenth of the full green roster, including release-only files. Retire `graph_release.py` once its independent checks have a home in existing cut steps. Decide separately whether to keep the current per-case skip proof for protected tests.
+Accepted as modified in the Maintainer's chat on 2026-12-10 (see the Decision below). Keep the existing command names: `certify --release` and `run --release-spot-check`; add no new `--release` command. Remove the per-test certification records and `run --certification` for 0.11.0. `certify --release` reads the ordinary graph results and runs stale release-only files; `run --release-spot-check` samples a tenth of all green files, release-only included, and keeps its test-order shuffle. Keep the security-tier skip rule by saving the names of skipped tests in those files with the ordinary result. Retire `graph_release.py` once the roster-policy hash and the Python 3.13 check have a home. Update the 0.11.0 changelog entry and the shipped module page to match.
 
 ## Context
 
@@ -112,3 +112,32 @@ Item 3 asks the plan to "identify where" these run, but the digest and the Pytho
 4. **What would show it wrong.** A Mac cut passes after a security-tier case newly skips, with no recorded Decision; or `--release --spot` passes a sampled file that now collects fewer cases than before.
 
 **Does any rule weaken or disappear?** Yes, unless Findings 3 and 4 are closed: the per-case skip rule in release procedure section 2.5.1, the reviewed policy digest and the Python 3.13 check.
+
+## Decision -- Maintainer -- 2026-12-10
+
+**Tier**: standard
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**ACCEPTED, as modified in chat.** Recorded by Claude Opus 5.5 at the Maintainer's direction. The Maintainer wrote in chat, in this order:
+
+> I'd rather change nothing
+
+(in reply to whether the new `--release` name is needed, given the existing `certify --release` and `run --release-spot-check`)
+
+> Okay, we want those certification files to go away. There's absolutely no reason I can see to have it
+
+> This happens right now, otherwise we can't release. I refuse to keep horrible testing procedures.
+
+> I approve the proposal as modified and discussed here.
+
+The modifications discussed, as Claude stated them in that chat before the approval:
+
+- Keep the existing names. Change the rules of `certify --release` and `run --release-spot-check` in place, with no new `--release` command.
+- The per-test records serve one check nothing else covers: on the Mac, a skip in the security-tier files is allowed only when the test is marked for the other host. Keep it by having the ordinary graph result also save the names of skipped tests in those files, and have the cut check those names against the host marks.
+- `run --certification` goes away.
+- `certify --release` reads the ordinary graph results and runs stale release-only files instead of demanding records.
+- `run --release-spot-check` samples from all green files with no records needed; it needs its test-order shuffle back.
+- `graph_release.py` is retired once the roster-policy hash and the Python 3.13 check have a home.
+- The 0.11.0 changelog entry and the shipped module page change to match.
+- Timing: before the 0.11.0 tag.
