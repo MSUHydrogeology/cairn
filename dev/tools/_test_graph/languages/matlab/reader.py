@@ -457,5 +457,112 @@ def _parsed(raw):
         return None
 
 
-matlab = shared.Reader(plugin=PLUGIN, suffix='.m', parse=_parsed)
+matlab = shared.Reader(plugin=PLUGIN, suffix='.m', parse=_parsed, private_reach=True)
 matlab.install(__name__)
+
+
+def summarize(path, raw, config, needles=(), *, declarations=False, isTest=False):
+    """Return MATLAB facts with caller-limited private-folder entries marked private.
+
+    Promises:
+    - Preserve the reader's ordinary facts and refuse opaque files.
+    - Mark definitions in a private folder as private.
+    """
+    result = matlab.summarize(path, raw, config, needles, declarations=declarations, isTest=isTest)
+    if result is not None and 'private' in path.split('/')[:-1]:
+        result['public'] = set()
+    return result
+
+
+def complete_snapshot(code, modules, inputs, config):
+    """Link source-proven superclass methods and caller-relative private functions.
+
+    Promises:
+    - Use only the supplied source snapshot and leave unsupported references unavailable.
+    """
+    import posixpath
+
+    summaries = {item['path']: item for item in modules.values()}
+    parsed = {path: _parsed(raw) for path, raw in code.items()
+              if path.endswith('.m') and isinstance(raw, bytes) and len(raw) <= shared.SIZE_LIMIT_BYTES}
+    classes = {}
+    for path, item in parsed.items():
+        if item:
+            for definition in item.definitions:
+                if definition.kind == 'class' and posixpath.basename(path) == definition.name + '.m':
+                    classes.setdefault(definition.name, []).append(path)
+    result = {}
+    for path, summary in summaries.items():
+        if not path.endswith('.m') or 'fileGuards' not in summary:
+            continue
+        item = parsed.get(path)
+        links, unavailable = [], item is None
+        if item:
+            text = '\n'.join(line for line in item.code if line)
+            unavailable |= bool(re.search(r'\.\s*\([^\n]*?\)\s*\(|\b(?:eval|feval|str2func)\s*\(', text))
+            unavailable |= any(guard.split('::', 1)[0] in code and parsed.get(guard.split('::', 1)[0]) is None
+                               for guard in summary['fileGuards'])
+            match = re.search(r'(?m)^\s*classdef\s+\w+\s*<\s*(\w+)\s*$', text)
+            if match:
+                base = match[1]
+                candidates = classes.get(base, [])
+                if len(candidates) != 1:
+                    unavailable = True
+                else:
+                    owner = candidates[0]
+                    parent = parsed[owner]
+                    parent_text = '\n'.join(line for line in parent.code if line)
+                    protected = set()
+                    for section in re.finditer(r'(?ms)^\s*methods\s*\(\s*Access\s*=\s*protected\s*\)(.*?)(?=^\s*methods\b|\Z)', parent_text):
+                        protected.update(re.findall(r'(?m)^\s*function\s+(?:\w+\s*=\s*)?(\w+)\s*\(', section[1]))
+                    receivers = set(re.findall(r'(?m)^\s*function\s+(?:\w+\s*=\s*)?\w+\s*\(\s*(\w+)', text))
+                    for receiver in receivers:
+                        if (re.search(r'\b' + re.escape(receiver) + r'\s*=', text)
+                                or re.search(r'\bmethods\s*\([^)]*\bStatic\b', text, flags=re.IGNORECASE)):
+                            unavailable = True
+                            continue
+                        for name in re.findall(r'\b' + re.escape(receiver) + r'\.(\w+)\s*\(', text):
+                            member = base + '.' + name
+                            if member in summaries[owner]['public'] or (name in protected and member in summaries[owner]['kinds']):
+                                links.append((name, owner, member))
+                            elif member in summaries[owner]['kinds']:
+                                unavailable = True
+            folder = posixpath.dirname(path)
+            for target, source in parsed.items():
+                if posixpath.basename(posixpath.dirname(target)) != 'private' or not source:
+                    continue
+                name = posixpath.splitext(posixpath.basename(target))[0]
+                if not re.search(r'(?<![.\w])' + re.escape(name) + r'\s*\(', text):
+                    continue
+                if posixpath.dirname(posixpath.dirname(target)) == folder:
+                    links.append((name, target, name))
+                else:
+                    unavailable = True
+            entries = {}
+            for owner, source in summaries.items():
+                name = posixpath.splitext(posixpath.basename(owner))[0]
+                if owner != path and not owner.startswith(config['testsPrefix']) and name in source['public']:
+                    entries.setdefault(name, []).append(owner)
+            for name, owners in entries.items():
+                reference = r'(?<![.\w])' + re.escape(name) + r'\s*(?:\(|;)'
+                if not re.search(reference, text):
+                    continue
+                rest = re.sub(reference, '', text)
+                if (len(owners) == 1 and not re.search(r'\b' + re.escape(name) + r'\s*=', text)
+                        and not re.search(r'\b' + re.escape(name) + r'\b', rest)
+                        and name not in summary['kinds']):
+                    links.append((name, owners[0], name))
+                else:
+                    unavailable = True
+            linked = {member for _, _, member in links}
+            for owner, source in summaries.items():
+                if owner == path or owner.startswith(config['testsPrefix']):
+                    continue
+                for member in source['kinds']:
+                    name = member.rsplit('.', 1)[-1]
+                    prefix = r'(?<!\w)' if '.' in member else r'(?<![.\w])'
+                    if (member not in linked and not (match and member == match[1])
+                            and re.search(prefix + re.escape(name) + r'\s*(?:\(|;)', text)):
+                        unavailable = True
+        result[path] = (links, (), unavailable)
+    return result

@@ -226,10 +226,39 @@ _LANGUAGES = {
               "tests/julia/test_lib.jl", "# Guards:\n# - lib/lib.jl\nshown()\n", False),
     "matlab": ("matlab", "setup.m", "function setup\nend\n", "lib/lib.m",
                "% Promises:\n% - x\nfunction r = lib()\nr = 1;\nend\n",
-               "tests/matlab/testLib.m", "% Guards:\n% - lib/lib.m\nr = lib();\n", False),
+               "tests/matlab/testLib.m", "% Guards:\n% - lib/lib.m\nr = lib();\n", True),
     "rust": ("rust", "setup.rs", "// setup\n", "lib/lib.rs", "// Promises:\n// - x\npub fn shown() {}\nfn hidden() {}\n",
              "tests/rust/test_lib.rs", "// Guards:\n// - lib/lib.rs\nfn t() { shown(); hidden(); }\n", False),
 }
+
+
+def test_matlab_subclass_source_access(tmp_path):
+    table = '\n[tool.test_graph.plugins.matlab]\ntests = "tests/matlab"\nsetup = "setup.m"\ncanaries = ["tests/matlab/testChild.m"]\n'
+    files = {
+        'setup.m': 'function setup\nend\n',
+        'lib/Base.m': 'classdef Base\n% Promises:\n% - Base methods.\nmethods\nfunction open(obj)\nend\nend\nmethods (Access = protected)\nfunction guarded(obj)\nend\nend\nmethods (Access = private)\nfunction secret(obj)\nend\nend\nend\n',
+        'tests/matlab/testChild.m': 'classdef testChild < Base\n% Guards:\n% - lib/Base.m\nmethods\nfunction check(obj)\nobj.guarded();\nobj.open();\nend\nend\nend\n',
+        'tests/matlab/testPrivate.m': 'classdef testPrivate < Base\n% Guards:\n% - lib/Base.m\nmethods\nfunction check(obj)\nobj.secret();\nend\nend\nend\n',
+        'tests/matlab/testShadow.m': 'classdef testShadow < Base\n% Guards:\n% - lib/Base.m\nmethods\nfunction check(obj)\nobj = struct();\nobj.guarded();\nend\nend\nend\n',
+        'lib/Middle.m': 'classdef Middle < Base\nend\n',
+        'tests/matlab/testDeep.m': 'classdef testDeep < Middle\n% Guards:\n% - lib/Base.m\nmethods\nfunction check(obj)\nobj.guarded();\nend\nend\nend\n',
+        'lib/private/other.m': 'function y = other()\ny = 2;\nend\n',
+        'tests/matlab/testOther.m': 'function testOther()\n% Guards:\n% - lib/Base.m\ny = other();\nend\n',
+        'tests/matlab/private/own.m': 'function y = own()\ny = 1;\nend\n',
+        'tests/matlab/testOwn.m': 'function testOwn()\n% Guards:\n% - lib/Base.m\ny = own();\nend\n',
+    }
+    root = _project(tmp_path, files)
+    (root / 'pyproject.toml').write_text(TABLE + table, encoding='utf-8')
+    _git(root, 'add', '-A')
+    _git(root, 'commit', '-qm', 'MATLAB subclass')
+    status, rows, text, err = _run(root)
+    assert status == 0, err
+    assert rows['tests/matlab/testChild.m']['private_reach'] == 1, (rows, text)
+    assert rows['tests/matlab/testPrivate.m']['private_reach'] is None
+    assert rows['tests/matlab/testShadow.m']['private_reach'] is None
+    assert rows['tests/matlab/testDeep.m']['private_reach'] is None
+    assert rows['tests/matlab/testOther.m']['private_reach'] is None
+    assert rows['tests/matlab/testOwn.m']['private_reach'] == 0
 
 
 @pytest.mark.parametrize("language", sorted(_LANGUAGES))
@@ -267,7 +296,7 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
     row = rows[test]
     assert row["language"] == language and row["missing_promises"] is False
     if counted:
-        assert row["private_reach"] == 1  # the private name, not the public one or the one the file lacks
+        assert row["private_reach"] == (0 if language == 'matlab' else 1)
         if language == "fortran":
             assert rows["tests/fortran/test_external.f90"]["private_reach"] == 0
             assert rows["tests/fortran/test_bridge.f90"]["private_reach"] == 0
