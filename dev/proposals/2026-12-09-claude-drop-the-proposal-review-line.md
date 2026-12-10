@@ -98,3 +98,7 @@ All six accepted as ruled by the coordinator. R1: the Context cites line 24 and 
 Implemented at `43e33d7b0`: the edits from `62303d7de`, plus R2 (only a `Review --` heading counts as the review), R4 (one test covers a legacy `**Review**:` line with an extra Security Review section at awaiting-decision, accepted and plan routing), a test that a Security Review section alone still routes to the reviewer, and R5 (the line removed from the two shipped examples). `claim_check.py` returned no flags on each prose file.
 
 Checked directly: through `test_graph.py run --files` with `/Users/kendal30/conda_envs/cairn/bin/python`, nine files (`tests/test_board.py`, `tests/contract/test_board_closeout_warning.py`, `tests/test_skills_install.py`, `tests/test_upgrade_side_door_parity.py` and five more that the graph selected for these inputs): 157 passed. `test_upgrade_side_door_parity.py` and `test_skills_install.py` are the twin-sync checks. The graph refused the full set of 23 selected files at its limit of 10 and had no Maintainer approval to raise it, so 14 selected files were not run. The run could not record its results ("the test graph store has a writer lock"), so the graph shows these files as not green.
+
+## Archive verification — Codex (Implementation) — 2026-12-10
+
+I read the saved Mac graph with Python 3.13.13. All four named board and install checks above are now green with zero skips. The installed board and its shipped source are byte-identical. This archive moves the proposal record and leaves release certification to its existing checks.
