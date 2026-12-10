@@ -153,7 +153,7 @@ def _is_plain(pathItem, pathParent):
 
     A path that does not exist is plain. The check is the session kernel's ``assert_not_linked``.
     """
-    kernel = select._kernel()
+    kernel = select.session_kernel()
     try:
         kernel.assert_not_linked(pathItem, pathParent)
     except kernel.LifecycleError:
@@ -411,7 +411,7 @@ def read_json(pathFile, limit, *, refuse_large=False):
     - With ``refuse_large``, raise instead of returning None when the file is over
       the limit.
     """
-    kernel = select._kernel()
+    kernel = select.session_kernel()
     try:
         try:
             raw = kernel.read_regular_bytes(pathFile, limit, root=pathFile.parent)
@@ -522,7 +522,7 @@ def _convert_format_11(pathStore, *, config, err):
         backup.unlink(missing_ok=True)
         raise _StoredBoardError(f'the backup could not be written ({type(error).__name__}); nothing changed') from error
     try:
-        select._kernel().write_replacing(pathBoard, raw, mode=0o600)
+        select.session_kernel().write_replacing(pathBoard, raw, mode=0o600)
     except OSError as error:
         raise _StoredBoardError(f'the converted graph could not replace the saved file ({type(error).__name__}); '
                                 f'the original is kept as {backup.name}') from error
@@ -725,7 +725,7 @@ def _writer_lock(pathStore):
     """
     pathStore = Path(pathStore)
     pathLock = pathStore / _WRITER_LOCK
-    kernel = select._kernel()
+    kernel = select.session_kernel()
     try:   # the lock is absent or a regular file, never a FIFO or a folder
         kernel.ordinary_path_components(pathLock, pathStore, leaf='regular', allow_missing=True)
         plain = _store_is_plain(pathStore) and _is_plain(pathLock, pathStore)
@@ -841,7 +841,7 @@ def write_board(pathStore, pytestHash, change, err=None, *, config, prepare=None
                 print(f'nothing recorded: the new graph would exceed the {_BOARD_LIMIT}-byte read limit', file=err)
                 return False
             try:
-                select._kernel().write_replacing(pathBoard, raw, mode=0o600, before_replace=before_replace)
+                select.session_kernel().write_replacing(pathBoard, raw, mode=0o600, before_replace=before_replace)
             except PermissionError:
                 if not checked:  # refused before the replace was tried: the generic refusal below
                     raise
@@ -1382,7 +1382,7 @@ def pytest_hash(root, *, config):
         return hashlib.sha256(b'').hexdigest()
     try:
         if settings == 'pyproject.toml':
-            raw = select._kernel().read_regular_bytes(
+            raw = select.session_kernel().read_regular_bytes(
                 Path(root) / 'pyproject.toml', _PARSE_LIMIT, root=Path(root), follow_links=True)
             tool = tomllib.loads(raw.decode('utf-8')).get('tool')
             table = tool.get('pytest') if isinstance(tool, dict) else None
@@ -1414,7 +1414,7 @@ def _tooling_line(line, config):
 
 def _deps_part(root, config):
     """Return the dependency part of the fingerprint: pyproject and environment.yml, or a fixed value."""
-    kernel = select._kernel()
+    kernel = select.session_kernel()
     try:
         raw = kernel.read_regular_bytes(Path(root) / 'pyproject.toml', _PARSE_LIMIT, root=Path(root), follow_links=True)
         section = tomllib.loads(raw.decode('utf-8')).get('project')
@@ -1478,22 +1478,22 @@ def environment_fingerprint(root, *, config):
         for label, folder in folders:
             for ext in extensions:
                 try:
-                    value = hashlib.sha256(select._kernel().read_regular_bytes(
+                    value = hashlib.sha256(select.session_kernel().read_regular_bytes(
                         folder / (name + ext), None, root=folder, follow_links=True)).hexdigest()
                 except FileNotFoundError:
                     continue
-                except (OSError, select._kernel().LifecycleError):
+                except (OSError, select.session_kernel().LifecycleError):
                     value = 'unreadable'
                 digest.update(json.dumps([label, name + ext, value]).encode('utf-8'))
         programs[name] = digest.hexdigest()
     for entry in config['home_files']:
         pathHome = Path.home().joinpath(*entry.split('/'))
         try:
-            programs[entry.rsplit('/', 1)[-1]] = hashlib.sha256(select._kernel().read_regular_bytes(
+            programs[entry.rsplit('/', 1)[-1]] = hashlib.sha256(select.session_kernel().read_regular_bytes(
                 pathHome, None, root=pathHome.parent, follow_links=True)).hexdigest()
         except FileNotFoundError:
             programs[entry.rsplit('/', 1)[-1]] = 'absent'
-        except (OSError, select._kernel().LifecycleError):
+        except (OSError, select.session_kernel().LifecycleError):
             programs[entry.rsplit('/', 1)[-1]] = 'unreadable'
     for backend in config.get('runPlugins', ()):
         measured = runner_for(backend).identity(root, config=config)
@@ -1693,7 +1693,7 @@ def test_paths(root, tree, wanted=None, *, config):
         if any(part in ('', '.', '..') for part in parts) or (wanted is not None and path not in wanted):
             continue
         pathCurrent = Path(root).joinpath(*parts)
-        if pathCurrent.is_file() and not select._kernel().path_has_link(pathCurrent, root=Path(root)):
+        if pathCurrent.is_file() and not select.session_kernel().path_has_link(pathCurrent, root=Path(root)):
             paths.append(path)
     return paths
 
@@ -2443,12 +2443,12 @@ def _write_recipe(store, recipe):
         if not _store_is_plain(store) or not _is_plain(target, store):
             raise OSError('the resume recipe path changed')
 
-    select._kernel().write_replacing(target, data, mode=0o600, before_replace=check)
+    select.session_kernel().write_replacing(target, data, mode=0o600, before_replace=check)
 
 
 def _pytest_settings(path):
     """Read the supported pytest settings without importing checkout code."""
-    kernel = select._kernel()
+    kernel = select.session_kernel()
     try:
         raw = kernel.read_regular_bytes(path, _PARSE_LIMIT, root=path.parent, follow_links=True)
     except FileNotFoundError:
@@ -2525,7 +2525,7 @@ def _python_root(parts, prefixes):
             or any(name in ('', '.', '..') or not name.isprintable() or ':' in name for name in names)):
         raise ValueError('unusable project Python installation root')
     path = parent.joinpath(*names)
-    if select._kernel().path_has_link(path, root=parent) or path.resolve() != path:
+    if select.session_kernel().path_has_link(path, root=parent) or path.resolve() != path:
         raise ValueError('the project Python installation root changed')
     return path
 
@@ -3599,7 +3599,7 @@ def read_accepted(root, *, config, err=None):
     shownOld = config['testsPrefix'] + _OLD_ACCEPTED_NAME
     pathFile = Path(root).joinpath(*shown.split('/'))
     pathOld = Path(root).joinpath(*shownOld.split('/'))
-    kernel = select._kernel()
+    kernel = select.session_kernel()
     found = {}
     for name, path in ((shown, pathFile), (shownOld, pathOld)):
         try:   # a link at the file is refused: this is a file the graph's own commands may rewrite

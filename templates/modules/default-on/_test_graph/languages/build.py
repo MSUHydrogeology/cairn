@@ -7,18 +7,20 @@
 environment, origin and report checks, refusals, folding). This module adds only what compiling needs: the compile
 lines, the compile-input check, the build folder and the report merge.
 
-A run compiles each requested test file, with the setup file and the tracked sources of the plugin's code roots, in
-place from the private checkout by absolute path, into a new empty build folder outside the checkout. Every file is
-built before any test runs; each executable or JVM then runs with a working folder outside the checkout. The test
-harness (``languages/harness``) or the JUnit driver writes the report, in the line form ``native.parse_lines`` reads.
+The fixed build compiles each requested test file with its setup and tracked sources by absolute path from the
+private checkout into a new folder outside it. A configured build supplies one checked output per requested test.
+Every output is ready before tests start, and each executable or JVM runs from a working folder outside the checkout.
+The test harness (``languages/harness``) or the JUnit driver writes the report that ``native.parse_lines`` reads.
 
 Like pytest and MATLAB, a plugin built on this module runs the branch's code with your rights. A compiled test or the
 JVM can read any file and use the network. Compile checks report additional inputs the compiler names.
 A build that uses the wrapper can still invoke another compiler without it; the wrapper records only its own calls.
 
 Promises:
-- Find each compiler, the JDK and the two jars from host settings only, never from project settings, hash them and
-  bind the hashes, the harness and this file into the evidence identity.
+- Use project settings for compilers, JDK programs and jars when supplied, with host choices and defaults as fallbacks.
+  Use only existing local jars.
+- Bind host file hashes, the harness and this file into the runner identity. Bind checkout-relative choices to
+  tracked inputs in the result keys and check them against the acquired commit before use.
 - Give every child the one environment ``native.child_env`` builds.
 - Compile the requested tests with their setup and library sources into a fresh folder, or run the project's build.
 - Accept tracked compiler modules and precompiled headers. Record compiler-reported inputs outside the allowed set.
@@ -154,7 +156,7 @@ def _compiler(role, root, entry=None, *, probe_project=False):
 
 
 def _jar(env_name, default, root, value=None):
-    """Return ``{path, sha256}`` of a host-set jar: resolved through links, outside the checkout, never fetched."""
+    """Return a local jar's resolved host identity or checkout-relative tracked name."""
     if value is not None:
         path, tracked = shared.project_program(value, env_name, str(Path.home() / default), root=root,
                                                section='settings', name=env_name, executable=False)
@@ -214,8 +216,8 @@ def identity(language, root, *, config):
     """Measure the toolchain, the jars (Java), the harness and this file for one language.
 
     Promises:
-    - Bind host program identities and the build tools into the runner identity.
-    - Identify tracked project programs by checkout-relative name without running them for measurement.
+    - Bind the selected host compiler and jar identities and the build tools into the runner identity.
+    - Identify tracked project programs and jars by checkout-relative name without running those programs for measurement.
     """
     shared.refuse_host()
     root, row = Path(root).resolve(), ROWS[language]

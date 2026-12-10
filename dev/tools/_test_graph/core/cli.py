@@ -384,7 +384,7 @@ def main(argv=None, out=None, err=None, start=None):
     except SystemExit as stop:
         return stop.code if isinstance(stop.code, int) else 2
     try:
-        select._kernel()
+        select.session_kernel()
     except RuntimeError as refusal:
         print(f'test graph: {refusal}', file=err)
         return 2

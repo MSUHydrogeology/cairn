@@ -200,6 +200,12 @@ def launch_pytest(argv, *, cwd, env, watch=None, project=None, **options):
     process group. Pytest's output (both streams, merged) still reaches the terminal's error stream as it is written. With ``watch``, call it about every
     two seconds while pytest runs and once after it exits. An exception (an interrupt included) stops pytest before it
     propagates.
+
+    Promises:
+    - Accept the tools' ``-m pytest`` launch or the fixed isolated bootstrap for a supplied project interpreter.
+    - Refuse other launch prefixes and shell options before starting a child.
+    - Run the bounded child with the supplied working directory and environment and return a ``CompletedProcess``
+      containing its exit status.
     """
     prefixes = ([sys.executable, '-m', 'pytest'], [sys.executable, '-B', '-m', 'pytest'])
     if project is not None:

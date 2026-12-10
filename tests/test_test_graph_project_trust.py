@@ -196,7 +196,7 @@ def test_bare_program_uses_record_then_environment_override(monkeypatch, tmp_pat
         path.chmod(0o755)
     kernel = SimpleNamespace(read_environment=lambda root: {
         'compilers': {'cc': {'state': 'settled', 'value': {'path': str(recorded), 'version': '1'}}}})
-    monkeypatch.setattr(select, '_kernel', lambda: kernel)
+    monkeypatch.setattr(select, 'session_kernel', lambda: kernel)
     monkeypatch.delenv('CAIRN_CC', raising=False)
     assert shared.project_program('cc', 'CAIRN_CC', None, root=root, name='cc')[0] == recorded
     monkeypatch.setenv('CAIRN_CC', str(override))

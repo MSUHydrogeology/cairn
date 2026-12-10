@@ -173,7 +173,7 @@ def python_program(config, root):
     layout = []
     for directory in (folder, folder.parent):
         try:
-            data = shared.select._kernel().read_regular_bytes(directory / 'pyvenv.cfg', 64 * 1024, root=directory)
+            data = shared.select.session_kernel().read_regular_bytes(directory / 'pyvenv.cfg', 64 * 1024, root=directory)
         except FileNotFoundError:
             data = b''
         layout.append(hashlib.sha256(data).hexdigest())

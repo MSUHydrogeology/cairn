@@ -104,11 +104,12 @@ def tool_folder():
 _KERNEL = None
 
 
-def _kernel():
-    """The session kernel (``_session/`` in the tool folder), loaded once through ``repo_root.load_package``.
+def session_kernel():
+    """Return the session kernel beside the installed graph tools.
 
-    A missing or linked folder, or a tool folder outside a known place, raises ``RuntimeError``; ``cli.main`` turns
-    that into the one refusal line before any verb runs.
+    Promises:
+    - Load and cache the adjacent ``_session`` package through ``repo_root.load_package``.
+    - Raise ``RuntimeError`` if the package is missing or linked, or the tools are outside a known location.
     """
     global _KERNEL
     if _KERNEL is None:
@@ -333,7 +334,7 @@ _INPUT_DIGESTS = {}
 
 def _git_read():
     """The session kernel's verified ``git_read`` module (the file beside the tools)."""
-    return _kernel()._load_git_read_helper()
+    return session_kernel()._load_git_read_helper()
 
 
 def _git_snapshot(root):
@@ -530,7 +531,7 @@ def read_tracked(root, path, readSource, *, reportRefusal=False):
     """
     unreadable = (facts.UNREADABLE_ID, b'\0unreadable' if readSource else None)
     pathFile = Path(root) / path
-    kernel = _kernel()
+    kernel = session_kernel()
     try:
         with kernel.open_regular(pathFile, root=root) as handle:
             digest = _blob_digest(os.fstat(handle.fileno()).st_size)
@@ -639,7 +640,7 @@ def list_worktree(root, config, err=None, *, declarations=False):
         if rootName + '/' in ignored:
             continue
         pathTop = root.joinpath(*rootName.split('/'))
-        usable = pathTop.is_dir() and not _kernel().path_has_link(pathTop, root=root)
+        usable = pathTop.is_dir() and not session_kernel().path_has_link(pathTop, root=root)
         stack = [pathTop] if usable else []
         while stack:
             pathFolder = stack.pop()
@@ -2630,7 +2631,7 @@ def failure_spread(tree, failedFiles, config):
 
 def _safe(text):
     """Return a path that is safe to show in a terminal: the session kernel's one display encoder."""
-    return _kernel().encode_display(text)
+    return session_kernel().encode_display(text)
 
 
 _CONFIG_LIMIT = 64 * 1024
@@ -3117,7 +3118,7 @@ _INIT_SKIP = {'dev', 'docs', 'build', 'dist', 'node_modules'}  # and the tests f
 
 
 def _plain_folder(path):
-    return os.path.isdir(path) and not _kernel().is_link(path)
+    return os.path.isdir(path) and not session_kernel().is_link(path)
 
 
 def _init_testpaths(root, parsed):
@@ -3289,7 +3290,7 @@ def init_table(start, *, plugin=None, setup=None, native_canaries=(), tests_root
             '        importlib.import_module(name)\n', encoding='utf-8')
 
     try:
-        _kernel().write_replacing(target, data, mode=None if os.path.lexists(target) else 0o600,
+        session_kernel().write_replacing(target, data, mode=None if os.path.lexists(target) else 0o600,
                                    before_replace=write_canary)
     except BaseException:
         if made:

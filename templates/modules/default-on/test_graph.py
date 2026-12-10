@@ -47,7 +47,7 @@ def _bound_interpreter():
     """The interpreter this worktree is bound to (through the session kernel the graph loads), or None."""
     try:
         with contextlib.redirect_stderr(io.StringIO()):
-            path, source = cli.select._kernel().resolve_interpreter(Path.cwd().resolve())
+            path, source = cli.select.session_kernel().resolve_interpreter(Path.cwd().resolve())
     except Exception:  # no session kernel or no worktree root: run as started
         return None
     return path if source == 'local-env.json' else None

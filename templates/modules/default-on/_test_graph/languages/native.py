@@ -2,7 +2,7 @@
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 """The launch code every native test runner shares (``languages/<name>/runner.py`` keeps only its own differences).
 
-A native runner finds its program on the host, checks the committed inputs, starts a fixed driver with one request
+A native runner resolves its program, checks the committed inputs, starts a fixed driver with one request
 and reads one report. This module holds those language-neutral jobs once: the program lookup and its identity, host
 package folders, package pins, forbidden files, the bounded child and its environment, the request and report forms,
 the origin check, the refusals, and the fold of a verified report into the rows the core records.
@@ -15,8 +15,9 @@ the same report dictionary and calls ``validate_report``.
 Like pytest and MATLAB, a plugin built on this module runs the branch's code with your rights.
 
 Promises:
-- ``toolchain`` finds a program from host settings only, refuses one inside the checkout, and returns its path,
-  version text and hashes.
+- ``project_program`` resolves project-selected programs and keeps tracked choices tied to the acquisition.
+- ``toolchain`` accepts a selected host executable or finds one through host settings and defaults. It checks that the
+  executable is outside the checkout and returns its path, version text and hashes.
 - ``host_folder`` accepts only an absolute, existing folder outside the checkout with no path-list separator.
 - ``check_pins`` refuses a package with no checksum and, when given an allowed set, any package outside it.
 - ``read_locked`` and ``read_places`` read a copy's ``packages.csv`` (R's package list) and refuse a malformed one.
@@ -100,7 +101,7 @@ def plain_file(root, name):
     path = Path(root).joinpath(*parts)
     try:
         if (path.resolve(strict=True) == path and stat.S_ISREG(path.lstat().st_mode)
-                and not select._kernel().path_has_link(path, root=Path(root))):
+                and not select.session_kernel().path_has_link(path, root=Path(root))):
             return path
     except (OSError, RuntimeError):      # RuntimeError: the session kernel's refusal (a LifecycleError)
         pass
@@ -116,7 +117,7 @@ def read(path, limit, follow_links=False):
     - Raise ``ValueError``, with no file content, for a file that is missing,
       linked, changed during the read or over the limit.
     """
-    kernel = select._kernel()
+    kernel = select.session_kernel()
     path = Path(path)
     try:
         return kernel.read_regular_bytes(path, limit, root=path.parent, follow_links=follow_links)
@@ -136,7 +137,7 @@ def file_sha256(path):
     """
     path = Path(path)
     digest = hashlib.sha256()
-    with select._kernel().open_regular(path, root=path.parent) as handle:
+    with select.session_kernel().open_regular(path, root=path.parent) as handle:
         for block in iter(lambda: handle.read(1 << 20), b''):
             digest.update(block)
     return digest.hexdigest()
@@ -210,8 +211,9 @@ def project_program(value, env_name, default, *, root, section='compilers', name
 
     Promises:
     - Refuse network-share spellings before any filesystem access.
-    - Bind checkout-relative files to their committed bytes; refuse absolute
-      checkout paths and resolve bare names only on the fixed absolute PATH.
+    - Bind checkout-relative files to their committed bytes and refuse absolute checkout paths.
+    - For a bare name, prefer an invocation override to the caller's recorded choice and use the fixed absolute PATH
+      when neither is configured. Refuse a stale recorded choice unless overridden.
     - Return the resolved path and a tracked name, or None for a host file.
     - With ``preserve_argv``, preserve the checked spelling of a host program's path.
     - Use ``environment_root`` for the caller's local record when supplied. An absolute program
@@ -229,7 +231,7 @@ def project_program(value, env_name, default, *, root, section='compilers', name
         return path, value
     caller = root if environment_root is None else Path(environment_root).resolve()
     if value is not None and not Path(value).is_absolute():
-        record = select._kernel().read_environment(caller).get(section, {}).get(name or value, {})
+        record = select.session_kernel().read_environment(caller).get(section, {}).get(name or value, {})
         entry = record.get('value')
         if os.environ.get(env_name):
             value = os.environ[env_name]
@@ -257,13 +259,15 @@ def project_program(value, env_name, default, *, root, section='compilers', name
 
 
 def toolchain(env_name, default, version_args, *, root, plain=False, check=None, selected=None):
-    """Find a program from host settings and return its identity.
+    """Return the identity of a selected or host-discovered executable.
 
-    The program comes from the environment variable ``env_name`` or ``default`` (a path, or a function that
-    returns one or None), never from the repository's settings. It must be absolute, an executable regular file
-    and outside the checkout, before and after its links are followed. ``plain`` also refuses a link. ``check``
-    may refuse the path further. With ``version_args``, the program runs once with them and its first output
-    lines become the version text.
+    Promises:
+    - Use ``selected`` first, including a project-selected host path, then the named environment variable, then
+      ``default`` (a path or a function that returns one or None).
+    - Require an absolute, regular executable whose given and resolved paths are outside the checkout. Require a
+      plain path when ``plain`` is set and apply ``check`` to the resolved path when supplied.
+    - Return the resolved path and byte hash. With ``version_args``, run one bounded probe and return its first line,
+      trimmed output and a hash of the raw output.
 
     Returns
     -------
