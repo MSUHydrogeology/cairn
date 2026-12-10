@@ -975,6 +975,7 @@ def build_index(codeTree, config, needles=(), *, removedImports=None, summaries=
     - Parse source only; no project code is imported or run. A module that cannot be read is listed as opaque.
     - With ``infer`` false, skip the map of what each test reaches.
     - Let enabled readers complete links from the supplied snapshot without changing cached per-file summaries.
+    - Add reader-completed owner facts to copies before resolving links, preserving cached per-file summaries.
     - Index only reader-requested root-file sources, without changing their tree values or Git IDs.
     """
     index = {
@@ -1025,7 +1026,24 @@ def build_index(codeTree, config, needles=(), *, removedImports=None, summaries=
             else:
                 sourceTree[path] = raw
                 index['modules'][dotted] = summary
-    # Complete optional cross-file facts on copies: coverage may cache the original per-file summaries.
+    # Complete optional owner facts on copies: coverage may cache the original per-file summaries.
+    for reader in readers:
+        complete_owners = getattr(reader, 'complete_owners', None)
+        if complete_owners is None:
+            continue
+        for path, (kinds, public, incomplete) in complete_owners(sourceTree, index['modules'], inputs, config).items():
+            dotted = _dotted_name(path, config)
+            summary = index['modules'].get(dotted)
+            if summary is None or code_reader(path, config) is not reader:
+                continue
+            updated = dict(summary)
+            updated['kinds'] = {**summary['kinds'], **kinds}
+            updated['public'] = summary['public'] | public
+            updated['readerIncomplete'] = incomplete
+            index['modules'][dotted] = updated
+            if path in index['tests']:
+                index['tests'][path] = updated
+    # Complete optional cross-file links on copies: coverage may cache the original per-file summaries.
     for reader in readers:
         complete = getattr(reader, 'complete_snapshot', None)
         if complete is None:

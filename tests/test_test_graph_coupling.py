@@ -5,12 +5,14 @@ Guards:
 - dev/tools/_test_graph/core/cli.py
 - dev/tools/_test_graph/core/select.py::build_index
 - dev/tools/_test_graph/core/select.py::select_tests
+- dev/tools/_test_graph/core/select.py::result_keys
 - dev/tools/_test_graph/languages/python/reader.py
 - dev/tools/_test_graph/languages/matlab/reader.py
 - dev/tools/_test_graph/languages/c/reader.py
 - dev/tools/_test_graph/languages/cpp/reader.py
 - dev/tools/_test_graph/languages/java/reader.py
 - dev/tools/_test_graph/languages/fortran/reader.py
+- dev/tools/_test_graph/languages/julia/reader.py
 
 Whole-file guard reasons:
 dev/tools/_test_graph/core/coupling.py -- every case runs the report through the one command and reads its output.
@@ -21,13 +23,14 @@ dev/tools/_test_graph/languages/c/reader.py -- the report distinguishes direct s
 dev/tools/_test_graph/languages/cpp/reader.py -- the report distinguishes direct source includes from header links.
 dev/tools/_test_graph/languages/java/reader.py -- the report uses both its visibility facts and completed type links.
 dev/tools/_test_graph/languages/fortran/reader.py -- the report uses its visibility facts and completed module links.
+dev/tools/_test_graph/languages/julia/reader.py -- the report reads module visibility and local links from this reader.
 
 Promises:
 - Advisory mode exits 0 and strict mode exits 1 when a test reaches a private name, lacks a guard list or cannot be read.
 - An unreadable imported source gives no private reach count and makes strict mode fail.
 - A test reaches a private name only through a name its target file defines and its reader does not list as public.
 - A fixture or helper under the tests root, a test in a nested repository or virtual environment and a `test_*.py` tool outside the tests root are not reported.
-- For each language whose reader states what is public (python, c, cpp, java, javascript, r), a test that reaches one private and one public name of a project file, and one name the file does not define, has a private reach of one.
+- For each language whose reader states what is public (python, c, cpp, java, javascript, julia, r), a test that reaches one private and one public name of a project file, and one name the file does not define, has a private reach of one.
 - A language whose reader does not say which names are private prints "private reach not checked" and no number, and the other languages still report.
 - The report starts no test and changes no file.
 """
@@ -222,8 +225,10 @@ _LANGUAGES = {
                 "subroutine exercise()\ncall hidden()\ncall shown()\nend subroutine exercise\nend submodule test_lib\n", True),
     "java": ("java", "Setup.java", "// setup\n", "lib/Lib.java", "// Promises:\n// - x\npublic class Lib { static void call() {} }\nclass Hidden { static void call() {} }\n",
              "tests/java/LibTest.java", "// Guards:\n// - lib/Lib.java\npublic class LibTest { Lib a; Hidden b; int other; }\n", True),
-    "julia": ("julia", "setup.jl", "# setup\n", "lib/lib.jl", "# Promises:\n# - x\nshown() = 1\n",
-              "tests/julia/test_lib.jl", "# Guards:\n# - lib/lib.jl\nshown()\n", False),
+    "julia": ("julia", "setup.jl", "# setup\n", "lib/lib.jl",
+              "# Promises:\n# - x\nmodule Lib\nexport shown\npublic declared\nshown() = 1\ndeclared() = 3\nhidden() = 2\nend\n",
+              "tests/julia/test_lib.jl",
+              '# Guards:\n# - lib/lib.jl\ninclude("../../lib/lib.jl")\ninclude(joinpath(@__DIR__, "..", "..", "setup.jl"))\nusing .Lib\nLib.shown(); Lib.declared(); Lib.hidden(); Lib.absent()\n', True),
     "matlab": ("matlab", "setup.m", "function setup\nend\n", "lib/lib.m",
                "% Promises:\n% - x\nfunction r = lib()\nr = 1;\nend\n",
                "tests/matlab/testLib.m", "% Guards:\n% - lib/lib.m\nr = lib();\n", True),
@@ -282,13 +287,24 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
         files["lib/pkg/Visible.java"] = "// Promises:\n// - Version one.\npackage pkg;\npublic class Visible { }\n"
         files["tests/java/ImportTest.java"] = "// Guards:\n// - lib/mod.py\npackage elsewhere;\nimport pkg.Visible;\nclass ImportTest { int value; }\n"
         files["tests/java/WildcardTest.java"] = "// Guards:\n// - lib/mod.py\npackage elsewhere;\nimport pkg.*;\nclass WildcardTest { Visible value; }\n"
+    if language == "julia":
+        files["tests/julia/test_import.jl"] = '# Guards:\n# - lib/lib.jl\ninclude("../../lib/lib.jl")\nusing .Lib: hidden\nhidden()\n'
+        files["lib/with_include.jl"] = 'module Other\nexport shown2\ninclude("parts.jl")\nend\n'
+        files["lib/parts.jl"] = 'shown2() = 1\nhidden2() = 2\n'
+        files["tests/julia/test_nested.jl"] = '# Guards:\n# - lib/with_include.jl\ninclude("../../lib/with_include.jl")\nusing .Other\nOther.shown2(); Other.hidden2()\n'
+        files["Project.toml"] = 'name = "CairnProbe"\nuuid = "a26c9844-859a-4d18-b591-a68285e0166e"\nversion = "0.1.0"\n'
+        files["src/CairnProbe.jl"] = 'module CairnProbe\nexport shown3\nshown3() = 1\nhidden3() = 2\nend\n'
+        files["tests/julia/test_project.jl"] = '# Guards:\n# - lib/lib.jl\nusing CairnProbe\nCairnProbe.shown3(); CairnProbe.hidden3()\n'
+        files["tests/julia/test_dynamic.jl"] = '# Guards:\n# - lib/lib.jl\nwhich = joinpath(@__DIR__, "..", "..", "lib", "lib.jl")\ninclude(which)\nusing .Lib\n@assert Lib.hidden() == 2\n'
     if language in ("c", "cpp"):
         header_test = test.replace("test_lib", "test_header")
         files["lib/lib.h"] = "int shown(void);\n"
         files[header_test] = (test_text.replace(f'../../lib/lib.{language}', '../../lib/lib.h')
                               .replace("int main", "static int hidden(void) { return 3; }\nint main"))
     root = _project(tmp_path, files)
-    (root / "pyproject.toml").write_text(TABLE + table, encoding="utf-8")
+    base = TABLE.replace('root_files = []', 'root_files = ["setup.jl"]').replace(
+        '{path = "lib", kind = "code"}', '{path = "lib", kind = "code"}, {path = "src", kind = "code"}') if language == "julia" else TABLE
+    (root / "pyproject.toml").write_text(base + table, encoding="utf-8")
     _git(root, "add", "-A")
     _git(root, "commit", "-qm", "plugin")
     status, rows, text, err = _run(root)
@@ -297,6 +313,28 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
     assert row["language"] == language and row["missing_promises"] is False
     if counted:
         assert row["private_reach"] == (0 if language == 'matlab' else 1)
+        if language == "julia":
+            assert rows["tests/julia/test_import.jl"]["private_reach"] == 1
+            assert rows["tests/julia/test_nested.jl"]["private_reach"] == 1
+            assert rows["tests/julia/test_project.jl"]["private_reach"] == 1
+            assert rows["tests/julia/test_dynamic.jl"]["private_reach"] is None
+            assert '"unavailable:tests/julia/test_dynamic.jl"' in text
+            (root / "lib/parts.jl").write_text('public hidden2\nshown2() = 1\nhidden2() = 2\n')
+            assert _run(root)[1]["tests/julia/test_nested.jl"]["private_reach"] == 0
+            coverage_out, coverage_err = io.StringIO(), io.StringIO()
+            assert cli.main(["coverage", "--current"], coverage_out, coverage_err, root) == 2
+            assert "tests/julia/test_dynamic.jl" in coverage_err.getvalue()
+            assert "lib/with_include.jl:Other.hidden2" in coverage_out.getvalue()
+            out, err = io.StringIO(), io.StringIO()
+            assert cli.main(["select", "HEAD"], out, err, root) == 0, err.getvalue()
+            assert "tests/julia/test_nested.jl" in out.getvalue()
+            (root / "Project.toml").write_text('name = "Other"\n')
+            status, changed, changed_text, _ = _run(root)
+            assert status == 0 and changed["tests/julia/test_project.jl"]["private_reach"] is None
+            assert '"unavailable:tests/julia/test_project.jl"' in changed_text
+            out, err = io.StringIO(), io.StringIO()
+            assert cli.main(["select", "HEAD"], out, err, root) == 0, err.getvalue()
+            assert "tests/julia/test_project.jl" in out.getvalue()
         if language == "fortran":
             assert rows["tests/fortran/test_external.f90"]["private_reach"] == 0
             assert rows["tests/fortran/test_bridge.f90"]["private_reach"] == 0

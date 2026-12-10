@@ -56,6 +56,10 @@ snapshot blob ID and bounded bytes, with None for absent or unreadable values. C
 additional ``allImports`` tuples, metadata dependency paths and an unavailable flag. The graph reads the inputs and
 retains their IDs; the reader interprets only the supplied bytes. Completion must not mutate the supplied summaries.
 
+An enabled reader may provide ``complete_owners(code, modules, inputs, config)`` to add qualified definitions and
+public names to a source owner using the supplied snapshot, plus an incomplete flag. The graph adds these facts to a
+copy of that owner's summary before completing links; the reader must not mutate the supplied summaries.
+
 A reader also answers, for the same file and by the same rules (a call the language has no use for gets the neutral
 answer: MATLAB has no fixtures, package markers or plug-in registrations, so ``fixture_kinds``, ``is_support``,
 ``is_package_init``, ``is_special`` and ``plugin_candidates`` return nothing, False or empty for it):
