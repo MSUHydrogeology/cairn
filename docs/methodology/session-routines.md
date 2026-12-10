@@ -102,7 +102,7 @@ after compaction). Nothing is committed and nothing is recorded; a
 person who declines is simply asked again at a later session start.
 
 Tried on 2026-12-09: the session-start skill ran, and the refresh was
-set up and worked, in Claude Code, Antigravity and Codex, each tool
+set up and worked, in Claude Code, Antigravity and Codex, each tool <!-- vendor-ok: identifies the three tools in the reported 2026-12-09 trial -->
 setting it up its own way.
 
 ## Goodnight — leave a clean handoff

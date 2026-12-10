@@ -15,7 +15,6 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 - **Waiting on Maintainer**: Turn on the security settings for Cairn's repository on GitHub (step 1 of the accepted host security proposal).
 - **Waiting on Maintainer**: Confirm GitHub's current repository release immutability setting and review the verified v0.10.1 archive comparison. [Public release evidence](release/evidence/v0.10.1-publication-metadata-2026-12-10.md)
 - **Waiting on Maintainer**: Decide the next move for the architecture recommendation search after its approved retry missed the replay threshold. [Plan](plans/2026-12-09-architecture-outline-and-comparison.md)
-- **Waiting on Maintainer**: Decide where to record the named harnesses from the compaction trial so the published methodology passes neutrality. [Proposal](proposals/2026-12-10-codex-keep-compaction-trial-evidence.md)
 
 ## v0.11
 
