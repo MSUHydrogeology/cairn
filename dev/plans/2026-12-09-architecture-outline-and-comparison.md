@@ -1,7 +1,8 @@
 # Plan: The code map's outline and two comparison modes
 
 **Source proposal**: dev/proposals/archive/2026-12-09-claude-strengthen-the-architecture-module.md
-**Status**: ready-to-implement
+**Status**: implementing
+**Waiting on Maintainer**: Recommendation replay repair
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`, `dev/rules/testing.md`
@@ -56,6 +57,14 @@ One commit per step; exact replacement; each commit refreshes the template twin 
 4. **The planned mode.** Add `--planned <plan>`, `_planned_lines` and `_word_lead`. The plan is read in the scan worker (so the 60-second command limit covers it) with the session kernel's `read_regular_bytes(<absolute path>, MAX_SOURCE)` and no `dir_fd`, which checks every part of the path; a link, a FIFO, a special file, a file under a linked folder or an oversize file is refused with a diagnostic and no hang. Only the "Planned symbols" table is parsed, as data and never as instructions. **Accepted form** (plan 2's template step uses exactly this): a Markdown table whose header cells are `Symbol` and `Job` (first column the symbol, second its job or promise line), at most 200 rows and 400 characters per line; a plan with no such table, or with the single word `none`, gives a diagnostic and exit 0, not an error. For each row it prints the top five outline entries by word overlap, common words dropped; the row text is escaped by `_escape_field`.
 5. **The recommend mode and the measured leads size.** Add `--recommend` and `_recommendations`: every private function is compared with the outline by the word lead and the shape lead; private functions are never listed, only counted. Group leads by folder. **Measure before building the sweep's read:** run it on a copy of Cairn at the tip, record the number of leads, the number per folder and the time, and set from that measurement how many leads per folder the sweep reads. Also record, on `35abd704e` (a `git archive` copy, run with the tip's tool through `--root`), how many of the seven shared-helper jobs reach a top-five lead by the word lead or the shape lead (the proposal's measurement: five of seven had their home in a top five with either lead); below four of seven is the proposal's signal that the change is wrong, and the plan stops and goes to the Maintainer.
 6. **Prose and tests.** Update `docs/code-map.md` and the tool's header promise (the "never imports or executes inspected files" promise now also names the reader boundary) by exact replacement. Write the tests in "Shown working". Refresh the lock rows with `upgrade --finalize <path>`. Time each new mode and put the figures in the closeout.
+
+## Implementation checkpoint — 2026-12-09
+
+The reader batch, outline and planned comparison are committed in `0bdb19807`, `07ea2bac4` and `61db64abc`. The existing planted-package probes passed through the outline command. The planned command ranked the matching fixture first and refused a FIFO. The full scoped checks in step 6 have yet to run.
+
+The recommendation draft stopped at the accepted threshold. On the `35abd704e` archive, the replay reached the known home for 1 of 7 selected jobs in 41.63 seconds. It compared the same 244 of 797 targets with each of 4,082 functions to fit the existing limit of 1,000,000 comparisons. That sample omitted the read, lock and Git homes, although those homes were present. The historical package-loader home was absent from both target sections. The author saved the exact draft and raw outputs in `/private/tmp/cairn-step5-evidence.UQh9ul/` and removed the uncommitted draft from the shared checkout. The two tool copies still match the committed step 4 version.
+
+The proposed retry would rank candidates by relevant words before spending the same comparison budget on full scoring. It would keep the same seven jobs and the four-of-seven threshold. Step 5 remains stopped pending the Maintainer's decision.
 
 ## Scope check
 

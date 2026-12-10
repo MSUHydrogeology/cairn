@@ -35,11 +35,6 @@ All three sibling plans now exist; the shared files below are read from them and
 
 A project's interpreters, compilers, folders, host folders and credential locations are recorded once, with the Maintainer's confirmation, in the existing `local-env.json` in the Git administration folder, and every later agent and tool reads that record instead of improvising.
 
-Proposed paths:
-- `dev/tools/_session/environment.py`
-- `templates/skills/_lib/_session/environment.py`
-- `tests/test_session_environment.py`
-
 The `session.py` command lives in the existing `dev/tools/session.py` and its twin `templates/skills/_lib/session.py`.
 
 ## What exists
