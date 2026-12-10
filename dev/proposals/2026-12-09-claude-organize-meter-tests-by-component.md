@@ -129,3 +129,25 @@ Done in the order of the proposal; each commit by explicit path, `claim_check.py
 * **Step 4, checks.** (a) `ast` before and after, docstrings stripped: the only test missing is the deleted 571; none changed or added. Collected tests: 74 before in the six files, 73 after. (b) `test_graph.py select` on a probe edit to each of `config.py`, `ledger.py`, `readers.py`, `report.py` and `stages.py` (in a throwaway worktree) names `test_meter.py` and that component's own file, nothing else. (c) `coverage --current` before (at `e1fb7c793`) against now: the first run showed one new row, `uncovered tests/meter_support.py`, caused by a `Promises:` block in its docstring; the block was replaced by plain prose (`2df80455b`) and the row is gone. No other Meter row differs. (d) One graph run of the six files, `/Users/kendal30/conda_envs/cairn/bin/python`, this Mac: 6 files passed, 0 failed (73 tests, 1.5 s).
 * **Not done.** The Windows run (the `win32` rows are unconfirmed there). `dev/PLANNING.md` and the archive of this proposal are the caller's. `tests/README.md` and `dev/modules/` name no moved test.
 * **Side effect for the caller.** The five `pyproject.toml` roster rows were committed by building a commit from `HEAD` plus only the one roster line, because the working copy of `pyproject.toml` holds other uncommitted work. The post-commit hook auto-released three claims (the `ship-vm-tool` claims that name `pyproject.toml`) when the first of these commits landed.
+
+## Review -- claude-reviewer -- 2026-12-09 (implementation)
+
+**Tier**: usual (light)
+
+**Conclusion: ACCEPT-WITH-CHANGES.** The split was done as accepted and I found nothing broken. One guard gap could let a `config.py` edit skip tests that depend on it; one promise says more than its test shows.
+
+What I did. I read the six new files, `tests/meter_support.py`, the `pyproject.toml` roster and `tests/graph_accepted.txt` rows, and the import lines of the five `_meter/` components. I ran `pytest` on `test_meter.py`, the five new files and `test_meter_split.py`: 89 passed, 9.6 s, this Mac. I did not re-run the implementer's `ast` before-and-after record, the `test_graph.py select` probes or `coverage --current`; I rely on the implementation note for those. I did not run Windows.
+
+Measured:
+- Roster, `win32` rows and file-level POSIX skips match the proposal; the shared support file carries no `Guards:` list and no promise.
+- Deleting the old 571 test is consistent with the proposal's step 3 (command tests cover the tie).
+
+Findings:
+
+1. **Narrow guards leave out components the tests import through.** Each new file names one `_meter/` file plus `meter.py`. But `stages.py`, `ledger.py` and `readers.py` import from `config.py` (`_kernel`, `Unavailable`, limits), and `readers.py` also imports `linereader`, `stages`, `pricing` and `ledger`. The stage-append test patches the `_kernel` that `config.py` defines (`capture.__globals__["_kernel"]`), and the readers test runs `read_records` through those imports. So an edit to `config.py` selects `test_meter.py` and `test_meter_config.py` but not `test_meter_stages.py` or `test_meter_readers.py` (the implementer's probe shows this for `config.py`). This is the false-guard case the first review warned about, at smaller scale. Satisfier: add `dev/tools/_meter/config.py` to the guards of `test_meter_stages.py`, `test_meter_ledger.py` and `test_meter_readers.py`, and `linereader.py`, `stages.py`, `pricing.py` and `ledger.py` to the readers file (or state in each file's `Whole-file guard reasons` why the import is not a dependency). The rerun saving stays near the proposal's figure for `ledger.py`, `report.py`, and `stages.py` edits.
+2. **The linked-folder promise names the ledger, but the test calls the shared kernel.** `test_the_ledger_is_read_through_a_linked_account_folder` calls `_kernel().read_regular_bytes` directly; it never calls the Meter's ledger read, so a break in `ledger.py` would not fail it. Its two `Promises:` lines (ledger read through a link; over-limit file refused) are the kernel's behavior. Satisfier: either word the promise as what the kernel does for a Meter-style read, or make the test read through the ledger's own read function. Same file is guarded only by `config.py`, which is consistent with what it really calls.
+3. **Minor.** `test_meter_stages.py`'s docstring points to `test_meter.py` for the parent-tie outcome; fine, but that test name is not cited in the new file, so a later rename would break the pointer silently. Optional: name it.
+
+Foundations: the aim and size fit the proposal; the ten tests are in the right component files; no tier change.
+
+Not run: Windows, `ast` comparison, graph selection, coverage.
