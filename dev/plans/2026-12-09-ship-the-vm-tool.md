@@ -72,3 +72,29 @@ Prose gates: `python tests/check_cairn.py` and `python dev/tools/link_check.py`.
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Internal (Developer role, Sonnet 5.5) -- 2026-12-09
+
+Reviewed at `1562a58ef`. Verdict: **REVISE**. The shape is sound (rename whole, one scratch rule for every language, name the host in the launcher's file name, ship as a module). Three findings need a plan change before work starts. I read `dev/tools/vm.py`, `core/launcher.py` and `install/_scaffold/install.py`; I ran nothing.
+
+**Findings**
+
+1. **Step 5 (WSL) has two holes the plan has not traced.**
+   (a) `wsl.exe -d <distro> -- sh -c '<string>'` is not "no further shell". Without `--exec` (`-e`), `wsl.exe` hands the line to the distribution's default shell, which parses it again. A path with spaces or quote marks then survives the Windows command line and breaks (or is injected) one layer down. Name `--exec` in the plan as the form to use, and make the quoting test run it, not only build the list. A string-building test cannot show how `wsl.exe` re-splits.
+   (b) A `wsl` host needs two names for the same folder: a Linux path inside the shell string (`cd <checkout> && ...`) and a `\\wsl.localhost\<distro>\...` path the Windows side copies to. The plan says `transfer` is the UNC path, but `remote_command` and the SHA-256 check on the host need the Linux one. Give the host file both keys (or derive one from the other) and say which.
+   (c) `wsl.exe` exists only on Windows, so the tool, and therefore the graph and launcher copy, must run on Windows for a `wsl` host. Nothing in the plan says the graph or the launcher (shebang plus `os.X_OK` in `launcher.resolve`) works there. Cairn's Mac cannot run this host at all. Say so, and either mark the whole `wsl` path untested on the page or ask the Maintainer which machine runs it (step 8 already plans to ask).
+
+2. **Step 6 drops Cairn's own interpreter binding and leaves the replacement untraced.** `sync` today runs `write_local_env` on the host (`vm.py` 198 to 203), which writes `.git/cairn/local-env.json`, the per-clone interpreter binding. Cairn's own hosts have `install/`, so removing the call is a regression for them, not only a tidy-up for adopters; step 8's real run would hit a missing binding. The plan defers "which command" to step 6. That is a read of `install/_scaffold/install.py` (`write_local_env`, line 531) and `cli.py` (414, 507), and it decides the page text and step 8's recipe. Do the read now and put the answer in "What exists", or keep the call when `install/` is present and skip it only when absent (one `try`/existence check, the same test the plan already wants for "no `install/`").
+
+3. **Step 4's "not settled" is already settled by reading, and the fallback is the wrong cost.** `launcher.check_identity` compares only `answer['name'] != name` and the file hash, so a name taken from the file name is accepted with no core edit; the three-line fixture adds nothing. The real constraints are elsewhere and need stating: `resolve` refuses any path that is not already resolved, so a per-host copy must be a real copy, not a symlink (the plan says "its own copy", good, but not why); the copy's file name must be exactly `cairn-remote-<host>` with no `.py`, so `identity` must strip a suffix or the name check fails; and the copy needs a shebang and the executable bit. Replace the "not settled" paragraph with these, and drop the sidecar fallback.
+
+**Smaller points (fix by exact replacement, no new review)**
+
+- Step 3 deletes a guard that also refused xdist workers with another base and a second `--basetemp`. The scope check says these are no longer refused. Add the one fact a reader needs: pytest itself deletes an existing `--basetemp` folder when it starts, so a user who passes one pointing at a folder they care about loses it, on a VM as locally; the page should say that in one sentence. Cleanup in `_run_here` still touches only its own folder, which is the property worth testing.
+- Steps 2 and 7: "one commit if the row cannot be written alone" is left open. Decide now. `check_cairn.py` (920) and `test_notice_install.py` (53) go red the moment `remote.py` leaves their never-shipped lists without an install row, so write steps 2 and 7's list edits and the `InstallSpec` row in one commit and say so.
+- "What exists" says `test_vm_tool.py` is 242 lines and `vm.py` 643; both match at `6397f3e64`. The scan is a snapshot at `21d31fd33` and step 1 re-runs it; fine.
+- Step 8 says the approved file count goes to the Maintainer before a non-preview run. Keep that; it matches the rule that agents, not the Maintainer, run commands, so name who runs it (the implementer) and that the Maintainer only sees the count.
+
+**Security-relevant points for the parallel Security Review (not adjudicated here)**: the `wsl.exe` argument path (finding 1a); the new host-name-from-file-name rule (a file name chooses which host receives the graph; the hash is the same for every copy, so the hash does not bind a copy to a host, and a mislabeled copy sends a run to the wrong machine, which the identity answer's `host` field and the preview show); and the deleted guard.
+
+**Checks I did not run**: any measurement in step 1, `pytest` under `TMPDIR` on any host, `wsl.exe` quoting, or the launcher with a file-name stem.
