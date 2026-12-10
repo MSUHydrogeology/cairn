@@ -41,6 +41,12 @@ module-wide fallback to it instead of guessing. The dictionary holds:
   ``names``, ``rawModules``, ``fixtureNames``, ``imported`` and ``lists`` (what
   the test uses), and ``absoluteImports`` (only when declarations are asked).
 
+A reader that sets ``PRIVATE_REACH`` (module level, True) says its ``public`` follows the language's own rule and that a
+test's ``allImports`` hold its resolved imports, so ``coupling`` can count private reach for it; one that does not set it
+is reported as "private reach not checked". A reader that also sets ``REACH_BY_NAMES`` links a whole-file include,
+import or ``source`` (member None) by the names the test spells (``names``), because the language has no attribute
+chain to follow.
+
 A reader also answers, for the same file and by the same rules (a call the language has no use for gets the neutral
 answer: MATLAB has no fixtures, package markers or plug-in registrations, so ``fixture_kinds``, ``is_support``,
 ``is_package_init``, ``is_special`` and ``plugin_candidates`` return nothing, False or empty for it):

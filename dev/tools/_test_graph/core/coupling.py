@@ -36,6 +36,11 @@ def _language(path, config):
     return None if reader is None else reader.__name__.split('.')[-2]
 
 
+def _by_names(path, config):
+    """Say whether the reader of a path links a whole-file include or import by the names the test spells."""
+    return bool(getattr(select._code_reader(path, config), 'REACH_BY_NAMES', False))
+
+
 def _in_separate_tree(root, path):
     """True when a folder between the repository top and the file holds a ``.git`` entry or a ``pyvenv.cfg``."""
     folder = root
@@ -57,7 +62,7 @@ def _private(owner, name):
     return owner is not None and (name in owner['kinds'] or name in owner['imports']) and name not in owner['public']
 
 
-def _reach(index, summary, byPath, testsPrefix):
+def _reach(index, summary, byPath, testsPrefix, byNames=False):
     """Return the ``{(path, name)}`` of private names this test uses from the project files it imports."""
     found = set()
 
@@ -72,6 +77,11 @@ def _reach(index, summary, byPath, testsPrefix):
             continue
         if member is None:
             entity = ('module', target)
+            owner = index['modules'].get(target)
+            if byNames and owner is not None:  # the file as a whole: every private name the test spells
+                for defined in owner['kinds']:
+                    if defined in summary['names']:
+                        count(owner, defined)
         else:
             count(index['modules'].get(target), member)
             entity = select._resolve_member(index, target, member, set())
@@ -118,7 +128,7 @@ def scan(root, config):
             continue  # a nested repository, worktree or virtual environment is a separate tree
         language = _language(path, config)
         counted = _checks_reach(path, config)
-        reach = len(_reach(index, summary, byPath, config['testsPrefix'])) if counted else None
+        reach = len(_reach(index, summary, byPath, config['testsPrefix'], _by_names(path, config))) if counted else None
         rows.append({'language': language, 'path': path, 'private_reach': reach,
                      'missing_promises': not (summary['promises'] or summary['fileGuards'])})
     failures.extend('unreadable:' + path for path in index['opaque'].values() if select._is_test_file(path, config) and not _in_separate_tree(root, path))

@@ -29,6 +29,7 @@ Promises:
 
 from dataclasses import dataclass
 import hashlib
+import posixpath
 import re
 import sys
 
@@ -162,6 +163,7 @@ class Parsed:
     issues: list  # the header lines that could not be read
     names: set
     rest: frozenset  # the code lines outside every definition
+    links: tuple = ()  # ``(bound name, reference, member or None)`` of the include, import or source forms
 
 
 def _text(parsed, numbers):
@@ -194,16 +196,20 @@ class Reader:
 
     ROLE = 'code'
 
-    def __init__(self, *, plugin, suffix, parse):
+    def __init__(self, *, plugin, suffix, parse, resolve=None, private_reach=False):
         self.PLUGIN = plugin
         self.suffix = suffix
         self.parse = parse
+        self.resolve = resolve
+        self.private_reach = private_reach
 
     def install(self, module_name):
         """Publish the interface as the module-level names of the reader module ``module_name``."""
         module = sys.modules[module_name]
         module.ROLE = self.ROLE
         module.PLUGIN = self.PLUGIN
+        module.PRIVATE_REACH = self.private_reach
+        module.REACH_BY_NAMES = self.private_reach  # a whole-file include or import names no member: names decide
         for name in ('handles', 'module_name', 'is_special', 'is_support', 'is_package_init', 'plugin_candidates',
                      'fixture_kinds', 'normalize_newlines', 'summarize', 'definition_digests', 'block_digests',
                      'file_digest', 'declared_input', 'guard_declaration', 'source_layout', 'lines_hash',
@@ -271,9 +277,13 @@ class Reader:
             summary['declarations'] = {} if isTest else {
                 unit: list(found) for unit, found in _promise_units(parsed).items()}
         if isTest:
+            links = [(bound, target, member) for bound, reference, member in parsed.links
+                     for target in self.resolve(reference, path)] if self.resolve else []
+            targets = {target for _, target, _ in links}
             summary.update(
                 promises=set(), fileGuards=set(parsed.sections.get('guards', ())), guardIssues=set(parsed.issues),
-                names=set(parsed.names), rawModules=set(), fixtureNames=set(), imported=set(), lists=set())
+                names=set(parsed.names), rawModules=set(targets), fixtureNames=set(), imported=set(targets), lists=set(),
+                allImports=links)
             if declarations:
                 summary['absoluteImports'] = set()
         return summary
@@ -408,7 +418,12 @@ class Language:
     ``fold`` says the language ignores case (Fortran): the patterns and names are matched in lower case. ``unit_end``
     is set for a language whose top level is program units closed by an ``end`` statement (Fortran, with ``&``
     continuation lines): a unit opens at a line a ``starts`` pattern matches and closes at a line ``unit_end`` matches,
-    and units nest.
+    and units nest. ``public`` is the language's own rule for a top-level definition: ``public(line, name, code)``
+    takes the definition's first code line, its name and the file's code (comments removed) and says whether the
+    language treats it as public; absent, every definition is public. ``links`` reads a test file's code and returns
+    ``[(bound name, reference, member or None)]`` for each include, import or source form; ``resolve(reference, path)``
+    names the repository paths the reference may mean from the test at ``path``. ``dotted`` says a name may start with
+    a dot (R's hidden names), so the names of a test file also hold those.
     """
 
     plugin: str
@@ -430,10 +445,15 @@ class Language:
     directive: str = ''
     fold: bool = False
     unit_end: re.Pattern = None
+    public: object = None
+    links: object = None
+    resolve: object = None
+    dotted: bool = False
 
 
 _WORD = re.compile(r'[A-Za-z_$][\w$]*(?:!(?!=))?')
 _IDENT = re.compile(r'[A-Za-z_$][\w$]*')
+_DOTTED = re.compile(r'(?<![\w.])\.[A-Za-z_]\w*')
 _VALUE_END = re.compile(r'[\w$)\]}"\'`]')
 _REGEX_AFTER = frozenset(('return', 'typeof', 'case', 'in', 'of', 'delete', 'void', 'throw', 'yield', 'await'))
 _OPEN, _CLOSE = '([{', ')]}'
@@ -663,6 +683,17 @@ def _impl_name(code, number):
     return found['name']
 
 
+def join_relative(reference, path):
+    """Return ``reference`` joined to the folder of ``path`` and normalized, or None when it leaves the repository.
+
+    Promises:
+    - Return a ``/``-separated repository path, never one that starts with ``..`` or ``/``.
+    - Do no file access; the reference is only text.
+    """
+    joined = posixpath.normpath(posixpath.join(posixpath.dirname(path), reference))
+    return None if joined.startswith(('..', '/')) else joined
+
+
 def table_parser(language):
     """Return ``parse(raw)`` for a language table: a memoized function giving a ``Parsed`` or None."""
     flags = re.IGNORECASE if language.fold else 0
@@ -682,15 +713,20 @@ def table_parser(language):
             return None
         lower = str.lower if language.fold else str
         names = {lower(name) for line in code if line for name in _IDENT.findall(line)}
+        if language.dotted:
+            names |= {name for line in code if line for name in _DOTTED.findall(line)}
         definitions, covered = [], set()
-        for index, (first, name, kind) in enumerate(begins):
+        everything = '\n'.join(line for line in code if line)
+        for index, (first, name, kind, line) in enumerate(begins):
             last = begins[index + 1][0] - 1 if index + 1 < len(begins) else len(code)
             span = frozenset(range(first, last + 1))
             covered |= span
             uses = frozenset(lower(word) for number in span if code[number - 1] for word in _IDENT.findall(code[number - 1]))
-            definitions.append(Definition(name, kind, True, span, span, None, uses))
+            visible = language.public(line, name, everything) if language.public else True
+            definitions.append(Definition(name, kind, visible, span, span, None, uses))
         rest = frozenset(number for number, line in enumerate(code, 1) if line is not None) - covered
-        return Parsed(code, definitions, found, issues, names, rest)
+        links = tuple(language.links(everything)) if language.links else ()
+        return Parsed(code, definitions, found, issues, names, rest, links)
 
     return parse
 
@@ -718,7 +754,7 @@ def _unit_top(code, starts, language):
 
 
 def _begins(language, starts, code, top):
-    """Return ``[(first line, name, kind)]`` of the top-level definitions of a stripped file.
+    """Return ``[(first line, name, kind, definition line)]`` of the top-level definitions of a stripped file.
 
     A top-level statement (a line that starts at the top level and the lines inside it) that ``leading`` matches
     belongs to the definition that follows it, so its first line moves the definition's start up.
@@ -733,6 +769,6 @@ def _begins(language, starts, code, top):
                 name = name.lower() if language.fold else name
                 while position and language.leading and language.leading.match(code[statements[position - 1] - 1]):
                     position -= 1
-                begins.append((statements[position], name, 'class' if kind == 'impl' else kind))
+                begins.append((statements[position], name, 'class' if kind == 'impl' else kind, code[number - 1]))
                 break
     return begins
