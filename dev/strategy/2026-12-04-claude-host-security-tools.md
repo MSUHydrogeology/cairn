@@ -87,7 +87,7 @@ Their docstrings describe the wrapping: an integrity check before any scan, a re
 
 ## v0.11 comparison, 2026-12-10
 
-The Maintainer enabled the GitHub settings and retains responsibility for reading alerts. The [implementation plan](../plans/2026-12-09-host-security-layer.md) records the settings readback. I checked whether GitHub could supply findings for the same revisions as Cairn before starting a scanner.
+The Maintainer enabled the GitHub settings and retains responsibility for reading alerts. The [implementation plan](../plans/archive/2026-12-09-host-security-layer.md) records the settings readback. I checked whether GitHub could supply findings for the same revisions as Cairn before starting a scanner.
 
 I selected the 30 first-parent commits ending at `6148b79c4` whose diff against the first parent changes a text file. They are consecutive, starting at `2d9241f74`. To reproduce the sample, list `git rev-list --first-parent -30 6148b79c4`. For each revision, count regular files from `git ls-tree -rlz REV`, count text paths from `git grep -I -l -z -e '' REV --` plus empty files, and count the text paths ending in `.py`. I excluded links and binary files. A file present in two commits counts twice in the totals.
 

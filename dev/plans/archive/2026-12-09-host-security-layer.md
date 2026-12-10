@@ -1,7 +1,7 @@
 # Plan: Host security as a second layer
 
 **Source proposal**: dev/proposals/archive/2026-12-07-claude-host-security-layer.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`
@@ -12,7 +12,7 @@ Add host-security guidance and compare its findings with Cairn's existing checks
 
 ## What exists
 
-The accepted [proposal](../proposals/archive/2026-12-07-claude-host-security-layer.md) assigns repository settings and alert reading to the Maintainer. Cairn has an offline secret sweep, a Python security audit and security-verification guidance. The [host-security strategy](../strategy/2026-12-04-claude-host-security-tools.md) describes the checks and dated 2026-12-04 measurements; it did not run scanners or compare findings. The [adoption-levels note](../strategy/2026-12-02-claude-adoption-levels.md) describes the level 1 security step. `install/_scaffold/config.py` maps module pages to their installed destinations. Use those pages and existing checks rather than adding a scanner or a second reporting system.
+The accepted [proposal](../../proposals/archive/2026-12-07-claude-host-security-layer.md) assigns repository settings and alert reading to the Maintainer. Cairn has an offline secret sweep, a Python security audit and security-verification guidance. The [host-security strategy](../../strategy/2026-12-04-claude-host-security-tools.md) describes the checks and dated 2026-12-04 measurements; it did not run scanners or compare findings. The [adoption-levels note](../../strategy/2026-12-02-claude-adoption-levels.md) describes the level 1 security step. `install/_scaffold/config.py` maps module pages to their installed destinations. Use those pages and existing checks rather than adding a scanner or a second reporting system.
 
 **Bounded remeasurement, 2026-12-09.** At commit `7c99e5d6a6bdd42365b2769a59d7ea3687b6dcc4`, read each named file with `git show 7c99e5d6a6bdd42365b2769a59d7ea3687b6dcc4:<path>`. Count newline bytes for lines and whitespace-separated words for pages. The command was `/Users/kendal30/conda_envs/cairn/bin/python3.13` running `subprocess.check_output(['git', 'show', f'{revision}:{path}'])`, then `data.count(b'\n')` or `len(data.split())`; sum only the paths in each row. These are size measures, not security coverage.
 
@@ -40,7 +40,7 @@ The older note does not enumerate its six pages or the tests behind its 6,206-li
 
 <!-- cairn:slot documentation-tier-home -->
 **Doc tier home rule** — route doc and doctrine changes by layer per
-[`dev/DOCUMENTATION_PLAN.md`](../DOCUMENTATION_PLAN.md):
+[`dev/DOCUMENTATION_PLAN.md`](../../DOCUMENTATION_PLAN.md):
 cross-cutting prescription → governing layer (`AGENTS.md`);
 deliberation about what to build → deliberation layer (`dev/`);
 description of the software as it is → descriptive layer (`docs/`). A
@@ -102,9 +102,25 @@ Step 1 is complete.
 
 ## Plan costs
 
+Overall coverage is unknown. Recent attribution recovery was partial. 14351 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
-|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+|---|---|---|---:|---:|---:|---:|
+| address wrapper inventory review | gpt-6.2-sol | high | 3 | 244243.6 | none | unknown |
+| Step 7 ordinary review | gpt-6.1-terra | medium | 11 | 53120.8 | none | unknown |
+| compare Bandit with CodeQL alert sites | gpt-6.2-sol | high | 35 | 1801014.6 | 54.4 s | unknown |
+| complete CodeQL logging trace review | gpt-6.2-sol | high | 8 | 254610 | none | unknown |
+| review CodeQL logging trace | gpt-6.2-sol | high | 8 | 236364.4 | none | unknown |
+| record Maintainer-supplied CodeQL triage | gpt-6.2-sol | high | 12 | 329142 | none | unknown |
+| wrapper audit and evidence | gpt-6.2-astra | frontier | 36 | 3112648 | none | unknown |
+| comparison | gpt-6.2-astra | frontier | 59 | 4091264 | none | unknown |
+| 2 | gpt-6.2-sol | high | 14 | 299542.4 | none | unknown |
+| 2-adopter-guidance | gpt-6.1-terra | medium | 21 | 243630.2 | none | unknown |
+| plan-review-disposition | gpt-6.1-terra | medium | 17 | 194654.2 | none | unknown |
+| plan-review | gpt-6.1-terra | medium | 9 | 35857 | none | unknown |
+| draft-plan | gpt-6.1-terra | medium | 22 | 214002.2 | none | unknown |
+
+Commits: 9 before the archive commit (changed the plan or name it).
 
 ## Plan review -- GPT-6.1 Terra (Reviewer) -- 2026-12-09
 
@@ -134,7 +150,7 @@ I read the plan, the committed strategy record and selected wrapper source at th
 
 ## Comparison, wrapper inventory and review response -- Codex (Implementation) -- 2026-12-10
 
-The [strategy record](../strategy/2026-12-04-claude-host-security-tools.md#v011-comparison-2026-12-10) records the fixed 30-commit sample and its denominator. GitHub showed no public check runs for those commits. Matching CodeQL and secret-scanning observations are unavailable for that sample. Adopter features and data authorization were also unavailable. The nine-package public advisory comparison completed. I used the public OSV API for the same pins after pip-audit stopped before its query, as the record describes.
+The [strategy record](../../strategy/2026-12-04-claude-host-security-tools.md#v011-comparison-2026-12-10) records the fixed 30-commit sample and its denominator. GitHub showed no public check runs for those commits. Matching CodeQL and secret-scanning observations are unavailable for that sample. Adopter features and data authorization were also unavailable. The nine-package public advisory comparison completed. I used the public OSV API for the same pins after pip-audit stopped before its query, as the record describes.
 
 The Maintainer supplied eight CodeQL alerts and two traces on `master` at `8556337ae`. I compared the three original files at that exact revision with Bandit 1.9.4 on Mac. The findings and the scope of that three-file comparison are recorded separately from the 30-commit sample. This record supports keeping both security layers.
 
