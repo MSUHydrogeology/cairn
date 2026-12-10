@@ -192,15 +192,11 @@ def test_host_folder(tmp_path, monkeypatch):
 def test_toolchain(tmp_path, monkeypatch):
     root = tmp_path / "checkout"
     root.mkdir()
-    program = tmp_path / "tool"
-    program.write_text("#!/bin/sh\necho 'tool 1.0'\n")
-    program.chmod(0o755)
+    program = Path(sys.executable).resolve()
     monkeypatch.setenv("CAIRN_TEST_TOOL", str(program))
-    found = layer.toolchain("CAIRN_TEST_TOOL", None, ["--version"], root=root)
-    assert found["version"] == "tool 1.0" and found["path"] == str(program.resolve())
-    changed = tmp_path / "tool2"
-    changed.write_text("#!/bin/sh\necho 'tool 2.0'\n")
-    changed.chmod(0o755)
+    found = layer.toolchain("CAIRN_TEST_TOOL", None, ["-c", "print('tool 1.0')"], root=root)
+    assert found["version"] == "tool 1.0" and found["path"] == str(program)
+    changed = Path(shutil.which("git")).resolve()
     monkeypatch.setenv("CAIRN_TEST_TOOL", str(changed))
     assert layer.toolchain("CAIRN_TEST_TOOL", None, ["--version"], root=root)["sha256"] != found["sha256"]
     inside = root / "tool"
@@ -783,10 +779,8 @@ def test_r_project_library_is_checked_and_an_unset_setting_uses_r_library(tmp_pa
 def test_r_refuses_a_copy_without_packages_csv(tmp_path, monkeypatch):
     import subprocess
     r = _r()
-    fake = tmp_path / "Rscript"
-    fake.write_text("#!/bin/sh\nprintf 'R version 4.4.3\\n/opt/r\\n/opt/r/library\\n'\n")
-    fake.chmod(0o755)
-    monkeypatch.setenv("CAIRN_R", str(fake))
+    program = {"output": "R version 4.4.3\n/opt/r\n/opt/r/library\n"}
+    monkeypatch.setattr(r.shared, "toolchain", lambda *_args, **_options: program)
     monkeypatch.setattr(sys, "platform", "darwin")
     root = tmp_path / "checkout"
     root.mkdir()
