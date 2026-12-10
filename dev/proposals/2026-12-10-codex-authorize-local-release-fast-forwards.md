@@ -49,3 +49,20 @@ The text permits a branch move using a moving reference, relayed approval or una
 ## Scope delta
 
 **Scope delta**: preserved.
+
+## Review -- Codex GPT-6.1 Terra -- 2026-12-10
+
+**Tier**: usual
+
+**REVISE.** The proposal separates approval from execution and identifies the live rule copies, Consumer safeguard and unattended drain. Its release-procedure scope needs to state the draft's additional changes before a Decision. I read the proposal at `938dff205`, the live procedure and the local draft whose SHA-256 matches the proposal. I ran no tests or merge and did not conduct a Security Review.
+
+**Finding:** The draft changes more than the sequence described in the proposal. It replaces eight independent whole-tree sweeps and the requirement that every sweep be green or its findings triaged with seven reviews focused on release changes and findings needing a release decision. Its Step 6 also limits test-weakening review to the previous release's security lists; the current Step 6 asks the reader to inspect unusual changes in both lists of changed checks. These differences matter to the scope of the cut, yet the proposal says `Scope delta: preserved` and does not identify them. State these changes and their effect explicitly, or preserve the existing scope in the planned procedure. If any accepted outcome is removed, record the scope delta and obtain the Maintainer's explicit allowance. Cite the draft and the current release procedure in the plan so the comparison is reviewable.
+
+**Foundations**
+
+1. **Should this happen as framed?** An agent can execute an explicitly approved local fast-forward without taking the Maintainer's approval or signing authority. The scope of the accompanying procedure change needs the clarification above.
+2. **How does it fit the project?** The proposal names both entry and collaboration pairs, the starter clause, the Consumer safeguard and both drain-skill copies. It keeps push, tag and publication with the Maintainer and specifies a full commit, clean checkout and post-check.
+3. **Best alternative.** Keep the present rule and human execution; that avoids the authority change but leaves the approved local action to the Maintainer.
+4. **What would show it wrong?** A moving reference, indirect approval, divergent branch or unattended drain leading to a merge would break the proposed rule; stale scans or a push before ZIP try-out would break the cut. The proposed four-case read and release trace address those conditions.
+
+**Tier and limits.** Heavy fits the protected Consumer safeguard and the changed release authority; the proposed plan-stage Security Review remains required. The draft is a local file, not a committed artifact. Its hash identifies the bytes I read but does not itself keep them available. The plan needs a durable, reviewable account of the final procedure. I did not verify every release link or execute any cut command.
