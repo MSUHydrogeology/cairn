@@ -1,5 +1,5 @@
 [tool.test_graph]
-launchers = ["cairn-remote"]
+launchers = ["cairn-remote-linux", "cairn-remote-windows"]
 roots = [
     {path = "tests", kind = "tests"},
     {path = "dev", kind = "code"},
