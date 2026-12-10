@@ -42,7 +42,7 @@ def _resolve(reference, path):
     return [base[:-2] + '.c'] if base.endswith('.h') else [base] if base.endswith('.c') else []
 
 TABLE = scan.Language(
-    plugin=PLUGIN, suffix='.c', comment='//', block=('/*', '*/'), directive='#',
+    plugin=PLUGIN, suffix='.c', comment='//', block=('/*', '*/'), directive='#', directive_continuation='\\',
     starts=(
         (r'#\s*define\s+(?P<name>\w+)', 'function'),
         (r'(?:typedef\s+)?(?:struct|enum|union)\s+(?P<name>\w+)\s*(?:\{.*)?$', 'class'),

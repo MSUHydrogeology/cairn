@@ -32,6 +32,7 @@ TABLE = scan.Language(
         (r'(?:sub)?module\s*(?:\([^)]*\)\s*)?(?!procedure\b|subroutine\b|function\b)(?P<name>\w+)\s*$', 'class'),
         (_PREFIX + r'(?:subroutine|function)\s+(?P<name>\w+)', 'function'),
     ),
+    unit_continuation='&',
     unit_end=re.compile(r'end\s*(?:program|module|submodule|subroutine|function)\b', re.IGNORECASE),
     skip=re.compile(r'(?:use|implicit\s+none|program|module)\b', re.IGNORECASE),
 )

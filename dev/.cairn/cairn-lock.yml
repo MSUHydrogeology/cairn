@@ -357,7 +357,7 @@
     {
       "base_hash": "sha256:aae4580aaf2f4d1a4983a57bdd88daf6c0b23b255a32c6a1a1bc1d23ea40ea16",
       "dst": "dev/tools/_test_graph/core/facts.py",
-      "hash": "sha256:19ca9a0260f4d2b04c76d427f503aca7ad26d371376ffb090fc0bc5a1493e451",
+      "hash": "sha256:0aacc74ead4b1cafc25850096c51dbf3f59ebae6f0af9cf65a7b8408ba3e933d",
       "src": "modules/default-on/_test_graph/core/facts.py",
       "verbatim": true
     },

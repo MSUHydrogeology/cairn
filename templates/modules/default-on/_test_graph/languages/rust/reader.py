@@ -33,18 +33,86 @@ def _public(line, name, code):
     return bool(re.match(r'pub\s+(?!\()', line))
 
 
+_RAW_HASH = re.compile(r'(#*)"')
+
+
+def _raw_string(raw, at, word):
+    """Return the closing delimiter and opening suffix length of a raw string."""
+    if word not in ('r', 'br', 'cr'):
+        return None
+    found = _RAW_HASH.match(raw, at)
+    return ('"' + found[1], found.end() - at) if found else None
+
+
+def _character_literal(raw, at, previous, last_word):
+    """Return the end of a character literal, leaving a lifetime to the ordinary scanner."""
+    if raw[at] != "'":
+        return None
+    if raw[at + 1:at + 2] == '\\':
+        end = raw.find("'", at + 3)
+        return end + 1 if end != -1 else None
+    return at + 3 if raw[at + 2:at + 3] == "'" else None
+
+
+_IMPL = re.compile(r'(?:unsafe\s+)?impl\b\s*')
+_IMPL_TYPE = re.compile(r'(?:\w+::)*(?P<name>\w+)\s*(?:<.*)?')
+_IMPL_PREFIX = re.compile(r"(?:&\s*(?:'\w+\s*)?(?:mut\s+)?|dyn\s+)+")
+
+
+def _impl_name(code, number):
+    """Return the type a Rust ``impl`` block that starts on line ``number`` belongs to.
+
+    The type is the one after ``for``, else the one after ``impl``, without generics: ``impl<T> Trait for Vec<T>``
+    belongs to ``Vec``. A header whose type cannot be read refuses the file.
+    """
+    header = []
+    for line in code[number - 1:number + 19]:
+        if line is not None:
+            header.append(line)
+            if '{' in line:
+                break
+    else:
+        raise scan.Refused('an impl with no body')
+    text = ' '.join(header).split('{')[0]
+    rest = text[_IMPL.match(text).end():] if _IMPL.match(text) else ''
+    if rest.startswith('<'):  # the impl's own generics
+        depth = 0
+        for index, char in enumerate(rest):
+            depth += (char == '<') - (char == '>' and rest[index - 1] != '-')
+            if depth == 0:
+                rest = rest[index + 1:]
+                break
+        else:
+            raise scan.Refused('an impl whose generics do not close')
+    rest = re.split(r'\bwhere\b', rest)[0]
+    depth, after = 0, None
+    for found in re.finditer(r'[<>]|\bfor\b', rest):
+        if found[0] == '<':
+            depth += 1
+        elif found[0] == '>':
+            depth -= rest[found.start() - 1:found.start()] != '-'
+        elif depth == 0:
+            after = found.end()
+    target = _IMPL_PREFIX.sub('', (rest[after:] if after else rest).strip().lstrip('!').strip())
+    found = _IMPL_TYPE.fullmatch(target)
+    if not found:
+        raise scan.Refused('an impl whose type cannot be read')
+    return found['name']
+
+
 _PUBLIC = r'(?:pub(?:\s*\([^)]*\))?\s+)?'
 _NAME = r'(?P<name>\w+)'
 TABLE = scan.Language(
     plugin=PLUGIN, suffix='.rs', comment='//', block=('/*', '*/'), nested=True, quotes='', multiline='"',
-    tick="'", lifetime=True, raw='hash',
+    literal=_character_literal, raw_open=_raw_string, word_prefixes='.:@$', word_suffix=re.compile(r'!(?!=)'),
+    definition_name=_impl_name,
     starts=(
         (_PUBLIC + r'(?:(?:default|const|async|unsafe|safe)\s+)*(?:extern\s+(?:"[^"]*"\s+)?)?fn\s+' + _NAME,
          'function'),
         (_PUBLIC + r'(?:unsafe\s+)?(?:auto\s+)?(?:struct|enum|union|trait|mod|type)\s+' + _NAME, 'class'),
         (_PUBLIC + r'(?:const|static)\s+(?:mut\s+)?' + _NAME, 'function'),
         (r'macro_rules!\s*' + _NAME, 'function'),
-        (r'(?:unsafe\s+)?impl\b', 'impl'),
+        (r'(?:unsafe\s+)?impl\b', 'class'),
     ),
     leading=re.compile(r'#\['),
     skip=re.compile(r'#!\['), public=_public,

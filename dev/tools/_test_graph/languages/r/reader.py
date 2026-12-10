@@ -39,12 +39,25 @@ def _resolve(reference, path):
     found = [scan.join_relative(reference, path), posixpath.normpath(reference)]
     return [name for name in dict.fromkeys(found) if name is not None and not name.startswith(('..', '/'))]
 
+_RAW_PAREN = re.compile(r'(["\'])(-*)([(\[{])')
+_RAW_CLOSE = {'(': ')', '[': ']', '{': '}'}
+_DOTTED_NAME = re.compile(r'(?<![\w.])\.[A-Za-z_]\w*')
+
+
+def _raw_string(raw, at, word):
+    """Return the closing delimiter and opening suffix length of an R raw string."""
+    if word not in ('r', 'R'):
+        return None
+    found = _RAW_PAREN.match(raw, at)
+    return (_RAW_CLOSE[found[3]] + found[2] + found[1], found.end() - at) if found else None
+
+
 TABLE = scan.Language(
-    plugin=PLUGIN, suffix='.R', comment='#', quotes='', multiline='"\'`', raw='paren',
+    plugin=PLUGIN, suffix='.R', comment='#', quotes='', multiline='"\'`', raw_open=_raw_string, word_prefixes='.:@$',
     starts=(
         (r'(?P<name>[A-Za-z.][\w.]*|`[^`]+`)\s*(?:<-|=)\s*(?:function\b|\\\()', 'function'),
     ),
-    public=_visible, links=_links, resolve=_resolve, dotted=True,
+    public=_visible, links=_links, resolve=_resolve, extra_names=_DOTTED_NAME,
 )
 
 scan.Reader(plugin=PLUGIN, suffix=TABLE.suffix, parse=scan.table_parser(TABLE), resolve=TABLE.resolve,

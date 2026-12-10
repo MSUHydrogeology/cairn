@@ -7,8 +7,9 @@ the facts below. The core selects tests, and builds result keys, from these fact
 alone: it never parses a language, and it never tests a file suffix itself
 (``languages.reader_for`` names the reader of a path, and takes no configuration: a reader that names a ``PLUGIN`` is
 used only when ``config['plugins']`` holds it, so a ``.m`` file in a project without the MATLAB plugin stays data).
-The code readers are Python's and MATLAB's; a field is named here as the readers fill it, and none is added for a
-language that does not need it yet.
+Every code plugin publishes the shared reader interface. A plugin supplies its own parser or the rules for the
+table scanner. It also supplies the language-specific facts and digest inputs. The shared reader processes those
+inputs without interpreting a particular language's syntax.
 
 For a code file, ``reader.summarize`` returns one dictionary, or None when the
 file is refused (over the size limit, unparseable, or unreadable). A refused

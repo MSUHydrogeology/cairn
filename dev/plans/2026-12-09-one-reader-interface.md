@@ -87,6 +87,12 @@ On Cairn Python 3.13.13, the eight named Python and MATLAB cases passed in 9.68 
 
 I ran a disposable parity script with `PYTHONHASHSEED=0 python3.13 -B compare_reader.py` in exported copies of `b24f7081` and its candidate with the four reader files overlaid. `cmp baseline.json candidate.json` matched all 23 test-key maps, the selected-test report for one code edit and summary, digest and layout outputs for 39 Python source files. The fixture included same-line support bindings, a test reading `__doc__`, a property with two same-named definitions, non-UTF-8 source and a syntax refusal. All 20 module call signatures and the effective role, plugin and reach flags matched. Both shipped twins matched their local source bytes. I ran no full graph, reference replay or certification.
 
+## Step 2 evidence -- Codex (Implementation) -- 2026-12-09
+
+On Cairn Python 3.13.13, the named native reader and coupling cases returned 34 passes and one failure in 18.00 seconds. The Julia case `test_reader_finds_top_level_definitions[julia]` fails on the same assertion in `794790159`. It expects every reported name to lack a dot. The accepted coupling changes also provide module-qualified names. The reader migration preserves those names. The coordinator will correct the existing assertion after the R test changes land.
+
+I ran `PYTHONHASHSEED=0 python3.13 -B compare_native.py` in exports of `794790159` and its candidate with the scanner, plugin and facts files overlaid. `cmp baseline.json candidate.json` matched source and test summaries, definition and file digests, layouts and refusals for 11 native fixtures through the registered reader. The additional cases covered Fortran's adjacent comment and continued statement, a continued C++ directive, and a Rust `impl` target and refusal. I read all table rows and scanner branches. A search for the moved syntax tokens matched 19 lines in the committed scanner, zero in the candidate scanner and the expected plugin files in the candidate. The scanner still recognizes common quoted text, tracks brackets and applies supplied grammar. I checked all nine pairs of local and shipped files byte for byte. I started no test toolchain, graph run or certification.
+
 ## Plan costs
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |

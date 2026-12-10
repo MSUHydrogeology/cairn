@@ -1,21 +1,17 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
-"""What the readers of the native languages share: the header parse, a table-driven scanner and the base reader.
+"""The shared code reader, table scanner and declaration parser.
 
 A language reader gives the core the facts ``core/facts.py`` describes. Three jobs are the same in every language
 and live here once:
 
 - The header parse reads the ``Promises:``, ``Guards:`` and ``Calls:`` lists of a file's opening comments. A language
   gives its comment marker (and, for MATLAB, its own rule for where the block starts).
-- The scanner reads a source file with a small table (``Language``): comment markers, string forms and how a
-  definition begins and ends. It finds top-level definitions only (JavaScript ``function``, ``class``, ``const``;
-  Julia ``function``, ``struct``, ``module``, ``macro``, ``const``; Rust ``fn``, ``struct``, ``enum``, ``trait``,
-  ``mod``, ``const``, ``static``, ``type``, ``macro_rules!``, ``impl``; R ``name <- function``). A definition runs
-  from its first line to the line before the next top-level definition, so top-level statements after a definition
-  belong to it and an edit to them reruns that definition's guards (more tests, never fewer); the attribute lines
-  just above a Rust item belong to it. A method belongs to its class, and a Rust ``impl`` block belongs to its type.
-  A file whose strings, comments, brackets or ``impl`` types cannot be read is refused (the facts call it opaque).
-- ``Reader`` turns any parser that returns a parsed file into the whole reader interface the core calls.
+- The table scanner applies the plugin's comment markers, literal rules and definition patterns. It finds top-level
+  definitions. Each runs to the line before the next definition. A plugin can attach leading lines to a definition
+  and supply its name where a pattern alone cannot determine it. The scanner refuses files it cannot read.
+- ``Reader`` publishes the code reader interface the core calls. A plugin can supply its own parser and canonical
+  inputs for shared digest and layout operations.
 
 This module only scans text. It never runs a language and never runs the code it reads.
 
@@ -172,7 +168,7 @@ class SourceLayout(dict):
 
     Promises:
     - Keep grouped line ranges separate from each owner's ordered hash input.
-    - Keep one entry per physical line in ``code``, with None for unowned blank or comment-only lines.
+    - Keep one entry per physical line in ``code``, with None for blank or comment-only lines.
     """
 
     def __init__(self, fields, *, parsed, group_ranges, owner_ranges, code, merge_overlaps=False):
@@ -520,34 +516,22 @@ class Reader:
 
 
 class Refused(ValueError):
-    """The scanner cannot read the file."""
+    """The scanner cannot read the file.
+
+    Promises:
+    - A scanner or plugin can signal that it cannot read a source file.
+    """
 
 
 @dataclass(frozen=True)
 class Language:
-    """One language's scanning table.
+    """One plugin's rules for the shared table scanner.
 
-    ``comment`` is the line-comment marker; ``block`` the ``(open, close)`` of block comments or None, and ``nested``
-    whether they nest. ``quotes`` are the one-line string quotes, ``multiline`` the quotes whose strings may span
-    lines (JavaScript's backtick, Julia's ``"``), ``triple`` the quote that may be tripled, ``tick`` the mark that is
-    a character literal or an adjoint (Julia's ``'``) and ``regex`` whether ``/`` may start a pattern. ``lifetime``
-    says the tick is Rust's: a character literal is one character or one escape between ticks, and any other tick
-    is a lifetime mark. ``raw`` names a raw-string form: ``'hash'`` (Rust ``r#"..."#``) or ``'paren'`` (R
-    ``r"(...)"``). ``openers`` are the words that start a block closed by ``end`` (empty: blocks are the braces).
-    ``starts`` are ``(pattern, kind)`` pairs matched on a top-level line; the pattern's ``name`` group names the
-    definition, and the kind ``'impl'`` names it by the type the ``impl`` line is for. ``leading`` matches the
-    top-level lines (Rust attributes) that belong to the definition below them. ``skip`` matches the lines a header
-    may follow (``import`` and ``module`` lines). ``directive`` is the mark of a preprocessor line (C and C++ ``#``):
-    such a line, and its ``\\`` continuations, is kept as code but is not scanned, so a macro body need not balance.
-    ``fold`` says the language ignores case (Fortran): the patterns and names are matched in lower case. ``unit_end``
-    is set for a language whose top level is program units closed by an ``end`` statement (Fortran, with ``&``
-    continuation lines): a unit opens at a line a ``starts`` pattern matches and closes at a line ``unit_end`` matches,
-    and units nest. ``public`` is the language's own rule for a top-level definition: ``public(line, name, code)``
-    takes the definition's first code line, its name and the file's code (comments removed) and says whether the
-    language treats it as public; absent, every definition is public. ``links`` reads a test file's code and returns
-    ``[(bound name, reference, member or None)]`` for each include, import or source form; ``resolve(reference, path)``
-    names the repository paths the reference may mean from the test at ``path``. ``dotted`` says a name may start with
-    a dot (R's hidden names), so the names of a test file also hold those.
+    Promises:
+    - A plugin supplies the comment markers, literal rules, declaration patterns and visibility it recognizes.
+    - A literal callback returns the offset just after a complete literal, or None. A raw-string callback
+      returns its closing delimiter and the length after its opening word, or None.
+    - A definition pattern names its match with a ``name`` group or the plugin's definition-name callback.
     """
 
     plugin: str
@@ -557,51 +541,30 @@ class Language:
     nested: bool = False
     quotes: str = '\'"'
     triple: str = ''
-    tick: str = ''
     multiline: str = ''
-    regex: bool = False
-    lifetime: bool = False
-    raw: str = ''
+    literal: object = None
+    raw_open: object = None
+    word_suffix: re.Pattern = None
+    word_prefixes: str = ''
     openers: frozenset = frozenset()
+    block_end: str = ''
     starts: tuple = ()
+    definition_name: object = None
     leading: re.Pattern = None
     skip: re.Pattern = None
     directive: str = ''
+    directive_continuation: str = ''
     fold: bool = False
     unit_end: re.Pattern = None
+    unit_continuation: str = ''
     public: object = None
     links: object = None
     resolve: object = None
-    dotted: bool = False
+    extra_names: re.Pattern = None
 
 
-_WORD = re.compile(r'[A-Za-z_$][\w$]*(?:!(?!=))?')
 _IDENT = re.compile(r'[A-Za-z_$][\w$]*')
-_DOTTED = re.compile(r'(?<![\w.])\.[A-Za-z_]\w*')
-_VALUE_END = re.compile(r'[\w$)\]}"\'`]')
-_REGEX_AFTER = frozenset(('return', 'typeof', 'case', 'in', 'of', 'delete', 'void', 'throw', 'yield', 'await'))
 _OPEN, _CLOSE = '([{', ')]}'
-_RAW_HASH = re.compile(r'(#*)"')
-_RAW_PAREN = re.compile(r'(["\'])(-*)([(\[{])')
-_RAW_CLOSE = {'(': ')', '[': ']', '{': '}'}
-
-
-def _raw_open(raw, at, word, form):
-    """Return ``(closing text, opening length)`` when ``word`` at ``at`` opens a raw string, else None."""
-    if form == 'hash' and word in ('r', 'br', 'cr'):
-        found = _RAW_HASH.match(raw, at)
-        return ('"' + found[1], found.end() - at) if found else None
-    if form == 'paren' and word in ('r', 'R'):
-        found = _RAW_PAREN.match(raw, at)
-        return (_RAW_CLOSE[found[3]] + found[2] + found[1], found.end() - at) if found else None
-    return None
-
-
-def _char_end(raw, at):
-    """Return the index of the tick that closes a Rust character literal opened at ``at``, or -1 for a lifetime."""
-    if raw[at + 1:at + 2] == '\\':
-        return raw.find("'", at + 3)
-    return at + 2 if raw[at + 2:at + 3] == "'" else -1
 
 
 def source_lines(text, language):
@@ -618,12 +581,12 @@ def source_lines(text, language):
     state = None  # None, ('comment', depth), ('string', quote, triple)
     previous = ''  # the last significant character of the code so far
     last_word = ''
-    continued = False  # inside a preprocessor line that ends with a backslash
+    continued = False  # inside a continued directive
     for raw in lines:
         top.append(state is None and brackets == 0 and blocks == 0)
         if language.directive and state is None and (continued or raw.lstrip().startswith(language.directive)):
             top[-1] = top[-1] and not continued
-            continued = raw.rstrip().endswith('\\')
+            continued = bool(language.directive_continuation and raw.rstrip().endswith(language.directive_continuation))
             line = raw.split(language.comment)[0].strip()
             code.append(line or None)
             continue
@@ -693,41 +656,16 @@ def source_lines(text, language):
                 state = ('string', c, False)
                 i += 1
                 continue
-            if c in language.tick and language.lifetime:
-                end = _char_end(raw, i)
-                out.append(raw[i:end + 1] if end != -1 else c)  # a character literal, else a lifetime mark
-                previous = '"' if end != -1 else c
-                i = end + 1 if end != -1 else i + 1
+            if language.literal is not None and (end := language.literal(raw, i, previous, last_word)) is not None:
+                out.append(raw[i:end])
+                i, previous, last_word = end, '"', ''
                 continue
-            if c in language.tick and not _VALUE_END.match(previous or ' '):
-                end = raw.find(c, i + 1 + (raw[i + 1:i + 2] == '\\'))
-                if end != -1:  # a character literal; otherwise the mark stands alone
-                    out.append(raw[i:end + 1])
-                    previous = '"'
-                    i = end + 1
-                    continue
-            if c == '/' and language.regex and (not previous or previous in '(,=:[!&|?{};+-*%<>~^'
-                                                  or last_word in _REGEX_AFTER):
-                j, inside = i + 1, False
-                while j < n and (inside or raw[j] != '/'):
-                    if raw[j] == '\\':
-                        j += 1
-                    elif raw[j] == '[':
-                        inside = True
-                    elif raw[j] == ']':
-                        inside = False
-                    j += 1
-                if j < n:
-                    out.append(raw[i:j + 1])
-                    i = j + 1
-                    previous, last_word = '"', ''
-                    continue
             if c.isalpha() or c in '_$':
-                word = _WORD.match(raw, i)[0]
-                if language.comment.startswith('!') and word.endswith('!'):
-                    word = word[:-1]  # Fortran's comment mark is no part of a name
-                attached = i > 0 and raw[i - 1] in '.:@$'  # a field, a symbol or a macro, never a keyword
-                opening = _raw_open(raw, i + len(word), word, language.raw) if language.raw and not attached else None
+                word = _IDENT.match(raw, i)[0]
+                if language.word_suffix and (suffix := language.word_suffix.match(raw, i + len(word))):
+                    word += suffix[0]
+                attached = i > 0 and raw[i - 1] in language.word_prefixes
+                opening = language.raw_open(raw, i + len(word), word) if language.raw_open and not attached else None
                 if opening:
                     out.append(raw[i:i + len(word) + opening[1]])
                     state = ('raw', opening[0])
@@ -736,7 +674,7 @@ def source_lines(text, language):
                 if language.openers and brackets == 0 and not attached:
                     if word in language.openers:
                         blocks += 1
-                    elif word == 'end':
+                    elif word == language.block_end:
                         blocks -= 1
                         if blocks < 0:
                             raise Refused('an end with no block')
@@ -763,52 +701,6 @@ def source_lines(text, language):
     return code, top
 
 
-_IMPL = re.compile(r'(?:unsafe\s+)?impl\b\s*')
-_IMPL_TYPE = re.compile(r'(?:\w+::)*(?P<name>\w+)\s*(?:<.*)?')
-_IMPL_PREFIX = re.compile(r"(?:&\s*(?:'\w+\s*)?(?:mut\s+)?|dyn\s+)+")
-
-
-def _impl_name(code, number):
-    """Return the type a Rust ``impl`` block that starts on line ``number`` belongs to.
-
-    The type is the one after ``for``, else the one after ``impl``, without generics: ``impl<T> Trait for Vec<T>``
-    belongs to ``Vec``. A header whose type cannot be read refuses the file.
-    """
-    header = []
-    for line in code[number - 1:number + 19]:
-        if line is not None:
-            header.append(line)
-            if '{' in line:
-                break
-    else:
-        raise Refused('an impl with no body')
-    text = ' '.join(header).split('{')[0]
-    rest = text[_IMPL.match(text).end():] if _IMPL.match(text) else ''
-    if rest.startswith('<'):  # the impl's own generics
-        depth = 0
-        for index, char in enumerate(rest):
-            depth += (char == '<') - (char == '>' and rest[index - 1] != '-')
-            if depth == 0:
-                rest = rest[index + 1:]
-                break
-        else:
-            raise Refused('an impl whose generics do not close')
-    rest = re.split(r'\bwhere\b', rest)[0]
-    depth, after = 0, None
-    for found in re.finditer(r'[<>]|\bfor\b', rest):
-        if found[0] == '<':
-            depth += 1
-        elif found[0] == '>':
-            depth -= rest[found.start() - 1:found.start()] != '-'
-        elif depth == 0:
-            after = found.end()
-    target = _IMPL_PREFIX.sub('', (rest[after:] if after else rest).strip().lstrip('!').strip())
-    found = _IMPL_TYPE.fullmatch(target)
-    if not found:
-        raise Refused('an impl whose type cannot be read')
-    return found['name']
-
-
 def join_relative(reference, path):
     """Return ``reference`` joined to the folder of ``path`` and normalized, or None when it leaves the repository.
 
@@ -821,7 +713,11 @@ def join_relative(reference, path):
 
 
 def table_parser(language):
-    """Return ``parse(raw)`` for a language table: a memoized function giving a ``Parsed`` or None."""
+    """Build the parser for a plugin's language table.
+
+    Promises:
+    - Return a memoized parser that returns parsed facts or None for refused source.
+    """
     flags = re.IGNORECASE if language.fold else 0
     starts = [(re.compile(pattern, flags), kind) for pattern, kind in language.starts]
 
@@ -839,8 +735,8 @@ def table_parser(language):
             return None
         lower = str.lower if language.fold else str
         names = {lower(name) for line in code if line for name in _IDENT.findall(line)}
-        if language.dotted:
-            names |= {name for line in code if line for name in _DOTTED.findall(line)}
+        if language.extra_names:
+            names |= {name for line in code if line for name in language.extra_names.findall(line)}
         definitions, covered = [], set()
         everything = '\n'.join(line for line in code if line)
         for index, (first, name, kind, line) in enumerate(begins):
@@ -858,8 +754,7 @@ def table_parser(language):
 
 
 def _unit_top(code, starts, language):
-    """Return which lines start a statement outside every program unit (Fortran: a unit opens at a ``starts`` line
-    and closes at a ``unit_end`` line, and units nest; a line that ends with ``&`` continues)."""
+    """Track unit boundaries and continued lines using the plugin's patterns and marker."""
     top, depth, continued = [], 0, False
     for line in code:
         if line is None:
@@ -873,7 +768,7 @@ def _unit_top(code, starts, language):
                     raise Refused('an end with no program unit')
             elif any(pattern.match(line) for pattern, _ in starts):
                 depth += 1
-        continued = line.endswith('&')
+        continued = bool(language.unit_continuation and line.endswith(language.unit_continuation))
     if depth:
         raise Refused('a program unit with no end')
     return top
@@ -891,10 +786,15 @@ def _begins(language, starts, code, top):
         for pattern, kind in starts:
             match = pattern.match(code[number - 1])
             if match:
-                name = _impl_name(code, number) if kind == 'impl' else match['name']
+                if 'name' in pattern.groupindex:
+                    name = match['name']
+                elif language.definition_name is not None:
+                    name = language.definition_name(code, number)
+                else:
+                    raise Refused('a definition has no name rule')
                 name = name.lower() if language.fold else name
                 while position and language.leading and language.leading.match(code[statements[position - 1] - 1]):
                     position -= 1
-                begins.append((statements[position], name, 'class' if kind == 'impl' else kind, code[number - 1]))
+                begins.append((statements[position], name, kind, code[number - 1]))
                 break
     return begins

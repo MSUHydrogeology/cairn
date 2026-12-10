@@ -44,7 +44,7 @@ def _resolve(reference, path):
     return [stem + '.cpp'] if '.' + suffix in _HEADERS else [base] if base.endswith('.cpp') else []
 
 TABLE = scan.Language(
-    plugin=PLUGIN, suffix='.cpp', comment='//', block=('/*', '*/'), directive='#',
+    plugin=PLUGIN, suffix='.cpp', comment='//', block=('/*', '*/'), directive='#', directive_continuation='\\',
     starts=(
         (r'#\s*define\s+(?P<name>\w+)', 'function'),
         (r'(?:typedef\s+)?(?:class|struct|enum(?:\s+class)?|union|namespace)\s+(?P<name>\w+)\s*(?:[:{].*)?$', 'class'),

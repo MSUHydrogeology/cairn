@@ -79,9 +79,29 @@ def _resolve(reference, path):
         return []
     return [base] if base.endswith(('.js', '.mjs', '.cjs')) else [base + '.js', base + '/index.js']
 
+_REGEX_AFTER = frozenset(('return', 'typeof', 'case', 'in', 'of', 'delete', 'void', 'throw', 'yield', 'await'))
+
+
+def _regex_literal(raw, at, previous, last_word):
+    """Return the offset after a regular expression when a slash is in a literal context."""
+    if raw[at] != '/' or (previous and previous not in '(,=:[!&|?{};+-*%<>~^' and last_word not in _REGEX_AFTER):
+        return None
+    end, inside = at + 1, False
+    while end < len(raw) and (inside or raw[end] != '/'):
+        if raw[end] == '\\':
+            end += 1
+        elif raw[end] == '[':
+            inside = True
+        elif raw[end] == ']':
+            inside = False
+        end += 1
+    return end + 1 if end < len(raw) else None
+
+
 _NAME = r'(?P<name>[A-Za-z_$][\w$]*)'
 TABLE = scan.Language(
-    plugin=PLUGIN, suffix='.js', comment='//', block=('/*', '*/'), quotes='\'"', multiline='`', regex=True,
+    plugin=PLUGIN, suffix='.js', comment='//', block=('/*', '*/'), quotes='\'"', multiline='`',
+    literal=_regex_literal, word_suffix=re.compile(r'!(?!=)'),
     starts=(
         (r'(?:export\s+)?(?:default\s+)?(?:async\s+)?function\b\s*\*?\s*' + _NAME, 'function'),
         (r'(?:export\s+)?(?:default\s+)?class\s+' + _NAME, 'class'),

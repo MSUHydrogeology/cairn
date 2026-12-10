@@ -23,9 +23,21 @@ from .. import scan
 ROLE = 'code'
 PLUGIN = 'julia'
 
+_VALUE_END = re.compile(r'[\w$)\]}"\'`]')
+
+
+def _character_literal(raw, at, previous, last_word):
+    """Recognize an apostrophe as a character delimiter where it cannot be an adjoint."""
+    if raw[at] != "'" or _VALUE_END.match(previous or ' '):
+        return None
+    end = raw.find("'", at + 1 + (raw[at + 1:at + 2] == '\\'))
+    return end + 1 if end != -1 else None
+
+
 TABLE = scan.Language(
     plugin=PLUGIN, suffix='.jl', comment='#', block=('#=', '=#'), nested=True, quotes='', multiline='"',
-    triple='"', tick="'",
+    triple='"', literal=_character_literal, word_suffix=re.compile(r'!(?!=)'), word_prefixes='.:@$',
+    block_end='end',
     openers=frozenset(('function', 'macro', 'module', 'baremodule', 'struct', 'if', 'for', 'while', 'let', 'begin',
                        'try', 'quote', 'do', 'abstract', 'primitive')),
     starts=(
