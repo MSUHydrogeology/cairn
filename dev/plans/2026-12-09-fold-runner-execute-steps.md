@@ -86,3 +86,24 @@ Prose gates: `python tests/check_cairn.py` and `python dev/tools/link_check.py`.
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Internal (Developer role, Sonnet 5.5) -- 2026-12-09
+
+Reviewed at `16e991aae`. Verdict: **ACCEPT**, with six points the implementer settles at the step named, none needing a plan rewrite. The shape is right: measure first, a stated rule for leaving Python alone, Rust and MATLAB independent of that answer, one commit per step, and the twin refreshed in each. I read the plan, `interpreted.py`, `native.begin`, the three `_execute` functions, `r/runner.py` (`read_locked`, `read_places`), `build_engine.py` and `reference_cli.py`. I ran no test.
+
+**Points to settle**
+
+1. **Step 3: `begin` needs more than "accept no driver".** `begin` also builds `launch.bound` from `runtime['driver_sha256']` and the setup bytes, and `acquisition` requires a committed HEAD. Python's identity has no driver hash (`files` omits it), so `begin` would raise `KeyError`, not skip. Python also runs the working tree today. Moving it onto `acquisition` would change which code is tested (committed versus working tree) and what the evidence binds. That is a trust change, not a tidy-up. Step 1 (a) should say so in its result and, if Python must keep the working tree, apply the decision rule (Python stays, reason in the header). Do not add a "no driver" branch to `begin` to make it fit.
+2. **Step 2: patch targets are safe.** Tests replace `native.run_child` by attribute (`tests/test_interpreted_rows.py` lines 74 and 113), so moving the Rust and MATLAB calls into `interpreted.py` helpers does not break them. The helper's `report=` argument is under-specified: Rust passes it on one of its three commands and MATLAB does not use it. Give `run_unit` the report flag as an explicit argument and state that in its `Promises:` block.
+3. **Line numbers are stale.** MATLAB's `_execute` starts at line 208 and its `run_child` is at line 237, not the plan's 199 to 228 and 218 to 226. The plan says it was read at `21d31fd33`, so this is expected. Re-measure in step 1 and use names, not lines, in the step 2 commit message.
+4. **Step 4: say what `verify` receives.** "Launch values" is undefined. R's check needs `root` and `paths`. Name the arguments (`verify(root, paths)`) so the second concept in step 5 is not confused with it, and so graph trusts' later Row fields have a stated shape to follow.
+5. **Step 5: the move is bigger than two functions.** `read_places` and `read_locked` use `_rows`, `_PLACES` and `shared.check_pins`, so at least `_rows` and `_PLACES` move too. The plan's fallback (leave the import, still replace the `language ==` branch) covers this. Note also that `reference_cli.py` already imports `native`, `build`, `interpreted` and the Rust runner from the graph, so the claim that this removes the reference model's dependence on the graph overstates it. It removes only the dependence on a language runner. Say that in the commit message and the README line.
+6. **Sibling order.** The recommendation to land this first rests on proposals only (the sibling plans did not exist when it was written). Re-check the table against the three plans as they now stand before the first claim, and expect `native.py` to be the contested file (steps 3 and 5 here, graph trusts' toolchain, the release hooks).
+
+**Foundations**
+
+1. **What already exists?** The shared `_child` path, `shared.child_env`, `run_child`, `begin`, `check_after`, `refused`, and the stub-launcher tests. The plan reuses them and adds two helpers and two fields.
+2. **Is the arc complete?** Yes: header promises (6), prose check (7), twins, and the leave-it-alone rule per language. The Python outcome is correctly left to step 1.
+3. **Does each addition earn its keep?** `scratch_env` and `run_unit` are justified only if the two `_execute` functions get shorter; the commit message must show it, and the plan's own rule leaves a language alone if not. `verify` on `Row` and in `build.json` is justified by deleting R-named code from the engine and from `plan`.
+
+Not run: any test, `claim_check.py` on the plan's claims about other files beyond the spot checks above, Windows and Linux.
