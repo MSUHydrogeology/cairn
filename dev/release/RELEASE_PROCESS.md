@@ -403,18 +403,19 @@ Build the Cairn ZIP from the tag, try it, and attach that same file to the GitHu
   workspace. Attach the verified ZIP and retain the local copy for the check.
 
 * **Try the ZIP before any push.** Extract the ZIP into a new, empty temporary
-  directory. From inside that extraction, run the two commands below, where
-  `<project>` is a path that does not exist yet:
+  directory. Choose a new path outside the extraction for `<project>`. Run
+  these commands from inside the extraction to create the empty project
+  directory, install and verify.
 
   ```bash
-  python install/scaffold.py --config install/profiles/scientific-starter.yml --target <project>
-  python install/verify_integrity.py --target <project>
+  mkdir "<project>"
+  python install/scaffold.py --config install/profiles/scientific-starter.yml --target "<project>"
+  python install/verify_integrity.py --target "<project>"
   ```
 
-  The second command must print OK. A failure stops the cut before any push:
-  fix the cause, rebuild the ZIP and try again. Record the try-out result in the
-  release notes. The first v0.11 cut confirms these commands and whether the
-  scaffold creates `<project>` itself.
+  The integrity check must print OK. If the try-out fails, stop before any
+  push. Fix the cause, rebuild the ZIP and try again. Record the try-out
+  result in the release notes.
 
 ### Step 9. Publish the Release
 

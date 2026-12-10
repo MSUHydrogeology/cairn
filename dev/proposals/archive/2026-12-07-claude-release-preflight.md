@@ -14,7 +14,7 @@ The release procedure gains a ZIP install try-out, run on the locally built ZIP 
 
 ## Context
 
-The draft strategy note [Release preflight](../strategy/2026-12-04-codex-v011-release-preflight.md) (Codex, 2026-12-04) found:
+The draft strategy note [Release preflight](../../strategy/archive/2026-12-04-codex-v011-release-preflight.md) (Codex, 2026-12-04) found:
 
 - In v0.10, two local onboarding copies missed a template edit. The platform refresh and a byte comparison caught it late.
 - The cut already builds the ZIP from the tag, verifies it against the tagged file list, and checks GitHub's uploaded digest against it (`dev/release/build_release_zip.py`, `dev/release/check_release_publication.py`).
@@ -121,3 +121,7 @@ This settles:
 ## Closeout -- Claude Haiku 5.5 (Implementer) -- 2026-12-08
 
 Implemented in `2feb73286` in `dev/release/RELEASE_PROCESS.md`, by exact replacement, as the Response states it: the cheap-checks paragraph in Step 1; the Step 7 order (signed tag created locally, ZIP built and tried, then push, with the push script reusing that tag); the try-out bullet in Step 8; and the Zenodo and release-notes sentences in Step 10. The Step 2 summary line lists the new order. No `draft` state is introduced. The try-out runs before the push script starts, so a failed try-out leaves `master` and the tag private. I ran `claim_check.py`, `link_check.py` and `sync_doc_snippets.py --check` on the page; all returned OK. Not run: the `scaffold.py` and `verify_integrity.py` try-out commands, the `git tag -s` command, the push script, and any test (prose-only edit). The first v0.11 cut confirms those commands and whether the scaffold creates the target directory itself. Scope delta: none. Remaining: none in this change; the immutability and Zenodo items stay deferred to the Maintainer's confirmation, as the Decision says.
+
+## Development ZIP rehearsal — Codex (Implementation) — 2026-12-10
+
+I installed from an extraction of the 340 kept files at `ccf74544f` on macOS with Cairn Python 3.13.13. Cairn's ZIP verifier accepted the members and references before extraction. The extraction had no root `dev/` or Git directory. The documented `scientific-starter` scaffold command exited 1 for a missing target directory. I created an empty project directory and reran the command. It exited 0, and `verify_integrity.py` reported that 57 recorded files matched. The release instructions now create the target first. At the cut, repeat the install on the exact ZIP built from the release tag.
