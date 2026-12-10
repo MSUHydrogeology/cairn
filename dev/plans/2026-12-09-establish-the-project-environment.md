@@ -1,7 +1,7 @@
 # Plan: Settle the project environment once, and let later agents read it
 
 **Source proposal**: dev/proposals/archive/2026-12-09-claude-establish-the-project-environment.md
-**Status**: ready-to-implement
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`, `dev/rules/testing.md`
@@ -229,3 +229,9 @@ Both reviews are answered in the plan above; there is no re-review. The coordina
 **Editorial note.** The VM plan renamed `vm.py` to `dev/tools/remote.py`, so the two reviews' citations of the old full path were shortened to the bare name `vm.py` (wording otherwise unchanged) to keep `claim_check.py` at 0.
 
 **Scope delta**: none. The Decision's text is carried in full: `hosts` is recorded, as the Maintainer directed above, in the remote module's host file with the environment flow as the way to set it up, and not in `local-env.json`. Only the `settings` helper is dropped, on both reviews and the coordinator's instruction; it was an implementation detail, not a Decision item.
+
+## Implementation closeout — 2026-12-09
+
+`d377f148a` implements the environment reader and writer. `4a26dc0b6` adds passive status and the opt-in version check. `c2a52addf` documents how the agent records a confirmed choice. `0a7e4db35` gives the program precedence and `d98da2237` adds the unsettled-environment message after install. `cb8b4f0e7` adds confirmed SSH host setup through the remote module's host file. The scoped reports and their interpreter are recorded in these commits.
+
+The joint fixture initially refused to save a named Python run because the private acquisition worktree had no copy of the caller's environment record. `68c5c4a29` reads that record from the verified caller and keeps the acquired checkout as the authority for tracked programs. The fixture then ran and reused a green result and certified. Replacing its interpreter wrapper with a synthetic new version made preview request one canary without running the wrapper. The run refused pending explicit admission, then ran one canary, reused that result and certified. The caller's record bytes matched throughout. Three existing focused cases passed on macOS with Python 3.13.13, and the committed coverage comparison exited 0 with no incomplete lines. Final archival follows the graph-trusts plan.
