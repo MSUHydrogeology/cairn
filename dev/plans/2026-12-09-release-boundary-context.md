@@ -39,3 +39,17 @@ The accepted work is the Cairn advisory report and the confirmed documentation r
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review by Codex (GPT-6.2 Sol, Internal) on 2026-12-09
+
+**Verdict. Revise.** I read the plan and accepted proposal at `f2afdbed3`, the release-boundary reader, the manifest producer and the ZIP check. I checked the link-token behavior with a two-input read-only Python probe. I ran no installer, suite or ZIP build.
+
+**Foundations**
+
+1. **What already exists?** The installer manifest supplies the template source and every destination, and the existing report supplies index admission, contained file reads and incomplete status.
+2. **Is the arc complete?** The plan covers the caller, installed checker twin, release invocation, paste blocks and lock updates. It needs to define how the caller binds its sources and how the report handles ambiguous results.
+3. **Is there a simpler set?** The focused indexed fixture can check the affected references and both views in the existing command. The adopter fixture already covers folder and index refusals.
+
+1. **Bind the manifest to the checkout and its row format.** `install/_scaffold/install.py` defines `install_manifest` with source/destination pairs and `format_manifest` with tab-separated destination, source and mode columns. A source is relative to `templates/`. Specify the fixed checkout-local launcher and input binding, require a nonempty published manifest, and preserve all rows for a source. If using the CLI, validate its columns and report an incomplete result for invalid output. The existing public fixture can exercise a launcher failure and a mismatched checkout separately, since those failures arise before and after different reads.
+2. **Recognize an enclosed link destination.** The patterns at the top of `dev/tools/link_check.py` capture the angle brackets in `[target](<../dev/README.md>)`. Given a file in the documentation directory, my probe resolved the plain spelling to `dev/README.md` and the enclosed spelling to `docs/<../dev/README.md>`. The fallback pattern found neither. Strip a matched enclosing pair when resolving a parsed link in Cairn mode. Use the enclosed form for the source link planted on a line with an adopter reference in the current fixture.
+3. **Define what a compact report calls clean.** The existing `release_boundary` status uses only its findings and incomplete lists. In Cairn mode, require a visible review status when an unresolved or Cairn-only group is nonempty, even if there are no confirmed links or folder findings. Count a line once in each group it reaches. Label mapped targets as possible installer destinations because the full manifest includes files from modules a particular adopter may omit. The reviewer can then tell whether silence means no established dependency or whether paths still need judgment.
