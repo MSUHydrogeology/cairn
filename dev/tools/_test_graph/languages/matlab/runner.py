@@ -68,8 +68,17 @@ def _architecture():
     return None
 
 
-def _facts(root, config, program):
-    """Read the installation's ``VersionInfo.xml`` (the identity's MATLAB fields)."""
+def facts(root, config, program):
+    """Read the installation's ``VersionInfo.xml`` (the identity's MATLAB fields).
+
+    Promises:
+    - Return the launcher, MATLAB root, build, release, architecture and the
+      SHA-256 of the launcher and of ``VersionInfo.xml``.
+    - Follow a link to the version file (MATLAB follows links in its install).
+    - Raise ``ValueError`` for a version file that is unreadable, holds a null
+      byte or a DOCTYPE or ENTITY declaration, does not name exactly one build and
+      release, or has values of an unexpected form.
+    """
     launcher = Path(program['path'])
     install = Path(*launcher.parts[:-2])  # The installed launcher is at <matlabroot>/bin.
     version_bytes = shared.read(install / 'VersionInfo.xml', 64 * 1024, follow_links=True)  # MATLAB follows links in its install
@@ -236,6 +245,6 @@ ROW = interpreted.Row(
     'matlab', 'MATLAB', 'CAIRN_MATLAB', _default_launcher, None, _BRIDGE_PATH, _DRIVER_PATH,
     lambda runtime: {key: runtime[key] for key in _RUNTIME_KEYS}, limits=_LIMITS,
     plain=True, check=_check_launcher, refuse_host=False, refuse_collect=False, one_child=True,
-    identity_facts=_facts, execute=_execute, shape=_shape)
+    identity_facts=facts, execute=_execute, shape=_shape)
 
 globals().update(interpreted.interface(ROW))

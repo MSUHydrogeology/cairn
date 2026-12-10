@@ -159,7 +159,7 @@ def test_the_matlab_install_facts_follow_a_linked_version_file(tmp_path):
         pytest.skip("links are not available here")
     program = {"path": str(install / "bin" / "matlab")}
     try:
-        facts = matlab._facts(tmp_path, {}, program)
+        facts = matlab.facts(tmp_path, {}, program)
     except (ValueError, KeyError) as error:   # the fixture XML is minimal: the read itself must not be what refuses
         assert "linked" not in str(error) and "missing" not in str(error), error
     else:
