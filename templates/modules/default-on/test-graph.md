@@ -150,6 +150,24 @@ Rebuild with `run --files` for the tests you need, including any named
 canaries. Keep any old snapshot blobs with your backup if you need them. A
 short format-99 pointer file can stay in place.
 
+## Python graph settings
+
+In `[tool.test_graph]`, set `pytest_config` to the tracked pytest settings
+file when the project has Python tests. A project without Python tests can
+omit this setting. Set `canary` to one tracked Python test file that should
+run first after an environment change. Existing `canary_folders` settings
+continue to work.
+
+Set `python_interpreter` to use the project's Python for pytest and its
+workers. Name an installed interpreter by absolute path or a program name,
+or use a plain checkout-relative path for a tracked interpreter. The selected
+interpreter must be Python 3.10 or newer and have pytest installed. Cairn's
+tools keep their own interpreter. The runner measures the packages the graph
+watches in the selected interpreter and checks that pytest reports the same
+packages. Preview and certification use existing evidence and passive
+checks. If the installation cannot be verified that way, certification
+leaves the environment unadmitted and explains why.
+
 ## MATLAB tests
 
 A MATLAB-only project uses Cairn's Python interpreter and an installed
@@ -229,13 +247,15 @@ These plugins, like pytest and MATLAB, run the branch's code with your rights. T
 network, child process or worker) stop honest mistakes and do not hold against malicious code. Julia has no such
 limit; its run protects only the packages it loads.
 
-R runs `Rscript --vanilla` with no profile and no user library, sources the setup file for each test file, and gives
-no pass unless the packages that loaded are exactly those `packages.csv` lists, each from the place it names (R's own
-library, or with the optional `place` column set to `host`, the one folder `CAIRN_R_LIBRARY` names), with the recorded
-checksum for R's own packages and the recorded version for a host package (`CAIRN_R` names `Rscript`). The host folder
-must be absolute, existing, outside the checkout and free of `:`. That is a
-version and location check, not a signed pin: code under test runs with the owner's rights and can change an installed
-package's code unseen, in R's own library (which an administrator can change) and in the host folder. R has no read limit and no network block. The R origin check covers only functions the setup file defines; a function a test file defines in its own environment is not walked. Rust builds offline from `Cargo.lock`:
+R runs `Rscript --vanilla` and sources the setup file for each test file. Use `CAIRN_R` to name the installed
+`Rscript`. R uses its own library by default. To make another library available, set `library` in
+`[tool.test_graph.plugins.r]` to an existing absolute folder outside the checkout, your home and your configured
+`R_LIBS_USER` folders. Use `host` in the `place` column of `packages.csv` for packages loaded from that folder.
+The runner checks the listed packages, installed versions and their locations. R package and test code runs
+with your rights, including file and network access. The graph checks the source origins of functions defined
+by the setup file.
+
+Rust builds offline from `Cargo.lock`:
 the run refuses `.cargo`, `build.rs`, `[patch]`, path and git dependencies, `harness = false` and a lock that differs
 from the crates cargo resolves (`CAIRN_CARGO`, `CAIRN_RUSTC`, and `CAIRN_CARGO_HOME`, a folder you fetched the crates
 into). The locked crates' build scripts and the compiled tests run unsandboxed with your rights, and cargo checks a
@@ -256,8 +276,9 @@ fails unless the host's private worktree is that commit with no change before an
 this side ends.
 
 For runners that support project program settings, the committed project table says what program to use. The
-per-worktree environment record says where to find it; an explicit `CAIRN_*` variable overrides the record for that
-run, and the result says when it does. Run `python dev/tools/session.py environment check` to inspect the record.
+per-worktree environment record says where to find it. An explicit `CAIRN_*` variable overrides the record for that
+run, and the result says when it does. The graph uses a path in the project table as written.
+Run `python dev/tools/session.py environment check` to inspect the record.
 
 ## C, C++, Fortran and Java tests
 
@@ -276,14 +297,26 @@ Host settings for these runners include `CAIRN_CC`, `CAIRN_CXX` (default: Apple 
 `xcrun`), `CAIRN_FC` (default `/opt/homebrew/bin/gfortran`), `CAIRN_JAVA` and `CAIRN_JAVAC` (JDK 11), `CAIRN_JUNIT`
 (default `~/.local/share/junit/junit-platform-console-standalone-1.13.4.jar`) and `CAIRN_GSON` (default
 `~/.local/share/gson/gson-2.15.0.jar`, used by the Java reference model). Each jar's SHA-256 joins the identity; a run
-never downloads anything. Compiler flags are fixed (C11, C++17, `-O2 -ffp-contract=off`, `javac --release 11
--proc:none`), and gfortran's runtime libraries link statically so the test depends only on system libraries. The
-compile refuses an input that is not a file on the command line, a tracked source or header under the code roots, the
-harness, the build folder or the toolchain and SDK folders, and refuses a tracked `.mod`, `.smod`, `.gch`, `.pch` or `module-info.java` and counts a tracked link as no source or header.
+never downloads anything. You can also name compilers and Java programs or jars in the plugin table, such as `cc`,
+`cxx`, `fc`, `java`, `javac`, `junit` or `gson`. A plain checkout-relative program or jar is a tracked input.
+An absolute program path refers to an installation outside the checkout.
+
+The default compiler flags are fixed (C11, C++17, `-O2 -ffp-contract=off`, `javac --release 11 -proc:none`).
+The default Fortran build links the gfortran runtime libraries statically.
+To use a project build, set `build` to a list of a program and its arguments in the plugin table. Use `build_files`
+for its tracked inputs, such as `CMakeLists.txt` or a makefile. A bare command or absolute build program requires
+at least one `build_files` entry. The runner supplies recording wrappers through `CC`, `CXX` and `FC` where
+applicable. `CAIRN_HARNESS` names the harness directory. `CAIRN_TESTS` lists each requested index and source path
+separated by a tab, one pair per line. Produce an executable `test-<index>` in `CAIRN_BUILD_DIR` for each pair.
+
+Extra compiler inputs the runner observes appear in the graph's local `runs.jsonl` log. Set `strict_inputs = true`
+to refuse an unexpected input or a project build with no usable compiler dependency record. Tracked `.mod`,
+`.smod`, `.gch` and `.pch` files can be used as build inputs. Tracked links do not count as source or headers.
+The Java runner expects class-path projects and refuses `module-info.java` in its test inputs.
 Skipped and aborted tests count as incomplete, and a crash fails every case it did not report.
 
-Compiled tests and the JVM run with your rights and can read any file and use the network; the compile check stops
-an include from outside the checkout and does not sandbox the running program. Release collection is MATLAB-only.
+Compiled tests and the JVM run with your rights and can read files and use the network. The compiler record shows
+the inputs the runner observed. Release collection for these compiled plugins remains unavailable.
 
 ## Cairn's own parts
 

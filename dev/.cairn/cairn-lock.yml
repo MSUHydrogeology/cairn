@@ -238,7 +238,7 @@
     },
     {
       "dst": "dev/modules/test-graph.md",
-      "hash": "sha256:6ad87dc973b7ee622c015f987f96ce7dab231ef9e22b1b855720298b0fb98a8b",
+      "hash": "sha256:2dd777e8821e1a9da72b29d13dd1ade039e001876fa80100a9f63a4d92a31bf4",
       "src": "modules/default-on/test-graph.md",
       "unrecoverable_base": true,
       "verbatim": false
