@@ -191,6 +191,11 @@ Consider the optional [benchmarking guide](../templates/modules/team-gated/bench
 when a project has a benchmark folder or marker, or a change or plan states a
 speed or memory effect. It helps the project design a case and baseline.
 
+Consider the optional [verification and validation guide](../templates/modules/team-gated/validation.md)
+when the project uses the Scientific Operator guide, has observation data,
+or has a comparison command. It helps the project choose checks for its
+scientific objectives.
+
 Full presets use the actual agent-team answer for the `dual-review` gate.
 `scientific-starter` has a fixed roster. Other presets set defaults; `modules_add:`
 and `modules_remove:` adjust on top of it (apply adds, then removes —

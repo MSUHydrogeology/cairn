@@ -175,6 +175,7 @@ registry. Documentation-plan installs `dev/tools/token_budget.py`.
 | opt-in | `adopter-release` | the project publishes versioned releases; includes a release guide and starter keep list |
 | opt-in | `scientific-operator` | the project has a supported scientific command or notebook, or already uses run rules; includes a run-rules starter and worked result comparisons |
 | opt-in | `benchmarking` | the project has a benchmark folder or marker, or a change or plan states a speed or memory effect |
+| opt-in | `validation` | the project uses the Scientific Operator guide, has observation data, or has a comparison command |
 
 The kernel's own review — a fresh reviewer who did not write the work —
 runs without the `dual-review` module; the module *adds* guidance for a

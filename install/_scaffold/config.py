@@ -1880,6 +1880,9 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
     "benchmarking": [
         InstallSpec("team-gated/benchmarking.md", "dev/modules/benchmarking.md"),
     ],
+    "validation": [
+        InstallSpec("team-gated/validation.md", "dev/modules/validation.md"),
+    ],
     # api-web-security-modules (2026-08-10): two narrow, independently
     # selectable network-security capabilities.  Team-gated and reachable only
     # through an explicit modules_add or an exact modules: list -- deliberately
@@ -2108,6 +2111,7 @@ _MODULE_DISCOVERY: dict[str, tuple[str, str, str, str]] = {
     "adopter-release": ("Prepare a release that ships only the files its audience needs.", "dev/modules/adopter-release.md", "Review the release guide and choose a project-owned keep list.", "A list the Maintainer can review before any archive is built."),
     "scientific-operator": ("Operate an existing scientific workflow and compare its result with a reference.", "dev/modules/scientific-operator.md", "Review the starter and agree on the supported entry, private run location and reference for one workflow.", "A reproducible comparison using the project's own operating rules."),
     "benchmarking": ("Design a repeatable speed or memory comparison when the project has a benchmark or a proposed performance change.", "dev/modules/benchmarking.md", "Choose one performance question, a fixed workload and a known answer.", "A candidate benchmark design and baseline record."),
+    "validation": ("Design checks for a scientific workflow that has run guidance, observation data or a comparison command.", "dev/modules/validation.md", "Choose one scientific objective and an independent reference.", "An objective with a proposed check, tolerance and owner."),
     "content-security": ("Inspect chosen local content for prompt-injection patterns.", "dev/tools/content_scan.py", "Read the module and scanner usage, then scan a chosen local input.", "A scan report for human review."),
     "python-security": ("Audit a declared Python package with configured tools.", "dev/tools/security_audit.py", "Configure the required package value before running the audit.", "A configured audit input; network access remains opt-in."),
     "portable-security-sweeps": ("Run configured offline secret-exposure checks.", "dev/tools/portable_security_sweeps.py", "Configure the policy and required local adapter before a sweep.", "A configured offline sweep."),

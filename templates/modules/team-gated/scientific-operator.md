@@ -66,6 +66,8 @@ shows. Escalate an unexplained difference without widening the tolerance.
 
 If the benchmarking module is installed, its guide helps design speed or
 memory comparisons.
+If the validation module is installed, its guide helps choose numerical
+checks and judge fit against observations.
 
 ## Private run record
 

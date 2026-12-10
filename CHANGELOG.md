@@ -15,6 +15,7 @@ Notable changes to Cairn, newest first. The format follows
 ### Major changes
 
 - **Added** — The optional [benchmarking guide](templates/modules/team-gated/benchmarking.md) helps projects design synthetic workloads, check their answers, and measure speed or memory against a recorded baseline.
+- **Added** — The optional [verification and validation guide](templates/modules/team-gated/validation.md) helps projects check that their code solves the equations and judge how well the model fits observations for its intended use.
 
 - **Added** — The pre-commit check (`intent.py install-precommit`) now warns when a staged file that `dev/.cairn/cairn-lock.yml` tracks has no matching staged row, and names `python install/scaffold.py upgrade --target . --finalize <path>`. It reads only staged bytes, always warns and never blocks, whatever `enforce` says. Finalize only your own paths: it records whatever is on disk.
 - **Changed** — The release-boundary check (`link_check.py --release-boundary`) now reads the same flat keep list an archive builder uses, so a project commits one list. It prints how many files are kept and how many are development. The adopter-release module tells you to commit the list and run the check before approving a candidate; the example list now includes `AGENTS.md`, which must be kept and may cite `dev/` only to point at the development rules. The object form still works.
