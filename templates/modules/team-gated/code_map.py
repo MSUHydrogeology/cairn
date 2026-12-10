@@ -30,6 +30,8 @@ import ast
 import base64
 import collections
 import contextlib
+import functools
+import hashlib
 import io
 import json
 import os
@@ -647,15 +649,31 @@ def _parse_source_worker() -> int:
         if len(symbols) > symbol_limit:
             return _write_result({"ok": False, "error": "symbol-limit",
                                   "symbols": symbol_limit, "nodes": node_count}, 0)
-    return _write_result({"ok": True, "nodes": node_count,
+    links = []
+    if request.get("outline"):
+        for (node, _, _), symbol in zip(definitions, symbols):
+            doc = ast.get_docstring(node, clean=True) or ""
+            symbol["first_line"] = doc.split("\n", 1)[0]
+            promise = re.search(r"(?im)^\s*promises:\s*\n\s*-\s*(.+)$", doc)
+            symbol["promise"] = promise.group(1) if promise else ""
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ImportFrom) and node.module:
+                links.extend([node.module, alias.name] for alias in node.names)
+            elif isinstance(node, ast.Import):
+                aliases = {alias.asname or alias.name.split('.')[0]: alias.name for alias in node.names}
+                for item in ast.walk(tree):
+                    if isinstance(item, ast.Attribute) and isinstance(item.value, ast.Name):
+                        if item.value.id in aliases:
+                            links.append([aliases[item.value.id], item.attr])
+    return _write_result({"ok": True, "nodes": node_count, "links": links,
                           "definitions": len(definitions),
                           "symbols": symbols}, 0)
 
 
 def _parse_file(data: bytes, node_limit: int, symbol_limit: int,
-                timeout: float) -> tuple[dict[str, Any], float]:
+                timeout: float, outline: bool = False) -> tuple[dict[str, Any], float]:
     request = json.dumps({"node_limit": node_limit,
-                          "symbol_limit": symbol_limit}, separators=(",", ":"))
+                          "symbol_limit": symbol_limit, "outline": outline}, separators=(",", ":"))
     command = [sys.executable, "-I", os.path.abspath(__file__),
                _WORKER_PARSE, request]
     started = time.monotonic()
@@ -776,15 +794,106 @@ def _file_record(relative: str, info: os.stat_result | int) -> dict[str, Any]:
     }
 
 
+@functools.lru_cache(maxsize=1)
+def _display_encoder():
+    import importlib
+    return importlib.import_module(_kernel().__name__ + ".encoder").encode_display
+
+
+def _escape_field(value: str) -> str:
+    return _display_encoder()(value[:200])
+
+
+def _help_line(raw: bytes) -> str:
+    lines = raw.decode("utf-8", "replace").splitlines()
+    for index, line in enumerate(lines):
+        if re.match(r"\s*function\b", line, re.IGNORECASE):
+            for following in lines[index + 1:]:
+                stripped = following.strip()
+                if stripped.startswith("%"):
+                    text = stripped[1:].strip()
+                    if text:
+                        return text
+                elif stripped:
+                    break
+            break
+    return ""
+
+
+def _outline_entries(sources: dict[str, dict[str, Any]], readers: dict[str, Any],
+                     diagnostics: list[dict[str, str]]) -> dict[str, Any]:
+    by_path = {row["path"]: row for row in readers["files"]}
+    if readers.get("error"):
+        diagnostics.append(_diagnostic("readers-unavailable", "", "Language readers unavailable; Python only.",
+                                       "Install the test graph beside the code map."))
+    entries, private = [], []
+    seen: set[str] = set()
+    for path, source in sources.items():
+        if path.startswith("tests/") or "/tests/" in path or os.path.basename(path).startswith("test_"):
+            continue
+        if source["digest"] in seen:
+            continue
+        seen.add(source["digest"])
+        row = by_path.get(path, {})
+        if row.get("error"):
+            diagnostics.append(_diagnostic("reader-failed", path,
+                                           "Reader could not summarize this file.", "Inspect the source directly."))
+        declarations = row.get("declarations", {})
+        if path.endswith(".py"):
+            definitions = source["symbols"]
+        else:
+            definitions = []
+            text = source["bytes"].decode("utf-8", "replace")
+            for name in row.get("public", []):
+                if "." in name:
+                    continue
+                match = re.search(r"(?m)^.*\b" + re.escape(name) + r"\b", text)
+                definitions.append({"name": name, "qualified_name": name, "kind": row["kinds"][name],
+                                    "public": True, "line": text.count("\n", 0, match.start()) + 1 if match else 0})
+        for symbol in definitions:
+            name = symbol["qualified_name"]
+            if "." in name:
+                continue
+            if not symbol["public"]:
+                if symbol["kind"] == "function":
+                    private.append((path, symbol))
+                continue
+            promises = declarations.get(name + "#promises", [])
+            if not path.endswith(".py"):
+                promises = promises or declarations.get("@__promises__", [])
+            summary = (symbol.get("promise") or (promises[0].lstrip("- ") if promises else "")
+                       or symbol.get("first_line", ""))
+            if not summary and path.lower().endswith(".m"):
+                summary = _help_line(source["bytes"])
+            entries.append({"path": path, "name": name,
+                            "kind": symbol["kind"], "line": symbol["line"],
+                            "summary": summary or "(no summary)"})
+    shared = []
+    for path, symbol in private:
+        module = path[:-3].replace("/", ".")
+        for other, source in sources.items():
+            if other == path:
+                continue
+            if any(name == symbol["name"] and (module == target or module.endswith("." + target))
+                   for target, name in source["links"]):
+                shared.append({"path": path, "name": symbol["name"],
+                               "line": symbol["line"]})
+                break
+    return {"outline": entries, "shared_but_private": shared}
+
+
 def _walk(root_fd: int, root_name: str, args: dict[str, Any],
           filesystem: _PosixFilesystem | _WindowsFilesystem | None = None
           ) -> dict[str, Any]:
     filesystem = filesystem or _PosixFilesystem()
-    result = _empty_result(root_name, "release" if args["release"] else
+    result = _empty_result(root_name, "outline" if args.get("outline") else "release" if args["release"] else
                            "changed" if args["changed"] else "map")
     diagnostics = result["diagnostics"]
     records: list[dict[str, Any]] = []
     symbol_rows: list[dict[str, Any]] = []
+    outline_mode = bool(args.get("outline"))
+    source_batch: list[tuple[str, bytes]] = []
+    sources: dict[str, dict[str, Any]] = {}
     dirs_seen: set[str] = set()
     total_bytes = 0
     total_nodes = 0
@@ -904,7 +1013,9 @@ def _walk(root_fd: int, root_name: str, args: dict[str, Any],
             records.append(record)
             if relative in wanted:
                 found_wanted.add(relative)
-            if record["language"] != "Python":
+            suffix = os.path.splitext(relative)[1]
+            reader_suffixes = {".py", ".m", ".js", ".jl", ".rs", ".R", ".c", ".cpp", ".f90", ".java"}
+            if record["language"] != "Python" and not (outline_mode and suffix in reader_suffixes):
                 continue
             if not parsing_open:
                 record["analysis"] = "incomplete"
@@ -957,11 +1068,17 @@ def _walk(root_fd: int, root_name: str, args: dict[str, Any],
                 continue
             finally:
                 total_bytes += read_count[0]
+            if outline_mode:
+                source_batch.append((relative, data))
+                sources[relative] = {"digest": hashlib.sha256(data).hexdigest(),
+                                     "bytes": data, "symbols": [], "links": []}
+            if record["language"] != "Python":
+                continue
             timeout = min(PER_FILE_SECONDS, remaining_time)
             try:
                 parsed, elapsed = _parse_file(
                     data, MAX_AST_NODES - total_nodes,
-                    MAX_SYMBOLS - total_definitions, timeout)
+                    MAX_SYMBOLS - total_definitions, timeout, outline_mode)
             except subprocess.TimeoutExpired:
                 elapsed = timeout
                 parsed = {"ok": False, "error": "parser-file-time-limit"}
@@ -986,6 +1103,9 @@ def _walk(root_fd: int, root_name: str, args: dict[str, Any],
                         parsing_open = False
                 continue
             nodes = int(parsed["nodes"])
+            if outline_mode:
+                sources[relative]["symbols"] = parsed["symbols"]
+                sources[relative]["links"] = parsed.get("links", [])
             total_nodes += nodes
             total_definitions += int(parsed["definitions"])
             result["budgets"]["ast_nodes"] = total_nodes
@@ -1010,6 +1130,13 @@ def _walk(root_fd: int, root_name: str, args: dict[str, Any],
     })
     result["components"] = sorted(dirs_seen)
     result["files"] = records
+    if outline_mode:
+        remaining = max(0.0, deadline - time.monotonic())
+        started = time.monotonic()
+        readers = _reader_lines(source_batch, remaining, MAX_SYMBOLS - total_definitions)
+        result["budgets"]["parser_seconds"] = round(parser_time + time.monotonic() - started, 3)
+        result["budgets"]["symbols"] += sum(len(row.get("kinds", {})) for row in readers["files"])
+        result.update(_outline_entries(sources, readers, diagnostics))
     result["diagnostics"].extend(
         _diagnostic("changed-path-missing", path,
                     "requested changed path was not found as a contained regular file",
@@ -1025,6 +1152,16 @@ def _walk(root_fd: int, root_name: str, args: dict[str, Any],
             symbol_rows, focal, args["release"])
         result["budgets"]["comparisons"] = result["sampling"]["compared"]
     result["status"] = "incomplete" if result["diagnostics"] else "complete"
+    if outline_mode:
+        def escape(value):
+            if isinstance(value, str):
+                return _escape_field(value)
+            if isinstance(value, list):
+                return [escape(item) for item in value]
+            if isinstance(value, dict):
+                return {key: escape(item) for key, item in value.items()}
+            return value
+        result = escape(result)
     return result
 
 
@@ -1272,10 +1409,12 @@ def main(argv: list[str] | None = None) -> int:
                       help="root-relative changed Python file; repeat as needed")
     mode.add_argument("--release", action="store_true",
                       help="compare the whole tree using the bounded pair sample")
+    mode.add_argument("--outline", action="store_true", help="list public definitions")
     args = parser.parse_args(argv)
     changed, rejected = _changed_paths(args.changed)
     root = os.path.abspath(args.root)
-    packed = {"root": root, "changed": changed, "release": bool(args.release)}
+    packed = {"root": root, "changed": changed, "release": bool(args.release),
+              "outline": bool(args.outline)}
     if rejected:
         result = _empty_result(root, "changed")
         result["diagnostics"].extend(
