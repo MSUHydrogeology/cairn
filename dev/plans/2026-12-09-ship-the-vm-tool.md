@@ -1,7 +1,7 @@
 # Plan: Ship the VM tool as the optional `remote` module
 
 **Source proposal**: dev/proposals/archive/2026-12-09-claude-ship-the-vm-tool.md
-**Status**: ready-to-implement
+**Status**: revising-code
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-09
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`, `dev/rules/development-environment.md`
@@ -165,3 +165,9 @@ I refreshed both executable copies and synced `1c4eed307` to Linux and Windows. 
 **Is there a simpler set of changes?** The implementation keeps the existing launcher and the common scratch convention. I found no simpler change that delivers the accepted outcomes. The module-level `Promises:` block describes the shared contract; changed public functions do not all have individual blocks. I found no changed private function called from another production module.
 
 **Coverage and limits.** I read the accepted proposal, the reviewed plan, the committed tool and changes to its tests, the launcher interface, module page, protected-surface rule, and the implementation and host evidence above. I compared the changed pytest guard and cleanup tests with their prior versions. I repeated the old-name search and searched the tests for the renamed environment settings; the latter prompted the added `CAIRN_REMOTES` test and page clarification in `1c4eed307`. I did not independently run tests, verify the reported hashes, run a full graph, or conduct another Security Review. The existing plan-stage Security Review remains the security review for this heavy-tier plan.
+
+## Windows canary and review response -- Codex -- 2026-12-09
+
+The [shared Windows runner plan](2026-12-09-shared-windows-runner.md) closes the missing Windows graph result. I synced `48dfa540b` to the Windows ARM64 test host. The preview exited 0 and selected only `tests/unit/test_environment_canary.py`. The real run exited 0. All six cases passed in 4.08 seconds with Python 3.13.17 and pytest 9.0.3. I read the host's format-12 graph store and verified a passing file record at that commit with zero skipped cases. The graph's private checkout and the remote launcher's private checkout were gone. I did not run a full graph update or test WSL.
+
+**Remaining:** The remote tool reported `PermissionError` while removing the outer scratch folder after the successful run. I inspected that one folder without modifying it. It held 71 files, 58 folders and 6 links, including 14 read-only Git object files created by pytest fixtures. I did not identify the precise failed deletion. Resolve the outer scratch cleanup before closing this plan. Home: Step 3 of this plan and the [remote board row](../PLANNING.md).
