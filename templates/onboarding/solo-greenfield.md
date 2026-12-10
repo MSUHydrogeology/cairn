@@ -30,7 +30,7 @@ no multi-agent coordination, no legacy-tree pre-pass.
   Try the `session-start` skill (`/session-start`): run
   `python dev/tools/session.py session-start` to orient at the top of a
   session. The lifecycle routines are now invokable skills installed under
-  `.agents/skills/`; the canonical doctrine is `docs/methodology/session-routines.md`.
+  `.agents/skills/`; the canonical doctrine is Cairn’s published session-routines method.
 
 * [seed; id: read-lifecycle-doctrine]
   Read **Development lifecycle** in `dev/agent_collaboration.md` to see
