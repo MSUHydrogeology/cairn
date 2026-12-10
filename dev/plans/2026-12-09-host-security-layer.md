@@ -79,6 +79,19 @@ Pending implementation.
 
 Step 2 added the host-security guidance to the seven planned shipped pages and four existing Cairn copies in `1662a5c6e`. The level 1 adoption row now includes available host secret scanning. The author checked the feature names against [GitHub's security and analysis settings](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-security-and-analysis-settings-for-your-repository) and [GitLab's security configuration profiles](https://docs.gitlab.com/user/application_security/configuration/security_configuration_profiles/). The module pages keep the feature names and data and authorization conditions. The citations stay here because the existing content check does not allow those domains in shipped pages. No host account, settings, credentials or scans were accessed. Steps 1, 3 and 4 remain open.
 
+**Step 1, partial (2026-12-10).**
+- **Maintainer's words:** "I have set up some of the others in Step 1, please go ahead and mark those", and, on branch protection, "Turning on 1 and 2 makes sense". Those options were blocking force pushes and deletion on `master`.
+- **How I checked:** Claude read the repository's settings back in the Maintainer's signed-in Chrome, on the Advanced Security page and the `master` branch protection rule page. It changed no setting and saved nothing.
+- **On:**
+  - private vulnerability reporting (the page offers "Disable");
+  - the dependency graph, Dependabot alerts and malware alerts;
+  - a branch protection rule on `master`, with "Allow force pushes" and "Allow deletions" off and "Do not allow bypassing the above settings" on. Its pull request, status check, signed commit and linear history requirements are off. The Maintainer's reason is that those would change how work reaches `master`.
+- **Off at the read, so step 1 stays open:**
+  - Dependabot security updates;
+  - CodeQL default setup (the page offers "Set up");
+  - Secret Protection, which carries secret scanning and push protection (the page offers "Enable"; its dialog says "No additional licenses will be consumed").
+- **Alerts:** the Maintainer reads them. Claude read no alert.
+
 ## Plan costs
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
