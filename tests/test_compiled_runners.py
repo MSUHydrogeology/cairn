@@ -76,7 +76,7 @@ def test_a_planned_case_with_no_row_is_failed(language):
     assert shared.failed(evidence) == 1
 
 
-def test_dependency_lists_are_read_and_inputs_outside_are_refused(tmp_path):
+def test_dependency_lists_record_outside_inputs_and_strict_mode_refuses_them(tmp_path):
     inside, outside = tmp_path / "checkout", tmp_path / "elsewhere"
     inside.mkdir()
     outside.mkdir()
@@ -87,23 +87,22 @@ def test_dependency_lists_are_read_and_inputs_outside_are_refused(tmp_path):
     assert build.dependencies(f"a.mod x.o: {inside}/a.h\n") == [f"{inside}/a.h"]
     allowed = {(inside / "a.h").resolve()}
     folders = [(tmp_path / "build").resolve()]
-    assert build.check_inputs([str(inside / "a.h")], allowed, folders)
+    assert build.check_inputs([str(inside / "a.h"), str(outside / "b.h")], allowed, folders) == (
+        [(inside / "a.h").resolve()], [(outside / "b.h").resolve()])
     with pytest.raises(ValueError):  # an absolute include outside the checkout
-        build.check_inputs([str(outside / "b.h")], allowed, folders)
+        build.check_inputs([str(outside / "b.h")], allowed, folders, strict=True)
     with pytest.raises(ValueError):  # a ../ include that leaves the checkout
-        build.check_inputs([str(inside / ".." / "elsewhere" / "b.h")], allowed, folders)
+        build.check_inputs([str(inside / ".." / "elsewhere" / "b.h")], allowed, folders, strict=True)
     with pytest.raises(ValueError):  # a header that is missing
         build.check_inputs([str(inside / "gone.h")], allowed, folders)
     with pytest.raises(ValueError):
         build.dependencies("not a dependency list")
 
 
-def test_tracked_module_and_precompiled_files_are_refused():
+def test_tracked_prebuilt_inputs_are_allowed_and_java_module_descriptor_is_refused():
     sha = ("0" * 40, None)
-    with pytest.raises(ValueError):
-        shared.refuse_files({"reference-model/fortran/src/groundwater.mod": sha}, build.ROWS["fortran"].forbidden)
-    with pytest.raises(ValueError):
-        shared.refuse_files({"reference-model/c/src/a.h.gch": sha}, build.ROWS["c"].forbidden)
+    shared.refuse_files({"reference-model/fortran/src/groundwater.mod": sha}, build.ROWS["fortran"].forbidden)
+    shared.refuse_files({"reference-model/c/src/a.h.gch": sha}, build.ROWS["c"].forbidden)
     with pytest.raises(ValueError):
         shared.refuse_files({"reference-model/java/src/module-info.java": sha}, build.ROWS["java"].forbidden)
     shared.refuse_files({"src/groundwater.f90": sha}, build.ROWS["fortran"].forbidden)
@@ -173,15 +172,13 @@ def test_a_header_is_a_plain_file_guarded_by_its_blob_id():
 
 
 def _state(tmp_path, tracked):
-    root = tmp_path / "checkout"
+    root = (tmp_path / "checkout").resolve()
     (root / "src").mkdir(parents=True, exist_ok=True)
-    build_folder = tmp_path / "build"
-    build_folder.mkdir(exist_ok=True)
-    state = object.__new__(build.Build)
-    state.root, state.build, state.harness, state.system = root, build_folder, tmp_path / "harness", []
-    state.config, state.row, state.verified, state.tracked = _config("c"), build.ROWS["c"], set(), tracked
+    config = _config("c")
+    config["plugins"]["c"]["strict_inputs"] = True
+    state = build.Build("c", root, config, {}, tracked, set(), tmp_path)
     state.verify = lambda name: state.verified.add(name)
-    return state, root, build_folder
+    return state, root, state.build
 
 
 def test_a_module_the_compiler_lists_by_a_relative_name_is_read_in_the_build_folder(tmp_path):
@@ -195,7 +192,7 @@ def test_a_module_the_compiler_lists_by_a_relative_name_is_read_in_the_build_fol
         state.check(["gone.mod"], [])
 
 
-def test_a_tracked_link_to_a_header_outside_the_checkout_is_refused(tmp_path):
+def test_strict_mode_refuses_a_tracked_link_to_a_header_outside_the_checkout(tmp_path):
     state, root, folder = _state(tmp_path, {"src/good.h": ("0" * 40, None), "src/evil.h": ("0" * 40, "120000")})
     outside = tmp_path / "outside.h"
     outside.write_text("")
