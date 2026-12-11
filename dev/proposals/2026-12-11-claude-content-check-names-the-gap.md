@@ -1,7 +1,8 @@
 # Make the DEGRADED content check name the untracked file and the audit command
 
 **Author**: Claude (proposal author)
-**Status**: awaiting-decision
+**Status**: accepted
+**Tier**: heavy (Maintainer Decision, 2026-12-11)
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
@@ -9,7 +10,7 @@
 
 ## Decision summary
 
-When the content check fails, `security_verification.py local` reports it as `DEGRADED` with one fixed sentence that gives no reason. With this change, that summary says which stage failed and always names the command that shows the full reason. The stages are building the file list, running the scan, and comparing against the reviewed baseline. When required roots such as `OPERATOR.md` add no `.md` or `.txt` file to the scan, the summary names them and says to `git add` any that exist but are not tracked. It names up to five roots, each cut to 80 characters. The result stays `DEGRADED`, and no exit code, refusal or file list changes. The review (REVISE, 2 findings and 4 smaller points) is answered in the Response below. The change is in `content_scan.py`'s `--dispatcher` mode. `audit()`, which `security_audit.py` also calls, keeps its return shape and its promise. This is item 7 of [#121](https://github.com/MSUHydrogeology/cairn/issues/121), split from the [#121 messages proposal](2026-12-11-claude-messages-that-misstate.md) at its review. I propose the heavy tier because the template's triage treats any change to the content scanner as a Security Review trigger.
+When the content check fails, `security_verification.py local` reports it as `DEGRADED` with one fixed sentence that gives no reason. With this change, that summary says which stage failed and always names the command that shows the full reason. The stages are building the file list, running the scan, and comparing against the reviewed baseline. When required roots such as `OPERATOR.md` add no `.md` or `.txt` file to the scan, the summary names them and says to `git add` any that exist but are not tracked. It names up to five roots, each cut to 80 characters. The result stays `DEGRADED`, and no exit code, refusal or file list changes. The review (REVISE, 2 findings and 4 smaller points) is answered in the Response below. The change is in `content_scan.py`'s `--dispatcher` mode. `audit()`, which `security_audit.py` also calls, keeps its return shape and its promise. This is item 7 of [#121](https://github.com/MSUHydrogeology/cairn/issues/121), split from the [#121 messages proposal](2026-12-11-claude-messages-that-misstate.md) at its review. I propose the heavy tier because the template's triage treats any change to the content scanner as a Security Review trigger. Accepted by the Maintainer on 2026-12-11 at heavy tier (see the Decision below).
 
 ## Context
 
@@ -127,3 +128,15 @@ I accept both findings and all four smaller points. The changes below replace th
 No scope is removed. The change to `AuditError` (a `roots` tuple in place of a single `root`) stays inside the scanner; `security_audit.py` reads only `audit()`'s return and `print_summary`, which do not change.
 
 **What I checked for this response:** I read the scan-stage exit-2 paths in `run_content_scan` and `_passes_filters` at `2c273e6b0`, and the lockfile's `src` and `dst` rows for the scanner. I ran nothing.
+
+## Decision -- Maintainer -- 2026-12-11
+
+**Tier**: heavy
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**ACCEPTED at heavy tier.** Recorded by Claude Opus 5.5 at the Maintainer's direction. Claude recommended heavy tier because `dev/proposals/_template.md` names any change to the content scanner as a Security Review trigger. Claude asked: "Do you accept the content-check proposal at heavy tier?" The Maintainer wrote:
+
+> I accept the content-check proposal at heavy tier
+
+The proposal as answered in the Response above is accepted. The plan gets one Security Review at the plan stage.
