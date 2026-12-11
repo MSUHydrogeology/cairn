@@ -1,7 +1,7 @@
 # Plan: Make the DEGRADED content check name the stage, the untracked root and the audit command
 
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-content-check-names-the-gap.md](../proposals/archive/2026-12-11-claude-content-check-names-the-gap.md)
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/protected-surfaces.md` (shipped Python templates are high-risk; the content scanner is a Security Review trigger per `dev/proposals/_template.md`); `dev/agent_collaboration.md` > "Review rules", "Working tree and commits" and "Cairn Plain Language" rule 12; `dev/rules/testing.md`
@@ -14,7 +14,7 @@ When the content check is DEGRADED, `content_scan.py --dispatcher` will say whic
 - One shipped file changes: `templates/modules/team-gated/content_scan.py`, about 45 lines. Its dev copy is replaced byte for byte and its lockfile hash refreshed.
 - `audit()` keeps its return shape and promise. It becomes a one-line wrapper around a new private helper that also returns the file-list error, so the dispatcher can read the reason without a second copy of the audit steps.
 - The required-root refusal collects every missing root, carries them on the error as `roots`, and says what is checked and what to do.
-- Four DEGRADED sentences, one per stage, each ending with the `--audit` command. Only a manifest root name, escaped and cut, reaches `details`.
+- Four DEGRADED sentences, one per stage, each ending with the `--audit` command. Only a manifest root name reaches `details`, and only when it is at most 80 characters of letters, digits and `._/-`; other roots are counted, not named.
 - One new parameterized test (five cases) runs the real dispatcher on small Git trees. Two existing dispatcher tests change their hook; one is replaced by the new test.
 
 ## What exists
@@ -72,7 +72,8 @@ Edits by exact replacement, never regenerated.
        raise AuditError(
            f"required audited root(s) {names} add no .md or .txt file that "
            "Git tracks to the audited set. If one exists but is not tracked, "
-           "add it with `git add`; otherwise restore it or fix "
+           "review it and then add it with `git add` (do not force-add an "
+           "ignored file); otherwise restore it or fix "
            "content_scan_roots.txt.", roots=missing)
    ```
 
@@ -83,14 +84,14 @@ Edits by exact replacement, never regenerated.
 
    | Case | `details` text |
    |---|---|
-   | `set_error` with `roots` | "content tripwire: required root(s) {names} add no .md or .txt file to the audited set; if one exists but Git does not track it, add it with `git add`." |
+   | `set_error` with `roots` | "content tripwire: {N} required root(s) add no .md or .txt file to the audited set{named}; if one exists but Git does not track it, review it and then add it with `git add` (do not force-add an ignored file)." |
    | `set_error` without `roots`, or code 0 with no files | "content tripwire could not build its audited file list." |
    | code 3 | "content tripwire's reviewed baseline disagrees with this scan (stale entries)." |
    | any other code (2 from `run_content_scan`) | "content tripwire's scan did not complete." |
 
-   Each ends with " Run `content_scan.py --audit` for the full reason." `{names}` is built from at most the first five roots: each is `repr(name)`, and if that is longer than 80 characters, its first 80 characters followed by "...". More than five adds " and N more". No other part of `set_error` is read. The longest possible `details` is about 680 characters.
+   Each ends with " Run `content_scan.py --audit` for the full reason." `{N}` is the number of roots in `set_error.roots`. A root is named only if it fully matches a private constant `_PLAIN_ROOT_NAME = re.compile(r"[A-Za-z0-9._/-]{1,80}")`. `{named}` is ": " followed by up to the first five such names in manifest order, each in single quotes, joined by ", ", plus " and others" when any root is left unnamed (a sixth plain one, or one that does not match). If no root matches, `{named}` is empty and the sentence gives only the count. Unnamed roots appear in full, through `repr`, only in the `--audit` text. No other part of `set_error` is read. The longest possible `details` is about 700 characters.
 6. **`_audit_main()`**, `--dispatcher` branch: call `_audit_run()` (still under `redirect_stdout(sys.stderr)`) and set `details = _degraded_details(code, set_error)` in the DEGRADED branch. CLEAN and FINDINGS texts, results and exit codes are unchanged. The `--audit` branch still calls `audit()`.
-7. **`main()` promise** gains one line: "In `--dispatcher` mode a DEGRADED `details` names the stage that failed and up to five required roots that add no file, each escaped and cut to 80 characters, and ends with the `--audit` command; no other refusal text reaches it." The module docstring's exit-code section is unchanged.
+7. **`main()` promise** gains one line: "In `--dispatcher` mode a DEGRADED `details` names the stage that failed, counts the required roots that add no file and names up to five of them whose names are at most 80 characters of letters, digits and `._/-`, and ends with the `--audit` command; no other refusal text reaches it." The module docstring's exit-code section is unchanged.
 
 ### 2. `dev/tools/content_scan.py`
 
@@ -106,17 +107,17 @@ Refresh the `dev/tools/content_scan.py` row's `hash` to the new file's SHA-256, 
 
   | Case id | Setup after `_scan_tree` | `details` must contain |
   |---|---|---|
-  | `untracked-required-root` | `git rm --cached -q AGENTS.md` (file stays on disk) | `'AGENTS.md'` and `` `git add` `` |
+  | `untracked-required-root` | `git rm --cached -q AGENTS.md` (file stays on disk) | "1 required root(s)", `'AGENTS.md'`, "review" and `` `git add` `` |
   | `no-manifest` | `_scan_tree(roots=False)` | "could not build its audited file list" |
   | `unreadable-baseline` | delete `content_scan_residuals.txt` | "scan did not complete" |
   | `stale-baseline` | `_scan_tree(stale=True)` | "reviewed baseline disagrees" |
-  | `planted-root-name` | manifest rewritten with `!AGENTS.md`, `dev`, then six required roots that do not exist: first `"!" + "\x1b[2J" + "n" * 100 + ".md"`, then `!missing1.md` to `!missing5.md` | `\x1b` in escaped form, no raw ESC, "...", "and 1 more", and not `missing5` |
+  | `planted-root-name` | manifest rewritten with `!AGENTS.md`, `dev`, then eight required roots that do not exist: `"!" + "\x1b[2J" + "n" * 100 + ".md"`, `"!" + "n" * 90 + ".md"`, then `!missing1.md` to `!missing6.md` | "8 required root(s)", `'missing1.md'` to `'missing5.md'`, "and others"; not `missing6`, not ten `n` in a row, no ESC in raw or escaped form |
 
   Every case also checks exit 20, `result` DEGRADED, the closing `--audit` sentence, and that neither `str(tmp_path)` nor its `os.path.realpath` appears in `details`.
-  The planted name has no leading `-`, `..` or `/`, so it passes `load_audit_roots` and reaches the required-root check.
+  The planted ESC name has no leading `-`, `..` or `/`, so it passes `load_audit_roots`; the Security Review's probe showed it also passes `git ls-files` and reaches the required-root check on macOS. The implementer runs this case first on each host it runs on. If a host's Git refuses the ESC name and the case gets the file-list sentence instead, use a right-to-left override (U+202E) in its place and say so in the commit body.
 - **Re-hook** `test_dispatcher_mode_emits_one_closed_result_document` and `test_empty_audit_cannot_become_clean_dispatcher_evidence` from `csr.audit` to the public `csr.audited_text_files` and `csr.run_content_scan`, which `_audit_run` calls. Their assertions stay as they are.
 - **Remove** `test_failed_or_stale_audit_cannot_become_clean_dispatcher_evidence`. The new test checks the same promise (exit 2 or 3 never reads clean) on the real script, through both exit-2 stages and exit 3.
-- Module docstring `Checks:` gains one line: "A degraded dispatcher result names the stage that failed, any required roots that add no file (escaped, cut, at most five) and the `--audit` command, and carries no local path." `Guards:` already lists the scanner.
+- Module docstring `Checks:` gains one line: "A degraded dispatcher result names the stage that failed, counts the required roots that add no file and names at most five plain-named ones, gives the `--audit` command, and carries no local path or unusual root name." `Guards:` already lists the scanner.
 
 **Doctrine surface:** none. The changes are the scanner's own docstrings and promise lines. No rule, module page or doctrine file changes.
 
@@ -131,33 +132,38 @@ Refresh the `dev/tools/content_scan.py` row's `hash` to the new file's SHA-256, 
 - **One plural form.** The Response gave the `--audit` text for one root ("adds", "If it exists"). Since all missing roots are now named, both texts use "root(s)", "add" and "if one exists", matching the Response's `details` row. The cause and the advice are the same.
 - **Code 0 with no files** maps to the file-list sentence. It cannot happen today; the guard stays and its sentence is true.
 - **Test home.** The proposal named `tests/test_content_scan.py`. The dispatcher tests and the `_scan_tree` builder live in `tests/test_security_stack.py`, so the new test goes there and reuses them.
-- **The cut.** "Cut to 80 characters" means the first 80 characters of the escaped form, then "...". A cut can split an escape such as `\x1b`; the result is still plain printable text.
+- **Plain names only, in place of the cut.** The Response cut each escaped name to 80 characters. After the plan review and Security Review (finding 1 of each), `details` names a root only when it is at most 80 characters of letters, digits and `._/-`, and counts the rest. This removes control characters, bidi, look-alikes and spaces from the report, and makes the cut unneeded. The Maintainer accepted this with its residual (see Scope check).
+- **Review before `git add`.** Both texts say to review the file before adding it and not to force-add an ignored file (finding 2 of each review).
 
 ## Scope check
 
-The same as the accepted proposal and its Response: four stage sentences, all missing roots named (five in `details`, all in `--audit`), the 80-character cut, `audit()` unchanged in shape and promise, the template as source with its copy and lock hash. Nothing is removed. The differences are the choices listed above, none of which changes an outcome.
+The same as the accepted proposal and its Response: four stage sentences, all missing roots named in `--audit`, up to five named in `details`, every name bounded at 80 characters, `audit()` unchanged in shape and promise, the template as source with its copy and lock hash. Nothing is removed. A root whose name has other characters is counted in `details` instead of named, and named in `--audit`. The other differences are the choices listed above, none of which changes an outcome.
+
+**Accepted residual** (Security Review finding 1, option (a), in the reviewer's words): "Accepted residual: up to five required-root names of at most 80 characters from `[A-Za-z0-9._/-]`, unscanned, can reach the DEGRADED summary as hyphenated text; the manifest is trusted, lock-bound policy." Claude asked: "Do you accept that residual risk for the content-check plan (option a)?" The Maintainer answered, 2026-12-11:
+
+> Yes, I accept option a
 
 ## Shown working
 
 - `tests/test_security_stack.py::TestOneContentScanTool::test_a_degraded_dispatcher_result_names_its_cause` (five cases, new).
 - `tests/test_security_stack.py::TestRunnerExitContract::test_dispatcher_mode_emits_one_closed_result_document` and `::test_empty_audit_cannot_become_clean_dispatcher_evidence` (re-hooked).
 - `tests/test_security_stack.py::TestOneContentScanTool::test_each_mode_exits_its_own_code` and `TestRunnerExitContract`'s `audit()` cases, unchanged, show `--audit` exits and `audit()`'s results did not move.
-- `tests/test_security_stack.py::TestOrchestrator` (the `security_audit.py` content pass, through `audit()` and `print_summary`), unchanged, shows its output and result did not move. Some of its cases skip when pip-audit or Bandit is absent; the run records which ran.
-- **One direct check, run once and recorded in the commit body:** scaffold a `solo-greenfield` target in a scratch folder, commit it, `git rm --cached -q OPERATOR.md`, run `python dev/tools/security_verification.py local`: expect DEGRADED with `'OPERATOR.md'`, `git add` and the `--audit` sentence in the leg's `detail`. Then `git add OPERATOR.md` and run it again: expect CLEAN.
+- `tests/test_security_stack.py::TestOrchestrator` (the `security_audit.py` content pass, through `audit()` and `print_summary`), unchanged, shows its result and its output did not move except the required-root refusal's new wording, which no test pins (`git grep`). Some of its cases skip when pip-audit or Bandit is absent; the run records which ran.
+- **One direct check, run once and recorded in the commit body:** scaffold a `solo-greenfield` target in a scratch folder, commit it, `git rm --cached -q OPERATOR.md`, run `python dev/tools/security_verification.py local`: expect DEGRADED with `'OPERATOR.md'`, "review", `git add` and the `--audit` sentence in the leg's `detail`. Then `git add OPERATOR.md` and run it again: expect CLEAN. Before the first run, confirm the scaffold installs content-security with `!OPERATOR.md` in its manifest; if not, use a required root it does install and say so.
 - `python install/verify_integrity.py --target .` OK; `cmp` of the template and dev copy; `python dev/tools/claim_check.py` on the plan.
 - Graph results for the touched files are refreshed in the usual batch under `dev/rules/testing.md`.
 
-Not checked by this plan: Windows. The planted name holds a control character that Windows does not allow in file names; the name is never created on disk, but `Path.resolve()` and `git ls-files` on it have not been run on Windows.
+Not checked by this plan: Windows and Linux. The planted name holds a control character that Windows does not allow in file names; the name is never created on disk, but `Path.resolve()` and `git ls-files` on it have run only on macOS (the Security Review's probe).
 
-**Signals the change is wrong** (from the proposal):
-- `details` shows a path, an operating-system error, or any text other than a manifest root name.
-- `security_audit.py`'s content pass changes its output or result.
+**Signals the change is wrong** (from the proposal, the second bullet corrected by Security Review finding 3):
+- `details` shows a path, an operating-system error, or any text other than a manifest root name that matches `_PLAIN_ROOT_NAME`.
+- `security_audit.py`'s content pass changes its result, or any output other than the required-root refusal's new wording.
 - A DEGRADED case reaches the verifier with no `--audit` command in its summary.
 
-**For the Security Review.**
-1. Can a hostile `content_scan_roots.txt` entry now put anything into the verifier's report beyond its own name, escaped by `repr`, cut to 80 characters, and escaped again by `_safe_render`? `repr` also escapes bidi and other non-printable Unicode, which `_safe_render` passes through. Printable look-alike characters pass both.
-2. The manifest is already trusted policy input, scanned as part of the audited set, and in a verifier run bound to its lockfile record before the child starts. Is that binding enough, or should the plan treat a name in `details` as new reach?
-3. `--audit` now lists every missing root, unbounded, on the local terminal. Today it names one. Both use `repr`.
+**For the Security Review** (answered in the Security Review below; item 2's premise corrected).
+1. Can a hostile `content_scan_roots.txt` entry now put anything into the verifier's report beyond its own name? Only a name of at most 80 characters from `[A-Za-z0-9._/-]`; any other name is counted, not shown.
+2. On the required-root path the scan never runs, so the manifest is not scanned; a name in `details` is new reach for manifest text, limited to names that match `_PLAIN_ROOT_NAME`. In a verifier run the manifest is bound to its lockfile record before the child starts, which stops drift and untracked edits but not a committer who changes both. The Maintainer accepted the residual (Scope check).
+3. `--audit` now lists every missing root, unbounded, on the local terminal. Today it names one. Both use `repr`. In a verifier run that output counts toward the 64 KiB child-output cap, and an overflow is DEGRADED.
 4. The planted case above is the one run.
 
 ## Plan review -- Claude Sonnet 5.5 (Reviewer, Internal + Internal Security Review) -- 2026-12-11
@@ -219,3 +225,31 @@ Conclusion first: the change keeps every refusal and fails closed in the same ca
 4. The planted case reaches its target on macOS (probe above). If finding 1 is taken, its expected text becomes the fixed wording, as the Plan review says.
 
 **Not checked:** the planned code and tests (none exist yet), `verify_integrity.py`, the scaffold direct check, Windows, Linux, and how any agent actually responds to text in `details`.
+
+## Response -- Claude (plan author) -- 2026-12-11
+
+Both reviews are answered in the plan body above. Status is ready-to-implement.
+
+**Plan review (`aab2d2127`).**
+1. **Accepted, in the form the Security Review refined.** `details` names a root only when it fully matches `[A-Za-z0-9._/-]{1,80}` (`_PLAIN_ROOT_NAME`), up to five, and gives the count of all of them; the rest are "and others" and appear only in `--audit`, through `repr`. The cut and the split-escape caveat are gone. The planted case now expects no part of the planted text, and `untracked-required-root` is the plain-name case that is still named. I used a count with "and others" in place of the reviewer's fixed phrase, so several unusual names do not repeat the same words; the effect is the same.
+2. **Accepted, with Security Review finding 2's longer wording.** Both texts say "review it and then add it with `git add` (do not force-add an ignored file)"; the `untracked-required-root` case asserts "review".
+3. **Answered by the Security Review's probe** on macOS (Python 3.12.9, Git 2.53.0): the ESC name passes `git ls-files` and reaches the required-root check. The plan keeps the reviewer's fallback for any other host: run that case first, and if Git refuses the name, use U+202E and say so in the commit body.
+4. **Noted.** One sentence for the scan stage's three causes stays; `--audit` separates them.
+
+**Security Review (`d3ddb30ae`).**
+1. **Accepted, option (a).** (a) The allowlist is taken, as above. (b) "For the Security Review" item 2 now says the manifest is not scanned on this path and that a name in `details` is new reach, limited by the allowlist. (c) The residual is accepted in the reviewer's words, with the Maintainer's answer quoted in the Scope check: "Yes, I accept option a" (2026-12-11).
+2. **Accepted.** Exact wording in both texts, as in plan-review item 2.
+3. **Accepted.** The second Signals bullet now reads "`security_audit.py`'s content pass changes its result, or any output other than the required-root refusal's new wording.", and the `TestOrchestrator` line under "Shown working" has the same limit.
+- Answers 3 and 4 need no change; the 64 KiB cap is noted under item 3 of "For the Security Review".
+
+## Code review -- <reviewer> -- <YYYY-MM-DD>
+
+## Implementation closeout -- <agent> -- <YYYY-MM-DD>
+
+## Plan costs
+
+<!-- The archive command fills this table from saved measurements. -->
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
