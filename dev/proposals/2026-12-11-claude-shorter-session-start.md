@@ -1,7 +1,8 @@
 # Shorten the session-start skill and put its setup offers first
 
 **Author**: Claude (proposal author)
-**Status**: awaiting-decision
+**Status**: accepted
+**Tier**: heavy (Maintainer Decision, 2026-12-11)
 **Proposed tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-11
@@ -16,7 +17,7 @@ There are three moves:
 2. **Replace detail with pointers.** Detail that already lives in installed pages becomes one-line pointers to those pages. The Meter disclosure list and the rules-folder command stay in the skill, because a project can edit those pages.
 3. **Make the offers obvious.** The project's custom start steps run first, then the agent decides which offers apply. The summary shows them as a numbered list, rules re-read first, and the agent acts only on a yes.
 
-No duty is dropped. The plan carries a sentence-by-sentence map of where each removed duty goes, and that map is checked at plan review. I propose standard, because one installer row changes the install set and no input handling changes. The review (REVISE, 6 findings and smaller items) is answered in the Response below.
+No duty is dropped. The plan carries a sentence-by-sentence map of where each removed duty goes, and that map is checked at plan review. I propose standard, because one installer row changes the install set and no input handling changes. The review (REVISE, 6 findings and smaller items) is answered in the Response below. Accepted by the Maintainer on 2026-12-11 at heavy tier, because the installer rows for `drain.md` change the scaffold engine (see the Decision below).
 
 Proposed paths: `templates/skills/session-start/drain.md`, `.agents/skills/session-start/drain.md`
 
@@ -239,3 +240,15 @@ I accept all six findings and the smaller items. Together they change the step o
 No scope is removed. The Meter README section was an addition and is withdrawn by finding 3.
 
 **What I checked for this response:** lines 104 and 111 of `templates/core/dev/rules/README.md`, the `session-start` rows in `layout_catalog.py` and `install.py`, and that `tests/test_skills_upgrade.py` covers the three-way merge policy. I ran nothing.
+
+## Decision -- Maintainer -- 2026-12-11
+
+**Tier**: heavy
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**ACCEPTED at heavy tier.** Recorded by Claude Opus 5.5 at the Maintainer's direction. Claude recommended heavy tier rather than the proposed standard: the new `drain.md` needs rows in `install/_scaffold/layout_catalog.py` and `config.py` and a change to `install.py`'s conflict check, and `dev/rules/protected-surfaces.md` asks a Security Review for scaffold-engine changes. Claude asked: "Do you accept the session-start proposal at heavy tier?" The Maintainer wrote:
+
+> I accept the session-start proposal at heavy tier
+
+The proposal as answered in the Response above is accepted. The plan carries the sentence-by-sentence duty map and gets one Security Review at the plan stage.
