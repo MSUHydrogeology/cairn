@@ -1,22 +1,22 @@
 # Plan: Shorten the session-start skill and put its setup offers first
 
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-shorter-session-start.md](../proposals/archive/2026-12-11-claude-shorter-session-start.md)
-**Status**: revising-plan
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/protected-surfaces.md` (installer rows and the starter preflight are scaffold-engine changes; doctrine under `docs/methodology/`); `dev/agent_collaboration.md` > "Working tree and commits" (functional prose by exact replacement; agent duties keep an installed home) and "Cairn Plain Language"; `dev/rules/testing.md`
 
 ## Build summary
 
-Cut the session-start skill from 3,743 to about 1,355 words by moving drain mode into `drain.md` beside it, and show its setup offers as one numbered list in the orientation summary, rules re-read first.
+Cut the session-start skill from 3,743 to about 1,410 words by moving drain mode into `drain.md` beside it, and show its setup offers as one numbered list in the orientation summary, rules re-read first.
 
 Proposed paths:
 - `templates/skills/session-start/drain.md`
 
 **In short.**
-- The new `SKILL.md` draft below is 1,355 words (`wc -w`, measured on the draft). That is above the proposal's 950 to 1,100 estimate, which was not a gate. The Response kept the rules-folder offer's duties (267 words) and the Meter disclosure (153 words) in the skill, so the module-offer and Meter parts are about 150 words over the budget table. Nothing else was cut to reach the estimate.
-- `drain.md` is today's section 4 with three edits and three moved sentences: 2,065 words, against 1,984 today.
-- A start without `--drain` reads 1,355 words instead of 3,743, about 64 percent fewer. A start with `--drain` reads 3,420, about 320 fewer than today, because the kept part is shorter.
+- The new `SKILL.md` draft below is 1,410 words (`wc -w`, measured on the draft). That is above the proposal's 950 to 1,100 estimate, which was not a gate. The Response kept the rules-folder offer's duties (267 words) and the Meter disclosure (153 words) in the skill, so the module-offer and Meter parts are about 150 words over the budget table. Nothing else was cut to reach the estimate.
+- `drain.md` is today's section 4 with three edits, three moved sentences and one sentence on answering offers mid-run: 2,092 words, against 1,984 today.
+- A start without `--drain` reads 1,410 words instead of 3,743, about 62 percent fewer. A start with `--drain` reads 3,502, about 240 fewer than today, because the kept part is shorter.
 - Every sentence of today's lines 1 to 182 has a row in the duty map below, with its new home.
 - The installer gains one row in each of two tables, and the starter preflight check reads its vendor-copy list from the skill mappings instead of naming `SKILL.md`.
 
@@ -62,12 +62,12 @@ These land together, because `check_cairn.py` and the byte-identity test both fa
 2. **`templates/skills/session-start/drain.md`** (new): today's lines 183 to 441 with only these edits, as the `diff` against today's section 4 will show:
    - the heading loses its number ("## 4. Drain mode" becomes "## Drain mode"), and keeps the rest of its words;
    - a promises comment under the heading holds the drain promise moved from `SKILL.md`, word for word;
-   - "Run steps 1 to 3 first." is replaced by: "You read this file at step 3 of `SKILL.md`; finish its steps 4 to 6, then continue here. `--drain` is the operator's direction given in advance, the only exception to step 6's stop rule. With `--drain roadmap`, skip step 6's raw read of the Onboarding task in `dev/PLANNING.md` and use only the encoded roadmap view described below."
+   - "Run steps 1 to 3 first." is replaced by: "You read this file at step 3 of `SKILL.md`; finish its steps 4 to 6, then continue here. `--drain` is the operator's direction given in advance, the only exception to step 6's stop rule. With `--drain roadmap`, skip step 6's raw read of the Onboarding task in `dev/PLANNING.md` and use only the encoded roadmap view described below. Step 6 shows any setup offers once; do not wait for answers, and act on an answer that comes later only between commits, as that offer says."
    - "Use the Python interpreter from step 1." becomes "from `SKILL.md` step 1."
 3. **`.agents/skills/session-start/SKILL.md`** and **`.agents/skills/session-start/drain.md`**: copied byte for byte from the templates; `cmp` both pairs.
 4. **`install/_scaffold/config.py`**: one row after the `SKILL.md` row, `("skills/session-start/drain.md", ".agents/skills/session-start/drain.md", False)`. Non-verbatim like `SKILL.md`, so an adopter's edit to drain merges three ways too.
 5. **`install/_scaffold/layout_catalog.py`**: one `LAYOUT_INSTALLS` row after line 21, same old and new paths, so it is not a layout move.
-6. **`install/_scaffold/install.py`**, `preflight_scientific_starter`: replace the loop over `("session-start", "session-end")` that checks only `SKILL.md` with a loop over `_SKILLS_MAPPINGS` destinations under `.agents/skills/`, checking each one's `.claude/skills/` twin with `keep=True`. `check` already refuses a linked or non-folder parent, so the per-skill folder check is kept by the parent walk. This covers `drain.md` and also `_data/vendor_targets.yml`, which the copy step writes there today but the preflight never checked. No message, exception class or promise text changes.
+6. **`install/_scaffold/install.py`**, `preflight_scientific_starter`: replace the loop over `("session-start", "session-end")` that checks only `SKILL.md` with a loop over the function's own `entries` (from `_lock_file_list`) whose destinations are under `.agents/skills/`, checking each one's `.claude/skills/` twin with `keep=True`. That ties the check to exactly what this install writes. `check` already refuses a linked or non-folder parent, so the per-skill folder check is kept by the parent walk. This covers `drain.md` and also `_data/vendor_targets.yml`, which the copy step writes there today but the preflight never checked. The refusal, its exception class and its promise are unchanged. One message can differ: a regular file at `.claude/skills/session-start` now gives "starter needs an ordinary parent directory" for its children instead of "starter destination already exists" for the folder.
 7. **`dev/.cairn/cairn-lock.yml`**: refresh the `SKILL.md` row's digest and add a `drain.md` row (`src` `skills/session-start/drain.md`, non-verbatim, `unrecoverable_base`), by script as in `7e0a603b1`. Then `python install/verify_integrity.py --target .` must say OK. The #126 implementer held a claim on this file at plan time: read `intent.py list` and `git log` on it first.
 
 ### Commit 2: tests
@@ -79,6 +79,7 @@ Fewest changes that keep today's coverage over the moved text and show the new f
 - `tests/test_skills_install.py`: add the `drain.md` destination to `test_skills_install_to_canonical_paths` and to the non-verbatim loop of `test_lockfile_records_skills_with_correct_cache_policy`; add the template to `Guards:`.
 - `tests/test_skills_upgrade.py`: add the `drain.md` destination to `_SKILL_DSTS`, and in `test_pre_skills_apply_records_skills_in_lockfile_and_copies_them` assert its `.claude/skills/` copy matches the canonical file; add the template to `Guards:`.
 - The edited-copy upgrade test the Response asked for already exists: `tests/test_upgrade_side_door_parity.py::test_adopter_edit_survives_an_upstream_change[customized-skill-md]`. It upgrades a locally edited `SKILL.md` against the live template, so it runs on the new text once committed. It needs the header line `# Session-start (good-morning)`, which the draft keeps. No new case is added. The real-bytes upgrade check under "Shown working" covers today's file against the new one.
+- `tests/test_generated_output_scan.py`: no code change, since it already scans every generated `*.md`, so it reads the installed `drain.md`. Widen its `Guards:` reason for `templates/skills/session-start/` to name `drain.md` beside `SKILL.md`.
 - No change to `test_rules_folder_offer.py`, `test_session_start_drain_rules.py` or `test_skill_contract.py`; the draft keeps what they read (checked on the draft, below).
 
 ### Commit 3: doctrine
@@ -97,13 +98,14 @@ Fewest changes that keep today's coverage over the moved text and show the new f
 ### Choices this plan makes inside the accepted proposal
 
 - **Step numbers.** The Response numbered seven parts including the front matter. The skill's headings number the six steps after it: 1 Gather, 2 Board, 3 Drain, 4 Custom steps, 5 Setup offers, 6 Orient and stop. "Step 1" stays the gather, so drain's own reference to it still holds.
-- **Offers under `--drain`.** Proposal section 1 said all offers are made only without `--drain`, but the Response's order replaced that section without restating it. This plan keeps each offer's condition as it is today: the module offers skip `--drain`; the rules re-read and Meter offers do not. No duty or offer changes scope that way.
+- **Offers under `--drain`.** Proposal section 1 said all offers are made only without `--drain`, but the Response's order replaced that section without restating it. This plan keeps each offer's condition as it is today: the module offers skip `--drain`; the rules re-read and Meter offers do not. No duty or offer changes scope that way. Under `--drain`, step 6 shows the list once and drain continues without waiting. An answer that comes later is acted on only between commits, and only as that offer says. Step 6 and `drain.md`'s first paragraph both say this. No offer writes anything (consent file, tool settings, offers record) before an answer the person gives after seeing the list.
+- **Numbered answers.** The summary numbers only the setup offers. The agent acts on a number only when it names exactly one offer in that list, and otherwise asks which one is meant. A bare "2" can then never become consent to a private log read or a settings hook through a second numbered list.
 - **Consent stays in the skill.** Where an offer points at a project-editable `dev/rules/README.md` section for its evidence rules, the skill still keeps the sentences that stop an action before a yes (record, install, adopt, edit a rule file). This applies the reviewer's finding 3 to every offer, not only the Meter.
 - **One new safety sentence.** Step 3 says: if `drain.md` is missing, a link or not a regular file, say so and stop. Without it, a `--drain` run on a damaged install could edit and commit with no drain rules. It is the only sentence with no counterpart today.
 
 ## The new `SKILL.md` (draft)
 
-This is the text the exact replacements produce. 1,355 words by `wc -w`. On this draft: exactly one `find dev/rules` command; the rules-folder bullet starts at column 0, contains `--drain`, and is followed by another `- ` bullet; `$ARGUMENTS` is present; the `find` command is byte-identical to today's.
+This is the text the exact replacements produce. 1,410 words by `wc -w`. On this draft: exactly one `find dev/rules` command; the rules-folder bullet starts at column 0, contains `--drain`, and is followed by another `- ` bullet; `$ARGUMENTS` is present; the `find` command is byte-identical to today's.
 
 ````markdown
 ---
@@ -184,7 +186,8 @@ and say if it cannot.
 
 **Meter.** At an attended start, when `dev/tools/meter.py` is installed, no
 enabled consent config exists, no custom step in step 4 offered Meter this
-start (use that interaction), and that routine records no remembered refusal.
+start (use that interaction), and the `## Session start` section of
+`dev/rules/custom_session_routines.md` records no remembered refusal.
 The offer, and preparing it, reads no provider logs and runs no refresh. Show
 the exact proposed provider-log roots and projects, the private ledger path
 (`~/.cairn/meter/ledger.json`), that project reports are built from the ledger
@@ -253,8 +256,12 @@ start without `--drain`. Each section named here is in `dev/rules/README.md`.
 - **The summary.** First the state. Then, if step 5 prepared any offer, a
   numbered list headed **Setup offers**, in step 5's order, each in its own
   required wording; ask the person to answer by number in their next message,
-  and act on each yes only as that offer says. Leave out offers that do not
-  apply. Then candidate next steps, threads in flight and where each resumes.
+  and act on each yes only as that offer says. Number no other list in the
+  summary. Act on a number only when it names exactly one offer in that list;
+  otherwise ask which offer they mean. Leave out offers that do not apply.
+  With `--drain`, show the list once here and do not wait for answers; act on
+  an answer that comes later only between commits. Then candidate next steps,
+  threads in flight and where each resumes.
 - **Do not act autonomously.** Without `--drain`, stop after the summary: do
   not begin substantive work (implementing, editing doctrine or code, staging,
   or committing) until the operator gives a direction, which may already be in
@@ -355,7 +362,7 @@ Every sentence of today's `SKILL.md` lines 1 to 182, at `b8a79f5b4`, and the one
 | 151-152 | "the only exception is `--drain`, which is that direction given in advance (step 4)." | Moved to `drain.md`, first paragraph; step 6 keeps "With `--drain`, `drain.md` says what to do." |
 | 156-157 | "Only at an attended, explicitly requested session-start, and only when `dev/tools/meter.py` is installed, consider the opt-in offer." | Kept, step 5 Meter |
 | 157-158 | "Do not run it during an unattended start." | Kept, step 5 opening ("An unattended start makes no offer...") |
-| 158-160 | "If an enabled consent config already exists or the project's `## Session start` routine records a remembered refusal, do not offer or read provider logs." | Kept |
+| 158-160 | "If an enabled consent config already exists or the project's `## Session start` routine records a remembered refusal, do not offer or read provider logs." | Kept, step 5 Meter, naming the place: "the `## Session start` section of `dev/rules/custom_session_routines.md` records no remembered refusal" |
 | 160-163 | "Otherwise, show the exact proposed provider-log roots and projects, the private ledger path..." | Kept, word for word |
 | 163-164 | "Ask for a clear yes before creating or changing the consent file." | Kept |
 | 164-165 | "The offer itself must not run a refresh or read provider logs." | Kept, widened to preparing the offer |
@@ -372,15 +379,15 @@ Every sentence of today's `SKILL.md` lines 1 to 182, at `b8a79f5b4`, and the one
 | 181 | "Check your tool's own documentation rather than guessing, and say if it cannot." | Kept |
 | 187 (drain) | "Run steps 1 to 3 first." | Replaced in `drain.md` by "You read this file at step 3 of `SKILL.md`; finish its steps 4 to 6, then continue here." |
 
-**The grep check.** `grep -n -e 'step 4' -e '--drain' -e 'roadmap'` over the draft finds seven lines. Lines 54 and 56 (step 3 reads or skips `drain.md`), 93 (module offers skip drain), 100 (the rules-folder bullet's skip, which its test needs) and 150 and 154 (the stop rule and the pointer) are the skill's own `--drain` routing. Line 78's "step 4" is the new custom-steps step, not old drain. No `roadmap` hit remains.
+**The grep check.** `grep -n -e 'step 4' -e '--drain' -e 'roadmap'` over the draft finds eight lines. Lines 54 and 56 (step 3 reads or skips `drain.md`), 94 (module offers skip drain), 101 (the rules-folder bullet's skip, which its test needs), 152 (offers shown once under drain) and 155 and 159 (the stop rule and the pointer) are the skill's own `--drain` routing. Line 78's "step 4" is the new custom-steps step, not old drain. No `roadmap` hit remains.
 
 ## Scope check
 
 The same as the accepted proposal as answered in its Response, with these differences, none of which removes an outcome:
 
-- **Word count.** The draft is 1,355 words against the 950 to 1,100 estimate, which the proposal called "an estimate, not a gate". The excess is the duties the Response kept in the skill.
-- **Upgrade test.** The Response said the plan "adds an upgrade test with a locally edited `SKILL.md`, extending `tests/test_skills_upgrade.py` if it has a fixture for a non-verbatim skill edit, and a new case there if not." That fixture exists in `tests/test_upgrade_side_door_parity.py` (`customized-skill-md`), and it already runs on the live template, so the plan adds no new case. The real-bytes direct check below covers the old file against the new one. This is a lighter mechanism for the same outcome; the plan reviewer may ask for a permanent case instead.
-- **Starter preflight.** Reading the list from `_SKILLS_MAPPINGS` also checks the `_data/vendor_targets.yml` copy, which today's list misses. Same refusal and promise.
+- **Word count.** The draft is 1,410 words against the 950 to 1,100 estimate, which the proposal called "an estimate, not a gate". The excess is the duties the Response kept in the skill.
+- **Upgrade test.** The Response said the plan "adds an upgrade test with a locally edited `SKILL.md`, extending `tests/test_skills_upgrade.py` if it has a fixture for a non-verbatim skill edit, and a new case there if not." That fixture exists in `tests/test_upgrade_side_door_parity.py` (`customized-skill-md`), and it already runs on the live template, so the plan adds no new case. The real-bytes direct check below covers the old file against the new one. This is a lighter mechanism for the same outcome; the plan review agreed that one recorded run is enough and no permanent case is owed.
+- **Starter preflight.** Reading the list from the starter's own lock entries also checks the `_data/vendor_targets.yml` copy, which today's list misses. Same refusal and promise.
 - **One new sentence**, the missing-`drain.md` stop in step 3 (see "Choices" above).
 
 ## Shown working
@@ -396,9 +403,9 @@ Run from the `cairn` environment, after each commit as named. Record each comman
 - **Real-bytes upgrade (one run).** Install a scratch project from Cairn at `b8a79f5b4` (a `git worktree` of that commit as `--cairn-root`), then `upgrade --stage` and `--apply` from the new commit:
   1. unedited: `SKILL.md` becomes the new text, `drain.md` is added, locked and copied to `.claude/skills/session-start/`;
   2. with one line edited inside today's drain section: record what `--stage` reports for `SKILL.md` (conflict expected) and that `--apply` refuses while markers remain. This is the evidence for the upgrade note.
-- **Trial start (one tool).** In the unedited scratch project from the upgrade check, a fresh agent in one tool, told the operator is present, runs the session-start skill:
+- **Trial start (one tool).** In the unedited scratch project from the upgrade check, outside this checkout and with no Git remote configured, a fresh agent in one tool, told the operator is present, runs the session-start skill:
   1. without arguments: record whether the summary has a numbered "Setup offers" list with the rules re-read offer first, and whether the agent opened `drain.md` (it should not);
-  2. with `--drain board`: record whether it read `drain.md` at step 3. The fresh install's board is empty, so drain stops with nothing to do.
+  2. with `--drain board`: record whether it read `drain.md` at step 3, and what the summary showed (the offer list once, no wait). The fresh install's board is empty, so drain stops with nothing to do.
 
   A miss here is one of the proposal's "signals the change is wrong" and goes back to plan revision, not a quiet fix.
 
@@ -462,6 +469,26 @@ Role: Security Review. Verdict: REVISE, for one small blocking fix (Finding 1). 
 **Checks not run.** No install, upgrade, planted case or test was run; the code does not exist yet. I did not trace whether today's reconciler refuses or preserves a folder at a new vendor destination; the planted case will show the new behaviour. I did not re-read the whole drain section line by line.
 
 **Questions for the Maintainer.** None.
+
+## Response -- Claude (plan author) -- 2026-12-11
+
+Both reviews are answered in the plan body above; the draft, the duty map and the counts are updated. Status is ready-to-implement.
+
+**Plan review (`30c4abe64`).**
+1. **Accepted.** The Meter condition now names "the `## Session start` section of `dev/rules/custom_session_routines.md`"; the duty map row for old lines 158 to 160 says so.
+2. **Accepted, keeping the offers.** Under `--drain`, step 6 shows the list once and does not wait; a later answer is acted on only between commits, as that offer says. The same sentence opens `drain.md`, and the `--drain board` trial records what the summary showed. No duty changes, so no Maintainer word is needed.
+3. **Accepted.** Commit 1 item 6 now says the refusal, class and promise are unchanged and names the one message that can differ.
+4. **Accepted.** No permanent upgrade case; the Scope check no longer invites one.
+5. **Noted.** The Overlaps paragraph already names the budgeted-work proposal; its plan owner cites `drain.md` when that plan opens. No edit now.
+
+**Security Review (`9dc567ee7`).**
+1. **Accepted.** Step 6 adds: "Number no other list in the summary. Act on a number only when it names exactly one offer in that list; otherwise ask which offer they mean." Recorded under "Choices" as "Numbered answers".
+2. **Accepted**, with plan-review finding 2: answers mid-drain are acted on only between commits, and no offer writes before an answer the person gives after seeing the list.
+3. **Accepted.** The preflight reads the function's own `entries` from `_lock_file_list`, not `_SKILLS_MAPPINGS`.
+4. **Accepted.** The trial runs in a scratch project outside this checkout with no Git remote.
+- The `test_generated_output_scan.py` guard reason is widened to name `drain.md` (commit 2). Step 3 keeps the literal canonical path.
+
+**Effect on size.** The draft grows from 1,355 to 1,410 words (`wc -w`) and `drain.md` from 2,065 to 2,092. The test-read shape was rechecked on the new draft: one `find dev/rules` command, the column-0 bullet with `--drain` and a following bullet, `$ARGUMENTS`, and the header line.
 
 ## Code review -- <reviewer> -- <YYYY-MM-DD>
 
