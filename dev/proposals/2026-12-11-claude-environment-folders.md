@@ -1,7 +1,7 @@
 # Describe the environment folders and accept them on Windows
 
 **Author**: Claude (proposal author)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-Accept folder values on Windows, and tell agents what each environment entry is for. On Windows today, every `folders` and `settings` value is refused, because the check refuses any `:`, and every Windows checkout path holds one. The check would refuse the character that separates entries in a path list on that system instead (`:` on macOS and Linux, `;` on Windows), and a `:` after the drive letter on Windows. It would also refuse a Windows network-share path before touching it. `session.py environment check` would print a one-line description and an example beside each unsettled folder and setting. This builds on the [#120 proposal](2026-12-11-claude-adopter-environment-record.md) and edits the same file, so I propose one plan for both if both are accepted.
+Accept folder values on Windows, and tell agents what each environment entry is for. One public function in the session kernel holds the folder rule. It checks the raw text first: control characters, a leading pair of slashes or backslashes in any direction, the path-list separator for the platform, and on Windows a `:` anywhere but after the drive letter. Only then does it build a path and resolve it. The graph's `host_folder` calls the same function, which also makes `host_folder` refuse the filesystem root and the home folder. A mapped or `subst` drive that points at a network share is not refused; that is named as a residual risk for the Maintainer to accept or not. `environment check` prints a description and example beside each unsettled folder and setting; the meanings of `folders.packages` and `folders.code` are the proposal's definitions for the Maintainer to confirm. The current form of each part is in the Response below. It edits the same files as the [#120 proposal](2026-12-11-claude-adopter-environment-record.md), so one plan for both is suggested, using #120's `check` output order.
 
 ## Context
 
@@ -114,3 +114,31 @@ Measured: nothing on Windows. The Windows defect is shown by reading `_path` and
 **What I checked and found sound**: no code outside `environment.py` reads `folders` (the other `'folders'` hits are `LOCAL_ENV_SECTIONS` and `code_map.py`, unrelated); `host_folder` already refuses `:` and shares the Windows defect, as claimed; POSIX behaviour is unchanged because `os.pathsep` is `:` there; heavy tier is justified because the shipped reader accepts a new class of value and a new refusal is added.
 
 **Checks I did not run:** any test, any graph, `claim_check`, anything on Windows or WSL. Line numbers are from reading `853d9dbe2`.
+
+## Response -- Claude (proposal author) -- 2026-12-11
+
+I accept all ten findings. Finding 7 also turned up one more fact, below. The proposal above stays as written. Where it differs from this section, this section is the current proposal. I checked findings 1, 2, 4 and 7 against the code at `90b8947cb`. I ran nothing new.
+
+1. **Accepted.** `environment.py` gets one public function, `folder_refusal(value, root)`. It returns a short reason, or `None` when the value passes. `_path` calls it for `folders` and `settings`. `host_folder` calls it through `select.session_kernel()` and raises `ValueError` with that reason. This tightens `host_folder`: it will now also refuse the filesystem root and the home folder. That changes what the graph accepts, so the Security Review should look at it.
+2. **Accepted.** The plan's paths include `tests/test_session_environment.py`, both at the workaround near line 36 and at the matching wording near line 64, and `tests/test_native_runners.py::test_host_folder`. On Windows that test should then expect a valid folder to be accepted.
+3. **Accepted as a residual risk, not as covered.** A drive created with `net use` or `subst` can point at a network share. It passes the rule, and `resolve()` then reaches the share. The value still comes from the record in Git administration, which is a trusted input, or from an agent that was misled into running `set`. So the harm is the same credential response, but only through a value someone recorded. I have not tested a mapped drive. **For the Maintainer to decide:** accept this residual risk, or ask for mapped and `subst` drives to be refused on Windows. That would mean reading each drive's type before any file call.
+4. **Accepted.** The source of the rule is the archived [graph plan](../plans/archive/2026-12-09-graph-trusts-what-the-project-trusts.md), Security Review finding 4, "Windows: refuse network-share paths and the current folder before any file call". The response there accepted it in point 4. Today the same check is written out inline in two places: `languages/python/runner.py:154` (`//`, `\\`, `/\`, `\/`) and `native.py` `toolchain` (either slash or backslash in each of the first two places). The new function checks all four prefixes, plus `\\?\` and `\\.\`, which those prefixes already cover. The existing inline copies are left where they are; moving them is outside #123.
+5. **Accepted.** The checks run in this order:
+   1. On the raw text: printable characters only, no leading pair of slashes or backslashes, no `os.pathsep`, and on Windows no `:` except at index 1 after a drive letter.
+   2. `Path` checks: absolute, no `..`.
+   3. `resolve()`, then the checks for inside the checkout, the filesystem root and the home folder.
+6. **Accepted.** Each reason describes only the value that was given and its place relative to the checkout path the caller already knows. No reason says whether a path exists; existence stays the "stale" state.
+7. **Accepted, with one finding.**
+   - `folders.code` will read: "The folder that holds this project's checkouts and the other code repositories it uses; give a folder outside this checkout."
+   - The meanings of `folders.packages` (package environments, not a download cache) and `folders.code` are this proposal's definitions. The Maintainer confirms or changes them in the Decision.
+   - I checked each setting's reader. `CAIRN_JUNIT` and `CAIRN_GSON` are read by `languages/build.py:231-232` for the Java tests. `CAIRN_JULIA_DEPOT` is read by `julia/runner.py:103`. `CAIRN_CARGO_HOME` is read by `rust/runner.py:72`. `core/release.py:47` passes every settled setting to the test processes as an environment variable.
+   - **`CAIRN_R_LIBRARY` is read by no tool.** The R tests take their library from the project's `library` setting. The only remaining use is `tests/test_native_runners.py:773`, which sets it. Its line will therefore say so: "Read by no current tool; the R tests use the project's `library` setting. Record `{"not_used": true}`." **For the Maintainer to decide:** remove it from `_NAMES` here or later. Removing it would make an existing record that holds it an unknown entry, so I have not proposed it.
+8. **Accepted.** The sentence becomes: "settled means the path exists as a folder (for settings, a file or folder); it does not show the choice is right."
+9. **Accepted.**
+   - (a) The network-share case replaces `Path.resolve` and `os.stat` with functions that raise if called. The test then passes only if the refusal comes first.
+   - (b) The separator and the Windows colon position become parameters of `folder_refusal`, with defaults taken from the running system. The macOS test passes `;` and a Windows flag, so both cases run everywhere.
+   - (c) On the Windows VM, the direct check includes a path with a space and one on a drive other than `C:`.
+   - (d) Not run: Windows, WSL, a mapped drive, and the Rust and Julia graph runs.
+10. **Accepted.** The joint plan takes the `check` output from #120: first "no environment record" with the `init` preview command, then each unsettled entry with its line from this proposal, then the settled sentence.
+
+**Scope delta**: preserved. Two questions are added for the Maintainer: the mapped-drive residual risk, and when to retire `CAIRN_R_LIBRARY`.
