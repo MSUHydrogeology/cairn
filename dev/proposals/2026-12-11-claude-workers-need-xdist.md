@@ -1,0 +1,111 @@
+# Refuse `run -n` at once when pytest-xdist is missing
+
+**Author**: Claude (proposal author)
+**Status**: awaiting-review
+**Proposed tier**: light
+**Plan review**: none (light tier has no plan)
+**Opened**: 2026-12-11
+**Rules that apply**: `dev/agent_collaboration.md` > "Cairn Plain Language" rule 12 (an error message says what happened, why, and what to do next) and "Review rules" (test tooling is not a high-risk surface); `dev/rules/protected-surfaces.md` (shipped Python templates); `dev/rules/testing.md`
+
+## Decision summary
+
+`test_graph.py run -n N` starts pytest with `-n N --dist=load`. If the Python that runs the tests lacks pytest-xdist (the plug-in that provides `-n`), the graph today spends the whole pre-test analysis and then refuses with "pytest targets or graph plugin did not match the graph request". The reason is never named. I propose two changes:
+
+1. **Before the analysis**, the run checks whether that Python can import `xdist`. If it cannot, the run stops with "`-n` needs pytest-xdist".
+2. **In the plug-in**, the launch check names which condition failed. A requested `-n` that pytest did not load gets its own message. This catches the cases the first check cannot see.
+
+No run that works today is refused. No exit code changes: both refusals exit 4, as today's does. I propose the light tier.
+
+## Context
+
+LHM reported this in [#131](https://github.com/MSUHydrogeology/cairn/issues/131): Windows, Cairn 0.11.0, pytest 9.1.1, no pytest-xdist in the project's Python. Each attempt cost the pre-test analysis, about two minutes there (LHM's figure; I did not measure it). Finding the cause took a captured launch and a wrapped check. The issue asks for an early check, and failing that a refusal that names the first difference.
+
+On 2026-12-11 the Maintainer said in chat: "Write proposals to repair the others in sequence, and get them reviewed."
+
+**What I checked**, by reading the code at `5c17258bd` and running pytest directly. I used macOS, Python 3.13.13, pytest 9.0.3 and pytest-xdist 3.8.0 from the `cairn` environment. I ran nothing on Windows and did not run the graph itself.
+
+- **Where `-n` is added.** `start_pytest` in `templates/modules/default-on/_test_graph/languages/python/runner.py` appends `-n N --dist=load` when workers are asked for. It then appends `--` and the test paths.
+- **What pytest does without xdist.** I loaded a small plug-in that prints pytest's early parse, and blocked xdist with `-p no:xdist`. With `-n 4 --dist=load -- test_a.py`, pytest's file list was `['4', 'test_a.py']` and it had no `numprocesses` option. With xdist loaded, the list was `['test_a.py']` and `numprocesses` was present. Without the graph's plug-in, pytest itself says "unrecognized arguments: -n --dist=load". The graph's plug-in runs first and refuses with its own message instead.
+- **Why the message misleads.** `_check_launch_targets` in `.../python/plugin.py` hashes pytest's file list and compares it with the hash the runner sent. The stray `'4'` changes the hash, so the check reports a target mismatch. One message covers four conditions: the targets, `--pyargs`, the results option, and the plug-in's own path.
+- **A second way to reach it.** With `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1` and xdist installed, the result was the same: file list `['2', 'test_a.py']`, no `numprocesses`. The runner drops only `PYTEST_ADDOPTS` and `PYTEST_PLUGINS` from the child's environment, so this variable reaches pytest. A project's pytest settings could also block xdist with `-p no:xdist`. An import check cannot see either case.
+- **Where the analysis starts.** In `_prepare_run` in `.../core/store.py`, the project's Python is probed (`observe_project_python`) or the tools' Python is measured (`_measure_environment`). Both happen before `select.read_worktree`, which starts the selection analysis. For `--resume`, the saved worker count is restored later, after the analysis.
+- **The twins.** `plugin.py`, `runner.py` and `store.py` under `templates/modules/default-on/_test_graph/` are byte-identical to their `dev/tools/_test_graph/` copies (`cmp`).
+
+## Proposal
+
+### 1. Check for pytest-xdist before the analysis
+
+- **Project Python.** `_PROJECT_PROBE` in `runner.py` already checks for pytest. It also reports `"xdist": importlib.util.find_spec("xdist") is not None`. `find_spec` locates the module without importing it. `observe_project_python` accepts that one extra true-or-false key and returns it. Its `Promises:` list gains one line: it reports whether the selected Python can import pytest-xdist. The stored stamp and the environment fingerprint do not change, because they are built from `version` and `measurement` only.
+- **Tools' Python.** When no project Python is configured, pytest runs as `sys.executable -m pytest`. The run calls `importlib.util.find_spec("xdist")` in its own process.
+- **The refusal.** In `_prepare_run`, right after the probe or measurement and before `read_worktree`, a run with workers and no xdist prints this and returns exit 4, like the other "nothing recorded" refusals there:
+
+  > nothing recorded: `-n` needs pytest-xdist, and the project's Python (<path>) cannot import it. Run without `-n`, or install pytest-xdist in that Python.
+
+  For the tools' Python the words are "the Python running the test graph (<path>)". The path goes through `select._safe`, as the other refusals in `_prepare_run` do.
+- **`--resume`.** `--resume` refuses `-n` on the command line, so the early check does not fire. The same check runs once the saved options are restored. That is after the analysis but still before any launch.
+- **`--preview`.** With the tools' Python, preview runs the check too. With a project Python, preview runs no program today, so it does not check. I leave that as it is.
+- **Remote runs.** A `run --launcher <host>` forwards `-n` to the host, where the same `run` makes the check.
+
+### 2. Name the failed condition in the plug-in
+
+`_check_launch_targets` keeps every refusal and the same order of work. It raises a separate `pytest.UsageError` for each condition:
+
+- **First**, if workers were requested and pytest has no `numprocesses` option: "`-n` needs pytest-xdist, but pytest did not load it: it is not installed in this Python, plug-in autoloading is off, or the pytest settings block it. Run without `-n`, or make pytest-xdist load."
+- File arguments differ from the request: "pytest's file arguments did not match the files the graph asked for".
+- `--pyargs` is set: "pytest's `--pyargs` option is set; the graph runs files, not packages".
+- The results option is missing: "the graph's results option did not reach pytest".
+- The plug-in path differs: "pytest loaded the graph plug-in from <actual>, not <expected>". Both paths are printed with Python's `ascii()`, so a control character shows as an escape. The plug-in imports no display encoder, and I do not add one.
+
+The issue also asks to name the unexpected target, such as `'4'`. The plug-in receives only a hash of the expected list, so it cannot say which argument is extra. The common case, a stray worker count, is now covered by the first message. I do not propose sending the full list; see "Alternatives considered".
+
+### Fit and cost
+
+The change touches three shipped files and their `dev/tools/` twins: about 10 lines in `runner.py`, about 10 in `store.py` and about 15 in `plugin.py`. It adds one key to the probe's internal output and nothing else: no option, file or public name.
+
+**What could go wrong.** The early check uses the probe's isolated mode (`-I`), which does not include the project's `pythonpath` folders. So an xdist reachable only from those folders would be refused early, though the launch could import it. I know of no project that vendors xdist that way. If one appears, the probe can add those folders, as the launch bootstrap does.
+
+**Overlaps.**
+
+- `store.py` is claimed now by the #126 work ([plan](../plans/2026-12-11-graph-crlf-working-copies.md)).
+- `store.py` and the selection analysis are also changed by the [#130 proposal](2026-12-11-claude-graph-link-speed.md).
+- The project Python probe is near the [#128 proposal](2026-12-11-claude-native-runs-see-the-project-python.md), which concerns native runs.
+
+These edits are in different functions. I suggest landing this after #126, so only this change rebases.
+
+**Tier.** Light. The review rules say test tooling, the test graph included, is not a high-risk surface. `dev/rules/protected-surfaces.md` lists Python templates as high risk. But the tier rule gives heavy only when a change "alters what a high-risk surface does or accepts". The plug-in accepts exactly what it accepts today. The early check refuses only runs that would fail later anyway. No refusal is added in the upgrade path, so the attacker analysis in "Review rules" does not apply.
+
+## Rationale
+
+The cost is concrete: two minutes per attempt on LHM's machine, and a debugging session to find a missing package. Rule 12 asks a message to say what happened and what to do. Both facts are cheap to get: the probe already runs the project's Python, and the plug-in already knows the requested worker count from the launch request. The early check covers the reported case. The plug-in message covers the cases an import check cannot see, such as autoloading turned off.
+
+## Alternatives considered
+
+- **Only the plug-in message.** It fixes the wording, but each attempt still costs the whole analysis. The issue asks for the early check first.
+- **Only the early check.** It misses autoloading turned off and a settings file that blocks xdist. Those runs would still get today's misleading message.
+- **Run serially when xdist is missing.** That silently changes what was asked. A run without workers may take several times longer and exceed a time limit the caller planned for.
+- **Send the full expected file list to the plug-in, so it can name the stray argument.** The list can hold up to the approved file count, and a Windows environment variable holds at most 32,767 characters (Microsoft's documented limit; I did not test it). The named-condition message plus the xdist check covers the reported case without it.
+- **Pass `-p xdist` so pytest loads xdist even with autoloading off.** That changes which plug-ins a graph run loads. That is a larger question than this repair.
+- **Do nothing.** Each adopter without xdist pays the analysis and then reads code, as LHM did.
+
+## Documentation / doctrine surface
+
+No rule, doctrine or `AGENTS.md` text changes. The test-graph module page (`templates/modules/default-on/test-graph.md` and `dev/modules/test-graph.md`) already says pytest-xdist is needed for `-n`. I add nothing there. The changelog line goes in with the implementation commit.
+
+## Evidence / verification plan
+
+**Measured**, as listed under Context: pytest's parse with xdist blocked, with xdist loaded, and with autoloading off. Everything else is from reading the code.
+
+**Not measured:** LHM's two minutes; Windows; pytest 9.1.1.
+
+**During implementation**, run each check once on macOS:
+
+- **Plug-in message.** Add one permanent test to `tests/test_test_graph_port.py`, beside `test_serial_graph_refuses_configured_workers_before_running_cases`. It sets `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1`, runs `run -n 2 --files` on the fixture, and expects exit 4, stderr naming pytest-xdist, and no test run. This guards a promised refusal through the public entry, and it needs no environment without xdist.
+- **Early check.** A direct check, not a permanent test. Configure a project Python that has pytest but not pytest-xdist, and run `run -n 2 --files <one file>`. Confirm it refuses before the selection analysis starts.
+
+A bug in the early check hides little: the run still reaches the plug-in's new message, only later. So I do not propose a permanent test for it. Graph results for the touched files are refreshed in the usual batch.
+
+## Signals the change is wrong
+
+- A run with pytest-xdist installed and loadable is refused by the early check.
+- An adopter without xdist still waits through the analysis before the refusal (outside `--resume`).
+- The plug-in names a condition other than the one that failed.
