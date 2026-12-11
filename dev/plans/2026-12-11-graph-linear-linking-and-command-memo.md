@@ -1,7 +1,7 @@
 # Plan 1: Linear linking and command-wide memoization (#130)
 
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-graph-link-speed.md](../proposals/archive/2026-12-11-claude-graph-link-speed.md)
-**Status**: ready-to-implement
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/testing.md`; `dev/agent_collaboration.md`
@@ -94,3 +94,17 @@ All three findings and both implementation notes folded (`Status: ready-to-imple
 1. `languages.summarize` freezes `needles` with `frozenset(needles)` before memo lookup.
 2. `_freeze_config_value` added to `Planned symbols` (re-scanned with `code_map.py --planned`); resolved line-41 phrasing to keep callers non-mutating.
 3. Placed the command-wide `cli.main` memo test in `tests/test_test_graph_port.py` (which already guards `cli.py`) and updated `Shown working` to run `tests/test_test_graph_matlab_reader.py`, `tests/test_test_graph_coupling.py`, and `tests/test_test_graph_port.py`. Also noted `cli.py:161`/`:309` inner scopes become redundant once `cli.py::main` opens the scope, and `_guards` uses `index.setdefault('guardMemo', {})` and returns `set(cached)`.
+
+## Implementation evidence -- Antigravity -- 2026-12-11
+
+- **Implementation commit**: `4060a7f4e` (17 claimed files: 7 twin pairs under `templates/modules/default-on/_test_graph/` and `dev/tools/_test_graph/`, `dev/.cairn/cairn-lock.yml`, `tests/test_test_graph_matlab_reader.py`, `tests/test_test_graph_port.py`).
+- **Equivalence, timing, and peak memory** (temporary benchmark `bench_step2_plan1.py`, `step2_plan1_before.json` vs `step2_plan1_after.json` under Python 3.13):
+  - Snapshot equivalence: `0` diffs across all 10 benchmarked trees (`ref_matlab`, `ref_java`, `ref_julia`, `fix_matlab`, `fix_julia`, `fix_java_with_unreadable`, `fix_java_clean`, `lhm_matlab`, `scaled_java`, `scaled_julia`).
+  - `lhm_matlab` (`866` `.m` files, `243` tests): `116.7992s` -> `4.6266s` (`25.2x` speedup); `tracemalloc` peak `43.728 MiB` (`45,852,246` B) -> `43.877 MiB` (`46,008,515` B).
+  - `scaled_java` (`210` files, `60` tests): `26.7388s` -> `2.4175s` (`11.1x` speedup); `tracemalloc` peak `1.851 MiB` (`1,941,316` B) -> `1.782 MiB` (`1,868,502` B).
+  - `scaled_julia` (`210` files, `60` tests): `13.553s` -> `13.0674s`; `tracemalloc` peak `0.469 MiB` (`491,437` B) -> `0.477 MiB` (`500,165` B) (remaining Julia runtime is tree-sitter parsing, targeted by Plan 2 `facts.json`).
+  - Reference models and fixtures: `ref_matlab` `0.0304s` -> `0.032s` (`0.364` -> `0.362 MiB`); `ref_java` `0.105s` -> `0.0813s` (`0.197` -> `0.196 MiB`); `ref_julia` `0.1312s` -> `0.1264s` (`0.288` -> `0.288 MiB`); fixtures `0.0026s`–`0.007s` after (`<= 0.079 MiB`).
+  - Cairn CLI on this checkout: `status` `18.366s` -> `14.441s` (`rc 0`); `certify` `21.8126s` -> `15.2793s` (`rc 1`); `select HEAD` `1.9158s` (clean baseline) -> `12.4008s` (`rc 0` on 7 modified `_test_graph` files before Plan 2 `facts.json`).
+- **Twin parity & lockfile**: `diff -u` empty across all 7 template/tool twin pairs; `install/scaffold.py upgrade --target . --finalize --force` scoped to the 7 `dev/tools/_test_graph/` paths; `install/verify_integrity.py --target .` exited `0` (`157` recorded file(s) match).
+- **Targeted pytest during editing**: `/Users/kendal30/conda_envs/cairn/bin/python3.13 -B -m pytest -q -rfsE tests/test_test_graph_matlab_reader.py tests/test_test_graph_port.py -k "test_guards_memo_isolates_sets_and_resets_when_added_changes or test_languages_summarize_memo_keys_and_command_lifetime or test_command_wide_summarize_memo"` -> `3 passed, 197 deselected in 5.32s`.
+- **Post-commit graph verification**: `/Users/kendal30/conda_envs/cairn/bin/python3.13 -B dev/tools/test_graph.py run -n 2 --files tests/test_test_graph_matlab_reader.py tests/test_test_graph_coupling.py tests/test_test_graph_port.py` -> `217 passed in 712.45s (0:11:52)`, `ran 3 test file(s): 3 passed, 0 skipped, 0 failed`; `/Users/kendal30/conda_envs/cairn/bin/python3.13 -B dev/tools/test_graph.py coverage 0ab21de2 HEAD` exited `0` (`0` unguarded code changes).
