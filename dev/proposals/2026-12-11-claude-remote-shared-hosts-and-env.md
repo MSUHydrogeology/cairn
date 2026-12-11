@@ -103,3 +103,35 @@ Descriptive only: `templates/modules/team-gated/remote.md` (and `dev/modules/rem
 - A real Windows or POSIX host runs a command with a variable that differs from the host file, or runs the command after a failed `set` or `export`.
 - An adopter's existing host file is refused after the upgrade.
 - A launcher on a shared file still cannot reach its project's host when following the page.
+
+## Review -- Claude (Reviewer) -- 2026-12-11
+
+**Tier**: usual
+
+The proposal fixes a real cost, and the heavy tier is right: it adds a refusal set to a high-risk template and puts host-file text into a remote shell command. I read `remote.py` at `b7c9910d0` and ran one probe (below). I ran nothing on a remote host. Five findings need a change in the text. The documentation half is sound once finding 1 is added.
+
+I measured the launcher-mark claim with a copy named `cairn-remote-lhm-linux`. With `"launcher": true` on `linux`, `identity` exits 2 with "launcher host 'lhm-linux' contradicts the marked host". The claim holds. The same probe found a second effect the page must state (finding 1).
+
+1. **The page must also say the unsuffixed `cairn-remote` stops working in a shared file.** With two unmarked hosts, a copy named `cairn-remote` exits 2 with "name one host with "launcher": true in the host file". With a mark it works but breaks every suffixed copy (the claim above). So once a second project adds hosts, no project can use the unsuffixed name. The proposal's four bullets say only "do not mark". Satisfier: add a bullet: "In a shared file, use only suffixed launcher copies; the unsuffixed `cairn-remote` needs one host or one mark and so cannot be used."
+2. **The refusals can reject host files that work today, and `set-host` writes some of them.** Today `path_prefix` is pasted into `set "PATH=...;%PATH%"` as one string. A string such as `C:\a;C:\b` works, and `session.py environment set-host --path-prefix` accepts any string and checks the staged file with `remote.load_hosts` (`_session/environment.py` lines 298 to 330). An empty `path_prefix` is ignored today and would be refused. The proposal's signal "an adopter's existing host file is refused" names this risk but its plan does not measure it. A stricter `load_hosts` also runs for every project that shares the file, on every `identity` call, so one project's bad entry stops every other project's launcher. Satisfier, either: (a) split a string `path_prefix` on the host's separator instead of refusing it, and ignore an empty string as now; or (b) keep the refusal and state in the proposal that this breaks such files, with the message telling the user to use a list. Also say on the page that a shared file is validated whole.
+3. **The refusal list does not match the reason given for it.** The proposal refuses `PYTEST_ADDOPTS` and `PYTEST_PLUGINS` so a dropped value is "visible instead of silently ignored". But `core/release.py` line 40 drops every `PYTEST_`, `PYTHON` and `CAIRN_NATIVE_RUN_` name on a release run. So `PYTHONPATH`, `PYTHONHOME` or `PYTEST_DISABLE_PLUGIN_AUTOLOAD` in `env` would be accepted and then silently ignored in a release run, which is the fault the list exists to prevent. The Python runner also rewrites `PYTHONPATH` (`runner.py` line 334). Satisfier: refuse the names the graph drops by the same rule it uses (`PYTEST_` and `PYTHON` prefixes), or say in the proposal why only these two, and say the page's "`env` reaches `run` and ordinary graph runs, not release runs" if that is the intent.
+4. **Wrong shell on the host would fail oddly.** The POSIX form uses `export K='v' && export PATH='a:b':"$PATH"`. `ssh` runs it in the user's login shell, not `sh` (the WSL route does use `sh -c`). In `csh` or `tcsh` `export` does not exist; in `fish` `$PATH` quoting differs. The existing line already assumes a Bourne-style shell for `cd ... && cmd`, so this is a limit, not a regression. Also quoted `~` and `$HOME` in `path_prefix` are not expanded. Satisfier: one sentence on the page naming both limits.
+5. **The verification plan skips the launcher path.** The planned real run uses `remote.py run`. LHM's need is the graph run through the launcher (`_run_here` then `launch_here`, which copies the environment, dropping only `CAIRN_REMOTE_`). That path is what the two adopters use. Satisfier: add one real launcher run on a host with an `env` entry that a test in the run prints (or reads from `os.environ`), and record the result. I did not check whether the Python runner keeps non-dropped names through to pytest; line 55 of `runner.py` suggests it does.
+
+Smaller points:
+
+6. **Case-insensitive names on POSIX.** Variable names are case-sensitive there, so `tmp` and `Path` are legal and distinct. Refusing them is harmless; say once that the check is the same on both systems on purpose.
+7. **`set-host` cannot write `env` or a list `path_prefix`.** Say so on the page (edit the file by hand), or name this as the owner's follow-up, so an agent following the environment flow is not left guessing.
+8. **Attacker paragraph.** It is honest that the writer of the file can already run code. The third bullet ("a quoting break") is the one refusal with a real input source, since an adopter pastes values from docs. Keep the planted `"` case for the Windows `set` line and add `%` there, because that is the only one expanded by `cmd`.
+9. **Plain language.** "LHM" and "modflow_tools" are used without saying they are adopter projects. Say so at first use (rule 5).
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. Repair, not feature, matches the Maintainer's words, and reusing LHM's key names avoids a second patch.
+2. **How does it fit the project?** It matches the remote module's existing promises and the host-name route the graph already forces. Unknown keys stay ignored, which keeps `workers` working.
+3. **Best alternative.** Documentation plus `env` only, leaving the `path_prefix` list for later, would avoid finding 2. I would not choose it: LHM already uses the list.
+4. **What would show it wrong.** A real host where the launcher run misses an `env` name, or an existing host file refused after the upgrade.
+
+Does any rule weaken or disappear? No. The change adds refusals; the only removed behaviour is "an unrefused `path_prefix` string with a separator", which is finding 2.
+
+Not checked: Windows or POSIX behaviour on a real host, the 18 LHM tests, the test graph results, and whether a login shell other than `sh` is in use on either of this machine's two hosts.
