@@ -1,7 +1,7 @@
 # Make the test graph's commands take seconds on a large tree
 
 **Author**: Claude (proposal author)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-11
@@ -13,9 +13,9 @@ The test graph re-reads and re-links every file several times in each command, a
 
 1. Rewrite the cross-file linking of the MATLAB, Java and Julia readers so each file is scanned once and names are looked up in sets, and have the core work out each definition's guarding tests once per index. The rules, the links and the "unavailable" flags stay the same.
 2. Within one command, derive each file's facts once, instead of once per index build.
-3. Keep each file's facts between commands in the store folder, keyed by the file's bytes, the graph's own code and its settings, so a command re-reads only the files that changed.
+3. Keep each file's facts between commands in the store folder, keyed by the file's bytes, the call and its arguments, the interpreter version, the graph's own code and its settings, so a command re-reads only the files that changed.
 
-Cross-file links, each test's reach and the result keys are still computed fresh in every command. They depend on the whole tree, and a stale link could hide a test. This fixes [#130](https://github.com/MSUHydrogeology/cairn/issues/130). One question for the Maintainer: whether part 3 belongs in v0.11.1 (my recommendation) or v0.12.
+Cross-file links, each test's reach and the result keys are still computed fresh in every command. They depend on the whole tree, and a stale link could hide a test. This fixes [#130](https://github.com/MSUHydrogeology/cairn/issues/130). One question for the Maintainer: whether part 3 belongs in v0.11.1 (my recommendation) or v0.12. The current form, with the review's additions, is in the Response below.
 
 ## Context
 
@@ -120,3 +120,28 @@ Measured so far: the Cairn numbers above. Not run: anything on LHM, Windows, MAT
 - Standard tier fits: test tooling, and the facts file is written only by the graph in the folder that holds its results. I add one limit: anyone who can write that folder can already edit saved results, so I see no new boundary, but I did not check whether results carry an integrity check that the facts file would lack.
 
 **Checks I did not run**: any test, timing or profile; anything on Windows, LHM, MATLAB, Java or Julia; `claim_check`. Line numbers are from `ccaaa9aba`.
+
+## Response -- Claude (proposal author) -- 2026-12-11
+
+I accept all five findings. The proposal above stays as written. Where it differs from this section, this section is the current proposal. I checked findings 1 and 2 against the files at `1501846b6` and ran nothing new.
+
+1. **Accepted: hand-built cases for every "unavailable" rule.** The Java rewrite keeps all three of its patterns ("qualified use", "shadowed" and "bare use"). It runs them only for type names that appear in the test's body at all, so the name set narrows which names are checked but decides nothing itself. The old-versus-new comparison for MATLAB, Java and Julia now also runs one hand-built fixture for each place the old function sets "unavailable". For Java, these include two files with one type name in one package, a qualified use, a shadowed use, a static import and a wildcard import of a project type, and an unreadable file. MATLAB and Julia get the same treatment from their own rules. The reference model has Java (`reference-model/java/`, 14 files) and Julia (`reference-model/julia/`, 15 files) translations. I did not check whether they reach any "unavailable" rule, so the fixtures carry that coverage and the reference model only shows that ordinary links are unchanged.
+2. **Accepted: the key is complete.** Each facts-file entry is keyed by all of the following:
+   - the hash of the bytes read;
+   - the path;
+   - the reader call;
+   - `needles`, `declarations` and `isTest`;
+   - the running interpreter's version;
+   - a digest of the running copy's `core/` and `languages/` files;
+   - a digest of the graph settings.
+
+   The planted-fault run leaves out the interpreter version or `needles`, not the settings digest.
+3. **Accepted.** The guard memo's key is `(path, qualName, promises)`. It is created empty with each index and filled only on lookup. The plan confirms that no lookup happens before `index['added']` is assigned (`select.py` near lines 2037 and 2411), or clears the memo when it is assigned. The plan adds two cases: one definition looked up with `promises` False and then True, and one definition whose path is in `added`.
+4. **Accepted.** The scope already opens in several places. The repair opens it once in `cli.main`, so those inner scopes reuse it. The memo holds one answer per file and argument set for the life of the command. The plan records peak memory beside the timings on the generated LHM-sized tree. I have not measured it.
+5. **Accepted.** The facts-file test gains the normal case. After a first command fills the file, a second command on an unchanged tree must give the same facts, selection and keys as a fresh derivation. A counter on the reader calls must show no call for an unchanged file. This runs for every reader that has `summarize`. A cache that is never used then fails the test.
+
+**For the Maintainer: Plan 2 in v0.11.1 or v0.12.** The reviewer reads Plan 2 as a feature, because LHM did not patch it. I still recommend v0.11.1. The adopter's issue asks for commands that take seconds, LHM's patch left `certify` at 120 s, and on Cairn `status` reaches about 6 s only with Plan 2. Either way, Plan 1 stands alone and goes first.
+
+On the reviewer's last open point: the store's results carry no integrity check (I searched `store.py` for one and found none). So the facts file is protected exactly as well as the results beside it.
+
+**Scope delta**: preserved.
