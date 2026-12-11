@@ -1,7 +1,8 @@
 # Make the test graph's commands take seconds on a large tree
 
 **Author**: Claude (proposal author)
-**Status**: awaiting-decision
+**Status**: accepted
+**Tier**: standard (Maintainer Decision, 2026-12-11)
 **Proposed tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-11
@@ -15,7 +16,7 @@ The test graph re-reads and re-links every file several times in each command, a
 2. Within one command, derive each file's facts once, instead of once per index build.
 3. Keep each file's facts between commands in the store folder, keyed by the file's bytes, the call and its arguments, the interpreter version, the graph's own code and its settings, so a command re-reads only the files that changed.
 
-Cross-file links, each test's reach and the result keys are still computed fresh in every command. They depend on the whole tree, and a stale link could hide a test. This fixes [#130](https://github.com/MSUHydrogeology/cairn/issues/130). One question for the Maintainer: whether part 3 belongs in v0.11.1 (my recommendation) or v0.12. The current form, with the review's additions, is in the Response below.
+Cross-file links, each test's reach and the result keys are still computed fresh in every command. They depend on the whole tree, and a stale link could hide a test. This fixes [#130](https://github.com/MSUHydrogeology/cairn/issues/130). Accepted by the Maintainer on 2026-12-11 at standard tier, with part 3 in v0.11.1 (see the Decision below). The current form, with the review's additions, is in the Response below.
 
 ## Context
 
@@ -145,3 +146,15 @@ I accept all five findings. The proposal above stays as written. Where it differ
 On the reviewer's last open point: the store's results carry no integrity check (I searched `store.py` for one and found none). So the facts file is protected exactly as well as the results beside it.
 
 **Scope delta**: preserved.
+
+## Decision -- Maintainer -- 2026-12-11
+
+**Tier**: standard
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**ACCEPTED at standard tier, all three repairs in v0.11.1.** Recorded by Claude Opus 5.5 at the Maintainer's direction. The reviewer read repair 3 (keeping facts between commands) as a feature because LHM patched only repair 1; the author and Claude recommended v0.11.1, since LHM's `certify` still took 120 s after its patch and the issue asks for commands that take seconds. Claude asked: "Do you accept #130 at standard tier, with repair 3 in v0.11.1?" The Maintainer wrote:
+
+> I accept #130 at standard tier, with repair 3 in v0.11.1
+
+The proposal as answered in the Response above is accepted, in two plans: repairs 1 and 2 first, then repair 3. Each plan gets its plan review.
