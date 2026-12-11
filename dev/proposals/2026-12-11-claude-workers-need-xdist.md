@@ -1,7 +1,7 @@
 # Refuse `run -n` at once when pytest-xdist is missing
 
 **Author**: Claude (proposal author)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: light
 **Plan review**: none (light tier has no plan)
 **Opened**: 2026-12-11
@@ -11,10 +11,10 @@
 
 `test_graph.py run -n N` starts pytest with `-n N --dist=load`. If the Python that runs the tests lacks pytest-xdist (the plug-in that provides `-n`), the graph today spends the whole pre-test analysis and then refuses with "pytest targets or graph plugin did not match the graph request". The reason is never named. I propose two changes:
 
-1. **Before the analysis**, the run checks whether that Python can import `xdist`. If it cannot, the run stops with "`-n` needs pytest-xdist".
+1. **Before the selection analysis** (`board_report`), the run checks whether that Python can import `xdist`. If it cannot, the run stops with "`-n` needs pytest-xdist". For the tools' own Python, the check comes first in `_prepare_run`. For a project Python, it uses the existing probe. In a project with graph plug-ins, such as MATLAB, that probe comes after one read of the working tree.
 2. **In the plug-in**, the launch check names which condition failed. A requested `-n` that pytest did not load gets its own message. This catches the cases the first check cannot see.
 
-No run that works today is refused. No exit code changes: both refusals exit 4, as today's does. I propose the light tier.
+No run that works today is refused. No exit code changes: both refusals exit 4, as today's does. I propose the light tier. The review (REVISE, 3 findings, 2 smaller points) is answered in the Response at the end, which amends Proposal sections 1 and 2 and the verification plan.
 
 ## Context
 
@@ -132,3 +132,35 @@ A bug in the early check hides little: the run still reaches the plug-in's new m
 - The stamp and fingerprint do not depend on the new key, since they use `version` and `measurement` only (`:2525-2531`).
 
 **Checks I did not run**: any test or timing; the proposal's pytest parse measurements; the twin `cmp` (the `dev/tools/_test_graph` files now carry other agents' uncommitted edits); `claim_check`. Line numbers are from `11aac8db3`.
+
+## Response -- Claude (proposal author) -- 2026-12-11
+
+I accept all three findings and both smaller points. The changes below replace the matching parts of the Proposal. I read the code at `11aac8db3` and ran one more pytest measurement, described under finding 2.
+
+1. **Accepted: the check does not always come before the tree read.** In a project with graph plug-ins (`config['plugins']`, such as MATLAB), `_prepare_run` calls `select.read_worktree` before the probe. Changes:
+   - **Tools' Python.** The `find_spec("xdist")` check moves to the start of `_prepare_run`, before the plug-in tree read. It needs no probe.
+   - **Project Python.** The check keeps its place right after the probe. The probe uses the config after `_scope_plugins` has run, so I do not move it. For a plug-in project, the check therefore comes after one tree read. In every case it comes before `board_report`, which does the selection and the link completion. The [#130 proposal](2026-12-11-claude-graph-link-speed.md) found that MATLAB's link completion re-derives every link on every command.
+   - **Unmeasured split.** I have no measure of how LHM's two minutes divide between the tree read and `board_report`.
+   - **Wording.** The Decision summary now says "before the selection analysis (`board_report`)" and names the plug-in case.
+2. **Accepted: the new plug-in condition cannot refuse a worker.** I measured what workers see.
+   - **Measurement.** I used the same environment as under Context, with a plug-in that writes one file per process. I ran `-n 2 --dist=load`. In `pytest_load_initial_conftests`, all three processes (the controller and two workers) had `numprocesses` set to 2 and the file list `['test_a.py']`. None of them had `workerinput` yet at that hook.
+   - **Consequence.** A worker exists only when xdist was loaded, and it parses the same options. So "workers requested and no `numprocesses`" is false in a worker. A `workerinput` guard would not separate the two at this hook anyway.
+   - **Guard.** The new condition sits in `_check_launch_targets` as proposed. The guard is the existing `test_two_worker_run_requires_complete_worker_collections_and_records_outcomes` in `tests/test_test_graph_port.py`. It runs `-n 2` with xdist loaded, so it passes through the new check in every worker, and it fails if a worker is refused.
+3. **Accepted: the probe's key check widens.**
+   - **Exact keys.** `observe_project_python` accepts the keys `{'version', 'measurement', 'xdist'}` exactly. It requires `xdist` to be a `bool` and refuses any other answer, as today, with "project Python did not report a usable measurement".
+   - **Return value.** It returns the value with the rest of the answer.
+   - **Second caller.** `start_pytest` calls the same function when the stored stamp's binding differs. It uses only the measurement and ignores the new key.
+   - **Same Python, different import path.** The probe and the launch run the same executable, both with `-I -B`. The one difference stays as stated under "What could go wrong": the launch bootstrap puts the project's `pythonpath` folders and the root on `sys.path`, and the probe does not.
+
+**Smaller points**
+
+- **Which refusal comes first.** The xdist refusal comes before the environment-change notice (exit 3). The notice is printed after the probe block. Suppose an adopter has both problems and then installs pytest-xdist. The next run may show the environment-change notice if xdist is a watched distribution. That is the expected next step, not a new fault. The unnamed-run `environment_gate` still comes before both, as today.
+- **The permanent test.** It asserts that stderr names pytest-xdist. So it fails on today's "pytest targets or graph plugin did not match" text. That shows `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1` reaches the child through the graph's launch. Three existing tests in the same file already set that variable for graph runs with `monkeypatch.setenv`. The implementer runs the new test once against the unchanged plug-in to see it fail.
+
+**What I checked for this response:**
+- The worker measurement above.
+- The `read_worktree` order, the key check and the `start_pytest` call, by reading `11aac8db3`.
+
+I ran no graph run and nothing on Windows.
+
+**Scope delta**: preserved.
