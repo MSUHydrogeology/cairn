@@ -789,6 +789,21 @@ def test_documented_release_verdict_reads_ordinary_results_and_saved_skips(graph
     assert f"  {TARGET} — the required file has no passing case" in verdict(1)
 
 
+def test_an_expected_failure_is_recorded_with_its_reason(graph_root):
+    """Promise: a strict xfail that fails as expected saves its reason, not its traceback (Cairn #117)."""
+    root = graph_root
+    (root / NEIGHBOR).write_text('from dev.component import result\nimport pytest\n'
+                                 'def test_direct():\n    assert result() > 0\n'
+                                 '@pytest.mark.xfail(strict=True, reason="known gap")\n'
+                                 'def test_known():\n    raise AssertionError("line one\\nline two")\n', encoding="utf-8")
+    _commit_fixture(root, NEIGHBOR)
+    _test_graph(root, "run", "--files", CANARY, NEIGHBOR)
+    store = next((root / ".git").glob("test-graph/graph-*.json"))
+    saved = json.loads(store.read_text(encoding="utf-8"))["files"][NEIGHBOR]["pass"][-1]["skips"]
+    assert saved[NEIGHBOR + "::test_known"]["outcome"] == "xfailed"
+    assert saved[NEIGHBOR + "::test_known"]["reason"] == "known gap"
+
+
 def test_release_skip_requires_same_case_active_condition_and_phase(tmp_path, monkeypatch):
     from dataclasses import replace
 

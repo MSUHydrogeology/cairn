@@ -395,12 +395,14 @@ def _write_progress(state, nodeId):
 def _skip_report(report):
     """Return the phase, reason and observed source of one skipping (or expected-failure) report."""
     longrepr = report.longrepr
-    if isinstance(longrepr, (tuple, list)) and len(longrepr) >= 3:  # a list after xdist serialization
+    if hasattr(report, 'wasxfail'):  # an expected failure's longrepr is its traceback, never its reason
+        reason = str(report.wasxfail or '') or None
+    elif isinstance(longrepr, (tuple, list)) and len(longrepr) >= 3:  # a list after xdist serialization
         reason = str(longrepr[2])
     elif report.skipped and longrepr is not None:
         reason = str(longrepr)
     else:
-        reason = str(getattr(report, 'wasxfail', '') or '') or None
+        reason = None
     source = getattr(report, '_graph_skip_source', None)
     return {'phase': report.when, 'reason': reason.removeprefix('Skipped: ')[:4096] if reason else None,
             'source': source if isinstance(source, dict) else None}

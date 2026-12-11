@@ -846,8 +846,14 @@ def write_board(pathStore, pytestHash, change, err=None, *, config, prepare=None
                 return False
             board['format'] = FORMAT
             board['pytestIni'] = pytestHash  # display only: the last settings-file hash a write saw; never compared
-            if not _valid_board(board, config=config):
-                print('nothing recorded: the new graph did not pass its own checks', file=err)
+            refusal = _board_refusal(board, config=config)
+            if refusal:
+                files = board.get('files') if isinstance(board, dict) else None
+                named = sorted(path for path, entry in files.items() if isinstance(path, str)
+                               and _board_refusal({**board, 'files': {path: entry}}, config=config)
+                               ) if isinstance(files, dict) else []
+                where = f" in {', '.join(select._safe(path) for path in named[:5])}" if named else ''
+                print(f'nothing recorded: the new graph did not pass its own checks: {refusal}{where}', file=err)
                 return False
             try:
                 compact = _compact_board(board)
