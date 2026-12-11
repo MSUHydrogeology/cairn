@@ -434,6 +434,35 @@ Role: Reviewer. Verdict: REVISE. The shape is sound and I would accept it after 
 
 **Questions for the Maintainer.** None, unless Finding 2 is resolved by skipping the offers under `--drain`; then it is theirs to allow.
 
+## Plan review -- Claude (Security Review, high tier, Opus) -- 2026-12-11
+
+**Obligation**: Internal Security Review
+
+Role: Security Review. Verdict: REVISE, for one small blocking fix (Finding 1). The plan widens one installer refusal and weakens none, and moving drain mode into `drain.md` adds no new trust edge. The one new risk is in how people answer the new numbered list. I read the plan and the live code at `30c4abe64`; I ran no install, test or planted case.
+
+**What I read.** `preflight_scientific_starter`, `_lock_file_list` and `fan_out_skills` in `install/_scaffold/install.py`; `_SKILLS_MAPPINGS` and `installed_skills` in `install/_scaffold/config.py`; `_source_files` in `templates/skills/_lib/_session/skill_copies.py`; the new-file collision handling in `install/_scaffold/upgrade.py` (the `new-core-blocked` kind); today's skill lines 78 to 92 and 183 to 260; `tests/test_skills_security.py`, `tests/test_generated_output_scan.py`, `tests/test_session_start_drain_rules.py` and `tests/test_scientific_starter.py`.
+
+**Trust-boundary walk.**
+- *Path handling, installer.* The preflight change only adds destinations to the same `check` (link, non-folder parent and occupied-leaf refusals). Reading the list from the mappings instead of a hard-coded `("session-start", "session-end")` pair also removes the drift that let `.claude/skills/_data/vendor_targets.yml` go unchecked. The skill-copy walker already refuses linked folders, linked or non-regular sources and unsafe names. So the vendor copy of `drain.md` goes through guards that have already been reviewed. An adopter's own unlocked `.agents/skills/session-start/drain.md` is hard-blocked at upgrade (`new-core-blocked`, "collides with an existing unlocked destination") rather than overwritten.
+- *Path handling, agent read.* Step 3 reads the canonical `.agents/skills/session-start/drain.md`, which is tracked and has a lock row. It does not read the gitignored `.claude/skills/` copy, where a stale or preserved local file could sit. That is the right choice; keep the literal path. A linked parent folder (`.agents` or `.agents/skills`) is not checked by the agent. I do not count that as a finding: anyone who can plant that link can already edit `SKILL.md` itself, and the session-start tool refuses a redirected canonical folder at step 1.
+- *Subprocess and network.* The `gh` issue preview and its Python block move word for word; only "from step 1" becomes "from `SKILL.md` step 1". The `diff` named under "Shown working" is the check; it must show the block itself unchanged.
+- *Instruction-file content scan.* Installed copies are covered without change: `test_generated_output_scan.py` scans every generated `*.md` with `rglob`, so it will read the installed `drain.md`. Its Guards reason for `templates/skills/session-start/` says "the installed `SKILL.md`"; widen that clause to name `drain.md` too when the test file is touched for commit 2. The plan's glob change to `SKILL_SOURCES` covers the source.
+- *Private data and consent.* The Meter offer still reads no provider logs before a yes, and an unattended start still makes no offer. Finding 1 is about how a yes is now given.
+- *Order of the `--drain roadmap` rule.* Drain is now read at step 3, before step 6's raw read of the roadmap. So the "skip the raw roadmap read" rule is in force before the read it forbids. Keep that order.
+
+**Findings**
+
+1. **Blocking (small): a bare number can be taken as consent for the wrong thing.** Step 6 asks the person to "answer by number", and the same summary then lists candidate next steps, which agents commonly number too. A reply of "2" or "1 and 3" can then match either list. One offer creates a consent file that lets Meter read private provider logs. Another writes the tool's local settings, which can install a hook that runs on every compaction. Today each offer is asked on its own, so a bare number cannot attach to the wrong one. The plan creates this ambiguity, and the Trial start would not catch it. Fix: in step 6's summary bullet, after "ask the person to answer by number in their next message", add: "Number no other list in the summary. Act on a number only when it names exactly one offer in that list; otherwise ask which offer they mean." A direct read of the committed text settles it; no test is needed.
+2. **Non-blocking: a security condition on the plan review's Finding 2.** Either resolution is safe if no offer's write (consent file, settings, rules-folder record) happens before an answer the person gives after seeing the list. Under `--drain`, that answer may arrive mid-run; the sentence added to step 6 and `drain.md` should say that drain acts on such an answer only between commits, and only as that offer says. The plan review's Finding 1 (the "that routine" referent) is also a privacy fix. Without it, a remembered refusal of log reading can be ignored. I agree it is blocking.
+3. **Non-blocking: reuse the list the function already builds.** Inside `preflight_scientific_starter`, `entries` (from `_lock_file_list`) already holds the starter's `.agents/skills/` destinations. Mapping those to their `.claude/skills/` twins ties the check to exactly what this install writes. Reading `_SKILLS_MAPPINGS` gives the same set today, because no `.agents/skills/` row is filtered by profile, so either is acceptable.
+4. **Non-blocking: keep the trial start away from any remote.** The `--drain board` trial lets the agent commit. Run it in the scratch project outside this checkout, with no Git remote configured, so a mistaken push has nowhere to go.
+
+**Planted case.** The single run the plan names under "Shown working" is the right one: `.claude/skills/session-start/drain.md` as a folder, then as a link, then as a regular file. Install must exit non-zero, with the file list unchanged, for the first two; the third must proceed and keep the file. The refusal class is already guarded permanently by `test_starter_checks_late_destination_before_writing`, so no new permanent test is owed. The implementer records the result in the closeout.
+
+**Checks not run.** No install, upgrade, planted case or test was run; the code does not exist yet. I did not trace whether today's reconciler refuses or preserves a folder at a new vendor destination; the planted case will show the new behaviour. I did not re-read the whole drain section line by line.
+
+**Questions for the Maintainer.** None.
+
 ## Code review -- <reviewer> -- <YYYY-MM-DD>
 
 ## Implementation closeout -- <agent> -- <YYYY-MM-DD>
