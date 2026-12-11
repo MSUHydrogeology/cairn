@@ -210,6 +210,46 @@ Three questions the review may want to answer. I have not changed the accepted r
 Run applicable standing prose gates (`claim_check.py`, `link_check.py`, `tests/check_cairn.py`) on the plan, docs and board, and `test_graph.py run -n 2 --files ...` on committed code and test changes.
 <!-- cairn:end verification-commands -->
 
+## Plan review -- Claude (Reviewer, subagent) -- 2026-12-11
+
+Role: Reviewer. Verdict: ACCEPT, with six non-blocking items I would fold in before coding. I read the plan and the live files at `8e7013c1d`. I ran `git var` by hand in a scratch repository; I ran no tests, installs, host commands or prose gates.
+
+**What I measured.**
+- `cmp` is silent for `remote.py`, `remote.md`, `test-graph.md` and `native.py` against their installs, so the twin claims hold.
+- `remote_command` is as the plan says (line 138; POSIX form `cd '<checkout>' && ...`, Windows `set "PATH=<prefix>;%PATH%"` only when `path_prefix` is truthy). Every host command goes through it (lines 212 to 240, 314, 604, 670). `load_hosts` ends on the `os` check, so the new call fits after it.
+- `child_env` is `key in HOST_ENV`, with `SystemRoot` the only mixed-case name, so the Windows drop is real. The two tests that monkeypatch `HOST_ENV` (`test_interpreted_rows.py` line 305) work with a call-time read.
+- The graph's Python runner passes `os.environ` minus `PYTEST_ADDOPTS`, `PYTEST_PLUGINS` and three `CAIRN_` names to the tests (`runner.py` lines 55 and 331), so `env` does reach ordinary runs. The release run drops `PYTEST_`, `PYTHON`, `CAIRN_NATIVE_RUN_` and `release_env_drop` (`release.py` lines 37 to 44). Both match the page text.
+- A launcher's children get only `child_env` (`launcher.py` lines 15, 60, 88), and `identity` calls `load_hosts`, so one bad entry does stop every launcher, as the plan says.
+- `git var GIT_AUTHOR_IDENT`, run by me with an empty `HOME`: exit 0 on this Mac (Git guessed a name and address), and `GIT_COMMITTER_IDENT` with `user.useConfigOnly=true` exited 128 with its text on stderr. So the planted case (b) works. `git var` is strict in the same way `git commit` is, so `ready` is a fair word.
+
+**Foundations**
+
+1. **What already exists?** Nothing in the tree already does these jobs. The plan's own `code_map.py --planned` leads agree, and I found no helper that reads `git var` or checks name patterns for a host file. Keeping the `env` steps inline in `remote_command` is right, and `remote.py` cannot import the graph's filters (a launcher copy stands alone and is identified by its hash).
+2. **Is the arc complete?** Yes, with the gaps below. Callers, twins, both pages, the lock rows, `set-host` (checked with `load_hosts`, no change needed) and the existing command tests are all named. `path_prefix` has no other reader in the repo (grep).
+3. **Is there a simpler set of changes, including fewer tests?** No. The tests are grouped by promise class, and each would fail if its promise broke.
+
+**Findings** (every one non-blocking; each names what closes it)
+
+1. **Say `fullmatch` for the name rule, and test a name with a trailing newline.** The plan says a name "matching" `[A-Za-z_][A-Za-z0-9_]*`. A pattern ending in `$` with `re.match` accepts `"A\n"`, and `export A\n=v` is two shell lines. This file already uses `re.fullmatch` for similar checks, so the risk is small, but it is the one place a mistaken call would turn a refusal into a way past it. Satisfier: write "`re.fullmatch`" in step 1, and add `{"A\nB": "x"}` (and a name that starts with a digit) to the refusal test's cases.
+2. **The one refusal on an existing key (Scope check 1): confirm it, and test it.** My recommendation is to keep it. A number, `true` or an object cannot name a folder, `set-host` writes only text, and ignoring it would hide the mistake on both systems. It does go against the Response's "only new keys can be refused", so it needs the Maintainer's word. Satisfier: the Maintainer confirms; add one case (`"path_prefix": 7` on a POSIX host) to the refusal test, so the refusal is guarded and not only described.
+3. **Narrow what Step 3 changes in the live host file.** Step 3 rewrites `~/.cairn/remotes.json`, which is the file every other session's launcher reads and which this plan's own text calls shared. A slip there stops other work on this Mac until the SHA-256 is restored. Only the launcher run (item 7) needs the live file; items 4, 5, 6 and 8 are direct `remote.py` commands, and those honour `CAIRN_REMOTES`. Satisfier: do items 4 to 6 and 8 with `CAIRN_REMOTES` pointing at the scratch copy, and edit the live file only for item 7, restoring it straight after.
+4. **`%` and `"` are refused on POSIX hosts with no threat there.** The accepted proposal states the rule without a system (line 67 of the archived proposal), and the plan follows it. On POSIX, `shlex.quote` makes both characters safe, so the refusal protects nothing there and rejects a value such as a URL-encoded path. The "For the Security Review" paragraph names only the Windows quoting break. Keeping one rule for one shared file is a fair reason, as Response 6 says for names. Satisfier: add one clause to the module page bullet and the security paragraph: "the `"` and `%` rule applies on every host so one file reads the same everywhere; it is needed only on Windows". No code change asked.
+5. **Add one sentence on `GIT_` names, answering question 1.** See the answers below. Satisfier: in the page's `env` section add "`GIT_` names reach every Git command the tool runs on the host (`sync`, a launcher's fetch and worktree, the clean-checkout check); set only `GIT_AUTHOR_*` and `GIT_COMMITTER_*` there on purpose."
+6. **The page's login-shell sentence should name the WSL route.** A WSL host runs `sh -c`, not a login shell. One clause closes it: "(a WSL host runs `sh`)". The sentence is otherwise accurate.
+
+**Answers to the plan's three questions.**
+1. **`GIT_` names: do not refuse.** `env` is the natural place to give a test-only host `GIT_AUTHOR_NAME` and `GIT_COMMITTER_EMAIL`, which the new `check` lines then report as `ready`; a prefix refusal would remove that. A stray `GIT_DIR` would be a mistake by the file's owner, who can already run code on the host, and it would mostly fail loudly in `sync`. Cost if wrong: a silent change in the clean-checkout check. Finding 5 is the cheap guard. This needs no Maintainer Decision, since it adds nothing.
+2. **`!` on Windows: leave it, wontfix.** Delayed expansion is off by default, and the plan's other `cmd` forms already assume the default.
+3. **Names differing only in case: leave it, wontfix.** The result is deterministic on each system and the reader sees both names in the file.
+
+**Security read.** Each new refusal and its attacker. (a) `PATH`, `TMP*`, `PYTEST_`, `PYTHON`, `CAIRN_` names: no attacker, since the file's writer already chooses the interpreter; the harm is a mistake that silently weakens graph evidence (`PYTEST_ADDOPTS=-k nothing`) or moves scratch inside the checkout. The planted cases cover it. (b) `"`, `%` and control characters on Windows: input is a value pasted from docs; harm is a broken `set` quote or an expanded `%NAME%`; the planted `"` and `%` cases tell it apart. (c) Empty values: Windows `set "K="` deletes a variable and POSIX sets it empty; accepted in the Response. (d) Part 3 discloses nothing: both streams of `git var` are captured and dropped, and the `capfd` test reads file descriptors too. Part 4 refuses nothing. I see no path from the host file to a place with weaker trust than today.
+
+**Scope-reduction check.** Every outcome the proposal's Response and Revisions accepted has a plan item (shared-file page, `env`, list `path_prefix`, `check` readiness, the account-switching sentence, the `child_env` fix, the real-host evidence). No Scope delta is needed.
+
+**Checks not run.** No test, prose gate, install or host command. The Windows `set` forms, the `export` forms under each host's login shell, and `git var` on Cairn's two hosts are unverified until Step 3. I did not read LHM's host file (the plan says it has not either), so I cannot say its values pass the empty-value refusal.
+
+**Questions for the Maintainer.** One: confirm finding 2, the refusal of a `path_prefix` that is not text, a list or `null`.
+
 ## Plan costs
 
 <!-- The archive command fills this table from saved measurements. -->
