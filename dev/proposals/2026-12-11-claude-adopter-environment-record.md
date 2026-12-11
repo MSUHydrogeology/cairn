@@ -1,7 +1,8 @@
 # Let an adopter create the environment record
 
 **Author**: Claude (proposal author)
-**Status**: awaiting-review
+**Status**: accepted
+**Tier**: heavy (Maintainer Decision, 2026-12-11)
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
@@ -9,7 +10,7 @@
 
 ## Decision summary
 
-Add `python dev/tools/session.py environment init`, which creates this worktree's environment record from the interpreter running it, and make every adopter message about a missing or wrong record name that command instead of Cairn's installer. After review: one shipped writer creates the record, and the installer calls it instead of keeping its own; messages name the preview (`init` without `--confirm`), which shows the interpreter and prints the exact `--confirm` line. `remote.py sync` runs the same command on a host and keeps today's return codes. After the Maintainer's order of 2026-12-11 ("Cairn should not ship a rule that prevents people from running their project's Python"), the record names the Python as the person started it, so a virtual environment's own `bin/python` is recorded, not its base Python. The binding stops refusing an interpreter reached through a link. It refuses instead what a checkout can replace: an interpreter file, a link target or a linked folder on the path that Git tracks. The record's `interpreters` and `compilers` entries follow the same rule, so an untracked `.venv` inside the checkout can be recorded. The command and these checks touch the interpreter binding, a trust root, so I propose the heavy tier. The current form of each part is in the Response and the Revision below. The accepted [#123 proposal](2026-12-11-claude-environment-folders.md) edits the same file and suggests one plan for both; the [#128 proposal](2026-12-11-claude-native-runs-see-the-project-python.md) uses the same tracked-file check in the graph.
+Add `python dev/tools/session.py environment init`, which creates this worktree's environment record from the interpreter running it, and make every adopter message about a missing or wrong record name that command instead of Cairn's installer. After review: one shipped writer creates the record, and the installer calls it instead of keeping its own; messages name the preview (`init` without `--confirm`), which shows the interpreter and prints the exact `--confirm` line. `remote.py sync` runs the same command on a host and keeps today's return codes. After the Maintainer's order of 2026-12-11 ("Cairn should not ship a rule that prevents people from running their project's Python"), the record names the Python as the person started it, so a virtual environment's own `bin/python` is recorded, not its base Python. The binding stops refusing an interpreter reached through a link. It refuses instead what a checkout can replace: an interpreter file, a link target or a linked folder on the path that Git tracks. The record's `interpreters` and `compilers` entries follow the same rule, so an untracked `.venv` inside the checkout can be recorded. The command and these checks touch the interpreter binding, a trust root, so I propose the heavy tier. The current form of each part is in the Response and the Revision below. The accepted [#123 proposal](2026-12-11-claude-environment-folders.md) edits the same file and suggests one plan for both; the [#128 proposal](2026-12-11-claude-native-runs-see-the-project-python.md) uses the same tracked-file check in the graph. Accepted by the Maintainer on 2026-12-11 at heavy tier, as revised, with no second proposal review; the plan's Security Review reads the binding change (see the Decision below).
 
 ## Context
 
@@ -140,3 +141,15 @@ Terms. A *virtual environment* is a folder with its own `bin/python` and its own
 **Signals additions.** A record written in a venv runs sub-tools whose `sys.prefix` is the base installation. A checkout changes the program the tools run and no refusal fires.
 
 **Scope delta**: widened by the Maintainer's order. The resolver's link refusal for the interpreter is replaced, and the record's `interpreters` and `compilers` entries accept an untracked path inside the worktree. Response point 1's disclosure is withdrawn.
+
+## Decision -- Maintainer -- 2026-12-11
+
+**Tier**: heavy
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**ACCEPTED at heavy tier, as revised.** Recorded by Claude Opus 5.5 at the Maintainer's direction. The Revision above follows the Maintainer's order of the same day ("Cairn should not ship a rule that prevents people from running their project's Python") and has had no proposal review. Claude recommended no second proposal review, because the heavy tier's plan-stage Security Review reads this binding change, and asked: "Do you accept the revised #120 at heavy tier, without a second proposal review?" The Maintainer wrote:
+
+> I accept the revised #120 at heavy tier
+
+The proposal as revised is accepted. It shares one plan with #123, and with #128 if that is accepted. The plan's Security Review is asked to test the Revision's attacker view: that a branch able to place files under an ignored `.venv` could as easily edit the tracked sub-tools the binding runs.
