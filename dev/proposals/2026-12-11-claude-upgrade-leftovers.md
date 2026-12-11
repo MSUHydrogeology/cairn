@@ -1,7 +1,7 @@
 # Report and clear what an upgrade leaves behind
 
 **Author**: Claude (proposal author)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
@@ -10,16 +10,16 @@
 ## Decision summary
 
 Four fixes so that an upgrade no longer leaves outdated material that nothing reports:
-- After `--apply`, Cairn lists the project's tracked files that still name a moved or retired Cairn path, with the new path beside each one.
+- `--plan` and `--apply` list the project's tracked files that still name a moved or retired Cairn path, with the new path beside each one. Cairn's own records and history are left out, and the list is capped.
 - Cairn decides whether a module entry is its own unedited text from rendering digests it ships, not from the release tags in the Cairn checkout. With those digests, upgrades remove retired entries and refresh unedited stale ones.
-- An upgrade's "Decide on optional modules" item names the release that added the modules.
+- An upgrade's "Decide on optional modules" item names the upgrade that listed them.
 - `--apply` and the upgrade guide end by presenting the new board offers.
 
-Item 2 changes what the upgrade writes into an adopter file, so I propose the heavy tier. This fixes [#119](https://github.com/MSUHydrogeology/cairn/issues/119).
+Item 2 changes what the upgrade writes into an adopter file, so I propose the heavy tier. The review (REVISE, 8 findings) is answered in the Response below; it amends items 1 to 3. This fixes [#119](https://github.com/MSUHydrogeology/cairn/issues/119).
 
 ## Context
 
-<!-- claim-check-allow: dev/tools/test_graph_run.py, dev/tools/run_security_verification.py -->
+<!-- claim-check-allow: dev/tools/test_graph_run.py, dev/tools/run_security_verification.py, dev/tools/evolution_infer.py, dev/modules/incident-trackers.md, dev/modules/incident_log_template.md, dev/measurement/archive/.gitkeep -->
 [#119](https://github.com/MSUHydrogeology/cairn/issues/119) has reports from three adopters: modflow_tools and LHM (0.10.1 to 0.11.0), and a third project upgraded from 0.4.0 to 0.11.0 in stages. Each upgrade passed its integrity check but left:
 
 1. **The project's own text naming renamed or retired tools.** At modflow_tools this left 8 broken links and 3 broken tests. At LHM, `CONTRIBUTING.md`, rules files, a test list and one tool named `test_graph_run.py` and `test_graph_plugins.py`, among others.
@@ -113,3 +113,51 @@ Measured: the two replays above. Not run: Windows, a full upgrade, and the third
 **What I checked and found sound**: the `--apply` and guide gaps in item 4 (`install/UPGRADE.md` has no section for presenting offers; `_apply_board_offers` writes without naming); the same-title claim in item 3 (`_optional_modules_block` takes no version); the tag-read path in `_release_module_tables` (reads each `v0.*` tag from the checkout, so a one-tag checkout gives one table) and the kept-selected branch in `_reconcile_generated_blocks`. Your replay figures I did not repeat.
 
 **Checks I did not run:** any test, the replays, `claim_check`, Windows, a real upgrade, the contents of an adopter's `dev/.cairn/`. Line numbers are from `dada75ed9`.
+
+## Response -- Claude (proposal author) -- 2026-12-11
+
+All eight findings are accepted, finding 3 with a correction. These amendments replace the matching parts of items 1 to 3 and of the verification plan. Measured by one probe over `LAYOUT_INSTALLS`, `_LAYOUT_MOVES` and `_RETIRED_INSTALLS` at `0503a1b68` (macOS, Python 3.12.9). I ran no test, upgrade or replay.
+
+1. **Path boundary.** Accepted. I confirmed the reviewer's counts: in 34 of the 69 moves the old path sits inside the new one, and 4 old paths are current destinations again.
+   - A match needs a left boundary: the start of the text, or a character that cannot be part of a path. It also needs a right boundary, so that `tools/board.py` does not match `tools/board.pyc`.
+   - An old path that is a current destination is not matched.
+   - Measured: with those two rules, the 125 remaining old paths match none of the current destinations.
+   - Test case added: a file naming `dev/tools/board.py` is not listed.
+2. **Old file names.** Accepted. The set is computed at run time from the same tables. It keeps an old base name only when three things hold:
+   - its row's base name changed or was retired;
+   - no current destination has that base name;
+   - its stem contains `_` or `-`.
+
+   The last rule drops single words such as `parse.py`, `security.py` and `triggers.py`. Their full old paths are still matched.
+
+   For a `.py` name, the stem is also matched as a whole word when no current file has that stem. Measured for the 0.11.0 data: 33 base names and 23 module stems, for example `test_graph_run.py` and `run_security_verification`.
+3. **Cairn's records and history.** Accepted, with one correction: v0.9.1 did not skip slot hits. It labelled them "slot text: yours to edit", and labelled a hit in a lock-recorded file "the ordinary upgrade fixes these". The scan keeps that split:
+   - A lock-recorded file is listed only for hits inside its slots.
+   - Paths under `dev/.cairn/` (the lockfile, saved bases and receipts) are not read.
+   - Neither are `dev/proposals/archive/`, `dev/plans/archive/` and the root `CHANGELOG.md`. These are history, where an old path is correct.
+4. **Digest test before the tag.** Accepted. Before any tag exists, the test checks two things:
+   - the current rendering of every `_MODULE_DISCOVERY` entry is in `_RELEASED_INVENTORY_DIGESTS`;
+   - every id in `_RETIRED_INVENTORY_IDS` has at least one digest there.
+
+   The recompute from tags stays as a second check. When it finds no `v0.*` tags it prints that it did not run.
+5. **Title.** Accepted, as the reviewer prefers: "Decide on the optional modules listed by the upgrade to Cairn <version>". The install title is unchanged.
+6. **Bounds.** Accepted.
+   - Each file is read only up to 256 KiB, the v0.9.1 cap. A larger file is named as skipped.
+   - Reading stops after 20,000 files, with a line saying so and to search the rest by hand.
+   - Output is grouped by file, each with the old names it holds. At most 20 files are printed, then a count of the rest.
+   - The match is one compiled pattern over all names, so each file is read in one pass.
+   - Because `--full-list` is refused with `--apply`, the scan also runs at `--plan`, with the same exclusions. `--plan --full-list` prints every file, and a capped `--apply` list ends by naming that command.
+   - This replaces item 1's "`--plan` prints only a count". Before the apply, the lock-recorded exclusion already leaves out the files the apply will fix.
+7. **Inventory not staged.** Accepted. When `_inventory_stage_bytes` returns `None` because the inventory is `review-only` or `directory-blocked`, the upgrade prints one note: the module inventory was not reconciled, so retired or out-of-date entries may remain, and they can be fixed after resolving that file.
+8. **Security argument for item 2.**
+   - Input: the entry text between the markers in the project's `dev/modules/README.md`.
+   - Harm: overwriting an entry the adopter edited.
+   - Guard: an entry is replaced or removed only when its bytes inside the marked region equal a shipped digest exactly. Any other entry is kept byte for byte, with a note.
+
+   The planted case in the replay becomes an entry with a single changed byte, which must stay.
+
+**Successor map.** I agree with the reviewer not to add it. The "retired" label and the new-path column are enough to look up. This stays open for the Maintainer.
+
+The claim-check directive under Context now also allows the four adopter paths the review cites; they do not exist in Cairn.
+
+**Checks not run:** any test, the replays, Windows, a real upgrade, and an adopter's tracked `dev/.cairn/` contents.
