@@ -130,55 +130,56 @@ def _selector_command(args, out, err, start):
         print(f'refused: {error}', file=err)
         return 2
     root = config['root']
-    if args.verb == 'coupling':
-        try:
-            return coupling.report(root, config, out, strict=args.strict)
-        except (OSError, RuntimeError, ValueError, MemoryError) as error:
-            print(f'git failed: {type(error).__name__}', file=err)
+    with store.persisted_facts(root, writable=args.verb != 'coupling'):
+        if args.verb == 'coupling':
+            try:
+                return coupling.report(root, config, out, strict=args.strict)
+            except (OSError, RuntimeError, ValueError, MemoryError) as error:
+                print(f'git failed: {type(error).__name__}', file=err)
+                return 2
+        if args.verb == 'replay':
+            return select._replay(root, args.commits, args.junit, out, err, config)
+        if args.verb == 'coverage' and args.current and args.base is not None:
+            print('refused: --current does not take a revision range', file=err)
             return 2
-    if args.verb == 'replay':
-        return select._replay(root, args.commits, args.junit, out, err, config)
-    if args.verb == 'coverage' and args.current and args.base is not None:
-        print('refused: --current does not take a revision range', file=err)
-        return 2
-    declarations = args.verb in ('coverage', 'lookup')
-    current = args.verb == 'lookup' or args.verb == 'coverage' and args.current
-    sides = [select._WORKTREE] if current else [
-        'HEAD' if args.base is None else args.base,
-        select._WORKTREE if args.head is None else args.head,
-    ]
-    if any(side != select._WORKTREE and (not side or side.startswith('-')) for side in sides):
-        print('refused: a revision may not start with "-"', file=err)
-        return 2
-    shas = []
-    for side in sides:
-        sha = None if side == select._WORKTREE else select.verify_revision(root, side)
-        if side != select._WORKTREE and sha is None:
-            print(f'refused: {select._safe(side)} is not a commit here', file=err)
-            return 2
-        shas.append(sha)
-    try:
-        listings = [
-            (select.list_worktree(root, config, err, declarations=True) if declarations else select.list_worktree(root, config, err))
-            if sha is None else select._list_revision(root, sha)
-            for sha in shas
+        declarations = args.verb in ('coverage', 'lookup')
+        current = args.verb == 'lookup' or args.verb == 'coverage' and args.current
+        sides = [select._WORKTREE] if current else [
+            'HEAD' if args.base is None else args.base,
+            select._WORKTREE if args.head is None else args.head,
         ]
-        oldListings = {} if current else listings[0]
-        oldTree, newTree = select.build_trees(root, oldListings, listings[-1], None in shas, config)
-    except (OSError, RuntimeError, ValueError, MemoryError) as error:
-        print(f'git failed: {error}', file=err)
-        return 2
-    try:
-        if declarations:
-            return select._coverage_module().report(
-                config, shas, oldListings, listings[-1], oldTree, newTree, out, err,
-                current=current, owner=args.owner if args.verb == 'lookup' else None,
-            )
-        return select._print_selection(select.select_tests(oldTree, newTree, config, None in shas), out, err, config,
-                                long=args.long)
-    except Exception as error:  # a crash must never look like "nothing to run"
-        print(f'internal error: {type(error).__name__}', file=err)
-        return 2
+        if any(side != select._WORKTREE and (not side or side.startswith('-')) for side in sides):
+            print('refused: a revision may not start with "-"', file=err)
+            return 2
+        shas = []
+        for side in sides:
+            sha = None if side == select._WORKTREE else select.verify_revision(root, side)
+            if side != select._WORKTREE and sha is None:
+                print(f'refused: {select._safe(side)} is not a commit here', file=err)
+                return 2
+            shas.append(sha)
+        try:
+            listings = [
+                (select.list_worktree(root, config, err, declarations=True) if declarations else select.list_worktree(root, config, err))
+                if sha is None else select._list_revision(root, sha)
+                for sha in shas
+            ]
+            oldListings = {} if current else listings[0]
+            oldTree, newTree = select.build_trees(root, oldListings, listings[-1], None in shas, config)
+        except (OSError, RuntimeError, ValueError, MemoryError) as error:
+            print(f'git failed: {error}', file=err)
+            return 2
+        try:
+            if declarations:
+                return select._coverage_module().report(
+                    config, shas, oldListings, listings[-1], oldTree, newTree, out, err,
+                    current=current, owner=args.owner if args.verb == 'lookup' else None,
+                )
+            return select._print_selection(select.select_tests(oldTree, newTree, config, None in shas), out, err, config,
+                                    long=args.long)
+        except Exception as error:  # a crash must never look like "nothing to run"
+            print(f'internal error: {type(error).__name__}', file=err)
+            return 2
 
 
 def _through_launcher(args, root, config, out, err):
@@ -237,88 +238,89 @@ def _store_command(args, out, err, start):
         except (OSError, RuntimeError, ValueError, MemoryError) as error:
             print(f'refused: {select._safe(str(error))}', file=err)
             return 2
-    if args.verb == 'run' and not release_spot:
-        if args.resume and (args.full or args.retry or args.spot is not None or args.workers is not None):
-            print('usage: --resume uses the saved run options', file=err)
-            return 2
-        if args.workers is not None and not 1 <= args.workers <= 64:
-            print('usage: -n must be from 1 to 64', file=err)
-            return 2
-        if args.maintainer_approved is not None and not 1 <= args.maintainer_approved <= store._MAX_PATHS:
-            print(f'usage: --maintainer-approved takes the approved number of test files, 1 to {store._MAX_PATHS}',
-                  file=err)
-            return 2
-        if args.spot is not None and not (1 <= args.spot <= store._MAX_SPOT and not args.full):
-            print(f'usage: --spot must be from 1 to {store._MAX_SPOT}, and not with --full',
-                  file=err)
-            return 2
-        if args.files is not None and args.spot is not None:
-            print('usage: --files excludes --spot', file=err)
-            return 2
-        if args.cross_platform and args.files is None:
-            print('usage: --cross-platform requires --files', file=err)
-            return 2
-        if args.seed is not None and not (args.spot is not None and 0 <= args.seed < store._MAX_SEED):
-            print(f'usage: --seed goes with --spot and is from 0 to {store._MAX_SEED - 1}', file=err)
-            return 2
-        if args.launcher is not None:
-            return _through_launcher(args, root, config, out, err)
-        store._RUN_TOTALS.clear()
-        started, exit_status = time.time(), 2
-        try:
-            ordinary = dict(config, ordinaryNewEnvironment=args.new_environment,
-                            ordinaryPlatform=store._platform_files(root) if args.cross_platform else store._host_roster(root),
-                            ordinaryReleaseOnly=store._release_only_files(root), ordinaryStrict=args.cross_platform)
-            exit_status = store._run_ordinary(root, args.full, args.workers, out, err, args.retry, args.spot, args.seed,
-                                        config=ordinary, named=args.files, preview=args.preview,
-                                        approved=args.maintainer_approved, resume=args.resume)
-            return exit_status
-        except (OSError, RuntimeError, ValueError, MemoryError) as error:
-            reason = select._safe(str(error)) if isinstance(error, ValueError) else type(error).__name__
-            print(f'run failed: {reason}', file=err)
-            return 2
-        finally:
-            if not args.preview:
-                store._log_run(root, started, time.time(), exit_status)
-    try:
-        pathStore = store.find_store(root)
-        if pathStore is None:
-            print('refused: no usable store for this repository', file=err)
-            return 3
-        board = store.read_board(pathStore, store.pytest_hash(root, config=config), config=config)
-        if not release_spot and candidate is None:
-            config = dict(config, ordinaryPlatform=store._host_roster(root))
-        if release_spot:
-            if args.seed is not None and not 0 <= args.seed < store._MAX_SEED:
-                print(f'usage: --seed is from 0 to {store._MAX_SEED - 1}', file=err)
+    with store.persisted_facts(root, writable=not (release_spot or getattr(args, 'preview', False))):
+        if args.verb == 'run' and not release_spot:
+            if args.resume and (args.full or args.retry or args.spot is not None or args.workers is not None):
+                print('usage: --resume uses the saved run options', file=err)
                 return 2
-            return store._run_release_spot_check(candidate, board, pathStore, args.seed, out, err, config=config)
-        if args.verb == 'certify':
-            if candidate is not None:
-                return store._certify_release(candidate, out, err, config=config)
-            return store.certify_command(root, board, pathStore, out, err, config=config)
-        if not board['seq']:
-            reason = store._board_file_reason(pathStore, config=config)
-            reason = f'; {reason}' if reason else ''
-            print('the graph is empty: nothing has been recorded for this repository and its pytest settings'
-                  f'{reason}', file=out)
-            return 0
-        tree, ids = select.read_worktree(root, config)
-        config = store._with_skip_mark_leftout(tree, config)
-        store.render_board(store._on_host(store.board_report(board, tree, ids, config=config), config), out,
-                     codeLabel='package' if config['packagePrefix'] else 'code-root')
-        if config.get('ordinaryLeftOut'):
-            print(f"{len(config['ordinaryLeftOut'])} test file(s) left out by this platform's skip mark", file=out)
-        misses = board.get(store._MISS_KEY, [])
-        if misses:
-            print(f'misses: {len(misses)} stored, newest first (files that were green and failed):', file=out)
-            store._print_misses(misses[::-1][:store._SHOWN_MISSES], out)
-            if len(misses) > store._SHOWN_MISSES:
-                print(f'  ({len(misses) - store._SHOWN_MISSES} older not shown)', file=out)
-    except (OSError, RuntimeError, ValueError, MemoryError) as error:
-        print(f'status failed: {type(error).__name__}', file=err)
-        return 2
-    return 0
+            if args.workers is not None and not 1 <= args.workers <= 64:
+                print('usage: -n must be from 1 to 64', file=err)
+                return 2
+            if args.maintainer_approved is not None and not 1 <= args.maintainer_approved <= store._MAX_PATHS:
+                print(f'usage: --maintainer-approved takes the approved number of test files, 1 to {store._MAX_PATHS}',
+                      file=err)
+                return 2
+            if args.spot is not None and not (1 <= args.spot <= store._MAX_SPOT and not args.full):
+                print(f'usage: --spot must be from 1 to {store._MAX_SPOT}, and not with --full',
+                      file=err)
+                return 2
+            if args.files is not None and args.spot is not None:
+                print('usage: --files excludes --spot', file=err)
+                return 2
+            if args.cross_platform and args.files is None:
+                print('usage: --cross-platform requires --files', file=err)
+                return 2
+            if args.seed is not None and not (args.spot is not None and 0 <= args.seed < store._MAX_SEED):
+                print(f'usage: --seed goes with --spot and is from 0 to {store._MAX_SEED - 1}', file=err)
+                return 2
+            if args.launcher is not None:
+                return _through_launcher(args, root, config, out, err)
+            store._RUN_TOTALS.clear()
+            started, exit_status = time.time(), 2
+            try:
+                ordinary = dict(config, ordinaryNewEnvironment=args.new_environment,
+                                ordinaryPlatform=store._platform_files(root) if args.cross_platform else store._host_roster(root),
+                                ordinaryReleaseOnly=store._release_only_files(root), ordinaryStrict=args.cross_platform)
+                exit_status = store._run_ordinary(root, args.full, args.workers, out, err, args.retry, args.spot, args.seed,
+                                            config=ordinary, named=args.files, preview=args.preview,
+                                            approved=args.maintainer_approved, resume=args.resume)
+                return exit_status
+            except (OSError, RuntimeError, ValueError, MemoryError) as error:
+                reason = select._safe(str(error)) if isinstance(error, ValueError) else type(error).__name__
+                print(f'run failed: {reason}', file=err)
+                return 2
+            finally:
+                if not args.preview:
+                    store._log_run(root, started, time.time(), exit_status)
+        try:
+            pathStore = store.find_store(root)
+            if pathStore is None:
+                print('refused: no usable store for this repository', file=err)
+                return 3
+            board = store.read_board(pathStore, store.pytest_hash(root, config=config), config=config)
+            if not release_spot and candidate is None:
+                config = dict(config, ordinaryPlatform=store._host_roster(root))
+            if release_spot:
+                if args.seed is not None and not 0 <= args.seed < store._MAX_SEED:
+                    print(f'usage: --seed is from 0 to {store._MAX_SEED - 1}', file=err)
+                    return 2
+                return store._run_release_spot_check(candidate, board, pathStore, args.seed, out, err, config=config)
+            if args.verb == 'certify':
+                if candidate is not None:
+                    return store._certify_release(candidate, out, err, config=config)
+                return store.certify_command(root, board, pathStore, out, err, config=config)
+            if not board['seq']:
+                reason = store._board_file_reason(pathStore, config=config)
+                reason = f'; {reason}' if reason else ''
+                print('the graph is empty: nothing has been recorded for this repository and its pytest settings'
+                      f'{reason}', file=out)
+                return 0
+            tree, ids = select.read_worktree(root, config)
+            config = store._with_skip_mark_leftout(tree, config)
+            store.render_board(store._on_host(store.board_report(board, tree, ids, config=config), config), out,
+                         codeLabel='package' if config['packagePrefix'] else 'code-root')
+            if config.get('ordinaryLeftOut'):
+                print(f"{len(config['ordinaryLeftOut'])} test file(s) left out by this platform's skip mark", file=out)
+            misses = board.get(store._MISS_KEY, [])
+            if misses:
+                print(f'misses: {len(misses)} stored, newest first (files that were green and failed):', file=out)
+                store._print_misses(misses[::-1][:store._SHOWN_MISSES], out)
+                if len(misses) > store._SHOWN_MISSES:
+                    print(f'  ({len(misses) - store._SHOWN_MISSES} older not shown)', file=out)
+        except (OSError, RuntimeError, ValueError, MemoryError) as error:
+            print(f'status failed: {type(error).__name__}', file=err)
+            return 2
+        return 0
 
 
 def main(argv=None, out=None, err=None, start=None):
@@ -332,8 +334,9 @@ def main(argv=None, out=None, err=None, start=None):
     the fallbacks and the not-analyzed paths go to ``err``. A revision that
     starts with ``-`` or does not verify is refused with status 2.
 
-    ``status`` prints each test file's state and writes nothing, not even the
-    store folder. Status 0: printed (an empty graph says so); 2: usage or an
+    ``status`` prints each test file's state and writes no test results or
+    store folder (updating only ``facts.json`` when ``.git/test-graph/`` already exists).
+    Status 0: printed (an empty graph says so); 2: usage or an
     unexpected failure; 3: the store was refused (not a repository, not its top folder, a link).
 
     ``roster ...`` passes its arguments to the test roster module (``check``, ``list``, ``cert-files``,

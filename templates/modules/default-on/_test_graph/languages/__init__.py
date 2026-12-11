@@ -16,13 +16,21 @@ Promises:
 - ``reader_for`` returns the reader that handles a path, or None for a path no reader reads.
 - ``runner_for`` returns the runner of a registered test backend and refuses a backend with none.
 - ``reuse_source_analysis`` makes the readers' memoized facts live for one command and drops them after it.
-- ``summarize`` memoizes per-file reader ``summarize`` facts inside ``reuse_source_analysis`` by file bytes, frozen reader settings, ``needles``, ``declarations``, and ``isTest``.
+- ``interpreter_version`` returns the running Python version identifier for persistent cache keys.
+- ``graph_code_digest`` returns the SHA-256 digest of ``core/`` and ``languages/`` sources in the running graph package.
+- ``attach_fact_cache`` binds a persistent ``FactCache`` to the active ``reuse_source_analysis`` scope.
+- ``FactCache`` keys persisted reader facts by interpreter, frozen settings, call, reader, path, bytes hash, and args, failing closed on version, code-digest, or shape mismatch and pruning foreign/oldest entries under the size cap.
+- ``summarize``, ``definition_digests``, ``block_digests``, ``file_digest``, ``guard_declaration``, ``test_hash``, and ``owner_hash`` reuse command-wide memo and any attached ``FactCache`` before calling the underlying reader.
 """
 
+import hashlib
 import importlib
+import json
+import sys
 from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import cache, wraps
+from pathlib import Path
 
 _SOURCE_ANALYSIS = ContextVar('graph_source_analysis', default=None)
 _READERS = []  # the readers, loaded on the first lookup
@@ -114,7 +122,47 @@ def source_fact(function):
     return read
 
 
-_READER_CONFIG_KEYS = ('hash', 'testsPrefix', 'rootFiles', 'kinds', 'packagePrefix', 'packageName', 'plugins')
+_READER_CONFIG_KEYS = ('hash', 'testsPrefix', 'rootFiles', 'kinds', 'packagePrefix', 'packageName', 'pythonpath', 'plugins')
+FACTS_FORMAT = 1
+FACTS_LIMIT = 32 * 1024 * 1024
+FACTS_MAX_ENTRIES = 20_000
+_TAG = '__t'
+_CODE_FOLDERS = ('core', 'languages')
+
+
+def interpreter_version():
+    """Return the normalized running Python interpreter version string.
+
+    Promises:
+    - Changes whenever the running Python major, minor, micro, releaselevel, or serial changes.
+    """
+    info = sys.version_info
+    return f'{info.major}.{info.minor}.{info.micro}.{info.releaselevel}.{info.serial}'
+
+
+def graph_code_digest():
+    """Return the SHA-256 digest over ``core/`` and ``languages/`` ``.py`` files in this package.
+
+    Promises:
+    - Recomputes from the active ``_test_graph`` package on disk so any edit or upgrade invalidates stale facts.
+    """
+    package_root = Path(importlib.import_module('..', __package__).__file__).resolve().parent
+    hasher = hashlib.sha256()
+    files = []
+    for folder in _CODE_FOLDERS:
+        base = package_root / folder
+        if not base.is_dir():
+            continue
+        for item in base.rglob('*.py'):
+            if '__pycache__' not in item.parts and item.is_file():
+                files.append(item)
+    for item in sorted(files, key=lambda p: p.relative_to(package_root).as_posix()):
+        rel = item.relative_to(package_root).as_posix().encode('utf-8')
+        hasher.update(rel)
+        hasher.update(b'\0')
+        hasher.update(item.read_bytes())
+        hasher.update(b'\0')
+    return hasher.hexdigest()
 
 
 def _freeze_config_value(value):
@@ -133,26 +181,332 @@ def _reader_config_key(config):
     return tuple((key, _freeze_config_value(config.get(key))) for key in _READER_CONFIG_KEYS)
 
 
+def _sort_encoded(item):
+    """Return a deterministic sort key for an encoded JSON value."""
+    return json.dumps(item, sort_keys=True, allow_nan=False, separators=(',', ':'))
+
+
+def _encode_fact(value):
+    """Encode Python reader outputs into lossless tagged JSON structures."""
+    if value is None or isinstance(value, (bool, int, str)):
+        return value
+    if isinstance(value, list):
+        return [_encode_fact(item) for item in value]
+    if isinstance(value, tuple):
+        return {_TAG: 'tuple', 'v': [_encode_fact(item) for item in value]}
+    if isinstance(value, set):
+        return {_TAG: 'set', 'v': sorted((_encode_fact(item) for item in value), key=_sort_encoded)}
+    if isinstance(value, frozenset):
+        return {_TAG: 'frozenset', 'v': sorted((_encode_fact(item) for item in value), key=_sort_encoded)}
+    if isinstance(value, dict):
+        if _TAG not in value and all(isinstance(key, str) for key in value):
+            return {key: _encode_fact(item) for key, item in value.items()}
+        pairs = sorted(
+            ([_encode_fact(key), _encode_fact(item)] for key, item in value.items()),
+            key=lambda pair: _sort_encoded(pair[0]),
+        )
+        return {_TAG: 'dict', 'v': pairs}
+    raise TypeError(f'unsupported fact value: {type(value).__name__}')
+
+
+def _decode_fact(value):
+    """Decode tagged JSON structures back into Python values; raise on malformed tags."""
+    if value is None or isinstance(value, (bool, int, str)):
+        return value
+    if isinstance(value, list):
+        return [_decode_fact(item) for item in value]
+    if isinstance(value, dict):
+        if _TAG in value:
+            if set(value.keys()) != {_TAG, 'v'} or not isinstance(value['v'], list):
+                raise ValueError('malformed tagged fact')
+            kind = value[_TAG]
+            if kind == 'tuple':
+                return tuple(_decode_fact(item) for item in value['v'])
+            if kind == 'set':
+                return {_decode_fact(item) for item in value['v']}
+            if kind == 'frozenset':
+                return frozenset(_decode_fact(item) for item in value['v'])
+            if kind == 'dict':
+                out = {}
+                for pair in value['v']:
+                    if not isinstance(pair, list) or len(pair) != 2:
+                        raise ValueError('malformed dict fact entry')
+                    out[_decode_fact(pair[0])] = _decode_fact(pair[1])
+                return out
+            raise ValueError(f'unknown fact tag: {kind!r}')
+        return {key: _decode_fact(item) for key, item in value.items()}
+    raise ValueError(f'unsupported JSON fact value: {type(value).__name__}')
+
+
+def _bytes_hash(raw):
+    """Compute the Git-form SHA-1 blob digest of exact bytes ``raw``."""
+    return hashlib.sha1(f'blob {len(raw)}\0'.encode('ascii') + raw, usedforsecurity=False).hexdigest()
+
+
+def _settings_digest(config):
+    """Compute the canonical SHA-256 digest of frozen reader-affecting settings."""
+    payload = json.dumps(_encode_fact(_reader_config_key(config)), sort_keys=True, allow_nan=False, separators=(',', ':'))
+    return hashlib.sha256(payload.encode('utf-8')).hexdigest()
+
+
+class FactCache:
+    """Persisted per-file fact cache backed by ``facts.json``.
+
+    Promises:
+    - Fail closed to an empty cache on format, code-digest, or shape mismatches.
+    - Drop entries from other graph-code digests and trim oldest LRU entries under ``FACTS_MAX_ENTRIES`` and ``FACTS_LIMIT``.
+    """
+
+    def __init__(self, *, code_digest, python_version, gen=0, entries=None):
+        self.code_digest = code_digest
+        self.python_version = python_version
+        self.gen = gen
+        self.entries = {} if entries is None else entries
+        self.dirty = False
+        self.decoded = {}
+        self._bytes_hashes = {}
+        self._settings_hashes = {}
+
+    @classmethod
+    def from_data(cls, data, *, code_digest, python_version):
+        """Construct a ``FactCache`` from parsed ``facts.json`` data, failing closed on mismatch."""
+        if (not isinstance(data, dict) or type(data.get('format')) is not int or data['format'] != FACTS_FORMAT
+                or data.get('code') != code_digest or not isinstance(data.get('entries'), dict)):
+            return cls(code_digest=code_digest, python_version=python_version)
+        gen = data.get('gen', 0)
+        if type(gen) is not int or gen < 0:
+            gen = 0
+        entries = {}
+        for key, row in data['entries'].items():
+            if (isinstance(key, str) and isinstance(row, dict)
+                    and type(row.get('g')) is int and row['g'] >= 0 and 'v' in row):
+                foreign_code = row.get('c')
+                if foreign_code is not None and foreign_code != code_digest:
+                    continue
+                entries[key] = {'g': row['g'], 'v': row['v']}
+        return cls(code_digest=code_digest, python_version=python_version, gen=gen, entries=entries)
+
+    def _raw_digest(self, raw):
+        digest = self._bytes_hashes.get(raw)
+        if digest is None:
+            digest = self._bytes_hashes[raw] = _bytes_hash(raw)
+        return digest
+
+    def _config_digest(self, config):
+        frozen = _reader_config_key(config)
+        try:
+            digest = self._settings_hashes.get(frozen)
+        except TypeError:
+            return _settings_digest(config)
+        if digest is None:
+            digest = self._settings_hashes[frozen] = _settings_digest(config)
+        return digest
+
+    def entry_key(self, call, reader_name, path, raw, config, args_payload):
+        """Compute the content-addressed cache key for one per-file reader call."""
+        payload = json.dumps(
+            [self.python_version, self._config_digest(config), call, reader_name, path,
+             self._raw_digest(raw), args_payload],
+            sort_keys=False, allow_nan=False, separators=(',', ':'),
+        )
+        return hashlib.sha256(payload.encode('utf-8')).hexdigest()
+
+    def lookup(self, key):
+        """Return ``(hit, value)`` for ``key``, deleting corrupt rows instead of raising."""
+        if key in self.decoded:
+            return True, self.decoded[key]
+        row = self.entries.get(key)
+        if row is None:
+            return False, None
+        try:
+            value = _decode_fact(row['v'])
+        except (ValueError, TypeError, RecursionError):
+            self.entries.pop(key, None)
+            self.dirty = True
+            return False, None
+        row['g'] = self.gen + 1
+        self.decoded[key] = value
+        return True, value
+
+    def store(self, key, value):
+        """Encode and store ``value`` under ``key`` and mark the cache dirty."""
+        encoded = _encode_fact(value)
+        self.entries[key] = {'g': self.gen + 1, 'v': encoded}
+        self.decoded[key] = value
+        self.dirty = True
+
+    def to_bytes(self):
+        """Serialize trimmed entries as compact UTF-8 JSON within ``FACTS_LIMIT``, or None."""
+        next_gen = self.gen + 1
+        ordered = sorted(
+            ((k, {'g': row['g'], 'v': row['v']}) for k, row in self.entries.items()
+             if row.get('c', self.code_digest) == self.code_digest),
+            key=lambda item: (-item[1]['g'], item[0]),
+        )[:FACTS_MAX_ENTRIES]
+        while True:
+            payload = {
+                'format': FACTS_FORMAT,
+                'code': self.code_digest,
+                'gen': next_gen,
+                'entries': dict(ordered),
+            }
+            raw = json.dumps(payload, sort_keys=True, allow_nan=False, separators=(',', ':')).encode('utf-8')
+            if len(raw) <= FACTS_LIMIT:
+                return raw
+            if not ordered:
+                return None
+            ordered = ordered[:len(ordered) // 2]
+
+
+def attach_fact_cache(cache_obj):
+    """Bind ``cache_obj`` to the active ``reuse_source_analysis`` scope.
+
+    Promises:
+    - Attach ``cache_obj`` to ``analysis['disk']`` when a ``reuse_source_analysis`` scope is active.
+    """
+    analysis = _SOURCE_ANALYSIS.get()
+    if analysis is not None:
+        analysis['disk'] = cache_obj
+
+
+def _cached_call(reader, call, path, raw, config, mem_args, disk_args, compute):
+    """Look up or compute a per-file reader fact across command memo and any attached ``FactCache``."""
+    analysis = _SOURCE_ANALYSIS.get()
+    if analysis is None:
+        return compute()
+    bucket = analysis.get(call)
+    if bucket is None:
+        bucket = analysis[call] = {}
+    reader_name = reader.__name__
+    mem_key = (reader_name, path, raw, _reader_config_key(config), *mem_args)
+    if mem_key in bucket:
+        return bucket[mem_key]
+    disk = analysis.get('disk')
+    disk_key = None
+    if disk is not None:
+        disk_key = disk.entry_key(call, reader_name, path, raw, config, disk_args)
+        hit, value = disk.lookup(disk_key)
+        if hit:
+            bucket[mem_key] = value
+            return value
+    value = compute()
+    if disk is not None:
+        disk.store(disk_key, value)
+    bucket[mem_key] = value
+    return value
+
+
 def summarize(reader, path, raw, config, needles=(), *, declarations=False, isTest=False):
-    """Return ``reader.summarize`` for the supplied inputs, memoized inside ``reuse_source_analysis``.
+    """Return ``reader.summarize`` for the supplied inputs, reusing command memo and ``FactCache``.
 
     Promises:
     - Return the reader's ``summarize`` result for the given file bytes, frozen reader settings,
       frozen ``needles``, ``declarations`` flag, and ``isTest`` flag.
-    - Memoize only within an active ``reuse_source_analysis`` scope and drop all entries when it ends.
+    - Memoize within ``reuse_source_analysis`` and any attached ``FactCache``, fast-pathing ``raw is None``.
     """
-    analysis = _SOURCE_ANALYSIS.get()
-    if analysis is None:
-        return reader.summarize(path, raw, config, needles, declarations=declarations, isTest=isTest)
-    bucket = analysis.get('summarize')
-    if bucket is None:
-        bucket = analysis['summarize'] = {}
-    key = (
-        reader.__name__, path, raw, _reader_config_key(config),
-        frozenset(needles), bool(declarations), bool(isTest),
+    if raw is None:
+        return reader.summarize(path, None, config, needles, declarations=declarations, isTest=isTest)
+    frozen = frozenset(needles)
+    return _cached_call(
+        reader, 'summarize', path, raw, config,
+        (frozen, bool(declarations), bool(isTest)),
+        [sorted(frozen), bool(declarations), bool(isTest)],
+        lambda: reader.summarize(path, raw, config, needles, declarations=declarations, isTest=isTest),
     )
-    if key in bucket:
-        return bucket[key]
-    summary = reader.summarize(path, raw, config, needles, declarations=declarations, isTest=isTest)
-    bucket[key] = summary
-    return summary
+
+
+def definition_digests(reader, path, raw, config, *, promises):
+    """Return ``reader.definition_digests(raw, promises=promises)`` via command memo and ``FactCache``.
+
+    Promises:
+    - Return the exact ``(opaque, digests)`` tuple produced by ``reader.definition_digests``, fast-pathing ``raw is None``.
+    """
+    if raw is None:
+        return reader.definition_digests(None, promises=promises)
+    return _cached_call(
+        reader, 'definition_digests', path, raw, config,
+        (bool(promises),),
+        [bool(promises)],
+        lambda: reader.definition_digests(raw, promises=promises),
+    )
+
+
+def block_digests(reader, path, raw, config):
+    """Return ``reader.block_digests(raw)`` via command memo and ``FactCache``.
+
+    Promises:
+    - Return the exact promise-block digest mapping produced by ``reader.block_digests``, fast-pathing ``raw is None``.
+    """
+    if raw is None:
+        return reader.block_digests(None)
+    return _cached_call(
+        reader, 'block_digests', path, raw, config,
+        (),
+        [],
+        lambda: reader.block_digests(raw),
+    )
+
+
+def file_digest(reader, path, raw, blob, config):
+    """Return ``reader.file_digest(path, raw, blob)`` via command memo and ``FactCache``.
+
+    Promises:
+    - Return the exact whole-file digest or fallback ``blob`` produced by ``reader.file_digest``, fast-pathing ``raw is None``.
+    """
+    if raw is None:
+        return reader.file_digest(path, None, blob)
+    return _cached_call(
+        reader, 'file_digest', path, raw, config,
+        (blob,),
+        [blob],
+        lambda: reader.file_digest(path, raw, blob),
+    )
+
+
+def guard_declaration(reader, path, raw, config):
+    """Return ``reader.guard_declaration(raw, config)`` via command memo and ``FactCache``.
+
+    Promises:
+    - Return the exact guard-declaration tuple or None produced by ``reader.guard_declaration``, fast-pathing ``raw is None``.
+    """
+    if raw is None:
+        return reader.guard_declaration(None, config)
+    return _cached_call(
+        reader, 'guard_declaration', path, raw, config,
+        (),
+        [],
+        lambda: reader.guard_declaration(raw, config),
+    )
+
+
+def test_hash(reader, path, raw, config, *, opaque=False):
+    """Return ``reader.test_hash`` for a test file via command memo and ``FactCache``.
+
+    Promises:
+    - Return None immediately when ``opaque`` is True or ``raw is None``, or when ``reader.source_layout(raw)`` is None; otherwise return ``reader.test_hash(raw, layout)``.
+    """
+    if opaque or raw is None:
+        return None
+    def compute():
+        layout = reader.source_layout(raw)
+        return None if layout is None else reader.test_hash(raw, layout)
+    return _cached_call(reader, 'test_hash', path, raw, config, (), [], compute)
+
+
+def owner_hash(reader, path, raw, ownerName, config, layouts=None):
+    """Return ``reader.owner_hash`` for ``ownerName`` via command memo and ``FactCache``.
+
+    Promises:
+    - Fast-path ``raw is None`` to None; on cache miss, populate/reuse ``layouts[path]`` if ``layouts`` is provided and return None if missing/opaque else ``reader.owner_hash(layout, ownerName)``.
+    """
+    if raw is None:
+        return None
+    def compute():
+        if layouts is not None:
+            if path not in layouts:
+                layouts[path] = reader.source_layout(raw)
+            layout = layouts[path]
+        else:
+            layout = reader.source_layout(raw)
+        return None if layout is None else reader.owner_hash(layout, ownerName)
+    return _cached_call(reader, 'owner_hash', path, raw, config, (ownerName,), [ownerName], compute)

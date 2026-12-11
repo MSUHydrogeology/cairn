@@ -9,7 +9,7 @@ read back as complete keys. Nothing from the store is executed or imported.
 
 This part holds the store (find it, read it, write it with a merge, keep each result's
 own key), how a run becomes a pass or a failure, the green rule, ``status``, which prints
-each test file's state and writes nothing, and ``run``, which hands approved batches to each language's runner
+each test file's state and writes no test results or store folder (updating only ``facts.json`` when ``.git/test-graph/`` already exists), and ``run``, which hands approved batches to each language's runner
 (``languages/<name>/runner.py``, found by ``runner_for``) and uses only the standard library.
 
   python test_graph.py status
@@ -19,7 +19,7 @@ each test file's state and writes nothing, and ``run``, which hands approved bat
   python test_graph.py certify [--release]
 
 Promises:
-- ``status`` and ``certify`` are read-only. Green means a passing record whose source key and any installed input
+- ``status`` and ``certify`` write no test results or store folder (updating only ``facts.json`` when ``.git/test-graph/`` already exists). Green means a passing record whose source key and any installed input
   binding still apply, with no later applicable failure. The report shows
   skipped, failed, unguarded and stale results and the active table summary.
 - ``run`` leaves unchanged files alone, except for deliberate retries, full runs,
@@ -86,6 +86,7 @@ import tomllib
 from pathlib import Path
 
 from . import facts, release, select
+from .. import languages
 from ..languages import runner_for
 from ..languages.python import reader as python_reader
 from ..languages.python import environment as test_graph_environment
@@ -93,6 +94,7 @@ from ..languages.python import environment as test_graph_environment
 # Bump when an older runner would misread a graph this code writes.
 FORMAT = 13
 _STORE_NAME = 'test-graph'
+_FACTS_NAME = 'facts.json'
 _LEGACY_STORES = ('promise-board-4', 'promise-board')
 _GRAPH_NAME = f'graph-{sys.platform}.json'
 _STUB_FORMAT = 99
@@ -886,6 +888,50 @@ def write_board(pathStore, pytestHash, change, err=None, *, config, prepare=None
     except OSError as error:
         print(f'nothing recorded: {type(error).__name__}', file=err)
         return False
+
+
+@contextlib.contextmanager
+def persisted_facts(root, *, writable=True):
+    """Attach ``facts.json`` persistence to the active ``reuse_source_analysis`` scope.
+
+    Promises:
+    - Reuse ``find_store(..., create=False)``, ``read_json``, ``_store_is_plain``, and ``write_replacing`` without creating ``.git/test-graph/``.
+    - Ignore missing, corrupt, oversized, mismatched, or linked ``facts.json`` files and never fail a command on cache read or write errors.
+    """
+    data = None
+    pathStore = find_store(root, create=False)
+    if pathStore is not None and pathStore.is_dir() and _store_is_plain(pathStore):
+        try:
+            data = read_json(pathStore / _FACTS_NAME, languages.FACTS_LIMIT)
+        except _StoredBoardError:
+            data = None
+    cache = languages.FactCache.from_data(
+        data,
+        code_digest=languages.graph_code_digest(),
+        python_version=languages.interpreter_version(),
+    )
+    languages.attach_fact_cache(cache)
+    try:
+        yield cache
+    finally:
+        if writable and cache.dirty:
+            targetStore = find_store(root, create=False)
+            if targetStore is not None and targetStore.is_dir() and _store_is_plain(targetStore):
+                raw = cache.to_bytes()
+                if raw is not None:
+                    pathFacts = targetStore / _FACTS_NAME
+                    kernel = select.session_kernel()
+                    if not (os.path.islink(pathFacts) or os.path.isdir(pathFacts) or not _is_plain(pathFacts, targetStore)):
+                        def before_replace():
+                            if not _store_is_plain(targetStore):
+                                raise _PublishRefused('the store folder is not plain any more')
+                            if os.path.islink(pathFacts) or os.path.isdir(pathFacts) or not _is_plain(pathFacts, targetStore):
+                                raise _PublishRefused('facts file is linked or a folder')
+
+                        try:
+                            kernel.write_replacing(pathFacts, raw, mode=0o600, before_replace=before_replace)
+                        except (OSError, ValueError, _PublishRefused, kernel.LifecycleError):
+                            pass
 
 
 def _board_file_reason(pathStore, *, config):

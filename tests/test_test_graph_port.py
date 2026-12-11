@@ -3042,3 +3042,185 @@ def test_command_wide_summarize_memo(graph_root, monkeypatch):
     assert {CANARY, TARGET}.issubset(out2.getvalue().splitlines())
     assert seen.count((CANARY, False, True)) == 2
     assert seen.count((TARGET, False, True)) == 2
+
+
+def test_facts_cache_hits_for_every_summarize_reader(tmp_path, monkeypatch):
+    from dev.tools._test_graph import languages
+    from dev.tools._test_graph.core import cli, select, store
+
+    samples = [
+        ("python", "tests/test_public.py"),
+        ("matlab", "tests/testPublic.m"),
+        ("java", "tests/PublicTest.java"),
+        ("julia", "test/test_public.jl"),
+        ("c", "tests/test_public.c"),
+        ("cpp", "tests/test_public.cpp"),
+        ("fortran", "tests/test_public.f90"),
+        ("javascript", "tests/public.test.js"),
+        ("r", "tests/test-public.R"),
+        ("rust", "tests/test_public.rs"),
+    ]
+    for lang, sample_test in samples:
+        repo = tmp_path / lang
+        shutil.copytree(ROOT / "reference-model" / lang, repo)
+        for shared_name in ("SPEC.md", "cases", "benchmarks", "case-reader"):
+            dst = repo / shared_name
+            if not dst.exists():
+                src = ROOT / "reference-model" / shared_name
+                if src.is_dir():
+                    shutil.copytree(src, dst)
+                else:
+                    shutil.copy2(src, dst)
+        _git(repo, "init", "-q")
+        _git(repo, "config", "user.name", "Graph Fixture")
+        _git(repo, "config", "user.email", "graph@example.test")
+        _git(repo, "add", "-A")
+        _git(repo, "commit", "-qm", "init")
+        target = repo / sample_test
+        target.write_bytes(target.read_bytes() + b"\n")
+        (repo / ".git/test-graph").mkdir(parents=True, exist_ok=True)
+
+        reader = languages.reader_for(sample_test)
+        assert reader is not None
+        calls = []
+        orig_summarize = reader.summarize
+
+        def spy_summarize(path, raw, cfg, needles=(), *, declarations=False, isTest=False,
+                          _orig=orig_summarize, _calls=calls):
+            _calls.append((path, bool(declarations), bool(isTest)))
+            return _orig(path, raw, cfg, needles, declarations=declarations, isTest=isTest)
+
+        monkeypatch.setattr(reader, "summarize", spy_summarize)
+
+        cfg = select.load_config(repo)
+        tree, ids = select.read_worktree(repo, cfg)
+        with languages.reuse_source_analysis(), store.persisted_facts(repo):
+            cold_keys = select.result_keys(tree, ids, cfg)
+        sel_cold_out, sel_cold_err = io.StringIO(), io.StringIO()
+        assert cli.main(["select", "HEAD"], out=sel_cold_out, err=sel_cold_err, start=repo) == 0
+        assert calls, f"expected cold summarize calls for {lang}"
+        facts_path = repo / ".git/test-graph/facts.json"
+        assert facts_path.is_file()
+
+        calls.clear()
+        with languages.reuse_source_analysis(), store.persisted_facts(repo, writable=False):
+            warm_keys = select.result_keys(tree, ids, cfg)
+        sel_warm_out, sel_warm_err = io.StringIO(), io.StringIO()
+        assert cli.main(["select", "HEAD"], out=sel_warm_out, err=sel_warm_err, start=repo) == 0
+        assert calls == [], f"expected zero warm summarize calls for {lang}, got {calls}"
+        assert warm_keys == cold_keys
+        assert sel_warm_out.getvalue() == sel_cold_out.getvalue()
+
+
+@pytest.mark.parametrize("case", [
+    "changed_bytes",
+    "changed_settings",
+    "changed_graph_code",
+    "changed_interpreter",
+    "changed_needles",
+    "corrupt_json",
+    "wrong_format",
+    "symlink_facts_file",
+])
+def test_facts_cache_invalidates_and_fails_closed(graph_root, tmp_path, monkeypatch, case):
+    from dev.tools._test_graph import languages
+    from dev.tools._test_graph.core import cli, select
+
+    root = graph_root
+    (root / ".git/test-graph").mkdir(parents=True, exist_ok=True)
+    facts_path = root / ".git/test-graph/facts.json"
+
+    def run_cmd(*args):
+        out, err = io.StringIO(), io.StringIO()
+        rc = cli.main(list(args), out=out, err=err, start=root)
+        return rc, out.getvalue(), err.getvalue()
+
+    def nocache_selection_and_keys():
+        cfg = select.load_config(root)
+        oldListings = select._list_revision(root, "HEAD")
+        newListings = select.list_worktree(root, cfg, io.StringIO())
+        oldTree, newTree = select.build_trees(root, oldListings, newListings, True, cfg)
+        tree, ids = select.read_worktree(root, cfg)
+        with languages.reuse_source_analysis():
+            sel = select.select_tests(oldTree, newTree, cfg, True)
+            keys = select.result_keys(tree, ids, cfg)
+        return sel, keys
+
+    if case == "changed_needles":
+        from dev.tools._test_graph.core import store
+
+        pyproject = root / "pyproject.toml"
+        pyproject.write_text(pyproject.read_text(encoding="utf-8").replace(
+            "text_guards = false", "text_guards = true", 1), encoding="utf-8")
+        (root / "docs/other.txt").write_text("v1\n", encoding="utf-8")
+        (root / "tests/test_needle.py").write_text(
+            'def test_reads():\n    assert "docs/future_needle.txt" != ""\n', encoding="utf-8")
+        _commit_fixture(root, "pyproject.toml", "docs/other.txt", "tests/test_needle.py")
+        # Warm cache via result_keys while docs/future_needle.txt does not yet exist in tree (needles omits it).
+        cfg = select.load_config(root)
+        tree1, ids1 = select.read_worktree(root, cfg)
+        with languages.reuse_source_analysis(), store.persisted_facts(root):
+            select.result_keys(tree1, ids1, cfg)
+        assert facts_path.is_file()
+        # Add docs/future_needle.txt without changing test_needle.py bytes: only needles changes.
+        (root / "docs/future_needle.txt").write_text("data\n", encoding="utf-8")
+        _commit_fixture(root, "docs/future_needle.txt")
+        (root / "docs/future_needle.txt").write_text("changed\n", encoding="utf-8")
+        rc, sel_out, err_sel = run_cmd("select", "HEAD")
+        assert rc == 0, err_sel
+        expected_sel, expected_keys = nocache_selection_and_keys()
+        assert sel_out.splitlines() == expected_sel["selected"]
+        assert "tests/test_needle.py" in sel_out.splitlines()
+        cfg = select.load_config(root)
+        tree2, ids2 = select.read_worktree(root, cfg)
+        with languages.reuse_source_analysis(), store.persisted_facts(root, writable=False):
+            actual_keys = select.result_keys(tree2, ids2, cfg)
+        assert actual_keys == expected_keys
+        assert "data:docs/future_needle.txt" in actual_keys["tests/test_needle.py"]
+        return
+
+    # Warm cache on committed tree first.
+    (root / "dev/component.py").write_text("def result():\n    return 2\n", encoding="utf-8")
+    assert run_cmd("coverage", "--current")[0] == 0
+    assert run_cmd("select", "HEAD")[0] == 0
+    assert facts_path.is_file()
+
+    if case == "changed_bytes":
+        (root / "dev/component.py").write_text("def result():\r\n    return 3\r\n", encoding="utf-8")
+    elif case == "changed_settings":
+        pyproject = root / "pyproject.toml"
+        pyproject.write_text(pyproject.read_text(encoding="utf-8").replace(
+            'roots = [', 'pythonpath = ["dev"]\nroots = [', 1), encoding="utf-8")
+    elif case == "changed_graph_code":
+        monkeypatch.setattr(languages, "graph_code_digest", lambda: "b" * 64)
+    elif case == "changed_interpreter":
+        monkeypatch.setattr(languages, "interpreter_version", lambda: "3.99.0.final.0")
+    elif case == "corrupt_json":
+        facts_path.write_text("{not valid json", encoding="utf-8")
+    elif case == "wrong_format":
+        facts_path.write_text(json.dumps({"format": 999, "code": languages.graph_code_digest(), "entries": {}}),
+                              encoding="utf-8")
+    elif case == "symlink_facts_file":
+        outside = tmp_path / "outside-facts.json"
+        outside.write_text("sentinel", encoding="utf-8")
+        facts_path.unlink()
+        facts_path.symlink_to(outside)
+
+    rc_sel, sel_out, err_sel = run_cmd("select", "HEAD")
+    rc_cov, cov_out, err_cov = run_cmd("coverage", "--current")
+    assert rc_sel == 0 and rc_cov == 0, err_sel + err_cov
+    expected_sel, expected_keys = nocache_selection_and_keys()
+    assert sel_out.splitlines() == expected_sel["selected"]
+
+    cfg = select.load_config(root)
+    tree, ids = select.read_worktree(root, cfg)
+    from dev.tools._test_graph.core import store
+    with languages.reuse_source_analysis(), store.persisted_facts(root, writable=False):
+        actual_keys = select.result_keys(tree, ids, cfg)
+    assert actual_keys == expected_keys
+
+    if case == "changed_graph_code":
+        assert json.loads(facts_path.read_text(encoding="utf-8"))["code"] == "b" * 64
+    elif case == "symlink_facts_file":
+        assert facts_path.is_symlink()
+        assert (tmp_path / "outside-facts.json").read_text(encoding="utf-8") == "sentinel"

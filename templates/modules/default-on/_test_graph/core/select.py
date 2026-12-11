@@ -130,7 +130,7 @@ def _stable_hash(path, raw, blob, config):
     A path no code reader handles keeps its blob id.
     """
     reader = code_reader(path, config)
-    return blob if reader is None else reader.file_digest(path, raw, blob)
+    return blob if reader is None else languages.file_digest(reader, path, raw, blob, config)
 
 
 def _changed_definitions(oldTree, newTree, config):
@@ -160,8 +160,8 @@ def _changed_definitions(oldTree, newTree, config):
             continue
         promises = not is_test_file(path, config)
         reader = code_reader(path, config)
-        oldOpaque, oldDigests = reader.definition_digests(oldBytes, promises=promises)
-        newOpaque, newDigests = reader.definition_digests(newBytes, promises=promises)
+        oldOpaque, oldDigests = languages.definition_digests(reader, path, oldBytes, config, promises=promises)
+        newOpaque, newDigests = languages.definition_digests(reader, path, newBytes, config, promises=promises)
         if oldOpaque or newOpaque:
             opaque.append(path)
         for qualName in sorted(set(oldDigests) | set(newDigests)):
@@ -1911,8 +1911,8 @@ def _select_guard_edits(oldCode, newCode, edited, selected, dataChanged, config)
         if path in selected or path not in oldCode:
             continue
         reader = code_reader(path, config)
-        before = reader.guard_declaration(oldCode[path], config)
-        after = reader.guard_declaration(newCode[path], config)
+        before = languages.guard_declaration(reader, path, oldCode[path], config)
+        after = languages.guard_declaration(reader, path, newCode[path], config)
         if before is None or after is None or before == after:
             continue
         selected.add(path)
@@ -2080,7 +2080,7 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
                 or _is_promise_unit(qualName) or path not in newCode):
             continue
         if path not in promisedNames:
-            promisedNames[path] = code_reader(path, config).definition_digests(newCode[path], promises=True)[1]
+            promisedNames[path] = languages.definition_digests(code_reader(path, config), path, newCode[path], config, promises=True)[1]
         if qualName + facts.PROMISE_SUFFIX in promisedNames[path]:
             bodyOwners.append((path, qualName))
     needsIndex = bool(bodyOwners or dataChanged or declaredChanges or unknownDocuments or unknownPython
@@ -2120,7 +2120,7 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
         key = (path, old)
         if key not in promiseDigests:
             code = oldCode if old else newCode
-            promiseDigests[key] = code_reader(path, config).definition_digests(code.get(path), promises=True)[1]
+            promiseDigests[key] = languages.definition_digests(code_reader(path, config), path, code.get(path), config, promises=True)[1]
         return {
             name[len(qualName):]: digest for name, digest in promiseDigests[key].items()
             if name.endswith(facts.PROMISE_SUFFIX) and (name == qualName + facts.PROMISE_SUFFIX or name.startswith(qualName + '.'))
@@ -2215,7 +2215,8 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
                     if summary is not None:
                         for name in summary['kinds']:
                             affected |= _declared_guards(side, path, name + facts.PROMISE_SUFFIX)[0]
-                oldUnreadable = path in oldCode and code_reader(path, config).definition_digests(oldCode[path], promises=True)[0]
+                oldUnreadable = path in oldCode and languages.definition_digests(
+                    code_reader(path, config), path, oldCode[path], config, promises=True)[0]
                 if oldUnreadable:
                     # A prior declaration may have disappeared. Known imports and guards
                     # cannot resolve name-only guards against that lost source.
@@ -2445,9 +2446,9 @@ def _add_plugin_keys(keys, tree, ids, config, calls, unreadable, guards, edges):
             if value != 'unresolved' and not value.startswith('unverified:'):
                 if _is_code_path(callee, config):
                     reader = code_reader(callee, config)
-                    refused, _ = reader.definition_digests(tree[callee], promises=True)
+                    refused, _ = languages.definition_digests(reader, callee, tree[callee], config, promises=True)
                     value = ('unverified:' + _blob_of(callee, ids) if refused else
-                             _sha256(json.dumps(reader.block_digests(tree[callee]), sort_keys=True)))
+                             _sha256(json.dumps(languages.block_digests(reader, callee, tree[callee], config), sort_keys=True)))
                 else:
                     value = 'unresolved'
             for test in tests:
@@ -2478,7 +2479,8 @@ def result_keys(tree, ids, config):
     index['added'] = set()
     index['guardMemo'] = {}
     opaque = set(index['opaque'].values()) | {
-        path for path, raw in codeTree.items() if code_reader(path, config).definition_digests(raw, promises=False)[0]}
+        path for path, raw in codeTree.items()
+        if languages.definition_digests(code_reader(path, config), path, raw, config, promises=False)[0]}
     index['retainedModules'] = set(codeTree) - opaque
     testPaths = sorted(path for path in codeTree if is_test_file(path, config))
     testSet = set(testPaths)
@@ -2499,10 +2501,10 @@ def result_keys(tree, ids, config):
     for path in testPaths:
         raw = codeTree[path]
         reader = code_reader(path, config)
-        layout = None if path in opaque else reader.source_layout(raw)
-        declaration = None if layout is None else reader.guard_declaration(raw, config)
+        testDigest = languages.test_hash(reader, path, raw, config, opaque=path in opaque)
+        declaration = None if testDigest is None else languages.guard_declaration(reader, path, raw, config)
         blob = _blob_of(path, ids)
-        keys[path]['test:' + path] = 'opaque:' + blob if layout is None else reader.test_hash(raw, layout)
+        keys[path]['test:' + path] = 'opaque:' + blob if testDigest is None else testDigest
         keys[path]['guards:' + path] = 'opaque:' + blob if declaration is None else _sha256(json.dumps(
             [sorted(declaration[0]), sorted(declaration[1]), sorted(declaration[2])]))
 
@@ -2513,7 +2515,8 @@ def result_keys(tree, ids, config):
         _tag, ownerPath, qualName = owner
         return {
             name[len(qualName):]: digest
-            for name, digest in code_reader(ownerPath, config).block_digests(codeTree.get(ownerPath)).items()
+            for name, digest in languages.block_digests(
+                code_reader(ownerPath, config), ownerPath, codeTree.get(ownerPath), config).items()
             if name.endswith(facts.PROMISE_SUFFIX) and (name == qualName + facts.PROMISE_SUFFIX or name.startswith(qualName + '.'))
         }
 
@@ -2527,7 +2530,7 @@ def result_keys(tree, ids, config):
                      else _stable_hash(path, codeTree[path], ids[path], config))
             put('opaque:' + path, value, testSet, path)
             continue
-        for unit, digest in code_reader(path, config).block_digests(codeTree[path]).items():
+        for unit, digest in languages.block_digests(code_reader(path, config), path, codeTree[path], config).items():
             tests = _declared_guards(index, path, unit)[0]
             if declared:
                 tests = tests | _declared_path_guards(index, path)
@@ -2609,11 +2612,8 @@ def result_keys(tree, ids, config):
             if ownerPath in unreadable:
                 put(f'plugin:file:{ownerPath}', 'unverified:' + _blob_of(ownerPath, ids), tests)
             continue
-        if ownerPath not in layouts:
-            layouts[ownerPath] = None if ownerPath in opaque else code_reader(ownerPath, config).source_layout(
-                codeTree.get(ownerPath))
-        layout = layouts[ownerPath]
-        digest = None if layout is None else code_reader(ownerPath, config).owner_hash(layout, ownerName)
+        digest = None if ownerPath in opaque else languages.owner_hash(
+            code_reader(ownerPath, config), ownerPath, codeTree.get(ownerPath), ownerName, config, layouts=layouts)
         put(f'body:{ownerPath}::{ownerName}', digest or _sha256(ids.get(ownerPath, '')), tests)
     tracked = {}
     for kind, test, token in sorted(issues):

@@ -72,7 +72,8 @@ settings activate the native runners a project uses.
 5. `python dev/tools/test_graph.py status` shows what is green, stale or failed.
 
 Results live in the repository's Git folder, shared by its worktrees; nothing
-is committed.
+is committed. The store folder also keeps a `facts.json` cache that only makes
+commands faster and may be deleted at any time.
 
 ## How the package is laid out
 
