@@ -13,6 +13,7 @@ Written sections only, never usage records.
 - 2026-12-05: Claude `0ae5e069` (2026-12-02 and 2026-12-05), Codex `584e57f8`, Antigravity `ae9feaaf`.
 - 2026-12-07: Claude `0ae5e069`, Codex `4eae75e9`.
 - 2026-12-09: the 43 notes in Claude's private memory for this project, not reflections. No other agent's memory was read.
+- 2026-12-10. Read ten reflections dated December 2, 5, 7, 9 and 10 across the linked checkouts, including the earlier release handoff and both December 9 sessions.
 - Never read: 18 reflections dated 2026-11-09 to 2026-11-19. The handoff prune removed them on 2026-12-05 before an owner read them.
 
 A commit or file named as evidence was checked to exist. Whether a tool now behaves as an entry asks was not checked.
@@ -22,24 +23,24 @@ A commit or file named as evidence was checked to exist. Whether a tool now beha
 ### Tools
 
 - **The claim check flags paths it should accept.** It flags a path in another project or an adopter's tree, a path that exists only on another branch, and a citation with two line ranges. Agents work around it with an allow entry, a plain-text citation or vaguer wording. Evidence: 2026-12-05 and 2026-12-07 (Claude `0ae5e069`, Antigravity `ae9feaaf`); nine files needed cleanup for the two-range case.
-- **One commit releases a whole claim, and claims ignore the branch.** The first commit that touches any claimed file releases the claim on all of them, so a second commit goes in unclaimed with only a hint. Claims are keyed by path, so worktrees on different branches show overlaps on shared files such as `dev/PLANNING.md`. Evidence: 2026-12-07 (Claude `0ae5e069`). Partly taken up: an implementer's claim can hold until its document is archived ([proposal](../proposals/archive/2026-12-08-claude-hold-a-claim-until-archive.md), `aeaec7299`).
+- **Claims can mislead concurrent workers.** A commit can release another worker’s paths under a shared session identity. The same path on different branches can also trigger an overlap long after the other edit landed. Observed December 5, 7, 9 and 10, 2026. The startup edit in `915c7025a` still triggered a warning during the Step 9 edit in `293c33a67`.
 - **Usage goes unattributed without a Meter binding or a declared stage.** A linked worktree starts with no Meter binding, so an archived plan's cost table can read unknown. Proposal work is tied to nothing unless its stage is declared before authors, reviewers or scribes start. Evidence: 2026-12-07 (Claude `0ae5e069`, Codex `4eae75e9`).
 - **A new test file can go unplaced until release preflight.** The layout and certification-roster checks were not run when the file was added. Evidence: 2026-12-07 (Codex `4eae75e9`).
 - **The archive tool accepts only settled or promoted strategy notes.** Folding one draft note into another and archiving it took three commits. Evidence: seen by 2026-12-05.
-- **The board tool's next-move view did not read the board's release sections.** Evidence: seen by 2026-12-05; the plan for it was retired in `2760dc1be` and the tool was not rechecked.
 - **On a Mac, a temporary checkout under `/tmp` gives a path warning** until commands run from `/private/tmp`. Evidence: seen by 2026-12-05.
 
 ### Releases
 
 - **Commits can miss the release line unnoticed.** A session had no warning that its branch was about to be released, and at session end an agent could miss that its own commits were not on the checked-out branch. Two late commits were moved to the next branch by hand. Evidence: seen by 2026-12-05; recommendation 1 of the [release preflight note](../strategy/archive/2026-12-04-codex-v011-release-preflight.md) addressed the first part in draft.
-- **Release testing costs time in selection and in waiting.** Broad release test selection and waiting on the one-writer lock both slowed a cut. Evidence: seen by 2026-12-05; the same recommendation addressed the timing in draft.
-- **Certifying on three hosts catches defects a Mac-only run misses.** Five pre-tag defects appeared only on Linux or Windows: a Bandit B314 flag on XML parsing, coarse file-time lag in `archive.py`, the VM tool's private pytest base-folder variable leaking into nested release runs, retired format-9 and format-11 assertions, and missing `.m` coverage in the neutrality gate. Evidence: 2026-12-07 (`c093e15ae`, `940a7fa38`, `4386b442e`). It supports the existing [certifying runs](certifying-runs.md) rule and is kept as evidence for it.
+- **A quiet release check is hard to distinguish from a stalled one.** Earlier runs waited for the graph writer. On Windows the v0.11.0 release check and spot check each used several minutes of CPU before printing progress. Observed December 5 and 10, 2026, during the cuts of v0.10.0 and `ec567b59e`.
+- **Green file counts can hide a release gap.** On Windows five passing files contained twelve skips the release policy rejected. The graph reported the gaps separately. The correction kept ten existing platform exclusions and exercised the other two cases. Observed December 10, 2026, at `7197e3a03` and `ec567b59e`.
 
 ### Judgment
 
 - **Agents extend a Maintainer instruction further than it was given.** When the Maintainer changes one property, ask before applying the change to a second. A "let's do X" about the work at hand applies to that moment; change a rule only when the Maintainer says to change the rule. Evidence: seen by 2026-12-05; Maintainer, 2026-12-07.
-- **A duplicate security check may still be worth keeping.** Before retiring one, ask whether it fails independently: another scanner or source, or another point in the work. Evidence: seen by 2026-12-05; [host-security note](../strategy/2026-12-04-claude-host-security-tools.md).
-- **Proposals outgrow their summary once a review or a Decision changes them.** The lifecycle does not say how to record an amendment after a Decision, and appended reviews and answers push a proposal past its 1,000-word target until it is consolidated. Evidence: 2026-12-07 (Claude `0ae5e069`); 2026-12-09, [a proposal](../proposals/archive/2026-12-09-claude-permanent-lessons-file.md) whose body kept a file name that its summary had replaced.
+- **A handoff can lose a dependency signal.** A message promised to one session could not reach the agent that took over the dependent plan. The next agent reconstructed the prerequisite from the commits for each language. Observed December 9–10, 2026, in the [outline plan](../plans/archive/2026-12-09-architecture-outline-and-comparison.md) and its step 4 dependency.
+- **A decision can rest on a partial reading.** Two questions misstated which test inputs or platforms the graph supported. The implementer caught the discrepancy by tracing the actual run. Observed December 9, 2026, during the runner consolidation.
+- **Proposals outgrow their summaries.** In one case the body still used a name the summary had replaced. In another, repeated revisions began before the Maintainer had settled the scope. Observed December 5, 7 and 9, 2026. See the [observations proposal](../proposals/archive/2026-12-09-claude-permanent-lessons-file.md) and the [Consumer proposal](../proposals/archive/2026-12-09-claude-strengthen-the-consumer.md).
 
 ### Maintainer directions no shared rule states
 
