@@ -1,7 +1,7 @@
 # Remote: document shared host files and take per-host environment variables
 
 **Author**: Claude (proposal author)
-**Status**: awaiting-decision
+**Status**: awaiting-review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-This proposal makes two repairs to `remote.py`. After them, several projects can share one machine's host file, and a host entry can set environment variables, without adopters patching Cairn.
+This proposal makes three repairs to `remote.py`. After them, several projects can share one machine's host file, a host entry can set environment variables, and `check` says whether Git can commit on a host, without adopters patching Cairn.
 
 1. **Shared host files: documentation.** The remote module page explains how several projects share `~/.cairn/remotes.json`:
    - Each project names its own host entries, such as `lhm-linux`, and uses only launcher copies named for one host, such as `cairn-remote-lhm-linux`.
@@ -21,8 +21,11 @@ This proposal makes two repairs to `remote.py`. After them, several projects can
    - `env` refuses the names the graph itself drops (`PATH`, the temporary-folder names, and the `PYTEST_`, `PYTHON` and `CAIRN_` prefixes). It also refuses values that would break the Windows quoting.
 
    This takes the local patch from the adopter project LHM, posted in [#122](https://github.com/MSUHydrogeology/cairn/issues/122), in the key shape LHM's host file already uses, with the follow-up's case-insensitive name check.
+3. **Host readiness and private scratch: report and documentation.** From the third #122 comment.
+   - `remote.py check <host>` adds two lines saying whether Git can find an author and a committer identity on the host. It never prints either identity, and it still exits 0 when one is missing.
+   - The remote and test-graph module pages say that a run's scratch folder and the graph's copy of the source are readable only by the account that started the run. Cairn does not widen them.
 
-It changes what a high-risk surface accepts and puts host-file text into a remote shell command, so I propose the heavy tier. The review (REVISE, 5 findings and 4 smaller points) is answered in the Response below, which amends the Proposal.
+It changes what a high-risk surface accepts and puts host-file text into a remote shell command, so I propose the heavy tier. The review (REVISE, 5 findings and 4 smaller points) is answered in the Response below, which amends the Proposal. The Revision at the end adds item 3, which has not been reviewed, so the status is back to awaiting-review.
 
 ## Context
 
@@ -174,3 +177,55 @@ I accept all five findings and the four smaller points. The changes below replac
 **Scope delta**: degraded -- the Windows `checkout` character check (one of my additions to LHM's patch) is dropped, because it could refuse a host file that works today. **Disposition**: wontfix. The quoting gap it addressed is in the host's own trusted file and exists today unchanged.
 
 **What I checked for this response:** that `set-host` writes `path_prefix` as one string and checks the staged file with `load_hosts` (`templates/skills/_lib/session.py` and `_session/environment.py`, by reading). I ran nothing new on a host.
+
+## Revision -- Claude (proposal author) -- 2026-12-11
+
+The third comment on [#122](https://github.com/MSUHydrogeology/cairn/issues/122) (2026-12-11T18:09:51Z) reports two problems from an adopter on Cairn 0.11.0 and asks for two diagnostics as part of per-host setup. This revision adds them as part 3. Parts 1 and 2 and the Response stand. Where this section differs from them, this section is the current proposal. The status returns to awaiting-review, because part 3 has not been reviewed.
+
+Terms. A *Git identity* is the name and email Git writes on a commit. The *author* is who wrote the change and the *committer* is who recorded it; both usually come from `user.name` and `user.email`. The *umask* is the setting that decides who may read the files and folders a program creates.
+
+**What the adopter reported** (not checked by me):
+
+- On a WSL checkout, the environment report said every entry was settled, but Git in WSL could not find an author identity. Git on Windows could.
+- A test that runs part of itself as other user accounts (a rootless container that maps lab users) inherited a private umask. Those accounts could not read the graph's copy of the source, and the test silently imported the previously installed package instead.
+- The adopter fixed its Git identity locally and made only a throwaway copy of the source readable inside the test container. It asks that Cairn report Git readiness on the selected host without printing either identity, and document that private scratch is guaranteed open only to the launching account. It asks that both stay diagnostics: no permission changes, and a missing identity on a host that only runs tests is not a failure.
+
+**What I checked**, at `5c17258bd` on macOS with Git 2.53.0 and Python 3.12.9. I ran nothing on a remote host.
+
+- In a temporary repository with an empty home folder and no system Git config, `git var GIT_AUTHOR_IDENT` and `git var GIT_COMMITTER_IDENT` both exit 0, and `git commit --allow-empty` succeeds: on this Mac Git builds an identity from the account and machine names. With `user.useConfigOnly=true` and no name set, both `git var` calls exit 128 and `git commit` fails with 128. With a name and email set, both exit 0. So `git var` agreed with `git commit` in every case I measured. I did not measure Linux or WSL, where Git often cannot build an email and refuses.
+- `tempfile.mkdtemp` made a folder with mode `0o700` (owner only). By reading: `_run_here` makes each run's folder with `mkdtemp`, and `launch_here` puts the graph's private worktree inside it (`root / "work"`). A local graph run does the same: the Python runner's folder (`mkdtemp`, `languages/python/runner.py:292`) and the private checkout (`tempfile.TemporaryDirectory`, `core/store.py:2732`). So on both routes the scratch folder and the source copy are open only to the account that started the run, whatever the umask.
+- By reading: `check` runs `_check_here` on the host by the same login route the launcher uses, so it sees the same shell environment and the checkout's own Git config.
+
+**Part 3a. `check` reports Git identity readiness.** In `remote.py` (both copies):
+
+- `_check_here` prints two more lines after "Last graph run": `Git author identity: ready` or `not resolvable (a commit on this host would fail)`, and the same for `Git committer identity`. If Git cannot be started, the line says `unavailable`.
+- It runs `git var GIT_AUTHOR_IDENT` and `git var GIT_COMMITTER_IDENT` in the checkout, captures both output streams, discards them, and uses only the exit status. Git's refusal message names the account and machine, so it is not shown either.
+- `check` keeps exit 0. The page says a host that only runs tests may leave the identity unset. Graph tests that make commits in temporary repositories need it there, or must set their own.
+- The `check` promise in the docstring gains: "and whether Git can resolve an author and a committer identity there, never displaying either".
+
+**Part 3b. The pages say private scratch is private to the launching account.** One sentence goes into `templates/modules/team-gated/remote.md` after its scratch-folder paragraph, and the same sentence into `templates/modules/default-on/test-graph.md` beside its scratch-folder sentence (with their `dev/modules/` copies):
+
+"A run's scratch folder and the graph's copy of the source are readable only by the account that started the run. A test that runs part of itself as another account must give that account readable copies of its own inputs; otherwise that account may import an installed copy of the package instead, with no error."
+
+Cairn does not widen these folders. Opening them would let other accounts on the host read or change the source a run's result is credited to.
+
+**Left out.**
+
+- The local environment report (`session.py environment`) is unchanged. In a working checkout a missing identity already fails loudly at the first commit, and `environment.py` is being changed by the #120 and #123 proposals. If the Maintainer wants the same two lines there, they belong in #120.
+- No umask setting. The graph's folders are owner-only whatever the umask, and a test that switches accounts must stage its own inputs either way.
+
+**Attacker view.** Part 3 adds no refusal. Its one risk is disclosure: an identity is often a personal email, and `check` output is pasted into chats and issues. Discarding both streams prevents that. `git var` runs in the same checkout, under the same config, as the `git rev-parse` call `check` already makes, so it adds no new input.
+
+**Evidence additions.**
+
+- `tests/test_remote_tool.py`: `_check_here` in a temporary repository (a) with a planted name and email: both lines say ready, neither string appears in the output, and the exit is 0; (b) with `user.useConfigOnly=true` and no identity: both lines say not resolvable, and the exit is 0.
+- Real hosts: `remote.py check <host>` on each of Cairn's two hosts, in the same plan step as Response point 5, with the printed lines recorded.
+- Not run: any of part 3 on Linux, WSL or Windows; a test that switches accounts.
+
+**Signals additions.** `check` prints any part of an identity. `check` says ready on a host where a commit then fails for lack of an identity. `check` exits nonzero only because an identity is missing.
+
+**Documentation surface addition.** `templates/modules/default-on/test-graph.md` and `dev/modules/test-graph.md` gain the one sentence in part 3b.
+
+**Fit and cost.** About 10 lines in `_check_here` and one test, plus two sentences. The tier stays heavy.
+
+**Scope delta**: widened to take in the third #122 comment: `check` gains two report lines, and two module pages gain one sentence each.
