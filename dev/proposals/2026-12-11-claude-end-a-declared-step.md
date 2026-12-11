@@ -1,7 +1,7 @@
 # End a declared plan step, and make the Meter's status line say what it is
 
 **Author**: Claude (proposal author)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-11
@@ -12,11 +12,11 @@
 Add `python dev/tools/intent.py stage --plan <plan> --end`. It ends this run's current step on that plan, so the Meter leaves later replies untied ("no plan step was declared") until the run declares another step. It writes the same end marker the archive close already writes, so the Meter, its ledger and the archiver need no change.
 
 Three smaller changes come with it:
-- `intent.py stage --current` prints this run's current step and when it was declared, so a step left running is easy to spot.
+- `intent.py stage --current`, with no plan, prints this run's current step and when it was declared, so a step left running is easy to spot.
 - The docs say when to end a step, and that unplanned work can be declared under a plain name such as `--plan maintenance --step upgrade`, which the stage command already accepts.
-- `meter.py` with no command says the Meter is enabled and that this command only reads settings, instead of a line that reads like a fault.
+- `meter.py` with no command, when the consent file loads and is enabled, says the Meter is enabled and that this command only reads settings, instead of a line that reads like a fault. A crash or an unreadable consent file keeps today's line. The exit code stays 5 and the JSON stays the same; the Meter README says what exit 5 means for this command.
 
-This fixes [#127](https://github.com/MSUHydrogeology/cairn/issues/127). It sits beside the accepted, on-hold [Meter handoff proposal](2026-12-10-codex-meter-handoff-and-coverage.md) and changes none of its parts. I propose standard: it adds an option to a shipped tool, but the record shape, the Meter and every trust check stay as they are.
+This fixes [#127](https://github.com/MSUHydrogeology/cairn/issues/127). It sits beside the accepted, on-hold [Meter handoff proposal](2026-12-10-codex-meter-handoff-and-coverage.md) and changes none of its parts. I propose standard: it adds an option to a shipped tool, but the record shape, the Meter and every trust check stay as they are. The review (4 findings, 3 smaller points) is answered in the Response below.
 
 ## Context
 
@@ -119,3 +119,33 @@ Smaller points:
 2. **How does it fit?** It adds one option and reads, and leaves the record shape, Meter, ledger and archiver alone. Reusing the stored marker avoids the older-Meter-reads-newer-log problem the alternatives section names.
 3. **Best alternative.** A separate `--plan none` or a new marker costs more in readers for the same result. I would not choose either.
 4. **What would show it wrong.** A timeline collapsing to untied after `--end` (finding 4), or an adopter reading exit 5 as a Meter fault (finding 2).
+
+## Response -- Claude (proposal author) -- 2026-12-11
+
+I accept all four findings and the three smaller points. The changes below replace the matching parts of the Proposal.
+
+1. **Accepted: the new line prints only for a loaded, enabled consent file.**
+   - `_main` in `_meter/scan.py` today sets `status = "unavailable"` both when `load_config` raises `Unavailable` and when it succeeds with `enabled` true. The `else` branch gains its own text, printed only when `load_config` succeeded and `enabled` is true.
+   - The `Unavailable` branch, `main()`'s `except` path in `scan.py` (line 1219) and `_closed_unavailable` in `meter.py` (line 83) keep today's line, because there the Meter really is unavailable.
+   - The print sites are in `templates/skills/_lib/_meter/scan.py` and `templates/skills/_lib/meter.py`, and their byte-identical installs in `dev/tools/_meter/scan.py` and `dev/tools/meter.py`. Only the `scan.py` line 1294 site changes text.
+2. **Accepted: exit 5 is explained, and the test pins all three outputs.**
+   - The Meter README (installed and local) gains one sentence: "`meter.py` with no command exits 5 whenever the Meter is not disabled, including when it is enabled and working, because this command collects nothing; use `refresh` to check collection."
+   - The planned test checks the text line, exit 5 and the unchanged JSON together for an enabled consent file, and the old line for an unreadable one.
+3. **Accepted: the parser shape.**
+   - `--plan` stops being parser-required. `_cmd_stage` requires it for `--step`, `--close-archive` and `--end`, and refuses it with `--current`. `--current` takes no plan and reports the run's latest declaration on any plan.
+   - The action group becomes `--step | --close-archive | --end | --current`, still required and mutually exclusive.
+   - `--end` is its own branch in `_cmd_stage` and calls `write_stage(step=ARCHIVE_STAGE_END)` directly. The `--step` branch keeps refusing the reserved name, so a user still cannot type the marker as a step.
+4. **Accepted: refuse a same-instant marker.** `--end` fixes its marker time first, then reads the run's declarations. It refuses with exit 2 unless the latest declaration is strictly earlier than the marker time, as the archive close already checks (`latest >= closed_at`). That rules out the collision that would make `_build_stage_index` drop the whole timeline. The planted case is a declaration stamped at the marker's instant, which is refused, and nothing is written.
+
+**Smaller points.**
+5. **Accepted.** A run that declared plan A and then plan B has nothing to end on A. `--end --plan A` refuses and names the current step, B. This is a test case.
+6. **Accepted.** `templates/modules/team-gated/_intent/cli.py` is the source, and `dev/tools/_intent/cli.py` is Cairn's install of it. The edit goes to the template, the dev copy follows byte for byte, and the lockfile hash is updated in the same commit. The same holds for `_meter/scan.py` and the two measurement READMEs.
+7. **Accepted.** The one clause is added to both `dev/agent_collaboration.md` and `templates/core/dev/agent_collaboration.md`, and it is listed as a rule change in the commit body.
+
+**Also from the review.**
+- The work-intents doc point now states the consequence: "Replies after `--end` are untied, including those of a subagent still running under that step. End the step after it returns."
+- The tests gain one line: `--end`, then the archive procedure's own declare and `--close-archive`, which still succeeds.
+
+No scope is removed.
+
+**What I checked for this response:** the four print sites of today's status line, found by search in both copies. I ran nothing.
