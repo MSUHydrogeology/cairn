@@ -1,7 +1,8 @@
 # Stop shipping RULES.md: run rules in OPERATOR.md, the rule index in dev/rules/README.md
 
 **Author**: Claude (proposal author)
-**Status**: awaiting-decision
+**Status**: accepted
+**Tier**: heavy (Maintainer Decision, 2026-12-11)
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
@@ -18,7 +19,7 @@ Finish the retirement of root `RULES.md` that the [accepted v0.9 Step 3 proposal
 - Every Cairn-owned text that names `RULES.md` is changed to name those homes. This covers 18 template files, 3 methodology pages, the installer and the guides.
 - An existing `RULES.md` is never deleted while it holds a project's text. The upgrade names it, and `install/UPGRADE.md` says where each kind of rule goes.
 
-The review (REVISE, 9 findings) is answered in the Response below, which amends items 1 to 6. The Maintainer's choice is the slot in `OPERATOR.md` (finding 3).
+The review (REVISE, 9 findings) is answered in the Response below, which amends items 1 to 6. Accepted by the Maintainer on 2026-12-11 at heavy tier, with run rules in a slot in `OPERATOR.md`, a page adopters are expected to modify heavily (see the Decision below).
 
 This fixes [#124](https://github.com/MSUHydrogeology/cairn/issues/124).
 
@@ -190,3 +191,15 @@ Measured at `ccd12d614` (macOS) by reading code and running `git rev-parse` over
 The claim-check directive under Context allows the review's citation of `tests/token_budget.py` at lines 15 and 39. The file exists, but the checker does not read a suffix with two line numbers.
 
 **Checks not run:** any test, an upgrade, `verify_integrity` on an edited `OPERATOR.md`, Windows.
+
+## Decision -- Maintainer -- 2026-12-11
+
+**Tier**: heavy
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**ACCEPTED at heavy tier, with an `OPERATOR.md` slot.** Recorded by Claude Opus 5.5 at the Maintainer's direction. Claude asked: "Do you accept #124 at heavy tier, with run rules in a slot in `OPERATOR.md`?" The Maintainer wrote:
+
+> I accept proposal #124 at heavy tier, using an OPERATOR slot. OPERATOR would be expected to be HEAVILY modified by adopters.
+
+The proposal as answered in the Response above is accepted, with the `project-run-rules` slot (finding 3). The Maintainer's second sentence is a requirement on the plan: adopters will edit `OPERATOR.md` heavily, so the plan says how the slot is sized and placed for that, and what verify, `--finalize` and the upgrade merge do with adopter edits both inside and outside the slot. The plan gets one Security Review at the plan stage.
