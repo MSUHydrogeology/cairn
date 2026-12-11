@@ -1,7 +1,8 @@
 # End a declared plan step, and make the Meter's status line say what it is
 
 **Author**: Claude (proposal author)
-**Status**: awaiting-decision
+**Status**: accepted
+**Tier**: standard (Maintainer Decision, 2026-12-11)
 **Proposed tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-11
@@ -16,7 +17,7 @@ Three smaller changes come with it:
 - The docs say when to end a step, and that unplanned work can be declared under a plain name such as `--plan maintenance --step upgrade`, which the stage command already accepts.
 - `meter.py` with no command, when the consent file loads and is enabled, says the Meter is enabled and that this command only reads settings, instead of a line that reads like a fault. A crash or an unreadable consent file keeps today's line. The exit code stays 5 and the JSON stays the same; the Meter README says what exit 5 means for this command.
 
-This fixes [#127](https://github.com/MSUHydrogeology/cairn/issues/127). It sits beside the accepted, on-hold [Meter handoff proposal](2026-12-10-codex-meter-handoff-and-coverage.md) and changes none of its parts. I propose standard: it adds an option to a shipped tool, but the record shape, the Meter and every trust check stay as they are. The review (4 findings, 3 smaller points) is answered in the Response below.
+This fixes [#127](https://github.com/MSUHydrogeology/cairn/issues/127). It sits beside the accepted, on-hold [Meter handoff proposal](2026-12-10-codex-meter-handoff-and-coverage.md) and changes none of its parts. I propose standard: it adds an option to a shipped tool, but the record shape, the Meter and every trust check stay as they are. The review (4 findings, 3 smaller points) is answered in the Response below. Accepted by the Maintainer on 2026-12-11 at standard tier (see the Decision below).
 
 ## Context
 
@@ -149,3 +150,15 @@ I accept all four findings and the three smaller points. The changes below repla
 No scope is removed.
 
 **What I checked for this response:** the four print sites of today's status line, found by search in both copies. I ran nothing.
+
+## Decision -- Maintainer -- 2026-12-11
+
+**Tier**: standard
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**ACCEPTED at standard tier.** Recorded by Claude Opus 5.5 at the Maintainer's direction. Claude recommended standard tier and noted that the [#129 proposal](2026-12-11-claude-release-held-claims-at-any-archive.md) edits the same intents file, so the two could share one plan. Claude asked: "Do you accept #127 at standard tier?" The Maintainer wrote:
+
+> Yes, I accept #127 at the standard tier
+
+The proposal as answered in the Response above is accepted. The accepted, on-hold Meter handoff proposal is unchanged.
