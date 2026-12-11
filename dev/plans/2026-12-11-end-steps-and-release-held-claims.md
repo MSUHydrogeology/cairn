@@ -1,7 +1,7 @@
 # Plan: End a declared step, and release held claims at any archive (#127, #129)
 
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-end-a-declared-step.md](../proposals/archive/2026-12-11-claude-end-a-declared-step.md) (#127) and [dev/proposals/archive/2026-12-11-claude-release-held-claims-at-any-archive.md](../proposals/archive/2026-12-11-claude-release-held-claims-at-any-archive.md) (#129), accepted at standard tier and planned together (Maintainer, 2026-12-11)
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/protected-surfaces.md` (shipped Python templates, including the work-intent tool and the Meter, are high-risk); `dev/rules/planning-board.md` > "Claims"; `dev/agent_collaboration.md` > "Plans", "Working tree and commits", "Verification" and "Cairn Plain Language"; `dev/rules/testing.md`
@@ -75,7 +75,7 @@ Edit the template copy of each file; then copy it byte for byte to the `dev/tool
    - `--end` calls `_end_stage`. Its text output is `intent: stage ended (plan=..., step was ..., run=<12 hex>...).`; with `--json` it prints the marker record, as `--close-archive` does.
    - `--current` calls `_current_stage`, prints its line to stdout, and exits 0. With `--json` it prints the latest declaration record, or `null`.
    - The `--step` branch keeps refusing the reserved end name, so no one can type the marker as a step.
-   - The existing "a delegated agent cannot supply its own ID" warning stays on `--step` and `--close-archive` only. It is about declaring, so `--end` and `--current` do not print it.
+   - The existing "a delegated agent cannot supply its own ID" warning stays on `--step`, `--close-archive` and `--end`; `--current` does not print it. In that case `stage_identity` falls back to the parent's session, so `--end` would end the parent's step, and the warning is the only sign of it at run time.
 3. **`_end_stage(run, plan, log_path)`.** In this order:
    1. Fix `ended_at = datetime.now(timezone.utc)`.
    2. Read this run's declarations with `_run_declarations`.
@@ -98,7 +98,7 @@ Edit the template copy of each file; then copy it byte for byte to the `dev/tool
    The `_main` Promises gain: "An enabled Meter's bare status says it is enabled, keeps exit 5 and the unchanged JSON, and points to `refresh --report`." `meter.py` does not change.
 7. **Docs.**
    - **Module page** (`templates/modules/default-on/work-intents.md`, then `dev/modules/work-intents.md` byte for byte). After the stage bullet that ends "recorded for the parent session, and the tool says so.", add two bullets:
-     > - `python dev/tools/intent.py stage --plan <plan> --end` ends this run's current step on that plan. Run it when the step's work is done and the session goes on to other work. Replies after `--end` are untied, including those of a subagent still running under that step. End the step after it returns. A delegated agent that cannot supply its own ID does not run it, because it would end its parent's step. It refuses, and writes nothing, when the run's current step is on another plan, has already ended or was never declared. For work that belongs to no plan, end the step or declare a plain name such as `--plan maintenance --step upgrade`; no plan's cost table counts that name.
+     > - `python dev/tools/intent.py stage --plan <plan> --end` ends this run's current step on that plan. Run it when the step's work is done and the session goes on to other work. The archive closeout's `stage --close-archive` already ends the archive step, so run `--end` only for a step that close did not end. Replies after `--end` are untied, including those of a subagent still running under that step. End the step after it returns. A delegated agent that cannot supply its own ID does not run it, because it would end its parent's step. It refuses, and writes nothing, when the run's current step is on another plan, has already ended or was never declared. For work that belongs to no plan, end the step or declare a plain name such as `--plan maintenance --step upgrade`; no plan's cost table counts that name.
      > - `python dev/tools/intent.py stage --current` prints this run's current step and when it was declared, or when it ended. It writes nothing.
    - **Measurement READMEs** (template line 77, local line 153). After "so start such a sub-agent in the background and stage it at once.", insert:
      > When a step's work is done and the session goes on to other work, end it with `python dev/tools/intent.py stage --plan <plan> --end`, after any sub-agent launched under that step has returned: replies after `--end` are untied, including a still-running sub-agent's. Work that belongs to no plan can instead be declared under a plain name such as `--plan maintenance --step upgrade`, which no plan's cost table counts. `python dev/tools/intent.py stage --current` shows the run's current step.
@@ -114,7 +114,7 @@ Edit the template copy of each file; then copy it byte for byte to the `dev/tool
 
 1. **`_archived_holds(root, actives, committed_list)`** drops `agent`. Every active claim with a string `hold` that the commit touched is checked once with the unchanged `_archive_commit`. Any failure keeps the claim and prints nothing, as today.
 2. **`_cmd_auto_release`, new order.** Today's warnings keep their wording.
-   1. Read the log and the active, unexpired claims. With no active claim, return 0 and print nothing. This is one small behaviour change: a resolved committer with no active claims no longer reaches the discovery warnings.
+   1. Read the log and the active, unexpired claims. With no active claim, return 0 and print nothing. This is one small behaviour change: a resolved committer with no active claims no longer reaches the discovery warnings. The `CAIRN_AGENT` shadow warning likewise prints only when an active claim exists and the commit has paths.
    2. Resolve identity without printing.
    3. Find the commit's paths: the verified Git route, or `--paths-from-file`. Keep the route's three warnings and the empty-paths return.
    4. Print the `CAIRN_AGENT` shadow warning, under today's condition.
@@ -234,6 +234,17 @@ Role: Reviewer. Verdict: REVISE, one small blocking fix. The plan is sound and I
 **Checks not run.** No test, probe, install or prose gate was run; the code does not exist yet. I did not run the "direct check" the plan describes for the Meter's stage reader; I read `_tie_instant` and `_tie_record` and found them consistent with it. I did not trace the Meter's `_build_stage_index` for a marker followed by a later declaration beyond what the existing test `test_ended_child_stage_never_falls_back_to_the_active_parent` covers.
 
 **Questions for the Maintainer.** None.
+
+### Plan review disposition -- Claude (Implementation author) -- 2026-12-11
+
+All four findings answered; the plan is revised in place and marked `ready-to-implement`.
+
+1. **Accepted (blocking).** Commit 1 item 2 now keeps the "a delegated agent cannot supply its own ID" warning on `--step`, `--close-archive` and `--end`; only `--current` leaves it out. The success test `test_end_closes_the_current_step_and_current_reports_each_state` does not assert empty stderr, so the warning cannot break it. While answering this review I saw the case myself: my `stage --step "plan revision"` from a subagent was recorded as the parent session (`kind=session`) and printed this warning.
+2. **Accepted.** Commit 2 item 2.1 now says the `CAIRN_AGENT` shadow warning, like the discovery warnings, prints only when an active claim exists and the commit has paths. No test is added, as the review says.
+3. **Accepted, with one wording correction.** The module-page bullet now says: "The archive closeout's `stage --close-archive` already ends the archive step, so run `--end` only for a step that close did not end." The review's text named "the archive tool", but `archive.py` does not write the marker; the closeout step `stage --close-archive` does (`dev/measurement/README.md`, "Plan costs at archive").
+4. **Noted, no change.** `--end` and `--current` inherit `stage_identity`'s transcript wait (up to about 5 s for a child session with the Meter enabled), as `--step` does today.
+
+What I checked for this answer: the review text at `55e6ccf52`, the warning output of my own `stage` call above, and the closeout steps in `dev/measurement/README.md` lines 10 to 16. I ran no tests.
 
 ## Plan costs
 
