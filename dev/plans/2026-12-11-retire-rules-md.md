@@ -147,7 +147,7 @@ In `templates/core/dev/rules/README.md`:
 
   "Registering a project rule never edits shared doctrine" stays. It now says to add the file here and list it in the index.
 - **New "## Rule index"** after "What lives here":
-  - one list line outside the slot: "- [Testing](testing.md): promises, test ownership and how to check a change.";
+  - one list line outside the slot: `- [Testing](testing.md): promises, test ownership and how to check a change.`;
   - then a `<!-- cairn:slot project-rule-index -->` / `<!-- cairn:end project-rule-index -->` pair, preceded by "List each project rule file inside the block below, one line each; upgrades keep the block as written." The slot holds one placeholder line: "(List each extra rule file here, one line each, or write N/A and the reason.)"
 - **"Optional run rules"** becomes "Run rules", which points at the `OPERATOR.md` slot and keeps its four limits, worded as in part 3: add limits to `AGENTS.md` and to `OPERATOR.md` and never relax either, ship whole, cite nothing under `dev/`.
 - **The other three mentions:**
