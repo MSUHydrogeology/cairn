@@ -250,6 +250,40 @@ Role: Reviewer. Verdict: ACCEPT, with six non-blocking items I would fold in bef
 
 **Questions for the Maintainer.** One: confirm finding 2, the refusal of a `path_prefix` that is not text, a list or `null`.
 
+## Security Review -- Claude (Security Reviewer, subagent) -- 2026-12-11
+
+Role: Security Reviewer. Verdict: ACCEPT, with two non-blocking findings. I read the plan, the plan review and the code at `2c1c33e05`: `remote.py`, `HOST_ENV` and `child_env` in `native.py`, the fixed Git environment in `git_read.py` and the remote page. I ran one probe of today's `_unchanged` in a scratch folder and then deleted it, plus two one-line shell checks. I ran no test, install or host command, and no prose gate except `claim_check.py` on this file.
+
+**Threat model.** I agree with the plan. The host file belongs to its owner and already names the interpreter each host runs, so anyone who can write it can already run code there. Sharing the file adds no new writer, because each project's agents could already edit it. The new refusals guard against mistakes and quoting breaks, not against an attacker. I found no route from the host file into a place with weaker trust than today.
+
+**What I checked and found sound.**
+- `remote_command` has no caller outside `remote.py`. Outside it, only `_session/environment.py` imports `remote.py`, and only to call `load_hosts` (git grep). Every host therefore passes `load_hosts` before any command is built, so leaving the `env` name unquoted is safe once `_check_settings` has run. This makes the plan review's finding 1 (`re.fullmatch`) load-bearing. With `re.match`, a name such as `A;B` would pass on its first letter and reach the shell unquoted. I agree with that finding.
+- Windows `set "NAME=value"`: inside the quotes, `cmd` takes `&`, `|`, `<`, `>`, `^` and parentheses literally. Only `"` and `%` can break out or expand (`!` too, under delayed expansion). The plan refuses both. The name rule also rejects bash function exports such as `BASH_FUNC_x%%` (bash itself rejects that name; I checked).
+- POSIX `export NAME=<shlex.quote(value)>`: single quotes carry any value, so nothing can break out. If the name is one the shell treats as read-only (bash's `SHELLOPTS` or `UID`), `export` fails and the `&&` chain stops, so the command fails safe.
+- The `PYTHON` refusal also protects the remote half itself. `remote.py _run_here` starts after the `env` steps, so without the refusal a `PYTHONPATH` could shadow the modules that check the bundle's SHA-256.
+- Part 3: `git var` reads only config and identity for these two names. It runs no hook, editor or pager, so a checkout's own config cannot make it run code. Both output streams are captured. `TimeoutExpired` is a `SubprocessError`, so a Git that hangs reports `unavailable`. The `capfd` test would catch a leak through a child's file descriptors.
+- Part 4 adds exactly one name to what native children get on Windows: `SYSTEMROOT`, the only mixed-case name in `HOST_ENV`, which that list was already meant to pass. Its value is a system folder, not a secret. POSIX behavior does not change.
+
+**Findings** (both non-blocking; each names what closes it)
+
+1. **A `GIT_` location name voids the launcher's "no change before and after" check.** `remote.py` promises that a launcher run happens in a private worktree "with no change before and after; otherwise the remote half exits 3 and the run gives no pass". `_unchanged` checks this with `git -C <worktree> status`. Git applies `GIT_WORK_TREE`, `GIT_DIR` and `GIT_INDEX_FILE` from the environment ahead of `-C`. My probe used a repository, a detached worktree at its commit and one changed file in that worktree. Today's `_unchanged` returned `False` with no `GIT_` names set. With `GIT_WORK_TREE` pointing at the main checkout at the same commit, it returned `True`. `git worktree add` also succeeded with that setting, so a whole launch would run. A host checkout at the synced commit is the normal state.
+   The gap is not new. A shell profile can already set the variable, and the remote page already says profile variables reach every run. The plan makes it a one-line setting in a shared file, and it refuses `PYTEST_`, `PYTHON` and `CAIRN_` for the same harm ("would change what a run checks"). The plan review's answer still holds: no `GIT_` refusal, so `GIT_AUTHOR_*` and `GIT_COMMITTER_*` stay usable. The fix below refuses nothing.
+   Satisfier: in `remote.py`, make `_git` pass `env={key: value for key, value in os.environ.items() if not key.upper().startswith("GIT_")}`. This follows `git_read.py`, which already runs the graph's own Git reads with a fixed environment. The test command still gets the full environment. Move `_git` out of "Not changed". At implementation, show the planted case once: rerun the probe above through `_unchanged`, expect `False`, and record the command and result. No permanent test is needed. The plan review's doc sentence (its finding 5) then covers the rest: `GIT_` names still reach `sync`, `clean`, `check` and the tests. The alternative is `wontfix`, with this residual risk named on the page. Only that choice needs the Maintainer.
+2. **The page says `env` never reaches native children, but some names do.** In item 5, the `env` bullet says `env` "does not reach native-language children (MATLAB, R, compiled code), which get only the graph's short list of host variables." `child_env` keeps every name on `HOST_ENV` (`native.py` line 59). The plan refuses only three of those names, `TMPDIR`, `TMP` and `TEMP`, so an `env` entry can set the other eleven, including `HOME`, `LANG` and `MLM_LICENSE_FILE`. Part 4 adds `SystemRoot` on Windows. Setting a MATLAB license server in `env` is a likely real use, so the sentence misleads in a way that matters. Satisfier: replace the clause with "It reaches native-language children (MATLAB, R, compiled code) only for names on the graph's short list of host variables, such as `LANG` and `MLM_LICENSE_FILE`."
+
+**Answers to the plan's three questions.**
+1. `GIT_` names: do not refuse them in `env`. I agree with the plan review. Close finding 1 in `_git` instead.
+2. `!` on Windows: I agree, `wontfix`. Delayed expansion is off unless the host's registry turns it on, and every existing `cmd` form already assumes the default.
+3. Names that differ only in case: I agree, `wontfix`. Each system gives a fixed result. Every refusal compares upper-cased names, so no refused name gets through in a different letter case.
+
+**Each new refusal, as "Review rules" asks.** I agree with the plan review's security read, points (a) to (d), and add one point. The refusal of a non-text `path_prefix` (Scope check 1) has no attacker either. Its harm would be a number or an object written onto `PATH` as text on POSIX, which now applies `path_prefix`. I read only the key names and types in `~/.cairn/remotes.json`. Cairn's `linux` host has no `path_prefix` and `windows` has a string, so Commit 1 changes neither host's command until Step 3 adds the new keys.
+
+**Residual risk** (no finding). A launcher's identity is its name, its SSH host and the file's hash. The host file's `python`, `path_prefix` and now `env` are not part of it. So graph results from one host look the same before and after an `env` change, as they already do for `python` and `path_prefix`.
+
+**Checks not run.** No test, install, host command or prose gate other than `claim_check.py` on this file. The probe ran today's `_unchanged` on this Mac only, not on Cairn's hosts. I did not check how Windows OpenSSH hands the string to `cmd`, beyond what today's commands already rely on.
+
+**Questions for the Maintainer.** None, unless the plan's author prefers `wontfix` for finding 1.
+
 ## Plan costs
 
 <!-- The archive command fills this table from saved measurements. -->
