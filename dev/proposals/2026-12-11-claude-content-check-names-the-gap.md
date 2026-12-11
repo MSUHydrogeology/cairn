@@ -74,3 +74,32 @@ Measured so far: nothing. All of the above is from reading the code. Planned:
 - `details` shows a path, an operating-system error, or any text other than a manifest root name.
 - `security_audit.py`'s content pass changes its output or result.
 - A DEGRADED case reaches the verifier with no `--audit` command in its summary.
+
+## Review -- Claude (Reviewer) -- 2026-12-11
+
+**Tier**: usual
+
+The change is worth making and the heavy tier is right as the template's triage reads. I read `content_scan.py` at `1546234d6` (`audited_text_files`, `audit`, `_audit_main`, `load_audit_roots`, `run_content_scan`) and the verifier's `_safe_render`. I ran nothing. Two findings need a change in the text before acceptance.
+
+1. **The "any other exit 2" sentence would misstate the cause.** The table says exit 2 other than the missing root means "could not build its audited file list". But `_audit_main` gets exit 2 from two places. `audited_text_files()` raising `AuditError` is the file-list case. `run_content_scan()` also returns 2 (lines 1464 to 1491), when the scan runs over its time budget, when `load_url_allowlist` or a file scan raises, or when the baseline cannot be read. In step 1 the dispatcher handles only the first. As written, a time-out or an unreadable baseline would be reported as a file-list failure, the same kind of wrong message #121 is about. Satisfier: have the dispatcher record which stage failed, and use "could not build its audited file list" only for the `audited_text_files()` failure. For exit 2 from `run_content_scan`, use a separate fixed sentence such as "content tripwire's scan did not finish." Add that case to the table and to the planned test, or say plainly that the sentence covers both and rename it ("could not complete").
+2. **"Not in Git's file list" is not always the cause of the required-root refusal.** The check at line 1262 fails when no tracked file under the root passes `_passes_filters`: the extension must be `.md` or `.txt`, and some prefixes and path segments are excluded. A required root can be tracked and still fail. Also a root can be a directory, and the text calls it a "file". The new text would then tell the user to `git add` a file that is already added. Satisfier: word both texts for what is checked: "required root 'X' contributes no .md or .txt file to the audited set; if it exists but is not tracked, `git add` it". Plain-language rule 12 needs the cause to be true, not the commonest one.
+
+Smaller points:
+
+3. **Bound the root name.** The proposal shows `!r` escaping, which also escapes bidi and other nonprintable Unicode that `_safe_render` passes through. That part holds. But `details` carries the whole name, however long. A manifest line is only length-limited by the file. Say the name is cut at a fixed length, for example 80 characters, or say why it need not be.
+4. **Which roots.** With several missing required roots the exception names the first. Say "first missing" in the text, or list none beyond it, so the user does not fix one and meet the next on the following run.
+5. **Test.** The three planned cases leave out exit 2 from the scan stage (finding 1). One extra case with a baseline that cannot be read would cover it. The planted control-character case also needs the root to pass `load_audit_roots` first, which it does for any name without a leading `-`, `..` or a leading `/`.
+6. **Copy.** The two files are byte-identical now (I compared them). Say the template is the source and the dev tool is its copy, or how they are kept in step, so the edit is not made to one.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. The verifier shows only `details`, so the scanner is the only place the reason can be added without widening the verifier's channel.
+2. **How does it fit?** It keeps `audit()`, its promise and `security_audit.py`'s call untouched, and adds no refusal. That is the smallest route I found.
+3. **Best alternative.** Printing only the `--audit` command is smaller, but the missing-file case is the one adopters hit. I would not choose it.
+4. **What would show it wrong.** A verifier report whose `details` names a cause that is not the real one (finding 1 or 2), or a text longer than expected (finding 3).
+
+Does any rule weaken or disappear? No: the result stays `DEGRADED`, exit 20, and no refusal changes.
+
+Security view for the plan-stage Security Review: the only new text is a root name from a tracked manifest the scanner already treats as policy. The attacker who can edit that file can already change what is scanned, so this adds no new reach. Residual: length (finding 3).
+
+Not checked: any run of the scanner or verifier, the test graph, and how the `--dispatcher` output is consumed outside `security_verification.py`.
