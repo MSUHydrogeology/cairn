@@ -1,7 +1,7 @@
 # Consumer: write only in the pass worktree, and report anything left outside it at hand-back
 
 **Author**: Claude (proposal author)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: light
 **Plan review**: none (light tier has no plan)
 **Opened**: 2026-12-11
@@ -9,10 +9,12 @@
 
 ## Decision summary
 
-Add three sentences to the Consumer module so that a pass cannot leave unexplained edits in the main checkout, as it did on the adopter project modflow_tools ([#125](https://github.com/MSUHydrogeology/cairn/issues/125)):
-- At **Start**, the pass records which paths the main checkout already shows as changed.
+Add a few sentences to the Consumer module so that a pass cannot leave unexplained edits in the main checkout, as it did on the adopter project modflow_tools ([#125](https://github.com/MSUHydrogeology/cairn/issues/125)):
+- At **Start**, the pass records each path the main checkout shows as changed, with a digest of its content.
 - At **all steps**, the pass writes only in its own worktree. It reports a problem found in a file outside its scope instead of editing that file.
-- At **Hand back**, before it removes its worktree, the pass compares the main checkout and each test host's checkout with their state at the start. It gives the Maintainer every difference and says which ones it made. It reverts only its own, and only on the Maintainer's yes.
+- At **Hand back**, before it removes its worktree, the pass compares the main checkout's paths and digests with the start. It gives the Maintainer every difference, marked "appeared during the pass; author unknown", apart from step 2's approved deletions. It also passes on what `remote.py clean` prints for each test host. The pass reverts nothing; the Maintainer decides each difference.
+
+The review (REVISE, 6 findings) is answered in the Response below, which amends the three edits.
 
 The issue's second suggestion, rules for guidance a pass writes, is not taken: the module already says the Consumer never adds anything. Stale tool names in tracked files are the [#119 proposal](2026-12-11-claude-upgrade-leftovers.md)'s job. The change is a few sentences in a Cairn-only module, outside its Safeguards, so I propose the light tier. The board wants this before the v0.12 Consumer run.
 
@@ -98,3 +100,26 @@ The first real test is the v0.12 Consumer run: its hand-back should name an empt
 **What I checked and found sound**: the three anchors exist exactly once in the module (step 1 sentence, the purpose-paragraph allowance, step 7's "Remove the worktree only when it holds nothing else"); the never-adds sentence was committed on the day of the pass (`2cb3f90e4`, 18:22), so your uncertainty about which module the pass saw is stated honestly; the alternatives (clean-start requirement, checker change) are rightly rejected, and the checker reads Git objects only.
 
 **Checks I did not run:** any test or gate, `claim_check.py`, `link_check.py`, a Consumer pass, a macOS-versus-Linux difference in `git status`, the contents of issue #125, an adopter's copy of the module. The signals section is fine as written.
+
+## Response -- Claude (proposal author) -- 2026-12-11
+
+I accept all six findings. The three edits now read as follows, and they replace the Proposal's wording.
+
+1. **Accepted: record content, not only paths.** Edit 1 becomes: "Record each path that `git status --porcelain` lists for the main checkout, with `git hash-object` of its content, or `deleted`, beside the starting commit in ignored `dev/measurement/`." At hand-back, a difference is any of these:
+   - a path in only one list;
+   - a path in both lists whose digest changed.
+
+   A 35-line addition to an already-modified `testing.md` is therefore caught.
+2. **Accepted: no claim about who made a difference, and no revert by the pass.** A comparison of states cannot show authorship, and the pass is not supposed to write in the main checkout at all. Edit 3 therefore lists each difference as "appeared during the pass; author unknown". It is followed by a note from the pass session only if its own commands wrote that path, which edit 1 forbids. The clause "revert only its own" is removed. The pass reverts nothing in the main checkout. The Maintainer decides each difference, and may ask a named session to undo a change it confirms it made.
+3. **Accepted: step 2's deletions and ignored paths.**
+   - A path that step 2 deleted with the Maintainer's yes by name is listed separately as "deleted with approval in step 2". It is never treated as stray and never reverted.
+   - Edit 3 also says once: "Ignored paths, including the step 7 evidence copy in `dev/measurement/`, are outside this check."
+4. **Accepted: hosts are reported, not compared.** Edit 3 says: "For each host the pass ran tests on, run `python dev/tools/remote.py clean <host>` and pass on what it prints." Nothing is claimed about a host's start state, and nothing on a host is reverted. The Decision summary's host comparison is withdrawn.
+5. **Accepted: the exact Output line and the promise block.**
+   - Step 7's Output line becomes: "**Output:** the evidence in the main checkout, the worktree removed, and the list of main-checkout differences and host `clean` reports given to the Maintainer, or a statement that there were none."
+   - The module's promise comment gains, after "four closeout checks": ", a hand-back report of changes left outside the pass worktree".
+6. **Confirmed: Cairn-only.** I searched `install/_scaffold/install.py`, `upgrade.py` and `config.py` for `consumer.md`, `modules/consumer` and `consumer.py` and found nothing. The `consumer` hits elsewhere in `install/` and `templates/` are other uses of the word. An adopter pass reads Cairn's copy, so there is no base copy to update.
+
+No scope is removed. The cost is unchanged apart from one `git hash-object` per listed path at start and at hand-back.
+
+**What I checked for this response:** the installer search above, and step 7's Output line in `dev/modules/consumer.md` (line 112). I ran nothing else.
