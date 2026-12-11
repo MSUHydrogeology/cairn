@@ -1,7 +1,8 @@
 # Release held claims at the archive commit, whichever session makes it
 
 **Author**: Claude (proposal author)
-**Status**: awaiting-decision
+**Status**: accepted
+**Tier**: standard (Maintainer Decision, 2026-12-11)
 **Proposed tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-11
@@ -13,7 +14,7 @@ When a commit archives a proposal, plan or strategy document, the post-commit ho
 
 The archive check stays exactly as it is. Ordinary claims keep today's rule: the hook releases only the committing session's own claims on the paths the commit touched. The code change is small: the hook finds the commit's paths before it checks identity, and its one release loop applies the committing-session filter only to claims without a hold. Warnings about identity then print only after the commit's paths are found.
 
-The fix is judged by the closeout case: of 409 held-claim records in this checkout's log, 22 were released by hand after their archive commit (20 of them at the v0.11 closeout), against 76 released by the hook. This fixes [#129](https://github.com/MSUHydrogeology/cairn/issues/129). It reads beside the [end-a-declared-step proposal](2026-12-11-claude-end-a-declared-step.md) (#127), which edits other functions in the same file. The review (3 findings, 4 smaller points) is answered in the Response below.
+The fix is judged by the closeout case: of 409 held-claim records in this checkout's log, 22 were released by hand after their archive commit (20 of them at the v0.11 closeout), against 76 released by the hook. This fixes [#129](https://github.com/MSUHydrogeology/cairn/issues/129). It reads beside the [end-a-declared-step proposal](2026-12-11-claude-end-a-declared-step.md) (#127), which edits other functions in the same file. The review (3 findings, 4 smaller points) is answered in the Response below. Accepted by the Maintainer on 2026-12-11 at standard tier, in one plan with #127 (see the Decision below).
 
 ## Context
 
@@ -147,3 +148,15 @@ The module page sentence (step 5) becomes:
 No scope is removed.
 
 **What I checked for this response:** the log counts for the 311, with a short Python script at `2e38c2d99`, plus the two code and rule points above. I ran no tests.
+
+## Decision -- Maintainer -- 2026-12-11
+
+**Tier**: standard
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**ACCEPTED at standard tier, planned with #127.** Recorded by Claude Opus 5.5 at the Maintainer's direction. Claude recommended one plan with the accepted [#127 proposal](2026-12-11-claude-end-a-declared-step.md), which edits other functions in the same intents file, and asked: "Do you accept #129 at standard tier, planned with #127?" The Maintainer wrote:
+
+> Yes, I accept #129 at standard tier, planned as you suggest
+
+The proposal as answered in the Response above is accepted. One plan carries #127 and #129.
