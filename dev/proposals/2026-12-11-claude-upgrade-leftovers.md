@@ -1,7 +1,8 @@
 # Report and clear what an upgrade leaves behind
 
 **Author**: Claude (proposal author)
-**Status**: awaiting-decision
+**Status**: accepted
+**Tier**: heavy (Maintainer Decision, 2026-12-11)
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
@@ -15,7 +16,7 @@ Four fixes so that an upgrade no longer leaves outdated material that nothing re
 - An upgrade's "Decide on optional modules" item names the upgrade that listed them.
 - `--apply` and the upgrade guide end by presenting the new board offers.
 
-Item 2 changes what the upgrade writes into an adopter file, so I propose the heavy tier. The review (REVISE, 8 findings) is answered in the Response below; it amends items 1 to 3. This fixes [#119](https://github.com/MSUHydrogeology/cairn/issues/119).
+Item 2 changes what the upgrade writes into an adopter file, so I propose the heavy tier. The review (REVISE, 8 findings) is answered in the Response below; it amends items 1 to 3. This fixes [#119](https://github.com/MSUHydrogeology/cairn/issues/119). Accepted by the Maintainer on 2026-12-11 at heavy tier, with one addition: an optional "replaced by" field in the existing retired-path table, shown by item 1 where a replacement exists (see the Decision below).
 
 ## Context
 
@@ -161,3 +162,15 @@ All eight findings are accepted, finding 3 with a correction. These amendments r
 The claim-check directive under Context now also allows the four adopter paths the review cites; they do not exist in Cairn.
 
 **Checks not run:** any test, the replays, Windows, a real upgrade, and an adopter's tracked `dev/.cairn/` contents.
+
+## Decision -- Maintainer -- 2026-12-11
+
+**Tier**: heavy
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**ACCEPTED at heavy tier, with an optional "replaced by" field.** Recorded by Claude Opus 5.5 at the Maintainer's direction. The author and reviewer recommended no successor map (alternative 3). Claude recommended a lighter form instead: an optional "replaced by" field in the existing retired-path table, filled only where a replacement exists, so item 1 can say, for example, that `test_graph_run.py` is replaced by `test_graph.py run`. Claude asked: "Do you accept #119 at heavy tier, with the optional "replaced by" field added?" The Maintainer wrote:
+
+> Accept #119 at the heavy tier, with the optional "replaced by"
+
+The proposal as answered in the Response above is accepted with that field added. The plan names the table, fills the field for each retired path that has a replacement, and gets one Security Review at the plan stage.
