@@ -1,7 +1,7 @@
 # Plan 1: Linear linking and command-wide memoization (#130)
 
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-graph-link-speed.md](../proposals/archive/2026-12-11-claude-graph-link-speed.md)
-**Status**: revising-plan
+**Status**: ready-to-implement
 **Plan review**: required(Internal)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/testing.md`; `dev/agent_collaboration.md`
@@ -24,8 +24,9 @@ The language readers and core index live under `templates/modules/default-on/_te
 
 | Symbol | Job |
 |---|---|
-| `dev/tools/_test_graph/languages/__init__.py::summarize` | New public function with `Promises:` block: memoize `reader.summarize(path, raw, config, needles, declarations=declarations, isTest=isTest)` inside the active `reuse_source_analysis` scope keyed by reader, path, raw bytes, reader config key, needles, declarations, and `isTest`. |
-| `dev/tools/_test_graph/languages/__init__.py::_reader_config_key` | New private helper: freeze reader-relevant `config` fields (`hash`, `testsPrefix`, `rootFiles`, `kinds`, `packagePrefix`, `packageName`, `plugins`) into a hashable key for `summarize` memoization. |
+| `dev/tools/_test_graph/languages/__init__.py::summarize` | New public function with `Promises:` block: memoize `reader.summarize(path, raw, config, needles, declarations=declarations, isTest=isTest)` inside the active `reuse_source_analysis` scope keyed by reader, path, raw bytes, reader config key, `frozenset(needles)`, `bool(declarations)`, and `bool(isTest)`. |
+| `dev/tools/_test_graph/languages/__init__.py::_freeze_config_value` | New private helper: recursively freeze dicts, lists, sets, and tuples inside reader config entries into hashable tuples/scalars. |
+| `dev/tools/_test_graph/languages/__init__.py::_reader_config_key` | New private helper: freeze reader-relevant `config` fields (`hash`, `testsPrefix`, `rootFiles`, `kinds`, `packagePrefix`, `packageName`, `plugins`) via `_freeze_config_value` for `summarize` memoization. |
 | `dev/tools/_test_graph/languages/matlab/reader.py::complete_snapshot` | Modify existing function: prebuild snapshot name/member tables and scan each test once into call and reference sets while preserving exact link order and every `unavailable` rule. |
 | `dev/tools/_test_graph/languages/java/reader.py::complete_snapshot` | Modify existing function: prebuild snapshot package/type maps and scan each test body once for word tokens, running the three type-use regexes only for project type names that appear in the test body. |
 | `dev/tools/_test_graph/languages/julia/reader.py::complete_snapshot` | Modify existing function: build a snapshot-wide `summaries_by_path` lookup before looping instead of rescanning `modules.values()`. |
@@ -38,7 +39,7 @@ The language readers and core index live under `templates/modules/default-on/_te
 
 ## The work
 
-- **`templates/modules/default-on/_test_graph/languages/__init__.py`** (and **`dev/tools/_test_graph/languages/__init__.py`**): add `_READER_CONFIG_KEYS`, `_freeze_config_value`, `_reader_config_key`, and public `summarize(reader, path, raw, config, needles=(), *, declarations=False, isTest=False)` (updating module `Promises:` and carrying its own `Promises:` block). Wait — also keep inner memo results safe by returning a shallow copy or keeping callers non-mutating (`build_index` copies summaries before completing owners/links).
+- **`templates/modules/default-on/_test_graph/languages/__init__.py`** (and **`dev/tools/_test_graph/languages/__init__.py`**): add `_READER_CONFIG_KEYS`, `_freeze_config_value`, `_reader_config_key`, and public `summarize(reader, path, raw, config, needles=(), *, declarations=False, isTest=False)` (updating module `Promises:` and carrying its own `Promises:` block), freezing `needles` with `frozenset(needles)` before memo lookup. Keep callers non-mutating (`build_index` copies and replaces mutated fields, and `_plugin_calls` / `coverage` read keys only).
 - **`templates/modules/default-on/_test_graph/core/select.py`** (and **`dev/tools/_test_graph/core/select.py`**): route `_summarize` and `_plugin_calls` through `languages.summarize(...)`; initialize `index['guardMemo'] = {}` in `build_index`; memoize `_guards` under `index['guardMemo']` keyed by `(path, qualName, bool(promises))`; reset `index['guardMemo'] = {}` whenever `index['added']` is set (`select.py:2093`, `:2467`).
 - **`templates/modules/default-on/_test_graph/core/coverage.py`** (and **`dev/tools/_test_graph/core/coverage.py`**): route `_read_outside_declarations` through `languages.summarize(...)`.
 - **`templates/modules/default-on/_test_graph/core/cli.py`** (and **`dev/tools/_test_graph/core/cli.py`**): wrap dispatch in `with languages.reuse_source_analysis():`.
@@ -46,7 +47,8 @@ The language readers and core index live under `templates/modules/default-on/_te
 - **`templates/modules/default-on/_test_graph/languages/java/reader.py`** (and twin): rewrite `complete_snapshot` linearly using prebuilt `test_paths`, `all_type_names`, `all_packages`, `static_prefixes`, and word-token prefiltering before the three existing regex checks.
 - **`templates/modules/default-on/_test_graph/languages/julia/reader.py`** (and twin): prebuild `summaries_by_path` once in `complete_snapshot`.
 - **`dev/.cairn/cairn-lock.yml`**: update the SHA-256 digests for all 7 self-hosted files via scoped `--finalize`.
-- **`tests/test_test_graph_matlab_reader.py`**: add focused tests for `_guards` memo (`promises=False` then `True`, plus `index['added']`) and command-wide `reuse_source_analysis` + `languages.summarize` deduplication across repeated `build_index`/`result_keys` calls.
+- **`tests/test_test_graph_matlab_reader.py`**: add focused tests for `_guards` memo (`promises=False` then `True`, plus `index['added']`) and `languages.summarize` memoization (`frozenset(needles)`, `_reader_config_key`, `declarations`, `isTest`).
+- **`tests/test_test_graph_port.py`** (guards `cli.py`, `select.py`, `coverage.py`, `languages/__init__.py`, `matlab/reader.py`): add a test verifying command-wide `cli.main` `reuse_source_analysis` deduplicates repeated reader `summarize` calls across a graph command.
 - **Doctrine surface**: none (Plan 2 adds the `facts.json` sentence to `dev/modules/test-graph.md` and `templates/modules/default-on/test-graph.md`; `CHANGELOG.md` and `dev/PLANNING.md` update at archive).
 
 ## Scope check
@@ -59,7 +61,7 @@ Implements repairs 1 and 2 of accepted [2026-12-11-claude-graph-link-speed.md](.
   1. Reference models (`reference-model/matlab`, `reference-model/java`, `reference-model/julia`): old vs new `complete_snapshot` output must match on every file (`0` diffs).
   2. Hand-built `unavailable`-rule fixtures covering every branch where old `complete_snapshot` sets `unavailable` in MATLAB, Java, and Julia: old vs new `(links, dependencies, unavailable)` must match on every case (`0` diffs).
   3. Generated LHM-sized tree (scaled from reference-model files under varied names: `866` `.m` files / `243` tests, plus scaled Java and Julia trees): verify `0` output diffs and record before-vs-after `complete_snapshot` wall time and `tracemalloc` peak memory, plus before-vs-after Cairn `status`, `select HEAD`, and `certify` wall time.
-- **Permanent tests**: `tests/test_test_graph_matlab_reader.py` (`_guards` memo + `index['added']` + command-wide `languages.summarize` call counter), checked targeted while editing and via `test_graph.py run -n 2 --files tests/test_test_graph_matlab_reader.py tests/test_test_graph_coupling.py tests/test_test_graph_store.py` after committing.
+- **Permanent tests**: `tests/test_test_graph_matlab_reader.py` (`_guards` memo + `index['added']` + `languages.summarize` memo keys) and `tests/test_test_graph_port.py` (`cli.main` command-wide `summarize` call counter), checked targeted while editing and via `test_graph.py run -n 2 --files tests/test_test_graph_matlab_reader.py tests/test_test_graph_coupling.py tests/test_test_graph_port.py` after committing.
 - **Twin parity, lockfile integrity, and coverage**: `diff -u` empty across all 7 twin pairs; scoped `install/scaffold.py upgrade --target . --finalize` on the 7 self-hosted files; `install/verify_integrity.py --target .` exits `0`; `test_graph.py coverage <base> HEAD` exits `0`.
 
 <!-- cairn:slot verification-commands -->
@@ -85,3 +87,10 @@ Role: Reviewer. Verdict: REVISE (three small fixes before implementation). The p
 Two implementation notes (no plan finding): wrapping dispatch in `cli.py::main` makes the inner scopes at `cli.py:161` and `:309` (and `nullcontext` at `:31`) redundant, and keeps `reuse_source_analysis()` open across all commits in `select._replay` (`select.py:3468-3482`); in `_guards`, `index.setdefault('guardMemo', {})` and returning `set(cached)` keeps hand-built test indexes and any mutating callers safe.
 
 **Briefing for the Maintainer.** The plan follows your 2026-12-11 Decision and the accepted proposal's repairs 1 and 2. Once the author folds the three small fixes above (freezing `needles`, adding `_freeze_config_value` to `Planned symbols` and resolving the line-41 phrasing, and fixing the `cli.py` guard / test list), the plan is ready to implement; no Maintainer Decision is pending unless scope changes.
+
+### Plan review disposition -- Antigravity -- 2026-12-11
+
+All three findings and both implementation notes folded (`Status: ready-to-implement`):
+1. `languages.summarize` freezes `needles` with `frozenset(needles)` before memo lookup.
+2. `_freeze_config_value` added to `Planned symbols` (re-scanned with `code_map.py --planned`); resolved line-41 phrasing to keep callers non-mutating.
+3. Placed the command-wide `cli.main` memo test in `tests/test_test_graph_port.py` (which already guards `cli.py`) and updated `Shown working` to run `tests/test_test_graph_matlab_reader.py`, `tests/test_test_graph_coupling.py`, and `tests/test_test_graph_port.py`. Also noted `cli.py:161`/`:309` inner scopes become redundant once `cli.py::main` opens the scope, and `_guards` uses `index.setdefault('guardMemo', {})` and returns `set(cached)`.
