@@ -1,7 +1,7 @@
 # Plan 1: Linear linking and command-wide memoization (#130)
 
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-graph-link-speed.md](../proposals/archive/2026-12-11-claude-graph-link-speed.md)
-**Status**: awaiting-plan-review
+**Status**: revising-plan
 **Plan review**: required(Internal)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/testing.md`; `dev/agent_collaboration.md`
@@ -65,3 +65,23 @@ Implements repairs 1 and 2 of accepted [2026-12-11-claude-graph-link-speed.md](.
 <!-- cairn:slot verification-commands -->
 Run applicable standing prose gates (`claim_check.py`, `link_check.py`, `tests/check_cairn.py`) on prose/board updates and `test_graph.py run -n 2 --files ...` on committed code/test changes.
 <!-- cairn:end verification-commands -->
+
+## Plan review -- Neon (Reviewer, medium tier) -- 2026-12-11
+
+Role: Reviewer. Verdict: REVISE (three small fixes before implementation). The plan matches repairs 1 and 2 of the accepted proposal ([2026-12-11-claude-graph-link-speed.md](../proposals/archive/2026-12-11-claude-graph-link-speed.md)), all seven self-hosted/template twin pairs exist and are listed in `dev/.cairn/cairn-lock.yml`, and the MATLAB, Java, Julia, and `_guards` designs match the code at `b7146157b`. I read the plan, the archived proposal, `dev/tools/_test_graph/{languages/__init__.py,languages/scan.py,languages/matlab/reader.py,languages/java/reader.py,languages/julia/reader.py,languages/python/reader.py,core/select.py,core/coverage.py,core/coupling.py,core/cli.py,core/store.py}`, `dev/.cairn/cairn-lock.yml`, `tests/test_test_graph_matlab_reader.py`, `tests/test_test_graph_store.py`, `tests/test_test_graph_coupling.py`, and `tests/test_test_graph_port.py`. I ran `claim_check.py`, `code_map.py --planned`, and `diff -rq` across the package twins; I ran no tests or benchmarks.
+
+**Foundations**
+
+1. **What already exists?** `languages/__init__.py` has `reuse_source_analysis` and `source_fact`, and `coverage.py:428-437` caches `declarations=True` summaries inside `report()`, but no shared helper memoizes `reader.summarize` with a frozen config key; `_freeze_config_value` is a new private helper named in `The work` (line 41) that is missing from `Planned symbols` (lines 25-33).
+2. **Is the arc complete?** Almost: all three core `reader.summarize` callers (`select.py:1001`, `select.py:1932`, `coverage.py:59`), all seven twin pairs, and `cairn-lock.yml` are covered, with two gaps in `languages.summarize` (`needles` is an unhashable `set` at callers, and line 41 leaves an undecided `"Wait — ... or ..."` choice) and a missing `Guards:` entry for `core/cli.py` if the command-wide memo test stays in `tests/test_test_graph_matlab_reader.py`.
+3. **Is there a simpler set of changes, including fewer tests?** Yes for the permanent test command in `Shown working` (line 62): `tests/test_test_graph_store.py` guards only `store.read_board` and `store.write_board` (untouched here), whereas `tests/test_test_graph_port.py` guards `cli.py`, `select.py`, `coverage.py`, `languages/__init__.py`, and `matlab/reader.py`.
+
+**Findings** (evidence, then satisfier)
+
+1. **`languages.summarize` receives `needles` as an unhashable `set`.** `select_tests` (`dev/tools/_test_graph/core/select.py:2053`) and `result_keys` (`dev/tools/_test_graph/core/select.py:2465`) pass `needles` as a `set` of tuples. `Planned symbols` (line 27) specifies keying `languages.summarize` by `reader, path, raw bytes, reader config key, needles, declarations, and isTest` without freezing `needles`; passing a `set` to `functools.cache` or a dict key raises `TypeError`. Satisfier: state in `Planned symbols` and `The work` that `languages.summarize` freezes `needles` (for example `frozenset(needles)`) before memo lookup.
+2. **`_freeze_config_value` is omitted from `Planned symbols`, and `The work` leaves a `"Wait — ..."` choice open.** Line 41 names `_freeze_config_value` as a new helper absent from `Planned symbols` (so `code_map.py --planned` did not scan for it), and reads `"Wait — also keep inner memo results safe by returning a shallow copy or keeping callers non-mutating (build_index copies summaries before completing owners/links)."` A shallow copy still shares nested `kinds`, `public`, `refs`, `allImports`, and `imports` containers, whereas `build_index` (`select.py:1170-1174`, `:1186-1192`) already copies and replaces mutated fields, and `select.py:1932` and `coverage.py:59` only read keys. Satisfier: add `_freeze_config_value` to `Planned symbols`, re-run `code_map.py --planned`, and replace the `"Wait — ..."` sentence with the single choice to keep callers non-mutating.
+3. **Command-wide memo test placement and `Shown working` test list.** `The work` (line 49) puts the command-wide `reuse_source_analysis` test in `tests/test_test_graph_matlab_reader.py`, whose `Guards:` (`lines 3-14`) omit `dev/tools/_test_graph/core/cli.py`, so edits to `cli.main` would not select it. Meanwhile, `Shown working` (line 62) lists `tests/test_test_graph_store.py` (which guards only `store.read_board` and `store.write_board`) and omits `tests/test_test_graph_port.py`. Satisfier: add `dev/tools/_test_graph/core/cli.py::main` to `Guards:` in `tests/test_test_graph_matlab_reader.py` (or move the `cli.main` / `result_keys` memo test to a core test file that already guards `cli.py`), and update `Shown working` to run the tests `test_graph.py select` picks (`tests/test_test_graph_matlab_reader.py`, `tests/test_test_graph_coupling.py`, and `tests/test_test_graph_port.py`).
+
+Two implementation notes (no plan finding): wrapping dispatch in `cli.py::main` makes the inner scopes at `cli.py:161` and `:309` (and `nullcontext` at `:31`) redundant, and keeps `reuse_source_analysis()` open across all commits in `select._replay` (`select.py:3468-3482`); in `_guards`, `index.setdefault('guardMemo', {})` and returning `set(cached)` keeps hand-built test indexes and any mutating callers safe.
+
+**Briefing for the Maintainer.** The plan follows your 2026-12-11 Decision and the accepted proposal's repairs 1 and 2. Once the author folds the three small fixes above (freezing `needles`, adding `_freeze_config_value` to `Planned symbols` and resolving the line-41 phrasing, and fixing the `cli.py` guard / test list), the plan is ready to implement; no Maintainer Decision is pending unless scope changes.
