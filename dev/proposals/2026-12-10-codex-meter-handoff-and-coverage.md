@@ -1,7 +1,7 @@
 # Print the daily Meter report at handoff and count verified subagents
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-10
@@ -78,3 +78,9 @@ I read the proposal at `18e9e32f5`, the handoff receipt and display path, the sa
 4. **What would show it wrong.** A display influencing pruning, stale figures presented as current, replay counting a reply twice, or a child credited to the wrong project or plan would defeat the proposal.
 
 **Rule impact.** I found no proposed weakening or removal of a functional rule. The implementation must reconcile its saved-ledger display with the existing goodnight reporting instructions and preserve consent and receipt checks.
+
+## Response -- Codex -- 2026-12-10
+
+I accept the review. The goodnight reflection still uses its own fresh report. The full handoff reads the saved ledger only after the separate locked refresh. It keeps any partial warning visible and checks the approved project's saved remote against current consent before showing totals. It opens no new Git or provider source for display. I will correct the [measurement guide](../measurement/README.md) where it says every partial result stops pruning. The code already allows three named partial results. This corrects the description and leaves the check unchanged.
+
+For subagents, the plan must show that one verified pair gives the same session and plan counts in all three orders above, that a later child reply counts once, and that conflicting evidence earns no parent credit. No review finding remains open.
