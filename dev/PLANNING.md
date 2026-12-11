@@ -7,7 +7,7 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 ## Where Cairn stands
 
 - **Latest release:** Cairn [0.11.0](https://github.com/MSUHydrogeology/cairn/releases/tag/v0.11.0) came out on 2026-12-10, DOI [10.5281/zenodo.25076341](https://doi.org/10.5281/zenodo.25076341). Earlier releases are described in the [changelog](../CHANGELOG.md), and their DOIs are in [`CITATION.cff`](../CITATION.cff).
-- **Now:** v0.12 is active on `0.12-dev`. It focuses on unattended operation and the monitoring Dashboard. Work that waits on an outside event is under "Deferred follow-ups" below.
+- **Now:** v0.11.1, a bugfix release, is active on `0.11.1-dev`. v0.12 follows on `0.12-dev` and focuses on unattended operation and the monitoring Dashboard. Work that waits on an outside event is under "Deferred follow-ups" below.
 
 ## Waiting on you
 
@@ -19,26 +19,32 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 
 All 62 rows are closed. See the [v0.11.0 tagged board](https://github.com/MSUHydrogeology/cairn/blob/v0.11.0/dev/PLANNING.md#v011).
 
+## v0.11.1
+
+A bugfix release: defects and repairs of existing capabilities (Maintainer, 2026-12-11). Work on `0.11.1-dev`.
+
+| Step | Item | Next | Record |
+|---|---|---|---|
+| 1 | Audit test selection for every file covered by Cairn’s tests. | Use the same representative edit to each covered file before and after the audit. Target a median of at most three selected test files per edit, and report which edits select the most. Substantially reduce whole-file guards by narrowing them to the promises and inputs the tests rely on. Record the before and after counts and justify each whole-file guard that remains. One input is the unsupported `tests/security/test_git_read_routes.py` guard on `templates/skills/_lib/tool_startup.py`: its fixture copies the self-hosted startup helper into both destinations. | [v0.11 audit](plans/archive/2026-12-09-test-runtime-and-guards.md) |
+| 2 | Improve the ranking in Code Map’s existing `--recommend` command. | Compare against the v0.11 result: the known helper appeared in the top five for 1 of 7 historical jobs. | [Replay record](plans/archive/2026-12-09-architecture-outline-and-comparison.md#maintainer-decision-on-the-replay--2026-12-09) |
+| 3 | Use the existing display encoder for Code Map’s older `--changed` and `--release` summary outputs. | Fix in the same pass as step 2. | [Residual in the Code Map plan](plans/archive/2026-12-09-architecture-outline-and-comparison.md#shown-working) |
+| 4 | Print the daily Meter report at handoff and count verified subagent replies consistently across refreshes. | Accepted at heavy tier. Implementation is on hold. | [Proposal](proposals/2026-12-10-codex-meter-handoff-and-coverage.md) |
+
 ## v0.12
 
-Focus (Maintainer, 2026-12-07): unattended operation and the monitoring Dashboard, moved from v0.11.
+Focus (Maintainer, 2026-12-07): unattended operation and the monitoring Dashboard, moved from v0.11. The Consumer runs wait for v0.12 (Maintainer, 2026-12-11).
 
 | Step | Item | Next | Record |
 |---|---|---|---|
 | 0 | Run the Consumer's pass after the v0.11.0 tag | Await Maintainer approval for the Cairn trial with the strengthened module and its planted bad cuts. | [Consumer record](measurement/consumer.md) · [module](modules/consumer.md) · [proposal](proposals/archive/2026-12-09-claude-strengthen-the-consumer.md) |
-| 1 | Audit test selection for every file covered by Cairn’s tests. | Use the same representative edit to each covered file before and after the audit. Target a median of at most three selected test files per edit, and report which edits select the most. Substantially reduce whole-file guards by narrowing them to the promises and inputs the tests rely on. Record the before and after counts and justify each whole-file guard that remains. One input is the unsupported `tests/security/test_git_read_routes.py` guard on `templates/skills/_lib/tool_startup.py`: its fixture copies the self-hosted startup helper into both destinations. | [v0.11 audit](plans/archive/2026-12-09-test-runtime-and-guards.md) |
-| 2 | Improve the ranking in Code Map’s existing `--recommend` command. | Compare against the v0.11 result: the known helper appeared in the top five for 1 of 7 historical jobs. | [Replay record](plans/archive/2026-12-09-architecture-outline-and-comparison.md#maintainer-decision-on-the-replay--2026-12-09) |
-| 3 | Print the daily Meter report at handoff and count verified subagent replies consistently across refreshes. | Accepted at heavy tier. Implementation is on hold. | [Proposal](proposals/2026-12-10-codex-meter-handoff-and-coverage.md) |
-| 3 | A cooperative budget guard and unattended loop. | Write the plan for the accepted proposal after the Meter work in v0.10.1 and v0.11. | [Proposal](proposals/2026-11-05-codex-budgeted-unattended-work.md) |
-| 4 | Cairn Dashboard: build the local release-board reader, then run its four-view visual pilot. | Write the plan for the accepted proposal. | [Proposal](proposals/2026-12-03-codex-local-dashboard-first-view.md) |
-| 5 | Design test examples for each Cairn module. | Each example should give an adopter's agent a task to try and an expected result to check. Reuse the reference models where they fit. Needs a proposal. | [Module roster](../docs/templates.md) |
-| 5 | Retire modules, or make them useful. First targets: the legacy module ([`legacy-agent`](../templates/modules/team-gated/legacy-agent.md)) and the specialist module ([`domain-agents`](../templates/modules/team-gated/domain-agents.md)). | Needs a proposal. Maintainer, 2026-12-11: "In our v0.12 I would like to look at retiring some of our modules, or making them useful. First targets are the legacy module and the specialist module." | [Module roster](../docs/templates.md) |
-| 6 | An install option with no Python at all: Cairn as pure Markdown, for projects that want the methodology without its tools. | Needs a proposal. | [Maintainer's direction](https://github.com/MSUHydrogeology/cairn/commit/127c630a06a5fc2df2927d867da64557b0546e28) |
-| 7 | Consumer trial on a second adopter with the planted bad cuts. | Await the Maintainer's choice of adopter (LHM suggested), starting date and run approval for the first pass. | [Proposal](proposals/archive/2026-12-09-claude-strengthen-the-consumer.md) |
+| 1 | A cooperative budget guard and unattended loop. | Write the plan for the accepted proposal after the Meter work in v0.10.1 and v0.11. | [Proposal](proposals/2026-11-05-codex-budgeted-unattended-work.md) |
+| 2 | Cairn Dashboard: build the local release-board reader, then run its four-view visual pilot. | Write the plan for the accepted proposal. | [Proposal](proposals/2026-12-03-codex-local-dashboard-first-view.md) |
+| 3 | Design test examples for each Cairn module. | Each example should give an adopter's agent a task to try and an expected result to check. Reuse the reference models where they fit. Needs a proposal. | [Module roster](../docs/templates.md) |
+| 3 | Retire modules, or make them useful. First targets: the legacy module ([`legacy-agent`](../templates/modules/team-gated/legacy-agent.md)) and the specialist module ([`domain-agents`](../templates/modules/team-gated/domain-agents.md)). | Needs a proposal. Maintainer, 2026-12-11: "In our v0.12 I would like to look at retiring some of our modules, or making them useful. First targets are the legacy module and the specialist module." | [Module roster](../docs/templates.md) |
+| 4 | An install option with no Python at all: Cairn as pure Markdown, for projects that want the methodology without its tools. | Needs a proposal. | [Maintainer's direction](https://github.com/MSUHydrogeology/cairn/commit/127c630a06a5fc2df2927d867da64557b0546e28) |
+| 5 | Consumer trial on a second adopter with the planted bad cuts. | Await the Maintainer's choice of adopter (LHM suggested), starting date and run approval for the first pass. | [Proposal](proposals/archive/2026-12-09-claude-strengthen-the-consumer.md) |
 
 ## Deferred follow-ups
-
-- Use the existing display encoder for Code Map’s older `--changed` and `--release` summary outputs. Revisit when those output paths are next edited. [Residual in the Code Map plan](plans/archive/2026-12-09-architecture-outline-and-comparison.md#shown-working).
 
 Not scheduled; each returns when its trigger fires.
 
