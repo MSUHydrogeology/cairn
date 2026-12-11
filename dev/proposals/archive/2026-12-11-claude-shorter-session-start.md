@@ -95,8 +95,8 @@ The tier is standard: the install set gains one file, which the template's triag
 
 ### Overlaps
 
-- The [RULES.md proposal](2026-12-11-claude-retire-rules-md.md) edits `dev/rules/README.md`, including the scientific offer's "clear statement in `RULES.md`". Whichever lands second rebases.
-- The v0.12 [budgeted unattended work proposal](2026-11-05-codex-budgeted-unattended-work.md) cites "section 4" of this skill for drain. Its plan should cite `drain.md`.
+- The [RULES.md proposal](../2026-12-11-claude-retire-rules-md.md) edits `dev/rules/README.md`, including the scientific offer's "clear statement in `RULES.md`". Whichever lands second rebases.
+- The v0.12 [budgeted unattended work proposal](../2026-11-05-codex-budgeted-unattended-work.md) cites "section 4" of this skill for drain. Its plan should cite `drain.md`.
 
 ## Rationale
 
