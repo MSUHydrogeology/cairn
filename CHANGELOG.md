@@ -12,6 +12,8 @@ Notable changes to Cairn, newest first. The format follows
 
 ## Unreleased
 
+- **Fixed ([#126](https://github.com/MSUHydrogeology/cairn/issues/126)): CRLF working copies no longer make the test graph refuse or over-select when Git treats them as unchanged.** `list_worktree` uses a file's committed blob ID when isolated `git diff` against the run's verified commit reports no change under `.gitattributes` or repository-local Git config; working-copy line endings configured only in system or global Git settings remain refused with a message explaining that Git treats the files as committed while their bytes differ from the commit.
+
 ## 0.11.0 — 2026-12-10
 
 This is Cairn's largest release so far, and it is about growth: handling bigger, more diverse scientific projects, and guiding scientists as their own projects grow. The test graph is rewritten around a language-neutral core that reaches each language through a plugin, with plugins for ten languages, so a project that mixes Python, MATLAB and compiled code can test all of it the same way. New guides and features help a growing project measure its performance, check its science, plan for reuse, use other machines and keep its agents learning. Cairn takes its own advice: its large tools are split into smaller parts that share code instead of copying it.
