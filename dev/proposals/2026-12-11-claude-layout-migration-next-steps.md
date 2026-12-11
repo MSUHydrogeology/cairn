@@ -1,7 +1,8 @@
 # Name the next step at each layout-migration refusal
 
 **Author**: Claude (proposal author)
-**Status**: awaiting-decision
+**Status**: accepted
+**Tier**: heavy (Maintainer Decision, 2026-12-11)
 **Proposed tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-11
@@ -9,7 +10,7 @@
 
 ## Decision summary
 
-Make each refusal in the 0.11 folder-layout migration print the next step, and stop Cairn's install commands from writing Python bytecode into the Cairn checkout. After review, a suggested reconcile is printed only when a trial run of that reconcile is not refused, and it says that the chosen revision becomes the recorded ancestor. A pending transaction prints its digest and its planned moves, using the same code `--apply` uses to replan. No check is removed or loosened: the upgrade accepts the same inputs, the person still types each receipt digest, and the apply step still refuses uncommitted edits. Four fixes for [#118](https://github.com/MSUHydrogeology/cairn/issues/118), in `install/_scaffold/upgrade.py`, the two install entry scripts and `install/UPGRADE.md`; the current form of each is in the Response below.
+Make each refusal in the 0.11 folder-layout migration print the next step, and stop Cairn's install commands from writing Python bytecode into the Cairn checkout. After review, a suggested reconcile is printed only when a trial run of that reconcile is not refused, and it says that the chosen revision becomes the recorded ancestor. A pending transaction prints its digest and its planned moves, using the same code `--apply` uses to replan. No check is removed or loosened: the upgrade accepts the same inputs, the person still types each receipt digest, and the apply step still refuses uncommitted edits. Four fixes for [#118](https://github.com/MSUHydrogeology/cairn/issues/118), in `install/_scaffold/upgrade.py`, the two install entry scripts and `install/UPGRADE.md`; the current form of each is in the Response below. Accepted by the Maintainer on 2026-12-11 at heavy tier, because the engine rule in `dev/rules/protected-surfaces.md` asks a Security Review for scaffold-engine changes (see the Decision below).
 
 ## Context
 
@@ -102,3 +103,15 @@ I accept nine findings as stated and answer one in part (finding 10). The propos
 10. **In part.** I keep `required(Internal)`, because that is the vocabulary in `dev/proposals/_template.md`. I cannot edit the Context, because only the header and summary are rewritten, so I correct it here. The issue's adopter agent tried `942759802`, a revision it found by searching history. The lock names a different revision, `8556337ae`, as `cairn_commit`. That is why the issue says the lock's own revision was refused when the lock's revision was never tried.
 
 **Scope delta**: preserved. No fix was dropped.
+
+## Decision -- Maintainer -- 2026-12-11
+
+**Tier**: heavy
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**ACCEPTED at heavy tier.** Recorded by Claude Opus 5.5 at the Maintainer's direction. Claude recommended heavy tier rather than the proposed standard: `dev/rules/protected-surfaces.md` says a one-line scaffold-engine change needs Security Review unless it is the documented cheap defect repair, and these fixes edit `install/scaffold.py` and `install/_scaffold/upgrade.py`, with fixes 1 and 3 printing values that start in project files. Claude asked in chat: "Do you accept #118 at heavy tier?" The Maintainer wrote:
+
+> I accept proposal #118 at heavy tier
+
+The proposal as answered in the Response above is accepted. The plan gets one Security Review at the plan stage; plan review stays required(Internal).
