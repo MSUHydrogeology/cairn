@@ -92,3 +92,30 @@ Measured: nothing yet. Planned, using the existing synthetic fixtures in `tests/
 - An `--end` marker makes the archiver or the Meter treat a plan as archived.
 - After a parent runs `--end`, a delegated child's replies are tied to the wrong plan, or lose a plan they should keep.
 - Adopters keep reporting inflated plan costs because agents do not run `--end`. That would point to the docs or to session-end, not to the command.
+
+## Review -- Claude (Reviewer) -- 2026-12-11
+
+**Tier**: standard, as proposed. The change is worth making and the approach (reuse the archive end marker) is sound. I read `_intent/cli.py` (`_cmd_stage`, `_close_archived_stage`, the `stage` parser), `record_io.write_stage`, the Meter's `stages.py` (`_build_stage_index`, `_stage_at`, `_tie_instant`, `_tie_record`), the archiver's test-time reader, and the bare-status path in `_meter/scan.py` and `meter.py`. I ran nothing. Four findings need a change in the text before acceptance.
+
+1. **The status-line change cannot tell "enabled" from "unreadable" as described.** In `scan.py` (bare status) an enabled Meter and an unreadable consent file (`Unavailable`) both print `meter: unavailable; ...` and both exit 5. The proposal keeps "unreadable" on today's line and changes only "enabled", so the code must first separate the two (today it does not: `status = "unavailable"` is set in both branches). Also `meter.py`'s `_closed_unavailable` and the `except` path in `scan.py` print the same sentence for a crash. Satisfier: say the new text is printed only on the `else` branch where `load_config` succeeded and `enabled` is true, and that the crash and `Unavailable` paths keep today's line. Name all four print sites (two files, each in `templates/skills/_lib/` and `dev/tools/`).
+2. **Text and JSON/exit code now disagree, on purpose.** The line says "enabled" while the exit stays 5 and the JSON says `"collection": "unavailable"`. A script reading exit 5 will see a failure for a healthy Meter. The proposal keeps both for compatibility, which is fair, but the doc line and the planned test should say the exit code stays 5 for an enabled Meter and what it means, or the wording invites the confusion rule 12 is meant to remove. Satisfier: one sentence in the Meter README on what exit 5 means for the bare command, and the planned test pins text, exit code and JSON together.
+3. **`--end` and `--current` do not fit the `stage` parser as written.** `--plan` is `required=True` and the action group (`--step` / `--close-archive`) is `required=True`. `--current` has no plan to give (it reports the run's latest declaration, whatever plan), yet the proposal says `stage --current` with no plan. Satisfier: state that `--plan` becomes required only for `--step`, `--close-archive` and `--end`, and that `--current` takes none (or give `--plan` as an optional filter). Also state the `--end` path is a separate branch in `_cmd_stage`: today the `else` branch rejects `step == ARCHIVE_STAGE_END` as reserved, so `--end` must call `write_stage` directly, not through `--step`.
+4. **Same-timestamp case is untested.** `_build_stage_index` sets a run's whole timeline to `None` (all replies untied) if two declarations share an instant. `write_stage` uses microsecond `now()`, so a scripted `--step` then `--end` is unlikely to collide, but the archive close takes care to order its marker (`latest >= closed_at`). Satisfier: have `--end` refuse, with exit 2, if the run's latest declaration time is not strictly earlier than the new marker time, or say why a collision cannot happen. A one-line guard, one planted case.
+
+Points that hold, checked in code:
+- The archive close is not disturbed. `--close-archive` requires the captured declaration to be the run's latest, but the archive procedure declares a new archive step right before it, so an earlier `--end` leaves it working. Worth one test line: `--end`, then the archive declare and close succeeds.
+- The child fallback is as the proposal says. After a parent `--end`, `_tie_record` finds the marker between the child's start and the reply (`other_step != step`), returns the direct untied result, and a child that runs past `--end` loses its plan. That is why the "after the subagent returns" wording matters. The doc point should say what happens otherwise ("replies after `--end` are untied, including a still-running subagent's"), so it is not read as a bare style tip.
+- The archiver reader (`archive.py` about line 332) clips at the marker, so `--end` also ends test-time counting for that artifact. That is the intended meaning of "step ended"; the proposal says it, and the planned archiver test covers it.
+- The attacker view for `--end`'s refusals is adequate: the log is local and untracked, and no trust decision rests on it.
+
+Smaller points:
+5. Say `--end`'s refusal on "latest declaration is on another plan" does not block ending the right plan's step when the run declared plan A, then plan B (A is already replaced; there is nothing to end). The example message already reads that way; add it to the tests.
+6. The templates and `dev/tools/` copies are byte-identical now (I compared `_intent/cli.py`). Name the template as the source and the `dev/tools` copy as its install, so the edit goes to one place and the other follows by the usual route.
+7. The rule change in "Plans" is one clause; list it in the commit body as the proposal says, and update both `dev/agent_collaboration.md` and `templates/core/dev/agent_collaboration.md`.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. The Meter already has the "ended" state; only the archive could write it.
+2. **How does it fit?** It adds one option and reads, and leaves the record shape, Meter, ledger and archiver alone. Reusing the stored marker avoids the older-Meter-reads-newer-log problem the alternatives section names.
+3. **Best alternative.** A separate `--plan none` or a new marker costs more in readers for the same result. I would not choose either.
+4. **What would show it wrong.** A timeline collapsing to untied after `--end` (finding 4), or an adopter reading exit 5 as a Meter fault (finding 2).
