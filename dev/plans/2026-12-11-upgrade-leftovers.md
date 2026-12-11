@@ -416,19 +416,32 @@ Proposed paths:
 - `tests/test_upgrade_inventory_digests.py`
 - `tests/test_upgrade_lists_old_paths.py`
 
-## Plan review -- <reviewer> -- <YYYY-MM-DD>
+## Plan review -- Claude Sonnet 5.5 (Reviewer) -- 2026-12-11
 
-One review of the plan. Say what you did, what did not work, and what would fix
-it. The review is its findings and gives no verdict; the author answers each
-finding and moves the plan on.
+I read the plan at `da02403e3` against the tree. I ran no test and no upgrade. Read-only checks I did run: the 61 `_RETIRED_INSTALLS` rows, all 15 distinct `replaced_by` targets exist in `install_manifest()` (205 paths), the `_RETIRED_INSTALLS` readers (only `upgrade.py:857`, `upgrade.py:4154` and the monkeypatch at `tests/test_upgrade_removes_retired_files.py:1229` unpack by position; other tests index by `row[1]`), `tests/` is an importable package, and the cited call sites and helpers exist (`_git_in_project` 3987, `_SPAN_VERSION` 1528, `--full-list` check 5802).
 
-**Foundations** (one line each):
+**Foundations**
 
-1. **What already exists?** <check the planned symbols list against code that already does this, or part of it>
-2. **Is the arc complete?** <what else has to change for this to work end to end: callers, twins, shipped copies, documents>
-3. **Is there a simpler set of changes, including fewer tests?** <one that delivers the same thing>
+1. **What already exists?** The plan reuses `_git_in_project`, `_assert_safe_write`, `_read_regular_bytes`, `parse_slots`, `read_lockfile` and the reconciler; I found no existing helper that already lists files naming old paths. One gap: `_RETIRED_INVENTORY_IDS` lives in `upgrade.py`, not `config.py`, so "a key for every retired id" in `config.py` data cannot be enforced there; only the new test (which imports `upgrade`) can, and the Guards line for test 2 does not list it.
+2. **Is the arc complete?** Mostly. Findings 1 to 4 below name what is missing.
+3. **Is there a simpler set of changes, including fewer tests?** Not by much; the three commits are separable and each test guards a distinct harm. Finding 6 trims one thing.
 
-A plan review does not reopen whether the idea should happen.
+**Findings**
+
+1. **No total-bytes cap on a read-only `--plan`. (Answers Security question 1; recommend adding.)** 20,000 files x 256 KiB is a 5 GiB worst case, and the plan's own rate (2.3 s per 1,009 files) puts 20,000 files near 45 s on the cheap case, longer on a cold disk. A data repository of many 100 to 250 KiB files is exactly the adopter this reads. A second bound, say 256 MiB read in total, stopping with the same "search the rest by hand" line, costs a counter and removes the long-run harm the plan names. Add a test line to the hostile-data case for it, or state why not.
+2. **The stem rule says "at the start of a line"; imports are often indented.** `import <stem>` inside a function or `try:` block, and `from <stem> import` after whitespace, are common in adopter scripts. Say whether leading whitespace is allowed (it should be: `^[ \t]*`), and add an indented case to the "Listed" test. Also say what `-m <stem>` needs on its left (a space, a quote or a line start), since `python -m test_graph_plugins` in a Makefile or a YAML step is the likeliest real hit.
+3. **Base names without `_` or `-` are never matched alone, so `pulse.py` and `repo_root`-style single words slip through.** The plan's rule keeps only stems holding `_` or `-`; `pulse.py` (stem `pulse`) is therefore listed only as the full path `dev/tools/pulse.py`. An adopter script calling `python pulse.py` after `cd dev/tools` is missed. That is a defensible trade for a short generic word, but say so under "Choices" so the Maintainer sees the gap, and say the converse too: an adopter's own `repo_root.py` or `prune_intents.py` file is listed as a hit (a false positive the read-only output cannot tell apart). The text "old (retired)" is then slightly strong; consider the header "may still name".
+4. **One "differs from every text" note per edited entry can print up to 29 lines on every `--stage` and `--adopt-module`.** An adopter on Windows with `core.autocrlf` has CRLF entries (Security question 3); every entry then fails the digest and gets its own note, every run, forever. Print one note listing the entry names (capped like the other groups), and say in the note that CRLF line endings are a cause. Keeping CRLF as non-matching is right: matching it would be a new write path for a platform the docs do not yet claim.
+5. **Security questions 2 and 4.** (2) Name a tracked link as skipped, as planned: it is the one case where the reader can learn that a file was not checked, and the grouped cap keeps it quiet. (4) The planted one-byte selected-entry case in the upgrade test covers the overwrite harm for selected entries; the retired-entry case is covered by the existing `test_an_edited_retired_entry_is_kept_with_a_note`, but the plan changes that code (digest instead of text) so confirm that test still plants a one-byte edit and survives the change, or add a retired-entry planted case to the new test. Do not rely on it unchanged without reading it.
+6. **Smaller points.**
+   - `_release_entry` in `tests/test_upgrade.py` will import the tag readers from another test file. That works (`tests` is a package), but a test importing a test module is fragile under `--files` selection; consider a small `tests/_release_tags.py` helper instead, which the new digest test also imports. Moved, not copied, either way.
+   - The `#124` plan adds a four-field `_RETIRED_INSTALLS` row. Whichever plan lands second must adjust that row; the plan says so for `#124` landing first but not for this plan landing first. Add one line to the `#124` coordination note, or state that this plan's implementer re-checks the table for four-field rows at commit B.
+   - Part 4 hard-codes 129, 35 and 24 as "today" figures. They are marked as measured, which is fine, but no test should assert them; confirm none does.
+   - `SAFETY.md:310` replacement text says the scan reads "the text files that Git tracks" but also skips lock-recorded files outside slots; say "tracked text files the lock does not own, plus the slots of those it does".
+
+**Scope check (the reviewer's check the plan asks for).** Choice 2 (stems matched only in import and run forms, not as whole words) departs from the proposal's "module name as a whole word", on the strength of the 183-hit measurement. The measurement is sound for fresh installs; it does not measure adopter code. It still delivers the accepted outcome and the base-name rule covers the `.py` names, so I accept it as a correction, subject to finding 2 and finding 3 being stated plainly in the plan. Choices 1, 3 and 5 hold up against the code I read. Choice 6 (keep refusing a differing deselected entry) is the safe reading.
+
+**Not checked.** I did not run the tag digests, the prototype scan, the replay, or any test, and did not read `_reconcile_generated_blocks` line by line, so the claim of 44 digests over 29 names and 0 listed on a fresh install rests on the author's probes.
 
 ## Code review -- <reviewer> -- <YYYY-MM-DD>
 
