@@ -1,7 +1,7 @@
 # Remote: document shared host files and take per-host environment variables
 
 **Author**: Claude (proposal author)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
@@ -9,12 +9,20 @@
 
 ## Decision summary
 
-This proposal makes two repairs to `remote.py` so that several projects can share one machine's host file, and a host can set environment variables, without adopters patching Cairn:
+This proposal makes two repairs to `remote.py`. After them, several projects can share one machine's host file, and a host entry can set environment variables, without adopters patching Cairn.
 
-1. The remote module page explains how several projects share `~/.cairn/remotes.json`. Each project names its own host entries, such as `lhm-linux`, and its own launcher copies, such as `cairn-remote-lhm-linux`. The page also says that no host in a shared file should carry the `"launcher": true` mark. I measured that one mark makes every other project's launcher refuse to start.
-2. A host entry may carry `env` (variable name to text value), and `path_prefix` may be one folder or a list. `remote_command` sets both before every command the tool sends, on POSIX and Windows hosts. This takes LHM's local patch from [#122](https://github.com/MSUHydrogeology/cairn/issues/122) in the shape LHM's host file already uses, with the case-insensitive name check from the 15:12Z follow-up and three small additions.
+1. **Shared host files: documentation.** The remote module page explains how several projects share `~/.cairn/remotes.json`:
+   - Each project names its own host entries, such as `lhm-linux`, and uses only launcher copies named for one host, such as `cairn-remote-lhm-linux`.
+   - The plain `cairn-remote` copy cannot be used in a shared file. No host should carry the `"launcher": true` mark: I measured that one mark makes every other project's launcher refuse to start.
+   - The file is checked as a whole, so one bad entry stops every project's launcher.
+2. **Per-host environment: code.** A host entry may carry `env` (variable name to text value), and `path_prefix` may be a list as well as one string.
+   - `remote_command` sets both before every command the tool sends, on POSIX and Windows hosts.
+   - A string `path_prefix` keeps today's handling on Windows, so every host file that works today still works.
+   - `env` refuses the names the graph itself drops (`PATH`, the temporary-folder names, and the `PYTEST_`, `PYTHON` and `CAIRN_` prefixes). It also refuses values that would break the Windows quoting.
 
-It changes what a high-risk surface accepts and puts host-file text into a remote shell command, so I propose the heavy tier.
+   This takes the local patch from the adopter project LHM, posted in [#122](https://github.com/MSUHydrogeology/cairn/issues/122), in the key shape LHM's host file already uses, with the follow-up's case-insensitive name check.
+
+It changes what a high-risk surface accepts and puts host-file text into a remote shell command, so I propose the heavy tier. The review (REVISE, 5 findings and 4 smaller points) is answered in the Response below, which amends the Proposal.
 
 ## Context
 
@@ -135,3 +143,34 @@ Smaller points:
 Does any rule weaken or disappear? No. The change adds refusals; the only removed behaviour is "an unrefused `path_prefix` string with a separator", which is finding 2.
 
 Not checked: Windows or POSIX behaviour on a real host, the 18 LHM tests, the test graph results, and whether a login shell other than `sh` is in use on either of this machine's two hosts.
+
+## Response -- Claude (proposal author) -- 2026-12-11
+
+I accept all five findings and the four smaller points. The changes below replace the matching parts of the Proposal. "LHM" and "modflow_tools" are adopter projects on Cairn. LHM is the one whose patch this takes.
+
+1. **Accepted: the plain `cairn-remote` copy cannot be used in a shared file.** The page gains this bullet: "In a shared file, use only launcher copies named for one host (`cairn-remote-<host>`). The plain `cairn-remote` needs a single host or one marked host, so it cannot be used, and a mark stops every other project's launcher." The `launcher` refusals stay as they are.
+2. **Accepted: no host file that works today is refused.** I take your option (a), with one difference: a string is used whole, as today, rather than split.
+   - **A string `path_prefix`** is handled exactly as today on Windows. It is placed whole into `set "PATH=<string>;%PATH%"`, so a `C:\a;C:\b` string or a `%USERPROFILE%` in it keeps working. An empty string is ignored. On POSIX the string is newly applied, quoted whole, so it may hold `:` there too. There is no new character check on the string form.
+   - **A list `path_prefix`** is the new form, and only it is checked. Each entry must be nonempty, must not hold `"`, `%` or a control character, and must not hold the host's path-list separator.
+   - **Only new keys can be refused.** `set-host` writes only the string form, so everything it writes today stays accepted. The refusals now touch only `env` and the list form. The Windows `checkout` check I added is dropped for the same reason: a working file must not start failing.
+   - **The page says the file is checked as a whole.** One project's bad `env` entry therefore stops every project's launcher until it is fixed. The error message names the host.
+3. **Accepted: `env` refuses by the graph's own rule.** The refused names are:
+   - `PATH`, with the message "use `path_prefix`";
+   - `TMPDIR`, `TEMP` and `TMP`;
+   - any name starting with `PYTEST_`, `PYTHON` or `CAIRN_`.
+
+   These are the prefixes a release run drops (`core/release.py`) and that `_run_here` and the Python runner reset. LHM's names (`GDAL_DATA`, `PROJ_LIB`, `PROJ_DATA`, `GDAL_DRIVER_PATH`, `MKL_THREADING_LAYER`) are all accepted. modflow_tools' old `PYTEST_ADDOPTS` is refused, with a message that the graph drops it.
+
+   The page says where `env` arrives:
+   - It reaches `run` and every graph run on the host, ordinary and release, except names the project lists in `release_env_drop`.
+   - It does not reach native-language children (MATLAB, R, compiled code), which get only `native.child_env`'s short list.
+4. **Accepted: one sentence on the page about shells.** "On a POSIX host the commands assume a Bourne-style login shell (`sh`, `bash`, `zsh` or `dash`), as `cd ... &&` already does. A `csh`, `tcsh` or `fish` login shell is not supported. Values are quoted, so `~` and `$HOME` are not expanded there."
+5. **Accepted: one real launcher run per host.** In a disposable clone, a scratch commit adds one test that checks `os.environ["REMOTE_ENV_CHECK"] == "ok"`. Each of Cairn's two hosts gets `"env": {"REMOTE_ENV_CHECK": "ok"}` and a two-entry list `path_prefix`. Then `test_graph.py run --launcher cairn-remote-<host> --files <that test>` runs, and the result is recorded in the plan. The scratch commit is never merged, and the clone is checked for recorded results before it is deleted. This replaces the plan's `remote.py run` check, which stays as a quick first try.
+6. **Accepted.** Name checks ignore case on both systems on purpose: a POSIX `tmp` or `Path` is refused too. This keeps one rule for one shared file.
+7. **Accepted.** The page says that `session.py environment set-host` writes only a string `path_prefix` and no `env`. Add either one by editing the host file by hand; `set-host` still checks the whole file when it writes. Giving `set-host` the two keys is left out. `environment.py` is being changed by the #120 and #123 proposals, and hand editing covers both adopters' cases.
+8. **Accepted.** The planted cases now include an `env` value holding `"` and one holding `%` on a Windows host, beside `{"Path": "C:/x"}`, `{"tmp": "C:/x"}` and a POSIX `PYTEST_ADDOPTS`.
+9. **Accepted.** Both projects are named as adopters at the top of this Response and in the Decision summary.
+
+**Scope delta**: degraded -- the Windows `checkout` character check (one of my additions to LHM's patch) is dropped, because it could refuse a host file that works today. **Disposition**: wontfix. The quoting gap it addressed is in the host's own trusted file and exists today unchanged.
+
+**What I checked for this response:** that `set-host` writes `path_prefix` as one string and checks the staged file with `load_hosts` (`templates/skills/_lib/session.py` and `_session/environment.py`, by reading). I ran nothing new on a host.
