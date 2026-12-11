@@ -224,9 +224,13 @@ def test_is_link_and_path_has_link_count_a_missing_name_as_not_linked(tmp_path):
         lifecycle.path_has_link(tmp_path.parent / "elsewhere", root=root)
 
 
-@pytest.mark.skipif(not lifecycle.DIR_FD_WALK, reason="no folder handles on this platform")
 def test_open_directory_refuses_a_link_unless_asked_to_follow(tmp_path):
     root = tmp_path.resolve()
+    if not lifecycle.DIR_FD_WALK:
+        assert os.name == "nt"
+        with lifecycle.open_directory(root, root=root) as fd:
+            assert fd is None
+        return
     (root / "real").mkdir()
     _make_link(root / "link", root / "real")
     with pytest.raises(OSError):
@@ -240,9 +244,13 @@ def test_open_directory_refuses_a_link_unless_asked_to_follow(tmp_path):
             pass
 
 
-@pytest.mark.skipif(not lifecycle.DIR_FD_WALK, reason="no folder handles on this platform")
 def test_a_name_inside_an_open_folder_that_is_linked_is_refused_and_a_raising_recheck_leaves_the_old_file(tmp_path):
     root = tmp_path.resolve()
+    if not lifecycle.DIR_FD_WALK:
+        assert os.name == "nt"
+        with lifecycle.open_directory(root, root=root) as fd:
+            assert fd is None
+        return
     (root / "d").mkdir()
     (root / "d" / "f.txt").write_bytes(b"old")
     (root / "other.txt").write_bytes(b"o")
@@ -330,7 +338,7 @@ def test_a_hook_that_raises_leaves_the_old_file_and_no_temporary_file(tmp_path):
     assert [p.name for p in tmp_path.iterdir()] == ["board.json"]
 
 
-@pytest.mark.skipif(os.name == "nt", reason="file modes")
+@pytest.mark.native("posix")
 def test_mode_is_set_on_the_new_file_over_the_kept_mode_and_sync_flushes_to_disk(tmp_path, monkeypatch):
     target = tmp_path / "ledger.json"
     target.write_bytes(b"old")

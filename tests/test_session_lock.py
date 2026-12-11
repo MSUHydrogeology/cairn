@@ -310,7 +310,7 @@ def _held(path, **fields):
     path.write_text(json.dumps(body), encoding="utf-8")
 
 
-@pytest.mark.skipif(os.name == "nt", reason="file modes")
+@pytest.mark.native("posix")
 def test_a_lock_at_a_named_path_has_the_named_mode_and_is_released(tmp_path):
     path = tmp_path / "ledger.lock"
     lock = lifecycle.HandoffLock(tmp_path, "meter", path=path, mode=0o600).acquire()

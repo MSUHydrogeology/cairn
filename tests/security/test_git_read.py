@@ -2197,7 +2197,7 @@ def _git_at_least(repo: Path, version: tuple[int, int, int]) -> bool:
 
 
 @pytest.mark.skipif(shutil.which("git") is None, reason="real Git unavailable")
-@pytest.mark.skipif(os.name == "nt", reason="Windows reads blobs through the worker; not run here")
+@pytest.mark.native("posix")
 def test_read_blobs_returns_each_checked_blob_ignoring_replace_refs_and_promisor_settings(
         tmp_path: Path) -> None:
     repo, ids = _blob_repo(tmp_path)
@@ -2224,7 +2224,7 @@ def test_read_blobs_returns_each_checked_blob_ignoring_replace_refs_and_promisor
 
 # Declared exception (internal hook): Hook: wraps git_read._blob_call, the seam between the validated ids and the Git reply; a tampered object database cannot be made to answer with a wrong body from outside.
 @pytest.mark.skipif(shutil.which("git") is None, reason="real Git unavailable")
-@pytest.mark.skipif(os.name == "nt", reason="Windows reads blobs through the worker; not run here")
+@pytest.mark.native("posix")
 def test_read_blobs_refuses_invalid_input_a_failed_batch_and_a_tampered_reply(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     repo, ids = _blob_repo(tmp_path)

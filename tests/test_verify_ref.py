@@ -79,9 +79,6 @@ CAIRN_GATE_ROSTER = REPO_ROOT / "dev" / ".cairn" / "allowed_signers"
 #: Git Bash puts its own tool folders (`/usr/bin`) ahead of the PATH it is given,
 #: so on Windows a PATH can neither hide `git` or `ssh-keygen` from the script
 #: nor put a stand-in in front of them.
-needs_path_control = pytest.mark.skipif(
-    os.name == "nt",
-    reason="Git Bash puts its own tools ahead of PATH, so PATH cannot hide or replace one")
 
 PROVENANCED = 0
 REFUSED = 1
@@ -425,7 +422,7 @@ def test_relative_candidate_path_reaches_the_candidate(lab: Lab):
     assert "v0.3.0" in r.stdout
 
 
-@needs_path_control
+@pytest.mark.native("posix")
 def test_verification_that_could_not_run_does_not_blame_the_roster(
         lab: Lab, tmp_path: Path):
     """Claim <= evidence, at the signature step.
@@ -580,7 +577,7 @@ def test_comma_separated_principals_are_parsed_and_counted(lab: Lab, tmp_path: P
     assert "names 2 principals" in r.stderr, r.stderr
 
 
-@needs_path_control
+@pytest.mark.native("posix")
 def test_toolchain_absence_refuses_rather_than_degrades(lab: Lab, tmp_path: Path):
     """With ``ssh-keygen`` removed from PATH the script must REFUSE, not
     fall through to an unverified accept."""
@@ -596,7 +593,7 @@ def test_toolchain_absence_refuses_rather_than_degrades(lab: Lab, tmp_path: Path
     assert "ssh-keygen" in r.stderr
 
 
-@needs_path_control
+@pytest.mark.native("posix")
 def test_missing_git_refuses_naming_git_not_the_repository(lab: Lab, tmp_path: Path):
     """The other half of the missing-``ssh-keygen`` pair, and the reason the check
     had to move.
@@ -995,7 +992,7 @@ def test_mutation_dropping_the_candidate_abspath_breaks_a_relative_path(
     assert "could not fetch" in r.stderr, r.stderr
 
 
-@needs_path_control
+@pytest.mark.native("posix")
 def test_mutation_collapsing_the_verify_classes_blames_the_roster(
         lab: Lab, tmp_path: Path):
     """Collapse the two verification-failure classes back into one claim and a
@@ -1039,7 +1036,7 @@ def test_mutation_collapsing_the_verify_classes_blames_the_roster_for_an_unsigne
         "the mutant still distinguishes the classes — it is not the control under test"
 
 
-@needs_path_control
+@pytest.mark.native("posix")
 def test_mutation_moving_the_git_check_back_misdiagnoses_a_missing_git(
         lab: Lab, tmp_path: Path):
     """Delete the relocated toolchain check and a missing git is once again

@@ -982,7 +982,7 @@ def test_replacer_refuses_changed_bytes_in_the_same_file_after_the_temporary_fil
     assert list(repo.glob(".cairn-write-*")) == []
 
 
-@pytest.mark.skipif(os.name == "nt", reason="symbolic links need privileges on Windows")
+@pytest.mark.native("posix")
 def test_replacer_refuses_a_folder_swapped_for_a_link_after_the_temporary_file_is_written(tmp_path: Path) -> None:
     repo, _base = _repo(tmp_path)
     (repo / "docs").mkdir()
