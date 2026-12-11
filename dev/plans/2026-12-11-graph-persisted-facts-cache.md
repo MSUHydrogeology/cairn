@@ -1,7 +1,7 @@
 # Plan 2: Persisted `facts.json` cache across test-graph commands (#130)
 
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-graph-link-speed.md](../proposals/archive/2026-12-11-claude-graph-link-speed.md)
-**Status**: ready-to-implement
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/testing.md`; `dev/agent_collaboration.md`
@@ -113,3 +113,14 @@ Folded all 5 findings from Neon (`5d95fb08`):
 4. Placed `with store.persisted_facts(...)` after `root = config['root']` in `_selector_command` (with `writable=args.verb != 'coupling'` preserving `core/coupling.py:18`) and after `roster` in `_store_command`, and aligned `core/store.py` docstring lines 11–12 and 22 with `cli.main`.
 5. Added `Promises:` text for the 11 public symbols and rows for `_encode_fact`, `_decode_fact`, `_bytes_hash`, and `_settings_digest` in `### Planned symbols`.
 Status set to `ready-to-implement`.
+
+## Implementation evidence -- Antigravity -- 2026-12-11
+
+- **Implementation commit**: `ee9a39abf` (12 files: 5 template/dev twin pairs, `dev/.cairn/cairn-lock.yml`, `tests/test_test_graph_port.py`). Rule commit `3d466c7fc` (plain `pytest` only for temporary uncommitted checks) landed between plan and implementation at the Maintainer's direction.
+- **Planted fault (one-time, plain `pytest` on uncommitted code)**: with `needles` left out of the `summarize` cache key, `pytest -B -q -rfsE tests/test_test_graph_port.py -k "changed_needles"` failed: `AssertionError: assert [] == ['tests/test_needle.py']`, `1 failed, 184 deselected in 7.64s`, exit 1. I restored the key from `templates/` and `diff -u` was empty across all 5 twin pairs.
+- **Speed (Cairn, Mac, Python 3.13, scratch script `bench_step2_plan2.py`)**: cold to warm `status` `16.59s` to `6.99s`; `select HEAD` `13.43s` to `5.58s`; `certify` `16.90s` to `6.95s` (exit codes and output matched cold and warm). Plan 1 left `status` near `14.4s`, so the cache cuts about 7 s more.
+- **LHM-sized tree (866 `.m` files, 243 tests, generated)**: cold `3.93s`, warm `3.28s`, `result_keys` and `select_tests` identical (0 diffs). The gain is small here because Plan 1 already removed the linking cost.
+- **Size of `facts.json`**: Cairn `19,368,813` B (`18.47 MiB`, `2,936` entries; `summarize` rows are `15.83 MiB`, held once per `needles` variant, about 3 per file); reading and parsing it takes `0.115s`. LHM `4,564,631` B (`4.35 MiB`, `4,200` entries). This is above the roughly 10 MiB I expected and below the `32 MiB` cap; I kept it because parse time is small and `needles` must stay in the key.
+- **Twin parity and lockfile**: `diff -u` empty across all 5 twin pairs; `install/verify_integrity.py --target .` exit 0 (`157` files match); `tests/check_cairn.py` exit 0. A `.parent.parent` finding in `languages/__init__.py` was fixed before commit.
+- **Graph verification (after commit, once)**: `python -B dev/tools/test_graph.py run -n 2 --files tests/test_test_graph_port.py tests/test_test_graph_matlab_reader.py tests/test_test_graph_coupling.py` gave `226 passed in 831.15s`, `3 passed, 0 skipped, 0 failed`; `test_graph.py coverage f19d59257 HEAD` exit 0.
+- **Not run**: Windows, native MATLAB/Java/Julia compilers, or the 33 other stale test files (release certification covers them).
