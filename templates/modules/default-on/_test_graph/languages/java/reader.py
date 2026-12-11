@@ -66,9 +66,15 @@ def complete_snapshot(code, modules, inputs, config):
             visibility[path] = summary['public']
             for name in summary['kinds']:
                 types.setdefault((sources[path][0], name), []).append(path)
+    test_paths = {summary['path'] for summary in modules.values() if 'fileGuards' in summary}
+    all_type_names = {name for _, name in types}
+    word_type_names = {name for name in all_type_names if re.fullmatch(r'\w+', name)}
+    other_type_names = all_type_names - word_type_names
+    all_packages = {pkg for pkg, _ in types}
+    static_prefixes = {(pkg + '.' if pkg else '') + name + '.' for pkg, name in types}
     result = {}
     for path, (package, text) in sources.items():
-        if not any(summary['path'] == path and 'fileGuards' in summary for summary in modules.values()):
+        if path not in test_paths:
             continue
         imports = {name.rsplit('.', 1)[-1]: name.rsplit('.', 1)[0] for name in
                    re.findall(r'\bimport\s+(?!static\b)([\w.]+)\s*;', text) if '.' in name}
@@ -76,17 +82,23 @@ def complete_snapshot(code, modules, inputs, config):
         links, unavailable = [], unreadable
         for static, reference in re.findall(r'\bimport\s+(static\s+)?([\w.]+(?:\*)?)\s*;', text):
             if static:
-                unavailable |= any(reference.startswith((pkg + '.' if pkg else '') + name + '.')
-                                   for pkg, name in types)
+                if not unavailable:
+                    pos = 0
+                    while (dot := reference.find('.', pos)) != -1:
+                        if reference[:dot + 1] in static_prefixes:
+                            unavailable = True
+                            break
+                        pos = dot + 1
             elif reference.endswith('.*'):
-                unavailable |= any(pkg == reference[:-2] for pkg, _ in types)
+                unavailable |= reference[:-2] in all_packages
         for name, target_package in imports.items():
             owners = types.get((target_package, name), [])
             if len(owners) > 1:
                 unavailable = True
             elif owners and owners[0] != path and (target_package == package or name in visibility[owners[0]]):
                 links.append((name, owners[0], name))
-        for name in {name for _, name in types}:
+        body_words = set(re.findall(r'\w+', body))
+        for name in (word_type_names & body_words) | other_type_names:
             escaped = re.escape(name)
             target_package = imports.get(name, package)
             owners = types.get((target_package, name), [])

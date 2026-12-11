@@ -10,6 +10,7 @@ Promises:
 from collections import defaultdict
 
 from . import facts, select
+from .. import languages
 
 
 def _read_declarations(listing, index, documentCache):
@@ -56,7 +57,7 @@ def _read_outside_declarations(tree, config, declarations, incomplete):
     for path, raw in tree.items():
         if select._source_plugin(path, config) is None or select._is_code_path(path, config):
             continue
-        summary = select.code_reader(path, config).summarize(path, raw, config, declarations=True)
+        summary = languages.summarize(select.code_reader(path, config), path, raw, config, declarations=True)
         for unit, phrases in (summary or {}).get('declarations', {}).items():
             name = '' if unit == facts.MODULE_PROMISE_UNIT else unit.removesuffix(facts.PROMISE_SUFFIX)
             if all(phrases):

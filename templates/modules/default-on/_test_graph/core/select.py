@@ -998,8 +998,10 @@ def _dotted_name(path, config):
 
 def _summarize(path, rawBytes, config, needles=(), *, declarations=False):
     """Return the facts (``core/facts.py``) of one code file, or None if its reader refuses it as opaque."""
-    return code_reader(path, config).summarize(path, rawBytes, config, needles, declarations=declarations,
-                                        isTest=is_test_file(path, config))
+    return languages.summarize(
+        code_reader(path, config), path, rawBytes, config, needles,
+        declarations=declarations, isTest=is_test_file(path, config),
+    )
 
 
 def _needle(path, config):
@@ -1113,7 +1115,7 @@ def build_index(codeTree, config, needles=(), *, removedImports=None, summaries=
         'modules': {}, 'opaque': {}, 'packages': set(),
         'tests': {}, 'importers': {}, 'promised': {}, 'conftests': {}, 'plugins': {}, 'added': set(),
         'config': config, 'removedImports': removedImports or {}, 'setupRoots': {}, 'guardImports': {},
-        'readerDependencies': {}, 'readerUnavailable': set(),
+        'readerDependencies': {}, 'readerUnavailable': set(), 'guardMemo': {},
     }
     for dotted in index['removedImports']:
         parts = dotted.split('.')
@@ -1311,6 +1313,11 @@ def _guards(index, path, qualName, promises=True):
     definition for a promise to name). A bare guard with one directly imported
     binding uses that precise owner.
     """
+    memo = index.setdefault('guardMemo', {})
+    key = (path, qualName, bool(promises))
+    cached = memo.get(key)
+    if cached is not None:
+        return set(cached)
     top = qualName.split('.')[0]
     tests = set(index['importers'].get((path, top), ()))
     last = qualName.rsplit('.', 1)[-1]
@@ -1325,7 +1332,8 @@ def _guards(index, path, qualName, promises=True):
                 path, qualName, promised, index['config'],
             ):
                 tests.add(pathTest)
-    return tests
+    memo[key] = frozenset(tests)
+    return set(tests)
 
 
 def _module_guards(index, path):
@@ -1929,7 +1937,9 @@ def _plugin_calls(tree, config):
     for path, raw in tree.items():
         if _source_plugin(path, config) is None:
             continue
-        summary = code_reader(path, config).summarize(path, raw, config, isTest=is_test_file(path, config))
+        summary = languages.summarize(
+            code_reader(path, config), path, raw, config, isTest=is_test_file(path, config),
+        )
         if summary is None:
             unreadable.add(path)
         elif summary['calls']:
@@ -2091,6 +2101,7 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
              if needsIndex else None)
     if index is not None:
         index['added'] = set(newCode) - set(oldCode)
+        index['guardMemo'] = {}
         index['retainedModules'] = (oldCode.keys() & newCode.keys()) - set(report['opaque'])
     priorIndex = None
 
@@ -2465,6 +2476,7 @@ def result_keys(tree, ids, config):
     needles = {_needle(path, config) for path in dataPaths}
     index = build_index(codeTree, config, needles, snapshot=tree)
     index['added'] = set()
+    index['guardMemo'] = {}
     opaque = set(index['opaque'].values()) | {
         path for path, raw in codeTree.items() if code_reader(path, config).definition_digests(raw, promises=False)[0]}
     index['retainedModules'] = set(codeTree) - opaque

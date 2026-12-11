@@ -3011,3 +3011,34 @@ def test_crlf_working_copy_and_line_ending_refusals(graph_root, tmp_path, monkey
         (root / "tests/untracked.py").write_text("value = 1\n", encoding="utf-8")
         refusal = _test_graph(root, "run", "--files", CANARY, TARGET, status=4)
         assert "commit the test inputs" in refusal.stderr
+
+
+def test_command_wide_summarize_memo(graph_root, monkeypatch):
+    from dev.tools._test_graph.core import cli
+    from dev.tools._test_graph.languages.python import reader as py_reader
+
+    component = graph_root / "dev/component.py"
+    component.write_text(component.read_text(encoding="utf-8").replace("return 1", "return 2"), encoding="utf-8")
+
+    seen = []
+    original_summarize = py_reader.summarize
+
+    def tracking_summarize(path, raw, config, needles=(), *, declarations=False, isTest=False):
+        seen.append((path, bool(declarations), bool(isTest)))
+        return original_summarize(path, raw, config, needles, declarations=declarations, isTest=isTest)
+
+    monkeypatch.setattr(py_reader, "summarize", tracking_summarize)
+
+    out1 = io.StringIO()
+    err1 = io.StringIO()
+    assert cli.main(["select", "HEAD"], out=out1, err=err1, start=graph_root) == 0
+    assert {CANARY, TARGET}.issubset(out1.getvalue().splitlines())
+    assert seen.count((CANARY, False, True)) == 1
+    assert seen.count((TARGET, False, True)) == 1
+
+    out2 = io.StringIO()
+    err2 = io.StringIO()
+    assert cli.main(["select", "HEAD"], out=out2, err=err2, start=graph_root) == 0
+    assert {CANARY, TARGET}.issubset(out2.getvalue().splitlines())
+    assert seen.count((CANARY, False, True)) == 2
+    assert seen.count((TARGET, False, True)) == 2

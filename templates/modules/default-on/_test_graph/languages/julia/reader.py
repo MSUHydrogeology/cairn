@@ -284,6 +284,7 @@ def complete_snapshot(code, modules, inputs, config):
             project_name = None
     except (UnicodeDecodeError, ValueError, RecursionError, MemoryError):
         project_name = None
+    summaries_by_path = {item['path']: item for item in modules.values()}
     owners, opaque = {}, False
     for path, raw in code.items():
         if not path.endswith('.jl'):
@@ -292,10 +293,11 @@ def complete_snapshot(code, modules, inputs, config):
         if facts is None:
             opaque = True
             continue
+        summary = summaries_by_path.get(path, {})
+        reader_incomplete = summary.get('readerIncomplete', False)
         for name, (_, _, incomplete, body) in facts.items():
             _, _, dependencies, unknown = _included(path, body, code, config['testsPrefix'], {path})
-            summary = next((item for item in modules.values() if item['path'] == path), {})
-            owners.setdefault(name, []).append((path, incomplete or unknown or summary.get('readerIncomplete', False), dependencies))
+            owners.setdefault(name, []).append((path, incomplete or unknown or reader_incomplete, dependencies))
     result = {}
     for summary in modules.values():
         path = summary['path']

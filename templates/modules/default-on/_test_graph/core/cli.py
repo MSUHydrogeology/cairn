@@ -28,7 +28,6 @@ import argparse
 import os
 import sys
 import time
-from contextlib import nullcontext
 from pathlib import Path
 
 from . import coupling, launcher, plugins as test_graph_plugins, release, select
@@ -158,30 +157,28 @@ def _selector_command(args, out, err, start):
             print(f'refused: {select._safe(side)} is not a commit here', file=err)
             return 2
         shas.append(sha)
-    scope = languages.reuse_source_analysis() if args.verb == 'select' and shas[0] != shas[1] else nullcontext()
-    with scope:
-        try:
-            listings = [
-                (select.list_worktree(root, config, err, declarations=True) if declarations else select.list_worktree(root, config, err))
-                if sha is None else select._list_revision(root, sha)
-                for sha in shas
-            ]
-            oldListings = {} if current else listings[0]
-            oldTree, newTree = select.build_trees(root, oldListings, listings[-1], None in shas, config)
-        except (OSError, RuntimeError, ValueError, MemoryError) as error:
-            print(f'git failed: {error}', file=err)
-            return 2
-        try:
-            if declarations:
-                return select._coverage_module().report(
-                    config, shas, oldListings, listings[-1], oldTree, newTree, out, err,
-                    current=current, owner=args.owner if args.verb == 'lookup' else None,
-                )
-            return select._print_selection(select.select_tests(oldTree, newTree, config, None in shas), out, err, config,
-                                    long=args.long)
-        except Exception as error:  # a crash must never look like "nothing to run"
-            print(f'internal error: {type(error).__name__}', file=err)
-            return 2
+    try:
+        listings = [
+            (select.list_worktree(root, config, err, declarations=True) if declarations else select.list_worktree(root, config, err))
+            if sha is None else select._list_revision(root, sha)
+            for sha in shas
+        ]
+        oldListings = {} if current else listings[0]
+        oldTree, newTree = select.build_trees(root, oldListings, listings[-1], None in shas, config)
+    except (OSError, RuntimeError, ValueError, MemoryError) as error:
+        print(f'git failed: {error}', file=err)
+        return 2
+    try:
+        if declarations:
+            return select._coverage_module().report(
+                config, shas, oldListings, listings[-1], oldTree, newTree, out, err,
+                current=current, owner=args.owner if args.verb == 'lookup' else None,
+            )
+        return select._print_selection(select.select_tests(oldTree, newTree, config, None in shas), out, err, config,
+                                long=args.long)
+    except Exception as error:  # a crash must never look like "nothing to run"
+        print(f'internal error: {type(error).__name__}', file=err)
+        return 2
 
 
 def _through_launcher(args, root, config, out, err):
@@ -306,11 +303,10 @@ def _store_command(args, out, err, start):
             print('the graph is empty: nothing has been recorded for this repository and its pytest settings'
                   f'{reason}', file=out)
             return 0
-        with languages.reuse_source_analysis():
-            tree, ids = select.read_worktree(root, config)
-            config = store._with_skip_mark_leftout(tree, config)
-            store.render_board(store._on_host(store.board_report(board, tree, ids, config=config), config), out,
-                         codeLabel='package' if config['packagePrefix'] else 'code-root')
+        tree, ids = select.read_worktree(root, config)
+        config = store._with_skip_mark_leftout(tree, config)
+        store.render_board(store._on_host(store.board_report(board, tree, ids, config=config), config), out,
+                     codeLabel='package' if config['packagePrefix'] else 'code-root')
         if config.get('ordinaryLeftOut'):
             print(f"{len(config['ordinaryLeftOut'])} test file(s) left out by this platform's skip mark", file=out)
         misses = board.get(store._MISS_KEY, [])
@@ -375,6 +371,7 @@ def main(argv=None, out=None, err=None, start=None):
     except RuntimeError as refusal:
         print(f'test graph: {refusal}', file=err)
         return 2
-    if args.verb in _SELECTOR_VERBS:
-        return _selector_command(args, out, err, start)
-    return _store_command(args, out, err, start)
+    with languages.reuse_source_analysis():
+        if args.verb in _SELECTOR_VERBS:
+            return _selector_command(args, out, err, start)
+        return _store_command(args, out, err, start)

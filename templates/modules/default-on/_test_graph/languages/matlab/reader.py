@@ -474,6 +474,11 @@ def summarize(path, raw, config, needles=(), *, declarations=False, isTest=False
     return result
 
 
+_WORD_CHARS = re.compile(r'[A-Za-z0-9_]+')
+_NO_DOT_CALL = re.compile(r'(?<![.\w])([A-Za-z0-9_]+)\s*([(;])')
+_ANY_PREFIX_CALL = re.compile(r'(?<!\w)([A-Za-z0-9_]+)\s*(?:\(|;)')
+
+
 def complete_snapshot(code, modules, inputs, config):
     """Link source-proven superclass methods and caller-relative private functions.
 
@@ -486,11 +491,49 @@ def complete_snapshot(code, modules, inputs, config):
     parsed = {path: _parsed(raw) for path, raw in code.items()
               if path.endswith('.m') and isinstance(raw, bytes) and len(raw) <= shared.SIZE_LIMIT_BYTES}
     classes = {}
+    private_by_name = {}
+    private_other = []
+    priv_idx = 0
     for path, item in parsed.items():
-        if item:
-            for definition in item.definitions:
-                if definition.kind == 'class' and posixpath.basename(path) == definition.name + '.m':
-                    classes.setdefault(definition.name, []).append(path)
+        if not item:
+            continue
+        for definition in item.definitions:
+            if definition.kind == 'class' and posixpath.basename(path) == definition.name + '.m':
+                classes.setdefault(definition.name, []).append(path)
+        private_folder, filename = posixpath.split(path)
+        owner_folder, folder_name = posixpath.split(private_folder)
+        if folder_name == 'private':
+            name = posixpath.splitext(filename)[0]
+            if _WORD_CHARS.fullmatch(name):
+                private_by_name.setdefault(name, []).append((priv_idx, path, owner_folder))
+            else:
+                private_other.append((path, owner_folder, name))
+            priv_idx += 1
+
+    protected_by_owner = {}
+    tests_prefix = config['testsPrefix']
+    public_entries = {}
+    bare_members = {}
+    dotted_members = {}
+    other_members = []
+    for owner, source in summaries.items():
+        if owner.startswith(tests_prefix):
+            continue
+        name = posixpath.splitext(posixpath.basename(owner))[0]
+        if name in source['public']:
+            public_entries.setdefault(name, []).append(owner)
+        for member in source['kinds']:
+            short = member.rsplit('.', 1)[-1]
+            if not _WORD_CHARS.fullmatch(short):
+                other_members.append((owner, member, r'(?<!\w)' if '.' in member else r'(?<![.\w])', short))
+            elif '.' in member:
+                dotted_members.setdefault(short, []).append((owner, member))
+            else:
+                bare_members.setdefault(short, []).append((owner, member))
+
+    public_order = {name: idx for idx, name in enumerate(public_entries)}
+    public_word_keys = {name for name in public_entries if _WORD_CHARS.fullmatch(name)}
+    public_other = [name for name in public_entries if name not in public_word_keys]
     result = {}
     for path, summary in summaries.items():
         if not path.endswith('.m') or 'fileGuards' not in summary:
@@ -510,11 +553,14 @@ def complete_snapshot(code, modules, inputs, config):
                     unavailable = True
                 else:
                     owner = candidates[0]
-                    parent = parsed[owner]
-                    parent_text = '\n'.join(line for line in parent.code if line)
-                    protected = set()
-                    for section in re.finditer(r'(?ms)^\s*methods\s*\(\s*Access\s*=\s*protected\s*\)(.*?)(?=^\s*methods\b|\Z)', parent_text):
-                        protected.update(re.findall(r'(?m)^\s*function\s+(?:\w+\s*=\s*)?(\w+)\s*\(', section[1]))
+                    protected = protected_by_owner.get(owner)
+                    if protected is None:
+                        parent = parsed[owner]
+                        parent_text = '\n'.join(line for line in parent.code if line)
+                        protected = set()
+                        for section in re.finditer(r'(?ms)^\s*methods\s*\(\s*Access\s*=\s*protected\s*\)(.*?)(?=^\s*methods\b|\Z)', parent_text):
+                            protected.update(re.findall(r'(?m)^\s*function\s+(?:\w+\s*=\s*)?(\w+)\s*\(', section[1]))
+                        protected_by_owner[owner] = protected
                     receivers = set(re.findall(r'(?m)^\s*function\s+(?:\w+\s*=\s*)?\w+\s*\(\s*(\w+)', text))
                     for receiver in receivers:
                         if (re.search(r'\b' + re.escape(receiver) + r'\s*=', text)
@@ -527,28 +573,50 @@ def complete_snapshot(code, modules, inputs, config):
                                 links.append((name, owner, member))
                             elif member in summaries[owner]['kinds']:
                                 unavailable = True
+            paren_calls = set()
+            no_dot_calls = set()
+            for found in _NO_DOT_CALL.finditer(text):
+                word, opener = found[1], found[2]
+                no_dot_calls.add(word)
+                if opener == '(':
+                    paren_calls.add(word)
+            any_prefix_calls = {found[1] for found in _ANY_PREFIX_CALL.finditer(text)}
+
             folder = posixpath.dirname(path)
-            for target, source in parsed.items():
-                private_folder, filename = posixpath.split(target)
-                owner_folder, folder_name = posixpath.split(private_folder)
-                if folder_name != 'private' or not source:
+            if private_other:
+                for target, owner_folder, name in (
+                        item_p for item_p in (
+                            *(e[1:] + (k,) for k, vals in private_by_name.items() if k in paren_calls for e in vals),
+                            *private_other,
+                        )):
+                    if not re.search(r'(?<![.\w])' + re.escape(name) + r'\s*\(', text):
+                        continue
+                    if owner_folder == folder:
+                        links.append((name, target, name))
+                    else:
+                        unavailable = True
+            else:
+                matched_priv = []
+                for name in paren_calls & private_by_name.keys():
+                    for order, target, owner_folder in private_by_name[name]:
+                        matched_priv.append((order, name, target, owner_folder))
+                matched_priv.sort()
+                for _order, name, target, owner_folder in matched_priv:
+                    if owner_folder == folder:
+                        links.append((name, target, name))
+                    else:
+                        unavailable = True
+
+            for _ord, name in sorted(
+                [(public_order[n], n) for n in (no_dot_calls & public_word_keys)]
+                + [(public_order[n], n) for n in public_other]
+            ):
+                if name not in public_word_keys and not re.search(r'(?<![.\w])' + re.escape(name) + r'\s*(?:\(|;)', text):
                     continue
-                name = posixpath.splitext(filename)[0]
-                if not re.search(r'(?<![.\w])' + re.escape(name) + r'\s*\(', text):
+                owners = [owner for owner in public_entries[name] if owner != path]
+                if not owners:
                     continue
-                if owner_folder == folder:
-                    links.append((name, target, name))
-                else:
-                    unavailable = True
-            entries = {}
-            for owner, source in summaries.items():
-                name = posixpath.splitext(posixpath.basename(owner))[0]
-                if owner != path and not owner.startswith(config['testsPrefix']) and name in source['public']:
-                    entries.setdefault(name, []).append(owner)
-            for name, owners in entries.items():
                 reference = r'(?<![.\w])' + re.escape(name) + r'\s*(?:\(|;)'
-                if not re.search(reference, text):
-                    continue
                 rest = re.sub(reference, '', text)
                 if (len(owners) == 1 and not re.search(r'\b' + re.escape(name) + r'\s*=', text)
                         and not re.search(r'\b' + re.escape(name) + r'\b', rest)
@@ -556,15 +624,25 @@ def complete_snapshot(code, modules, inputs, config):
                     links.append((name, owners[0], name))
                 else:
                     unavailable = True
+
             linked = {member for _, _, member in links}
-            for owner, source in summaries.items():
-                if owner == path or owner.startswith(config['testsPrefix']):
-                    continue
-                for member in source['kinds']:
-                    name = member.rsplit('.', 1)[-1]
-                    prefix = r'(?<!\w)' if '.' in member else r'(?<![.\w])'
-                    if (member not in linked and not (match and member == match[1])
-                            and re.search(prefix + re.escape(name) + r'\s*(?:\(|;)', text)):
+            super_member = match[1] if match else None
+            if not unavailable:
+                for table, seen_names in ((dotted_members, any_prefix_calls), (bare_members, no_dot_calls)):
+                    for short in seen_names & table.keys():
+                        for owner, member in table[short]:
+                            if owner != path and member not in linked and member != super_member:
+                                unavailable = True
+                                break
+                        if unavailable:
+                            break
+                    if unavailable:
+                        break
+            if not unavailable and other_members:
+                for owner, member, prefix, short in other_members:
+                    if (owner != path and member not in linked and member != super_member
+                            and re.search(prefix + re.escape(short) + r'\s*(?:\(|;)', text)):
                         unavailable = True
+                        break
         result[path] = (links, (), unavailable)
     return result

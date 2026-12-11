@@ -16,6 +16,7 @@ Promises:
 - ``reader_for`` returns the reader that handles a path, or None for a path no reader reads.
 - ``runner_for`` returns the runner of a registered test backend and refuses a backend with none.
 - ``reuse_source_analysis`` makes the readers' memoized facts live for one command and drops them after it.
+- ``summarize`` memoizes per-file reader ``summarize`` facts inside ``reuse_source_analysis`` by file bytes, frozen reader settings, ``needles``, ``declarations``, and ``isTest``.
 """
 
 import importlib
@@ -111,3 +112,47 @@ def source_fact(function):
             cached = analysis[function] = cache(function)
         return cached(*args, **kwargs)
     return read
+
+
+_READER_CONFIG_KEYS = ('hash', 'testsPrefix', 'rootFiles', 'kinds', 'packagePrefix', 'packageName', 'plugins')
+
+
+def _freeze_config_value(value):
+    """Turn nested reader settings into a deterministic hashable structure."""
+    if isinstance(value, dict):
+        return tuple((key, _freeze_config_value(item)) for key, item in sorted(value.items()))
+    if isinstance(value, (list, tuple)):
+        return tuple(_freeze_config_value(item) for item in value)
+    if isinstance(value, (set, frozenset)):
+        return tuple(sorted((_freeze_config_value(item) for item in value), key=repr))
+    return value
+
+
+def _reader_config_key(config):
+    """Freeze only the table fields that can affect reader ``summarize`` outputs."""
+    return tuple((key, _freeze_config_value(config.get(key))) for key in _READER_CONFIG_KEYS)
+
+
+def summarize(reader, path, raw, config, needles=(), *, declarations=False, isTest=False):
+    """Return ``reader.summarize`` for the supplied inputs, memoized inside ``reuse_source_analysis``.
+
+    Promises:
+    - Return the reader's ``summarize`` result for the given file bytes, frozen reader settings,
+      frozen ``needles``, ``declarations`` flag, and ``isTest`` flag.
+    - Memoize only within an active ``reuse_source_analysis`` scope and drop all entries when it ends.
+    """
+    analysis = _SOURCE_ANALYSIS.get()
+    if analysis is None:
+        return reader.summarize(path, raw, config, needles, declarations=declarations, isTest=isTest)
+    bucket = analysis.get('summarize')
+    if bucket is None:
+        bucket = analysis['summarize'] = {}
+    key = (
+        reader.__name__, path, raw, _reader_config_key(config),
+        frozenset(needles), bool(declarations), bool(isTest),
+    )
+    if key in bucket:
+        return bucket[key]
+    summary = reader.summarize(path, raw, config, needles, declarations=declarations, isTest=isTest)
+    bucket[key] = summary
+    return summary

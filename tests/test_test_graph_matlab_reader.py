@@ -287,3 +287,56 @@ def test_a_matlab_file_is_data_when_the_plugin_is_off(config):
     assert not select._is_code_path("src/lib.m", off)
     assert select.code_reader("src/lib.m", config) is reader
     assert select._stable_hash("src/lib.m", LIBRARY, "blob", off) == "blob"
+
+
+def test_guards_memo_isolates_sets_and_resets_when_added_changes(config):
+    tree = {
+        "src/lib.py": b"def helper():\n    return 1\n",
+        "tests/test_lib.py": b"from src.lib import helper\n\ndef test_helper():\n    assert helper() == 1\n",
+    }
+    index = select.build_index({path: raw for path, raw in tree.items() if select._is_code_path(path, config)}, config)
+    no_promises = select._guards(index, "src/lib.py", "helper", promises=False)
+    assert no_promises == {"tests/test_lib.py"}
+    no_promises.add("sentinel-mutated")
+    assert select._guards(index, "src/lib.py", "helper", promises=False) == {"tests/test_lib.py"}
+    assert select._guards(index, "src/lib.py", "helper", promises=True) == {"tests/test_lib.py"}
+    assert ("src/lib.py", "helper", False) in index["guardMemo"]
+    assert ("src/lib.py", "helper", True) in index["guardMemo"]
+    added_tree = {
+        **tree,
+        "tests/test_added.py": b"from src.lib import helper\n\ndef test_added():\n    assert helper() == 1\n",
+    }
+    assert _selected(tree, added_tree, config) == ["tests/test_added.py"]
+    assert "tests/test_added.py" in _keys(added_tree, config)
+
+
+def test_languages_summarize_memo_keys_and_command_lifetime():
+    from dev.tools._test_graph import languages
+
+    calls = []
+
+    class _StubReader:
+        __name__ = "stub_reader"
+
+        @staticmethod
+        def summarize(path, raw, config, needles=(), *, declarations=False, isTest=False):
+            calls.append((path, raw, tuple(sorted(needles)), bool(declarations), bool(isTest)))
+            return {"count": len(calls), "needles": frozenset(needles)}
+
+    cfg_a = {"plugins": {"matlab": {"k": 1}}, "runtimeHint": "a"}
+    cfg_b = {"plugins": {"matlab": {"k": 1}}, "runtimeHint": "b"}
+    cfg_c = {"plugins": {"matlab": {"k": 2}}, "runtimeHint": "a"}
+
+    assert languages.summarize(_StubReader, "src/a.m", b"raw", cfg_a, ["n1"])["count"] == 1
+    assert languages.summarize(_StubReader, "src/a.m", b"raw", cfg_a, ["n1"])["count"] == 2
+
+    with languages.reuse_source_analysis():
+        first = languages.summarize(_StubReader, "src/a.m", b"raw", cfg_a, ["n1"])
+        assert first["count"] == 3
+        assert languages.summarize(_StubReader, "src/a.m", b"raw", cfg_b, {"n1"}) is first
+        assert len(calls) == 3
+        assert languages.summarize(_StubReader, "src/a.m", b"raw", cfg_c, ["n1"])["count"] == 4
+        assert languages.summarize(_StubReader, "src/a.m", b"raw", cfg_a, ["n1"], declarations=True)["count"] == 5
+        assert languages.summarize(_StubReader, "src/a.m", b"raw", cfg_a, ["n1"], isTest=True)["count"] == 6
+
+    assert languages.summarize(_StubReader, "src/a.m", b"raw", cfg_a, ["n1"])["count"] == 7
