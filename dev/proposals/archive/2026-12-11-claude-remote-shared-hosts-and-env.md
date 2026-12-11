@@ -85,7 +85,7 @@ The planted cases are `{"Path": "C:/x"}` and `{"tmp": "C:/x"}` on a Windows host
 
 **Fit and cost.** The change is about 40 lines in two functions plus the docs. After the edit, each launcher copy must be refreshed and each host re-synced, as the page already says for any edit. `native.child_env` still keeps these variables from native-language children on the host (MATLAB, R, compiled code). That limit is stated on the page.
 
-**Overlaps.** The [#121 proposal](2026-12-11-claude-messages-that-misstate.md) changes `sync` and `check`. The [#120 proposal](2026-12-11-claude-adopter-environment-record.md) changes `sync`'s binding step. Both touch other lines of the same file. I suggest this lands after #121, so its tests extend the same file once.
+**Overlaps.** The [#121 proposal](../2026-12-11-claude-messages-that-misstate.md) changes `sync` and `check`. The [#120 proposal](../2026-12-11-claude-adopter-environment-record.md) changes `sync`'s binding step. Both touch other lines of the same file. I suggest this lands after #121, so its tests extend the same file once.
 
 ## Rationale
 

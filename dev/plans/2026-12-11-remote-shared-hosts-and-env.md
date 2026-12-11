@@ -1,0 +1,219 @@
+# Plan: Remote shared host files, per-host environment, Git readiness, and Windows names in the graph (#122)
+
+**Source proposal**: [dev/proposals/archive/2026-12-11-claude-remote-shared-hosts-and-env.md](../proposals/archive/2026-12-11-claude-remote-shared-hosts-and-env.md) (#122), accepted at heavy tier with both Revisions and no further proposal review (Maintainer, 2026-12-11)
+**Status**: awaiting-plan-review
+**Plan review**: required(Internal + Internal Security Review)
+**Opened**: 2026-12-11
+**Rules that apply**: `dev/rules/protected-surfaces.md` (shipped Python templates are high-risk); `dev/agent_collaboration.md` > "Review rules" (naming the attacker for each new refusal), "Working tree and commits", "Verification" and "Cairn Plain Language" rule 12; `dev/rules/testing.md`
+
+## Build summary
+
+Let a host entry in `remote.py`'s host file set environment variables and a list of `PATH` folders, document how several projects share one host file, make `check` say whether Git can commit on the host, and make the graph's `child_env` keep `SystemRoot` on Windows.
+
+Proposed paths:
+- `tests/test_remote_env_check.py` (made only in a disposable clone in Step 3; never committed here)
+
+The work lands as two commits. Commit 1 is parts 1 to 3 of the proposal, all in the remote module. Commit 2 is part 4, in the test graph. After both, one step of direct checks runs on Cairn's two hosts, and the results go into this plan. Every outcome the proposal accepted is kept; nothing is cut.
+
+Terms used below:
+- The **host file** is `~/.cairn/remotes.json`, one entry per host. Graph launchers always read it; a direct `remote.py` command reads `CAIRN_REMOTES` instead when that is set.
+- A **launcher copy** is a copy of `remote.py` kept outside the checkout and named `cairn-remote-<host>`. The graph runs it to run the graph on that host.
+- **LHM** and **modflow_tools** are adopter projects on Cairn. LHM posted the patch this plan takes, in [#122](https://github.com/MSUHydrogeology/cairn/issues/122).
+- A **Git identity** is the name and email Git writes on a commit, for the author and for the committer.
+
+## What exists
+
+I read these at `afdae7d7a`. Line numbers are from the template copies. I ran nothing on a remote host.
+
+**The remote tool.** `templates/modules/team-gated/remote.py` is the source; `dev/tools/remote.py` is byte-identical (`cmp`, no output).
+- `load_hosts` (line 100) reads the whole file and checks every entry; any bad entry raises `ValueError`, so one entry stops every command. Its last check is `os` (lines 127 to 128). It ignores unknown keys, such as the `workers` key on this machine's file.
+- `remote_command` (line 138) builds the one string each command sends. On POSIX it is `cd '<checkout>' && <words>`. On Windows it is `cd /d "<checkout>" && set "PATH=<path_prefix>;%PATH%" && <words>`, the `set` only when `path_prefix` is truthy. POSIX ignores `path_prefix`. Every command goes through it: `sync`'s steps, `run` and `launch` (both through `_run_here`), `check` and `clean`.
+- `_check_here` (line 292) runs on the host from the checkout. It prints three lines ("Checkout commit", "Visible test processes", "Last graph run") and returns 0.
+- `_run_here` (line 566) sets `TMPDIR`, `TEMP` and `TMP` to a private `mkdtemp` folder and drops four `CAIRN_` approval names; `launch_here` (line 499) copies that environment to the graph run, dropping only `CAIRN_REMOTE_` names.
+- The module docstring's `run` promise (lines 49 to 53) says "on Windows the configured folder goes first on `PATH` for that command only". The `check` promise is lines 60 to 61.
+- `session.py environment set-host --path-prefix` writes `path_prefix` as one string (`templates/skills/_lib/session.py` line 281) and checks the staged file with `remote.load_hosts` (`_session/environment.py` line 383).
+
+**Where variables go after the host shell.** The graph's Python runner drops `PYTEST_ADDOPTS` and `PYTEST_PLUGINS` and rewrites `PYTHONPATH` (`languages/python/runner.py` lines 55 and 334). A release run drops every `PYTEST_` and `PYTHON` name, three `CAIRN_` names and the project's `release_env_drop`, all compared upper-cased (`core/release.py` lines 37 to 44). The graph's own Git reads use a fixed environment with no `GIT_` names from the user (`templates/skills/_lib/git_read.py` lines 515 to 526).
+
+**The graph's native environment.** `templates/modules/default-on/_test_graph/languages/native.py` is the source of `dev/tools/_test_graph/languages/native.py` (byte-identical). `HOST_ENV` (line 59) has one mixed-case name, `SystemRoot`. `child_env` (line 337) keeps `key in HOST_ENV`, so on Windows, where Python upper-cases every name, `SYSTEMROOT` is dropped. `child_env` also builds the environment for the launcher (`core/launcher.py` lines 60 and 88), build and version probes and the interpreted rows. Two tests add names to `HOST_ENV` by monkeypatching it (`tests/test_interpreted_rows.py` lines 305 and 457), so the comparison must read `HOST_ENV` at call time.
+
+**Docs.** `templates/modules/team-gated/remote.md` and `dev/modules/remote.md` are byte-identical, as are `templates/modules/default-on/test-graph.md` and `dev/modules/test-graph.md`. The remote page's launcher paragraph is line 22 and its scratch-folder paragraph line 28. The test-graph page's per-file scratch-folder sentence ends on line 238 ("...and save at the end."). Each installed copy has a row in `dev/.cairn/cairn-lock.yml`. The lock's base cache (`dev/.cairn/base/dev/modules/`) already differs from both pages and is not edited by hand.
+
+**Tests.** `tests/test_remote_tool.py` guards `remote_command`, `load_hosts`, `main`, `clean`, `check` and `sync`. Its `test_posix_command_runs_in_the_checkout_with_the_configured_python_and_quotes_words` and `test_windows_command_changes_drive_puts_the_prefix_first_on_path_and_quotes_spaces` already pin today's command for a host without `env` (POSIX with no `path_prefix`, Windows with a string one). `test_check_reports_only_safe_fields` asserts `_check_here`'s exact lines through a mocked `subprocess.run`. `tests/test_native_runners.py` guards `native.py` whole.
+
+### Planned symbols
+
+No new public function or class. The new helpers are private to `remote.py`.
+
+| Symbol | Job |
+|---|---|
+| `templates/modules/team-gated/remote.py::_check_settings` | New private helper: refuse one host's unsafe `env` or `path_prefix`, raising `ValueError` that names the host, the key and the rule. Called by `load_hosts` after the `os` check, because the separator depends on `os`. |
+| `templates/modules/team-gated/remote.py::_git_identity` | New private helper: run `git var GIT_<kind>_IDENT` in the current folder with both streams captured and discarded, and return `ready`, `not resolvable (a commit on this host would fail)` or `unavailable`. |
+| `templates/modules/team-gated/remote.py::load_hosts` | Modify existing entry: call `_check_settings` for each host. |
+| `templates/modules/team-gated/remote.py::remote_command` | Modify existing entry: put the `env` and `path_prefix` steps between `cd` and the command, on both systems. |
+| `templates/modules/team-gated/remote.py::_check_here` | Modify existing helper: print the two Git identity lines after "Last graph run"; exit stays 0. |
+| `templates/modules/default-on/_test_graph/languages/native.py::child_env` | Modify existing entry: compare upper-cased names on Windows, exact names elsewhere; gains a `Promises:` list. |
+
+Four module constants in `remote.py` hold the rules: `_ENV_NAME` (the name pattern), `_ENV_REFUSED` (`PATH`, `TMPDIR`, `TEMP`, `TMP`), `_ENV_DROPPED` (the prefixes `PYTEST_`, `PYTHON`, `CAIRN_`) and `_UNSAFE` (the pattern `["%\x00-\x1f\x7f]`, LHM's).
+
+Reuse weighed: the `env` setup stays inline in `remote_command`, as in LHM's patch, rather than a third helper. `remote.py` cannot import the graph's name filters: a launcher copy "needs nothing beside it" and its SHA-256 is its identity. The shared name-matching helper the fourth #122 comment suggested is not built (Revision 2 gives the reasons; the Decision kept that choice).
+
+**`code_map.py --planned` leads.** `python3 -I dev/tools/code_map.py --planned` on this plan exited 0 (19,237 symbols scanned, no diagnostics). For `_check_settings` the top lead is `load_hosts` itself, its caller; the rest (`rust/runner.py::check_sources`, `launcher.resolve`, `interpreter.load_local_env`) check other inputs. For `_git_identity` the leads are `remote.py`'s `launch_here`, `identity` and `launch` and unrelated graph code; none runs `git var` or reports a Git identity.
+
+## The work
+
+Edit the template copy of each file, then copy it byte for byte to its `dev/tools/` or `dev/modules/` install. Every prose edit is an exact replacement; nothing is rewrapped. Before each commit, run `python dev/tools/intent.py list` as its own command: the #121 messages work and the #120 plan also edit `remote.py` (in `sync` and `check`, not the functions below), and another session held a claim on `dev/.cairn/cairn-lock.yml` when this plan was written. Serialize with any open claim. The order with #120 and #121 only decides who rebases.
+
+### Commit 1: the remote module (parts 1 to 3)
+
+1. **`load_hosts` and `_check_settings(name, host)`.** After the `os` check, `load_hosts` calls `_check_settings`. All name checks compare upper-cased names, on every system (Response point 6). In this order:
+   - `env` absent: nothing to check. Otherwise it must be an object whose names are text matching `[A-Za-z_][A-Za-z0-9_]*` and whose values are text. Else: "host '<name>': env must be an object from variable names to text values; fix the host file."
+   - A name whose upper-cased form is `PATH`: "host '<name>': env cannot set 'Path'; list the folders in path_prefix instead."
+   - `TMPDIR`, `TEMP` or `TMP`: "host '<name>': env cannot set 'tmp', because each remote run sets TMPDIR, TEMP and TMP to its own private folder; remove it from the host file."
+   - A name starting with `PYTEST_`, `PYTHON` or `CAIRN_`: "host '<name>': env cannot set 'PYTEST_ADDOPTS', because the graph drops or sets PYTEST_, PYTHON and CAIRN_ names itself, so the value would be ignored or would change what a run checks; remove it from the host file."
+   - A value that is empty or matches `_UNSAFE`: "host '<name>': env value for '<var>' is empty or holds a double quote, a percent sign or a control character, which the Windows command line cannot carry; change the value."
+   - `path_prefix` absent, `null` or a string: nothing to check. A string is used whole, as today; an empty string is ignored.
+   - `path_prefix` a list: each entry must be nonempty text, must not match `_UNSAFE`, and must not hold the host's path-list separator (`:` for `posix`, `;` for `windows`). Else: "host '<name>': path_prefix entry <n> is empty or holds a double quote, a percent sign, a control character or the path-list separator '<sep>'; give one folder per entry." An empty list adds nothing.
+   - `path_prefix` of any other type (number, `true`, object): "host '<name>': path_prefix must be a folder or a list of folders." See the Scope check: this is the one refusal on an existing key.
+
+   The `load_hosts` docstring becomes "Read and check the host file; raise ValueError with a plain reason. One bad entry refuses the whole file."
+2. **`remote_command`.** The words are built as today. Then the setup steps, each followed by ` && `, go between `cd` and the command: one per `env` entry in file order, then `PATH` when `path_prefix` is a nonempty string or a nonempty list.
+   - POSIX (WSL included): `export NAME=<shlex.quote(value)>`, then `export PATH=<shlex.quote(prefix)>:"$PATH"`, where `prefix` is the string whole or the list joined with `:`.
+   - Windows: `set "NAME=value"`, then `set "PATH=<prefix>;%PATH%"`, where `prefix` is the string whole (today's form) or the list joined with `;`.
+   - A host with neither key gets exactly today's string, byte for byte. A Windows host with only a string `path_prefix` gets today's string too.
+
+   The name is not quoted: `_check_settings` already limits it to letters, digits and underscores.
+3. **`_git_identity(kind)` and `_check_here`.** `_git_identity` runs `["git", "var", f"GIT_{kind}_IDENT"]` with `capture_output=True`, `timeout=10` and `check=False`, and never prints what it captured. Exit 0 gives `ready`; any other exit gives `not resolvable (a commit on this host would fail)`; `OSError` or `SubprocessError` gives `unavailable`. `_check_here` prints `Git author identity: <word>` and `Git committer identity: <word>` after "Last graph run" and still returns 0. Git's refusal text names the account and machine, so it is discarded with the rest.
+4. **Module docstring** (both copies), by exact replacement.
+   - After the launcher-mark sentence (lines 18 to 19), add: "Several projects on one machine share ``~/.cairn/remotes.json``: give each project its own host entries, such as ``lhm-linux``, and use only copies named ``cairn-remote-<host>``. Mark no host there with ``"launcher": true``, because a mark makes every other project's copy refuse. The file is checked as a whole."
+   - Add ``"env": {"GDAL_DATA": "/home/user/miniconda3/envs/project/share/gdal"}`` to the `linux` example entry.
+   - The `run` promise's "on Windows the configured folder goes first on ``PATH`` for that command only." becomes: "every command the tool sends to a host first sets that host's ``env`` variables and puts its ``path_prefix`` folders (one folder, used whole, or a list) first on ``PATH``, on POSIX and Windows hosts, for that command only. The host file is refused before any command is built when ``env`` is not an object of names to text, names ``PATH``, ``TMPDIR``, ``TEMP``, ``TMP`` or a name starting ``PYTEST_``, ``PYTHON`` or ``CAIRN_`` in any letter case, or holds an empty value or one with ``"``, ``%`` or a control character; or when a list ``path_prefix`` entry is empty, holds those characters or the host's path-list separator."
+   - The `check` promise becomes: "``check`` reports the checkout commit, visible test process count, last graph-run summary, and whether Git can resolve an author and a committer identity there, never displaying either, without changing the host. It never displays process arguments, and a missing identity does not change its exit status."
+5. **Module page** (`templates/modules/team-gated/remote.md`, then `dev/modules/remote.md` byte for byte).
+   - After the scratch-folder paragraph (line 28), add the Revision's sentence as its own paragraph:
+     > A run's scratch folder and the graph's copy of the source are readable only by the account that started the run. A test that runs part of itself as another account must give that account readable copies of its own inputs; otherwise that account may import an installed copy of the package instead, with no error.
+   - At the end of the page, add three sections:
+     > ## Several projects on one machine
+     >
+     > Graph launchers do not see `CAIRN_REMOTES` and always read `~/.cairn/remotes.json`, so several projects on one machine share that file, and the host name is each project's only route to its own host.
+     >
+     > - Give each project its own host entries, named with a project prefix such as `lhm-linux`, each with its own `checkout`.
+     > - Give each project its own launcher copies, such as `cairn-remote-lhm-linux`, and list them in that project's `[tool.test_graph] launchers`. For direct use, run `sync lhm-linux` or `run lhm-linux`.
+     > - In a shared file, use only launcher copies named for one host (`cairn-remote-<host>`). The plain `cairn-remote` needs a single host or one marked host, so it cannot be used, and a `"launcher": true` mark stops every other project's launcher. Mark no host in a shared file.
+     > - The file is checked as a whole. One project's bad entry, such as a refused `env` name, stops every project's launchers and direct commands until it is fixed. The error names the host.
+     >
+     > ## Per-host environment
+     >
+     > A host entry may set environment variables with `env`, an object from variable name to text value, such as `"env": {"GDAL_DATA": "/home/user/env/share/gdal", "MKL_THREADING_LAYER": "SEQUENTIAL"}`. `path_prefix` puts folders first on `PATH`: one folder as a string, or a list of folders. Every command the tool sends to the host (`sync`, `run`, `check`, `clean` and a launcher's graph run) sets both after changing to the checkout, and stops if a step fails.
+     >
+     > - A string `path_prefix` is used whole, as before, so on Windows it may still hold `;` or `%USERPROFILE%`. It now also applies on POSIX hosts. An empty string is ignored.
+     > - `env` reaches `run` and every graph run on the host, ordinary and release, except names the project lists in `release_env_drop`. It does not reach native-language children (MATLAB, R, compiled code), which get only the graph's short list of host variables.
+     > - `env` refuses these names in any letter case, on every system: `PATH` (use `path_prefix`); `TMPDIR`, `TEMP` and `TMP`, which each run sets to its own private folder; and any name starting with `PYTEST_`, `PYTHON` or `CAIRN_`, which the graph drops or sets itself. A name uses only letters, digits and underscores and does not start with a digit.
+     > - Each value, and each entry of a list `path_prefix`, must be nonempty and hold no `"`, `%` or control character, which the Windows command line cannot carry. A list entry must also not hold the host's path-list separator (`:` on POSIX, `;` on Windows), so that one entry is one folder.
+     > - On a POSIX host the commands assume a Bourne-style login shell (`sh`, `bash`, `zsh` or `dash`), as `cd ... &&` already does. A `csh`, `tcsh` or `fish` login shell is not supported. Values are quoted, so `~` and `$HOME` are not expanded there.
+     > - `python dev/tools/session.py environment set-host` writes only a string `path_prefix` and no `env`. Add either one by editing the host file by hand; `set-host` still checks the whole file when it writes.
+     >
+     > ## Host readiness
+     >
+     > `python dev/tools/remote.py check <host>` also says whether Git on the host can find an author and a committer identity, the name and email Git writes on a commit. It prints only `ready`, `not resolvable` or `unavailable`, never the identity, and exits 0 either way. A host that only runs tests may leave the identity unset. Graph tests that make commits in temporary repositories need it there, or must set their own.
+6. **Test-graph page** (`templates/modules/default-on/test-graph.md`, then `dev/modules/test-graph.md` byte for byte). After "MATLAB keep one run for every file (cargo builds each crate once; MATLAB starts slowly) and save at the end." (line 238), add the same two sentences as item 5 on the next line, inside the same paragraph.
+7. **Tests** (`tests/test_remote_tool.py`). See "Shown working".
+8. **Lockfile.** Run `python install/scaffold.py upgrade --target . --finalize` scoped to `dev/tools/remote.py`, `dev/modules/remote.md` and `dev/modules/test-graph.md`. Commit the lock rows in the same commit.
+
+### Commit 2: Windows names in the graph's `child_env` (part 4)
+
+1. **`child_env`** (`native.py`, both copies). On `os.name == 'nt'`, keep a variable when `key.upper()` is in `{name.upper() for name in HOST_ENV}`; elsewhere keep it when `key in HOST_ENV`, as today. `HOST_ENV` is read at each call, so tests that add names to it keep working. `PATH` and `extra` are applied as today. The docstring gains:
+   > Promises:
+   > - Keep only the host variables named in ``HOST_ENV``: on Windows, where Python upper-cases every name, compare upper-cased names; elsewhere compare exact names.
+   > - Set ``PATH`` to the system default, then apply ``extra``.
+2. **Test** (`tests/test_native_runners.py`). See "Shown working".
+3. **Lockfile.** Scoped `--finalize` on `dev/tools/_test_graph/languages/native.py`, in the same commit, with the same `intent.py list` check first.
+
+### Step 3: direct checks on Cairn's two hosts
+
+This is the proposal's real-host evidence (Response point 5, Revision part 3, Revision 2). It runs after both commits, from this Mac, on the hosts `linux` and `windows`. The results go into the Implementation closeout. Nothing here is committed.
+
+1. Copy `~/.cairn/remotes.json` to the session scratch folder and record its SHA-256.
+2. In `~/.cairn/remotes.json`, give each host `"env": {"REMOTE_ENV_CHECK": "ok"}` and a two-entry list `path_prefix`. For `windows`, the list is its present string (if that string is one folder) followed by `C:\Windows\System32`. For `linux`, it is `/usr/local/bin` then `/usr/bin`.
+3. Refresh the two launcher copies from the committed `dev/tools/remote.py`. They are named by `CAIRN_LAUNCHER_CAIRN_REMOTE_LINUX` and `CAIRN_LAUNCHER_CAIRN_REMOTE_WINDOWS`. Neither is set in the agent's shell or the environment record at `afdae7d7a`, so if they are still unset, ask the Maintainer once where the copies live (AGENTS.md, environment entries).
+4. Run `python dev/tools/remote.py sync <host>` for each host. This is the first real use of the new command form, because each `sync` step carries the settings.
+5. Quick try, each host: `python dev/tools/remote.py run <host> -- {python} -c "import os; print(os.environ['REMOTE_ENV_CHECK'], os.environ['PATH'].split(os.pathsep)[:2])"`. Expected: `ok` and the two prefix folders in order.
+6. `python dev/tools/remote.py check <host>` on each host. Record the two Git identity lines and confirm that no name or email appears.
+7. Launcher run, each host. Make a disposable clone of this checkout at the Commit 2 commit. In the clone, add a scratch commit with one test file, `tests/test_remote_env_check.py`, whose one test asserts `os.environ["REMOTE_ENV_CHECK"] == "ok"`. From the clone, run `python dev/tools/test_graph.py run --launcher cairn-remote-<host> --files tests/test_remote_env_check.py` with the launcher settings above in the environment. If the clone's graph refuses for a missing interpreter binding, bind it as Cairn's installer does and record the commands. Expected: the test passes on both hosts.
+8. Windows names, `windows` host: `python dev/tools/remote.py run windows -- {python} -c "import importlib; n = importlib.import_module('dev.tools._test_graph.languages.native'); print('SYSTEMROOT' in n.child_env())"`. Expected: `True`. Then `python dev/tools/remote.py run windows -- where matlab`. If MATLAB is found, start it once under `child_env()` (`matlab -batch "disp(1+1)"` through `subprocess.run` with `env=n.child_env()`) and record the exit status. If it is not found, record that MATLAB was not checked.
+9. Restore `~/.cairn/remotes.json` from the copy and confirm its SHA-256 matches step 1. Refresh the launcher copies again only if a fix to `remote.py` was committed during this step.
+10. Before deleting the clone, check it for recorded results (a `test-graph` store in its Git folder), uncommitted changes and commits not on any branch here, as "Working tree and commits" requires. The scratch commit is expected there and is never pushed or merged. Each host's own graph store keeps one result row for `tests/test_remote_env_check.py`; no branch has that file, so no later selection reads it.
+
+### Not changed
+
+- `session.py environment set-host` gains no `env` or list option (Response point 7). `_session/environment.py` is being changed by the #120 and #123 plans.
+- The Windows `checkout` character check from the first draft stays dropped (the proposal's Scope delta, wontfix).
+- `launch_here`, `_run_here`, the `launcher` mark rules, `identity`, `sync`'s messages and binding step, and every graph name filter other than `child_env`.
+- The lock's base cache under `dev/.cairn/base/`.
+
+**Doctrine surface:** none. Descriptive only: the remote and test-graph module pages and the `remote.py` and `native.py` docstrings. `CHANGELOG.md` and `dev/PLANNING.md` change at archive.
+
+## Scope check
+
+The same as the accepted proposal, as amended by its Response, Revision and Revision 2. Two points for the plan review to confirm:
+
+1. **One refusal on an existing key.** Response 2 says "Only new keys can be refused" and that a string `path_prefix` is handled exactly as today. This plan also refuses a `path_prefix` that is neither text, a list nor `null` (a number, `true` or an object). Such a value cannot name a folder, and on POSIX, where `path_prefix` is now applied, it would otherwise be turned into text and put on `PATH`. LHM's patch refuses it too. `set-host` writes only text, and no Cairn page shows another type. `null` is treated as absent, so a file that leaves the key empty that way keeps working. If the review prefers no refusal here, the alternative is to ignore such a value on both systems, which hides the mistake.
+2. **Values LHM already uses.** LHM's posted patch already refused `"`, `%` and control characters in `env` values, so LHM's working host file holds none. This plan adds the refusal of empty values and of the `PYTHON` and `CAIRN_` prefixes (both in the accepted Response). LHM's reported names (`GDAL_DATA`, `PROJ_LIB`, `PROJ_DATA`, `GDAL_DRIVER_PATH`, `MKL_THREADING_LAYER`) pass. I have not seen LHM's file, so I cannot say it has no empty value.
+
+## Shown working
+
+**Permanent tests**, in `tests/test_remote_tool.py`. Its `Guards:` list already names `load_hosts`, `remote_command`, `main` and `check`; `_check_here` is reached through `main`.
+- `test_unsafe_env_or_path_prefix_refuses_the_host_file_before_any_command`. One parameterized test for the promised refusal class. Each case writes a one-host file, points `CAIRN_REMOTES` at it, patches `_ssh` to fail the test if called, and runs `remote.main(["run", <host>, "--", "echo"])`. Each must exit 2 with the host name and the key (`env` or `path_prefix`) on stderr. The cases are the proposal's planted ones plus the list check:
+  - Windows host, `{"Path": "C:/x"}`; stderr also says `path_prefix`;
+  - Windows host, `{"tmp": "C:/x"}`;
+  - POSIX host, `{"PYTEST_ADDOPTS": "-k nothing"}`;
+  - Windows host, a value holding `"`;
+  - Windows host, a value holding `%`;
+  - Windows host, a list `path_prefix` entry holding `;`.
+- `test_env_and_path_prefix_come_before_the_command_on_each_system`, parameterized over a POSIX host with a list, a POSIX host with a string (now applied), and a Windows host with a list. Each host has two `env` entries.
+  - POSIX: `shlex.split` of the command equals `["cd", <checkout>, "&&", "export", "A=x y", "&&", "export", "B=1", "&&", "export", "PATH=/a:/b:$PATH", "&&", <python>, "-c", "x"]`, with `/a:/b` taken whole in the string case.
+  - Windows: the command equals `cd /d "<checkout>" && set "A=x y" && set "B=1" && set "PATH=C:\a;C:\b;%PATH%" && <python> -c x`.
+  The existing two command tests stay unchanged and show that a host without the new keys gets today's command.
+- `test_check_reports_git_identity_readiness_without_showing_it`, parameterized: (a) a temporary repository with a planted `user.name` and `user.email`; (b) one with `user.useConfigOnly=true` and no identity. The test sets `HOME` and `XDG_CONFIG_HOME` to an empty folder, sets `GIT_CONFIG_NOSYSTEM=1`, removes `EMAIL` and every `GIT_AUTHOR_*` and `GIT_COMMITTER_*` variable, changes into the repository and runs `remote.main(["_check_here"])` with the real Git. It reads output with `capfd`, so a leak through a child's own file descriptors is caught too. Expected: exit 0; in (a) both lines say `ready` and neither planted string appears anywhere in stdout or stderr; in (b) both lines say `not resolvable`.
+- `test_check_reports_only_safe_fields` (existing) gains the two identity lines in its expected output. Its mock returns exit 0 for every `git` call, so both say `ready`.
+
+**Permanent test**, in `tests/test_native_runners.py` (it guards `native.py` whole).
+- `test_child_env_keeps_the_listed_names_as_the_system_compares_them`, parameterized over Windows and POSIX. It replaces the `os` name inside the `native` module only (`monkeypatch.setattr(layer, "os", SimpleNamespace(name=..., environ=..., defpath=os.defpath))`), so the process's own `os.name` and environment are never changed, and the test runs the same on any host.
+  - Windows, environment `{"SYSTEMROOT": ..., "WINDIR": ..., "UNLISTED": ...}`: `child_env()` keeps `SYSTEMROOT` and `WINDIR` and drops `UNLISTED`.
+  - POSIX, environment `{"HOME": ..., "home": ..., "UNLISTED": ...}`: it keeps `HOME` and drops `home` and `UNLISTED`.
+  Each case also checks that `PATH` is `os.defpath`. The Windows case fails on today's code.
+
+**Direct checks on the hosts.** Step 3 above. They are the only check of the real shells, the real launcher route, `git var` on Linux and Windows, and `SystemRoot` on Windows.
+
+**Twin parity and lock.**
+- `cmp` is silent for `remote.py`, `remote.md`, `test-graph.md` and `native.py` against their installs.
+- `python install/verify_integrity.py --target .` exits 0 after each commit.
+
+**Runs.**
+- While editing: the new and changed tests with `python -m pytest -k`.
+- After each commit: `python -B dev/tools/test_graph.py run -n 2 --files` with the files `python -B dev/tools/test_graph.py select <base> HEAD` picks. I expect `tests/test_remote_tool.py` and, for Commit 2, every test file that guards `native.py` whole. If that is more than 10 files, ask the Maintainer to approve the file count, as `dev/rules/testing.md` requires, or leave them to the next batch refresh. The closeout reports the interpreter and counts.
+- No cross-platform graph run is part of this plan: the Windows and POSIX branches are covered by the tests above on any host and by the direct checks in Step 3. Host results refresh in the usual batch.
+- The independent security checks run at their existing triggers; this plan adds none.
+
+**Not run by this plan:** a test that switches accounts (part 3b is documentation only); MATLAB, if the Windows host lacks it; any host shell other than the login shells of Cairn's two hosts.
+
+### For the Security Review
+
+The proposal's attacker view holds. The host file is the user's own file in their home folder and already names the interpreter that runs on each host, so anyone who can write it can already run code there. The new refusals defend against two other problems: a mistake that silently weakens graph evidence (such as `PYTEST_ADDOPTS=-k nothing`, a `CAIRN_` approval variable, or a temporary folder inside the checkout), and a quoting break on one shell (a `"` that ends the Windows `set "..."` quote, or a `%NAME%` that `cmd` expands). The planted cases are the six refusal cases above. Part 3 adds no refusal; its risk is disclosure of an identity, and the `capfd` test covers it. Part 4 adds no refusal; on Windows it passes the `SystemRoot` that `HOST_ENV` already meant to pass.
+
+Three questions the review may want to answer. I have not changed the accepted refusal list for them.
+1. **`GIT_` names.** `env` accepts names such as `GIT_DIR` or `GIT_CONFIG_GLOBAL`. The graph's own Git reads ignore them (`git_read.py` uses a fixed environment), but `remote.py`'s own Git calls on the host do not: `sync`'s fetch and merge, `launch_here`'s fetch and private worktree, and the `_unchanged` check before and after a graph run. Refusing the `GIT_` prefix would be a new refusal beyond the accepted list, so it needs the Maintainer's word.
+2. **`!` on Windows.** If a Windows host turns on delayed expansion for `cmd` in its registry, a `!NAME!` in a value would expand. Cairn's command forms already assume the default `cmd`. This plan does not refuse `!`.
+3. **Names that differ only in case.** `{"Foo": "a", "FOO": "b"}` is accepted. On Windows the later one wins; on POSIX both are set. This plan does not refuse it.
+
+<!-- cairn:slot verification-commands -->
+Run applicable standing prose gates (`claim_check.py`, `link_check.py`, `tests/check_cairn.py`) on the plan, docs and board, and `test_graph.py run -n 2 --files ...` on committed code and test changes.
+<!-- cairn:end verification-commands -->
+
+## Plan costs
+
+<!-- The archive command fills this table from saved measurements. -->
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
