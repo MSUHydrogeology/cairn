@@ -1,7 +1,7 @@
 # Plan: Stop shipping RULES.md; run rules in an OPERATOR.md slot, the rule index in dev/rules/README.md
 
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-retire-rules-md.md](../proposals/archive/2026-12-11-claude-retire-rules-md.md)
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/protected-surfaces.md` (installer data, the install contract, always-loaded `AGENTS.md` and `docs/methodology/` are high-risk); `dev/agent_collaboration.md` > "Working tree and commits" (functional prose by exact replacement; rule changes listed in the commit body), "Verification" and "Cairn Plain Language"; `dev/rules/testing.md`; `dev/rules/conventions.md` (`AGENTS.md` and `OPERATOR.md` each at or under 2,000 words)
@@ -13,9 +13,9 @@ Cairn stops installing `RULES.md`: a project's run rules go in a new slot at the
 **In short.**
 - **Engine.** The `RULES.md` install row goes from `config.py` and `layout_catalog.py`. It gains a `_RETIRED_INSTALLS` row with the three template versions Cairn released. The two install and two upgrade special cases go. `upgrade --plan`, `--stage` and `--apply` print one note while anything is at the root name `RULES.md`. Nothing new deletes a file: only the existing `--remove-retired` does, on an exact digest match that Git confirms.
 - **`OPERATOR.md`** gains a last section, "## Project run rules", holding the `project-run-rules` slot. Its place and size are chosen for heavy adopter editing (see "Heavy editing of `OPERATOR.md`").
-- **`dev/rules/README.md`** becomes the rule index, with an empty `project-rule-index` slot for the project's own entries. It loses the router text.
-- **Prose.** 18 template files, 3 methodology pages, 4 guides and Cairn's own copies stop naming `RULES.md`. Each names the new homes instead. Every edit is an exact replacement.
-- **Kept on purpose.** `RULES.md` stays in `_LIVING_STATE_DSTS` and in the two "never a vendor wrapper" lists. Without that, the verifier would fail every project that has a `RULES.md` record (see "Choices").
+- **`dev/rules/README.md`** becomes the rule index, with a `project-rule-index` slot for the project's own entries. It loses the router text.
+- **Prose.** 16 of the 18 template files that name `RULES.md`, 3 methodology pages, 4 guides and Cairn's own copies stop naming it. Each names the new homes instead. The content-scan manifest and the content-security page keep it as an optional scan root. Every edit is an exact replacement.
+- **Kept on purpose.** `RULES.md` stays in `_LIVING_STATE_DSTS` and in the two "never a vendor wrapper" lists. Without that, the verifier would fail every project that has a `RULES.md` record (see "Choices"). It also stays an optional content-scan root, so a leftover copy is still scanned until it is deleted.
 - **Tests.** There is one real upgrade from a v0.11.0 install, run with two presets. One parameterized test covers each retired state, including the Security Review's one-byte planted case. One merge test covers the slot. The `RULES.md` tests that no longer apply are dropped or retargeted.
 
 ## What exists
@@ -94,7 +94,7 @@ The implementer claims each commit's paths before editing. Two other plans touch
 
 - **`_rules_md_lines(target)`.** If `os.lstat(target / "RULES.md")` finds anything (file, link or folder), return one line; otherwise, or on any `OSError`, return `[]`:
 
-  > Cairn no longer installs or reads RULES.md. Move what it holds, then delete it: rules for every turn go in the project-conventions slot of AGENTS.md, rules for running the software go in the project-run-rules slot of OPERATOR.md, and the list of rule files goes in dev/rules/README.md. Git keeps its history. See install/UPGRADE.md > If your project still has RULES.md.
+  > Cairn no longer installs or reads RULES.md. If it holds your rules, move them before you commit this upgrade: rules for every turn to the project-conventions slot of AGENTS.md, rules for running the software to the project-run-rules slot of OPERATOR.md, and the list of rule files to dev/rules/README.md; then delete it. An unchanged copy is removed by upgrade --remove-retired. See install/UPGRADE.md > If your project still has RULES.md.
 
 - **Where it prints.** After `_architecture_review_move_lines` at the three existing call sites: after a successful `--apply`, at the end of `--stage`, and at the end of `--plan`. The line holds no project text, so it needs no escaping.
 - **Why every state gets the note.** It prints whatever the classifier decided, because "Cairn no longer reads it" is true in each case:
@@ -112,7 +112,7 @@ The implementer claims each commit's paths before editing. Two other plans touch
   ## Project run rules
 
   This project's own rules for running its software. They add limits to
-  `AGENTS.md` and never relax it. They ship whole with a release, so they
+  `AGENTS.md` and to this page, and never relax either. They ship whole with a release, so they
   link only to files the release includes. Keep the project's operating text
   inside the marked block below: upgrades keep that block as written, while
   edits elsewhere on this page are merged with Cairn's changes and can
@@ -133,7 +133,7 @@ The implementer claims each commit's paths before editing. Two other plans touch
   - The starter text "Read the project's AGENTS.md and RULES.md." becomes "Read the project's `AGENTS.md` and the project run rules in `OPERATOR.md`."
   - The full text "any project `RULES.md`" becomes "the project run rules in `OPERATOR.md`", in both the reading sentence and the session-start sentence.
   - Cairn's own `dev/agent_collaboration.md` changes the same two sentences.
-- **Word budget gate.** In `templates/modules/default-on/token_budget.py` and `tests/token_budget.py`, `_CORE_NAMES` becomes `("AGENTS.md", "OPERATOR.md")` and the docstring names `OPERATOR.md`. After this change the installed total is about 1,390 words (1,279 + 2 + about 105), under 1,500. The test in part 7 measures the real figure.
+- **Word budget gate.** In `templates/modules/default-on/token_budget.py` and `tests/token_budget.py`, `_CORE_NAMES` becomes `("AGENTS.md", "OPERATOR.md")` and the docstring names `OPERATOR.md`. After this change the installed total is about 1,400 words (1,279 + 2 + about 110), under 1,500. The test in part 7 measures the real figure.
 
 ### 4. The rule index moves to `dev/rules/README.md`
 
@@ -148,8 +148,8 @@ In `templates/core/dev/rules/README.md`:
   "Registering a project rule never edits shared doctrine" stays. It now says to add the file here and list it in the index.
 - **New "## Rule index"** after "What lives here":
   - one list line outside the slot: "- [Testing](testing.md): promises, test ownership and how to check a change.";
-  - then an empty `<!-- cairn:slot project-rule-index -->` / `<!-- cairn:end project-rule-index -->` pair, preceded by "List each project rule file inside the block below, one line each; upgrades keep the block as written."
-- **"Optional run rules"** becomes "Run rules", which points at the `OPERATOR.md` slot and keeps its four limits: add limits, never relax `AGENTS.md`, ship whole, cite nothing under `dev/`.
+  - then a `<!-- cairn:slot project-rule-index -->` / `<!-- cairn:end project-rule-index -->` pair, preceded by "List each project rule file inside the block below, one line each; upgrades keep the block as written." The slot holds one placeholder line: "(List each extra rule file here, one line each, or write N/A and the reason.)"
+- **"Optional run rules"** becomes "Run rules", which points at the `OPERATOR.md` slot and keeps its four limits, worded as in part 3: add limits to `AGENTS.md` and to `OPERATOR.md` and never relax either, ship whole, cite nothing under `dev/`.
 - **The other three mentions:**
   - "indexed from `RULES.md`" becomes "listed in the rule index";
   - "Keep `RULES.md` a small router" becomes "Keep the `project-conventions` slot to a few lines";
@@ -166,14 +166,14 @@ In `templates/core/dev/rules/README.md`:
 | `templates/onboarding/dev-tour.md`, `dev/modules/onboarding/dev-tour.md` | The `rules/` row says the same. |
 | `templates/onboarding/collaborative-team.md`, `high-rigor-legacy.md`, `solo-greenfield.md` | "routed from `RULES.md` (or in `AGENTS.md` project conventions if no router exists)" becomes "as a rule file in `dev/rules/`, listed in `dev/rules/README.md`, with any rule needed every turn in the `project-conventions` slot of `AGENTS.md`". |
 | `templates/modules/default-on/documentation-plan.md`, `dev/modules/documentation-plan.md` | The style-guide sentence says the same. |
-| `templates/modules/team-gated/content-security.md`, `dev/modules/content-security.md` | The roots sentence lists `!OPERATOR.md` among the required roots (the manifest already has it) and drops `RULES.md` from the optional ones. |
-| `templates/modules/team-gated/content_scan_roots.txt`, `dev/.cairn/content_scan_roots.txt` | Drop the `RULES.md` line and the comment clause about "a project-local always-loaded rules file". |
+| `templates/modules/team-gated/content-security.md`, `dev/modules/content-security.md` | The roots sentence lists `!OPERATOR.md` among the required roots (the manifest already has it). `RULES.md` stays among the optional ones. |
+| `templates/modules/team-gated/content_scan_roots.txt`, `dev/.cairn/content_scan_roots.txt` | Keep the `RULES.md` line. The comment clause about "a project-local always-loaded rules file" becomes "a leftover `RULES.md` from Cairn v0.11.0 or earlier, or another project rules file". |
 | `templates/modules/team-gated/scientific-operator.md` | "belong in the project's `RULES.md`" becomes "belong in the project run rules in `OPERATOR.md`". |
 | `templates/modules/team-gated/adopter-release.md` | Step 3's example becomes "Agents: read `OPERATOR.md`, then this guide." The next sentence becomes: "Its project run rules are the part users need, so they link only to files the release includes. The release-boundary check also lists `OPERATOR.md`'s own lines that name `dev/`. Those say what to do when `dev/` is absent and are expected; any other finding there needs a fix." |
 | `templates/modules/team-gated/adopter-release-keep.example.json` | `"RULES.md"` becomes `"OPERATOR.md"`. |
 | `templates/optional/CONTRIBUTING.md` | "If opting into root `RULES.md`, ship its run rules whole ..." becomes "Keep `OPERATOR.md`; its project run rules ship whole without a `dev/` dependency." |
 | `CONTRIBUTING.md` (Cairn) | In both lists of instruction files, `RULES.md` becomes `OPERATOR.md`. |
-| `docs/quickstart.md` | Drop `RULES.md` from the root-file list and from the `git add` line. |
+| `docs/quickstart.md` | Drop `RULES.md` from the root-file list and from the `git add` line. "**18 unfilled block slots**" becomes the count the live `solo-greenfield` install reports, which should be 20. `tests/test_quickstart_sequence.py` checks it. |
 | `install/on-ramp/README.md` | "`AGENTS.md` and `RULES.md` in the project root" becomes "`AGENTS.md` and `OPERATOR.md` in the project root". |
 | `dev/tools/consumer.py`, `dev/modules/consumer.md` (Cairn only) | Drop `RULES.md` from `root_guides` and from the guidance-word command; Cairn has no `RULES.md`, so past counts stay comparable. The rule-cut scope sentence names `OPERATOR.md` in its place. |
 | `install/UPGRADE.md` | See part 6. |
@@ -181,13 +181,12 @@ In `templates/core/dev/rules/README.md`:
 ### 6. Upgrade guide
 
 - **Replace "### If `RULES.md` meets your project rules"** with "### If your project still has `RULES.md`":
-  - Cairn no longer installs or reads it. Until its rules are moved, agents do not see them.
+  - Cairn no longer installs or reads it. Until its rules are moved, agents do not see them, so move them before you commit the upgrade; then no commit leaves them unread.
   - Move every-turn development rules to `AGENTS.md`'s `project-conventions` slot. Move run rules to `OPERATOR.md`'s `project-run-rules` slot. Move index rows to the `project-rule-index` slot of `dev/rules/README.md`. Put a rule that needs more than a line or two in a `dev/rules/` file, listed there.
   - Delete `RULES.md` and commit. `git log -p -- RULES.md` keeps its history.
-  - Run `upgrade --remove-retired`. It removes an unchanged starter copy and its cached template, and clears the record of one already deleted. A bare `--finalize` clears the record but leaves the cache.
+  - Run `upgrade --remove-retired`. It removes an unchanged starter copy and its cached template, and clears the record of one already deleted. A bare `--finalize` clears the record but leaves the cache. A copy whose lock was migrated from an older layout is kept; delete it by hand after moving its rules.
   - Record the edited files as "Recording an edit you made" says.
   - The upgrade prints a note on every `--plan`, `--stage` and `--apply` while anything is at that name.
-  - The content scan no longer scans `RULES.md`.
 - **New "### Your project's text in `OPERATOR.md`"**, after "If your project already has an operator guide", gives the three answers in the table under "Heavy editing of `OPERATOR.md`" in plain words.
 
 ### 7. Tests
@@ -196,7 +195,7 @@ In `templates/core/dev/rules/README.md`:
   - `test_a_v0_11_project_moves_its_rules_md_and_the_note_stops`, parameterized `solo-greenfield` (recorded copy) and `scientific-starter` (unrecorded copy, written before install). Steps:
     1. `_install_from_tag(tmp_path, tag="v0.11.0", ...)`. Edit `RULES.md` with one run rule and one index line, then commit.
     2. `--plan`: the note is printed, and the file is unchanged. Recorded case: `RULES.md` is under `retired, kept` with its `[flag]` line. Unrecorded case: no `RULES.md` line in the report.
-    3. `--stage` and `--apply`: the note is printed, `RULES.md` is unchanged, and the report has `[new slot] OPERATOR.md: project-run-rules` and `[new slot] dev/rules/README.md: project-rule-index`.
+    3. `--plan` (step 2) and `--stage` report `[new slot] OPERATOR.md: project-run-rules` and `[new slot] dev/rules/README.md: project-rule-index`; `--apply` prints no `[new slot]` line. The note is printed on all three, and `RULES.md` is unchanged.
     4. Write the rule into the `OPERATOR.md` slot and the index line into the `dev/rules/README.md` slot, delete `RULES.md`, and commit. `verify` exits 1, names `OPERATOR.md`, and its output contains "Recording an edit you made". Then `--finalize OPERATOR.md dev/rules/README.md`, commit, and `verify` exits 0.
     5. `--remove-retired`: recorded case, the record and `dev/.cairn/base/RULES.md` are gone; unrecorded case, nothing to remove. A second `--plan` has no line naming `RULES.md` and no note.
 
@@ -214,7 +213,7 @@ In `templates/core/dev/rules/README.md`:
 
     | Case | Setup | After `--remove-retired` |
     |---|---|---|
-    | `untouched-v0.7`, `-v0.8`, `-v0.9` | each released version, rebuilt and committed | file, cache and record gone; `verify` exits 0 |
+    | `untouched-v0.7`, `-v0.8`, `-v0.9` | each released version, rebuilt and committed (proves each digest, not an old lock's shape) | file, cache and record gone; `verify` exits 0 |
     | `one-byte-changed` (planted) | latest version with one byte changed, committed | file kept byte for byte; `[flag]` "matches none ..." |
     | `uncommitted` | latest version, not committed | kept ("cannot show it is unchanged") |
     | `cache-missing` | latest version, cache not written | kept ("cannot show it is unchanged") |
@@ -228,6 +227,7 @@ In `templates/core/dev/rules/README.md`:
   - Drop the `RULES.md` case of `test_normal_install_preserves_existing_living_state_bytes` and its `RULES.md` assertion.
   - `TestRulesMdStarter` becomes `TestEntryDocumentBudget::test_full_install_entry_documents_stay_within_1500_words`, summing `AGENTS.md`, `VENDOR.md` and `OPERATOR.md`.
   - Update the `Guards:` and whole-file reasons, removing `templates/core/RULES.md`.
+- **`tests/test_install_report_slots.py`**: each hard-coded slot count rises by the number of the two new slots the preset installs (2 where both files install: 18 to 20, 19 to 21, 20 to 22). The comment "21 before the install-filled slots were dropped" gains the #124 step so its arithmetic stays true.
 - **`tests/test_scientific_starter.py`**: the expected lock no longer subtracts `{"RULES.md"}`. The existing file is still checked as untouched.
 - **`tests/test_upgrade_module_additions.py`**
   - Drop the `RULES.md` cases of the three collision tests. `CHANGELOG.md` covers the same branch.
@@ -294,7 +294,7 @@ The visible paragraph above the slot tells adopters the one thing they need: kee
 **Questions for the Security Review:**
 
 1. Keeping `RULES.md` in `_LIVING_STATE_DSTS` means a kept copy's record is never hashed, as for the retired agreement. Is that acceptable for a file Cairn no longer reads?
-2. `RULES.md` leaves the optional scan roots. A leftover copy that a project's own wrapper still imports is then not scanned. The note names it on every upgrade until it is deleted. Should the root instead stay listed as optional? It costs nothing when absent.
+2. Should `RULES.md` stay an optional scan root? (Answered: yes; it now stays.)
 3. The run rules now sit in `OPERATOR.md`, a required scan root (`!OPERATOR.md`), and Developers now read that section too. Does any route give its project text more authority than a project rule had in `RULES.md`?
 4. The note uses one `lstat` and reads nothing. Is any other check needed?
 
@@ -302,7 +302,7 @@ The visible paragraph above the slot tells adopters the one thing they need: kee
 
 - **Keep `RULES.md` in `_LIVING_STATE_DSTS`.** Item 1 said to remove the special cases in `lockfile.py`. Every v0.7.0 to v0.11.0 non-starter install has a `RULES.md` record with `living_state: true`. If the entry went, `verify_integrity` would fail each of those projects with "illegal living_state opt-out". That includes projects whose kept copy holds their own rules, and it would last until a `--finalize` hash-pinned a file the project owns. The entry stays with a retired-file comment, as the entries for the retired collaboration agreement and handoff file do. No special case that exists for an installed `RULES.md` remains.
 - **One note for every state.** The Response's table named the note for kept and unrecorded copies. Printing it whenever anything is at the name needs no second classifier call and stays true for an untouched copy. The `--remove-retired` hint still covers removal.
-- **A slot for the rule index.** The proposal asked for an index table. An empty `project-rule-index` slot keeps adopter lines out of merge conflicts, as the `OPERATOR.md` slot does. It is empty, so the verifier's slot note only counts it. Cairn's own index is a list, so the template uses a list too.
+- **A slot for the rule index.** The proposal asked for an index table. A `project-rule-index` slot keeps adopter lines out of merge conflicts, as the `OPERATOR.md` slot does. Like the other slots it holds a placeholder, so the installer, the verifier's slot note and the `[new slot]` line all ask for a fill or "N/A and the reason". Cairn's own index is a list, so the template uses a list too.
 - **The `OPERATOR.md` slot has a placeholder.** Like `project-conventions`, it asks for a fill or "N/A and the reason". The verifier's slot note and the `[new slot]` upgrade line both point at it until it is filled.
 - **`OPERATOR.md` in the release keep example.** The proposal relies on `OPERATOR.md` shipping in a release. The example now keeps it. The guide says that its Cairn lines naming `dev/` are expected findings, without widening `link_check`'s `AGENTS.md` exemption, which would also hide a run rule that cites `dev/`.
 - **The `scientific-operator` guide text** is checked once, directly, in Commit A's run: read the installed copy after adding the module. It is not a permanent wording assertion; `dev/agent_collaboration.md` > "Verification" rules out wording tests. The negative search below covers every shipped file.
@@ -318,22 +318,15 @@ The same as the accepted proposal with its Response, and the `OPERATOR.md` slot 
 - `tests/test_upgrade.py::test_operator_slot_text_survives_a_cairn_edit_beside_it` (new): the Response's merge test, plus an edit outside the slot.
 - `tests/test_upgrade_removes_retired_files.py::test_a_leftover_rules_md_is_removed_only_when_untouched` (9 cases, new), including the planted case.
 - `tests/test_scaffold.py`: the fresh-install check that no `RULES.md` is written, and `TestEntryDocumentBudget`, which measures the word promise.
-- The changed cases in `test_upgrade_module_additions.py`, `test_scientific_starter.py`, `test_test_graph_port.py` and `test_verify_counts.py`, run once.
+- The changed cases in `test_upgrade_module_additions.py`, `test_scientific_starter.py`, `test_test_graph_port.py`, `test_verify_counts.py` and `test_install_report_slots.py`, and `tests/test_quickstart_sequence.py`, run once.
+- `tests/test_rules_folder_offer.py`, `tests/test_core_dev_folders.py` and `tests/test_documentation_plan_module.py`, which read `dev/rules/README.md`, run once in Commit A, so a stray edit to that file shows. The session-start skill's pointer to its scientific-workflow section is checked by reading the heading, which part 4 does not change.
 - **Negative search, with a known positive.**
-  - `git grep -n -F "RULES.md" -- templates/` must print nothing. The same command at `31734895c` prints the 18 template files above.
-  - `git grep -l -F "RULES.md"` over the tree, excluding the paths below, may list only the deliberate mentions: `lockfile.py`, `config.py`, `upgrade.py`, `verify_integrity.py`, `install/UPGRADE.md` and the tests above. Excluded: `CHANGELOG.md`, `dev/proposals/archive/`, `dev/plans/archive/`, `dev/strategy/`, `dev/measurement/`, `dev/.cairn/base/`, `dev/PLANNING.md` and this plan.
+  - `git grep -l -F "RULES.md" -- templates/` must list exactly `templates/modules/team-gated/content_scan_roots.txt` and `templates/modules/team-gated/content-security.md`. The same command at `31734895c` lists the 18 template files above.
+  - `git grep -l -F "RULES.md"` over the tree, excluding the paths below, may list only the deliberate mentions: `lockfile.py`, `config.py`, `upgrade.py`, `verify_integrity.py`, `install/UPGRADE.md`, the two template files above, their Cairn copies `dev/.cairn/content_scan_roots.txt` and `dev/modules/content-security.md`, and the tests above. Excluded: `CHANGELOG.md`, `dev/proposals/archive/`, `dev/plans/archive/`, `dev/strategy/`, `dev/measurement/`, `dev/.cairn/base/`, `dev/PLANNING.md` and this plan.
   - The search uses `-F`, with no `\s` or `\b`.
 - **Prose gates** on every changed Markdown file: claim, link, snippet and neutrality gates, then `python tests/check_cairn.py`. Also `python install/verify_integrity.py --target .` after the lock refresh, and `content_scan.py --audit`.
 - **Word caps.** The `TestEntryDocumentBudget` figure, and `wc -w AGENTS.md OPERATOR.md` for Cairn's own copies against the 2,000-word rule.
 - **Graph results** are refreshed in one batch per the local testing rule after Commit B.
-
-## Plan costs
-
-<!-- The archive command fills this table from saved measurements. -->
-
-| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
-|---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
 
 ## Plan review -- Claude (Reviewer, subagent) -- 2026-12-11
 
@@ -398,3 +391,33 @@ Role: Reviewer. Verdict: REVISE, one small blocking fix. The design is sound and
 **Checks not run.** I ran no test, install, upgrade, verifier or content scan. I did not run an upgrade to see whether it replaces an unedited verbatim manifest; I read `verbatim=True` and the plan's own part 5 edit. I did not check whether a v0.7.0 lock reads as `migrated` (plan review item 4), but that path keeps the file, so it is not a safety gap.
 
 **Questions for the Maintainer.** None.
+
+## Response -- Claude (plan author) -- 2026-12-11
+
+Both reviews are answered in the plan body above. Status is ready-to-implement.
+
+**Plan review (`24119d58f`).**
+1. **Accepted.** Part 7 adds `tests/test_install_report_slots.py`, with each count raised by the new slots the preset installs and the history comment kept true. Part 5 updates the quickstart's "**N unfilled block slots**" to the live count. `tests/test_quickstart_sequence.py` runs once under "Shown working".
+2. **Accepted, with the placeholder.** The `project-rule-index` slot holds "(List each extra rule file here, one line each, or write N/A and the reason.)", like the other slots. The "Choices" bullet now says the installer, the slot note and the `[new slot]` line ask for it.
+3. **Accepted.** Step 3 of the migration test checks `[new slot]` on `--plan` and `--stage` only, and the note on all three.
+4. **Accepted.** The guide section says a copy whose lock was migrated is kept and is deleted by hand after its rules move. The `untouched-v0.7` row now claims only the digest.
+5. **Accepted, merged with Security Review item 3.** The note says "If it holds your rules, move them before you commit this upgrade ...", and names `--remove-retired` for an unchanged copy. It is still one fixed line.
+6. **Accepted.** The three tests that read `dev/rules/README.md` run once in Commit A; the skill's pointer names a heading part 4 leaves alone.
+
+**Security Review (`5f54167fe`).**
+1. **Accepted.** `RULES.md` stays an optional root in both manifests and both copies of `content-security.md`; only the comment clause changes, and `!OPERATOR.md` is still added to the page. Part 6 no longer says the scan stops. The negative search now allows exactly those four files, and the templates search lists the two template files. Question 2 is marked answered.
+2. **Accepted.** The `OPERATOR.md` paragraph says "They add limits to `AGENTS.md` and to this page, and never relax either." The "Run rules" paragraph in `dev/rules/README.md` uses the same limits.
+3. **Accepted.** The guide and the note both say to move the rules before committing the upgrade.
+- Answers 1, 3 and 4 to the plan's questions need no change.
+
+## Code review -- <reviewer> -- <YYYY-MM-DD>
+
+## Implementation closeout -- <agent> -- <YYYY-MM-DD>
+
+## Plan costs
+
+<!-- The archive command fills this table from saved measurements. -->
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
