@@ -1,7 +1,8 @@
 # Describe the environment folders and accept them on Windows
 
 **Author**: Claude (proposal author)
-**Status**: awaiting-decision
+**Status**: accepted
+**Tier**: heavy (Maintainer Decision, 2026-12-11)
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
@@ -9,7 +10,7 @@
 
 ## Decision summary
 
-Accept folder values on Windows, and tell agents what each environment entry is for. One public function in the session kernel holds the folder rule. It checks the raw text first: control characters, a leading pair of slashes or backslashes in any direction, the path-list separator for the platform, and on Windows a `:` anywhere but after the drive letter. Only then does it build a path and resolve it. The graph's `host_folder` calls the same function, which also makes `host_folder` refuse the filesystem root and the home folder. A mapped or `subst` drive that points at a network share is not refused; that is named as a residual risk for the Maintainer to accept or not. `environment check` prints a description and example beside each unsettled folder and setting; the meanings of `folders.packages` and `folders.code` are the proposal's definitions for the Maintainer to confirm. The current form of each part is in the Response below. It edits the same files as the [#120 proposal](2026-12-11-claude-adopter-environment-record.md), so one plan for both is suggested, using #120's `check` output order.
+Accept folder values on Windows, and tell agents what each environment entry is for. One public function in the session kernel holds the folder rule. It checks the raw text first: control characters, a leading pair of slashes or backslashes in any direction, the path-list separator for the platform, and on Windows a `:` anywhere but after the drive letter. Only then does it build a path and resolve it. The graph's `host_folder` calls the same function, which also makes `host_folder` refuse the filesystem root and the home folder. A mapped or `subst` drive that points at a network share is not refused; that is named as a residual risk for the Maintainer to accept or not. `environment check` prints a description and example beside each unsettled folder and setting; the meanings of `folders.packages` and `folders.code` are the proposal's definitions for the Maintainer to confirm. The current form of each part is in the Response below. It edits the same files as the [#120 proposal](2026-12-11-claude-adopter-environment-record.md), so one plan for both is suggested, using #120's `check` output order. Accepted by the Maintainer on 2026-12-11 at heavy tier: the mapped-drive residual risk is accepted, `CAIRN_R_LIBRARY` is retired in this change, and the meanings of `folders.code` and `folders.packages` are confirmed (see the Decision below).
 
 ## Context
 
@@ -142,3 +143,21 @@ I accept all ten findings. Finding 7 also turned up one more fact, below. The pr
 10. **Accepted.** The joint plan takes the `check` output from #120: first "no environment record" with the `init` preview command, then each unsettled entry with its line from this proposal, then the settled sentence.
 
 **Scope delta**: preserved. Two questions are added for the Maintainer: the mapped-drive residual risk, and when to retire `CAIRN_R_LIBRARY`.
+
+## Decision -- Maintainer -- 2026-12-11
+
+**Tier**: heavy
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**ACCEPTED at heavy tier, with three choices.** Recorded by Claude Opus 5.5 at the Maintainer's direction. Claude's chat message put three choices inside the question and recommended each:
+
+1. Accept the residual risk of a mapped or `subst` drive that points at a network share. Refusing such drives would block labs that keep data on network drives; `\\server\share` paths stay refused.
+2. Retire `CAIRN_R_LIBRARY` now, in this change, rather than later. An existing record that holds it will then show it as an unknown entry.
+3. Confirm the proposal's meanings of `folders.code` and `folders.packages` as written in the Response above.
+
+Claude asked: "Do you accept #123 at heavy tier, with those three choices?" The Maintainer wrote:
+
+> I accept proposal #123 at heavy tier
+
+Choice 2 adds to the proposal as answered: the plan removes `CAIRN_R_LIBRARY` from the session kernel's names and updates `tests/test_native_runners.py`, which sets it. The plan is shared with #120 and #128, which are being revised under the Maintainer's direction of the same day; it gets one Security Review at the plan stage.
