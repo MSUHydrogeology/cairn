@@ -2928,3 +2928,86 @@ def test_a_native_mark_needs_a_roster_that_runs_its_file():
         'mac': set(), 'linux': set(), 'windows': {NEIGHBOR}})
     assert graph_release.native_roster_problems(posix, {
         'mac': set(), 'linux': {NEIGHBOR}, 'windows': set()}) == []
+
+
+@pytest.mark.parametrize("case", [
+    "lf_code_crlf_copy",
+    "lf_data_crlf_copy",
+    "bat_eol_crlf",
+    "real_edit_under_eol_lf",
+    "no_attributes_global_autocrlf_input",
+    "untracked_file_under_tests",
+])
+def test_crlf_working_copy_and_line_ending_refusals(graph_root, tmp_path, monkeypatch, case):
+    root = graph_root
+    if case in ("lf_code_crlf_copy", "lf_data_crlf_copy", "bat_eol_crlf",
+                "real_edit_under_eol_lf", "untracked_file_under_tests"):
+        (root / ".gitattributes").write_bytes(b"* text=auto eol=lf\n*.bat text eol=crlf\n")
+        _commit_fixture(root, ".gitattributes")
+
+    if case == "lf_code_crlf_copy":
+        component = root / "dev/component.py"
+        component.write_bytes(component.read_bytes().replace(b"\n", b"\r\n"))
+        assert _test_graph(root, "select", "HEAD").stdout.splitlines() == []
+        run = _test_graph(root, "run", "--files", CANARY, TARGET)
+        status = _test_graph(root, "status").stdout
+        assert "tests/  green 1" in status and "test_target.py" not in status, run.stdout + status
+    elif case == "lf_data_crlf_copy":
+        data = root / "tests/notes.txt"
+        data.write_bytes(b"line one\nline two\n")
+        target = root / TARGET
+        target.write_text(
+            '"""Data guard test.\n\nGuards:\n- dev/component.py\n- tests/notes.txt\n"""\n'
+            'from os import environ\nfrom pathlib import Path\nfrom dev.component import result\n\n'
+            'def test_result():\n'
+            '    (Path(environ["GRAPH_FIXTURE_SIGNALS"]) / "target-ran").touch()\n'
+            '    assert result() == 1\n',
+            encoding="utf-8",
+        )
+        _commit_fixture(root, "tests/notes.txt", TARGET)
+        data.write_bytes(b"line one\r\nline two\r\n")
+        assert _test_graph(root, "select", "HEAD").stdout.splitlines() == []
+        run = _test_graph(root, "run", "--files", CANARY, TARGET)
+        status = _test_graph(root, "status").stdout
+        assert "tests/  green 1" in status and "test_target.py" not in status, run.stdout + status
+    elif case == "bat_eol_crlf":
+        bat = root / "tests/run.bat"
+        bat.write_bytes(b"@echo off\necho hi\n")
+        target = root / TARGET
+        target.write_text(
+            '"""Batch guard test.\n\nGuards:\n- dev/component.py\n- tests/run.bat\n"""\n'
+            'from os import environ\nfrom pathlib import Path\nfrom dev.component import result\n\n'
+            'def test_result():\n'
+            '    (Path(environ["GRAPH_FIXTURE_SIGNALS"]) / "target-ran").touch()\n'
+            '    assert result() == 1\n',
+            encoding="utf-8",
+        )
+        _commit_fixture(root, "tests/run.bat", TARGET)
+        bat.unlink()
+        _git(root, "checkout", "--force", "HEAD", "--", "tests/run.bat")
+        assert b"\r\n" in bat.read_bytes()
+        assert _test_graph(root, "select", "HEAD").stdout.splitlines() == []
+        run = _test_graph(root, "run", "--files", CANARY, TARGET)
+        status = _test_graph(root, "status").stdout
+        assert "tests/  green 1" in status and "test_target.py" not in status, run.stdout + status
+    elif case == "real_edit_under_eol_lf":
+        component = root / "dev/component.py"
+        component.write_bytes(b"def result():\r\n    return 2\r\n")
+        selected = _test_graph(root, "select", "HEAD").stdout.splitlines()
+        assert TARGET in selected
+        refusal = _test_graph(root, "run", "--files", CANARY, TARGET, status=4)
+        assert "commit the test inputs" in refusal.stderr
+    elif case == "no_attributes_global_autocrlf_input":
+        gcfg = tmp_path / "global-gitconfig"
+        gcfg.write_text("[core]\n\tautocrlf = input\n", encoding="utf-8")
+        monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(gcfg))
+        monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+        component = root / "dev/component.py"
+        component.write_bytes(component.read_bytes().replace(b"\n", b"\r\n"))
+        refusal = _test_graph(root, "run", "--files", CANARY, TARGET, status=4)
+        assert "differ from the commit" in refusal.stderr
+        assert "commit the test inputs" not in refusal.stderr
+    else:
+        (root / "tests/untracked.py").write_text("value = 1\n", encoding="utf-8")
+        refusal = _test_graph(root, "run", "--files", CANARY, TARGET, status=4)
+        assert "commit the test inputs" in refusal.stderr

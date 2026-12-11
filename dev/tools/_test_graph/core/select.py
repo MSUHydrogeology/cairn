@@ -561,16 +561,19 @@ def read_tracked(root, path, readSource, *, reportRefusal=False):
     None; a link, a name over the file system's limit, or a leaf that is not a regular file
     (a folder, a device, a FIFO), is None (the unreadable stand-in when
     ``reportRefusal``); any other read error, a change during the read or too
-    little memory is the unreadable stand-in. Its id is the id git gives its content,
-    hashed in full in 1 MiB chunks from that handle, with no size cap. For
-    watched source (``readSource``) the first ``facts.SIZE_LIMIT_BYTES`` + 1
+    little memory is the unreadable stand-in. Its id is the id git gives the
+    bytes it read, hashed in full in 1 MiB chunks from that handle, with no
+    size cap (``list_worktree`` substitutes the committed blob id when isolated
+    Git reports no change). For watched source (``readSource``) the first ``facts.SIZE_LIMIT_BYTES`` + 1
     bytes are also kept: more than that is opaque. The stand-in is the fixed
     unreadable id and, for a code ``.py``, a null-byte stand-in (opaque, as in
     the walk).
 
     Promises:
-    - Return the git blob id of a tracked regular file, with its content when
-      the caller asks for watched source (``readSource``) and None otherwise.
+    - Return the git blob id of the bytes read from disk for a tracked regular
+      file, with its content when the caller asks for watched source
+      (``readSource``) and None otherwise; ``list_worktree`` substitutes the
+      committed blob id when isolated Git reports the file unchanged.
     - Return None for a missing file or a path through a plain file. Return
       None for a link or a leaf that is not a regular file, or the unreadable
       stand-in when ``reportRefusal`` is set.
@@ -596,7 +599,7 @@ def read_tracked(root, path, readSource, *, reportRefusal=False):
     return digest.hexdigest(), content if readSource else None
 
 
-def _list_tracked(root, config, err, *, declarations=False):
+def _list_tracked(root, config, err, *, declarations=False, commit=None, committed=None, refusedOut=None):
     """Return ``{path: (blob id, content or None)}`` for the tracked files of the roots that are not walked.
 
     ``HEAD`` is resolved once and only that id is listed, so untracked and
@@ -611,14 +614,15 @@ def _list_tracked(root, config, err, *, declarations=False):
     ``err``. A tracked file that is gone, or not a regular file, is left out
     and reads as deleted.
     """
-    sha = verify_revision(root, 'HEAD')
+    sha = verify_revision(root, 'HEAD') if commit is None else commit
     if sha is None:
         print('tracked roots not listed: HEAD is not a commit here', file=err)
         return {}
     entries = {}
     refused = []
     suffixes = {suffix for group in _prebuilt_suffixes(config).values() for suffix in group}
-    for path, (blobId, content) in _list_revision(root, sha).items():
+    listing = _list_revision(root, sha) if committed is None else committed
+    for path, (blobId, content) in listing.items():
         kind = _kind(path, config)
         prebuilt = _is_prebuilt(path, suffixes, config)
         if not prebuilt and (kind is None or kind == 'walked' and _source_plugin(path, config) is None
@@ -649,28 +653,70 @@ def _list_tracked(root, config, err, *, declarations=False):
             entries[path] = _tag_tracked(path, found)
     for path in sorted(refused):
         print(f'refused tracked path, not opened: {_safe(path)}', file=err)
+    if refusedOut is not None:
+        refusedOut.update(refused)
     return entries
 
 
 class _WorktreeListing(dict):
     """Mark the side whose entries came from the working tree."""
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.raw_ids = {}
 
-def list_worktree(root, config, err=None, *, declarations=False):
+
+def _use_git_unchanged_ids(root, entries, commit, committed, *, refused=()):
+    """Substitute the committed blob id when isolated ``git diff`` reports a tracked file unchanged."""
+    candidates = []
+    for path, (blobId, content) in entries.items():
+        committedEntry = committed.get(path)
+        if committedEntry is None or path in refused or committedEntry[1] is not None:
+            continue
+        if blobId == committedEntry[0] or blobId == facts.UNREADABLE_ID:
+            continue
+        if _refused_source(content) and not _is_tracked(path, content):
+            continue
+        candidates.append((path, blobId, content, committedEntry[0]))
+    if not candidates:
+        return
+    git = git_reader()
+    try:
+        diffed = git.run_git(
+            str(root), ('diff', '--no-renames', '--name-only', '-z', commit),
+            executable=git_snapshot(root), timeout=60.0, output_limit=git.HISTORY_MAX_BYTES,
+        )
+    except (OSError, RuntimeError, ValueError):
+        return
+    if not diffed.ok:
+        return
+    changed = {os.fsdecode(part) for part in diffed.stdout.split(b'\0') if part}
+    for path, blobId, content, committedBlob in candidates:
+        if path in changed:
+            continue
+        second = read_tracked(root, path, False)
+        if second is not None and second[0] == blobId:
+            entries.raw_ids[path] = blobId
+            entries[path] = (committedBlob, content)
+
+
+def list_worktree(root, config, err=None, *, declarations=False, commit=None):
     """Return ``{path: (blob id, content)}`` for the files of every root.
 
     Under the walked roots a ``.py`` file is read; any other file (a data file)
     gets the blob id of its content and no content. The walk does not descend
     into or read any symlink or junction, the root folders themselves
     included, skips ``__pycache__`` folders and untracked paths ignored by Git,
-    and lists only regular files. The other roots are listed from ``HEAD``'s
-    tracked files (``_list_tracked``), never mixed with the walk.
+    and lists only regular files. The other roots are listed from ``commit``'s
+    (default ``HEAD``'s) tracked files (``_list_tracked``), never mixed with the walk.
 
     Promises:
     - Read files and run read-only Git commands only; write nothing.
     - Never follow a symlink or junction, and omit untracked paths Git ignores under the walked roots.
     - Raise ``ValueError`` when no root is walked or Git cannot list the ignored paths.
     - Include tracked prebuilt inputs for the configured compilers.
+    - Substitute a tracked file's committed blob id against ``commit`` (default ``HEAD``) when
+      isolated Git reports the file unchanged and a second read confirms its bytes did not change.
     """
     walked = [prefix.rstrip('/') for prefix, kind in config['kinds'].items() if kind == 'walked']
     if not walked:
@@ -727,8 +773,13 @@ def list_worktree(root, config, err=None, *, declarations=False):
                     digest = _blob_digest(len(data))
                     digest.update(data)
                     entries[relative] = (digest.hexdigest(), data)
+    sha = verify_revision(root, 'HEAD') if commit is None else commit
+    committed = None if sha is None else _list_revision(root, sha)
+    refused = set()
     entries.update(_list_tracked(root, config, sys.stderr if err is None else err,
-                                 declarations=declarations))
+                                 declarations=declarations, commit=sha, committed=committed, refusedOut=refused))
+    if sha is not None and committed is not None:
+        _use_git_unchanged_ids(root, entries, sha, committed, refused=refused)
     return entries
 
 
@@ -792,6 +843,7 @@ def _snapshot_inputs(root, entries, config, *, worktree):
             tracked = _list_revision(root, head)
             available.update((path, tracked[path]) for path in requests - available.keys() if path in tracked)
     wanted = {path: available[path] for path in requests if path in available}
+    rawIds = getattr(entries, 'raw_ids', {}) if worktree else {}
     blobs = {} if worktree else read_local_blobs(root, (item[0] for item in wanted.values() if item[1] is None))
     result = {}
     for path in requests:
@@ -805,8 +857,10 @@ def _snapshot_inputs(root, entries, config, *, worktree):
                 if found is None:
                     result[path] = (None, None)
                     continue
-                if path in entries and found[0] != blob:
+                if path in entries and found[0] not in (blob, rawIds.get(path)):
                     raw = None  # the file changed after the listing; do not mix its two versions
+                elif path in entries and found[0] == rawIds.get(path):
+                    raw = found[1]
                 else:
                     blob, raw = found
             else:
@@ -817,24 +871,26 @@ def _snapshot_inputs(root, entries, config, *, worktree):
     return result
 
 
-def read_worktree(root, config, err=None):
+def read_worktree(root, config, err=None, *, commit=None):
     """Return ``(tree, ids)`` for the working tree under every root of ``config``.
 
     ``tree`` is ``{path: bytes}`` as ``select_tests`` takes it: the content of
     each watched source file, and the blob ID of other files. The ID mapping
     preserves Markdown file type alongside its Git blob ID.
     It reads only. The walked roots come from ``list_worktree``'s walk, which
-    never follows a symlink or junction; the others from ``HEAD``'s tracked
-    files, opened only after the checks in ``_list_tracked``. ``err`` (default
-    stderr) gets the names of refused paths.
+    never follows a symlink or junction; the others from ``commit``'s (default
+    ``HEAD``'s) tracked files, opened only after the checks in ``_list_tracked``.
+    ``err`` (default stderr) gets the names of refused paths.
 
     Promises:
     - Under walked roots, omit untracked Git-ignored paths from the returned
       tree and IDs. Include tracked files even when an ignore pattern matches.
     - Give enabled readers bounded requested metadata separately from the tree and its IDs.
     - Watch tracked compiler modules and precompiled headers even outside declared roots.
+    - Accept an optional verified ``commit`` so selection and checkout verification read one commit
+      and substitute committed blob IDs where isolated Git reports a tracked file unchanged.
     """
-    entries = list_worktree(root, config, err)
+    entries = list_worktree(root, config, err, commit=commit)
     tree, ids = _Snapshot(), {}
     for path, (blobId, content) in entries.items():
         if _is_code_path(path, config):

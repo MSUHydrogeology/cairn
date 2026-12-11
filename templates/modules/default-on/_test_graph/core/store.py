@@ -2476,7 +2476,7 @@ def _environment_change_notice(board, fingerprint):
               'the canary files run first.')
 
 
-def _prepare_run(root, full, options, resume, out, err, config, *, named=None, preview=False):
+def _prepare_run(root, full, options, resume, out, err, config, *, named=None, preview=False, commit=None):
     """Use one read-only plan for previews and launches, for the requested files."""
     why = '' if config.get('plugins') else _startup_refusal(Path(root), config)
     if why:
@@ -2500,7 +2500,7 @@ def _prepare_run(root, full, options, resume, out, err, config, *, named=None, p
             return None, status
     pluginInputs = None
     if config.get('plugins'):
-        pluginInputs = select.read_worktree(root, config, err)
+        pluginInputs = select.read_worktree(root, config, err, commit=commit)
         config = _with_skip_mark_leftout(pluginInputs[0], config)
         eligible = _ordinary_paths(root, pluginInputs[0], config, named)
         config = _scope_plugins(config, eligible if named is None else eligible.intersection(named))
@@ -2535,7 +2535,7 @@ def _prepare_run(root, full, options, resume, out, err, config, *, named=None, p
             and not (preview and config.get('python_interpreter'))):
         print(_environment_change_notice(board, fingerprint), file=err)
         return None, 3
-    tree, ids = pluginInputs if pluginInputs is not None else select.read_worktree(root, config, err)
+    tree, ids = pluginInputs if pluginInputs is not None else select.read_worktree(root, config, err, commit=commit)
     config = _with_skip_mark_leftout(tree, config)
     eligible = _ordinary_paths(root, tree, config, named)
     applicable = eligible
@@ -2700,11 +2700,40 @@ def _print_missing_canary(batch, out):
         print(f'  {batch.label} requires {select._safe(path)}', file=out)
 
 
-def _run_binding_refusal(root, ids, fingerprint, config, *, named=None, launched=()):
+def _checkout_mismatch_message(root, head, changed, why):
+    """Describe why ``_ordinary_checkout`` refused when tracked bytes differ from the commit."""
+    shown = ', '.join(select._safe(path) for path in changed[:_SHOWN_CHANGED])
+    more = f' and {len(changed) - _SHOWN_CHANGED} more' if len(changed) > _SHOWN_CHANGED else ''
+    try:
+        committed = select._list_revision(root, head)
+        if any(path not in committed for path in changed):
+            return f'commit the test inputs before running the graph ({why})'
+        git = select.git_reader()
+        diffed = git.run_git(
+            str(root), ('diff', '--ignore-cr-at-eol', '--no-renames', '--name-only', '-z', head),
+            executable=select.git_snapshot(root), timeout=60.0, output_limit=git.HISTORY_MAX_BYTES,
+        )
+    except (OSError, RuntimeError, ValueError):
+        return f'commit the test inputs before running the graph ({why})'
+    if not diffed.ok:
+        return f'commit the test inputs before running the graph ({why})'
+    listed = {os.fsdecode(part) for part in diffed.stdout.split(b'\0') if part}
+    if not (set(changed) & listed):
+        return (
+            f'Git reports these files committed, but their bytes differ from the commit '
+            f'(for example through a filter or a line-ending setting the graph does not apply): '
+            f'{shown}{more}'
+        )
+    return f'commit the test inputs before running the graph ({why})'
+
+
+def _run_binding_refusal(root, ids, fingerprint, config, *, named=None, launched=(), commit=None, changedOut=None):
     """Check the same selection tree and environment before folding or publishing."""
-    tree, after = select.read_worktree(root, config, io.StringIO())
+    tree, after = select.read_worktree(root, config, io.StringIO(), commit=commit)
     changed = sorted(path for path in ids.keys() | after.keys() if ids.get(path) != after.get(path))
     if changed:
+        if changedOut is not None:
+            changedOut.extend(changed)
         shown = ', '.join(select._safe(path) for path in changed[:_SHOWN_CHANGED])
         more = f' and {len(changed) - _SHOWN_CHANGED} more' if len(changed) > _SHOWN_CHANGED else ''
         return f'the worktree changed during the run: {shown}{more}'
@@ -2744,8 +2773,12 @@ def _ordinary_checkout(root, head, plan, config, err):
             if (select.verify_revision(checkout, 'HEAD') != head
                     or find_store(checkout) != plan.store):
                 raise ValueError('the private checkout could not be bound to the starting commit and graph')
-            why = _run_binding_refusal(checkout, plan.ids, plan.fingerprint, config, named=plan.named)
+            changed = []
+            why = _run_binding_refusal(checkout, plan.ids, plan.fingerprint, config,
+                                       named=plan.named, commit=head, changedOut=changed)
             if why:
+                if changed:
+                    raise ValueError(_checkout_mismatch_message(root, head, changed, why))
                 raise ValueError(f'commit the test inputs before running the graph ({why})')
             yield checkout
         finally:
@@ -2835,7 +2868,7 @@ def _save_run(root, plan, results, pending, launched, whole, out, err, config, *
             print(why, file=err)
             return False
         why = _run_binding_refusal(acquisition, plan.ids, plan.fingerprint, config,
-                                   named=plan.named, launched=launched)
+                                   named=plan.named, launched=launched, commit=commit)
         if why:
             print(f'nothing recorded: {why}', file=err)
             return False
@@ -2843,7 +2876,7 @@ def _save_run(root, plan, results, pending, launched, whole, out, err, config, *
                 or find_store(acquisition) != plan.store):
             print('nothing recorded: the starting checkout was replaced', file=err)
             return False
-        callerTree, callerIds = select.read_worktree(root, config, io.StringIO())
+        callerTree, callerIds = select.read_worktree(root, config, io.StringIO(), commit=commit)
         if (select.load_config(root / config['toolFolder'])['hash'] != config['hash']
                 or _ordinary_fingerprint(root, config=config) != plan.fingerprint):
             print('nothing recorded: the caller’s graph settings or environment changed', file=err)
@@ -3025,7 +3058,8 @@ def _run_ordinary(root, full, workers, out, err, retry=False, spot=None, seed=No
         return 2
     head = None if preview else select.verify_revision(root, 'HEAD')
     options = {'retry': retry, 'spot': spot, 'seed': seed, 'workers': workers}
-    plan, refusal = _prepare_run(root, full, options, resume, out, err, config, named=named, preview=preview)
+    plan, refusal = _prepare_run(root, full, options, resume, out, err, config,
+                                 named=named, preview=preview, commit=head)
     if plan is None:
         return refusal
     limit = python_reader.test_file_limit(Path(root), 'ROUTINE_RUN_FILE_THRESHOLD', default=10)
@@ -3166,7 +3200,7 @@ def _execute_ordinary(caller, root, head, plan, full, limit, approved, out, err)
                 print(f'nothing recorded: {select._safe(reason)}', file=err)
         rejected = bool(refusals and not folded)
         why = '' if rejected else _run_binding_refusal(root, plan.ids, plan.fingerprint, config,
-                                                        named=plan.named, launched=batch.paths)
+                                                        named=plan.named, launched=batch.paths, commit=head)
         if why:
             print(f'nothing recorded: {why}', file=err)
         if rejected or why:
