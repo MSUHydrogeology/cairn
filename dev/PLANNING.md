@@ -16,10 +16,6 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 - **Waiting on Maintainer**: Approve the [Consumer trial on Cairn](measurement/consumer.md) after the v0.11.0 tag.
 - **Waiting on Maintainer**: Name the second adopter and its starting date, and approve that [Consumer trial](proposals/archive/2026-12-09-claude-strengthen-the-consumer.md).
 
-## v0.11
-
-All 62 rows are closed. See the [v0.11.0 tagged board](https://github.com/MSUHydrogeology/cairn/blob/v0.11.0/dev/PLANNING.md#v011).
-
 ## v0.11.1
 
 A bugfix release: defects and repairs of existing capabilities (Maintainer, 2026-12-11). Work on `0.11.1-dev`.
