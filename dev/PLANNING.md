@@ -42,6 +42,7 @@ A bugfix release: defects and repairs of existing capabilities (Maintainer, 2026
 | 11 | Improve the ranking in Code Map’s existing `--recommend` command. | Compare against the v0.11 result: the known helper appeared in the top five for 1 of 7 historical jobs. | [Replay record](plans/archive/2026-12-09-architecture-outline-and-comparison.md#maintainer-decision-on-the-replay--2026-12-09) |
 | 11 | Use the existing display encoder for Code Map’s older `--changed` and `--release` summary outputs. | Fix in the same pass as step 11. | [Residual in the Code Map plan](plans/archive/2026-12-09-architecture-outline-and-comparison.md#shown-working) |
 | 12 | Meter and intents: a declared plan step cannot be ended, so a long session charges all later work to that plan; the status line reads like a fault. | Proposal reviewed and answered: `intent.py stage --end`. | [Proposal](proposals/2026-12-11-claude-end-a-declared-step.md) · [#127](https://github.com/MSUHydrogeology/cairn/issues/127) |
+| 12 | Work intents: archiving a plan from another session leaves claims held until that plan's archive open (20 in the v0.11 closeout). | Proposal being written; reads beside #127. | [#129](https://github.com/MSUHydrogeology/cairn/issues/129) |
 | 12 | Print the daily Meter report at handoff and count verified subagent replies consistently across refreshes. | Accepted at heavy tier. Implementation is on hold. | [Proposal](proposals/2026-12-10-codex-meter-handoff-and-coverage.md) |
 
 ## v0.12
