@@ -20,7 +20,7 @@
     },
     {
       "dst": ".agents/skills/session-start/SKILL.md",
-      "hash": "sha256:d4e9663a6041afcaa93dc91dd056d735578299061e90b828c6ec573b00a8a05f",
+      "hash": "sha256:e158432431ca978b1d76be4b778d66c6247c5585f364556943115beacce7f028",
       "src": "skills/session-start/SKILL.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -130,7 +130,7 @@
     },
     {
       "dst": "dev/agent_collaboration.md",
-      "hash": "sha256:40bfc1ab2820451388098efba09039b0ef1314bdb8d1929b128f8199cbacb643",
+      "hash": "sha256:b880424b46567dd95d4749f448ec3c2c712235d320bd6c91369d5237dbe4e8cd",
       "src": "core/dev/agent_collaboration.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -263,7 +263,7 @@
     },
     {
       "dst": "dev/plans/_template.md",
-      "hash": "sha256:92f8cd1544b54afdcc6488cc0ced66796b977dcb28bae90f56685f345f1a9d11",
+      "hash": "sha256:198548d424e6248392688bb754d864e1b869618e93028866ee338952fff7a457",
       "src": "core/dev/plans/_template.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -277,7 +277,7 @@
     },
     {
       "dst": "dev/proposals/_template.md",
-      "hash": "sha256:3ca3771eb8f6a0d679c80d0ffec86b06223b5cea4b6aa3c3db29d45b9b06fd48",
+      "hash": "sha256:1af2a3827c30a6fd738f361fd83e37afef1e851e474040f38e6f05d5f3a38890",
       "src": "core/dev/proposals/_template.md",
       "unrecoverable_base": true,
       "verbatim": false
