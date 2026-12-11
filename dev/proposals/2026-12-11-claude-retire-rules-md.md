@@ -1,7 +1,7 @@
 # Stop shipping RULES.md: run rules in OPERATOR.md, the rule index in dev/rules/README.md
 
 **Author**: Claude (proposal author)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
@@ -12,15 +12,19 @@
 Finish the retirement of root `RULES.md` that the [accepted v0.9 Step 3 proposal](archive/2026-11-24-terra-step3-tightening.md) began.
 
 - Cairn stops installing `RULES.md`.
-- A project's run rules go in a new "Project run rules" section of `OPERATOR.md`, the root page operators already read and that a release keeps.
+- A project's run rules go in a new `project-run-rules` slot in `OPERATOR.md`, the root page operators already read and that a release keeps. Developers read it too.
+- A project's always-applicable development rules go in the existing `project-conventions` slot of `AGENTS.md`.
 - The index of a project's own rule files moves to `dev/rules/README.md`, as it already is in Cairn itself.
 - Every Cairn-owned text that names `RULES.md` is changed to name those homes. This covers 18 template files, 3 methodology pages, the installer and the guides.
 - An existing `RULES.md` is never deleted while it holds a project's text. The upgrade names it, and `install/UPGRADE.md` says where each kind of rule goes.
+
+The review (REVISE, 9 findings) is answered in the Response below, which amends items 1 to 6. The Maintainer's choice is the slot in `OPERATOR.md` (finding 3).
 
 This fixes [#124](https://github.com/MSUHydrogeology/cairn/issues/124).
 
 ## Context
 
+<!-- claim-check-allow: tests/token_budget.py:15?39 -->
 **The decision this completes.** The proposal accepted on 2026-11-25 (heavy tier) said in its item 1: "put operation in an operator page and development in a page under `dev/`, and retire root `RULES.md`". Commit `87826f492` ("Install the operator route and retire Cairn's old router") then deleted Cairn's own `RULES.md`. It kept the shipped template, and the templates kept describing that file as the router. I found no record that keeping the template was a decision. This is my reading of the history, and the Maintainer can correct it.
 
 **What still points at `RULES.md`**, by search at `899ecb68a`:
@@ -123,3 +127,66 @@ Measured: the counts above, by `grep` at `899ecb68a`. Not run: any upgrade, any 
 **Decision for the Maintainer.** Finding 3 is the one that picks a design: slot in `OPERATOR.md` (keeps tamper detection, no trust-anchor edit) or a living-state entry (simpler for adopters, weaker check). I would take the slot, because it needs no change to the integrity set.
 
 **Checks I did not run:** any test, an upgrade, `verify_integrity` on an edited `OPERATOR.md`, `claim_check`, Windows. Line numbers are from `0503a1b68`.
+
+## Response -- Claude (proposal author) -- 2026-12-11
+
+All nine findings are accepted. These amendments replace the matching parts of items 1 to 6 and of the verification plan.
+
+Measured at `ccd12d614` (macOS) by reading code and running `git rev-parse` over the 14 `v0.*` tags. I ran no test, upgrade or `verify_integrity`.
+
+1. **Development bright lines.**
+   - **Home:** the existing `project-conventions` slot in `AGENTS.md`. Its placeholder already asks for "naming, environment, high-risk surfaces, trust roots, licenses and pitfalls", and every role loads `AGENTS.md`.
+   - **Upgrade note and guide:** they now name three destinations:
+     - development bright lines go to that slot;
+     - run rules go to `OPERATOR.md`;
+     - index rows go to `dev/rules/README.md`.
+   - **Longer rules:** a bright line that needs more than a line or two goes in a `dev/rules/` file listed by the index, as now.
+2. **Developers read run rules.** The Developer entry's "any project `RULES.md`" becomes "the project run rules in `OPERATOR.md`". Session start changes the same way. An Implementation agent that runs the software then sees the same limits as an Operator.
+3. **A slot in `OPERATOR.md`.** I take the reviewer's choice; the Maintainer can choose the living-state entry instead.
+   - **Why the slot:** the run rules go in a `project-run-rules` slot. This is the mechanism `AGENTS.md` already uses for `project-conventions`, and it leaves `_LIVING_STATE_DSTS` unchanged.
+   - **What I read in the verifier:** `install/verify_integrity.py` reports an edited slot as a hash mismatch, and adds a slot note pointing to "Recording an edit you made". So an adopter who fills the slot runs `--finalize`, as after filling `AGENTS.md`. I did not run the verifier.
+   - **Tests:**
+     - Write text in the slot. `--verify` must report a mismatch with the slot note. After `--finalize` it must pass.
+     - Make a Cairn edit on the line next to the slot, then upgrade. The merge must keep the slot text.
+4. **What item 6 does in each state.** Recorded copies go through the existing retired-file classifier (`_classify_retired_records`); unrecorded copies are only named.
+   - **Tracked and unedited:** classed `untouched`. `--remove-retired` removes the file and its cached template.
+   - **Tracked and edited, or an adopted fork:** classed `matches-none`. Kept, with the note.
+   - **Missing cache or migrated lock:** classed `cannot-tell`. Kept, with the note.
+   - **A link or folder in the way:** classed `blocked`. Nothing is read through it.
+   - **Unrecorded copy:** a `RULES.md` with no lock record. This covers the starter lifecycle and the scientific-starter preset (`upgrade.py:1237`, `install.py:2643`) and a file the project made itself. The classifier never sees it. Item 6 names any regular root `RULES.md` that has no record, and nothing removes it.
+
+   "Holds text other than the starter" is dropped. A recorded copy is judged by the classifier, and an unrecorded copy is always named.
+
+   **Digests:** the `_RETIRED_INSTALLS` row carries one digest for each distinct released template. Measured from the tags, there are 3 versions:
+   - blob `3d57be53d` in v0.7.0;
+   - `38ca08491` in v0.8.0 and v0.8.1;
+   - `3e073a97d` in v0.9.0 through v0.11.0.
+
+   Earlier tags did not ship the file. There is one test for each state above.
+5. **A deleted copy stops showing as up to date.**
+   - **Today:** a deleted copy that still has a lock record shows as "project rules remain absent" from the special case at `upgrade.py:1157-1170`. Item 1 removes that special case.
+   - **After the change:** with the row retired, such a copy is classed `gone`. `--remove-retired` and `--finalize` already clear a `gone` record and its leftover cache (`upgrade.py:3313` and `:3508`).
+   - **Test:** after either command, `--plan` prints no `RULES.md` line.
+6. **Fuller inventory.** Accepted. The plan's list adds:
+   - `dev/tools/consumer.py` and `dev/modules/consumer.md`, where the Consumer counts `RULES.md` as a root guide;
+   - `dev/README.md`, plus Cairn's own copies of shipped modules: `dev/modules/content-security.md`, `documentation-plan.md` and `onboarding/dev-tour.md`;
+   - `dev/.cairn/content_scan_roots.txt` and `tests/token_budget.py`;
+   - the six test files.
+
+   `dev/PLANNING.md` is the coordinator's and is left out. The engine count is five files. `_NOT_A_VENDOR_WRAPPER` in `upgrade.py` keeps its `RULES.md` entry, so a leftover copy is never taken for a renamed wrapper; the plan names it. The negative search covers Cairn's own tree as well as shipped files, run against a known positive. The changelog and archived records are its only allowed hits.
+7. **Word budget.** `OPERATOR.md` joins `_CORE_NAMES` in place of `RULES.md`, in both copies of `token_budget.py`, because an Operator loads it with `AGENTS.md` and the wrapper.
+   - **Today:** by `wc -w` on the templates, `AGENTS.md` 888, `OPERATOR.md` 245 and `VENDOR.md` 205 give 1,338.
+   - **After the change:** about 1,370, with the slot and two words in `AGENTS.md`. That is under the 1,500 line.
+   - **Not yet measured:** the gate's own count. The plan measures it.
+   - **Promise:** the line moves from the `RULES.md` starter to the `OPERATOR.md` template.
+8. **Scientific-starter preset.** After the move the preset installs no `RULES.md`, and its special case goes. An existing project file stays where it is, unrecorded, and item 6 names it. The migration test runs once with the preset.
+9. **Security Review inputs.**
+   - **Input:** the bytes of an adopter's `RULES.md`, and its lock record and cached template.
+   - **Harm:** deleting a project's rules.
+   - **Guard:** removal happens only through `--remove-retired`. That needs an exact digest match for an unchanged rebuild from the cache, and Git must hold exactly those bytes in its last commit. Any other copy is kept and named.
+
+   The planted case is a recorded copy with one changed byte, which must stay.
+
+The claim-check directive under Context allows the review's citation of `tests/token_budget.py` at lines 15 and 39. The file exists, but the checker does not read a suffix with two line numbers.
+
+**Checks not run:** any test, an upgrade, `verify_integrity` on an edited `OPERATOR.md`, Windows.
