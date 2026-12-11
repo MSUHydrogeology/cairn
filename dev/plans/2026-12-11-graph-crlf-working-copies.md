@@ -1,0 +1,72 @@
+# Plan: Let the test graph trust Git's own judgement of an unchanged file
+
+**Source proposal**: [dev/proposals/archive/2026-12-11-claude-graph-crlf-working-copies.md](../proposals/archive/2026-12-11-claude-graph-crlf-working-copies.md)
+**Status**: awaiting-plan-review
+**Plan review**: required(Internal)
+**Opened**: 2026-12-11
+**Rules that apply**: `dev/rules/testing.md`; `dev/agent_collaboration.md`
+
+## Build summary
+
+Substitute committed Git blob IDs in `list_worktree` when isolated `git diff` reports a tracked file unchanged against the run's verified commit, and clarify `_ordinary_checkout`'s refusal message when bytes differ only by line endings or filter output.
+
+## What exists
+
+`templates/modules/default-on/_test_graph/core/select.py` (and its byte-identical self-hosted twin `dev/tools/_test_graph/core/select.py`) owns `list_worktree`, `_list_tracked`, `read_tracked`, `_WorktreeListing`, `_snapshot_inputs`, and `read_worktree`:
+
+- `read_tracked` hashes raw working-tree bytes using `kernel.open_regular` and `_blob_digest`.
+- `list_worktree` walks walked roots (`_data_blob_id` or `pathChild.read_bytes()` plus `read_tracked` for walked `.md`/`.ipynb`) and merges `_list_tracked`, which currently calls `verify_revision(root, 'HEAD')` and `_list_revision(root, sha)`.
+- `read_worktree` builds `tree` and `ids` from `list_worktree`, then calls `_snapshot_inputs(root, entries, config, worktree=True)`. At `select.py:808`, `_snapshot_inputs` re-reads via `read_tracked` and drops `raw` if `found[0] != blob`.
+- **Verified `file_digest` reader audit** (Proposal Response item 3): all ten code readers (`python`, `matlab`, `c`, `cpp`, `fortran`, `java`, `javascript`, `julia`, `r`, `rust`) inherit `scan.Reader.file_digest` (`templates/modules/default-on/_test_graph/languages/scan.py:393`). `python` overrides `file_bytes` via `normalize_newlines(raw)` and the other code readers decode via `scan.decode(raw)` (normalizing `\r\n` and `\r` to `\n`), while opaque files fall back to `blob`. Thus no `file_digest` reader produces a different result from CRLF bytes than from LF bytes, and opaque files match the commit's blob ID once substituted.
+
+`templates/modules/default-on/_test_graph/core/store.py` (and its byte-identical self-hosted twin `dev/tools/_test_graph/core/store.py`) owns `_prepare_run`, `_run_binding_refusal`, `_ordinary_checkout`, `_save_run`, and `_execute_ordinary`. Both `_run_binding_refusal` and `_ordinary_checkout` read the tree via `select.read_worktree`.
+
+### Planned symbols
+
+| Symbol | Job |
+|---|---|
+| `dev/tools/_test_graph/core/select.py::_use_git_unchanged_ids` | New private helper: substitute committed blob IDs in `_WorktreeListing` when isolated `git diff --no-renames --name-only -z <commit>` does not list the path and a second `read_tracked` matches the first raw ID; store original raw IDs on `entries.raw_ids`. |
+| `dev/tools/_test_graph/core/store.py::_checkout_mismatch_message` | New private helper: format `_ordinary_checkout`'s refusal message, keeping `"commit the test inputs"` when isolated Git lists the files with non-EOL changes and explaining line-ending or filter differences otherwise. |
+| `dev/tools/_test_graph/core/select.py::list_worktree` | Extend existing function with optional `commit=None` keyword parameter and call `_use_git_unchanged_ids` before returning. |
+| `dev/tools/_test_graph/core/select.py::read_worktree` | Extend existing function with optional `commit=None` keyword parameter forwarded to `list_worktree`. |
+| `dev/tools/_test_graph/core/store.py::_run_binding_refusal` | Extend existing helper with `commit=None` and optional `changedOut=None` so callers receive the changed path list directly without parsing the refusal message. |
+
+### `code_map.py --planned` leads
+
+`python3.13 -I dev/tools/code_map.py --planned dev/plans/2026-12-11-graph-crlf-working-copies.md` exited `0` (19,199 symbols scanned, no diagnostics). Top leads for `_use_git_unchanged_ids` and `_checkout_mismatch_message` point to the existing worktree/store functions (`select.py::read_tracked`, `select.py::list_worktree`, `select.py::read_revision`, `store.py::find_store`); no existing helper already substitutes committed blob IDs for unchanged CRLF working copies or formats checkout mismatch diagnostics.
+
+## The work
+
+- **`templates/modules/default-on/_test_graph/core/select.py`** (copied byte-for-byte to **`dev/tools/_test_graph/core/select.py`**):
+  - Update `read_tracked` docstring to state that it returns the Git blob ID of the bytes read from disk and `list_worktree` / `_use_git_unchanged_ids` substitutes the commit's blob ID when Git reports no change.
+  - Initialize `self.raw_ids = {}` in `_WorktreeListing.__init__`.
+  - Extend `_list_tracked` with optional `commit=None, committed=None, refusedOut=None` so it reuses the caller's verified commit and revision listing and records refused tracked paths.
+  - Add `_use_git_unchanged_ids(root, entries, commit, committed, *, refused=())` to run `git diff --no-renames --name-only -z <commit>` via `git_reader().run_git` only when at least one eligible tracked file differs from its regular committed blob, re-check each unlisted candidate via `read_tracked(root, path, False)`, and substitute the committed blob ID while preserving `entries.raw_ids[path]`. On any failed Git call, changed second read, or refused/unreadable entry, keep the raw ID.
+  - Extend `list_worktree` and `read_worktree` with `commit=None`, resolve `sha` and `_list_revision(root, sha)` once after the walked-root checks pass (preserving existing `test_the_walked_listing_with_no_walked_roots_raises_and_runs_no_git` and `test_every_graph_call_site_stops_on_a_refused_git_read` contracts), and run `_use_git_unchanged_ids`.
+  - Update `_snapshot_inputs` (`select.py:808`) so a second `read_tracked` ID matching either the substituted `blob` or `entries.raw_ids.get(path)` retains `blob` (when matching `raw_ids`) and `raw = found[1]`.
+- **`templates/modules/default-on/_test_graph/core/store.py`** (copied byte-for-byte to **`dev/tools/_test_graph/core/store.py`**):
+  - Thread the verified commit ID `head` (`commit=head`) through `_run_ordinary` -> `_prepare_run`, `_ordinary_checkout`, `_run_binding_refusal`, `_execute_ordinary`, and `_save_run`.
+  - Add `_checkout_mismatch_message(root, checkout, head, changed, why)` and wire `_ordinary_checkout` to pass `changedOut=changed` into `_run_binding_refusal`. Keep `"commit the test inputs before running the graph (<why>)"` when Git lists the paths with real edits (or when non-file reasons fail), and report when Git treats the files as committed while their bytes differ from the commit (covering both `.gitattributes`/filter mismatches and system/global `core.autocrlf` LF-vs-CRLF checkout mismatches). Leave `store.py:3051` and `cli.py:196` unchanged.
+- **`dev/.cairn/cairn-lock.yml`**: update the SHA-256 digests for `dev/tools/_test_graph/core/select.py` and `dev/tools/_test_graph/core/store.py`.
+- **`tests/test_test_graph_port.py`**: add a parameterized test covering:
+  1. LF `.py` file rewritten with CRLF under `* text=auto eol=lf` -> `run` records cleanly with no refusal;
+  2. LF data file rewritten with CRLF under `* text=auto eol=lf` -> `run` records cleanly and selects no tests;
+  3. Unchanged `.bat` file under `*.bat text eol=crlf` -> `select HEAD` selects no tests;
+  4. Real one-line edit under `* text=auto eol=lf` -> `select HEAD` selects it and `run` refuses with `"commit the test inputs"`;
+  5. CRLF copy without `.gitattributes` (under isolated `core.autocrlf=input` checkout vs CRLF root) -> `run` refuses with the new committed-bytes/line-ending message category, not `"commit the test inputs"`.
+- **Doctrine surface**: none (module docs do not discuss line endings; `CHANGELOG.md` and `dev/PLANNING.md` update at archive only).
+
+## Scope check
+
+Matches the accepted proposal [dev/proposals/archive/2026-12-11-claude-graph-crlf-working-copies.md](../proposals/archive/2026-12-11-claude-graph-crlf-working-copies.md) as answered in its Response, including the Maintainer's 2026-12-11 Decision leaving system- and global-config line endings out of scope (remaining refused with the new message and pinned by a test).
+
+## Shown working
+
+- **Planted-fault check before implementation**: run the new parameterized test cases in `tests/test_test_graph_port.py` against the unchanged `select.py`/`store.py` and record that cases 1, 2, 3, and 5 fail before the fix while case 4 (real edit) passes.
+- **Mac test suites**: run plain `pytest -B -q -rfsE` on `tests/test_test_graph_port.py`, `tests/test_test_graph_git_reads.py`, and `tests/test_lockfile_provenance.py` during edits.
+- **Mac graph run & coverage**: after committing implementation, run `python3.13 -B dev/tools/test_graph.py run --files tests/test_test_graph_port.py tests/test_test_graph_git_reads.py` and `python3.13 -B dev/tools/test_graph.py coverage <base> HEAD`.
+- **Windows VM direct check**: sync `0.11.1-dev` to `windows` via `dev/tools/remote.py sync windows` and run `dev/tools/remote.py run windows -- ...` against a disposable temp checkout with `.gitattributes` (`* text=auto eol=lf`) and LF source rewritten to CRLF, confirming `test_graph.py run` records green with no refusal and leaves no temporary folder behind.
+
+<!-- cairn:slot verification-commands -->
+Run applicable standing prose gates (`claim_check.py`, `link_check.py`, `tests/check_cairn.py`) on prose/board updates and the test graph (`test_graph.py run --files ...`) on committed code/test changes.
+<!-- cairn:end verification-commands -->
