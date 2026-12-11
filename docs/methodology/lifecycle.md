@@ -246,8 +246,8 @@ holder.
   applies the plan-review findings in place and carries the plan to
   `ready-to-implement`; plan review has one round. Revising the plan during
   implementation changes no status.
-* **ready-to-implement** — held by the implementer: the review gate is
-  satisfied and work may begin. A plan marked `Plan review: not
+* **ready-to-implement** — held by the implementer: the plan review has
+  landed and been answered, and work may begin. A plan marked `Plan review: not
   required` may **open** directly here, or at `implementing` when the
   opening commit already carries the implementation evidence. That
   fast path is offered only at opening, never out of
@@ -317,13 +317,13 @@ the loop is closed."
 
 Symmetric to the plan-archive precondition, at the *entry* boundary:
 **a review-required plan does not start implementation until its
-plan-review section has landed.** The plan-archive gate guards
-*review-before-close*; this gate guards *review-before-implement*. Both
+plan-review section has landed.** The plan-archive precondition guards
+*review-before-close*; this one guards *review-before-implement*. Both
 are needed for the review system to work end-to-end — without the entry
-gate, an agent slides from plan-open straight into implementation and the
+precondition, an agent slides from plan-open straight into implementation and the
 warranted review never happens.
 
-The gate is **explicit, not remembered**: every plan (and its source
+The precondition is **explicit, not remembered**: every plan (and its source
 proposal) carries a mandatory **`Plan review: required(<obligation>) | not
 required(<rationale>)`** line. The author states it; the Maintainer
 ratifies; there is **no silent default** either way. When `required`, the
@@ -337,7 +337,7 @@ The plan review follows the one-stance framing in `dual-review.md`, and it
 is **always a fresh-context, one-round pass**: a read from a different agent
 type is never a requirement or an escalation target. A plan whose surface
 calls for security treatment declares the obligation as `required(Internal +
-Internal Security Review)`, cleared only by an appended `## Plan review` pass
+Internal Security Review)`, met only by an appended `## Plan review` pass
 whose `**Obligation**` line matches it, never by an ordinary pass and never
 by a record merely titled `## Security review (...)`; see `dual-review.md` >
 "Plan review is Internal, always".

@@ -175,7 +175,9 @@ with its `**disposition**: <accept | guard | wontfix | defer>`.
 **Tier**: {{usual | Security Review}}
 
 Lead with the strongest version of what the proposal is trying to do. Then say
-what you did, what did not work, and what would fix it.
+what you did, what did not work, and what would fix it. The review is its
+findings and gives no verdict; the author answers each finding, and the
+Maintainer decides.
 
 **Foundations** (one line each):
 

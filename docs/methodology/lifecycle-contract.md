@@ -142,7 +142,7 @@ flowchart TD
 **The plan review is a fresh-context, one-round pass, always.** A plan
 whose surface calls for security treatment declares `Plan review:
 required(Internal + Internal Security Review)`, an obligation of **two**
-distinct passes, cleared only by a second `## Plan review` pass whose
+distinct passes, met only by a second `## Plan review` pass whose
 `**Obligation**: Internal Security Review` line matches it — never by a
 record headed `## Security review (...)`, which is not a pass at all; an
 ordinary Internal pass against that declaration leaves the obligation

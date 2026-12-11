@@ -155,7 +155,7 @@ python dev/tools/board.py
 
 Row summaries are display data; they cannot set a status or a Maintainer wait.
 `python dev/tools/board.py --next` proposes one advisory owner and move; it is
-not permission, proof that a review cleared, or proof of completion. **Read the
+not permission, proof that a review's findings were answered, or proof of completion. **Read the
 named artifact and its evidence before acting** -- the artifact is
 authoritative.
 

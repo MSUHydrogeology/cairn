@@ -70,7 +70,7 @@ Decision summary or Build summary. An explicit legacy `In brief` header remains
 the summary source, including when blank. Summary text is display data only;
 it cannot set status or a Maintainer wait. The ordinary view is descriptive. `python dev/tools/board.py
 --next` separately proposes one advisory owner and move from written evidence;
-it is not permission, proof that a review cleared, or proof of completion.
+it is not permission, proof that a review's findings were answered, or proof of completion.
 **Read the named artifact and its evidence before acting** -- the artifact is
 authoritative. Both views are read-only.
 

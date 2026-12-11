@@ -57,8 +57,8 @@ not rename existing archived records. Each status names who holds it next.
   plan-review findings in place and carries the plan to `ready-to-implement`;
   the review has one round. Revising the plan during implementation changes
   no status.
-* **ready-to-implement** — the review gate is satisfied and work may
-  begin. A plan marked `Plan review: not required` may open directly
+* **ready-to-implement** — the plan review has landed and been answered, and
+  work may begin. A plan marked `Plan review: not required` may open directly
   here, or at `implementing` when the opening commit already carries
   the implementation evidence.
 * **implementing** — implementation commits land.
@@ -67,8 +67,8 @@ not rename existing archived records. Each status names who holds it next.
 * **revising-code** — the implementer answers code-review findings; the
   answer carries it to `ready-to-archive`, and back to
   `awaiting-code-review` only for a further pass the caps allow (`dual-review.md` > "Caps and closure").
-* **ready-to-archive** — review has passed and the archive commit is
-  owed.
+* **ready-to-archive** — the code-review findings are answered and the
+  archive commit is owed.
 * **archived** — lasting truth has migrated to durable homes and the
   plan moves to `dev/plans/archive/`. It stays there until a later release tag removes it, unless a live document still names it.
 
@@ -181,10 +181,10 @@ therefore do not encounter this precondition.
 
 Symmetric to the plan-archive precondition, at the *entry* boundary:
 **a review-required plan does not start implementation until its
-plan-review section has landed.** The plan-archive gate guards
-*review-before-close*; this gate guards *review-before-implement*.
+plan-review section has landed.** The plan-archive precondition guards
+*review-before-close*; this one guards *review-before-implement*.
 
-The gate is **explicit, not remembered**: the `**Plan review**` metadata
+The precondition is **explicit, not remembered**: the `**Plan review**` metadata
 line above is mandatory — `required(<obligation>)` or `not required(<rationale>)`,
 with **no silent default**. The author states it; the Maintainer ratifies.
 When `required`, the plan opens in **`awaiting-plan-review`** and reaches
@@ -201,9 +201,9 @@ that needs review starts at `awaiting-plan-review`; one that does not starts at
 `ready-to-implement`.
 
 Like the plan-archive precondition, this converts a *remembered* norm
-into a *structural* one: the gate is a status the plan **carries**, not
+into a *structural* one: the precondition is a status the plan **carries**, not
 an agent's memory (the recurring plan-review-skip failure mode). The
-plan header's `Plan review:` line makes the gate legible to a cold
+plan header's `Plan review:` line makes the precondition legible to a cold
 reader; a static plan-review lint is the mechanical backstop (a
 `required` plan past `awaiting-plan-review` must carry a dated review
 subsection). The plan review is **always a fresh-context, one-round

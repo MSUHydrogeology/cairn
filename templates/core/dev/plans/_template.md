@@ -122,7 +122,8 @@ not evidence of a pass.
 ## Plan review -- <reviewer> -- <YYYY-MM-DD>
 
 One review of the plan. Say what you did, what did not work, and what would fix
-it.
+it. The review is its findings and gives no verdict; the author answers each
+finding and moves the plan on.
 
 **Foundations** (one line each):
 

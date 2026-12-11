@@ -27,8 +27,8 @@ Reviewer, Security Review and User Agent. Model capability floors are in `dev/.c
   questions in writing (`AGENTS.md` > "Review"). After the review it also gives
   the Maintainer a **neutral briefing** that lays out the decision space without
   steering it.
-* **Security Review** — an adversarial read aimed at a high-risk surface, run as
-  a parallel lens rather than a second stop.
+* **Security Review** — an adversarial read aimed at a high-risk surface, run
+  alongside the ordinary review rather than after it.
 * **User Agent** — exercises Cairn from an adopter's position, reproduces and
   diagnoses failures from real use, and captures friction with its root cause.
 * **Operator** (optional) — runs the project's software under its run rules,

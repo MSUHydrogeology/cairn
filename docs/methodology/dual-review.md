@@ -178,8 +178,8 @@ cannot be undone: git cannot bring back an uncommitted file that a
 
 ## The blocking test, and who ends a loop
 
-Two rules govern when a review finding stops a change and who may close
-a review round. They apply across the lifecycle: proposal and plan reviews where the selected
+Two rules govern which review findings the author must close, and who may
+close a review round. They apply across the lifecycle: proposal and plan reviews where the selected
 tier requires them, and code review for standard/heavy implementations. The **editor** is whoever holds the
 artifact at that point in its lifecycle status — the author during
 revision, the Maintainer at Decision.
@@ -233,7 +233,7 @@ A non-blocking finding is not automatically deferrable.
 The author carries the artifact forward after their response or revision.
 Do not escalate a disagreement merely because two passes differ. The author
 states which advice they adopted and why, and the Maintainer reads that
-resolution at Decision. A further pass on scope the Maintainer adds covers only the new material; code gets no second usual pass, because a blocking finding closes by exact words or code, or by the reviewer's failing test where words cannot show the fault, or stays open and goes to the Maintainer if declined (`dev/agent_collaboration.md` > "Review rules"). The Security Review exception never clears by an ordinary pass.
+resolution at Decision. A further pass on scope the Maintainer adds covers only the new material; code gets no second usual pass, because a blocking finding closes by exact words or code, or by the reviewer's failing test where words cannot show the fault, or stays open and goes to the Maintainer if declined (`dev/agent_collaboration.md` > "Review rules"). An ordinary pass never meets the Security Review obligation.
 The Decision closes the phase. Later critique becomes a new proposal.
 
 ## Plan review is Internal, always
