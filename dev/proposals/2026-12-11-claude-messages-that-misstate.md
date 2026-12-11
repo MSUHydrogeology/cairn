@@ -1,0 +1,89 @@
+# Make seven messages state the real problem and the whole fix
+
+**Author**: Claude (proposal author)
+**Status**: awaiting-review
+**Proposed tier**: light
+**Plan review**: none (light tier has no plan)
+**Opened**: 2026-12-11
+**Rules that apply**: `dev/agent_collaboration.md` > "Cairn Plain Language" rule 12 (an error message says what happened, why, and what to do next) and "Review rules" (tier); `dev/rules/protected-surfaces.md` (shipped Python templates are high-risk); `dev/proposals/_template.md` triage (the content scanner is a Security Review trigger); `dev/rules/testing.md`
+
+## Decision summary
+
+Rewrite seven messages from [#121](https://github.com/MSUHydrogeology/cairn/issues/121) so each one says what actually failed and gives the complete next step. No refusal is added, removed or loosened, and no exit code changes. The seven are: `remote.py sync` blaming a hash mismatch when the hash command is missing; `remote.py check` before the first `sync`; the test graph's over-limit refusal leaving out `--files`; the Meter price-file example that the Meter refuses; `environment check --versions` failing with no reason; `environment set` refusing Windows paths typed in Git Bash; and `security_verification.py` reporting the content check as `DEGRADED` without naming the untracked file. I propose the light tier because every change alters only what a tool prints; item 7 touches the content scanner, so the reviewer should say whether that needs a Security Review.
+
+## Context
+
+Two adopters (modflow_tools and LHM) upgrading to 0.11.0 reported these messages in #121: six in the issue body and one in a comment. The board row says "Fix each as a defect". On 2026-12-11 the Maintainer said in chat: "Go ahead and fix #117 now. Write proposals to repair the others in sequence, and get them reviewed." So this is a proposal.
+
+What I checked, by reading the code at `795f3561c` on macOS with Python 3.12.9. I ran nothing on Windows or on a remote host. Each shipped file named below is byte-identical to its `dev/tools/` copy (I compared them with `cmp`).
+
+1. **`sync` hash.** `sync` in `templates/modules/team-gated/remote.py` runs `sha256sum` on the host and prints "SHA-256 differs on the host" when the command exits non-zero *or* the digest is absent. A missing `sha256sum` therefore reads as a mismatch. The module page `templates/modules/team-gated/remote.md` does not mention `path_prefix`; only the docstring example sets it to Git's `usr\bin`.
+2. **`check` before `sync`.** `check` runs `{python} -B dev/tools/remote.py _check_here` on the host with output streamed straight through. If the host's checkout has no `remote.py`, Python prints its own "can't open file" error and nothing else.
+3. **Over-limit refusal.** `_scope_refusal` in `templates/modules/default-on/_test_graph/core/store.py` accepts `--maintainer-approved N` over the routine limit only for a run named with `--files` or for the whole graph. For a run the graph selected itself, the message says "then use --maintainer-approved 29" with no mention of `--files`, so following it is refused again. The `--preview` line "initial launches require --maintainer-approved 29" has the same gap.
+4. **Meter price file.** `templates/core/dev/measurement/README.md` and `dev/measurement/README.md` show `"ratio_version": "<a label for this price list, such as your name and date>"`. `RATIO_VERSION_FORM` in `_meter/pricing.py` requires `cairn-api-token-index/YYYY-MM-DD`. I measured this: a copy of Cairn's own `dev/.cairn/meter-models.json` with its label `cairn-api-token-index/2026-12-01` was accepted, and the same file labelled with a name and a date was refused as `config_invalid`. Every failed check in `validate_models_config_bytes` raises the same bare `ValueError`, so the report says only `models_config_refused`.
+5. **Version query.** `_version` in `templates/skills/_lib/_session/environment.py` runs the program with `PATH` set to `os.defpath`, plus `SystemRoot` and `WINDIR`. That is deliberate: its docstring says "without a shell or inherited secrets". A non-zero exit gives only "version query failed"; the program's output is dropped. A conda `.cmd` launcher that calls `activate.bat` cannot work under that environment.
+6. **JSON on Windows.** `cmd_environment_set` in `templates/skills/_lib/session.py` prints "Environment value is not valid JSON; supply one JSON value." LHM saw `F:\\Users\\...` arrive with its escapes collapsed when typed in Git Bash; forward slashes worked. I have not reproduced this; it is LHM's observation.
+7. **Content check.** In `--dispatcher` mode, `content_scan.py` sends its stderr away from the machine channel and reports exit 2 as "content tripwire could not establish valid current evidence, including a nonempty audited set". `security_verification.py` relays only that `details` text, never the child's stderr (by design, per its `_CONTROL_KEEP` comment). The actual reason, "required audited root 'OPERATOR.md' is absent or contributes no tracked .md/.txt file", appears only under `content_scan.py --audit`. During an upgrade `OPERATOR.md` exists but is not yet committed, and the message does not say that "tracked" means "committed to Git".
+
+## Proposal
+
+Each item keeps its refusal and exit code. New text from a host, a file or a program is shown through the display encoder already used beside it (`encode_display`, or `_safe_render` in the verifier), cut to one line of at most 200 characters.
+
+1. **`sync`.** Tell the two cases apart. If the hash command exits non-zero or prints no 64-character hex digest, print: "sync: could not compute the bundle's SHA-256 on the host: `sha256sum` exited N: <first line of its error>. On a Windows host, add the folder holding `sha256sum.exe`, such as Git's `usr\bin`, to `path_prefix` in the host file." Keep "SHA-256 differs" for a digest that really differs. The module page gains `path_prefix` in its list of host keys, as optional and needed on Windows for `sha256sum`.
+2. **`check`.** Capture the host's output, print it as today, and on a non-zero exit add: "check: the host could not run `dev/tools/remote.py` (exit N). If this host has not been synced yet, run `python dev/tools/remote.py sync <host>` first."
+3. **Over-limit refusal.** For a run that is neither named nor the whole graph, end the message with the whole next step: "Ask the Maintainer to approve this host and these 29 files, then add `--files <the 29 paths listed below> --maintainer-approved 29` to the same command." Give the `--preview` line the same form. The implementer confirms with `--preview` that the named run has the same count, since a named run also adds required canaries.
+4. **Meter.**
+   - Both READMEs show `"ratio_version": "cairn-api-token-index/<YYYY-MM-DD, the day you copied the prices>"` and say the Meter refuses any other form.
+   - `validate_models_config_bytes` records which top-level part it was checking when it refused, from a closed list: `schema`, `ratio_version`, `tiers`, `models`, `tier_rules`, or `file` (a link, the size, not JSON, a missing or unknown top-level key).
+   - `refresh --report` adds a note: "the price file `dev/.cairn/meter-models.json` was refused at `ratio_version`; its form is in `dev/measurement/README.md`." The reason code `models_config_refused`, the closed refresh receipt, and the ledger and export schemas stay as they are. The part name travels in the internal refresh result, as `requested_accounts_ignored` does today.
+5. **Version query.** Keep the reduced environment. On failure, print "version query failed (exit N): <first line of output>. The check runs the program with only the system PATH and no activation; record a program that runs that way, such as the environment's own `python.exe`, not a `.cmd` or `.bat` launcher." I expect a conda environment's `python.exe --version` to work without activation; I have not run it.
+6. **JSON on Windows.** Add the parser's reason and a hint: "Environment value is not valid JSON (<reason, such as Invalid \escape at column 12>). Supply one JSON value. Write Windows paths with forward slashes, such as `{"path": "F:/Users/me/env/python.exe", ...}`: some shells remove backslashes before Cairn sees them." The `value` argument's help says the same in one line.
+7. **Content check.**
+   - In `--dispatcher` mode, an audited-set failure puts its reason into `details`: "content tripwire could not resolve its audited set: <the reason>. Run `content_scan.py --audit` for the full output." Other exit-2 and exit-3 cases keep today's text and gain that last sentence.
+   - The required-root reason says what to do: "required audited root 'OPERATOR.md' has no .md or .txt file committed to Git. If the file exists, commit it; otherwise restore it or fix `content_scan_roots.txt`."
+   - The result stays `DEGRADED`, as the reporter asked.
+
+**Fit and cost.** The changes are in six shipped Python files and two READMEs, each with its `dev/tools/` copy. Nothing new is added beyond the Meter's internal part name; there is no new option, file or public name. After `remote.py` changes, every launcher copy must be refreshed, as its module page already says for any edit.
+
+**Overlaps.** Items 1 and 2 edit `remote.py`, which the [#120 proposal](2026-12-11-claude-adopter-environment-record.md) (`sync` runs `environment init` on the host) and #122 (per-host environment variables) also edit. Items 5 and 6 edit `environment.py` and `session.py`, which the #120 and [#123](2026-12-11-claude-environment-folders.md) proposals also edit. Item 4 is in the Meter, beside the accepted, on-hold [Meter handoff proposal](2026-12-10-codex-meter-handoff-and-coverage.md). These are message lines in different functions, so the order only decides who rebases; I suggest landing this after #120 and #123.
+
+**Tier.** Light. The tier rule gives heavy when a change "alters what a high-risk surface does or accepts"; these change only printed text. Item 7 edits the content scanner, which the proposal template's triage lists as a Security Review trigger, but the assurance-path list scopes that to changes in what the surface does or accepts. Its new `details` text comes from the roots manifest, a tracked file the scanner already reads, and reaches the terminal through `_safe_render` as every child's `details` does today. If the reviewer or the Maintainer reads the trigger more strictly, item 7 can be split into its own heavy change and items 1 to 6 stay light.
+
+**Refusals.** No refusal is added, so the upgrade-path attacker analysis in "Review rules" does not apply.
+
+## Rationale
+
+Each message sent an adopter's agent the wrong way: chasing a hash mismatch that did not exist, reading source to find a label format, or getting refused twice by following the printed fix. Rule 12 asks for what happened, why, and what to do next. Every fix here uses facts the tool already has at the point it prints.
+
+## Alternatives considered
+
+- **Fix each as a cheap defect, as the board row says.** The defect rule allows no new function, option or public name and no change to a high-risk surface; items 4 and 7 need a small new path for the reason, and all seven files are shipped Python templates. The Maintainer also asked for proposals.
+- **Item 6: read the value from a file or standard input.** That avoids shell quoting entirely but adds an option. Forward slashes already work, so a hint is enough for now.
+- **Item 5: pass the user's `PATH` to the version query.** That would let `.cmd` launchers work, but it undoes the no-inherited-environment rule the function promises.
+- **Item 7: relay the child's stderr.** The verifier deliberately relays only `details`; widening that is a real Security Review question and is not needed here.
+- **Do nothing.** Each adopter keeps rediscovering these by reading code, as both did.
+
+## Documentation / doctrine surface
+
+Descriptive layer only: the remote module page (`templates/modules/team-gated/remote.md`, and its copy `dev/modules/remote.md`) gains `path_prefix`, and both measurement READMEs fix the `ratio_version` example. No rule, doctrine or `AGENTS.md` text changes. The changelog entry goes in at the archive commit.
+
+## Evidence / verification plan
+
+Measured so far: item 4's acceptance and refusal, as above. Everything else is from code reading.
+
+During implementation, I propose one direct check per item, run once on macOS:
+
+- items 1 and 2 with a stub host command that exits non-zero;
+- item 3 with a `--preview` on a selection over the limit;
+- item 4 with the refused file above;
+- item 5 with a stub program that exits 1;
+- item 6 with a backslash-collapsed value;
+- item 7 with an untracked required root in a temporary repository.
+
+A permanent test is added only where a promise changes: `sync` and `check` (in `tests/test_remote_tool.py`), and the content scanner's dispatcher result (in `tests/test_content_scan.py`). Following `dev/rules/testing.md`, these check the case the tool reports, not its wording. Graph results for the touched files are refreshed in the usual batch. Windows behaviour (items 1, 5, 6) is not checked here; I would ask LHM to confirm after release.
+
+## Signals the change is wrong
+
+- An adopter follows one of the new messages and is still refused, or is sent somewhere wrong.
+- On Windows, a forward-slash interpreter path is stored but later fails a check that a backslash path passes.
+- A reviewer finds that item 7's `details` text lets a manifest entry put something into the verifier's report that it could not put there before.
