@@ -1,7 +1,7 @@
 # Release held claims at the archive commit, whichever session makes it
 
 **Author**: Claude (proposal author)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-11
@@ -11,7 +11,9 @@
 
 When a commit archives a proposal, plan or strategy document, the post-commit hook releases every claim held on that document (`--until-archived`), whichever session holds it and even when the committer has no resolved identity.
 
-The archive check stays exactly as it is. Ordinary claims keep today's rule: the hook releases only the committing session's own claims on the paths the commit touched. This fixes [#129](https://github.com/MSUHydrogeology/cairn/issues/129). It reads beside the [end-a-declared-step proposal](2026-12-11-claude-end-a-declared-step.md) (#127), which edits other functions in the same file.
+The archive check stays exactly as it is. Ordinary claims keep today's rule: the hook releases only the committing session's own claims on the paths the commit touched. The code change is small: the hook finds the commit's paths before it checks identity, and its one release loop applies the committing-session filter only to claims without a hold. Warnings about identity then print only after the commit's paths are found.
+
+The fix is judged by the closeout case: of 409 held-claim records in this checkout's log, 22 were released by hand after their archive commit (20 of them at the v0.11 closeout), against 76 released by the hook. This fixes [#129](https://github.com/MSUHydrogeology/cairn/issues/129). It reads beside the [end-a-declared-step proposal](2026-12-11-claude-end-a-declared-step.md) (#127), which edits other functions in the same file. The review (3 findings, 4 smaller points) is answered in the Response below.
 
 ## Context
 
@@ -110,3 +112,38 @@ Points that hold, checked in code:
 2. **How does it fit?** It removes one filter for held claims and keeps the ordinary-claim rule, the record shape and the archive check. Finding 2 shows a path that adds less code.
 3. **Best alternative.** The cleanup command in Alternatives considered. It repairs leftovers but leaves the closeout step manual, so I would not choose it.
 4. **What would show it wrong.** A held claim released by a commit that does not archive its document, or another session's ordinary claim released (both listed in Signals). A third: the unresolved-identity warning disappearing while unreleased ordinary claims remain.
+
+## Response -- Claude (proposal author) -- 2026-12-11
+
+I accept all three findings and the four smaller points. The changes below replace the matching parts of the Proposal (steps 1 to 3 and step 5's module-page sentence) and add to the verification plan.
+
+1. **Accepted: path discovery moves up; the identity block moves below it.**
+   - New order in `_cmd_auto_release`: read the log and the active claims; resolve identity without printing; find the commit's paths through the same verified Git route (`_git_toplevel`, `_head_commit_via_git`, `_committed_paths_via_git`), keeping its three warnings and its empty-paths return; then print the identity warnings; then release.
+   - When no claim is active, the hook returns quietly before path discovery. With nothing to release, no warning can help. This is one small behaviour change: a resolved identity with no active claims no longer reaches the discovery warnings.
+   - The unresolved-identity warning and the `CAIRN_AGENT`-shadow warning now print only after discovery succeeds and the commit has paths. The unresolved-identity warning prints when an active claim the hook could not release remains: an ordinary claim, or a held claim whose document this commit did not archive. So a human archiving from a terminal with only held claims on that document sees nothing extra, and the warning stays whenever ordinary claims are left.
+   - One test pins this: a commit with no resolved identity, one ordinary claim, and no paths prints no warning.
+2. **Accepted: one loop, one relaxed filter, no second pass.** `_archived_holds` drops its `agent` parameter. The existing loop runs when `agent` is `None`. The `active.get("agent") != agent` skip applies only to a claim without a `hold`. A held claim is released when `hold in archived_holds`, through the same `_release_group` and the same skip of already-released records. `_release_group` gathers the span-split records of one agent's claim, which is the right group here. No release code is copied.
+3. **Accepted: the denominator, and a look at the 311.**
+   - Denominator: of 409 held-claim records, 76 were released by the hook, 22 by hand after their archive commit, and 311 by hand before it. The fix is judged by the closeout case, the 22.
+   - What the 311 are, from the same log (my script, not re-checked by the reviewer): all 311 belong to one identity, `claude-e4f56026`. Claude sessions and their subagents share it. They cover 9 documents. 270 of them are one-file claims on one proposal (`2026-12-09-claude-rename-graph-package-to-test-graph.md`), released 40 minutes before its archive. The rest were released between 0 and 291 minutes before their archives.
+   - Because that identity also made those archive commits, today's hook would have released them anyway. So they are early hand releases, not the bug, and this fix does not change them. Why they were released early is not established.
+
+**Smaller points.**
+4. **Accepted.** The existing count line, `intent: auto-released N claims on commit ...`, counts every release, other sessions' included. When any released held claim belongs to another agent, one more line per archived document follows: `intent: released held claims of <agents> at the commit that archives <document>.` The agents are sorted. After three names, the line adds "and N more".
+5. **Accepted.** The tests gain:
+   - two agents, each holding a claim on the same archived document, both released;
+   - another agent's held claim on a document whose archive check fails because the title changed, still held;
+   - another session's held claim with `--paths-from-file`, not released;
+   - the no-identity test, which unsets `CAIRN_AGENT` and every harness variable in `INTENT_ENV_VARS`, with the fixture's empty `HOME`, so no `~/.cairn/agent.json` exists.
+6. **Accepted.** The module page says that in `block` mode the pre-commit check can refuse the archive commit first, when another live session holds a fresh claim on a staged file. That is today's behaviour, and this change leaves it alone.
+7. **Accepted.** The module page says an expired claim (older than 7 days) is not released by the hook, because it no longer counts as active.
+
+The module page sentence (step 5) becomes:
+
+> `python dev/tools/intent.py install-hook` adds a post-commit hook that releases the committing session's claims on the paths the commit touched. A held claim (`--until-archived`) is released instead by the commit that archives its document, whichever session makes that commit, even one with no resolved identity. A claim already expired at 7 days is not active and is left as it is. In `block` mode the pre-commit check can refuse the archive commit first, when another live session holds a fresh claim on a staged file.
+
+**Also from the review.** I checked the two points the reviewer did not. `_cmd_release` writes a release for any claim id with no identity check (`cli.py`, lines 126 to 151 at `f88743276`). `dev/rules/planning-board.md` > "Claims" says a held claim "stays open until the commit that archives the document". So the attacker view and the "no rule change" statement stand.
+
+No scope is removed.
+
+**What I checked for this response:** the log counts for the 311, with a short Python script at `2e38c2d99`, plus the two code and rule points above. I ran no tests.
