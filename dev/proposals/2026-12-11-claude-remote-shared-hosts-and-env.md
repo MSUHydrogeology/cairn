@@ -1,7 +1,8 @@
 # Remote: document shared host files and take per-host environment variables
 
 **Author**: Claude (proposal author)
-**Status**: awaiting-review
+**Status**: accepted
+**Tier**: heavy (Maintainer Decision, 2026-12-11)
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
@@ -26,7 +27,7 @@ This proposal makes three repairs to `remote.py` and one to the test graph. Afte
    - The remote and test-graph module pages say that a run's scratch folder and the graph's copy of the source are readable only by the account that started the run. Cairn does not widen them.
 4. **Windows variable names in the graph: code.** From the fourth #122 comment. The graph's `native.child_env` keeps a short list of variables for MATLAB and other native programs. On Windows, Python upper-cases every variable name, so the listed `SystemRoot` never matches and is dropped, and MATLAB crashes at start. `child_env` compares upper-cased names on Windows and exact names elsewhere, as LHM's local patch does.
 
-It changes what a high-risk surface accepts and puts host-file text into a remote shell command, so I propose the heavy tier. The review (REVISE, 5 findings and 4 smaller points) is answered in the Response below, which amends the Proposal. The two Revisions at the end add items 3 and 4, which have not been reviewed, so the status is back to awaiting-review.
+It changes what a high-risk surface accepts and puts host-file text into a remote shell command, so I propose the heavy tier. The review (REVISE, 5 findings and 4 smaller points) is answered in the Response below, which amends the Proposal. The two Revisions at the end add items 3 and 4, which have not been reviewed, so the status is back to awaiting-review. Accepted by the Maintainer on 2026-12-11 at heavy tier with both Revisions and no further reviews (see the Decision below).
 
 ## Context
 
@@ -271,3 +272,19 @@ A keep-list must not widen, while a refuse or drop list is safer when wider. Als
 **Fit and cost.** Two lines in `child_env` and one test. The test graph is test tooling, not a high-risk surface, so part 4 adds no tier reason of its own; it rides with this proposal because it is the same bug reported on the same issue. The changelog entry joins this proposal's.
 
 **Scope delta**: widened to take in the fourth #122 comment: `native.child_env` compares names upper-cased on Windows. The suggested shared helper is not taken, for the reasons above.
+
+## Decision -- Maintainer -- 2026-12-11
+
+**Tier**: heavy
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**ACCEPTED at heavy tier, with both Revisions, no further reviews.** Recorded by Claude Opus 5.5 at the Maintainer's direction. Claude asked: "Do you accept the revised #122 at heavy tier, without a second proposal review?" The Maintainer wrote:
+
+> Yes, I accept the revised #122 at heavy tier, no additional reviews
+
+Claude then said the second Revision (the Windows name-case fix in the graph's `child_env`, from the 18:36Z issue comment) was still being written and asked whether the acceptance covered it. The Maintainer wrote:
+
+> Go ahead and add that clarification/addition to #122
+
+The proposal is accepted as revised: items 1 to 4. Items 3 and 4 have had no proposal review, by the Maintainer's word; the plan's Security Review reads them with the rest. The Revision's choice not to add the shared name-matching helper the issue suggested stands, for the reasons given there.
