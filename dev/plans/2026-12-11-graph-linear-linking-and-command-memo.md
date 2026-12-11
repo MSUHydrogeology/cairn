@@ -1,7 +1,7 @@
 # Plan 1: Linear linking and command-wide memoization (#130)
 
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-graph-link-speed.md](../proposals/archive/2026-12-11-claude-graph-link-speed.md)
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/testing.md`; `dev/agent_collaboration.md`
@@ -124,3 +124,11 @@ I checked (Python `3.13`, macOS): `diff -rq -x __pycache__ dev/tools/_test_graph
 - **Correctness and edge cases.** `languages.summarize` freezes all `config` keys that any reader's `summarize` accesses (`_READER_CONFIG_KEYS`, verified across all 11 readers and `scan.py`), freezes `needles` via `frozenset(needles)`, keeps `None` hits distinct via `if key in bucket`, and leaves every caller non-mutating (`build_index` copies before adding completed links/owners; `_plugin_calls` and `coverage` only read keys). `_guards` uses `index.setdefault('guardMemo', {})`, returns fresh `set(...)` copies, and resets `index['guardMemo'] = {}` in both `select_tests` and `result_keys` whenever `index['added']` is assigned. Two non-blocking observations: (1) in `matlab/reader.py::complete_snapshot`, when `private_other` is non-empty, `links` emits `private_by_name` matches before `private_other` matches instead of interleaving them in `parsed` insertion order (valid MATLAB identifiers are ASCII `[A-Za-z0-9_]+` and `select.py` consumes `links` by unique bound name and target set); (2) `test_guards_memo_isolates_sets_and_resets_when_added_changes` exercises `index['added']` with a new test file rather than a newly added code module guarded by an existing test's bare `Guards:` entry, though both `index['added']` assignments unconditionally reset `index['guardMemo']`.
 
 **Briefing for the Maintainer.** Commit `4060a7f4e` delivers Plan 1's linear linking and command-wide memoization with verified twin parity, lockfile integrity, and green graph results on the three directly guarding test suites (`tests/test_test_graph_matlab_reader.py`, `tests/test_test_graph_coupling.py`, `tests/test_test_graph_port.py`). No finding or Maintainer decision is open; the remaining `16` stale test files can refresh in a batch under `dev/rules/testing.md`, and Plan 2 (`facts.json`) can proceed next as scheduled.
+
+## Implementation closeout -- Antigravity -- 2026-12-11
+
+- Implementation commit `4060a7f4e` received `ACCEPT` from independent Code Reviewer (`Neon`, `flash`, medium tier) at `7e9118eff` with 0 blocking findings.
+- Disposition of the two non-blocking observations:
+  1. `matlab/reader.py::complete_snapshot` interleaving when `private_other` is non-empty — accepted without change (`select.py` consumes `links` by unique bound name and target set, and valid MATLAB identifiers match `[A-Za-z0-9_]+`).
+  2. `tests/test_test_graph_matlab_reader.py::test_guards_memo_isolates_sets_and_resets_when_added_changes` coverage of `index['added']` — accepted without change (both `select_tests` and `result_keys` unconditionally reset `index['guardMemo'] = {}` whenever `index['added']` is assigned).
+- Status set to `ready-to-archive`; Plan 2 (`facts.json` persisted cache) opens next for [#130](https://github.com/MSUHydrogeology/cairn/issues/130).
