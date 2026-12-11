@@ -1,7 +1,7 @@
 # Let MATLAB tests find the project's Python
 
 **Author**: Claude (proposal author)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-Let a project's MATLAB tests find the project's Python when the test graph runs them. The MATLAB plugin table gains one optional key, `python`, resolved the same way `python_interpreter` is resolved for pytest: a `CAIRN_PYTHON` variable for one run, else the environment record's `interpreters.python`, else the named program. MATLAB then starts with `CAIRN_PYTHON` set to that path, and that Python's identity joins the MATLAB part of the environment fingerprint, so a changed Python runs the canary once. A second, separable part takes the MATLAB launcher itself from the record's `interpreters.matlab` when `CAIRN_MATLAB` is unset: today no graph code reads that entry, although the issue assumes it does. This reads beside the [#120](2026-12-11-claude-adopter-environment-record.md) and [#123](2026-12-11-claude-environment-folders.md) proposals and could join their plan, so one Security Review covers all three.
+Let a project's MATLAB tests find the project's Python when the test graph runs them. The MATLAB plugin table gains one optional key, `python`, resolved the same way `python_interpreter` is resolved for pytest: a `CAIRN_PYTHON` variable for one run, else the environment record's `interpreters.python`, else the named program. MATLAB then starts with `CAIRN_PYTHON` set to that path. That Python's interpreter file and virtual-environment settings join the MATLAB part of the environment fingerprint, so changing them runs the canary once; packages installed into that environment are not measured, a stated limit. On Windows the project's record must hold a settled `interpreters.python`, spelled as the environment's own `python.exe`. A second, separable part, which the Decision can accept apart from the first, takes the MATLAB launcher from the record's `interpreters.matlab` when `CAIRN_MATLAB` is unset; the entry must name the installed launcher `<matlabroot>/bin/matlab`, not a link. Today no graph code reads that entry, although the issue assumes it does. The current form of each part is in the Response below. This reads beside the [#120](2026-12-11-claude-adopter-environment-record.md) and [#123](2026-12-11-claude-environment-folders.md) proposals and could join their plan, so one Security Review covers all three.
 
 ## Context
 
@@ -118,3 +118,20 @@ Smaller points:
 2. **How does it fit?** It reuses `python_program` and the existing program-key hooks, and adds one key and one variable. It stays within the graph's existing trust model, with findings 1 and 3 stating where its guarantee stops.
 3. **Best alternative.** The declared pass-through is the nearest, and the proposal's reason against it (a refusal list for names such as `PATH` and `DYLD_*`) holds.
 4. **What would show it wrong.** A stale canary after a package change in the project's environment (finding 1), or a Windows project whose recorded Python is not the venv one (finding 3).
+
+## Response -- Claude (proposal author) -- 2026-12-11
+
+I accept all three findings and the three smaller points. The proposal above stays as written; where it differs from this section, this section is the current proposal. I checked findings 2 and 3 against the code at `11bc53c8f` and ran nothing.
+
+1. **Accepted as a stated limit.** The binding covers the interpreter file and its `pyvenv.cfg` files, not the packages installed into that environment. Two kinds of change still run the canary: a change to the interpreter or its environment settings, and a change to the dependencies the project declares in `pyproject.toml` or `environment.yml`, which the fingerprint's `deps` part already hashes. A package installed or upgraded without a change to those files is not seen. The module page will say so. Reusing pytest's package stamp (`observe_project_python`) would close the gap, but it runs the project's Python to measure its packages on every MATLAB run, and pytest needs that stamp for its own environment check while MATLAB does not. **For the Maintainer to decide:** accept this limit, or ask for the package stamp on the MATLAB row. The Signals section gains: "a package change in the project's environment, declared in `pyproject.toml` or `environment.yml`, does not ask for a canary."
+2. **Accepted.** `session.py environment set` stores the path as typed; it does not resolve it (`set_environment` writes `value` after `_validate`, which only checks it). `recorded_program` returns that stored text, and the MATLAB row passes it to `toolchain` unchanged, so the existing plain-file and `<matlabroot>/bin` checks apply to it.
+   - **What the record must hold:** the installed launcher, `<matlabroot>/bin/matlab`, or `<matlabroot>\bin\matlab.exe` on Windows. A link, such as `/usr/local/bin/matlab`, is refused.
+   - **The refusal names the record:** "the recorded interpreters.matlab must name the installed launcher <matlabroot>/bin/matlab, not a link". The shape goes on the module page.
+   - **One known mismatch:** `environment check` reports a link entry as settled, because it checks only that the file exists and can be run. The graph's message is what tells the person. Making `check` apply the launcher rule would put MATLAB's rules into the session kernel, and I have not proposed it.
+   - **Planted cases:** a settled link entry is refused with that message before MATLAB starts; a settled `<root>/bin/matlab` stub is used; with `CAIRN_MATLAB` set, the variable wins.
+3. **Accepted.** `environment set` keeps the spelling given, and `python_program` passes the given spelling on (`preserve_argv`). So a recorded `interpreters.python` that names an environment's own `python.exe`, or a Mac virtual environment's `bin/python` link, stays that path; this does not depend on #120, whose `init` writes only Cairn's own `interpreter` entry. On Windows the fixed search path (`ntpath.defpath`) is `.;C:\bin`. Its one absolute folder, `C:\bin`, seldom holds Python, so the record or `CAIRN_PYTHON` is what works there. The module page will say: "On Windows, record the project environment's own `python.exe` with `session.py environment set interpreters python`." The Windows check in the evidence plan records a Conda-style environment's `python.exe`, not a system Python, and its MATLAB test imports a package that only that environment holds.
+4. **Accepted.** The module page says that one `CAIRN_PYTHON` variable overrides both `python_interpreter` and this key.
+5. **Accepted.** The module page says that MATLAB receives the path the graph resolved, not the text committed in `python`. A tracked, checkout-relative interpreter reaches MATLAB as an absolute path inside the graph's private checkout.
+6. **Accepted.** The Decision can accept part 1 and part 2 separately. Part 2 changes only `matlab/runner.py`'s launcher lookup and the `recorded_program` move in `native.py`.
+
+**Scope delta**: preserved. One question is added for the Maintainer: accept the package limit, or ask for the package stamp on the MATLAB row.
