@@ -1,7 +1,8 @@
 # Consumer: write only in the pass worktree, and report anything left outside it at hand-back
 
 **Author**: Claude (proposal author)
-**Status**: awaiting-decision
+**Status**: accepted
+**Tier**: light (Maintainer Decision, 2026-12-11)
 **Proposed tier**: light
 **Plan review**: none (light tier has no plan)
 **Opened**: 2026-12-11
@@ -16,7 +17,7 @@ Add a few sentences to the Consumer module so that a pass cannot leave unexplain
 
 The review (REVISE, 6 findings) is answered in the Response below, which amends the three edits.
 
-The issue's second suggestion, rules for guidance a pass writes, is not taken: the module already says the Consumer never adds anything. Stale tool names in tracked files are the [#119 proposal](2026-12-11-claude-upgrade-leftovers.md)'s job. The change is a few sentences in a Cairn-only module, outside its Safeguards, so I propose the light tier. The board wants this before the v0.12 Consumer run.
+The issue's second suggestion, rules for guidance a pass writes, is not taken: the module already says the Consumer never adds anything. Stale tool names in tracked files are the [#119 proposal](2026-12-11-claude-upgrade-leftovers.md)'s job. The change is a few sentences in a Cairn-only module, outside its Safeguards, so I propose the light tier. The board wants this before the v0.12 Consumer run. Accepted by the Maintainer on 2026-12-11 at light tier (see the Decision below).
 
 ## Context
 
@@ -123,3 +124,15 @@ I accept all six findings. The three edits now read as follows, and they replace
 No scope is removed. The cost is unchanged apart from one `git hash-object` per listed path at start and at hand-back.
 
 **What I checked for this response:** the installer search above, and step 7's Output line in `dev/modules/consumer.md` (line 112). I ran nothing else.
+
+## Decision -- Maintainer -- 2026-12-11
+
+**Tier**: light
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**ACCEPTED at light tier.** Recorded by Claude Opus 5.5 at the Maintainer's direction. Claude asked: "Do you accept #125 at light tier?" The Maintainer wrote:
+
+> I accept #125 at light tier
+
+The proposal as answered in the Response above is accepted. As a light proposal it has no plan; this file is its implementation and verification record. It lands before the v0.12 Consumer run.
