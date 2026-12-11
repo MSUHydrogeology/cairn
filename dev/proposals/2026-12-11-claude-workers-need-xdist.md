@@ -1,7 +1,8 @@
 # Refuse `run -n` at once when pytest-xdist is missing
 
 **Author**: Claude (proposal author)
-**Status**: awaiting-decision
+**Status**: accepted
+**Tier**: light (Maintainer Decision, 2026-12-11)
 **Proposed tier**: light
 **Plan review**: none (light tier has no plan)
 **Opened**: 2026-12-11
@@ -14,7 +15,7 @@
 1. **Before the selection analysis** (`board_report`), the run checks whether that Python can import `xdist`. If it cannot, the run stops with "`-n` needs pytest-xdist". For the tools' own Python, the check comes first in `_prepare_run`. For a project Python, it uses the existing probe. In a project with graph plug-ins, such as MATLAB, that probe comes after one read of the working tree.
 2. **In the plug-in**, the launch check names which condition failed. A requested `-n` that pytest did not load gets its own message. This catches the cases the first check cannot see.
 
-No run that works today is refused. No exit code changes: both refusals exit 4, as today's does. I propose the light tier. The review (REVISE, 3 findings, 2 smaller points) is answered in the Response at the end, which amends Proposal sections 1 and 2 and the verification plan.
+No run that works today is refused. No exit code changes: both refusals exit 4, as today's does. I propose the light tier. The review (REVISE, 3 findings, 2 smaller points) is answered in the Response at the end, which amends Proposal sections 1 and 2 and the verification plan. Accepted by the Maintainer on 2026-12-11 at light tier; it lands after the #126 plan, which edits the same files (see the Decision below).
 
 ## Context
 
@@ -164,3 +165,15 @@ I accept all three findings and both smaller points. The changes below replace t
 I ran no graph run and nothing on Windows.
 
 **Scope delta**: preserved.
+
+## Decision -- Maintainer -- 2026-12-11
+
+**Tier**: light
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**ACCEPTED at light tier.** Recorded by Claude Opus 5.5 at the Maintainer's direction. Claude recommended light tier, landing after the #126 plan because both edit `store.py` and `tests/test_test_graph_port.py`, and asked: "Do you accept #131 at light tier?" The Maintainer wrote:
+
+> I accept #131 at light tier
+
+The proposal as answered in the Response above is accepted. As a light proposal it has no plan; this file is its implementation and verification record.
