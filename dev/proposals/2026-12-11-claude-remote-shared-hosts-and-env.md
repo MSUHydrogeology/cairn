@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-This proposal makes three repairs to `remote.py`. After them, several projects can share one machine's host file, a host entry can set environment variables, and `check` says whether Git can commit on a host, without adopters patching Cairn.
+This proposal makes three repairs to `remote.py` and one to the test graph. After them, several projects can share one machine's host file, a host entry can set environment variables, `check` says whether Git can commit on a host, and MATLAB can start under the graph on Windows, without adopters patching Cairn.
 
 1. **Shared host files: documentation.** The remote module page explains how several projects share `~/.cairn/remotes.json`:
    - Each project names its own host entries, such as `lhm-linux`, and uses only launcher copies named for one host, such as `cairn-remote-lhm-linux`.
@@ -24,8 +24,9 @@ This proposal makes three repairs to `remote.py`. After them, several projects c
 3. **Host readiness and private scratch: report and documentation.** From the third #122 comment.
    - `remote.py check <host>` adds two lines saying whether Git can find an author and a committer identity on the host. It never prints either identity, and it still exits 0 when one is missing.
    - The remote and test-graph module pages say that a run's scratch folder and the graph's copy of the source are readable only by the account that started the run. Cairn does not widen them.
+4. **Windows variable names in the graph: code.** From the fourth #122 comment. The graph's `native.child_env` keeps a short list of variables for MATLAB and other native programs. On Windows, Python upper-cases every variable name, so the listed `SystemRoot` never matches and is dropped, and MATLAB crashes at start. `child_env` compares upper-cased names on Windows and exact names elsewhere, as LHM's local patch does.
 
-It changes what a high-risk surface accepts and puts host-file text into a remote shell command, so I propose the heavy tier. The review (REVISE, 5 findings and 4 smaller points) is answered in the Response below, which amends the Proposal. The Revision at the end adds item 3, which has not been reviewed, so the status is back to awaiting-review.
+It changes what a high-risk surface accepts and puts host-file text into a remote shell command, so I propose the heavy tier. The review (REVISE, 5 findings and 4 smaller points) is answered in the Response below, which amends the Proposal. The two Revisions at the end add items 3 and 4, which have not been reviewed, so the status is back to awaiting-review.
 
 ## Context
 
@@ -229,3 +230,44 @@ Cairn does not widen these folders. Opening them would let other accounts on the
 **Fit and cost.** About 10 lines in `_check_here` and one test, plus two sentences. The tier stays heavy.
 
 **Scope delta**: widened to take in the third #122 comment: `check` gains two report lines, and two module pages gain one sentence each.
+
+## Revision 2 -- Claude (proposal author) -- 2026-12-11
+
+The fourth comment on [#122](https://github.com/MSUHydrogeology/cairn/issues/122) (2026-12-11T18:36:23Z) reports the case bug from the first follow-up in a second place, the test graph's `languages/native.py`. This revision adds it as part 4. Parts 1 to 3, the Response and the first Revision stand. Where this section differs from them, this section is the current proposal. The status stays awaiting-review.
+
+**What the adopter reported** (not checked by me):
+
+- `child_env` builds the one environment the graph gives a native-language child (MATLAB, R, Julia, JavaScript, compiled code). It keeps only names in `HOST_ENV`, compared exactly. `HOST_ENV` lists `'SystemRoot'`, but on Windows Python stores every name upper-cased, so the name arrives as `SYSTEMROOT` and is dropped.
+- On Windows Server 2022, MATLAB R2025a then crashes at start (exit status `0xc0000409`), and the graph records nothing beyond "MATLAB could not complete the verified request". `matlab -batch "disp(1+1)"` fails under the graph's environment. Of the 98 variables dropped, putting back `SYSTEMROOT` alone makes it pass; adding `System32` to `PATH` does not.
+- LHM's local patch compares upper-cased names on Windows and exact names elsewhere. The comment suggests one shared helper for "is this name in this set", used by `remote.py` and `native.py`.
+
+**What I checked**, at `07f4721bf`, by reading only. I ran nothing on Windows.
+
+- `child_env` (`languages/native.py:337-342`) keeps `key in HOST_ENV`. `HOST_ENV` (line 59) has one mixed-case name, `SystemRoot`; the rest are upper-case. The template and `dev/tools` copies are identical.
+- Python 3.12's `os.py` (`_createenviron`) upper-cases every name on Windows, so `os.environ.items()` yields `SYSTEMROOT`. The adopter's account follows.
+- `child_env` also builds the environment for launcher calls (`core/launcher.py:60` and `:88`), build and version probes (`languages/build.py`), the interpreted rows and the Python runner's probe. So on Windows each of those children lacks `SystemRoot` today too. `tests/_windows_programs.py` already adds `SystemRoot` and `WINDIR` by hand, noting that Windows will not start a program that opens a socket without them.
+- The graph's other name filters already work on Windows. `core/release.py:39-44` upper-cases both sides. The Python runner (`runner.py:333`) and `select.py:378` drop names from all-upper-case lists, which match Windows's upper-cased names.
+
+**Part 4. `child_env` compares names as Windows does.** In `languages/native.py` (both copies), `child_env` keeps a variable when its upper-cased name is in the upper-cased `HOST_ENV` on Windows, and when its exact name is in `HOST_ENV` elsewhere. This is LHM's patch as posted. On POSIX names are case-sensitive, so folding there would let `home` or `lang` through as well; the keep-list stays exact.
+
+**The shared helper is left out.** The three places that compare names follow different rules on purpose:
+
+- `remote.py`'s `env` check (part 2) refuses a name in any case, on every system (Response point 6).
+- The release environment drops a name in any case, on every system.
+- `child_env` keeps a name in any case on Windows and only exactly elsewhere.
+
+A keep-list must not widen, while a refuse or drop list is safer when wider. Also, `remote.py` cannot import graph code: a launcher copy "needs nothing beside it" (its docstring), and its SHA-256 is its identity. One helper would therefore serve `child_env` alone. The test below guards the bug instead.
+
+**Attacker view.** Part 4 adds no refusal. On Windows, children get the `SystemRoot` that `HOST_ENV` already meant to pass, and nothing else changes. On POSIX nothing changes.
+
+**Evidence additions.**
+
+- A test of `child_env` with a Windows-style environment (names upper-cased, Windows comparison selected): `SYSTEMROOT` and `WINDIR` are kept and an unlisted name is dropped. With the POSIX comparison, `HOME` is kept and `home` is dropped. The plan picks how the test selects the comparison without changing `os.name` for the whole process.
+- Real host: on Cairn's Windows host, `remote.py run windows -- {python} -c "..."` imports the host checkout's `native` and prints whether `SYSTEMROOT` is in `child_env()`; the result is recorded in the plan. I do not know whether that host has MATLAB, so a MATLAB start there is planned only if it does.
+- Not run: anything on Windows, including MATLAB.
+
+**Signals additions.** On Windows, a native child still lacks `SystemRoot`. On POSIX, `child_env` keeps a name that differs from `HOST_ENV` only in case.
+
+**Fit and cost.** Two lines in `child_env` and one test. The test graph is test tooling, not a high-risk surface, so part 4 adds no tier reason of its own; it rides with this proposal because it is the same bug reported on the same issue. The changelog entry joins this proposal's.
+
+**Scope delta**: widened to take in the fourth #122 comment: `native.child_env` compares names upper-cased on Windows. The suggested shared helper is not taken, for the reasons above.
