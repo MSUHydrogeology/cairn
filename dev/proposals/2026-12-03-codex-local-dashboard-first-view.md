@@ -140,4 +140,4 @@ Scribed by Codex.
 
 The Maintainer moved the local release-board reader to v0.11: “I'd like to
 postpone this reader to v0.11.” The accepted visual pilot follows the reader
-in that release. [Roadmap](../PLANNING.md#v011)
+in that release. [Roadmap](https://github.com/MSUHydrogeology/cairn/blob/v0.11.0/dev/PLANNING.md#v011)
