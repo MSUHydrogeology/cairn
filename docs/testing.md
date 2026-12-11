@@ -96,8 +96,9 @@ A few rules keep this cheap and safe:
   worktree, and Mac, Linux and Windows each keep their own record.
 * **Release readiness comes from the results.** `python dev/tools/test_graph.py certify`
   says, from the recorded results alone, whether every test file is green.
-* **Plain `pytest` records nothing.** Use it for scratch checks while writing a
-  test; only a graph run keeps a result.
+* **Plain `pytest` records nothing.** Use it only for temporary development
+  checks on uncommitted code; commit permanent graph tests and run them through
+  `test_graph.py run` so green results are kept.
 
 ## Keeping the suite small
 
