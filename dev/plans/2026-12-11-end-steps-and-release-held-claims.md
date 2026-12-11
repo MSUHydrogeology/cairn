@@ -204,6 +204,37 @@ It would fail if `--end` wrote a record the Meter does not read as an end. It is
 Run applicable standing prose gates (`claim_check.py`, `link_check.py`, `tests/check_cairn.py`) on the plan, docs and board, and `test_graph.py run -n 2 --files ...` on committed code and test changes.
 <!-- cairn:end verification-commands -->
 
+## Plan review -- Claude (Reviewer, subagent) -- 2026-12-11
+
+Role: Reviewer. Verdict: REVISE, one small blocking fix. The plan is sound and I would accept it once item 1 below is changed. I read the plan and the live files at `4060a7f4e`; I ran no tests, installs or probes.
+
+**What I measured.**
+- `cmp` is silent for `_intent/cli.py`, `_meter/scan.py` and `work-intents.md` against their installs, so the twin claim holds. `python install/verify_integrity.py --target .` exits 0 (157 rows match).
+- Every quoted anchor exists: the stage bullet and hook bullet in `work-intents.md` (lines 34 and 51 to 54), "stage it at once" in both measurement READMEs (template line 77, local line 153), the local README's "disabled or unavailable; it does not collect." (line 95), and both "declares it first" phrases in the two collaboration guides.
+- `_cmd_stage`, `_close_archived_stage`, `_archived_holds` and `_cmd_auto_release` read as the plan describes. `ARCHIVE_STAGE_END` is not in `STAGE_RESERVED_NAMES`, so `write_stage` accepts it for the end marker. The Meter's `_tie_instant` (`stages.py` line 245) returns untied for it, as the plan says.
+- `scan.py` `_main` does collapse "enabled" into the "unavailable" line (the `else` branch before line 1294), so the Meter change fixes a real mislabel. The scoped `--finalize PATH` form exists in `scaffold.py upgrade --help`.
+
+**Foundations**
+
+1. **What already exists?** The reuse is right: `write_stage` for the marker, the ordering guard of `_close_archived_stage`, one release loop with one filter relaxed. I found no existing helper that already returns a run's latest declaration, so `_run_declarations` earns its place with three callers. `_held_release_notes` has one caller; folding it into the handler would save a symbol, but it is private and small, so I do not ask for it.
+2. **Is the arc complete?** Almost. Twins, lockfile, both measurement READMEs, both guides, the Meter, the tests and the changelog timing are all named. The gaps are items 1 and 3 below.
+3. **Is there a simpler set of changes, including fewer tests?** No. The tests are grouped by refusal class, as the rules ask. Each one would fail if its promise broke.
+
+**Findings**
+
+1. **Blocking (small): the plan drops the one warning that fits `--end`.** Item 2 of Commit 1 says the "a delegated agent cannot supply its own ID" warning stays on `--step` and `--close-archive` only. The module page text the plan adds says a delegated agent that cannot supply its own ID must not run `--end`, "because it would end its parent's step". The tool cannot tell, so the warning is the only runtime sign of that case. `stage_identity` falls back to the parent's session ID in exactly that case (`identity.py` line 318 to 327), and the warning's condition (`provider == "claude"`, session kind, no agent ID) is the same one. Printing it for `--end` costs one line of stderr; leaving it off makes the harm silent. Satisfier: change the sentence to "The warning stays on `--step`, `--close-archive` and `--end`; `--current` does not print it." Then the `--end` refusal test should not assert empty stderr on success.
+2. **Non-blocking: say the shadow warning also narrows.** Commit 2 item 2 says today's warnings "keep their wording" and the `CAIRN_AGENT` shadow warning prints "under today's condition". Today it prints whenever identity resolves, even with no active claim or an empty commit. In the new order it comes after the no-claim return and the empty-paths return (steps 1 and 3), so it prints less often. That is reasonable, since it guards against cross-release and there is nothing to release in those cases, but the plan names only the discovery warnings as changed. No test pins the shadow warning (I searched `tests/test_intents.py` and `tests/conftest.py` for it and found none). Satisfier: one clause in item 2.1, "the shadow warning likewise prints only when an active claim exists and the commit has paths". A direct read settles it; no test is owed.
+3. **Non-blocking: say what `--end` does after an archive.** `--close-archive` already writes the end marker, so an agent that archives a plan and then runs `--end` gets the "already ended" refusal (exit 2). The refusal is correct and its text is clear. The module page and README sentences do not mention it, and the advice to "end the step when the work is done" invites that call. Satisfier: add to the module-page bullet "The archive tool ends the plan's step itself, so run `--end` only for a step the archive did not end."
+4. **Non-blocking: the `--current` and `--end` calls inherit `stage_identity`'s transcript wait.** For a child session with the Meter enabled it can retry up to ten times at half a second (`identity.py` lines 309 to 316) before it falls back to the session. This is today's behaviour for `--step` and not a defect of the plan. It is only worth knowing that a read-only `--current` can take about five seconds in that case. No change asked.
+
+**Scope-reduction check.** Every outcome the two proposals' Responses accepted has a plan item: `--end`, `--current`, the bare Meter line, the exit-5 sentence, the rule clause, the any-session held release, the per-document note and the identity-less release. The plan's one correction (the two READMEs are not byte-identical) is true: the local README differs. No Scope delta is needed.
+
+**Security read for #129.** The new refusal-relaxation is that a commit by any session releases another session's held claim. The attacker would be a session that wants to drop someone else's hold. The input they control is a commit; the harmful action is an early release. The release still requires `_archive_commit` to prove HEAD deletes the exact held path, adds the same name under `archive/`, keeps the title and has a valid lifecycle status, and a hand-given path list never releases a held claim. So the only way to release another session's hold is to really archive its document, which is the event the hold waits for. Claims are advisory and the pre-commit check still guards fresh claims. I find no new path. The planted cases in the plan (delete without archive, changed title, `--paths-from-file`) are the right three; they name the right refused inputs.
+
+**Checks not run.** No test, probe, install or prose gate was run; the code does not exist yet. I did not run the "direct check" the plan describes for the Meter's stage reader; I read `_tie_instant` and `_tie_record` and found them consistent with it. I did not trace the Meter's `_build_stage_index` for a marker followed by a later declaration beyond what the existing test `test_ended_child_stage_never_falls_back_to_the_active_parent` covers.
+
+**Questions for the Maintainer.** None.
+
 ## Plan costs
 
 <!-- The archive command fills this table from saved measurements. -->
