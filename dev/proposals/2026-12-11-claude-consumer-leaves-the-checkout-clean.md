@@ -17,7 +17,7 @@ Add a few sentences to the Consumer module so that a pass cannot leave unexplain
 
 The review (REVISE, 6 findings) is answered in the Response below, which amends the three edits.
 
-The issue's second suggestion, rules for guidance a pass writes, is not taken: the module already says the Consumer never adds anything. Stale tool names in tracked files are the [#119 proposal](2026-12-11-claude-upgrade-leftovers.md)'s job. The change is a few sentences in a Cairn-only module, outside its Safeguards, so I propose the light tier. The board wants this before the v0.12 Consumer run. Accepted by the Maintainer on 2026-12-11 at light tier (see the Decision below).
+The issue's second suggestion, rules for guidance a pass writes, is not taken: the module already says the Consumer never adds anything. Stale tool names in tracked files are the [#119 proposal](archive/2026-12-11-claude-upgrade-leftovers.md)'s job. The change is a few sentences in a Cairn-only module, outside its Safeguards, so I propose the light tier. The board wants this before the v0.12 Consumer run. Accepted by the Maintainer on 2026-12-11 at light tier (see the Decision below).
 
 ## Context
 
