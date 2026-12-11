@@ -1,7 +1,7 @@
 # Plan 1: Linear linking and command-wide memoization (#130)
 
-**Source proposal**: [dev/proposals/archive/2026-12-11-claude-graph-link-speed.md](../proposals/archive/2026-12-11-claude-graph-link-speed.md)
-**Status**: ready-to-archive
+**Source proposal**: [dev/proposals/archive/2026-12-11-claude-graph-link-speed.md](../../proposals/archive/2026-12-11-claude-graph-link-speed.md)
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/testing.md`; `dev/agent_collaboration.md`
@@ -35,7 +35,7 @@ The language readers and core index live under `templates/modules/default-on/_te
 
 ### `code_map.py --planned` leads
 
-`python3.13 -I dev/tools/code_map.py --planned dev/plans/2026-12-11-graph-linear-linking-and-command-memo.md` exited `0` (`19,213` symbols scanned, `0` diagnostics). Top leads for the new `languages/__init__.py::summarize` and `_reader_config_key` point to `source_fact`, `coverage.report`, `select.load_config`, and `python/runner.py::plugin_module`; no existing helper already memoizes reader `summarize` calls with frozen config keys or replaces the three `complete_snapshot` implementations.
+`python3.13 -I dev/tools/code_map.py --planned dev/plans/archive/2026-12-11-graph-linear-linking-and-command-memo.md` exited `0` (`19,213` symbols scanned, `0` diagnostics). Top leads for the new `languages/__init__.py::summarize` and `_reader_config_key` point to `source_fact`, `coverage.report`, `select.load_config`, and `python/runner.py::plugin_module`; no existing helper already memoizes reader `summarize` calls with frozen config keys or replaces the three `complete_snapshot` implementations.
 
 ## The work
 
@@ -53,7 +53,7 @@ The language readers and core index live under `templates/modules/default-on/_te
 
 ## Scope check
 
-Implements repairs 1 and 2 of accepted [2026-12-11-claude-graph-link-speed.md](../proposals/archive/2026-12-11-claude-graph-link-speed.md) as answered in its Response. Repair 3 (persisted `facts.json` cache) follows in Plan 2 (`**Proposal costs**: omit`).
+Implements repairs 1 and 2 of accepted [2026-12-11-claude-graph-link-speed.md](../../proposals/archive/2026-12-11-claude-graph-link-speed.md) as answered in its Response. Repair 3 (persisted `facts.json` cache) follows in Plan 2 (`**Proposal costs**: omit`).
 
 ## Shown working
 
@@ -70,7 +70,7 @@ Run applicable standing prose gates (`claim_check.py`, `link_check.py`, `tests/c
 
 ## Plan review -- Neon (Reviewer, medium tier) -- 2026-12-11
 
-Role: Reviewer. Verdict: REVISE (three small fixes before implementation). The plan matches repairs 1 and 2 of the accepted proposal ([2026-12-11-claude-graph-link-speed.md](../proposals/archive/2026-12-11-claude-graph-link-speed.md)), all seven self-hosted/template twin pairs exist and are listed in `dev/.cairn/cairn-lock.yml`, and the MATLAB, Java, Julia, and `_guards` designs match the code at `b7146157b`. I read the plan, the archived proposal, `dev/tools/_test_graph/{languages/__init__.py,languages/scan.py,languages/matlab/reader.py,languages/java/reader.py,languages/julia/reader.py,languages/python/reader.py,core/select.py,core/coverage.py,core/coupling.py,core/cli.py,core/store.py}`, `dev/.cairn/cairn-lock.yml`, `tests/test_test_graph_matlab_reader.py`, `tests/test_test_graph_store.py`, `tests/test_test_graph_coupling.py`, and `tests/test_test_graph_port.py`. I ran `claim_check.py`, `code_map.py --planned`, and `diff -rq` across the package twins; I ran no tests or benchmarks.
+Role: Reviewer. Verdict: REVISE (three small fixes before implementation). The plan matches repairs 1 and 2 of the accepted proposal ([2026-12-11-claude-graph-link-speed.md](../../proposals/archive/2026-12-11-claude-graph-link-speed.md)), all seven self-hosted/template twin pairs exist and are listed in `dev/.cairn/cairn-lock.yml`, and the MATLAB, Java, Julia, and `_guards` designs match the code at `b7146157b`. I read the plan, the archived proposal, `dev/tools/_test_graph/{languages/__init__.py,languages/scan.py,languages/matlab/reader.py,languages/java/reader.py,languages/julia/reader.py,languages/python/reader.py,core/select.py,core/coverage.py,core/coupling.py,core/cli.py,core/store.py}`, `dev/.cairn/cairn-lock.yml`, `tests/test_test_graph_matlab_reader.py`, `tests/test_test_graph_store.py`, `tests/test_test_graph_coupling.py`, and `tests/test_test_graph_port.py`. I ran `claim_check.py`, `code_map.py --planned`, and `diff -rq` across the package twins; I ran no tests or benchmarks.
 
 **Foundations**
 
@@ -113,7 +113,7 @@ All three findings and both implementation notes folded (`Status: ready-to-imple
 
 **Verdict**: ACCEPT. Commit `4060a7f4e` implements Plan 1 cleanly with twin parity, lockfile integrity, and no blocking defect found.
 
-I read `AGENTS.md`, `dev/agent_collaboration.md`, `dev/rules/{testing,protected-surfaces}.md`, `dev/plans/_template.md`, the archived proposal ([2026-12-11-claude-graph-link-speed.md](../proposals/archive/2026-12-11-claude-graph-link-speed.md)), this plan at `f0f3a710a`, and the committed implementation diff (`4060a7f4e`; all other commits in `0ab21de2..HEAD` are unrelated branch items) across `dev/tools/test_graph.py`, `dev/tools/_test_graph/{languages/__init__.py,languages/scan.py,languages/python/reader.py,languages/matlab/reader.py,languages/java/reader.py,languages/julia/reader.py,core/select.py,core/coverage.py,core/coupling.py,core/cli.py}`, their `templates/modules/default-on/_test_graph/` twins, `dev/.cairn/cairn-lock.yml`, `tests/test_test_graph_matlab_reader.py`, and `tests/test_test_graph_port.py`.
+I read `AGENTS.md`, `dev/agent_collaboration.md`, `dev/rules/{testing,protected-surfaces}.md`, `dev/plans/_template.md`, the archived proposal ([2026-12-11-claude-graph-link-speed.md](../../proposals/archive/2026-12-11-claude-graph-link-speed.md)), this plan at `f0f3a710a`, and the committed implementation diff (`4060a7f4e`; all other commits in `0ab21de2..HEAD` are unrelated branch items) across `dev/tools/test_graph.py`, `dev/tools/_test_graph/{languages/__init__.py,languages/scan.py,languages/python/reader.py,languages/matlab/reader.py,languages/java/reader.py,languages/julia/reader.py,core/select.py,core/coverage.py,core/coupling.py,core/cli.py}`, their `templates/modules/default-on/_test_graph/` twins, `dev/.cairn/cairn-lock.yml`, `tests/test_test_graph_matlab_reader.py`, and `tests/test_test_graph_port.py`.
 
 I checked (Python `3.13`, macOS): `diff -rq -x __pycache__ dev/tools/_test_graph templates/modules/default-on/_test_graph` is empty; `install/verify_integrity.py --target .` passes (`157` recorded file(s) match `dev/.cairn/cairn-lock.yml`); `dev/tools/claim_check.py`, `tests/check_cairn.py`, and `dev/tools/link_check.py` exit `0`; targeted `pytest` on the three new tests passes (`3 passed, 197 deselected in 4.98s`); `dev/tools/test_graph.py status` shows `tests/test_test_graph_matlab_reader.py`, `tests/test_test_graph_coupling.py`, and `tests/test_test_graph_port.py` green (`13` other `tests/` files, `2` `tests/contract/` files, and `1` `tests/unit/` file are stale pending batch refresh); `dev/tools/test_graph.py coverage 0ab21de2 HEAD` exits `0` with no unguarded code change; `dev/tools/code_map.py --planned` (`19,237` symbols, `0` diagnostics) and `dev/tools/code_map.py --recommend` (`996,820` comparisons) find no duplicate helper; and an old-vs-new `complete_snapshot` probe (`4060a7f4e^` vs `4060a7f4e`) shows `0` diffs across `reference-model/matlab` (`8` test files), `reference-model/java` (`5` test files), `reference-model/julia` (`6` test files), and synthetic adversarial MATLAB (`6` test files) and Java (`5` test files) trees. I did not re-run the full `217`-test graph batch, the `16` stale test files outside this batch, the `LHM`-sized (`866`-file) benchmark (`bench_step2_plan1.py`), or anything on Windows or with native MATLAB/Java/Julia compilers.
 
@@ -132,3 +132,24 @@ I checked (Python `3.13`, macOS): `diff -rq -x __pycache__ dev/tools/_test_graph
   1. `matlab/reader.py::complete_snapshot` interleaving when `private_other` is non-empty — accepted without change (`select.py` consumes `links` by unique bound name and target set, and valid MATLAB identifiers match `[A-Za-z0-9_]+`).
   2. `tests/test_test_graph_matlab_reader.py::test_guards_memo_isolates_sets_and_resets_when_added_changes` coverage of `index['added']` — accepted without change (both `select_tests` and `result_keys` unconditionally reset `index['guardMemo'] = {}` whenever `index['added']` is assigned).
 - Status set to `ready-to-archive`; Plan 2 (`facts.json` persisted cache) opens next for [#130](https://github.com/MSUHydrogeology/cairn/issues/130).
+
+## Plan costs
+
+Overall coverage is unknown. Refresh reported partial coverage (catching_up). Recent attribution recovery was partial. 17200 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| archive | gemini-4-hydrogen-high | low | 1 | unknown | none | unknown |
+| code-review | gemini-4-hydrogen-high | low | 6 | unknown | none | unknown |
+| code-review | gemini-4-neon-high | medium | 23 | unknown | none | unknown |
+| code-review | gemini-4-hydrogen-tiered-high | low | 59 | unknown | none | unknown |
+| implement | gemini-4-hydrogen-high | low | 39 | unknown | 738.4 s | unknown |
+| implement | gemini-4-neon-high | medium | 2 | unknown | 738.4 s | unknown |
+| revise-plan | gemini-4-hydrogen-high | low | 3 | unknown | none | unknown |
+| plan-review | gemini-4-hydrogen-high | low | 4 | unknown | none | unknown |
+| plan-review | gemini-4-hydrogen-tiered-high | low | 28 | unknown | none | unknown |
+| plan | gemini-4-hydrogen-high | low | 12 | unknown | none | unknown |
+| dev&#47;proposals&#47;2026-12-11-claude-graph-link-speed.md&#58; proposal review | claude-opus-5-5 | high | 18 | 1370223.6 | none | unknown |
+| dev&#47;proposals&#47;2026-12-11-claude-graph-link-speed.md&#58; proposal | claude-opus-5-5 | high | 73 | 3902770.8 | none | unknown |
+
+Commits: 7 before the archive commit (changed the plan or name it).
