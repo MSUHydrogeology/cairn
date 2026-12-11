@@ -1,7 +1,7 @@
 # Plan 2: Persisted `facts.json` cache across test-graph commands (#130)
 
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-graph-link-speed.md](../proposals/archive/2026-12-11-claude-graph-link-speed.md)
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/testing.md`; `dev/agent_collaboration.md`
@@ -14,25 +14,29 @@ Persist per-file reader facts in `.git/test-graph/facts.json` keyed by file byte
 
 - `templates/modules/default-on/_test_graph/languages/__init__.py` (and twin `dev/tools/_test_graph/languages/__init__.py`): Plan 1 (`4060a7f4e`) added command-wide `reuse_source_analysis` memoization and `languages.summarize`, freezing reader settings via `_READER_CONFIG_KEYS` (currently omitting `'pythonpath'`, read by `languages/python/reader.py:400`).
 - `core/store.py`: already provides `find_store(root, create=False)`, `_store_is_plain`, `read_json(pathFile, limit)`, `_refuse_duplicates`, `_refuse_constant`, and `select.session_kernel().write_replacing(...)`.
-- `core/select.py`: calls `reader.file_digest` (`_stable_hash`), `reader.definition_digests` (`_changed_definitions`, `select_tests`, `_plugin_calls`, `result_keys`), `reader.guard_declaration` (`_guard_edits`, `result_keys`), `reader.block_digests` (`_plugin_calls`, `result_keys`), `reader.source_layout` + `reader.test_hash` / `reader.owner_hash` (`result_keys`) directly on the reader without consulting command-wide or persistent storage.
-- `core/cli.py`: `_selector_command` and `_store_command` dispatch inside `cli.main`'s `with languages.reuse_source_analysis():`. Profiling `status` on Cairn shows `definition_digests`, `summarize`, and `ast` parsing dominate the remaining CPU time once Plan 1 landed.
+- `core/select.py`: calls `reader.file_digest` (`_stable_hash`), `reader.definition_digests` (`_changed_definitions`, `select_tests`, `_add_plugin_keys`, `result_keys`), `reader.guard_declaration` (`_select_guard_edits`, `result_keys`), `reader.block_digests` (`_add_plugin_keys`, `result_keys`), `reader.source_layout` + `reader.test_hash` / `reader.owner_hash` (`result_keys`) directly on the reader without consulting command-wide or persistent storage.
+- `core/cli.py`: `_selector_command` and `_store_command` dispatch inside `cli.main`'s `with languages.reuse_source_analysis():`. `core/coupling.py:18` promises "write no graph state or file", and `core/store.py:11-12, 22` states that `status` "writes nothing" and `status` and `certify` are "read-only". Profiling `status` on Cairn shows `definition_digests`, `summarize`, and `ast` parsing dominate the remaining CPU time once Plan 1 landed.
 - Existing read-only tests (`tests/test_test_graph_port.py`) assert that `status`, `--preview`, `--release-spot-check`, and refused runs never create `.git/test-graph/` or mutate `graph-*.json`.
 
 ### Planned symbols
 
 | Symbol | Job |
 |---|---|
-| `dev/tools/_test_graph/languages/__init__.py::FactCache` | New: keyed `facts.json` cache (`from_data`, `entry_key`, `lookup`, `store`, LRU `to_bytes`); fails closed on mismatch or error. |
-| `dev/tools/_test_graph/languages/__init__.py::interpreter_version` | New: returns `sys.version_info` string (`major.minor.micro.releaselevel.serial`) to key AST/syntax facts. |
-| `dev/tools/_test_graph/languages/__init__.py::graph_code_digest` | New: hashes all `.py` files under `core/` and `languages/` in active `_test_graph/` to invalidate on edits or upgrades. |
-| `dev/tools/_test_graph/languages/__init__.py::attach_fact_cache` | New: binds `FactCache` to active `reuse_source_analysis` scope (`analysis['disk']`). |
-| `dev/tools/_test_graph/languages/__init__.py::definition_digests` | New wrapper: checks command memo then `FactCache` before delegating to `reader.definition_digests(raw, promises=promises)`. |
-| `dev/tools/_test_graph/languages/__init__.py::block_digests` | New wrapper: checks command memo then `FactCache` before delegating to `reader.block_digests(raw)`. |
-| `dev/tools/_test_graph/languages/__init__.py::file_digest` | New wrapper: checks command memo then `FactCache` before delegating to `reader.file_digest(path, raw, blob)`. |
-| `dev/tools/_test_graph/languages/__init__.py::guard_declaration` | New wrapper: checks command memo then `FactCache` before delegating to `reader.guard_declaration(raw, config)`. |
-| `dev/tools/_test_graph/languages/__init__.py::test_hash` | New wrapper: checks command memo then `FactCache` before deriving `source_layout` and `reader.test_hash`. |
-| `dev/tools/_test_graph/languages/__init__.py::owner_hash` | New wrapper: checks command memo then `FactCache` before deriving `source_layout` (reusing `layouts`) and `reader.owner_hash`. |
-| `dev/tools/_test_graph/core/store.py::persisted_facts` | New context manager reusing `find_store`, `read_json`, `_store_is_plain`, `write_replacing`: loads/saves `facts.json`; never makes store dir. |
+| `dev/tools/_test_graph/languages/__init__.py::FactCache` | New: `facts.json` store; `Promises:` fail closed to empty on mismatch/shape error; drop foreign code entries and trim LRU within cap; isolate mutable values. |
+| `dev/tools/_test_graph/languages/__init__.py::interpreter_version` | New: `Promises:` return `major.minor.micro.releaselevel.serial` string from `sys.version_info` so AST/syntax cache keys follow interpreter upgrades. |
+| `dev/tools/_test_graph/languages/__init__.py::graph_code_digest` | New: `Promises:` return SHA-256 of sorted `.py` files under `_test_graph/{core,languages}` so edits or upgrades invalidate cached facts. |
+| `dev/tools/_test_graph/languages/__init__.py::attach_fact_cache` | New: `Promises:` bind a `FactCache` instance to the active `reuse_source_analysis` scope (`analysis['disk']`). |
+| `dev/tools/_test_graph/languages/__init__.py::definition_digests` | New wrapper (`raw is None` fast-path): `Promises:` return the same result as `reader.definition_digests(raw, promises=promises)` via memo/cache. |
+| `dev/tools/_test_graph/languages/__init__.py::block_digests` | New wrapper (`raw is None` fast-path): `Promises:` return the same result as `reader.block_digests(raw)` via memo/cache. |
+| `dev/tools/_test_graph/languages/__init__.py::file_digest` | New wrapper (`raw is None` fast-path): `Promises:` return the same result as `reader.file_digest(path, raw, blob)` via memo/cache. |
+| `dev/tools/_test_graph/languages/__init__.py::guard_declaration` | New wrapper (`raw is None` fast-path): `Promises:` return the same result as `reader.guard_declaration(raw, config)` via memo/cache. |
+| `dev/tools/_test_graph/languages/__init__.py::test_hash` | New wrapper (`opaque` or `raw is None` -> `None`): `Promises:` return `None` when opaque else `reader.test_hash(raw, layout)` via memo/cache. |
+| `dev/tools/_test_graph/languages/__init__.py::owner_hash` | New wrapper (`raw is None` -> `None`): `Promises:` return `None` when missing/opaque else `reader.owner_hash(layout, ownerName)` (reusing `layouts`). |
+| `dev/tools/_test_graph/languages/__init__.py::_encode_fact` | New private helper: encode JSON values and tagged `tuple`/`set`/`frozenset`/escaped-`dict` structures deterministically. |
+| `dev/tools/_test_graph/languages/__init__.py::_decode_fact` | New private helper: decode tagged JSON structures back to native Python types, raising `ValueError`/`TypeError` on malformed tags. |
+| `dev/tools/_test_graph/languages/__init__.py::_bytes_hash` | New private helper: compute Git-form SHA-1 blob digest from exact `raw` source bytes. |
+| `dev/tools/_test_graph/languages/__init__.py::_settings_digest` | New private helper: compute SHA-256 over canonicalized `_reader_config_key(config)` for cache keys. |
+| `dev/tools/_test_graph/core/store.py::persisted_facts` | New context manager reusing `find_store`, `read_json`, `_store_is_plain`, `write_replacing`: `Promises:` never create store dir; fail closed on errors. |
 
 ### `code_map.py --planned` leads
 
@@ -42,13 +46,18 @@ Persist per-file reader facts in `.git/test-graph/facts.json` keyed by file byte
 
 - **`templates/modules/default-on/_test_graph/languages/__init__.py`** (and twin **`dev/tools/_test_graph/languages/__init__.py`**):
   - Extend `_READER_CONFIG_KEYS` with `'pythonpath'`.
-  - Add `FACTS_FORMAT = 1`, `FACTS_LIMIT = 32 * 1024 * 1024`, `FACTS_MAX_ENTRIES = 20_000`, `interpreter_version()`, `graph_code_digest()`, tagged JSON helpers `_encode_fact` / `_decode_fact` (handling `None`, `bool`, `int`, `str`, `list`, `tuple`, `set`, `frozenset`, and escaping dicts containing literal `'__t'` keys via `{'__t': 'dict', 'v': ...}`), `_bytes_hash(raw)` (Git-form `sha1(f'blob {len(raw)}\0' + raw)`), `_settings_digest(config)`, `FactCache`, `attach_fact_cache(cache)`, and the six cached reader wrappers (`definition_digests`, `block_digests`, `file_digest`, `guard_declaration`, `test_hash`, `owner_hash`) plus disk lookup/store inside `summarize`.
+  - Add `FACTS_FORMAT = 1`, `FACTS_LIMIT = 32 * 1024 * 1024`, `FACTS_MAX_ENTRIES = 20_000`, `interpreter_version()`, `graph_code_digest()`, tagged JSON helpers `_encode_fact` / `_decode_fact` (handling `None`, `bool`, `int`, `str`, `list`, `tuple`, `set`, `frozenset`, and escaping dicts containing literal `'__t'` keys via `{'__t': 'dict', 'v': ...}`), `_bytes_hash(raw)` (Git-form `sha1(f'blob {len(raw)}\0' + raw)`), `_settings_digest(config)`, `FactCache`, `attach_fact_cache(cache)`, and the six cached reader wrappers (`definition_digests`, `block_digests`, `file_digest`, `guard_declaration`, `test_hash` taking `opaque=False`, `owner_hash`) plus disk lookup/store inside `summarize`.
+  - All wrappers (and `summarize`) fast-path `raw is None` directly to the underlying reader/`None` without calling `_bytes_hash` or storing persistent entries. `FactCache.entry_key` includes `reader.__name__` alongside `(python_version, settings_digest, call, path, bytes_hash, args_payload)`. `FactCache.from_data` and `to_bytes` drop entries from any foreign `graph_code_digest` (storing current `'code': self.code_digest` at top level and validating `'c' == self.code_digest` if present), and `to_bytes` trims oldest LRU entries by `'g'` until both `len(entries) <= FACTS_MAX_ENTRIES` and `len(raw_bytes) <= FACTS_LIMIT`.
 - **`templates/modules/default-on/_test_graph/core/store.py`** (and twin **`dev/tools/_test_graph/core/store.py`**):
   - Add `_FACTS_NAME = 'facts.json'` and `persisted_facts(root, *, writable=True)` context manager using `find_store(root, create=False)`, `read_json(..., languages.FACTS_LIMIT)`, `_store_is_plain`, and `select.session_kernel().write_replacing` with link/dir guards in `before_replace` and exception suppression on cache read/write errors.
+  - Clarify `store.py` docstring lines 11–12 and 22 consistently with `cli.main`: `status` and `certify` write no test results or store folder, updating `facts.json` only when `.git/test-graph/` already exists.
 - **`templates/modules/default-on/_test_graph/core/select.py`** (and twin **`dev/tools/_test_graph/core/select.py`**):
-  - Route per-file reader calls in `_stable_hash`, `_changed_definitions`, `_guard_edits`, `select_tests`, `_plugin_calls`, and `result_keys` through `languages.{file_digest, definition_digests, block_digests, guard_declaration, test_hash, owner_hash}`.
+  - Route per-file reader calls in `_stable_hash` (`select.py:133`), `_changed_definitions` (`select.py:163-164`), `_select_guard_edits` (`select.py:1914-1915`), `select_tests` (`select.py:2083, 2123, 2218`), `_add_plugin_keys` (`select.py:2448, 2450`), and `result_keys` (`select.py:2481, 2500-2508, 2516, 2530, 2612-2616`) through `languages.{file_digest, definition_digests, block_digests, guard_declaration, test_hash, owner_hash}`.
+  - In `result_keys` (`select.py:2500-2508`), call `testDigest = languages.test_hash(reader, path, raw, config, opaque=path in opaque)` first, then compute `declaration = None if testDigest is None else languages.guard_declaration(reader, path, raw, config)` so warm runs do not invoke `reader.source_layout(raw)`.
 - **`templates/modules/default-on/_test_graph/core/cli.py`** (and twin **`dev/tools/_test_graph/core/cli.py`**):
-  - Wrap `_selector_command` execution in `with store.persisted_facts(root):` and `_store_command` execution (excluding `roster`) in `with store.persisted_facts(root, writable=not (release_spot or getattr(args, 'preview', False))):`. Clarify `cli.main` docstring that `status` writes no test results or store folder (updating `facts.json` only when the store folder already exists).
+  - Wrap `_selector_command` right after `root = config['root']` (`cli.py:132`, excluding `init`) in `with store.persisted_facts(root, writable=args.verb != 'coupling'):` so `core/coupling.py:18` ("write no graph state or file") remains strictly true.
+  - Wrap `_store_command` right after the `roster` block (`cli.py:240`, after `root = config['root']` and excluding `roster`) in `with store.persisted_facts(root, writable=not (release_spot or getattr(args, 'preview', False))):`.
+  - Clarify `cli.main` docstring that `status` writes no test results or store folder (updating `facts.json` only when `.git/test-graph/` already exists).
 - **Doctrine / documentation surface** (`templates/modules/default-on/test-graph.md` and `dev/modules/test-graph.md`): append one sentence under "Results live in the repository's Git folder" stating the store folder also keeps a `facts.json` cache that only makes commands faster and may be deleted at any time. No rule changes; `CHANGELOG.md` and `dev/PLANNING.md` update at archive.
 - **`dev/.cairn/cairn-lock.yml`**: update SHA-256 digests for the 5 modified self-hosted files via scoped `--finalize`. No new file is added to `install/_scaffold/config.py`.
 - **`tests/test_test_graph_port.py`**: add `test_facts_cache_hits_for_every_summarize_reader` and parameterized `test_facts_cache_invalidates_and_fails_closed` (`changed_bytes`, `changed_settings`, `changed_graph_code`, `changed_interpreter`, `changed_needles`, `corrupt_json`, `wrong_format`, `symlink_facts_file`).
@@ -94,3 +103,13 @@ I read `dev/plans/2026-12-11-graph-persisted-facts-cache.md` (committed at `d80d
 - Keying `FactCache` by `_bytes_hash(raw)` rather than the Git listing blob ID preserves CRLF working-copy semantics (`tests/test_test_graph_port.py:2941-2993`), and escaping dicts containing literal `'__t'` keys avoids collisions with source identifiers.
 - Reusing `store.find_store(root, create=False)`, `store.read_json`, `store._store_is_plain`, and `select.session_kernel().write_replacing` with link/dir checks in `before_replace` preserves existing read-only and symlink-refusal invariants (`tests/test_test_graph_port.py:322, 1460, 1820, 3016`).
 - All five twin pairs (`dev/tools/_test_graph/{languages/__init__.py,core/store.py,core/select.py,core/cli.py}` and `dev/modules/test-graph.md`) are currently byte-identical to their `templates/modules/default-on/` counterparts (`templates/modules/default-on/_test_graph/{languages/__init__.py,core/store.py,core/select.py,core/cli.py}` and `templates/modules/default-on/test-graph.md`).
+
+### Plan review disposition -- Antigravity -- 2026-12-11
+
+Folded all 5 findings from Neon (`5d95fb08`):
+1. Corrected `core/select.py` site names to `_select_guard_edits` and `_add_plugin_keys` in `## What exists` and `## The work`.
+2. Added `raw is None` fast-paths, `reader.__name__` in `FactCache.entry_key`, foreign-code pruning, and LRU byte-cap trimming under `FACTS_LIMIT` in `FactCache.to_bytes`.
+3. Gated `result_keys` (`core/select.py:2500-2508`) on `languages.test_hash(..., opaque=path in opaque)` before `languages.guard_declaration` so warm runs skip `reader.source_layout`.
+4. Placed `with store.persisted_facts(...)` after `root = config['root']` in `_selector_command` (with `writable=args.verb != 'coupling'` preserving `core/coupling.py:18`) and after `roster` in `_store_command`, and aligned `core/store.py` docstring lines 11–12 and 22 with `cli.main`.
+5. Added `Promises:` text for the 11 public symbols and rows for `_encode_fact`, `_decode_fact`, `_bytes_hash`, and `_settings_digest` in `### Planned symbols`.
+Status set to `ready-to-implement`.
