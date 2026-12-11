@@ -93,7 +93,7 @@ Fewest changes that keep today's coverage over the moved text and show the new f
 
 **Doctrine surface:** `docs/methodology/session-routines.md` (one sentence). No rule in `AGENTS.md` or `dev/rules/` changes; `dev/rules/README.md` is not edited.
 
-**Overlaps.** The [RULES.md proposal](../proposals/2026-12-11-claude-retire-rules-md.md) also edits `session-routines.md`; whichever lands second rebases its one sentence. The v0.12 [budgeted unattended work proposal](../proposals/2026-11-05-codex-budgeted-unattended-work.md) cites "section 4" of the skill; its plan should cite `drain.md`.
+**Overlaps.** The [RULES.md proposal](../proposals/archive/2026-12-11-claude-retire-rules-md.md) also edits `session-routines.md`; whichever lands second rebases its one sentence. The v0.12 [budgeted unattended work proposal](../proposals/2026-11-05-codex-budgeted-unattended-work.md) cites "section 4" of the skill; its plan should cite `drain.md`.
 
 ### Choices this plan makes inside the accepted proposal
 

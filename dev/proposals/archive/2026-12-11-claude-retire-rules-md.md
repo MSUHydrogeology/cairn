@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Finish the retirement of root `RULES.md` that the [accepted v0.9 Step 3 proposal](archive/2026-11-24-terra-step3-tightening.md) began.
+Finish the retirement of root `RULES.md` that the [accepted v0.9 Step 3 proposal](2026-11-24-terra-step3-tightening.md) began.
 
 - Cairn stops installing `RULES.md`.
 - A project's run rules go in a new `project-run-rules` slot in `OPERATOR.md`, the root page operators already read and that a release keeps. Developers read it too.
