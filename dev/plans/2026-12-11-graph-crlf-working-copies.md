@@ -1,7 +1,7 @@
 # Plan: Let the test graph trust Git's own judgement of an unchanged file
 
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-graph-crlf-working-copies.md](../proposals/archive/2026-12-11-claude-graph-crlf-working-copies.md)
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/testing.md`; `dev/agent_collaboration.md`
@@ -121,3 +121,7 @@ I read `AGENTS.md`, `dev/agent_collaboration.md`, `dev/rules/{conventions,testin
 - **Correctness and edge cases.** `_use_git_unchanged_ids` skips `UNREADABLE_ID`, refused paths, non-file committed modes (`committedEntry[1] is not None`), and `_refused_source` entries while preserving `_tag_tracked` Markdown entries, re-checks via `read_tracked(root, path, False)`, and records `entries.raw_ids[path]` so `_snapshot_inputs` keeps `raw` without mixing revisions. Threading `commit=head` through `_run_ordinary` keeps selection and `_ordinary_checkout` pinned to one commit, and `_checkout_mismatch_message` checks `_list_revision(root, head)` and isolated `git diff --ignore-cr-at-eol` so untracked paths and real edits keep `"commit the test inputs"`. All six parameterized cases in `test_crlf_working_copy_and_line_ending_refusals` match the accepted proposal and Maintainer Decision.
 
 **Briefing for the Maintainer.** Commit `7e7361318` delivers the accepted #126 behavior with twin parity, lockfile integrity, and green graph evidence on the two directly guarding test suites (`tests/test_test_graph_port.py`, `tests/test_test_graph_git_reads.py`). No finding or Maintainer decision is open; the remaining stale tests can refresh in a batch under `dev/rules/testing.md`.
+
+## Implementation closeout -- Antigravity -- 2026-12-11
+
+Commit `7e7361318` works on macOS and on Windows (`Python 3.13.17 ARM64`) and is approved at code review (`0af72ccca`, no blocking findings). Verification: planted-fault check before implementation failed `4/6` expected cases; targeted post-fix check passed `6/6`; twin `diff -u` is empty and `install/verify_integrity.py --target .` passed (`157` files); Mac `test_graph.py run -n 2 --files tests/test_test_graph_port.py tests/test_test_graph_git_reads.py` exited `0` (`202` passed in `778.20s`, both files green); `test_graph.py coverage 5c17258b 7e7361318` exited `0`; Windows VM direct CRLF check (`b8a79f5b4`, `Python 3.13.17 ARM64`) exited `0` and recorded green. Not run: `core.autocrlf` with Git older than `2.45`, LHM's live checkout directly, and the `16` unrelated stale test files outside this scope (`13` `tests/`, `2` `tests/contract/`, `1` `tests/unit/`). Remaining: `none` (closes [#126](https://github.com/MSUHydrogeology/cairn/issues/126) when archived).
