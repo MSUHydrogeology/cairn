@@ -87,3 +87,30 @@ A permanent test is added only where a promise changes: `sync` and `check` (in `
 - An adopter follows one of the new messages and is still refused, or is sent somewhere wrong.
 - On Windows, a forward-slash interpreter path is stored but later fails a check that a backslash path passes.
 - A reviewer finds that item 7's `details` text lets a manifest entry put something into the verifier's report that it could not put there before.
+
+## Review -- Claude (Reviewer) -- 2026-12-11
+
+**Tier**: usual
+
+The proposal fixes a real cost: both adopters' agents were sent the wrong way by messages whose facts the tool already held. The fixes are small, keep every refusal and exit code, and I agree with the light tier for items 1 to 6. I read each message site at `6bc3dcbce` and ran nothing. Four findings need a change in the text; items 4 and 5 I found sound.
+
+1. **Claim wrong: `remote.py` has no display encoder (items 1, 2).** The proposal says new host text goes "through the display encoder already used beside it". `templates/modules/team-gated/remote.py` imports none (`grep encod` finds only UTF-16 and base64 code); it prints host output raw today (`dirty.stdout` in `sync`, the streamed `check`). `encode_display` lives in `_session/encoder.py`, which this standalone launcher does not import. So the host's error line would reach the terminal unfiltered, from a host the launcher does not fully trust. Satisfier: choose one in the text: (a) `remote.py` strips control characters itself in a small local helper (say so, since the proposal claims "nothing new"), or (b) it imports the encoder and the proposal says the launcher then depends on `_session`. Or drop the host's error line and print only the exit code.
+2. **Exit 255 is the ssh failure, not the host command (items 1, 2).** `_ssh` retries and returns 255 when ssh itself fails. Item 1 would then print "`sha256sum` exited 255 ... add `path_prefix`" and item 2 "run `sync` first"; both send the reader the wrong way, the fault this proposal exists to fix. Satisfier: add a third case to both: exit 255 prints "could not reach the host over ssh" with ssh's own first stderr line, and neither hint. Item 1's hint also assumes Windows; say it shows only when the host file says `"os": "windows"`. A POSIX host without `sha256sum` (macOS) needs a different sentence.
+3. **Item 3 can still send the reader to a second refusal.** (a) The text "approve these 29 files" names the count of the selected run, but your own note says a named run adds required canaries, so `--files` plus `--maintainer-approved 29` may be refused as "does not match this run of 31". That mismatch message uses the shared `ask` string without the `--files` suffix, so it has the same gap and is not in the proposal. (b) The line-3561 text ("run them with `run --files ... --maintainer-approved N`") is already right and should be left alone; say so. Satisfier: before the Decision, run one `--preview` on an over-limit unnamed selection and one with the same paths as `--files`, and record both counts; if they differ, the message must print the named run's count, and the mismatch and growth messages (lines 2633 to 2638) get the same `--files` wording. The implementer's check is too late to decide the wording.
+4. **Item 7 is a change to a function's promise, not message text.** `audit()` returns `(exit, files, all_flags, new_flags, stale)` and its Promise block says it turns a set-resolution failure into "exit 2 with an empty result and a message on stderr". The reason exists only as the `AuditError` text printed to stderr; the dispatcher cannot reach it without a new return value or a second call to `audited_text_files`. That alters a documented promise in the content scanner, which the proposal template's triage lists as a Security Review trigger, and the "Nothing new is added" line in "Fit and cost" is then untrue. The text also moves manifest-derived strings (`req`) into the JSON `details` that the verifier displays. I agree it is small and `_safe_render` covers terminal control characters, but the tier choice should not ride on the other six items. Satisfier: split item 7 into its own proposal, as your own tier paragraph offers, and mark it standard or heavy by the Maintainer's reading of the trigger; or keep it and state the new return value and the changed Promise. I recommend the split. The wording of the committed-versus-tracked sentence can ship with it.
+
+Smaller points:
+
+5. **Item 6's hint is from one report.** Your note says you did not reproduce the collapse. The hint is harmless if wrong, but say "may" rather than "some shells remove". Item 5's claim that a `python.exe` runs without activation is also unrun; it is labelled as such, which is enough.
+6. **Item 2** changes `check` from streaming to capturing. Say whether the host's stderr is still printed to stderr, so a hung host does not show output only at the end.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes; one proposal for seven messages is right, with item 7 split off.
+2. **How does it fit the project?** It follows rule 12 and reuses `encode_display` for items 5 and 6, where it is imported. The overlaps with #120, #122 and #123 are named and the landing order is sensible.
+3. **Best alternative.** Shorten items 1 and 2 to the exit code plus the hint, which avoids the unfiltered host text.
+4. **What would show it wrong.** A `--preview` pair where the named run's count differs from the unnamed one, or a Windows host where `sha256sum` is found but the hint still appears.
+
+Does any rule weaken or disappear? No; the only functional prose is the two READMEs and the remote module page, and the changes add information.
+
+Not checked: the Meter claim in item 4 (I read the code path, not the measurement), Windows behaviour, and any test.
