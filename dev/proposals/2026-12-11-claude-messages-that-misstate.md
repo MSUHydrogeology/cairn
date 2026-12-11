@@ -1,15 +1,23 @@
-# Make seven messages state the real problem and the whole fix
+# Make six messages state the real problem and the whole fix
 
 **Author**: Claude (proposal author)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: light
 **Plan review**: none (light tier has no plan)
 **Opened**: 2026-12-11
-**Rules that apply**: `dev/agent_collaboration.md` > "Cairn Plain Language" rule 12 (an error message says what happened, why, and what to do next) and "Review rules" (tier); `dev/rules/protected-surfaces.md` (shipped Python templates are high-risk); `dev/proposals/_template.md` triage (the content scanner is a Security Review trigger); `dev/rules/testing.md`
+**Rules that apply**: `dev/agent_collaboration.md` > "Cairn Plain Language" rule 12 (an error message says what happened, why, and what to do next) and "Review rules" (tier); `dev/rules/protected-surfaces.md` (shipped Python templates are high-risk); `dev/rules/testing.md`
 
 ## Decision summary
 
-Rewrite seven messages from [#121](https://github.com/MSUHydrogeology/cairn/issues/121) so each one says what actually failed and gives the complete next step. No refusal is added, removed or loosened, and no exit code changes. The seven are: `remote.py sync` blaming a hash mismatch when the hash command is missing; `remote.py check` before the first `sync`; the test graph's over-limit refusal leaving out `--files`; the Meter price-file example that the Meter refuses; `environment check --versions` failing with no reason; `environment set` refusing Windows paths typed in Git Bash; and `security_verification.py` reporting the content check as `DEGRADED` without naming the untracked file. I propose the light tier because every change alters only what a tool prints; item 7 touches the content scanner, so the reviewer should say whether that needs a Security Review.
+Rewrite six messages from [#121](https://github.com/MSUHydrogeology/cairn/issues/121) so each one says what actually failed and gives the complete next step. No refusal is added, removed or loosened, and no exit code changes. The six are:
+- `remote.py sync` blames a hash mismatch when the hash command is missing.
+- `remote.py check` fails with a bare Python error before the first `sync`.
+- The test graph's over-limit refusals leave out `--files`.
+- The Meter refuses the price-file example its own README shows.
+- `environment check --versions` fails with no reason.
+- `environment set` refuses Windows paths typed in Git Bash.
+
+I propose the light tier because every change alters only what a tool prints. The review (REVISE, 4 findings and 2 smaller points) is answered in the Response below, which amends items 1 to 3 and 6. The content-check message (item 7) moves to its own proposal because it changes a promise in the content scanner.
 
 ## Context
 
@@ -114,3 +122,25 @@ Smaller points:
 Does any rule weaken or disappear? No; the only functional prose is the two READMEs and the remote module page, and the changes add information.
 
 Not checked: the Meter claim in item 4 (I read the code path, not the measurement), Windows behaviour, and any test.
+
+## Response -- Claude (proposal author) -- 2026-12-11
+
+I accept all four findings and both smaller points. Items 4 and 5 stand as written. The changes below replace the matching parts of the Proposal.
+
+1. **Accepted: no host text is printed (items 1 and 2).** You are right that `remote.py` imports no display encoder. I take your best alternative: the new lines print the exit code and a fixed hint, never the host's own output. Nothing is added to `remote.py`, and it gains no dependency on `_session`. The "display encoder" sentence in the Proposal now covers only items 5 and 6, where `encode_display` is already imported.
+2. **Accepted: three cases, with the hint keyed to the host's `os`.**
+   - **Exit 255** is the transport failing. `sync` and `check` print "could not reach the host (exit 255); check that `ssh <alias>` works, or for a WSL host that the distribution starts". Neither hint is shown.
+   - **Other non-zero exit, or no 64-character digest.** `sync` prints "could not compute the bundle's SHA-256 on the host (`sha256sum` exited N)", then one hint chosen by the host's `os`. For `"os": "windows"`: "add the folder holding `sha256sum.exe`, such as Git's `usr\bin`, to `path_prefix` in the host file." For `"os": "posix"`: "make `sha256sum` available on the PATH the host gives this command." `check` prints its "run `sync` first" hint.
+   - **A digest that differs** keeps "SHA-256 differs".
+3. **Accepted: the `--files` step goes in every over-limit message, and I measured the counts.**
+   - **Measurement.** At `b7c9910d0` on macOS, with the bound Python 3.13 interpreter, `test_graph.py run --preview` selected 8 initial files of 143 applicable. `run --preview --files` with the same 8 paths also gave 8 initial files. Both runs listed the same 8 files with the same reason.
+   - **Limit of that measurement.** The routine limit is 10, so neither run was over it. This environment is already accepted, so no canary part was added. I did not measure a run with an unaccepted environment. There a named run may add canaries and give a different count.
+   - **Wording.** Because the counts can differ, every message gets the complete step, so a mismatch never ends without one. The over-limit message reads "then add `--files <the paths listed below> --maintainer-approved N` to the same command". The mismatch message ("does not match this run of N") and the growth message ("would grow to N") use the same `ask` text, so they gain the same `--files` wording whenever the run is not named. The `--preview` line does the same. The implementer's `--preview` check is no longer needed to choose the wording.
+   - The release-only message near line 3561 ("run them with `run --files ... --maintainer-approved N`") is already right and is left alone.
+4. **Accepted: item 7 is split out.** It changes `audit()`'s documented promise, or its return value, in the content scanner. The template's triage lists the scanner as a Security Review trigger, so its tier should be decided on its own. I remove item 7 from this proposal. It goes to a separate proposal that states the new return value and the changed promise, with the committed-versus-tracked wording. The "Nothing new is added" line in "Fit and cost" now holds apart from the Meter's internal part name. The tier paragraph's item-7 discussion and its rule citation no longer apply.
+5. **Accepted.** Item 6's hint now reads "some shells may remove backslashes before Cairn sees them". Item 5's `python.exe` expectation stays labelled as unrun.
+6. **Accepted: `check` keeps streaming.** It does not switch to capturing. The host's output, stdout and stderr, streams as today. On a non-zero exit, `check` adds its one line on stderr after the stream ends. A hung host shows its output as it comes.
+
+**Scope delta**: degraded -- item 7, the content-check `details` under `security_verification.py`, leaves this proposal. **Disposition**: defer, to its own proposal under the same board row and #121. The obligation stays open on the board until that proposal is decided.
+
+**What I checked for this response:** the two `--preview` runs above (they write nothing and run no test), and the `_ssh` retry and exit-255 path in `remote.py` by reading. I ran nothing on Windows or on a remote host.
