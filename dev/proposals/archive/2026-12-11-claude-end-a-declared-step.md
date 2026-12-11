@@ -17,7 +17,7 @@ Three smaller changes come with it:
 - The docs say when to end a step, and that unplanned work can be declared under a plain name such as `--plan maintenance --step upgrade`, which the stage command already accepts.
 - `meter.py` with no command, when the consent file loads and is enabled, says the Meter is enabled and that this command only reads settings, instead of a line that reads like a fault. A crash or an unreadable consent file keeps today's line. The exit code stays 5 and the JSON stays the same; the Meter README says what exit 5 means for this command.
 
-This fixes [#127](https://github.com/MSUHydrogeology/cairn/issues/127). It sits beside the accepted, on-hold [Meter handoff proposal](2026-12-10-codex-meter-handoff-and-coverage.md) and changes none of its parts. I propose standard: it adds an option to a shipped tool, but the record shape, the Meter and every trust check stay as they are. The review (4 findings, 3 smaller points) is answered in the Response below. Accepted by the Maintainer on 2026-12-11 at standard tier (see the Decision below).
+This fixes [#127](https://github.com/MSUHydrogeology/cairn/issues/127). It sits beside the accepted, on-hold [Meter handoff proposal](../2026-12-10-codex-meter-handoff-and-coverage.md) and changes none of its parts. I propose standard: it adds an option to a shipped tool, but the record shape, the Meter and every trust check stay as they are. The review (4 findings, 3 smaller points) is answered in the Response below. Accepted by the Maintainer on 2026-12-11 at standard tier (see the Decision below).
 
 ## Context
 
