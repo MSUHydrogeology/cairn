@@ -1,7 +1,7 @@
 # Plan: Shorten the session-start skill and put its setup offers first
 
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-shorter-session-start.md](../proposals/archive/2026-12-11-claude-shorter-session-start.md)
-**Status**: awaiting-plan-review
+**Status**: revising-plan
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/protected-surfaces.md` (installer rows and the starter preflight are scaffold-engine changes; doctrine under `docs/methodology/`); `dev/agent_collaboration.md` > "Working tree and commits" (functional prose by exact replacement; agent duties keep an installed home) and "Cairn Plain Language"; `dev/rules/testing.md`
@@ -406,7 +406,33 @@ Run from the `cairn` environment, after each commit as named. Record each comman
 Run applicable standing prose gates (`claim_check.py`, `link_check.py`, `tests/check_cairn.py`) on the prose and board edits, and the test graph (`test_graph.py run --files ...`) on the committed test and installer changes.
 <!-- cairn:end verification-commands -->
 
-## Plan review -- <reviewer> -- <YYYY-MM-DD>
+## Plan review -- Claude (Reviewer, medium tier) -- 2026-12-11
+
+Role: Reviewer. Verdict: REVISE. The shape is sound and I would accept it after two small fixes to the draft text and one to the plan's own claim about the preflight. I read the plan at `15212e5aa` against the live files; I ran no tests and no installs.
+
+**What I measured.** The draft block is 1,355 words (`awk` over lines 109 to 262, `wc -w`) and today's `SKILL.md` is 3,743 words, so both figures in the plan hold. Today's section 4 is 1,984 words. The `find dev/rules` command, the column-0 bullet start, `--drain` inside that bullet and the following `- ` bullet match what `tests/test_rules_folder_offer.py` reads (lines 141 to 154). `_source_files` in `skill_copies.py` (line 320) walks the whole canonical folder, so `drain.md` reaches `.claude/skills/` with no code change, as the plan says. Nothing else in `tests/` enumerates the files of the vendor copy (`test_skills_self_heal.py`, `test_skills_fanout.py` and `test_engine_copy_fallback_contained.py` read `SKILL.md` only).
+
+**Foundations**
+
+1. **What already exists?** Right: no new symbol, one body change in `preflight_scientific_starter`, two install-table rows that follow the Meter and session splits. Reuse of the existing `customized-skill-md` upgrade test is fair.
+2. **Is the arc complete?** Almost. Callers, twins, lockfile, tests and the doctrine sentence are all named. Two gaps are in Findings 1 and 2.
+3. **Is there a simpler set of changes, including fewer tests?** No simpler set delivers the accepted outcomes. The four test edits are one added path each and keep today's coverage; none is a wording pin.
+
+**Findings**
+
+1. **Blocking (small): "that routine" in the Meter offer has no referent.** The draft says the offer applies when "no custom step in step 4 offered Meter this start (use that interaction), and that routine records no remembered refusal" (draft lines 186 to 188). Today's rule names the project's `## Session start` routine as the place a refusal is recorded (old lines 158 to 160). In the draft, "that routine" can be read as the custom step that offered Meter, so a refusal recorded when no custom step offered Meter would not suppress the offer. That is a lost duty, and the duty map row for old lines 158 to 160 says "Kept" for it. Fix: name the place, for example "and the `## Session start` section of `dev/rules/custom_session_routines.md` records no remembered refusal". A direct read settles it; no test is needed.
+2. **Blocking (small): the numbered list and `--drain` do not fit together.** Step 6 asks the person "to answer by number in their next message", and step 6's stop rule is the thing that ends a non-drain start. Under `--drain` the run does not stop, so an offer list shown mid-run has no point where the person can answer. The plan's own "Choices" section keeps the rules re-read and Meter offers alive under `--drain` (line 100), which makes this a live case, not a corner. Today each offer asks inline, so the plan introduces the problem. Say which it is: under `--drain` the offers are shown once in the summary and drain continues, and an answer is acted on when it comes; or the list is skipped under `--drain`. If the second, that is a duty change that needs the Maintainer's explicit word, because the proposal's Response kept those offers. Put the sentence in step 6 and in `drain.md`'s first paragraph so the two files agree. The "Trial start" with `--drain board` should record what the summary showed.
+3. **Non-blocking: the preflight claim "no message changes" is slightly too strong.** Replacing the per-skill `directory=True` check (install.py lines 2482 to 2483) with a parent walk means a regular file at `.claude/skills/session-start` now reports "starter needs an ordinary parent directory" for its children, where today it reports "starter destination already exists" for the folder. The planted case already allows either message, so the behaviour is fine; change the sentence in commit 1 item 6 to say the refusal and its promise are unchanged, and that the wording for that one case may differ. The added check of `.claude/skills/_data/vendor_targets.yml` is a real tightening: a project with a different regular file there passes (`keep=True`), but a folder or link there now refuses before any write. The plan already says so under "Scope check"; keep it.
+4. **Non-blocking: the real-bytes upgrade check is the only evidence that an adopter who edited the drain section gets a usable result.** The plan commits to one run and to an upgrade note, which is enough. I would not add a permanent test, which the plan invites in its Scope check; one run recorded in the closeout answers it.
+5. **Non-blocking: one-line fix to the stale pointer.** The plan names the v0.12 budgeted-work proposal as citing "section 4" (`dev/proposals/2026-11-05-codex-budgeted-unattended-work.md` lines 241 and 259). Add the same note to that proposal's owner when its plan opens; no edit is needed now.
+
+**Scope-reduction check.** I compared the plan with the accepted proposal's Response as the plan describes it. Every duty of old lines 1 to 182 has a row, and I spot-checked the rows for old lines 18 to 20, 31 to 32, 88 to 90, 151 to 152, 156 to 177 and 181 against the draft; all agree except the Meter refusal in Finding 1. The one added sentence (stop when `drain.md` is missing or not a regular file) only tightens. No Scope delta is needed, provided Finding 2 is resolved by keeping the offers.
+
+**Security read (preflight and the `--drain` gate).** The preflight change widens a refusal and cannot weaken one: every destination it checks goes through the same `check` as today. The `drain.md` read adds no new trust edge, since `drain.md` is a project-editable instruction file loaded from the same canonical folder as `SKILL.md`, and the new stop sentence closes the one gap the plan found. The planted-case run the plan names (folder, then link, then regular file at `.claude/skills/session-start/drain.md`) is the right single check. The plan asks for a separate Internal Security Review; this section is my read as the plan reviewer and does not replace it.
+
+**Checks not run.** No test, install, upgrade or prose gate was run; the plan has not been implemented. I did not read the whole of today's drain section line by line against the plan's three edits; I grepped it for step and section references and found only the two the plan edits (lines 4 and 56 of the section).
+
+**Questions for the Maintainer.** None, unless Finding 2 is resolved by skipping the offers under `--drain`; then it is theirs to allow.
 
 ## Code review -- <reviewer> -- <YYYY-MM-DD>
 
