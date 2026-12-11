@@ -13,7 +13,7 @@ Letters mark the sweeps because their order does not matter; numbers mark the cu
 1. Before the cut, run the [sweeps](#1-the-sweeps) and settle the findings that need a release decision.
 2. Follow [The cut](#2-the-cut), steps 1 to 10, in order.
 
-   **Where the Maintainer is needed.** Settle the changelog emphasis in [Step 2](#22-step-2-finish-the-content-commits), approve the merge in [Step 4](#24-step-4-merge-into-master), and sign the tag locally with agent assistance in [Step 7](#27-step-7-sign-the-tag-locally). After the [Step 8 ZIP try-out](#28-step-8-build-and-try-the-zip) passes, the Maintainer pushes and publishes with agent assistance in [Step 9](#29-step-9-push-and-publish-the-release). Provide the version DOI when Zenodo issues it in [Step 10](#210-step-10-record-the-version-doi).
+   **Where the Maintainer is needed.** Settle the changelog emphasis in [Step 2](#22-step-2-finish-the-content-commits), approve the merge in [Step 4](#24-step-4-merge-into-master), and sign the tag locally with agent assistance in [Step 7](#27-step-7-sign-the-tag-locally). After the [Step 8 ZIP try-out](#28-step-8-build-and-try-the-zip) passes, the Maintainer pushes in [Step 9](#29-step-9-push-and-publish-the-release). The Maintainer publishes the Release or explicitly approves the agent publishing that release in chat. Provide the version DOI when Zenodo issues it in [Step 10](#210-step-10-record-the-version-doi).
 
 3. [After the tag](#3-after-the-tag), the Consumer pass goes first on the next version's board. The release never waits for it.
 
@@ -83,7 +83,7 @@ Propose the lens, the question it owns, and why an existing lens does not cover 
 
 **Before starting the cut.** Resolve the findings that need a release decision. Fix what is in scope for this release and give approved deferrals a named home. Use Sweep E to check that the version files, changelog and tag preparation are ready.
 
-**Who does what.** The release agent carries out the preparation and checks in steps 1 to 6, executes the approved local fast-forward in Step 4, assists the Maintainer with signing, and prepares the GitHub Release draft with its verified ZIP. The Maintainer signs the tag, pushes `master` and the signed tag, and publishes the Release.
+**Who does what.** The release agent carries out the preparation and checks in steps 1 to 6, executes the approved local fast-forward in Step 4, assists the Maintainer with signing, and prepares the GitHub Release draft with its verified ZIP. The Maintainer signs the tag and pushes `master` and the signed tag. The Maintainer publishes the Release or explicitly approves the agent publishing that release in chat.
 
 **The steps.**
 
@@ -240,11 +240,11 @@ The Maintainer runs the push with `dev/release/push_signed_release.sh`, a review
 
 #### 2.9.2 Publish the GitHub Release
 
-The release agent prepares the GitHub Release draft, attaches and verifies the Step 8 ZIP, and gives the Maintainer the draft for publication. The Maintainer publishes the GitHub Release. The agent runs the publication check with the same local ZIP.
+The release agent prepares the GitHub Release draft, attaches and verifies the Step 8 ZIP, and gives the Maintainer the draft for publication. The Maintainer publishes the GitHub Release or explicitly approves the agent publishing that release in chat. The agent runs the publication check with the same local ZIP.
 
 * **The GitHub release notes** — copied from that renamed changelog section, never drafted in a separate file: a kept draft goes stale. Above the copied section, write a short summary paragraph at release time, once the section is final: in plain words, what changed for someone who has already installed Cairn, and what they need to do about it. Then check the page against the tree: the repository URL, the profile names and every command it shows. Record the commit id the security gate checked, with the gate output (`install/PROVENANCE.md`). In the release notes, recommend this ZIP for Cairn's installer, templates and user guides. It also includes the examples, agent entry, licenses, citation information and changelog. It leaves out Cairn's own development workspace.
 
-* **Prepare the draft and publish the GitHub Release separately from pushing the tag.** After the tag push, the release agent checks for an existing Release for the tag. Create a draft if none exists, or use the existing draft. If the Release is already published, stop and tell the Maintainer. Use the prepared notes and check for an asset named for the verified ZIP from Step 8. If none exists, attach the ZIP. Download the existing or newly attached asset once and compare its SHA-256 with the Step 8 record. On a mismatch, stop without replacing the asset. Check that the notes match the tree, including the repository URL, profile names and commands. Open each source-download link. Give the draft and verification result to the Maintainer, who publishes it. A tag push alone does not publish or update a GitHub Release. After publication, the agent runs the read-only check with the independently recorded gate commit:
+* **Prepare the draft and publish the GitHub Release separately from pushing the tag.** After the tag push, the release agent checks for an existing Release for the tag. Create a draft if none exists, or use the existing draft. If the Release is already published, stop and tell the Maintainer. Use the prepared notes and check for an asset named for the verified ZIP from Step 8. If none exists, attach the ZIP. Download the existing or newly attached asset once and compare its SHA-256 with the Step 8 record. On a mismatch, stop without replacing the asset. Check that the notes match the tree, including the repository URL, profile names and commands. Open each source-download link. Give the draft and verification result to the Maintainer. The Maintainer publishes it or explicitly approves the agent publishing that release in chat. A tag push alone does not publish or update a GitHub Release. After publication, the agent runs the read-only check with the independently recorded gate commit:
 
   ```bash
   python dev/release/check_release_publication.py \
