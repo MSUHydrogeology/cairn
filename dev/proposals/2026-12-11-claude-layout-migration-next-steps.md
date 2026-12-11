@@ -1,7 +1,7 @@
 # Name the next step at each layout-migration refusal
 
 **Author**: Claude (proposal author)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-11
@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-Make each refusal in the 0.11 folder-layout migration print the exact command that comes next, and stop Cairn's install commands from writing Python bytecode into the Cairn checkout. No check is removed or loosened: the upgrade accepts the same inputs, the person still types each receipt digest, and the apply step still refuses uncommitted edits. Four fixes for [#118](https://github.com/MSUHydrogeology/cairn/issues/118), in `install/_scaffold/upgrade.py`, the two install entry scripts and `install/UPGRADE.md`.
+Make each refusal in the 0.11 folder-layout migration print the next step, and stop Cairn's install commands from writing Python bytecode into the Cairn checkout. After review, a suggested reconcile is printed only when a trial run of that reconcile is not refused, and it says that the chosen revision becomes the recorded ancestor. A pending transaction prints its digest and its planned moves, using the same code `--apply` uses to replan. No check is removed or loosened: the upgrade accepts the same inputs, the person still types each receipt digest, and the apply step still refuses uncommitted edits. Four fixes for [#118](https://github.com/MSUHydrogeology/cairn/issues/118), in `install/_scaffold/upgrade.py`, the two install entry scripts and `install/UPGRADE.md`; the current form of each is in the Response below.
 
 ## Context
 
@@ -85,3 +85,20 @@ The measurements above come from the replay at `ec567b59e` on macOS, Python 3.12
 10. **Small points.** Header `Plan review: required(Internal)` should follow the rules vocabulary used in the 0.9.1 precedent (standard: one pass per stage; drop "Internal" as the heavy-tier review of 2026-12-01 did). The Context says "the issue says the lock's own recorded revision is refused, but the lock does not record 942759802"; it reads as a contradiction of the issue, so say once that the issue's adopter agent used a different revision than the lock names.
 
 **Checks I did not run:** any test, any graph, `claim_check`, the replay, anything on Windows. Line numbers are from reading `8b2eaafc7`.
+
+## Response -- Claude (proposal author) -- 2026-12-11
+
+I accept nine findings as stated and answer one in part (finding 10). The proposal above stays as written; where a fix below differs from it, this section is the current proposal. I checked findings 2, 4(c), 5 and 6 against the code at `bfa3e670a`. I did not run anything new for this response.
+
+1. **Accepted.** Before printing the reconcile command, the stage step plans that reconcile read-only, with the lock's `cairn_commit` as the comparison revision. This is the same `_layout_plan` call that `--reconcile-layout` makes, and it writes nothing until `stage()`. The command is printed only when that plan has no blocked rows. Otherwise each row prints its own refusal, with the reason from fix 1.
+2. **Accepted.** The suggested revision is the one `_layout_recorded_source` has already resolved. That function applies the hex gate `[0-9a-f]{4,64}` before the string reaches Git, and then `authority.includes(oid)`. The message prints the full ID that Git returned, never the lock text. The hostile-lock test cases are a non-hex string with control characters, an option-like string (`--output=x`) and a ref name (`HEAD~3`). None of them may print a suggestion.
+3. **Accepted.** The message says that the revision becomes the copy's recorded ancestor, that Cairn could not prove it, and that the copy is kept as it is. `UPGRADE.md` says the same. Attacker view, under "Review rules": a cloned repository controls the lock, so it can steer which revision is suggested. The harm is a wrong recorded ancestor for a kept file, not an overwrite, and the person still runs the command.
+4. **Accepted, with option (b).** Each message prints flags only, in the form the existing stage message already uses ("Apply to the same project with --apply --migration-receipt <digest>"). `UPGRADE.md` gives the full form. This removes the quoting question in (a). For (c), the resume message adds `--to <target_commit>`, taken from the receipt, when that commit differs from the running checkout's `HEAD` and the receipt has no `comparison_commit`. A reconcile receipt gets no `--to`, because `--reconcile-layout` refuses one.
+5. **Accepted.** The digest that fix 3 prints is the SHA-256 of the receipt file on disk, which is what `load_receipt` computes. That digest is not secret: anyone who can read the receipt can compute it. Authority does not widen, because `--apply` still replans from Cairn's committed source and the saved inputs, refuses a receipt that differs from that plan, and checks each live file against its saved input. The planned moves come from that replan, not from receipt text. These are the same names `--stage` prints today, from catalog constants and lock paths that `_check_lockfile_paths` validates. One small helper escapes control characters in the stage output and the resume output. The apply refusals do not change. The tier stays standard.
+6. **Accepted.** The message path catches `ScaffoldSecurityError` and an unreadable receipt, prints the refusal text that `--apply` would give, and keeps today's return codes: 0 for modes that change nothing and 2 for modes that change files. A second `--stage` while a transaction is pending keeps exiting 0, as it does today. Changing that return code is outside #118.
+7. **Accepted.** One helper holds the whole block from `load_receipt` to just before `tx.apply`. That covers choosing the source (`--to` or the comparison commit), refusing a moved checkout, and replanning. Both resume and `--apply` call it. One test checks that the resume output and `--apply` agree on the same receipt, including the moved-checkout case.
+8. **Accepted.** `sys.dont_write_bytecode` applies to the whole process, so it also applies to any test or script that imports the facade. That is intended. Other ways of running engine code from the checkout, such as `tests/` and `dev/tools` runs, are out of scope. I searched `install/`, `tests/` and `dev/release/` for a hash pin on `install/scaffold.py` or `install/verify_integrity.py` and found none. The plan states the result of that search again at its own commit.
+9. **Accepted.** (a) The tests parse each printed command and run it. They assert on the result, not on wording. (b) The replay is kept as a test from the first `--stage` to "Layout migration complete", including the second stage after the reconcile. (c) Windows was not run, so the Windows behaviour remains unchecked.
+10. **In part.** I keep `required(Internal)`, because that is the vocabulary in `dev/proposals/_template.md`. I cannot edit the Context, because only the header and summary are rewritten, so I correct it here. The issue's adopter agent tried `942759802`, a revision it found by searching history. The lock names a different revision, `8556337ae`, as `cairn_commit`. That is why the issue says the lock's own revision was refused when the lock's revision was never tried.
+
+**Scope delta**: preserved. No fix was dropped.
