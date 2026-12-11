@@ -1,7 +1,7 @@
 # Plan: Let the test graph trust Git's own judgement of an unchanged file
 
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-graph-crlf-working-copies.md](../proposals/archive/2026-12-11-claude-graph-crlf-working-copies.md)
-**Status**: ready-to-implement
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/testing.md`; `dev/agent_collaboration.md`
@@ -63,10 +63,13 @@ Matches the accepted proposal [dev/proposals/archive/2026-12-11-claude-graph-crl
 
 ## Shown working
 
-- **Planted-fault check before implementation**: run the new parameterized test cases in `tests/test_test_graph_port.py` against the unchanged `select.py`/`store.py` and record that cases 1, 2, 3, and 5 fail before the fix while cases 4 and 6 pass.
-- **Mac test suites & lockfile integrity**: run plain `pytest -B -q -rfsE` on `tests/test_test_graph_port.py` and `tests/test_test_graph_git_reads.py`; verify byte-identity between `templates/modules/default-on/_test_graph/core/{select,store}.py` and `dev/tools/_test_graph/core/{select,store}.py`; regenerate the two lockfile records via scoped `python3.13 install/scaffold.py upgrade --target . --finalize dev/tools/_test_graph/core/select.py dev/tools/_test_graph/core/store.py` (`--force` if run prior to commit, or right after committing the two files) and run `python3.13 install/verify_integrity.py --target .`.
-- **Mac graph run & coverage**: after committing implementation, run `python3.13 -B dev/tools/test_graph.py run --files tests/test_test_graph_port.py tests/test_test_graph_git_reads.py` and `python3.13 -B dev/tools/test_graph.py coverage <base> HEAD`.
-- **Windows VM direct check**: sync `0.11.1-dev` to `windows` via `dev/tools/remote.py sync windows` and run `dev/tools/remote.py run windows -- ...` against a disposable temp checkout with `.gitattributes` (`* text=auto eol=lf`) and LF source rewritten to CRLF, confirming `test_graph.py run` records green with no refusal and leaves no temporary folder behind.
+- **Planted-fault check before implementation** (`5c17258b`): `pytest -B -q -rfsE tests/test_test_graph_port.py -k test_crlf_working_copy_and_line_ending_refusals` (Python 3.13.13, macOS) reported `4 failed, 2 passed, 169 deselected in 28.86s` (`lf_code_crlf_copy`, `lf_data_crlf_copy`, `bat_eol_crlf`, and `no_attributes_global_autocrlf_input` failed; `real_edit_under_eol_lf` and `untracked_file_under_tests` passed).
+- **Targeted post-fix check** (`tests/test_test_graph_port.py -k test_crlf_working_copy_and_line_ending_refusals`): `pytest -n 2 -q -rfsE` (Python 3.13.13, macOS) reported `6 passed in 41.40s`.
+- **Twin parity & lockfile integrity** (`7e7361318`): `diff -u` is empty between `templates/modules/default-on/_test_graph/core/{select,store}.py` and `dev/tools/_test_graph/core/{select,store}.py`; `install/scaffold.py upgrade --target . --finalize --force dev/tools/_test_graph/core/select.py dev/tools/_test_graph/core/store.py` updated those two lock records and `install/verify_integrity.py --target .` passed (`OK -- 157 recorded file(s) match dev/.cairn/cairn-lock.yml`).
+- **Mac graph run & coverage** (`7e7361318`, Python 3.13.13, macOS):
+  - `python3.13 -B dev/tools/test_graph.py run -n 2 --files tests/test_test_graph_port.py tests/test_test_graph_git_reads.py` exited `0` (`202 passed in 778.20s`, `2 file(s) passed, 0 skipped, 0 failed`, `125 green file(s)` reused).
+  - `python3.13 -B dev/tools/test_graph.py coverage 5c17258b 7e7361318` exited `0` with no unresolved incomplete comparisons (`test_test_graph_port.py` and `test_test_graph_git_reads.py` guard both edited files).
+- **Windows VM direct check** (`b8a79f5b4` synced via `remote.py sync windows`, `remote.py run windows -- {python} -B -c ...` in a disposable `TemporaryDirectory`, Python 3.13.17 ARM64): committed LF source module, unit canary test, and guarded test with `.gitattributes` (`* text=auto eol=lf`), rewrote all three source/test files with CRLF, confirmed `test_graph.py select HEAD` returned `''`, `test_graph.py run --files` on the two synthetic tests exited `0`, and `test_graph.py status` reported green (`1` under tests and `1` under unit, `0` stale); temporary directory auto-removed.
 
 <!-- cairn:slot verification-commands -->
 Run applicable standing prose gates (`claim_check.py`, `link_check.py`, `tests/check_cairn.py`) on prose/board updates and the test graph (`test_graph.py run --files ...`) on committed code/test changes.
