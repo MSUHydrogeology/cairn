@@ -1,7 +1,8 @@
 # Let MATLAB tests find the project's Python
 
 **Author**: Claude (proposal author)
-**Status**: awaiting-review
+**Status**: accepted
+**Tier**: heavy (Maintainer Decision, 2026-12-11)
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
@@ -9,7 +10,7 @@
 
 ## Decision summary
 
-Let a project's MATLAB tests find the project's Python when the test graph runs them. The MATLAB plugin table gains one optional key, `python`, resolved the same way `python_interpreter` is resolved for pytest: a `CAIRN_PYTHON` variable for one run, else the environment record's `interpreters.python`, else the named program. MATLAB then starts with `CAIRN_PYTHON` set to that path. That Python's interpreter file and virtual-environment settings join the MATLAB part of the environment fingerprint, so changing them runs the canary once; packages installed into that environment are not measured, a stated limit. On Windows the project's record must hold a settled `interpreters.python`, spelled as the environment's own `python.exe`. A second, separable part, which the Decision can accept apart from the first, takes the MATLAB launcher from the record's `interpreters.matlab` when `CAIRN_MATLAB` is unset; the entry must name the installed launcher `<matlabroot>/bin/matlab`, not a link. Today no graph code reads that entry, although the issue assumes it does. After the Maintainer's order of 2026-12-11 ("Cairn should not ship a rule that prevents people from running their project's Python"), two more parts remove graph rules that stop a project running its own Python. Part 3: an absolute program inside the checkout is refused only when a checkout can replace it (Git tracks the file, its link target or a linked folder on its path), so an untracked `.venv` can be named; this uses #120's check. Part 4: `certify --release` and `run --release-spot-check` run pytest under the project's Python when `python_interpreter` is set, instead of refusing, and `release_python` is checked against that Python. The current form of each part is in the Response and the Revision below. This reads beside the [#120](2026-12-11-claude-adopter-environment-record.md) and [#123](2026-12-11-claude-environment-folders.md) proposals and could join their plan, so one Security Review covers all three.
+Let a project's MATLAB tests find the project's Python when the test graph runs them. The MATLAB plugin table gains one optional key, `python`, resolved the same way `python_interpreter` is resolved for pytest: a `CAIRN_PYTHON` variable for one run, else the environment record's `interpreters.python`, else the named program. MATLAB then starts with `CAIRN_PYTHON` set to that path. That Python's interpreter file and virtual-environment settings join the MATLAB part of the environment fingerprint, so changing them runs the canary once; packages installed into that environment are not measured, a stated limit. On Windows the project's record must hold a settled `interpreters.python`, spelled as the environment's own `python.exe`. A second, separable part, which the Decision can accept apart from the first, takes the MATLAB launcher from the record's `interpreters.matlab` when `CAIRN_MATLAB` is unset; the entry must name the installed launcher `<matlabroot>/bin/matlab`, not a link. Today no graph code reads that entry, although the issue assumes it does. After the Maintainer's order of 2026-12-11 ("Cairn should not ship a rule that prevents people from running their project's Python"), two more parts remove graph rules that stop a project running its own Python. Part 3: an absolute program inside the checkout is refused only when a checkout can replace it (Git tracks the file, its link target or a linked folder on its path), so an untracked `.venv` can be named; this uses #120's check. Part 4: `certify --release` and `run --release-spot-check` run pytest under the project's Python when `python_interpreter` is set, instead of refusing, and `release_python` is checked against that Python. The current form of each part is in the Response and the Revision below. This reads beside the [#120](2026-12-11-claude-adopter-environment-record.md) and [#123](2026-12-11-claude-environment-folders.md) proposals and could join their plan, so one Security Review covers all three. Accepted by the Maintainer on 2026-12-11 at heavy tier, as revised: all four parts, the package limit stated, no second proposal review, in one plan with #120 and #123 (see the Decision below).
 
 ## Context
 
@@ -174,3 +175,15 @@ The Maintainer, in chat on 2026-12-11, on reading that #120 records a POSIX virt
 **Tier.** Heavy, unchanged. Parts 3 and 4 change a refusal in a shipped Python template and remove a release fence; the Security Review that covers #120's resolver change covers them too.
 
 **Scope delta**: widened by the Maintainer's order: parts 3 and 4 are added.
+
+## Decision -- Maintainer -- 2026-12-11
+
+**Tier**: heavy
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**ACCEPTED at heavy tier, as revised.** Recorded by Claude Opus 5.5 at the Maintainer's direction. Parts 3 and 4 were added in the Revision above under the Maintainer's order of the same day ("Cairn should not ship a rule that prevents people from running their project's Python") and have had no proposal review. Claude recommended accepting all four parts, stating as a limit that packages installed into the project's environment are not measured, and no second proposal review, since the shared plan's Security Review covers parts 3 and 4. Claude asked: "Do you accept the revised #128 at heavy tier, all four parts, with the package limit and without a second proposal review?" The Maintainer wrote:
+
+> I accept the revised #128 at heavy tier
+
+The proposal as revised is accepted, all four parts. It joins one plan with #120 and #123, which gets one Security Review at the plan stage.
