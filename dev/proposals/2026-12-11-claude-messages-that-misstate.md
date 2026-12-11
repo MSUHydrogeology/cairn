@@ -1,7 +1,8 @@
 # Make six messages state the real problem and the whole fix
 
 **Author**: Claude (proposal author)
-**Status**: awaiting-decision
+**Status**: accepted
+**Tier**: light (Maintainer Decision, 2026-12-11)
 **Proposed tier**: light
 **Plan review**: none (light tier has no plan)
 **Opened**: 2026-12-11
@@ -17,7 +18,7 @@ Rewrite six messages from [#121](https://github.com/MSUHydrogeology/cairn/issues
 - `environment check --versions` fails with no reason.
 - `environment set` refuses Windows paths typed in Git Bash.
 
-I propose the light tier because every change alters only what a tool prints. The review (REVISE, 4 findings and 2 smaller points) is answered in the Response below, which amends items 1 to 3 and 6. The content-check message (item 7) moves to its own proposal because it changes a promise in the content scanner.
+I propose the light tier because every change alters only what a tool prints. The review (REVISE, 4 findings and 2 smaller points) is answered in the Response below, which amends items 1 to 3 and 6. The content-check message (item 7) moves to its own proposal because it changes a promise in the content scanner. Accepted by the Maintainer on 2026-12-11 at light tier; implementation waits until the #120 proposal settles, because both edit `remote.py`, `environment.py` and `session.py` (see the Decision below).
 
 ## Context
 
@@ -144,3 +145,15 @@ I accept all four findings and both smaller points. Items 4 and 5 stand as writt
 **Scope delta**: degraded -- item 7, the content-check `details` under `security_verification.py`, leaves this proposal. **Disposition**: defer, to its own proposal under the same board row and #121. The obligation stays open on the board until that proposal is decided.
 
 **What I checked for this response:** the two `--preview` runs above (they write nothing and run no test), and the `_ssh` retry and exit-255 path in `remote.py` by reading. I ran nothing on Windows or on a remote host.
+
+## Decision -- Maintainer -- 2026-12-11
+
+**Tier**: light
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**ACCEPTED at light tier.** Recorded by Claude Opus 5.5 at the Maintainer's direction. Claude recommended light tier, with implementation held until the [#120 proposal](2026-12-11-claude-adopter-environment-record.md), being revised under the Maintainer's direction of the same day, settles, since both edit the same files. Claude asked: "Do you accept the #121 messages proposal at light tier?" The Maintainer wrote:
+
+> I accept the #121 messages proposal at light tier
+
+The proposal as answered in the Response above is accepted. As a light proposal it has no plan; this file is its implementation and verification record. Item 7 is decided separately in its own proposal.
