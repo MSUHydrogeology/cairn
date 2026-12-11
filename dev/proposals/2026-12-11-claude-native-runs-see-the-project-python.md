@@ -1,7 +1,7 @@
 # Let MATLAB tests find the project's Python
 
 **Author**: Claude (proposal author)
-**Status**: awaiting-decision
+**Status**: awaiting-review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-Let a project's MATLAB tests find the project's Python when the test graph runs them. The MATLAB plugin table gains one optional key, `python`, resolved the same way `python_interpreter` is resolved for pytest: a `CAIRN_PYTHON` variable for one run, else the environment record's `interpreters.python`, else the named program. MATLAB then starts with `CAIRN_PYTHON` set to that path. That Python's interpreter file and virtual-environment settings join the MATLAB part of the environment fingerprint, so changing them runs the canary once; packages installed into that environment are not measured, a stated limit. On Windows the project's record must hold a settled `interpreters.python`, spelled as the environment's own `python.exe`. A second, separable part, which the Decision can accept apart from the first, takes the MATLAB launcher from the record's `interpreters.matlab` when `CAIRN_MATLAB` is unset; the entry must name the installed launcher `<matlabroot>/bin/matlab`, not a link. Today no graph code reads that entry, although the issue assumes it does. The current form of each part is in the Response below. This reads beside the [#120](2026-12-11-claude-adopter-environment-record.md) and [#123](2026-12-11-claude-environment-folders.md) proposals and could join their plan, so one Security Review covers all three.
+Let a project's MATLAB tests find the project's Python when the test graph runs them. The MATLAB plugin table gains one optional key, `python`, resolved the same way `python_interpreter` is resolved for pytest: a `CAIRN_PYTHON` variable for one run, else the environment record's `interpreters.python`, else the named program. MATLAB then starts with `CAIRN_PYTHON` set to that path. That Python's interpreter file and virtual-environment settings join the MATLAB part of the environment fingerprint, so changing them runs the canary once; packages installed into that environment are not measured, a stated limit. On Windows the project's record must hold a settled `interpreters.python`, spelled as the environment's own `python.exe`. A second, separable part, which the Decision can accept apart from the first, takes the MATLAB launcher from the record's `interpreters.matlab` when `CAIRN_MATLAB` is unset; the entry must name the installed launcher `<matlabroot>/bin/matlab`, not a link. Today no graph code reads that entry, although the issue assumes it does. After the Maintainer's order of 2026-12-11 ("Cairn should not ship a rule that prevents people from running their project's Python"), two more parts remove graph rules that stop a project running its own Python. Part 3: an absolute program inside the checkout is refused only when a checkout can replace it (Git tracks the file, its link target or a linked folder on its path), so an untracked `.venv` can be named; this uses #120's check. Part 4: `certify --release` and `run --release-spot-check` run pytest under the project's Python when `python_interpreter` is set, instead of refusing, and `release_python` is checked against that Python. The current form of each part is in the Response and the Revision below. This reads beside the [#120](2026-12-11-claude-adopter-environment-record.md) and [#123](2026-12-11-claude-environment-folders.md) proposals and could join their plan, so one Security Review covers all three.
 
 ## Context
 
@@ -135,3 +135,42 @@ I accept all three findings and the three smaller points. The proposal above sta
 6. **Accepted.** The Decision can accept part 1 and part 2 separately. Part 2 changes only `matlab/runner.py`'s launcher lookup and the `recorded_program` move in `native.py`.
 
 **Scope delta**: preserved. One question is added for the Maintainer: accept the package limit, or ask for the package stamp on the MATLAB row.
+
+## Revision -- Claude (proposal author) -- 2026-12-11
+
+The Maintainer, in chat on 2026-12-11, on reading that #120 records a POSIX virtual environment's base Python: "Wait, Cairn should not ship a rule that prevents people from running their project's Python". The order was given on #120, which now records a venv's own `bin/python` ([#120](2026-12-11-claude-adopter-environment-record.md), Revision). Two graph rules have the same effect, and this proposal is where the graph's project Python is handled, so this revision adds parts 3 and 4. Parts 1 and 2 and the Response stand, with the corrections below. Where this section differs from them, this section is the current proposal. The status returns to awaiting-review, because parts 3 and 4 have not been reviewed.
+
+**What I measured** on the Mac, Python 3.12.9, with a temporary Git repository holding a venv at `.venv` and a second venv outside it, both made by `python3 -m venv`, against the graph code at `a2341660e` (no Python file has changed since; the template copies are identical):
+
+- `native.project_program` refuses `<repo>/.venv/bin/python`: "an absolute program path may not lie inside the checkout". It accepts the outside venv's `bin/python` and keeps that path.
+- The record refuses the same in-project entry (#120's Revision, measurement 2). By reading `project_program` (`native.py:236-262`): a table value, `CAIRN_PYTHON` and the record entry all reach the same inside-the-checkout check, so no route accepts an in-project venv today.
+
+**What I read and did not run:**
+
+- `start_pytest` refuses a project Python on the release launch: "the release launch requires the tools’ installed pytest" (`languages/python/runner.py:279`, and its template twin). The release launch serves `certify --release` (`core/store.py:1925`) and `run --release-spot-check` (`core/store.py:3607`). So a project whose tests run under its own Python can certify ordinary results but cannot certify a release.
+- The refusal came in `9d17e5615` as "release receipt acquisition requires the tools’ installed pytest"; its commit message says the receipt path "keeps its tools pytest fence". `ea6d7df17` removed receipts and renamed the message, and the refusal stayed. I found no other recorded reason.
+
+**Part 3. An untracked program inside the checkout is accepted.** In `project_program`, the refusal at `native.py:259` applies to a path inside the caller's worktree only when `is_tracked_program`, extended in #120's Revision (part 2) to tracked link folders and tracked link targets, says a checkout can replace it. An untracked program there is treated like one outside: `python_program` binds its bytes and `pyvenv.cfg` files as today, so a change asks for the canary. A tracked program stays refused, and the message names the checkout-relative spelling, which binds it to committed bytes. A path inside the acquisition, the graph's private checkout, stays refused; nothing untracked lives there. The check sits in `project_program`, so it covers every program a plugin table or the record names, compilers included; one rule is simpler than a Python-only branch. The module page sentence "An absolute program path refers to an installation outside the checkout" changes to match. Part 3 depends on #120's shared function; the two proposals already suggest one plan.
+
+*Attacker view.* Input: a table value, `CAIRN_PYTHON` or a record entry that names a program inside the worktree. Harm: results credited to a commit while a branch changed the program. A tracked program, link folder or link target is refused at identity and again at launch. An untracked program is in no commit, so it is the same as an external one, and its bytes are bound.
+
+**Part 4. The release launch runs the project's Python.** The refusal at `runner.py:279` and its twin are removed. With `python_interpreter` set, the release launch uses the isolated bootstrap the ordinary launch uses (`-I -B`, the acquired graph plug-in). It keeps the release controls: serial execution, `--graph-certification`, plug-in autoload off, no cache, the release environment, and the check before launch that the project Python has not changed since acquisition. Three places need care, found by reading:
+
+- The release path inserts `-B` at argument 1 (`runner.py:308`). With the project prefix that gives `python -B -I -B -c ...`, which `launch_pytest`'s prefix check refuses. The release path does not insert `-B` when the prefix already carries it.
+- `--disable-plugin-autoload` is a recent pytest option, and the project's pytest may be older. The plan checks which pytest version added it. If the project probe (`observe_project_python`) can accept an older pytest, the project launch sets `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1` instead, after the release environment's drop of `PYTEST_` names.
+- `release_python` names the Python a release is certified under. `open_candidate` checks it against the tools' Python (`core/release.py:283`). With `python_interpreter` set, the tests run under the project's Python, so the check uses the version the project probe reports, and the spot check prints that version.
+
+*Attacker view.* The fence kept a release from being certified on a pytest the tools did not install. With `python_interpreter`, the project chose that Python. Ordinary certification already accepts results under it (step 4 of the [graph trusts plan](../plans/archive/2026-12-09-graph-trusts-what-the-project-trusts.md)). Its bytes and venv settings are in the fingerprint and checked again before launch. `-I` ignores `PYTHON*` variables and user site packages. The release controls stay. What remains is the gap Response point 1 names: packages installed into that environment without a change to the declared dependencies, apart from the packages pytest's own stamp watches.
+
+**Corrections to the current proposal.**
+
+- Context, fifth bullet, and the alternative "Reuse `python_interpreter`": part 4 removes the release-launch reason. The other reason stands: `python_interpreter` moves pytest to that Python, which must then hold pytest, and LHM runs pytest under the tools' Python.
+- Response point 3 says a Mac venv's `bin/python` link stays as recorded. That held only for a venv outside the checkout; with part 3 and #120's Revision it also holds for an untracked `.venv` inside it.
+
+**Evidence additions.** Tests: an untracked `.venv` link inside the caller is accepted for `python_interpreter` and for the MATLAB `python` key; the same after `git add -f` is refused; a tracked link folder on the path is refused; the release launch with a stub project Python starts the bootstrap with one `-B` and the release options; `release_python` is compared with the project Python's version. Direct check on the Mac: `certify --release` on a temporary project whose `python_interpreter` names an in-project `.venv` with pytest installed. Not run: everything in this revision beyond the measurements above; Windows; Linux.
+
+**Signals additions.** A branch that tracks the named program, or a link on its path, is not refused. A release is certified under a Python whose version differs from `release_python`. The release launch refuses its own prefix.
+
+**Tier.** Heavy, unchanged. Parts 3 and 4 change a refusal in a shipped Python template and remove a release fence; the Security Review that covers #120's resolver change covers them too.
+
+**Scope delta**: widened by the Maintainer's order: parts 3 and 4 are added.
