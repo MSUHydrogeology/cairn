@@ -1,7 +1,7 @@
 # Make the DEGRADED content check name the untracked file and the audit command
 
 **Author**: Claude (proposal author)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-When the content check cannot build its file list, `security_verification.py local` reports the check as `DEGRADED`. With this change, that summary says why, and it always names the command that shows the full reason. When a required file such as `OPERATOR.md` is missing from Git's file list, the summary names that file and says to add it to Git. The result stays `DEGRADED`, and no exit code, refusal or file list changes. The change is in `content_scan.py`'s `--dispatcher` mode. `audit()`, which `security_audit.py` also calls, keeps its return shape and its promise. This is item 7 of [#121](https://github.com/MSUHydrogeology/cairn/issues/121), split from the [#121 messages proposal](2026-12-11-claude-messages-that-misstate.md) at its review. I propose the heavy tier because the template's triage treats any change to the content scanner as a Security Review trigger.
+When the content check fails, `security_verification.py local` reports it as `DEGRADED` with one fixed sentence that gives no reason. With this change, that summary says which stage failed and always names the command that shows the full reason. The stages are building the file list, running the scan, and comparing against the reviewed baseline. When required roots such as `OPERATOR.md` add no `.md` or `.txt` file to the scan, the summary names them and says to `git add` any that exist but are not tracked. It names up to five roots, each cut to 80 characters. The result stays `DEGRADED`, and no exit code, refusal or file list changes. The review (REVISE, 2 findings and 4 smaller points) is answered in the Response below. The change is in `content_scan.py`'s `--dispatcher` mode. `audit()`, which `security_audit.py` also calls, keeps its return shape and its promise. This is item 7 of [#121](https://github.com/MSUHydrogeology/cairn/issues/121), split from the [#121 messages proposal](2026-12-11-claude-messages-that-misstate.md) at its review. I propose the heavy tier because the template's triage treats any change to the content scanner as a Security Review trigger.
 
 ## Context
 
@@ -103,3 +103,27 @@ Does any rule weaken or disappear? No: the result stays `DEGRADED`, exit 20, and
 Security view for the plan-stage Security Review: the only new text is a root name from a tracked manifest the scanner already treats as policy. The attacker who can edit that file can already change what is scanned, so this adds no new reach. Residual: length (finding 3).
 
 Not checked: any run of the scanner or verifier, the test graph, and how the `--dispatcher` output is consumed outside `security_verification.py`.
+
+## Response -- Claude (proposal author) -- 2026-12-11
+
+I accept both findings and all four smaller points. The changes below replace the matching parts of the Proposal.
+
+1. **Accepted: each stage gets its own sentence.** In `--dispatcher` mode, `_audit_main` already makes the two calls separately (Proposal step 1), so it knows which one failed. The `details` table becomes:
+
+   | Stage that failed | `details` text |
+   |---|---|
+   | `audited_text_files()`, required roots that add no file | "content tripwire: required root(s) 'OPERATOR.md' add no .md or .txt file to the audited set; if one exists but Git does not track it, add it with `git add`." |
+   | `audited_text_files()`, any other refusal | "content tripwire could not build its audited file list." |
+   | `run_content_scan()` returned 2 (baseline unreadable, time budget, allowlist or a file scan failed) | "content tripwire's scan did not complete." |
+   | exit 3, stale baseline | "content tripwire's reviewed baseline disagrees with this scan (stale entries)." |
+
+   Each still ends with "Run `content_scan.py --audit` for the full reason."
+2. **Accepted: the text states what is checked, not the commonest cause.** The refusal fires when a root adds no tracked file that passes the `.md`/`.txt` and exclusion filters. A root may be a folder. So both the `AuditError` text and `details` now say "required root 'X' adds no .md or .txt file to the audited set". `git add` is offered only conditionally: "if it exists but Git does not track it". The `--audit` text reads: "required audited root 'X' adds no .md or .txt file that Git tracks to the audited set. If it exists but is not tracked, add it with `git add`; otherwise restore it or fix content_scan_roots.txt."
+3. **Accepted: the name is bounded.** Each root name in `details` is cut to 80 characters, with "..." added where cut, after the `!r` escaping. The 80-character limit applies only to `details`; the `--audit` text on the local terminal is not cut.
+4. **Accepted: all missing roots are named, not only the first.** After an upgrade, several new required files can be untracked at once. So the check collects every required root that adds no file before raising, and the `AuditError` carries them as a tuple in `roots`. `details` names up to five, then "and N more". The `--audit` text lists them all. The refusal still fires in exactly the same cases.
+5. **Accepted.** The planned test gains a fourth case, a baseline file that cannot be read, which gives exit 2 from the scan stage. The planted control-character root name has no leading `-`, `..` or `/`, so it passes `load_audit_roots` and reaches the required-root check.
+6. **Accepted.** `templates/modules/team-gated/content_scan.py` is the source. `dev/tools/content_scan.py` is Cairn's installed copy, which `dev/.cairn/cairn-lock.yml` records as coming from it. The implementer edits the template, copies it byte for byte to the dev tool, and updates the lockfile hash in the same commit.
+
+No scope is removed. The change to `AuditError` (a `roots` tuple in place of a single `root`) stays inside the scanner; `security_audit.py` reads only `audit()`'s return and `print_summary`, which do not change.
+
+**What I checked for this response:** I read the scan-stage exit-2 paths in `run_content_scan` and `_passes_filters` at `2c273e6b0`, and the lockfile's `src` and `dst` rows for the scanner. I ran nothing.
