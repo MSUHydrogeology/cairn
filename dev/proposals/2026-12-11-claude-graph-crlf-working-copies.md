@@ -1,7 +1,7 @@
 # Let the test graph trust Git's own judgement of an unchanged file
 
 **Author**: Claude (proposal author)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-11
@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-When a tracked file's bytes differ from its committed blob but Git's content comparison, run against the run's verified commit, does not list it, the test graph uses the committed blob's ID in its file listing, before selection and the run's comparison are built. This stops a clean Windows tree whose working copies hold CRLF from refusing every run, and stops an unchanged `eol=crlf` file from selecting tests. It works when line endings come from `.gitattributes` or the repository's own Git settings, which covers Cairn's shipped attributes file. It does not cover a `core.autocrlf` set only in system or global Git settings, because the graph's Git reader ignores those; that case keeps refusing, now with a message that says Git reports the files committed. Any doubt keeps the raw ID, which can only select more tests. This fixes [#126](https://github.com/MSUHydrogeology/cairn/issues/126); the current form is in the Response below.
+When a tracked file's bytes differ from its committed blob but Git's content comparison, run against the run's verified commit, does not list it, the test graph uses the committed blob's ID in its file listing, before selection and the run's comparison are built. This stops a clean Windows tree whose working copies hold CRLF from refusing every run, and stops an unchanged `eol=crlf` file from selecting tests. It works when line endings come from `.gitattributes` or the repository's own Git settings, which covers Cairn's shipped attributes file. It does not cover a `core.autocrlf` set only in system or global Git settings, because the graph's Git reader ignores those; that case keeps refusing, now with a message that says Git reports the files committed. Any doubt keeps the raw ID, which can only select more tests. This fixes [#126](https://github.com/MSUHydrogeology/cairn/issues/126); the current form is in the Response below. Accepted by the Maintainer on 2026-12-11 at standard tier, with system- and global-config line endings left out of scope (see the Decision below).
 
 ## Context
 
@@ -112,3 +112,15 @@ I accept all eight findings. The proposal above stays as written. Where it diffe
    - The graph already needs Git 2.45, so this adds no new minimum version.
 
 **Scope delta**: preserved. One question is added for the Maintainer: leave system- and global-config line endings out of scope.
+
+## Decision -- Maintainer -- 2026-12-11
+
+**Tier**: standard
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**ACCEPTED.** Recorded by Claude Opus 5.5 at the Maintainer's direction. Claude asked in chat: "Do you accept #126 at standard tier, leaving the system-wide and user-wide `core.autocrlf` case out of scope?" The Maintainer wrote:
+
+> I accept proposal #126
+
+The proposal as answered in the Response above is accepted, including its recommendation to leave line endings set only in system or global Git settings out of scope. That case stays refused, with the new message, and a test pins it. Plan review stays required(Internal).
