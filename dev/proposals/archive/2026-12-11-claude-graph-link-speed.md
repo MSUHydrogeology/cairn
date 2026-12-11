@@ -52,7 +52,7 @@ Cross-file links, each test's reach and the result keys are still computed fresh
    - a digest of the graph package's own Python files, so an upgrade or a local patch starts fresh;
    - a digest of the graph settings.
 
-   The key is the hash of the bytes read, not the ID in the file listing. After the accepted CRLF repair ([proposal](archive/2026-12-11-claude-graph-crlf-working-copies.md)), the listing may hold the committed ID for a file whose working copy holds other bytes.
+   The key is the hash of the bytes read, not the ID in the file listing. After the accepted CRLF repair ([proposal](2026-12-11-claude-graph-crlf-working-copies.md)), the listing may hold the committed ID for a file whose working copy holds other bytes.
 6. *It can only change speed.* The facts file never decides green, and result keys are computed exactly as now. A missing, unreadable, linked or other-format facts file is ignored and rebuilt, with no error. Writes use the store's atomic write; when two commands write at once, the later one wins and the lost entries cost only time. Each write drops entries from another graph-code digest. The plan chooses how older entries are trimmed and measures the file's size on Cairn.
 7. *Format.* JSON, with a small tagged form for sets and tuples, read and written through the store's existing helpers. It is not `pickle`, which would run code from a file in the Git folder.
 
