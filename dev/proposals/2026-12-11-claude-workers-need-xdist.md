@@ -109,3 +109,26 @@ A bug in the early check hides little: the run still reaches the plug-in's new m
 - A run with pytest-xdist installed and loadable is refused by the early check.
 - An adopter without xdist still waits through the analysis before the refusal (outside `--resume`).
 - The plug-in names a condition other than the one that failed.
+
+## Review -- Claude (Reviewer, ordinary pass) -- 2026-12-11
+
+**Verdict**: REVISE, lightly. The diagnosis, the light tier and the two-part split are sound. Three points need words or a named check. I read code at `11aac8db3` in `templates/modules/default-on/_test_graph/`. I ran no graph, no test and no pytest, and nothing on Windows.
+
+**Findings** (evidence, then fix)
+
+1. **"Before the analysis" is false when the project configures plug-ins.** `store.py:2502-2504` (`_prepare_run`) calls `select.read_worktree` first whenever `config.get('plugins')` is set, and the probe runs later at `:2521`. The proposal says both probe and measurement "happen before `select.read_worktree`"; that holds only for the no-plug-in path (the second `read_worktree`, `:2538`). For a plug-in project the early check would fire after one tree read. Fix: say so in Proposal 1 and the Decision summary, and either name what the "analysis" cost is (the tree read, or `board_report` at `:2542`, which only the later line precedes) or move the xdist check to a cheap place before `:2502` for the tools' Python (`find_spec` needs no probe). The project-Python case needs the probe, so state that it keeps its place.
+2. **The new plug-in message must stay out of xdist workers.** `pytest_load_initial_conftests` (`plugin.py:183-185`) already guards the controller checks with `not hasattr(early_config, 'workerinput')`, but `_check_launch_targets` runs for workers too, and the launch request holds `workers` for them. If the "workers requested and no `numprocesses`" test sits inside `_check_launch_targets` as written, a worker whose parsed options lack `numprocesses` would be refused by a message that blames xdist. I did not run a worker to see what its early namespace holds. Fix: say the new first condition applies to the controller only, or add the worker case to the check in "Evidence" (the permanent test with xdist loaded and `-n 2` already exercises workers; name that as the guard).
+3. **The probe's key-set check must change, and the proposal should say so.** `observe_project_python` refuses any answer whose keys are not exactly `{'version','measurement'}` (`runner.py:186`). Adding `"xdist"` to `_PROJECT_PROBE` without widening that test would make every project-Python run fail with "did not report a usable measurement". The proposal says the function "accepts that one extra true-or-false key"; make it explicit that the key must be a `bool`, and that `start_pytest` (`runner.py:286`) calls the same function, so its stored-stamp mismatch path is covered. Also confirm the `-I` probe is the same Python and mode the launch bootstrap uses for import, which the "What could go wrong" paragraph already half-says.
+
+**Smaller points**
+- The early check reports a refusal at exit 4 after the environment gate (`:2490`) but the proposal does not say whether an environment-change refusal (exit 3, `:2535`) can still come first. Since the check sits inside the `try` before that, it comes first; say so, to settle which message an adopter with both problems sees.
+- The permanent test relies on `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1` reaching the child. The proposal measured that with the variable set directly on pytest, not through the graph's `child_env`. Confirm in the test (it must fail on today's message) rather than assuming.
+
+**What I checked and found sound**
+- `-n N --dist=load` is appended at `runner.py:304`; `_DROPPED_VARIABLES` is only `PYTEST_ADDOPTS` and `PYTEST_PLUGINS` (`runner.py:55`), so the autoload variable does reach pytest.
+- `_check_launch_targets` (`plugin.py:147-157`) does fold four conditions into one message, as described.
+- `_prepare_run` returns 4 for its "nothing recorded" refusals, so the exit code claim holds. Preview with a project Python skips the probe (`:2513-2519`), as stated.
+- Light tier: no new refusal for a run that works today, and test tooling is not a high-risk surface; I agree.
+- The stamp and fingerprint do not depend on the new key, since they use `version` and `measurement` only (`:2525-2531`).
+
+**Checks I did not run**: any test or timing; the proposal's pytest parse measurements; the twin `cmp` (the `dev/tools/_test_graph` files now carry other agents' uncommitted edits); `claim_check`. Line numbers are from `11aac8db3`.
