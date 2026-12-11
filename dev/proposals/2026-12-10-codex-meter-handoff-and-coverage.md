@@ -61,3 +61,20 @@ History can still hide coverage, the display can authorize cleanup, or refresh o
 ## Scope delta
 
 **Scope delta**: preserved. This is the opening proposal.
+
+## Review -- Codex (Reviewer, GPT-6.1 Terra) -- 2026-12-10
+
+**Tier**: usual
+
+The proposal would keep the handoff's cleanup authority with its existing receipt while making the day's usage visible and making verified child attribution independent of refresh order. I found no blocking issue in the proposed direction.
+
+I read the proposal at `18e9e32f5`, the handoff receipt and display path, the saved-ledger cost reader, the session calculation, the delegation reader, and the applicable project rules. The existing handoff warns on a partial receipt before the separate display; the saved-ledger reader labels its source and reports unknown coverage. The implementation still needs to preserve those distinctions and prove the proposed ordering and conflict cases. I did not run Meter, a handoff, or the proposed implementation probes; no implementation exists to test. I ran the proposal claim check with Cairn Python 3.13 and it passed.
+
+**Foundations**:
+
+1. **Should this happen as framed?** Yes: the display limit can hide coverage, and attribution should not depend on refresh order when the same evidence is available.
+2. **How does it fit the project?** It builds on the existing report builder, saved-ledger reader, delegation evidence and handoff receipt. The heavy tier retains plan-stage Security Review for the changed evidence boundary.
+3. **Best alternative.** Keep the current behavior: it avoids new code but leaves long reports unreadable and verified child work misattributed. Raising the output limit alone only postpones the display problem.
+4. **What would show it wrong.** A display influencing pruning, stale figures presented as current, replay counting a reply twice, or a child credited to the wrong project or plan would defeat the proposal.
+
+**Rule impact.** I found no proposed weakening or removal of a functional rule. The implementation must reconcile its saved-ledger display with the existing goodnight reporting instructions and preserve consent and receipt checks.
