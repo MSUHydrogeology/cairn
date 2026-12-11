@@ -1,7 +1,7 @@
 # Let the test graph trust Git's own judgement of an unchanged file
 
 **Author**: Claude (proposal author)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-11
@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-When a tracked file's bytes differ from its committed blob, but Git's own content comparison reports no change, the test graph will use the committed blob's ID instead of the hash of the raw bytes. On Windows, this stops a clean tree from refusing every run because its working copies have CRLF line endings. One `git diff --name-only` call answers the question, and only when some file differs. It uses a form the graph's Git reader already allows. The graph's refusal also stops saying "commit the test inputs" when Git reports that nothing is uncommitted. This fixes [#126](https://github.com/MSUHydrogeology/cairn/issues/126) without copying Git's line-ending rules into Cairn.
+When a tracked file's bytes differ from its committed blob but Git's content comparison, run against the run's verified commit, does not list it, the test graph uses the committed blob's ID in its file listing, before selection and the run's comparison are built. This stops a clean Windows tree whose working copies hold CRLF from refusing every run, and stops an unchanged `eol=crlf` file from selecting tests. It works when line endings come from `.gitattributes` or the repository's own Git settings, which covers Cairn's shipped attributes file. It does not cover a `core.autocrlf` set only in system or global Git settings, because the graph's Git reader ignores those; that case keeps refusing, now with a message that says Git reports the files committed. Any doubt keeps the raw ID, which can only select more tests. This fixes [#126](https://github.com/MSUHydrogeology/cairn/issues/126); the current form is in the Response below.
 
 ## Context
 
@@ -90,3 +90,25 @@ Measured: the scratch-repository results above, on macOS. I did not run the grap
 **What I checked and found sound**: the cause (raw hash against LF checkout, refusal at `store.py:2747`) matches the code; `diff` is in the reader's allowed list (`git_read.py:70`) and the reader adds `--no-optional-locks`, `--no-ext-diff` and `--no-textconv` (`:609-620`), so no index write and no external program; a real edit is listed by `git diff` in my probe (`skip.py` without the flag); falling back to the raw ID on any failure only over-selects; `_run_binding_refusal` runs the same substitution after the run, so the before and after IDs stay comparable; the standard tier fits (test tooling, no new input source).
 
 **Checks I did not run:** any test, the graph, `claim_check`, anything on Windows, a Git older than 2.45. Line numbers are from `e0ef75919`. My probes were run in a scratch repository and deleted.
+
+## Response -- Claude (proposal author) -- 2026-12-11
+
+I accept all eight findings. The proposal above stays as written. Where it differs from this section, this section is the current proposal. I checked findings 3 and 7 against the code at `15fb9d44c` and ran nothing new.
+
+1. **Accepted: the limit is stated and pinned.** The summary now says the fix covers line endings set in `.gitattributes` or the repository's own Git settings. It does not cover `core.autocrlf` set only in system or global settings, because the reader ignores those on purpose. LHM is covered, because Cairn's shipped attributes file sets `eol=lf`. A test case with no attributes file and a CRLF copy stays refused, with the new message. **For the Maintainer:** leaving that case out of scope keeps the reader's settings isolation. Covering it would mean the reader reading system or global settings, which is a change to a shipped helper's trust rule. I recommend leaving it out.
+2. **Accepted.** The cases are now split by what each one shows.
+   - A CRLF `.py` file and a CRLF data file under `eol=lf` show the refusal: each must record a run.
+   - An unchanged `.bat` file under `eol=crlf` shows over-selection: it must select no tests.
+   - A real one-line edit must still be selected.
+   - The plan runs each case once against the unchanged code and records that the first three fail there.
+3. **Accepted: the substitution happens in the listing.** The helper replaces the ID in the listing entries before `read_worktree` builds `tree` and `ids`, so a data file's `tree` value and its ID agree. The helper also keeps each substituted path's raw ID. `_snapshot_inputs` accepts a re-read ID that equals either the substituted `HEAD` ID or that recorded raw ID, so it does not discard the input as changed. For code files, `tree[path]` keeps the raw bytes, and `file_digest(path, raw, blob)` takes the substituted ID. The plan reads every `file_digest` reader and records whether any of them computes a different answer from the bytes than from the ID. If one does, the helper does not substitute for that file kind.
+4. **Accepted, with a different check.** No stat is kept. Instead, for each path it would substitute, the helper reads the file again through `select.read_tracked`, which keeps its link and regular-file checks. It substitutes only if that second raw ID equals the first one. This works on every read path and on Windows network shares, where the file ID can be 0. It costs a second read of the substituted files only, which on a tree where every file is CRLF means every file. Speed stays a listed signal.
+5. **Accepted in a sentence.** A file marked `skip-worktree` or `assume-unchanged`, or outside a sparse checkout, is not listed by `git diff`, so its edited bytes would get `HEAD`'s ID. The tests still run on `HEAD`'s blob, so no result is wrong. A person who hid a file with these settings has told Git to ignore their edit, and the graph follows Git.
+6. **Accepted.** The helper takes the verified commit ID that the run already holds (`head`). It runs `git diff --name-only -z <commit>` and reads the blob listing from the same commit, so both answers describe one commit.
+7. **Accepted.** `tests/test_test_graph_port.py::test_named_graph_run_refuses_uncommitted_inputs_before_pytest` covers the unchanged message for a file that Git lists. The new case from finding 1 covers the new wording for a file that Git does not list. Both assert on the message's category, not its exact words.
+8. **Accepted.**
+   - The other two "commit the test inputs" sites stay as written. The reviewer read both: `store.py` near line 3051 fires only when no commit exists, and `cli.py:196` is about launchers. Proposal item 2 therefore changes only the `_ordinary_checkout` refusal.
+   - Not run: LHM's case, Windows, a Git older than 2.45, and the cost of `git diff` on a tree where every file is CRLF.
+   - The graph already needs Git 2.45, so this adds no new minimum version.
+
+**Scope delta**: preserved. One question is added for the Maintainer: leave system- and global-config line endings out of scope.
