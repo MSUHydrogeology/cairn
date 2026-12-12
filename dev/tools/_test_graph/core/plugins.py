@@ -18,6 +18,7 @@ from typing import Callable
 class Plugin:
     test_name: Callable[[str], bool]
     declaration_extension: str = ''
+    support_prefixes: tuple[str, ...] = ()
 
 
 def _pytest_test(name):
@@ -38,7 +39,7 @@ def _native_test(suffix, *, begins='', ends=''):
 
 PLUGINS = {
     'pytest': Plugin(_pytest_test),
-    'matlab': Plugin(_native_test('.m', begins='test', ends='test'), '.m'),
+    'matlab': Plugin(_native_test('.m', begins='test', ends='test'), '.m', support_prefixes=('+', '@')),
     'javascript': Plugin(_native_test('.js', ends='.test'), '.js'),
     'julia': Plugin(_native_test('.jl', begins='test_'), '.jl'),
     'rust': Plugin(_native_test('.rs', begins='test_'), '.rs'),
@@ -50,6 +51,12 @@ PLUGINS = {
 }
 
 
+def in_support_folder(plugin, relative_path):
+    """Check folders below the plugin's tests scope, excluding the filename."""
+    return bool(plugin.support_prefixes) and any(
+        folder.startswith(plugin.support_prefixes) for folder in relative_path.split('/')[:-1])
+
+
 def test_plugin(path, tests_prefix, settings):
     """Name a file's matching configured test plugin, if any."""
     name = path.rsplit('/', 1)[-1]
@@ -58,7 +65,10 @@ def test_plugin(path, tests_prefix, settings):
     if PLUGINS['pytest'].test_name(name):
         return 'pytest'
     for key, entry in settings.items():
-        if path.startswith(entry['tests'] + '/') and PLUGINS[key].test_name(name):
+        prefix = entry['tests'] + '/'
+        plugin = PLUGINS[key]
+        if (path.startswith(prefix) and plugin.test_name(name)
+                and not in_support_folder(plugin, path[len(prefix):])):
             return key
     return None
 

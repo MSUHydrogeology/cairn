@@ -76,8 +76,16 @@ def test_a_worker_writes_its_report_through_the_session_kernel_and_refuses_a_mis
         plugin.session_kernel(linked)
 
 
-@pytest.mark.parametrize("defect", ["empty", "duplicate", "missing", "incomplete"])
-def test_native_report_requires_complete_case_outcomes(defect):
+@pytest.mark.parametrize("case, expected", [
+    ("pass", "pass"),
+    ("error", "fail"),
+    ("incomplete", "pass"),
+    ("empty", "fail"),
+    ("missing", "fail"),
+    ("duplicate", None),
+    ("passed-and-incomplete", None),
+])
+def test_native_report_requires_complete_case_outcomes(case, expected):
     from dev.tools._test_graph.languages.matlab import runner as test_graph_matlab
     from dev.tools._test_graph.core import store as runner
 
@@ -98,29 +106,28 @@ def test_native_report_requires_complete_case_outcomes(defect):
                       "incomplete": False, "duration": 0.01} for name in cases],
     }
     report = {**bound, **runtime, "protocol": 1, "commit": request["commit"], "files": [source]}
-    valid = test_graph_matlab.validate_report(json.dumps(report).encode(), request, {}, runtime)
-    rows, reason = runner._fold_plugin("matlab", None, [path], 0, valid, config={})
-    assert not reason and rows[path]["outcome"] == "pass"
 
-    if defect == "empty":
-        source.update(collected=[], outcomes=[])
-    elif defect == "duplicate":
-        source["outcomes"][1]["name"] = source["outcomes"][0]["name"]
-    elif defect == "missing":
-        source["outcomes"].pop()
-        missing = test_graph_matlab.validate_report(json.dumps(report).encode(), request, {}, runtime)
-        rows, _reason = runner._fold_plugin("matlab", None, [path], 1, missing, config={})
-        assert rows[path]["outcome"] == "fail"
-        return
-    else:
+    if case == "error":
+        source["outcomes"][0].update(passed=False, failed=True, incomplete=True)
+    elif case == "incomplete":
         source["outcomes"][0].update(passed=False, incomplete=True)
-        incomplete = test_graph_matlab.validate_report(json.dumps(report).encode(), request, {}, runtime)
-        rows, _reason = runner._fold_plugin("matlab", None, [path], 1, incomplete, config={})
-        assert rows[path]["outcome"] == "fail"
+    elif case == "empty":
+        source.update(collected=[], outcomes=[])
+    elif case == "missing":
+        source["outcomes"].pop()
+    elif case == "duplicate":
+        source["outcomes"][1]["name"] = source["outcomes"][0]["name"]
+    elif case == "passed-and-incomplete":
+        source["outcomes"][0]["incomplete"] = True
+
+    if expected is None:
+        with pytest.raises(ValueError):
+            test_graph_matlab.validate_report(json.dumps(report).encode(), request, {}, runtime)
         return
 
-    with pytest.raises(ValueError):
-        test_graph_matlab.validate_report(json.dumps(report).encode(), request, {}, runtime)
+    valid = test_graph_matlab.validate_report(json.dumps(report).encode(), request, {}, runtime)
+    rows, reason = runner._fold_plugin("matlab", None, [path], int(expected == "fail"), valid, config={})
+    assert not reason and rows[path]["outcome"] == expected
 
 
 ROOT = repository_root(Path(__file__))

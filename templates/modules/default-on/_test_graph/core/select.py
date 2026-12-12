@@ -2890,8 +2890,11 @@ def _validate_plugins(table, testsPath):
         if not isinstance(canaries, list) or not 0 < len(canaries) <= _CONFIG_LIST:
             raise ValueError(f'{label}.canaries: name one or more test files (at most {_CONFIG_LIST})')
         for path in canaries:
-            _config_path(path, label + '.canaries')
-            if (not path.startswith(prefix) or not plugin.test_name(path.rsplit('/', 1)[-1])
+            support = (isinstance(path, str) and path.startswith(prefix)
+                       and test_graph_plugins.in_support_folder(plugin, path[len(prefix):]))
+            if not support:
+                _config_path(path, label + '.canaries')
+            if (support or not path.startswith(prefix) or not plugin.test_name(path.rsplit('/', 1)[-1])
                     or path in table.get('unread_files', ())
                     or any(path.startswith(folder + '/') for folder in table.get('unread_folders', ()))
                     or skip and path.casefold().startswith(f'{testsPath}/{skip}/'.casefold())):

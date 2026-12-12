@@ -2529,12 +2529,33 @@ _ENVIRONMENT_LABELS = {'deps': 'declared dependencies', 'python': 'Python versio
                        'config': 'graph settings or installed packages'}
 
 
+def _program_change_labels(accepted, current):
+    old = _fingerprint_programs(accepted)
+    new = _fingerprint_programs(current)
+    missing = object()
+    names = sorted(name for name in old.keys() | new.keys()
+                   if old.get(name, missing) != new.get(name, missing))
+    labels = []
+    for name in names:
+        if name == _NATIVE_ONLY_FINGERPRINT:
+            labels.append('whether this run includes pytest')
+        elif name.startswith('@runner:'):
+            runner = select._safe(name.removeprefix('@runner:'))
+            labels.append(f"the {runner} runner (its installed program or Cairn's runner files)")
+        else:
+            labels.append(_ENVIRONMENT_LABELS['programs'])
+    return list(dict.fromkeys(labels)) or [_ENVIRONMENT_LABELS['programs']]
+
+
 def _environment_change_notice(board, fingerprint):
     """Say what differs from the newest accepted environment and how to go on."""
     newest = max(board['fingerprints'], key=lambda entry: entry['seq'])
     changed = []
     for key in _ENVIRONMENT_KEYS:
         if newest.get(key) != fingerprint.get(key):
+            if key == 'programs':
+                changed.extend(_program_change_labels(newest, fingerprint))
+                continue
             label = _ENVIRONMENT_LABELS[key]
             if key == 'python':
                 label += f" ({fingerprint.get('python')} here, {newest.get('python')} accepted)"
