@@ -9,7 +9,6 @@ Guards:
 - dev.tools._test_graph.core.cli.main
 - dev.tools._test_graph.core.certify.green
 - dev.tools._test_graph.core.certify.merge_outcomes
-- dev/tools/_test_graph/core/runner.py
 - dev.tools._test_graph.core.release.Candidate.accepts_skip
 - dev.tools._test_graph.core.release.native_roster_problems
 - dev.tools._test_graph.languages.python.environment.observe
@@ -18,11 +17,10 @@ Guards:
 - dev.tools._test_graph.languages.python.runner.start_pytest
 - dev.tools._test_graph.languages.python.runner.fold_results
 - dev.tools._test_graph.languages.interpreted.interface
-- dev/tools/_test_graph/languages/matlab/runner.py
+- dev/tools/_test_graph/languages/matlab/runner.py::_shape
+- dev/tools/_test_graph/languages/matlab/runner.py::_rows
 
 Whole-file guard reasons:
-dev/tools/_test_graph/core/runner.py — the Python and MATLAB cases exercise its shared evidence interface.
-dev/tools/_test_graph/languages/matlab/runner.py — report validation is bound by the runner row and exercised through its returned interface.
 """
 
 import io

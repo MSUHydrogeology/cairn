@@ -388,6 +388,14 @@ The Meter reader test reaches four functions in the ledger module: the checkpoin
 
 The other retained declarations cover the installed launchers, report components and reference verification workflows as recorded by their tests. The guard changes leave all test bodies intact.
 
+### Batch 12
+
+The broad-run check starts pytest in a temporary project with a copy of the conftest. It never calls or copies the graph command or quality gate, so those whole-file declarations were dropped. The store tests also had a guard on an interface-description file their command and fixture paths never read. That declaration was dropped.
+
+The native-mark test now guards the checker entry and the refusal and mark-reader definitions that it reaches. The MATLAB report test names the two report-shape functions it actually calls. Disposable helper edits selected both checks. The security manifest retains its whole guard and now names its actual role in the test.
+
+The release-policy check still reads `pyproject.toml`. The standalone selector reports this input outside its analysis roots. The saved-pass key uses the tracked file contents, so certification can report it stale after a change.
+
 ## Security Review inputs
 
 - The protected set above.

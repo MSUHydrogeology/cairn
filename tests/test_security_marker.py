@@ -11,6 +11,7 @@ Guards:
 - pyproject.toml
 
 Whole-file guard reasons:
+tests/security_manifest.py — the test loads this file and compares its security-family members with the independently reviewed set.
 pyproject.toml — the test pins the digest of the release policy this file holds, so any policy edit reruns it.
 """
 
