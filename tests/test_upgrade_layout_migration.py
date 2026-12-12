@@ -613,6 +613,20 @@ def test_containment_refusal_prints_no_terminal_escape_from_the_error_text(layou
     assert len(err.splitlines()) == 1
 
 
+def test_profile_read_warning_prints_no_terminal_escape_from_the_error_text(layout, capsys, monkeypatch):
+    _, target, _ = layout
+    _put(target, "dev/.cairn/profile.yml", b"profile: x\n")
+
+    def refuse(*_args, **_kwargs):
+        raise ValueError("bad\x1b[31m\nforged")
+
+    monkeypatch.setattr(upgrade, "load_config", refuse)
+    upgrade._resolve_current_profile(target, scaffold.read_lockfile(target))
+    err = capsys.readouterr().err
+    assert "\x1b" not in err and "forged" in err and "could not read" in err
+    assert not any(line.startswith("forged") for line in err.splitlines())
+
+
 def test_heal_layout_prints_no_token_name_from_the_lock_that_is_not_plain(layout, capsys):
     _, target, _ = layout
     _claim_check_tree(layout)

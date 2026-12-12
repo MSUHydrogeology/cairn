@@ -758,8 +758,8 @@ def _resolve_current_profile(
         # would trade a loud install-time refusal for a quiet upgrade-time
         # one -- the same fail-open hazard, moved rather than removed.
         print(
-            f"  [warn] could not read {profile_path}: "
-            f"{type(exc).__name__}: {exc}\n"
+            f"  [warn] could not read {_display_name(str(profile_path))}: "
+            f"{type(exc).__name__}: {_display_name(str(exc))}\n"
             "         falling back to the lockfile's embedded profile; "
             "fix the profile and re-run to upgrade under it.",
             file=sys.stderr,
