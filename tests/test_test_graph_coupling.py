@@ -282,6 +282,8 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
         files["lib/other.f90"] = "module other\ncontains\nsubroutine other_call()\nend subroutine other_call\nend module other\n"
         files["tests/fortran/test_local.f90"] = ("! Guards:\n! - lib/lib.f90\nsubmodule (lib) test_local\ncontains\n"
             "subroutine exercise()\ninteger :: other_call\nother_call = 1\nend subroutine exercise\nend submodule test_local\n")
+        files["tests/fortran/test_use_shadow.f90"] = ("! Guards:\n! - lib/lib.f90\nsubmodule (lib) test_use_shadow\ncontains\n"
+            "subroutine exercise()\nuse other\ncall other_call()\nend subroutine exercise\nend submodule test_use_shadow\n")
         files["lib/bridge.f90"] = "module bridge\nuse lib, only: renamed => shown\nprivate\npublic :: renamed\nend module bridge\n"
         files["tests/fortran/test_external.f90"] = ("! Guards:\n! - lib/lib.f90\nprogram external\n"
             "use lib, only: alias => &\n & shown, value\ncall alias()\nprint *, value\nend program external\n")
@@ -454,17 +456,19 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
             key = select.result_keys(changed_tree, changed_ids, config)[package]
             assert "plugin:file:Project.toml" in select.key_mismatch(key, key)
         if language == "fortran":
-            local, external, bridge, unknown, choices, public_side = (f"tests/fortran/test_{name}.f90" for name in (
-                "local", "external", "bridge", "unknown", "choices", "public_side"))
-            assert rows[external]["private_reach"] == rows[bridge]["private_reach"] == 0
+            local, use_shadow, external, bridge, unknown, choices, public_side = (
+                f"tests/fortran/test_{name}.f90" for name in (
+                    "local", "use_shadow", "external", "bridge", "unknown", "choices", "public_side"))
+            assert rows[use_shadow]["private_reach"] == rows[external]["private_reach"] == rows[bridge]["private_reach"] == 0
             for path in (local, unknown, choices, public_side):
                 assert rows[path]["private_reach"] is None, rows[path]
                 assert f"partial:{path}" in text
             config = select.load_config(root)
             tree, ids = select.read_worktree(root, config)
             index = select.build_index(tree, config, infer=False, snapshot=tree)
-            links = {path: set(index["tests"][path]["allImports"]) for path in (local, bridge, choices, public_side)}
+            links = {path: set(index["tests"][path]["allImports"]) for path in (local, use_shadow, bridge, choices, public_side)}
             assert ("other_call", "lib/lib.f90", "other_call") not in links[local]
+            assert links[use_shadow] == {("other_call", "lib/other.f90", "other_call")}
             assert ("final", "lib/lib.f90", "shown") in links[bridge]
             assert links[choices] == {("alias", "lib/choice_a.f90", "available"),
                                       ("alias", "lib/choice_b.f90", "available")}

@@ -17,6 +17,7 @@ Promises:
 
 import re
 from dataclasses import replace
+from functools import cache
 
 from .. import scan
 
@@ -224,9 +225,15 @@ def _use_entries(line):
     return nature, module, only is not None, aliases, partial
 
 
-def _ancestor_names(lines):
+def _public_names(members, aliases):
+    """Find public names that a USE without ONLY imports without a rename."""
+    renamed = {member for members in aliases.values() for member in members}
+    return {name for name, public in members.items() if public and name not in renamed}
+
+
+def _ancestor_names(lines, matches):
     """Find ancestor uses outside proven local bindings, and names with a possible shadow."""
-    scopes = [(None, set(), set())]
+    scopes = [(None, set(), set(), set())]
     stack, uncertain = [(None, 0)], set()
     for line in lines:
         end = _SCOPE_END.match(line)
@@ -247,10 +254,15 @@ def _ancestor_names(lines):
                 if signature['result']:
                     locals_here.add(signature['result'])
             stack.append((kind, len(scopes)))
-            scopes.append((parent, locals_here, set()))
-        _parent, bindings, used = scopes[stack[-1][1]]
+            scopes.append((parent, locals_here, set(), set()))
+        _parent, bindings, imported, used = scopes[stack[-1][1]]
         if use := _use_entries(line):
-            bindings.update(use[3])
+            nature, module, only, aliases, _ = use
+            bindings.update(aliases)
+            if not only and nature != 'intrinsic' and module != 'cairn_test':
+                candidates = matches(module)
+                if len(candidates) == 1:
+                    imported.update(_public_names(candidates[0][1], aliases))
             continue
         used.update(re.findall(r'\b\w+\b', line))
         declaration = _DECLARATION.match(line)
@@ -263,45 +275,46 @@ def _ancestor_names(lines):
         if assignment := _ASSIGNMENT.match(line):
             uncertain.add(assignment[1])
     visible, scoped = set(), []
-    for parent, bindings, used in scopes:
-        in_scope = bindings if parent is None else bindings | scoped[parent]
+    for parent, bindings, imported, used in scopes:
+        in_scope = bindings | imported
+        if parent is not None:
+            in_scope.update(scoped[parent])
         scoped.append(in_scope)
         visible.update(used - in_scope)
         uncertain.update(bindings)
     return visible, uncertain
 
 
-def _reexports(owners, shared):
+def _complete_owner(owner, owners, eligible):
     """Keep the source-proven links for one hop through a public re-export."""
-    completed, redirects = {}, {}
-    for module, matches in owners.items():
-        for path, members, partial, exports, imports in matches:
-            possible = {name: set() for name in exports}
-            if exports:
-                for line in imports:
-                    use = _use_entries(line)
-                    if use is None:
-                        partial = True
-                        continue
-                    nature, imported, only, aliases, uncertain = use
-                    if nature == 'intrinsic' or imported == 'cairn_test':
-                        continue
-                    candidates = [owner for owner in owners.get(imported, ()) if owner[0] in shared or owner[0] == path]
-                    partial |= uncertain or len(candidates) != 1
-                    renamed = {name for members in aliases.values() for name in members}
-                    for source, source_members, unsettled, upstream_exports, _ in candidates:
-                        partial |= unsettled or bool(upstream_exports)
-                        for name in exports:
-                            names = aliases.get(name, () if only or name in renamed else (name,))
-                            possible[name].update((source, member) for member in names if source_members.get(member))
-                members = dict(members)
-                for name, choices in possible.items():
-                    partial |= len(choices) != 1
-                    if choices:
-                        members[name] = True
-                        redirects[(path, module, name)] = choices
-            completed.setdefault(module, []).append((path, members, partial))
-    return completed, redirects
+    path, members, partial, exports, imports = owner
+    redirects = {}
+    if not exports:
+        return path, members, partial, redirects
+    possible = {name: set() for name in exports}
+    for line in imports:
+        use = _use_entries(line)
+        if use is None:
+            partial = True
+            continue
+        nature, imported, only, aliases, uncertain = use
+        if nature == 'intrinsic' or imported == 'cairn_test':
+            continue
+        candidates = [item for item in owners.get(imported, ()) if eligible(item[0])]
+        partial |= uncertain or len(candidates) != 1
+        for source, source_members, unsettled, upstream_exports, _ in candidates:
+            partial |= unsettled or bool(upstream_exports)
+            implicit = _public_names(source_members, aliases) if not only else set()
+            for name in exports:
+                names = aliases.get(name, (name,) if name in implicit else ())
+                possible[name].update((source, member) for member in names if source_members.get(member))
+    members = dict(members)
+    for name, choices in possible.items():
+        partial |= len(choices) != 1
+        if choices:
+            members[name] = True
+            redirects[name] = choices
+    return path, members, partial, redirects
 
 
 def complete_snapshot(code, modules, inputs, config):
@@ -322,6 +335,7 @@ def complete_snapshot(code, modules, inputs, config):
     paths = {path for path in code if path.endswith('.f90')}
     shared = {path for path in paths if path.startswith(code_roots) or path == setup}
     readable, owners, collisions = {}, {}, {}
+    owner_paths = set()
     for path in sorted(paths):
         parsed = _base_parse(code[path]) if path in summaries else None
         if parsed is None:
@@ -333,8 +347,18 @@ def complete_snapshot(code, modules, inputs, config):
             repeated.update(names & members.keys())
             names.update(members)
             owners.setdefault(module, []).append((path, members, partial, exports, imports))
+            owner_paths.add(path)
     shared_unavailable = default_build and bool(shared - readable.keys())
-    owners, redirects = _reexports(owners, shared)
+    extra_owners = owner_paths - shared
+    build_files = set(settings.get('build_files', ())) if not default_build else set()
+
+    @cache
+    def completed(module, additional):
+        def eligible(path):
+            return path in shared or path in additional
+
+        return [_complete_owner(owner, owners, eligible) for owner in owners.get(module, ()) if eligible(owner[0])]
+
     result = {}
     for path in sorted(paths):
         if path not in readable:
@@ -351,21 +375,26 @@ def complete_snapshot(code, modules, inputs, config):
             or (guard.endswith('.f90') and guard.startswith(source_roots) and guard not in code
                 and guard not in root_files)
             for guard in guards)
-        eligible = shared | {path}
+        additional = {path}
         if not default_build:
-            eligible = eligible | guards | set(settings.get('build_files', ()))
+            additional.update(guards | build_files)
+        additional = frozenset(additional & extra_owners)
+
+        def matches(module):
+            return completed(module, additional)
+
         links, dependencies, partial = set(), set(), False
         ancestors = [found[1] for line in lines if (found := re.match(r'submodule\s*\(\s*(\w+)(?:\s*:\s*\w+)?\s*\)', line))]
         if ancestors:
-            used, shadowed = _ancestor_names(lines)
+            used, shadowed = _ancestor_names(lines, matches)
         for ancestor in ancestors:
-            matches = [owner for owner in owners.get(ancestor, ()) if owner[0] in eligible]
-            partial |= len(matches) != 1
-            for target, members, uncertain in matches:
+            candidates = matches(ancestor)
+            partial |= len(candidates) != 1
+            for target, members, uncertain, redirects in candidates:
                 partial |= uncertain or bool(shadowed & members.keys())
                 for name in used & members.keys():
                     links.update((name, source, member)
-                                 for source, member in redirects.get((target, ancestor, name), ((target, name),)))
+                                 for source, member in redirects.get(name, ((target, name),)))
         for line in lines:
             if line.startswith('#') or line.endswith('&') or ';' in line and re.search(r'\buse\b', line):
                 partial = True
@@ -376,22 +405,21 @@ def complete_snapshot(code, modules, inputs, config):
             nature, module, only, aliases, uncertain = use
             if nature == 'intrinsic' or module == 'cairn_test':
                 continue
-            matches = [owner for owner in owners.get(module, ()) if owner[0] in eligible]
-            partial |= uncertain or len(matches) != 1
-            renamed = {name for members in aliases.values() for name in members}
-            for target, members, unsettled in matches:
+            candidates = matches(module)
+            partial |= uncertain or len(candidates) != 1
+            for target, members, unsettled, redirects in candidates:
                 if target in root_files:
                     dependencies.add(target)
                 partial |= unsettled
                 imports = [(bound, member) for bound, names in aliases.items() for member in names]
                 if not only:
-                    imports.extend((name, name) for name, public in members.items() if public and name not in renamed)
+                    imports.extend((name, name) for name in _public_names(members, aliases))
                 for bound, member in imports:
                     if not members.get(member):
                         partial = True
                     elif bound in parsed.names:
                         links.update((bound, source, linked) for source, linked in
-                                     redirects.get((target, module, member), ((target, member),)))
+                                     redirects.get(member, ((target, member),)))
         partial |= any(member in collisions[source] for _, source, member in links)
         result[path] = (sorted(links), dependencies, unavailable, partial)
     return result
