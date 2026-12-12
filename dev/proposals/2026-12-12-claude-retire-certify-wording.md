@@ -60,3 +60,32 @@ The rule file deletion, the shipped module pages that use the word, and `AGENTS.
 ## Signals the change is wrong
 
 A sentence that becomes untrue after the rename. Example: one that called a release "certified" when it means a human sign-off, the Maintainer's step.
+
+## Review -- Claude Sonnet 5.5 (independent Proposal Reviewer) -- 2026-12-12
+
+**Tier**: the proposal asks for light; I say it does not fit light as written (finding 1).
+
+Conclusion first: the rename is worth doing, but the proposal says "the check itself does not change" while item 2 changes what `status` does, and it leaves out the install scaffold, which is a protected surface. I read the proposal, `core/certify.py`, `core/cli.py`, `store.certify_command` and `store._certify_release`, `install/_scaffold/config.py`, `dev/rules/protected-surfaces.md`, `dev/.cairn/cairn-lock.yml` and the live matches for the word at 7272e5322. I ran no test and no graph command.
+
+**Findings**
+
+1. **The scaffold is a high-risk surface and the proposal never names it.** `install/_scaffold/config.py` lists `core/certify.py` (line 1768) and `test_graph_certify.py` (line 1298, with prior-version hash pairs and the string `dev/tools/test_graph.py certify` at 1309). `protected-surfaces.md` makes `install/_scaffold/`, the install manifests and the lockfile high-risk, and `agent_collaboration.md` > "Review rules" says a change to what such a surface does gets the heavy tier. Removing a shipped file and adding `status.py` changes what an upgrade installs and deletes in adopter trees. Add these paths, say how an upgrade removes the adopter's old `certify.py` (a retirement entry, not a shim), and have the Maintainer set the tier knowingly. Ask for the lockfile change to be made by its generator; it says "regenerate-only".
+
+2. **Folding `certify` into `status` changes behavior, so the Evidence line "same verdict and exit status" cannot hold.** Today `status` exits 0 whenever it prints (including on an empty graph), never reads `graph_accepted.txt`, and `certify_command` is the one that does: it exits 1 for stale, unaccepted skipped or failed files or an unaccepted environment, 2 for a malformed accepted file and 3 for an empty graph, and reports partial-test counts. The proposal says `status` "exits non-zero when anything is not green" but does not say whether `status` now reads the accepted file, what the empty-graph code becomes, or whether anyone relying on status 0 (development habits, `dev/rules/testing.md`, tests such as `tests/release/test_test_graph_port.py:1566`) breaks. "Skipped or failed but accepted" is not "green" under the proposal's own wording. State the merged exit-code table, or keep `certify`'s checks as a flag of `status` (for example `status --release-ready`), or rename only and fold later. Either way "no change to the check" is overclaimed for item 2.
+
+3. **Other names the word hides in are unlisted.** `roster cert-files` (31 live mentions, tests, `tests/README.md`), `graph_accepted.txt` references, `store.certify_command` and `_certify_release`, the `tests/` function names `certify(...)`, `test_graph_certify.py`, and `dev/.cairn/claim-check-allow.json` and `dev/release/README.md` for the evidence folder. Item 2 says "other code names follow the same pattern" without saying what `cert-files` becomes. Name each new command and file so the implementer is not choosing public names. The `environment.yml` phrase "certifying versions" and `tests/README.md` "Certification applies this split" also need plain words; the word list in item 1 does not cover "certifying" as an adjective.
+
+4. **The counts do not match the tree.** The proposal says 396 matches in 87 files, 23 shipped, at `ddf5aae90`. At 7272e5322 I count 463 occurrences of "certif" in 86 live files outside archives and the changelog, 21 of them under `templates/`; the 396 is probably lines, not occurrences, and `ddf5aae90` is not this branch's head. State the counting command and commit so the done-test (item 5) is reproducible. A search for `certif` also matches the TLS-certificate files that stay; the done-test should list them by name rather than by "item 4 exceptions".
+
+5. **Wording risk in item 1.** "Certified" becomes "all green", but `AGENTS.md` line 65 and `RELEASE_PROCESS.md` use "certification" for the scope of checks ("certification and scientific evidence", "Step 5. Certify on every host"). The check passing on three hosts is not the same as "all green" on one, so replace by sentence, as the proposal intends, and keep "release check on every host" as the Step 5 title. The proposal's Signals section already covers a sentence that turns untrue; I add that "run every test" was the coordinator's error and that `run --release` still runs only stale release-only files, which the new help text should say.
+
+6. **Out-of-scope item is sound.** Keeping `_OLD_RECEIPTS = 'certification'` in `store.py` is right: it names an old stored key, and changing it would break conversion. Moving `merge_outcomes` to `store.py` as `save_run_results` is a design choice that earns its keep only if `store.py` has no import cycle with the new `status.py`; I did not check that.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes for the rename and the rule-file merge. Not as one "light" pass: items 2 and the scaffold change are structural, matching the Maintainer's "restructure now" stance, but they need the tier decision above.
+2. **How it fits.** `certify` is a separate command from `status` by design (writes nothing, reads accepted file). Folding it removes a command but adds an unstated contract to `status`.
+3. **Best alternative.** Rename only: `certify` becomes `release-check` (and `certify --release` becomes `run --release`), `status` untouched. This answers the Maintainer's complaint with less behavior risk; the fold can follow as its own proposal.
+4. **What would show it wrong.** An adopter upgrade that leaves `certify.py` behind or errors on the missing file; a script that expected `status` to exit 0; a leftover of the word in a shipped template.
+
+**Verdict**: REVISE. Fix findings 1 to 3 before acceptance; 4 to 6 are small.
