@@ -4,7 +4,6 @@
 
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-matlab-reader-reach.md](../proposals/archive/2026-12-11-claude-matlab-reader-reach.md) (#133), accepted at standard tier, widened by the Maintainer to every language reader and split into a series of plans
 **Status**: ready-to-implement
-**Waiting on Maintainer**: should certify print a partial count?
 **Plan review**: required(Internal)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/testing.md`; `dev/rules/protected-surfaces.md` (shipped Python templates); `dev/agent_collaboration.md` > "Review rules" (test tooling is not a high-risk surface), "Verification" and "Cairn Plain Language"
@@ -82,7 +81,7 @@ This plan carries the proposal as accepted, its Response and the amended Decisio
 
 The probe above sharpens one evidence line: for product code, "an edit selects" is checked as a promise edit. No accepted outcome is dropped.
 
-**Open for the Maintainer**: whether `certify` prints a count of partial tests (the amended Decision leaves it undecided). If yes, commit 1 adds one line to `core/certify.py`'s summary.
+**Certify count**: `certify` prints a count of partial tests (the Maintainer, below). Commit 1 adds one line to `core/certify.py`'s summary and one assertion.
 
 ## Shown working
 
@@ -159,6 +158,12 @@ I accept findings 1, 2, 3 and 5; the plan above is revised in place. Finding 4 s
 5. **Size.** Restated as one copy, doubled by the twins, still unmeasured.
 
 **Status.** No finding removes an accepted outcome or needs a Maintainer decision beyond the open certify question, so the plan moves to ready-to-implement. The "Waiting on Maintainer" line stays until they answer.
+
+## Maintainer addition -- 2026-12-11
+
+Claude asked: "Should `certify` print a count of partial tests?" The Maintainer wrote:
+
+> "Yes, print the partial count"
 
 ## Code review -- <reviewer> -- <YYYY-MM-DD>
 
