@@ -13,10 +13,6 @@ Move the nine existing release files into the release folder, keep focused check
 
 Proposed paths:
 - `tests/release/`
-- `tests/test_quality_gate_components.py`
-- `tests/test_release_members_components.py`
-- `tests/test_release_tool_components.py`
-- `tests/test_reference_graph_components.py`
 
 ## What exists
 
@@ -58,6 +54,27 @@ This is the last portion of the accepted Step 11 proposal. The release roster ha
 - Run `roster check` with the three folder controls. List the 32 release files on the Mac and compare Linux and Windows host reach to the original case inventory. Inspect the exact policy diff and use the existing membership guard and actual XML evidence to check the relocation.
 - Use `coverage --current` and owner lookup to check that every source file guarded by a release file also has a development guard. Run `coverage BASE HEAD` at the Step 11 handoff. Use `select` for a committed fixture edit to a shipped template to show its focused tests are selected and release files are omitted.
 - Run the 32 named release files once on the Mac across all three plans. Record the Python interpreter, the roster, the outcome and the measured development and release times. Use the existing release-only paths and keep independent security triggers.
+
+## Grouped development run
+
+The Maintainer wrote, "You may run those 12 tests, and I have modified the goal to allow for as many as are needed." The active goal authorizes more than ten files when selection warrants it and asks for runs grouped by Step. The Step 11 development batch uses these 16 committed files on Mac with Cairn Python 3.13.13. The named preview found that all 16 need a run and added no environment check. The roster contract joins verification after the folder changes so its final form gets one run.
+
+- `tests/test_installer_advisory_checks.py`
+- `tests/test_installer_macos_checks.py`
+- `tests/test_installer_state_checks.py`
+- `tests/test_interpreted_rows.py`
+- `tests/test_inventory_digest_contract.py`
+- `tests/test_quality_gate_components.py`
+- `tests/test_reference_graph_components.py`
+- `tests/test_release_members_components.py`
+- `tests/test_release_tool_components.py`
+- `tests/test_scaffold_loader_checks.py`
+- `tests/test_test_graph_git_reads.py`
+- `tests/test_test_graph_store.py`
+- `tests/unit/test_install_components.py`
+- `tests/unit/test_test_graph_select.py`
+- `tests/unit/test_upgrade_components.py`
+- `tests/unit/test_upgrade_layout_and_modules.py`
 
 ## Plan costs
 
