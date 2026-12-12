@@ -88,4 +88,3 @@ Conclusion first: the rename is worth doing, but the proposal says "the check it
 3. **Best alternative.** Rename only: `certify` becomes `release-check` (and `certify --release` becomes `run --release`), `status` untouched. This answers the Maintainer's complaint with less behavior risk; the fold can follow as its own proposal.
 4. **What would show it wrong.** An adopter upgrade that leaves `certify.py` behind or errors on the missing file; a script that expected `status` to exit 0; a leftover of the word in a shipped template.
 
-**Verdict**: REVISE. Fix findings 1 to 3 before acceptance; 4 to 6 are small.

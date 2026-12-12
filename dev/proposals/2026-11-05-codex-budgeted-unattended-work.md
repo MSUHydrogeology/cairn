@@ -226,7 +226,6 @@ Reviewed commit: `95ea28b81985c79e47abe524443b31fe00efb2ee`
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: approximately 3 minutes
 **Tokens**: unknown
 
@@ -249,7 +248,6 @@ The proposal honestly reports the zero versus two post-stop prompt observation a
 **Reviewed commit**: `9b3da7cd`
 **Tier**: Security Review
 **Obligation**: Internal Security Review
-**Verdict**: REVISE
 **Elapsed**: approximately 5 minutes. **Tokens**: unknown.
 
 **Foundations**
