@@ -1,7 +1,7 @@
 # Plan: Remote shared host files, per-host environment, Git readiness, and Windows names in the graph (#122)
 
-**Source proposal**: [dev/proposals/archive/2026-12-11-claude-remote-shared-hosts-and-env.md](../proposals/archive/2026-12-11-claude-remote-shared-hosts-and-env.md) (#122), accepted at heavy tier with both Revisions and no further proposal review (Maintainer, 2026-12-11)
-**Status**: ready-to-archive
+**Source proposal**: [dev/proposals/archive/2026-12-11-claude-remote-shared-hosts-and-env.md](../../proposals/archive/2026-12-11-claude-remote-shared-hosts-and-env.md) (#122), accepted at heavy tier with both Revisions and no further proposal review (Maintainer, 2026-12-11)
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/protected-surfaces.md` (shipped Python templates are high-risk); `dev/agent_collaboration.md` > "Review rules", "Verification" and "Cairn Plain Language" rule 12; `dev/rules/testing.md`
@@ -286,6 +286,16 @@ All 11 stale Mac test files from the Maintainer-approved selection (`Python 3.13
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Overall coverage is unknown. Recent attribution recovery was partial. 19749 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| revise-code | gpt-6.2-sol | high | 39 | 3129103.8 | 25.1 s | unknown |
+| code-review | gpt-6.2-sol | high | 14 | 1000607 | none | unknown |
+| implement | gpt-6.2-sol | high | 102 | 5088657.2 | 63.3 s | unknown |
+| plan revision | claude-opus-5-5 | high | 21 | 1434755.6 | none | unknown |
+| security review | claude-opus-5-5 | high | 18 | 1198447.6 | none | unknown |
+| plan review | claude-opus-5-5 | high | 4 | 227567 | none | unknown |
+| plan authoring | claude-opus-5-5 | high | 51 | 3450238.4 | none | unknown |
+
+Commits: 18 before the archive commit (changed the plan or name it).
