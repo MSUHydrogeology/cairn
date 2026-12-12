@@ -85,3 +85,28 @@ The held-out copies are the shared-helpers proposal's other copies: three reads,
 - The held-out count falls below the v0.11 tool's own count.
 - `--recommend` on the tip exceeds 60 seconds or ends `incomplete`.
 - A reader of the older modes' JSON breaks on the escaped form; I found no tool here that parses it.
+
+## Review -- Claude Sonnet 5.5 (Developer, proposal reviewer) -- 2026-12-11
+
+**Tier**: usual
+
+Read at `0419989cb`. The proposal fixes two known defects in Code Map: weak `--recommend` leads and an escape that skips four modes. I re-ran the author's probes on a fresh `git archive` of `35abd704e` (`rank_probe.py`, `rank_probe_shape.py`) and read `_recommendations`, `_summary`, `_escape_field` and the end of `_walk`. I did not run the tool. The probe reproduces the table: 1/7 and 4/12 for the old count, 4/7 and 8/12 for rarity plus half-weight body words. The 172-character figure holds (the longest fixed diagnostic is 172). The replay sentences in `docs/code-map.md` line 55 and `architecture-review.md` line 43 exist as described.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. The display change is a one-line removal that closes a recorded residual. The ranking repair is cheap and measured.
+2. **How does it fit?** It builds on `_recommendations`, `_word_lead` and the existing display encoder. No new surface is added.
+3. **Best alternative.** Words only (IDF plus body words, no shape step). It already clears the 4-of-7 signal and is simpler.
+4. **What would show it wrong.** The author's own signals are sound. See R1 and R2.
+
+**[R1] The "5 of 7" headline rests on the shape step, and the step is fragile.** In my run of `rank_probe_shape.py`, words alone give 4/7 and the shape step adds one job at K=20 (the Git job). At K=50 that job is lost (4/7). The held-out set gains the same 8/12 with or without shapes. Say that words carry the result; keep or drop the shape step on its cost, not on that one job. Closes it: state "4 of 7 by words, 5 at K=20, 4 at K=50", or drop the shape step.
+
+**[R2] The 60-second limit is a hard kill with little margin.** `COMMAND_SECONDS = 60.0` ends the run; the author's measured run took 46 seconds. The proposal expects the new ranking to be faster but gives no split of the 46 seconds between parsing and `_recommendations`. If parsing is most of it, the 4.7 s word index adds to a 14-second margin. Closes it: time the current `_recommendations` alone on the tip before the Decision, a direct measurement, and say whether the margin is safe.
+
+**[R3] The headline is a per-copy rank; the output is per-folder counts.** A reader sees one lead count per folder, not each copy's rank. A home in a copy's top five also adds noise leads that the same folder counts. The plan's replay should record what the folder rows show for the home, not just its rank.
+
+**[R4] Escaping every mode cuts long paths.** Plain, `--changed` and `--release` output now cuts any string over 200 characters, including file paths and the root. Two distinct long paths can then print the same. State the longest path in this repository and whether a cut path would mislead a release-cut reader, or keep paths whole in the older modes.
+
+**[R5] Test expectation.** The plan should name `test_real_cli_...escapes_controls` (line 149) as changing from `\u007f` to the encoder's form, and add the `--changed` case the proposal already lists.
+
+Record: findings are for the author to fold into the body; no verdict.
