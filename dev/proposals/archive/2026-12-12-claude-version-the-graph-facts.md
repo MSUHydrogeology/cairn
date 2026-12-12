@@ -5,7 +5,7 @@
 **Tier**: light
 **Plan review**: not required
 **Opened**: 2026-12-12
-**Rules that apply**: [Testing](../rules/testing.md)
+**Rules that apply**: [Testing](../../rules/testing.md)
 
 ## Decision summary
 

@@ -12,6 +12,7 @@ Notable changes to Cairn, newest first. The format follows
 
 ## Unreleased
 
+- **Fixed.** The test graph's saved facts about repository files are kept when the graph's own code changes; they are discarded only when the facts' format number changes, as saved test results already are.
 - **Fixed.** Code Map gives more weight to rare shared words when ranking reuse leads. It found four of seven known helpers in its top five on the Cairn replay, up from one of seven. All scan modes use the same display escaping and 200-character limit for strings in processed results.
 - **Fixed.** Cairn's session-package checks are selected when a Python file is added to either copy of the package. The guard audit also corrected installer and session test dependencies.
 - **Changed.** Session start shows its setup offers in a numbered list, with rules re-read after compaction first when available. The drain instructions live in `drain.md` and are read only with `--drain`. If an upgrade reports a conflict in a locally edited start skill, resolve it before applying and carry your drain edits to `drain.md`.
