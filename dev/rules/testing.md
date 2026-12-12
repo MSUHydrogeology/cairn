@@ -16,6 +16,8 @@ Use `python -B dev/tools/test_graph.py coverage --current` as a read-only invent
 
 ## Refresh graph evidence in batches
 
+A new test joins the [development set](../../tests/README.md#which-test-files-run-on-each-host) unless it drives a whole product through its public command.
+
 Archive a plan when its own checks and reviews are complete. Group graph refreshes across related changes. Use `python -B dev/tools/test_graph.py select BASE HEAD` to find affected files and `python -B dev/tools/test_graph.py run --cross-platform --files` to run them on the applicable hosts. The runner uses a private checkout of the committed inputs. Commit edits before recording results. If another checkout changes during the run, the runner can keep results for tests whose inputs still apply. Leave unrelated graph gaps alone.
 
 ## Where promises live
