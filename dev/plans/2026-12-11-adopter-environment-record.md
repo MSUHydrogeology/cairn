@@ -97,18 +97,22 @@ existing homes.
 
 <!-- cairn:end verification-commands -->
 
-## Plan review -- <reviewer> -- <YYYY-MM-DD>
+## Plan review -- Reviewer (Claude) -- 2026-12-11
 
-One review of the plan. Say what you did, what did not work, and what would fix
-it. The review is its findings and gives no verdict; the author answers each
-finding and moves the plan on. A review is about 300 words of the reviewer's own
-text.
+I read the plan against `6cc9ea60f`'s code (no change to the touched paths since, `git diff --stat` empty), `interpreter.py`, `install.py` `write_local_env`, `remote.py` `sync` and the tests that pin them. I ran nothing. Four findings need a plan change; two are smaller.
 
-**Foundations** (one line each):
+1. **A link in the middle of a chain escapes the tracked check.** The plan extends `is_tracked_program` to "a tracked link on the path" and "a link whose resolved file is inside the worktree and tracked". Take `.venv/bin/python` (untracked) pointing at `tools/py` (a tracked link, mode `120000`), pointing at `/usr/bin/python3`. `tools/py` is not on the path as started, and the final file is outside the checkout, so neither check fires, yet a checkout can repoint `tools/py`. Satisfier: name that the check walks every hop of the chain (each `readlink` result and each parent), folds case as `_canonical_caseless` does, and add this chain to the five planted resolver inputs.
+2. **`write_local_env` is a pinned guarded write.** `tests/test_security_leaf.py:52-55` requires `write_local_env` to call a containment guard in its own body (assertion at line 197), and `SECURITY_MUTATIONS.md:47` lists it. Once it only calls `write_binding`, that test fails. The plan edits the md row but not the pin. Satisfier: say whether `write_local_env` keeps a guard call or `write_binding` joins the pinned set, and name the test edit.
+3. **`replace` on an unreadable record.** `write_binding(replace=True)` "changes only `interpreter`", but `--force` today is the recovery for a corrupt or non-regular record. Satisfier: state what `replace` does when the record is invalid JSON or has unknown keys (refuse and name the file, or overwrite whole).
+4. **Windows raw-text checks are not listed.** `folder_refusal` is promised to run "raw-text checks before any file call", and the tests cover `;`, a stray `:` and one `//host/share` form. The plan does not say it refuses `\\host`, `\\?\`, `\\.\` and drive-relative `C:x` before `Path`/`stat` is touched (a stat on a UNC path is the outbound-connection risk). Satisfier: list the forms in the Promises row, with one planted case each.
+5. **Minor.** `sync` exits 0 on `skipped-exists` even if the kept record is stale; say it prints the warning. "Any case that expects the interpreter-link refusal" is hedged: `tests/test_session_interpreter.py:232,908,921` use `make_symlink`; list which expect the refusal.
+6. **Minor.** Tests: the attacker, input and harm for each new acceptance (linked or in-checkout interpreter) is only in the Security Review questions; one sentence in the plan satisfies Review rules.
 
-1. **What already exists?** <check the planned symbols list against code that already does this, or part of it>
-2. **Is the arc complete?** <what else has to change for this to work end to end: callers, twins, shipped copies, documents>
-3. **Is there a simpler set of changes, including fewer tests?** <one that delivers the same thing>
+**Foundations**
+
+1. **What already exists?** The reuse is sound: `_binding_untrusted`, `set_host`, `_session_package()` and the build hooks are real; the planned symbols have no existing twin (searched `check_interpreter_path`, `write_binding`, `folder_refusal`, `recorded_program`, `project_facts`: none in the tree).
+2. **Is the arc complete?** No: findings 1 and 2.
+3. **Is there a simpler set of changes, including fewer tests?** I found none that keeps all three accepted outcomes; the one writer is the reduction.
 
 A plan review does not reopen whether the idea should happen.
 
