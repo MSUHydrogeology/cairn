@@ -52,7 +52,11 @@ PLUGINS = {
 
 
 def in_support_folder(plugin, relative_path):
-    """Check folders below the plugin's tests scope, excluding the filename."""
+    """Classify a slash-separated file path relative to the plugin's tests scope.
+
+    Promises:
+    - Return whether a directory component starts with one of the plugin's support prefixes.
+    """
     return bool(plugin.support_prefixes) and any(
         folder.startswith(plugin.support_prefixes) for folder in relative_path.split('/')[:-1])
 
