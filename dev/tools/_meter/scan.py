@@ -803,7 +803,7 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
                                     for name in ("dev", "ino", "offset", "digest")}
                         r_stream, r_batch = _read_antigravity_piece(
                             source, relative, config, old["offset"],
-                            resume=r_resume, reread=True, max_lines=old["line"],
+                            resume=r_resume, reread=True, max_lines=MAX_REREAD_LINES,
                             attribution=repair_attr,
                             cache_read_field=ag_cache_read_field)
                         total_bytes += r_stream.bytes_read
@@ -812,7 +812,7 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
                             reasons.add("catching_up")
                         elif (r_stream.terminal_reason is not None
                               or r_stream.resume_failure is not None
-                              or r_stream.checkpoint_line != old["line"]):
+                              or r_stream.checkpoint_line is None):
                             repair["failed"].add(session_key)
                         else:
                             repair["batches"].setdefault(session_key, []).append(r_batch)

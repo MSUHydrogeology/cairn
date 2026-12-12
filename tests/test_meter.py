@@ -1132,7 +1132,10 @@ def test_antigravity_cache_read_repair_refusals(tmp_path, monkeypatch, capsys, c
 
     _drop_ag_cache_read_setting(setup)
     code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
-    assert code == 0, out
+    if case == "replaced_same_length":
+        assert code == 5 and json.loads(out)["reason"] == "catching_up"
+    else:
+        assert code == 0, out
     row, = saved_meter_state(setup)["events"]
     assert row["kinds"]["cache_read"] is None and marker in row["reasons"]
 
