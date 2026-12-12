@@ -50,6 +50,7 @@ Checks:
   stale residual baseline.
 - The dispatcher mode prints one JSON result document, and an empty, failed
   or stale audit never reads as clean.
+- DEGRADED dispatcher details name the failed stage, bound the required-root names, and give the `--audit` command without exposing absolute paths or system errors.
 - A roots manifest that escapes the project, is absolute, names a Git
   option, or lacks its sentinel is refused.
 - A redirected Git directory in the environment cannot change which files
@@ -513,8 +514,9 @@ class TestRunnerExitContract:
 
     def test_dispatcher_mode_emits_one_closed_result_document(
             self, csr, capsys, monkeypatch):
+        monkeypatch.setattr(csr, "audited_text_files", lambda *_: [Path("a.md")])
         monkeypatch.setattr(
-            csr, "audit", lambda: (1, [Path("a.md")], [object()], [], []))
+            csr, "run_content_scan", lambda *_, **__: (1, [object()], [], []))
         assert csr.main(["--dispatcher"]) == 10
         out = capsys.readouterr().out
         assert len(out.splitlines()) == 1
@@ -529,19 +531,13 @@ class TestRunnerExitContract:
 
     def test_empty_audit_cannot_become_clean_dispatcher_evidence(
             self, csr, capsys, monkeypatch):
-        monkeypatch.setattr(csr, "audit", lambda: (0, [], [], [], []))
-        assert csr.main(["--dispatcher"]) == 20
-        result = json.loads(capsys.readouterr().out)
-        assert result["result"] == "DEGRADED"
-
-    @pytest.mark.parametrize("failure_code", [2, 3])
-    def test_failed_or_stale_audit_cannot_become_clean_dispatcher_evidence(
-            self, csr, capsys, monkeypatch, failure_code):
+        monkeypatch.setattr(csr, "audited_text_files", lambda *_: [])
         monkeypatch.setattr(
-            csr, "audit", lambda: (failure_code, [], [], [], [("stale", 1)]))
+            csr, "run_content_scan", lambda *_, **__: (0, [], [], []))
         assert csr.main(["--dispatcher"]) == 20
         result = json.loads(capsys.readouterr().out)
         assert result["result"] == "DEGRADED"
+        assert "could not build its audited file list" in result["details"]
 
     def test_direct_runner_rejects_unknown_mode_without_changing_no_arg_path(
             self, csr, capsys, monkeypatch):
@@ -1321,6 +1317,52 @@ class TestOneContentScanTool:
             result = json.loads(done.stdout)
             assert result["schema"] == "cairn.security.capability-result.v1"
             assert result["result"] == {0: "CLEAN", 10: "FINDINGS", 20: "DEGRADED"}[expected]
+
+    @pytest.mark.parametrize("case,reason", [
+        pytest.param("planted", "8 required roots", id="planted"),
+        pytest.param("untracked", "1 required root", id="untracked-required-root"),
+        pytest.param("no-manifest", "could not build its audited file list", id="no-manifest"),
+        pytest.param("no-baseline", "scan did not complete", id="no-baseline"),
+        pytest.param("stale", "reviewed baseline disagrees", id="stale-baseline"),
+    ])
+    def test_degraded_details_name_the_gap(self, tmp_path, case, reason):
+        script = _scan_tree(tmp_path, roots=case != "no-manifest", stale=case == "stale")
+        settings = tmp_path / "dev" / ".cairn"
+        if case == "planted":
+            planted = ["\x1b" + "n" * 100, "n" * 90]
+            planted.extend(f"missing{number}" for number in range(1, 7))
+            manifest = settings / "content_scan_roots.txt"
+            manifest.write_text(
+                manifest.read_text(encoding="utf-8")
+                + "".join(f"!{root}\n" for root in planted),
+                encoding="utf-8")
+        elif case == "untracked":
+            subprocess.run(["git", "rm", "--cached", "-q", "AGENTS.md"],
+                           cwd=tmp_path, check=True, capture_output=True)
+        elif case == "no-baseline":
+            (settings / "content_scan_residuals.txt").unlink()
+
+        done = _run_scan(tmp_path, script, "--dispatcher")
+        assert done.returncode == 20, done.stdout + done.stderr
+        result = json.loads(done.stdout)
+        assert result["result"] == "DEGRADED"
+        details = result["details"]
+        assert reason in details
+        assert details.endswith("Run `content_scan.py --audit` for the full reason.")
+        assert str(tmp_path) not in details
+        assert str(tmp_path.resolve()) not in details
+
+        if case == "planted":
+            assert re.findall(r"'(missing[1-6])'", details) == [
+                f"missing{number}" for number in range(1, 6)]
+            assert "and others" in details
+            assert "missing6" not in details
+            assert "n" * 8 not in details
+            for escape in ("\x1b", r"\x1b", r"\u001b"):
+                assert escape not in details.lower()
+        elif case == "untracked":
+            assert "'AGENTS.md'" in details
+            assert "review" in details and "`git add`" in details
 
     @pytest.mark.parametrize("args", [
         ["--audit", "--no-urls"], ["--no-urls", "--dispatcher"],

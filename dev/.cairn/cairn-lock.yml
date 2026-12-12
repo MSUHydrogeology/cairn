@@ -939,7 +939,7 @@
     },
     {
       "dst": "dev/tools/content_scan.py",
-      "hash": "sha256:92b144476285d53b2915d53af140a193f7ade7b50e150789417df36534ace59e",
+      "hash": "sha256:e3abbfc5dd1d6975643e84fa5e11d1e75646465f1534d54318d57a9c9131776b",
       "src": "modules/team-gated/content_scan.py",
       "verbatim": true
     },

@@ -1048,6 +1048,10 @@ class AuditError(Exception):
     """A fail-closed condition that maps to exit 2 (the scan cannot be
     trusted to have run)."""
 
+    def __init__(self, message: str, *, roots: tuple[str, ...] = ()) -> None:
+        super().__init__(message)
+        self.roots = roots
+
 
 # --------------------------------------------------------------------------
 # Audited-roots manifest
@@ -1055,6 +1059,11 @@ class AuditError(Exception):
 
 _ROOTS_SENTINEL = "# content-scan-roots v1"
 _ROOTS_SENTINEL_RE = re.compile(r"^#\s*content-scan-roots\s+v(\d+)\s*$")
+_REQUIRED_ROOT_ADVICE = (
+    "If one exists but Git does not track it, review it and then add it with "
+    "`git add` (do not force-add an ignored file). Otherwise, restore it or "
+    "fix `content_scan_roots.txt`."
+)
 
 
 def load_audit_roots(manifest_path: Path | None = None,
@@ -1257,13 +1266,18 @@ def audited_text_files(repo_root: Path | None = None,
     # text file. A missing or empty required root silently shrinks coverage --
     # fail closed, naming the gap. (A file-root contributes itself; a dir-root
     # contributes anything beneath it.)
+    missing_roots = []
     for req in required_roots:
         prefix = req.rstrip("/") + "/"
         if not any(r == req or r.startswith(prefix) for r in root_rels):
-            raise AuditError(
-                f"required audited root {req!r} is absent or contributes no "
-                "tracked .md/.txt file -- refusing (a missing required root "
-                "silently reduces coverage; fix the tree or the manifest)")
+            missing_roots.append(req)
+    if missing_roots:
+        noun = "root" if len(missing_roots) == 1 else "roots"
+        names = ", ".join(repr(root) for root in missing_roots)
+        raise AuditError(
+            f"Required {noun} without a .md or .txt file that Git tracks "
+            f"({names}). {_REQUIRED_ROOT_ADVICE}",
+            roots=tuple(missing_roots))
 
     if not root_rels:
         raise AuditError(
@@ -1520,16 +1534,23 @@ def audit(repo_root: Path | None = None,
     - Turn any failure to resolve the set into exit 2 with an empty result and a
       message on stderr, never an exception.
     """
+    return _audit_run(repo_root, manifest_path, baseline_path)[:5]
+
+
+def _audit_run(repo_root: Path | None = None,
+               manifest_path: Path | None = None,
+               baseline_path: Path | None = None):
+    """Run the audit and retain its file-list error, if any."""
     deadline = time.monotonic() + _MAX_WALL_SECONDS
     try:
         files = audited_text_files(repo_root, manifest_path)
     except AuditError as exc:
         print(f"content_scan: AUDITED-SET FAILURE -- {exc} (exit 2).",
               file=sys.stderr)
-        return 2, [], [], [], []
+        return 2, [], [], [], [], exc
     code, all_flags, new_flags, stale = run_content_scan(
         files, repo_root, baseline_path, deadline=deadline)
-    return code, files, all_flags, new_flags, stale
+    return code, files, all_flags, new_flags, stale, None
 
 
 def _audited_scope_sentence() -> str:
@@ -1609,13 +1630,39 @@ def print_summary(code: int, files, all_flags, new_flags, stale) -> None:
               "(see the error above).", file=sys.stderr)
 
 
+_PLAIN_ROOT_NAME = re.compile(r"[A-Za-z0-9._/-]{1,80}")
+
+
+def _degraded_details(code: int, error: AuditError | None) -> str:
+    """Report the stage using only known exit codes and bounded root names."""
+    if error is not None and error.roots:
+        count = len(error.roots)
+        noun = "root" if count == 1 else "roots"
+        names = [repr(root) for root in error.roots
+                 if _PLAIN_ROOT_NAME.fullmatch(root)][:5]
+        examples = ""
+        if names:
+            others = " and others" if len(names) < count else ""
+            examples = f" ({', '.join(names)}{others})"
+        reason = (f"The content tripwire found {count} required {noun} without "
+                  f"a .md or .txt file that Git tracks{examples}. "
+                  f"{_REQUIRED_ROOT_ADVICE}")
+    elif error is not None or code == 0:
+        reason = "The content tripwire could not build its audited file list."
+    elif code == 3:
+        reason = "The reviewed baseline disagrees with this scan (stale entries)."
+    else:
+        reason = "The content tripwire scan did not complete."
+    return f"{reason} Run `content_scan.py --audit` for the full reason."
+
+
 def _audit_main(argv: list[str]) -> int:
     """The ``--audit`` and ``--dispatcher`` modes; *argv* is exactly one of the two."""
     if argv == ["--dispatcher"]:
         # The dispatcher owns stdout as a machine channel. Any diagnostics
         # produced by the audit remain visible but cannot corrupt its JSON.
         with contextlib.redirect_stdout(sys.stderr):
-            code, files, all_flags, new_flags, stale = audit()
+            code, files, all_flags, new_flags, _stale, error = _audit_run()
         if code == 0 and files:
             result, exit_code = "CLEAN", 0
             details = (f"content tripwire scanned {len(files)} tracked text "
@@ -1626,8 +1673,7 @@ def _audit_main(argv: list[str]) -> int:
                        f"including {len(new_flags)} new; human review required")
         else:
             result, exit_code = "DEGRADED", 20
-            details = ("content tripwire could not establish valid current "
-                       "evidence, including a nonempty audited set")
+            details = _degraded_details(code, error)
         print(json.dumps({
             "schema": "cairn.security.capability-result.v1",
             "capability": "content-security",
@@ -1654,6 +1700,10 @@ def main(argv: list[str] | None = None) -> int:
       exit class; combine either with another argument and return 2.
     - In ``--dispatcher`` mode print one JSON capability result on stdout and send
       all other output to stderr.
+    - DEGRADED dispatcher details name the failed stage and give the ``--audit``
+      command. For missing required roots, include their count and up to five
+      plain root names in manifest order, each at most 80 characters. Include
+      no absolute path or operating-system error.
     """
     if argv is None:
         argv = sys.argv[1:]
