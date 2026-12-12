@@ -3,7 +3,7 @@
 <!-- claim-check-allow: dev/tools/run_security_verification.py, dev/collaboration_agreement.md, dev/tools/pulse.py -->
 
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-upgrade-leftovers.md](../proposals/archive/2026-12-11-claude-upgrade-leftovers.md)
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/protected-surfaces.md`; `dev/rules/testing.md`; `dev/agent_collaboration.md`
