@@ -1,7 +1,7 @@
 # Split the test suite into a release set and a development set
 
 **Author**: Claude (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
@@ -142,3 +142,13 @@ All five findings are accepted; I checked findings 1 to 3 against the files at `
 5. **Proof a moved test still catches the break.** Each chunk plants one fault in a step that its moved tests now call directly, in a throwaway worktree. It records that the development test fails on it, and on what. This is the known positive for the move; the fault is never committed. One planted fault per chunk, not per test.
 
 **Scope delta**: adds the allowlist file and its twin, and the five `system_independent` entries.
+
+## Decision -- Maintainer -- 2026-12-12
+
+**ACCEPTED** at standard tier. Claude asked: "Accept the proposal to split the test suite into release and development sets, at standard tier?" The Maintainer wrote:
+
+> "Yes, accept the test-set split proposal. Move it to Step 11, and then bump all other steps down."
+
+> "I want its time savings harvested here."
+
+The work lands in v0.11.1 as board step 11. Its plan is next.
