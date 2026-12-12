@@ -5,7 +5,7 @@
 **Date**: 2026-11-10
 **Status**: settled (retired 2026-12-11: the Maintainer declined the Dashboard proposal of 2026-12-03)
 **Type**: design-exploration
-**Surfaces this would feed**: the v0.8 oversight-website proposal (the "One local oversight website with tabs" row in [`dev/PLANNING.md`](../PLANNING.md), with the [website note](2026-11-10-claude-local-oversight-website.md)); `tests/gauge.py` (removed 2026-12-01); the v0.9 meter comparisons
+**Surfaces this would feed**: the v0.8 oversight-website proposal (the "One local oversight website with tabs" row in [`dev/PLANNING.md`](../../PLANNING.md), with the [website note](2026-11-10-claude-local-oversight-website.md)); `tests/gauge.py` (removed 2026-12-01); the v0.9 meter comparisons
 
 ## Summary
 
@@ -26,7 +26,7 @@ I measured with `git` and small scripts, not committed: Python code length by `t
 
 ## Findings
 
-- **Effort data is thin.** 168 of 214 recorded `Tokens` lines (79%) say unknown; 150 of 613 `Elapsed` lines (24%). Meter collection is off, and its comparisons are in v0.9. [`AGENTS.md`](../../AGENTS.md) cites a 188-run test timing log, but I found no machine-readable series.
+- **Effort data is thin.** 168 of 214 recorded `Tokens` lines (79%) say unknown; 150 of 613 `Elapsed` lines (24%). Meter collection is off, and its comparisons are in v0.9. [`AGENTS.md`](../../../AGENTS.md) cites a 188-run test timing log, but I found no machine-readable series.
 - **A definition trap.** The layout proposal moves installed tools into `dev/`, so "files outside `dev/`" would drop with nothing real changing. Series must be defined by role, not folder.
 - **Volume.** 1,452 commits landed between the v0.6.1 baseline and `a850f1a8`, far more than anyone can read. That is the reason for glance views.
 
