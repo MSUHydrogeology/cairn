@@ -11,6 +11,8 @@
 
 Install `dev/proposals/_example.md` and `dev/plans/_example.md` in every adopter project, point each template to its example, and have the review rule point reviewers to both. The Maintainer has already asked for this; this proposal exists because installer rows need one.
 
+Proposed paths: `templates/core/dev/proposals/_example.md`, `templates/core/dev/plans/_example.md`.
+
 ## Context
 
 Commit 647c3b1c6 added the two examples to Cairn's own tree: a real proposal and plan pair (shared Windows runner, 2026-12-09), each at its target length, with reviews that give no verdict. The Maintainer chose the pair ("Yes, use that pair as the examples"), after Claude asked whether to put them "in Cairn's own tree and in the shipped templates". They were not shipped, because installer changes need a proposal.
@@ -19,7 +21,7 @@ Three proposals written today skipped the template's review section, and all thr
 
 ## Proposal
 
-1. **Ship the examples.** Add `templates/core/dev/proposals/_example.md` and `templates/core/dev/plans/_example.md`, with one install row each in `install/_scaffold/config.py` and `install/_scaffold/layout_catalog.py`, next to the template rows. In the shipped copies, links to files adopters lack (Cairn's archive, `protected-surfaces.md`, `certifying-runs.md`) become plain names; the link to `dev/rules/testing.md` stays.
+1. **Ship the examples.** Add `templates/core/dev/proposals/_example.md` and `templates/core/dev/plans/_example.md`, with one install row each in `install/_scaffold/config.py` and `install/_scaffold/layout_catalog.py`, next to the template rows. The examples stay byte-identical to Cairn's copies. Their links to files adopters lack (Cairn's archive, `protected-surfaces.md`, `certifying-runs.md`) are listed in a `<!-- link-check-allow: ... -->` line, the directive `link_check` already reads, so an adopter's `link_check` passes.
 2. **Point the shipped templates** to their examples with the same line Cairn's own templates carry.
 3. **Review rule**, in both copies of `dev/agent_collaboration.md`: replace "Write a plan or code review in the form `dev/plans/_template.md` gives." with "Write a proposal, plan or code review in the form its template gives; `dev/proposals/_example.md` and `dev/plans/_example.md` show each one."
 4. Lock rows for every changed installed file.
