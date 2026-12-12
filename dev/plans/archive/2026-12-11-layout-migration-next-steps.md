@@ -1,7 +1,7 @@
 # Plan: Name the next step at each layout-migration refusal
 
-**Source proposal**: [dev/proposals/archive/2026-12-11-claude-layout-migration-next-steps.md](../proposals/archive/2026-12-11-claude-layout-migration-next-steps.md)
-**Status**: ready-to-archive
+**Source proposal**: [dev/proposals/archive/2026-12-11-claude-layout-migration-next-steps.md](../../proposals/archive/2026-12-11-claude-layout-migration-next-steps.md)
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/protected-surfaces.md` (the scaffold engine is high-risk); `dev/agent_collaboration.md` > "Review rules", "Working tree and commits" (functional prose by exact replacement), "Verification" and "Cairn Plain Language" rule 12; `dev/rules/testing.md`
@@ -71,7 +71,7 @@ Three commits, each with its tests.
 
 <!-- cairn:slot documentation-tier-home -->
 **Doc tier home rule** — route doc and doctrine changes by layer per
-[`dev/DOCUMENTATION_PLAN.md`](../DOCUMENTATION_PLAN.md):
+[`dev/DOCUMENTATION_PLAN.md`](../../DOCUMENTATION_PLAN.md):
 cross-cutting prescription → governing layer (`AGENTS.md`);
 deliberation about what to build → deliberation layer (`dev/`);
 description of the software as it is → descriptive layer (`docs/`). A
@@ -237,14 +237,24 @@ The fixes reuse existing validation without adding tests to the retained suite. 
 
 The final `test_graph.py run --files tests/test_upgrade_layout_migration.py` at `a9ba0261` exited 0 and recorded 34 passes in 143.67 seconds, zero skips and zero failures. Python 3.13.13 on macOS. The coverage comparison `6c6538719..a9ba0261` exited 0. The adopter replay completed on the implementation before the review fixes. The two disposable checks covered the extra refusals on the final code. No Windows or whole-graph run was made.
 
-Remaining: the existing layout apply error path prints some exception text without escaping it. Home: the Step 7 layout apply output row on the [v0.11.1 board](../PLANNING.md).
+Remaining: the existing layout apply error path prints some exception text without escaping it. Home: the Step 7 layout apply output row on the [v0.11.1 board](../../PLANNING.md).
 
-Remaining: the broader graph refresh. The one-file run reported 92 stale files outside its scope. Home: [release verification](../release/RELEASE_PROCESS.md).
+Remaining: the broader graph refresh. The one-file run reported 92 stale files outside its scope. Home: [release verification](../../release/RELEASE_PROCESS.md).
 
 ## Plan costs
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Overall coverage is unknown. Recent attribution recovery was partial. 17974 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| archive | gpt-6.2-sol | high | 3 | 210303.6 | none | unknown |
+| revise-code | gpt-6.2-sol | high | 23 | 1555947.8 | 164.2 s | unknown |
+| code-review | gpt-6.2-sol | high | 18 | 1187406.2 | none | unknown |
+| implement | gpt-6.2-sol | high | 46 | 2880281.6 | 163.1 s | unknown |
+| plan authoring | claude-opus-5-5 | high | 60 | 4063031.2 | none | unknown |
+| dev&#47;proposals&#47;2026-12-11-claude-layout-migration-next-steps.md&#58; proposal | claude-opus-5-5 | high | 15 | 831661.6 | none | unknown |
+| dev&#47;proposals&#47;2026-12-11-claude-layout-migration-next-steps.md&#58; proposal review | claude-opus-5-5 | high | 1 | 75568.4 | none | unknown |
+
+Commits: 13 before the archive commit (changed the plan or name it).
