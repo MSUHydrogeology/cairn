@@ -14,6 +14,10 @@ Guards:
 - install._scaffold.upgrade._cmd_finalize_lockfile
 - install._scaffold.upgrade._render_review_inventory
 - install._scaffold.install._render_module_inventory
+- templates/core/AGENTS.md
+
+Whole-file guard reasons:
+templates/core/AGENTS.md -- the upstream review copy preserves the entire shared template across human-team profiles.
 """
 
 from __future__ import annotations
@@ -29,6 +33,7 @@ from pathlib import Path
 import pytest
 
 from install._scaffold import merge as merge_module
+from install._scaffold import upgrade as upgrade_module
 from install._scaffold.install import _render_module_inventory, write_install_lockfile
 from install._scaffold.lockfile import classify_verbatim, read_lockfile
 from install._scaffold.merge import SlotError, merge_file, parse_slots
@@ -686,11 +691,9 @@ def finalizable_project(prelock_project: tuple[Path, Path]) -> tuple[Path, Path]
     return prelock_project
 
 
-@pytest.fixture
-def committed_project(finalizable_project: tuple[Path, Path]) -> tuple[Path, Path]:
+def _commit_fixture(target: Path) -> None:
     if shutil.which("git") is None:
         pytest.skip("git not available")
-    target, _ = finalizable_project
     for args in (
         ("init", "-q"),
         ("add", "-A"),
@@ -698,6 +701,12 @@ def committed_project(finalizable_project: tuple[Path, Path]) -> tuple[Path, Pat
          "commit", "-q", "-m", "installed files"),
     ):
         subprocess.run(["git", "-C", str(target), *args], check=True, capture_output=True)
+
+
+@pytest.fixture
+def committed_project(finalizable_project: tuple[Path, Path]) -> tuple[Path, Path]:
+    target, _ = finalizable_project
+    _commit_fixture(target)
     return finalizable_project
 
 
@@ -936,3 +945,140 @@ def test_unknown_inventory_member_refuses_stage(
 
     assert _upgrade_project(review_inventory_project, "--stage") == 2
     assert not (target / _STAGE_DIRECTORY).exists()
+
+
+@pytest.fixture
+def historical_inventory_project(
+    review_inventory_project: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch,
+) -> tuple[Path, Path]:
+    target, publisher = review_inventory_project
+    _set_inventory_roster(target, ["security-review"])
+    templates = publisher / "templates"
+    published = {path.relative_to(templates).as_posix()
+                 for path in templates.rglob("*") if path.is_file()}
+    read = upgrade_module._theirs_text
+
+    # The fixture commits one small set of templates. Avoid asking Git about
+    # every absent catalog row. The actual inventory and renderer-use checks
+    # still read the committed source through the normal Git reader.
+    def selected_template(root, template_root, source, ref):
+        if root == publisher and ref is not None and source not in published:
+            return None
+        return read(root, template_root, source, ref)
+
+    monkeypatch.setattr(upgrade_module, "_theirs_text", selected_template)
+    return review_inventory_project
+
+
+def test_matching_historical_renderer_stages_inventory(
+    historical_inventory_project: tuple[Path, Path],
+) -> None:
+    target, publisher = historical_inventory_project
+    _commit_fixture(publisher)
+
+    assert _upgrade_project(historical_inventory_project, "--stage", "--to", "HEAD") == 0
+    theirs = target / _STAGE_DIRECTORY / "review-only" / f"{_INVENTORY}.theirs"
+    text = theirs.read_text(encoding="utf-8")
+    assert "<!-- cairn:module id=security-review -->" in text
+    assert "**security-review**" in text
+
+
+def test_historical_inventory_description_is_used_for_theirs(
+    historical_inventory_project: tuple[Path, Path],
+) -> None:
+    target, publisher = historical_inventory_project
+    earlier_entry = _render_module_inventory(["security-review"]).replace(
+        "Identify trust boundaries that may need review.", "Historical description.",
+    )
+    historical = "\n".join(("# Modules", "", _GENERATED_START, earlier_entry, _GENERATED_END, ""))
+    (publisher / "templates" / "core" / _INVENTORY).write_bytes(historical.encode("utf-8"))
+    _commit_fixture(publisher)
+
+    assert _upgrade_project(historical_inventory_project, "--stage", "--to", "HEAD") == 0
+    theirs = target / _STAGE_DIRECTORY / "review-only" / f"{_INVENTORY}.theirs"
+    assert "Historical description." in theirs.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("filename", [
+    pytest.param("install.py", id="renderer"), pytest.param("config.py", id="metadata"),
+])
+def test_changed_historical_inventory_source_refuses_and_cleans_stage(
+    historical_inventory_project: tuple[Path, Path], filename: str, capsys: pytest.CaptureFixture[str],
+) -> None:
+    target, publisher = historical_inventory_project
+    changed = publisher / "install" / "_scaffold" / filename
+    changed.write_bytes(changed.read_bytes() + b"\n# An older source revision.\n")
+    _commit_fixture(publisher)
+    before = (target / _INVENTORY).read_bytes()
+
+    assert _upgrade_project(historical_inventory_project, "--stage", "--to", "HEAD") == 2
+    assert "selected inventory renderer or metadata differs" in capsys.readouterr().err
+    assert not (target / _STAGE_DIRECTORY).exists()
+    assert (target / _INVENTORY).read_bytes() == before
+    assert not (target / "dev" / ".cairn" / "base").exists()
+
+
+def test_review_copy_keeps_a_profile_supplied_command_token(
+    prelock_project: tuple[Path, Path],
+) -> None:
+    target, publisher = prelock_project
+    _put_publisher_inventory(publisher)
+    profile = _put_profile(target)
+    profile.write_bytes(profile.read_bytes() + b'claim_check_command: "make claims"\n')
+    source = publisher / "templates" / "modules" / "default-on" / "claim-check.md"
+    source.parent.mkdir(parents=True)
+    source.write_bytes(b"Run {{claim_check_command}}.\n")
+    current = target / "dev" / "modules" / "claim-check.md"
+    current.parent.mkdir(parents=True)
+    current.write_bytes(b"Run make claims.\n")
+    assert _upgrade_project(prelock_project, "--init-lock") == 0
+
+    assert _upgrade_project(prelock_project, "--stage") == 0
+    theirs = target / _STAGE_DIRECTORY / "review-only" / "dev" / "modules" / "claim-check.md.theirs"
+    text = theirs.read_text(encoding="utf-8")
+    assert "make claims" in text
+    assert "{{claim_check_command}}" not in text
+
+
+def test_review_copy_uses_profile_neutral_core_template(
+    review_only_project: tuple[Path, Path],
+) -> None:
+    target, publisher = review_only_project
+    actual = repository_root(Path(__file__)) / "templates" / "core" / "AGENTS.md"
+    (publisher / "templates" / "core" / "AGENTS.md").write_bytes(actual.read_bytes())
+    assert _upgrade_project(review_only_project, "--stage") == 0
+    theirs = target / _STAGE_DIRECTORY / "review-only" / "AGENTS.md.theirs"
+    solo = theirs.read_bytes()
+    _put_profile(target, human_team="small-multi")
+
+    assert _upgrade_project(review_only_project, "--stage") == 0
+    assert theirs.read_bytes() == solo
+    assert b"cairn:if" not in solo and b"cairn:endif" not in solo
+
+
+def test_init_lock_follows_vendor_rename(prelock_project: tuple[Path, Path]) -> None:
+    target, _ = prelock_project
+    _put_profile(target)
+    (target / "CLAUDE.md").write_bytes(b"@AGENTS.md\n")
+
+    assert _upgrade_project(prelock_project, "--init-lock") == 0
+    lock = read_lockfile(target)
+    assert lock is not None
+    records = {record["dst"]: record for record in lock["files"]}
+    assert "CLAUDE.md" in records and "VENDOR.md" not in records
+    renamed = records["CLAUDE.md"]
+    assert renamed["src"] == "core/VENDOR.md" and renamed.get("unrecoverable_base")
+
+
+def test_init_lock_warns_on_unresolvable_wrapper(
+    prelock_project: tuple[Path, Path], capsys: pytest.CaptureFixture[str],
+) -> None:
+    target, _ = prelock_project
+    _put_profile(target)
+
+    assert _upgrade_project(prelock_project, "--init-lock") == 0
+    error = capsys.readouterr().err
+    assert "vendor wrapper" in error and "untracked" in error
+    lock = read_lockfile(target)
+    assert lock is not None
+    assert {record["dst"] for record in lock["files"]} == {"AGENTS.md"}
