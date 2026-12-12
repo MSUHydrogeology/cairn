@@ -1,7 +1,7 @@
 # Split a space-joined file list in `intent.py claim`
 
 **Author**: Claude (Developer coordinator)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: light
 **Plan review**: none (light tier has no plan)
 **Opened**: 2026-12-11
@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-When a claimed file name contains spaces and does not exist in the working tree, but at least two of its space-separated pieces do, `intent.py claim` records every piece as a separate claim and prints one line naming them. A real path with a space in it is recorded as given. Existence is read from the working tree under the project root that claims already use; Git is not consulted. The review is answered.
+Accepted at light tier on 2026-12-11, in advance of the review, which is answered. When a claimed file name contains spaces and does not exist in the working tree, but at least two of its space-separated pieces do, `intent.py claim` records every piece as a separate claim and prints one line naming them. A real path with a space in it is recorded as given. Existence is read from the working tree under the project root that claims already use; Git is not consulted. The review is answered.
 
 ## Context
 
@@ -72,3 +72,9 @@ Smaller points:
 
 - **Tier.** `intent.py` is not on the protected-surfaces list, and the change adds no refusal and no new outside input: it changes how an advisory claim records names an agent typed. Light holds.
 - **Test.** One test through `intent.py claim` covers three cases: two existing files joined by a space, an existing file joined with a new one, and an existing path that contains a space. `list --conflicts-with` calls the same helper (`cli.py` line 336); a direct read settles that it gains the same behaviour.
+
+## Decision -- Maintainer -- 2026-12-11
+
+**ACCEPTED** at light tier, given before the review and answer were written. The Maintainer wrote:
+
+> "Yes, write the light proposal. I approve it when it's ready--I need to head to bed and I trust your ability to get this one ready. Let Codex take it, so leave it on the board and it will."
