@@ -308,6 +308,16 @@ The 15 largest selections for each edit are:
 | 14 | `templates/skills/session-start/SKILL.md` | 11 | `templates/modules/team-gated/link_check.py` | 10 |
 | 15 | `install/scaffold.py` | 10 | `templates/modules/team-gated/prose_diff.py` | 10 |
 
+## Guard dispositions
+
+### Batch 1
+
+I audited the first ten test files from the measured order. Their 46 existing whole-file and folder declarations retain their applicable reasons. The protected binding cases run the development and shipped launchers and check binding selection and refusal. Their temporary project helper copies both startup and Git readers before the command runs. The legacy binding case reads the bytes of all 12 Python files in the development session package and asserts exactly one match. The shipped package additions follow session-start, preparation, binding writes and the prelaunch refusal. These test-specific reads are why the binding declarations now name both helper copies and the session components.
+
+The content-scanner install cases compare the scanner roots, residual list and allowlist to the shipped bytes. Those three files now have guards and stated reasons.
+
+JSON and live configuration data stay byte-identical. The existing readers own those contracts. The claim checker owns the exemption input, the content scanner owns its lists and fixture, and the skill-copy reader owns the vendor destinations. A promise cannot be inserted into the raw fixture or JSON data without changing the data. The guarded behavior and test bodies stay as reviewed.
+
 ## Security Review inputs
 
 - The protected set above.

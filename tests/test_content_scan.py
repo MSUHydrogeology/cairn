@@ -22,6 +22,9 @@ Guards:
 - templates/modules/team-gated/prose_diff.py
 - templates/modules/team-gated/exact_replace.py
 - templates/modules/team-gated/prose_roots.txt
+- templates/modules/team-gated/content_scan_roots.txt
+- templates/modules/team-gated/content_scan_residuals.txt
+- templates/modules/team-gated/content_scan_allowlist.txt
 - tests/fixtures/redteam/malicious.txt
 - install._scaffold.install._install_one
 
@@ -31,6 +34,9 @@ templates/skills/_lib/tool_startup.py — the installed scanner finds its allowl
 templates/modules/team-gated/prose_diff.py — the test compares the installed copy byte for byte with this file.
 templates/modules/team-gated/exact_replace.py — the test compares the installed copy byte for byte with this file.
 templates/modules/team-gated/prose_roots.txt — the test compares the installed copy byte for byte with this file.
+templates/modules/team-gated/content_scan_roots.txt — the test compares the installed copy byte for byte with this file.
+templates/modules/team-gated/content_scan_residuals.txt — the test compares the installed copy byte for byte with this file.
+templates/modules/team-gated/content_scan_allowlist.txt — the test compares the installed copy byte for byte with this file.
 tests/fixtures/redteam/malicious.txt — the test scans this whole file and expects four detection kinds from it.
 """
 
