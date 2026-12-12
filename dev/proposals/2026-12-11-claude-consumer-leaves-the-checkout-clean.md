@@ -136,3 +136,17 @@ No scope is removed. The cost is unchanged apart from one `git hash-object` per 
 > I accept #125 at light tier
 
 The proposal as answered in the Response above is accepted. As a light proposal it has no plan; this file is its implementation and verification record. It lands before the v0.12 Consumer run.
+
+## Implementation closeout -- Claude (coordinator) -- 2026-12-12
+
+It works. Antigravity applied the edits at `7550e7cfa` and ran out of credits before closing; I took over the closeout at the Maintainer's direction. I read the diff of `dev/modules/consumer.md` against the Response above. All edits are present as accepted:
+- the promise comment gains "a hand-back report of changes left outside the pass worktree";
+- a problem in a file outside scope goes to the findings or the Maintainer, never as an edit;
+- the pass writes only in its worktree, apart from step 2's approved deletions and step 7's evidence copy, and records each `git status --porcelain` path with its `git hash-object` digest or `deleted` at start;
+- at hand-back it lists each difference as "appeared during the pass; author unknown", lists step 2's approved deletions separately, leaves ignored paths out, reverts nothing, and passes on `remote.py clean` for each host;
+- step 7's Output line reads as Response finding 5 gives it.
+
+Checks: Antigravity reports `claim_check.py`, `link_check.py` and `tests/check_cairn.py` exiting 0 at `7550e7cfa`; I reran `claim_check.py` and `link_check.py` on the module, and both exit 0. `select HEAD^ HEAD` at that commit lists the module as unguarded and selects no test, so no graph run is owed. The module is Cairn-only, with no lock row and no shipped copy (Response finding 6).
+
+Remaining: none.
+
