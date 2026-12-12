@@ -7,10 +7,12 @@ Guards:
 - install._scaffold.lockfile.read_lockfile
 - install._scaffold.install.write_install_lockfile
 - install._scaffold.upgrade.cmd_upgrade
+- install._scaffold.upgrade._cmd_init_lock
 """
 
 from __future__ import annotations
 
+import re
 from hashlib import sha256
 from pathlib import Path
 
@@ -142,3 +144,137 @@ def test_plan_refuses_a_target_without_a_lockfile(tmp_path: Path) -> None:
         "--target", str(tmp_path), "--plan", "--cairn-root", str(cairn_root),
     ])
     assert result == 1
+
+
+@pytest.fixture
+def prelock_project(tmp_path: Path) -> tuple[Path, Path]:
+    target = tmp_path / "project"
+    publisher = tmp_path / "publisher"
+    guide = publisher / "templates" / "core" / "AGENTS.md"
+    guide.parent.mkdir(parents=True)
+    guide.write_bytes(b"# {{project_name}}\nNew upstream prose.\n")
+    target.mkdir()
+    (target / "AGENTS.md").write_bytes(b"# Demo\nLocal prose.\n")
+    return target, publisher
+
+
+_AXES = {
+    "age": "greenfield", "size": "small", "complexity": "simple",
+    "language": "single", "human_team": "solo", "agent_team": "single",
+}
+_PROFILE_HEADER = 'project_name: "Demo"\ntest_command: "pytest"\n'
+
+
+def _put_profile(target: Path, **axes: str) -> Path:
+    profile = target / "dev" / ".cairn" / "profile.yml"
+    profile.parent.mkdir(parents=True, exist_ok=True)
+    body = "".join(f"{axis}: {value}\n" for axis, value in (_AXES | axes).items())
+    profile.write_bytes((_PROFILE_HEADER + body).encode("utf-8"))
+    return profile
+
+
+def _upgrade_project(project: tuple[Path, Path], flag: str) -> int:
+    target, publisher = project
+    return cmd_upgrade(["--target", str(target), "--cairn-root", str(publisher), flag])
+
+
+def test_init_lock_marks_mergeable_files_unrecoverable(prelock_project: tuple[Path, Path]) -> None:
+    target, _ = prelock_project
+    _put_profile(target)
+
+    assert _upgrade_project(prelock_project, "--init-lock") == 0
+    lock = read_lockfile(target)
+    assert lock is not None and lock["migrated"] is True
+    mergeable = [record for record in lock["files"] if not record["verbatim"]]
+    assert mergeable and all(record.get("unrecoverable_base") for record in mergeable)
+
+
+def test_init_lock_then_plan_is_review_only(
+    prelock_project: tuple[Path, Path], capsys: pytest.CaptureFixture[str],
+) -> None:
+    target, _ = prelock_project
+    _put_profile(target)
+    assert _upgrade_project(prelock_project, "--init-lock") == 0
+    capsys.readouterr()
+
+    _upgrade_project(prelock_project, "--plan")
+
+    assert "review-only" in capsys.readouterr().out
+
+
+def test_migration_note_never_advises_reinstalling_over_the_tree(
+    prelock_project: tuple[Path, Path], capsys: pytest.CaptureFixture[str],
+) -> None:
+    target, _ = prelock_project
+    _put_profile(target)
+
+    assert _upgrade_project(prelock_project, "--init-lock") == 0
+
+    output = capsys.readouterr().out
+    assert "review-only" in output
+    assert not re.search(r"re-?install", output, re.IGNORECASE)
+    assert "--stage" in output
+
+
+def test_init_lock_without_config_writes_a_template_and_refuses(
+    prelock_project: tuple[Path, Path],
+) -> None:
+    target, _ = prelock_project
+
+    assert _upgrade_project(prelock_project, "--init-lock") != 0
+    assert read_lockfile(target) is None
+    profile = (target / "dev" / ".cairn" / "profile.yml").read_text(encoding="utf-8")
+    assert "<small|medium|large>" in profile
+    assert "age: greenfield" in profile
+    assert "agent_team: single" in profile
+
+
+def test_init_lock_embeds_the_full_profile(prelock_project: tuple[Path, Path]) -> None:
+    target, _ = prelock_project
+    overrides = {"size": "large", "complexity": "complex"}
+    _put_profile(target, **overrides)
+
+    assert _upgrade_project(prelock_project, "--init-lock") == 0
+    lock = read_lockfile(target)
+    assert lock is not None
+    assert lock["profile"]["axes"] == _AXES | overrides
+    assert lock["tokens"]["project_name"] == "Demo"
+
+
+@pytest.mark.parametrize(("before", "after", "diagnostic"), [
+    pytest.param(b"size: small\n", b"", "missing axis", id="missing-axis"),
+    pytest.param(b"size: small\n", b"size: enormous\n", "invalid axis", id="invalid-axis"),
+    pytest.param(b'"Demo"', b'"<your project name>"', "placeholder", id="placeholder"),
+])
+def test_init_lock_rejects_invalid_profile(
+    prelock_project: tuple[Path, Path], capsys: pytest.CaptureFixture[str],
+    before: bytes, after: bytes, diagnostic: str,
+) -> None:
+    target, _ = prelock_project
+    profile = _put_profile(target)
+    profile.write_bytes(profile.read_bytes().replace(before, after))
+
+    assert _upgrade_project(prelock_project, "--init-lock") == 1
+    assert read_lockfile(target) is None
+    assert diagnostic in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(("location", "revision"), [
+    pytest.param(".cairn", "abc1234", id="current"),
+    pytest.param("strategy", "def5678", id="legacy"),
+])
+def test_init_lock_recovers_the_commit_from_the_manifest(
+    prelock_project: tuple[Path, Path], capsys: pytest.CaptureFixture[str],
+    location: str, revision: str,
+) -> None:
+    target, _ = prelock_project
+    _put_profile(target)
+    home = target / "dev" / location
+    home.mkdir(exist_ok=True)
+    (home / "demo-fidelity-manifest.yml").write_bytes(f'cairn_commit: "{revision}"\n'.encode())
+
+    assert _upgrade_project(prelock_project, "--init-lock") == 0
+    lock = read_lockfile(target)
+    assert lock is not None and lock["cairn_commit"] == revision
+    if location == "strategy":
+        assert "legacy" in capsys.readouterr().err
