@@ -139,7 +139,26 @@ existing homes.
 
 <!-- cairn:end verification-commands -->
 
-## Plan review -- <reviewer> -- <YYYY-MM-DD>
+## Plan review -- Reviewer (Claude) -- 2026-12-11
+
+I read the plan against `upgrade.py` (`_layout_command`, `_layout_target`, `_layout_plan`), `layout_migration.pending` and `install.py` at `ad1e3b45b`. I ran nothing. Review wording is plain; the rest of this section is findings.
+
+**Foundations**
+
+1. **What already exists?** The symbol list matches the code: `pending` has one caller (`upgrade.py:5608`, imported as `_layout_pending`), and `_display_name` exists in `install.py`. No existing helper builds a resume command.
+2. **Is the arc complete?** Mostly. Finding 1 is a gap.
+3. **Simpler?** Fix 1's trial replan is the heaviest piece; it is justified because it keeps the hint from naming a revision that will be refused.
+
+**Findings**
+
+1. **Resume `--to` skips checks that stage ran.** Stage calls `_layout_target(cairn_root, None, target=target)`. With a `--to` value, `_layout_target` skips the "running installer mapping differs from its committed source" check and the legacy-paths check. Today's `--apply` without `--to` keeps both. The plan says `_layout_replan` holds the moved block "unchanged", but printing `--to <oid>` changes which checks run. Closes by: print `--to` only when the receipt's `target_commit` is an ancestor of `HEAD` (the plan's own Question 1 alternative, matching the comparison path's `includes` test), and say in the plan that the `--to` path validates less than stage did. If it is not an ancestor, print the reason only.
+2. **`pending()` Promises block.** The promise reads "reports whether". Closes by: the plan lists rewriting the block for the digest-or-`None` return and for the unchanged raise on unsafe state.
+3. **Hint trial can still refuse at apply.** The trial runs `_layout_plan` with `HEAD` authority, but `--apply` re-checks receipt identity and unsaved edits (`check_receipt`, `_layout_guard`). Closes by: a test case where the trial is clean and the printed `--apply` is run unchanged; the `unproved` case covers it only if it reaches that step. State this in Shown working.
+4. **Question 2.** Leave the `--apply` handler unescaped; it is outside #118. Closes by: a `Remaining:` line in the closeout with a home.
+
+**Security Review inputs.** The inputs are adequate; the hostile-value cases name the planted values.
+
+
 
 One review of the plan. Say what you did, what did not work, and what would fix
 it. The review is its findings and gives no verdict; the author answers each
