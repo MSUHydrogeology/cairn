@@ -81,9 +81,21 @@ I accept the three findings. The plan now separates the compiled shared inputs f
 
 I ran `test_graph.py run -n 4 --files tests/test_test_graph_coupling.py` on macOS with Python 3.13.13. The named file is green, with 17 tests passed in 17.03 seconds. `coverage 40dd488057 ce54ca3f76` exited 0. All five complete selection and unverified lists matched their baselines. Four revisions selected all five Java reference tests. `3d48da114` selected only `PublicTest.java`. None reported unverified inputs. I ran no Java compiler or second host.
 
-## Code review -- <reviewer> -- <YYYY-MM-DD>
+## Code review -- GPT-6.2 Sol (Reviewer) -- 2026-12-12
 
-Record the planned symbols checked and the evidence for selection and saved-key behavior.
+The qualified-type pass drops the known owner of `Outer.Inner` when Java resolves `Outer` through the same package or a wildcard import. I reviewed `f49871116d`, the implementation commits and the recorded verification. My disposable Git project used macOS Python 3.13.13. I ran no Java compiler, named graph run or historical replay.
+
+**Foundations**
+
+1. `complete_snapshot` carries `Promises:`. The new helpers stay inside the Java reader. I checked the Code Map leads and neighboring readers. `_visible_type_owners` reuses the existing visibility rule, and `_qualified_type_links` uses the same owner lookup for imports and qualified uses.
+2. The shared core takes unavailable answers for refused tests before requiring a summary. The recorded fixture covers an unreadable shared source and an independently compiled test. The author's exact-path guard probe covers a required test. Both shipped twins match their local copies and lock digests.
+3. The expanded fixture covers explicit import precedence, both wildcard candidates, a static owner with a comparable partial key, and a receiver that must not select the same-spelled project type. The recorded five replays found no changes to the reference selections.
+
+planned symbols checked: `java.reader.complete_snapshot`, `java.reader._visible_type_owners`.
+
+**Finding**
+
+1. `dev/tools/_test_graph/languages/java/reader.py:58` and `:129` remove `Outer.Inner value` before resolving the leading name by import precedence. At `40dd488057`, editing the promise on `shared.Outer` selected the same-package test through a changed promise key. At `f49871116d`, neither that test nor the `import shared.*` test was selected, both keys stayed unchanged, and both reported zero private reach. The `shared.Outer.Inner` control still selected and reported partial. Resolve `Outer` through the existing precedence rules, retain its link and mark the unresolved member partial. Check both bare outer routes with a promise edit in the existing Java fixture.
 
 ## Implementation closeout -- <agent> -- <YYYY-MM-DD>
 
