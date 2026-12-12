@@ -147,6 +147,12 @@ I accept every finding from both reviews; the plan above is revised in place.
 
 **Status.** No finding needs a Maintainer decision and no accepted outcome is removed, so the plan moves to ready-to-implement.
 
+## Maintainer decision on the release checkout — 2026-12-11
+
+> Use a clean linked worktree (Recommended)
+
+With this decision, verify `certify --release` from a clean linked worktree that resolves the same approved Python as the working checkout containing `.venv`. This replaces the check in the checkout physically containing the virtual environment. Both worktrees share the saved graph. Check that the release worktree reuses green results while inputs and Python match. Ordinary runs may still use `.venv` from the checkout that contains it.
+
 ## Code review -- <reviewer> -- <YYYY-MM-DD>
 
 One review of the code, in the same form. Does every new or changed public function carry a `Promises:` block, and is any function or method called from outside its module, file or class (not counting tests) still named private?
