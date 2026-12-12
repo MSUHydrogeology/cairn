@@ -1,7 +1,7 @@
 # Plan: Audit test selection
 
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-test-selection-audit.md](../proposals/archive/2026-12-11-claude-test-selection-audit.md)
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/certifying-runs.md`
@@ -67,7 +67,8 @@ Read at `4317205a3` from committed bytes, with a scratch `ast` parse. A roster t
 
 The set holds 119 of the 154 roster files, and they carry 573 of the 686 whole-file guards. The first reading found 90 files and 504 guards. The Security Review's rule added the 29 files listed last below, read at `4e9faf9ef`. The proposal's 294 was an underestimate, because Python templates are protected. `native` marks are protected as marks: this audit adds, moves and removes none.
 
-S: recorded at step 1.
+S: `e63dc66ddb8c245550ea84237ef2e7323e8e1dd9`, after Step 12 archived. No guard change had been made for this plan.
+The original protected inventory below records the earlier review snapshot.
 
 > - *family+named+surface* (7): `tests/test_portable_security_sweeps.py`, `tests/test_security_capability_install.py`, `tests/test_security_check.py`, `tests/test_security_finding_confidentiality.py`, `tests/test_security_leaf.py`, `tests/test_security_lint.py`, `tests/test_security_net.py`
 > - *family+surface* (6): `tests/test_api_access_security.py`, `tests/test_default_security_stance.py`, `tests/test_security_stack.py`, `tests/test_security_verification.py`, `tests/test_skills_security.py`, `tests/test_web_hosting_security.py`
