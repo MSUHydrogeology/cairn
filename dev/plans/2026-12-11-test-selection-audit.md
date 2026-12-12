@@ -517,7 +517,9 @@ The three-file Mac rerun at `533eb4a3` recorded `tests/test_lockfile_provenance.
 
 The shared helper module was the only path touched by the two corrections that appears in S's covered file set. A supplemental probe at `533eb4a3` selected the same single test for edit A. Edit B selected the provenance test in addition to the earlier test. The full measurement above describes F, the commit containing the guard changes.
 
-The existing licensing inventory checks SPDX headers and compares installed tools with their shipped copies. Its 215 inspected paths still use their documented exception. I asked whether to keep that exception. Adding 215 declarations would bring routine edits into the inventory test, while Python comment-only edits would still leave the graph's code hash unchanged.
+The licensing inventory checks SPDX headers and compares installed tools with their shipped copies. I counted 113 distinct Python manifest sources and 102 self-hosted copies. The 215 paths use the test's documented exception. I asked the Maintainer whether to keep it.
+
+In a disposable copy of `b4c03ec39`, I gave the inventory test an exact whole-file guard on `templates/modules/team-gated/exact_replace.py`. Removing its SPDX header left the test unselected and its saved input key unchanged. Adding a Python assignment to the same file selected the test and changed its key. This measured what the guard can detect without changing any test or source in the main checkout.
 
 <details>
 <summary>Original 63 named Mac paths</summary>
