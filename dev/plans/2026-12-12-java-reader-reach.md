@@ -1,7 +1,7 @@
 # Plan: Keep known Java test targets when type resolution is partial (#133, plan 3 of 5)
 
 **Source proposal**: [Java reader scope in the amended #133 decision](../proposals/archive/2026-12-11-claude-matlab-reader-reach.md)
-**Status**: awaiting-code-review
+**Status**: revising-code
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
 **Proposal costs**: omit
@@ -96,6 +96,10 @@ planned symbols checked: `java.reader.complete_snapshot`, `java.reader._visible_
 **Finding**
 
 1. `dev/tools/_test_graph/languages/java/reader.py:58` and `:129` remove `Outer.Inner value` before resolving the leading name by import precedence. At `40dd488057`, editing the promise on `shared.Outer` selected the same-package test through a changed promise key. At `f49871116d`, neither that test nor the `import shared.*` test was selected, both keys stayed unchanged, and both reported zero private reach. The `shared.Outer.Inner` control still selected and reported partial. Resolve `Outer` through the existing precedence rules, retain its link and mark the unresolved member partial. Check both bare outer routes with a promise edit in the existing Java fixture.
+
+## Response -- Codex (Implementation) -- 2026-12-12
+
+I accept the finding. Resolve the leading type name through the same lookup as a bare type use before removing the qualified expression. Keep the eligible outer links when members stay unresolved. The existing Java fixture will compare the promise key and selection for both lookup routes and keep the explicit package and receiver controls.
 
 ## Implementation closeout -- <agent> -- <YYYY-MM-DD>
 
