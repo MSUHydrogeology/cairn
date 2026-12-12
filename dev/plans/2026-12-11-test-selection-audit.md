@@ -268,6 +268,46 @@ tests/unit/test_upgrade_components.py	surface
 tests/unit/test_upgrade_layout_and_modules.py	surface
 ```
 
+## Baseline measurement at S
+
+The covered set at S contains 333 tracked files. It is the union of roster guard paths and files with a guard in the coverage inventory.
+I ran 521 read-only selector comparisons on the Mac with Cairn Python 3.13.13. Each used a throwaway one-file commit.
+All 521 commands exited 0 in 873 seconds. They selected paths without launching tests.
+Edit B applies to 188 of the 198 covered Python files. Ten lack a top-level function.
+The early shell-Python 3.12 trial was discarded. All figures below come from the recorded Cairn environment.
+
+| Edit | Files | Median selected | Mean selected | Three or fewer | Outside analysis |
+|---|---:|---:|---:|---:|---:|
+| A | 333 | 4 | 4.18 | 130 | 20 |
+| B | 188 | 5 | 4.78 | 72 | 2 |
+
+The guard inventory for 167 tests counted 1,061 owner declarations, 772 whole-file declarations and 15 folder declarations.
+I checked shared wording in the reasons sections and found 103 whole-file test/path rows without a named or shared reason.
+Among 34 declarations outside the selector roots, 33 supply tracked contents to the saved-pass key.
+Those inputs can make a pass stale even when a standalone selection reports that it cannot analyze the file.
+The `.gitignore` declaration in `tests/test_next_session_local_note.py` is outside the accepted guard syntax.
+I found no automatic rerun route for that declaration.
+
+The 15 largest selections for each edit are:
+
+| Rank | Edit A path | Selected | Edit B path | Selected |
+|---:|---|---:|---|---:|
+| 1 | `templates/skills/_lib/session.py` | 24 | `install/_scaffold/cli.py` | 45 |
+| 2 | `install/_scaffold/install.py` | 23 | `install/_scaffold/install.py` | 36 |
+| 3 | `install/_scaffold/upgrade.py` | 23 | `templates/skills/_lib/session.py` | 25 |
+| 4 | `templates/skills/_lib/git_read.py` | 23 | `templates/skills/_lib/git_read.py` | 23 |
+| 5 | `install/_scaffold/lockfile.py` | 22 | `install/_scaffold/upgrade.py` | 14 |
+| 6 | `install/_scaffold/config.py` | 18 | `dev/tools/git_read.py` | 13 |
+| 7 | `dev/tools/git_read.py` | 13 | `install/_scaffold/security.py` | 11 |
+| 8 | `templates/core/AGENTS.md` | 13 | `install/verify_integrity.py` | 11 |
+| 9 | `install/_scaffold/security.py` | 12 | `templates/skills/_lib/_session/skill_copies.py` | 11 |
+| 10 | `install/verify_integrity.py` | 12 | `dev/tools/session.py` | 10 |
+| 11 | `dev/tools/session.py` | 11 | `install/scaffold.py` | 10 |
+| 12 | `templates/core/dev/PLANNING.md` | 11 | `templates/modules/team-gated/content_scan.py` | 10 |
+| 13 | `templates/skills/_lib/_session/skill_copies.py` | 11 | `templates/modules/team-gated/exact_replace.py` | 10 |
+| 14 | `templates/skills/session-start/SKILL.md` | 11 | `templates/modules/team-gated/link_check.py` | 10 |
+| 15 | `install/scaffold.py` | 10 | `templates/modules/team-gated/prose_diff.py` | 10 |
+
 ## Security Review inputs
 
 - The protected set above.
