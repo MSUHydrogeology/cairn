@@ -471,9 +471,17 @@ def _version(path, args):
             process.stdout.close()
         if reason:
             return None, reason
-        text = bytes(output).decode('utf-8', 'replace').strip()
+        decoded = bytes(output).decode('utf-8', 'replace')
+        text = decoded.strip()
         if process.returncode or not text:
-            return None, 'version query failed'
+            first_line = decoded.partition('\n')[0].strip()
+            detail = encode_display(first_line)[:200] if first_line else 'no output on the first line'
+            return None, (
+                f'version query failed (exit {process.returncode}): {detail}. '
+                'The check runs the program with only the system PATH and no activation. '
+                "Record a program that runs that way, such as the environment's own "
+                'python.exe. A .cmd or .bat launcher may need activation.'
+            )
         return text, None
 
 

@@ -165,6 +165,13 @@ if _self is not None:
 
 # --- argument parsing --------------------------------------------------------
 
+_ENVIRONMENT_VALUE_HINT = (
+    'Supply one JSON value. Write Windows paths with forward slashes, such as '
+    '{"path": "F:/Users/me/env/python.exe", "version": "Python 3.13.13"}. '
+    'Some shells may remove backslashes before Cairn sees them.'
+)
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build the session command's argument parser.
 
@@ -257,7 +264,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_set = environment_sub.add_parser("set", help="Set one entry using a JSON value.")
     p_set.add_argument("section")
     p_set.add_argument("name")
-    p_set.add_argument("value", help="JSON value for the entry")
+    p_set.add_argument("value", help=_ENVIRONMENT_VALUE_HINT)
     p_set.add_argument("--replace", action="store_true")
     p_set.set_defaults(func=cmd_environment_set)
     p_check = environment_sub.add_parser("check", help="Report environment state.")
@@ -324,7 +331,14 @@ def cmd_environment_set(args: argparse.Namespace) -> int:
     try:
         value = json.loads(args.value)
     except ValueError as exc:
-        raise LifecycleError("Environment value is not valid JSON; supply one JSON value.") from exc
+        if isinstance(exc, json.JSONDecodeError):
+            reason = f"{exc.msg} at line {exc.lineno}, column {exc.colno}"
+        else:
+            reason = str(exc)
+        reason = encode_display(reason)[:200]
+        raise LifecycleError(
+            f"Environment value is not valid JSON ({reason}). {_ENVIRONMENT_VALUE_HINT}"
+        ) from exc
     set_environment(_repo_root(), args.section, args.name, value, replace=args.replace)
     return 0
 

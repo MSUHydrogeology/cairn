@@ -2691,6 +2691,14 @@ def _needs_approval(plan, launches, limit):
     return len(launches) > limit
 
 
+def _scope_approval_step(plan, launches):
+    approval = f'--maintainer-approved {len(launches)}'
+    if plan.named or _whole_graph(plan, launches):
+        return f'use {approval}'
+    return (f'add --files <the paths listed below> {approval} to the same command. '
+            'Remove --spot, --seed or --resume if present')
+
+
 def _scope_refusal(plan, launches, limit, approved, *, exact=True):
     """Return why ``launches`` may not start, or ''.
 
@@ -2701,7 +2709,7 @@ def _scope_refusal(plan, launches, limit, approved, *, exact=True):
     count = len(launches)
     whole_graph = _whole_graph(plan, launches)
     ask = (f'Ask the Maintainer to approve this host and these {count} files, '
-           f'then use --maintainer-approved {count}')
+           f'then {_scope_approval_step(plan, launches)}')
     if approved is not None and exact and approved != count:
         return f'--maintainer-approved {approved} does not match this run of {count} test files. {ask}'
     if approved is not None and not exact and count > approved and _needs_approval(plan, launches, limit):
@@ -2730,8 +2738,12 @@ def _print_preview(plan, approved, out, config, limit):
     if plan.pending:
         print(f"resume: {plan.pending['phase']}; {len(counted)} file(s) including earlier launches", file=out)
     if _needs_approval(plan, counted, limit):
-        print(f'initial launches require --maintainer-approved {len(counted)}: '
-              f'{len(counted)} test files on {sys.platform}', file=out)
+        if plan.named or _whole_graph(plan, counted):
+            print(f'initial launches require --maintainer-approved {len(counted)}: '
+                  f'{len(counted)} test files on {sys.platform}', file=out)
+        else:
+            print(f'initial launches require approval for {len(counted)} test files on {sys.platform}. '
+                  f'Then {_scope_approval_step(plan, counted)}.', file=out)
     _print_scope_refusal(plan, counted, limit, approved, out)
     for batch in plan.initial:
         print(f'  {batch.label}: {len(batch.paths)} file(s)', file=out)
