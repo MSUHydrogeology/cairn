@@ -2,6 +2,7 @@
 
 **Source proposal**: [#120](../proposals/archive/2026-12-11-claude-adopter-environment-record.md), [#123](../proposals/archive/2026-12-11-claude-environment-folders.md) and [#128](../proposals/archive/2026-12-11-claude-native-runs-see-the-project-python.md), each accepted at heavy tier on 2026-12-11, one plan with one Security Review
 **Status**: revising-code
+**Waiting on Maintainer**: Windows MATLAB check
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/protected-surfaces.md` (the interpreter binding, its readers and writer, and shipped Python templates are high-risk); `dev/agent_collaboration.md` > "Review rules" (an attacker for each new refusal), "Working tree and commits" (functional prose by exact replacement), "Verification" and "Cairn Plain Language" rule 12; `dev/rules/testing.md`
@@ -178,8 +179,16 @@ planned symbols checked: `check_interpreter_path`, `is_tracked_program`, `_bindi
 
 1. **Fixed in `e25074ed7`.** Check the owning worktree's index as well as the caller's after verifying that both share Git administration. Both worktrees accepted the untracked virtual environment and refused it after an inert file was staged under it. The release checkout still verified at the same commit.
 2. **Fixed in the same commit.** Keep the input checks before file access. Check the resolved checkout path for the list separator once the input passes. The disposable probe accepted a plain control and refused an alias to a checkout containing a colon.
-3. **Addressed in `1b760c50e`.** The existing tests name their installed public guard owners. They check the missing record and counts and follow the previewed confirmation command. Both launchers carry the parser promise. This commit also moves the MATLAB link fixture to an unused path. The initial graph run had five MATLAB failures from the import fixed in `e9bf04c28` and one from that fixture collision. Tests whose inputs changed were withheld. The corrected batch and coverage comparison are in progress.
+3. **Fixed in `1b760c50e`.** The existing tests name their installed public guard owners. They check the missing record and counts and follow the previewed confirmation command. Both launchers carry the parser promise. This commit also moves the MATLAB link fixture to an unused path. The initial graph run had five MATLAB failures from the import fixed in `e9bf04c28` and one from that fixture collision. Tests whose inputs changed were withheld. The corrected graph batch and coverage comparison passed.
 4. **Windows MATLAB remains unverified.** Licensed MATLAB passed on Mac, and the native Windows folder check passed. The Windows VM reported zero registered MATLAB installations. The question about keeping this check open was sent to the Maintainer.
+
+## Final scoped checks — Codex — 2026-12-11
+
+The nine named Mac graph files at `1b760c50e` are green. The graph ran eight of them under Python 3.13.13 with four workers, recording 484 passes, eight skips and zero failures in 537.81 seconds. The ninth file's saved result still applied. The coverage comparison from `b4db316bc` to `1b760c50e` exited 0.
+
+On the Windows VM, the emitted PowerShell confirmation command created the record with the selected Conda Python 3.13.17. This confirms the command through the real Windows shell. The folder-path probe and licensed Mac MATLAB proof are recorded above.
+
+The code and scoped checks for #120 and #123 are complete. The #128 implementation is complete on the reviewed scope, with the additional licensed Windows MATLAB check still awaiting disposition. No Windows MATLAB run or whole-graph run is claimed.
 
 ## Implementation closeout -- <agent> -- <YYYY-MM-DD>
 
