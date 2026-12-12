@@ -22,8 +22,6 @@ Roles are frames, not people: Human Maintainer, Strategy, Implementation, Review
 * **User Agent** — exercises Cairn from an adopter's position, reproduces and diagnoses failures from real use, and captures friction with its root cause.
 * **Operator** (optional) — runs the project's software under its run rules, may reproduce and diagnose defects, and files them in its tracker. Operator and User Agent use the defect-fix rule in `dev/agent_collaboration.md` > "Working tree and commits"; an Operator switches to Implementation before a fix.
 
-### The team
-
 The current roster is in `docs/methodology/coordination.md`. Refresh it when the team changes.
 
 ### Collaboration stance
@@ -160,6 +158,8 @@ Pinned prose is a substantive surface; unpinned prose uses prose gates. Prose-on
 
 When a call is on that list, bring a **recommendation, not a survey**. State the question in plain language, give the option you would take and why, and say what it costs to be wrong.
 
+When a task finds a Cairn or dependency problem, draft it in `dev/upstream/` and follow its README.
+
 #### Delegated Decision
 
 The Maintainer may let a named agent decide, for the working session in which they say so and no longer. The delegation covers named questions on a proposal, or a type of question (for example science questions whose answer or precedent is clear, and questions the project's rules decide). The Maintainer sets and varies the threshold in their words each session; a question that does not clearly fit goes to the Maintainer.
@@ -170,10 +170,6 @@ The Maintainer may let a named agent decide, for the working session in which th
 - **The list.** `dev/scratch/delegated-decisions.md` (untracked) holds the types delegated this session, each with the quoted words and date, and one line per decision made: proposal, question, outcome, date, delegate, reviewed-by-Maintainer (blank until read). The decision's own artifact records quoted words, questions and reasons. The Maintainer reviews the lines at the session's end, as part of handoff; the board carries at most one pointer line under "Waiting on you" while any line is unreviewed.
 - **Reopening.** The Maintainer may reopen any line. Their reopen wins, work built on the outcome is checked against it, and the delegate does not defend its earlier answer.
 - **Refinements.** A gap met in use is added as a dated note at the end of the list file, naming the delegation that showed it. A note changes nothing until the Maintainer's word, or a short proposal if a rule sentence changes, folds it into the rule. Notes are shown at the same session-end review.
-
-### Outward reports
-
-When a task finds a Cairn or dependency problem, draft it in `dev/upstream/` and follow its README.
 
 ## Session reflections and handoff
 
