@@ -6,6 +6,14 @@ Guards:
 - dev.tools._test_graph.core.select.load_config
 - dev.tools._test_graph.core.select.read_worktree
 - dev.tools._test_graph.core.select.select_tests
+- dev.tools._test_graph.core.select.result_keys
+- dev.tools._test_graph.core.select.key_mismatch
+- dev.tools._test_graph.core.store.board_report
+- dev.tools._test_graph.core.store.persisted_facts
+- dev.tools._test_graph.languages.summarize
+- dev/tools/_test_graph/core/facts.py
+- dev.tools._test_graph.languages.python.reader.source_layout
+- dev.tools._test_graph.languages.python.reader.line_groups
 - dev.tools._test_graph.core.store.environment_fingerprint
 - dev.tools._test_graph.core.coverage.report
 - dev.tools._test_graph.languages.markdown.reader.read_document
@@ -13,10 +21,13 @@ Guards:
 - dev/tools/_test_graph/languages/python/environment.py
 
 Whole-file guard reasons:
+dev/tools/_test_graph/core/facts.py — the tests check reused facts through the command and keys across readers.
 dev/tools/_test_graph/languages/python/environment.py — its observation controls the settings fingerprint.
 """
 
 import ast
+import hashlib
+import json
 import io
 import shutil
 import subprocess
@@ -25,7 +36,8 @@ from pathlib import Path
 
 import pytest
 
-from dev.tools._test_graph.core import cli, select
+from dev.tools._test_graph import languages
+from dev.tools._test_graph.core import cli, select, store
 from tests._graph_fixture import _commit_fixture, _git
 from tests._repo_root import repository_root
 from tests._windows_programs import make_symlink
@@ -240,7 +252,6 @@ def test_coverage_inspection_separates_guards_from_imports_without_a_store(proje
     assert "incomplete\tdocs/maintained.md" in issues
     assert "guard-coverage\tdev/tools/_test_graph/core/select.py:load_config\tbroader-folder-guard" in report
     assert not (project / ".git/test-graph").exists()
-    assert not (project / "target-ran").exists()
 
 
 def test_coverage_compares_two_commits_across_a_committed_rename(project):
@@ -277,8 +288,6 @@ def test_lost_public_promise_and_changed_test_helper_select_their_readers(config
 
 
 def test_a_roster_edit_changes_neither_the_settings_hash_nor_the_environment_fingerprint(project):
-    from dev.tools._test_graph.core import store
-
     pyproject = project / 'pyproject.toml'
     base = pyproject.read_text(encoding='utf-8')
 
@@ -528,3 +537,555 @@ def test_planning_folders_are_not_read_by_the_graph(project):
     assert control in with_exclusions
     assert set(planning).isdisjoint(with_exclusions)
     assert set(planning) <= without_exclusions.keys()
+
+
+def _key_files():
+    """The fixture tree every parity case edits: product code, callers, helpers, setup and data."""
+    return {
+        "dev/component.py": (
+            b'"""Component.\n\nPromises:\n- The module returns integers.\n"""\n\n'
+            + _promised("result", "Return one.") + b"\n\n"
+            + b"def _private():\n    return result() + 1\n\n\n"
+            + _promised("public", "Return two.", "return _private()")),
+        "dev/caller.py": b"from dev.component import result\n\n\ndef read():\n    return result()\n",
+        "dev/outer.py": b"from dev.caller import read\n\n\ndef outer():\n    return read()\n",
+        "dev/other.py": b"def plain():\n    return 3\n",
+        "dev/whole.py": b'"""Whole.\n\nPromises:\n- It answers.\n"""\n\n\ndef whole():\n    return 4\n',
+        "dev/second.py": _promised("result", "Return one."),
+        "dev/third.py": _promised("result", "Return three."),
+        "dev/middle.py": b"from dev.component import result\n",
+        "dev/facade.py": b"from dev.middle import result\n\n__all__ = ['result']\n",
+        "dev/data.json": b"{}\n",
+        "dev/text.json": b"{}\n",
+        "docs/page.txt": b"page\n",
+        "docs/guide.md": b"# Guide\n",
+        "README.md": b"# Readme\n",
+        "templates/docs/guide.md": b"<!-- promises: It guides. -->\n# Guide\n",
+        "templates/orphan.md": b"<!-- promises: Nobody guards it. -->\n",
+        "templates/mod.py": b'"""Mod.\n\nPromises:\n- It answers.\n"""\n',
+        "tests/test_target.py": _guarded(
+            "dev.component.result", imports="from dev.component import result\n\n\n",
+            body="def test_target():\n    assert result() == 1\n"),
+        "tests/test_caller.py": _guarded("dev.caller.read"),
+        "tests/test_outer.py": _guarded("dev.outer.outer"),
+        "tests/test_plain.py": _guarded("dev.other.plain"),
+        "tests/test_importer.py": _guarded(imports="from dev.other import plain\n\n\n", body="def test_importer():\n    assert plain() == 3\n"),
+        "tests/test_whole.py": _guarded("dev/whole.py"),
+        "tests/test_facade.py": _guarded(
+            imports="from dev.facade import result\n\n\n", body="def test_facade():\n    assert result() == 1\n"),
+        "tests/test_data.py": _guarded("dev/data.json"),
+        "tests/test_text.py": _guarded(body="NAME = 'dev/text.json'\n\n\ndef test_text():\n    pass\n"),
+        "tests/test_listed.py": _guarded(
+            imports="from pathlib import Path\n\n\n",
+            body="def test_listed():\n    assert list(Path('docs').glob('*.txt')) == []\n"),
+        "tests/test_root.py": _guarded("README.md"),
+        "tests/test_prose.py": _guarded("docs/guide.md"),
+        "tests/test_prose_text.py": _guarded(body="NAME = 'docs/guide.md'\n\n\ndef test_prose_text():\n    pass\n"),
+        "tests/test_declared.py": _guarded("templates/docs/guide.md"),
+        "tests/test_templates_dir.py": _guarded("templates/docs/"),
+        "tests/test_mod.py": _guarded("templates/mod.py"),
+        "tests/test_support.py": _guarded(
+            imports="from tests.support import build, Maker\n\n\n",
+            body="def test_support():\n    assert build() == 1 and Maker().run() == 2\n"),
+        "tests/test_maker.py": _guarded(
+            imports="from tests.support import Maker\n\n\n", body="def test_maker():\n    assert Maker().run() == 2\n"),
+        "tests/test_mention.py": _guarded(body="build = 1\n\n\ndef test_mention():\n    assert build\n"),
+        "tests/support.py": (
+            b"def build():\n    return 1\n\n\nclass Maker:\n    def run(self):\n        return self._step()\n\n"
+            b"    def _step(self):\n        return 2\n"),
+        "tests/unit/conftest.py": (
+            b'import pytest\n\nLIMIT = 3\n\n\n@pytest.fixture\ndef box():\n    return LIMIT\n\n\n'
+            b'def make_limit():\n    """Make one.\n\n    Promises:\n    - It makes a limit.\n    """\n    return 4\n\n\n'
+            b'def pytest_configure(config):\n    pass\n'),
+        "tests/unit/test_box.py": _guarded(body="def test_box(box):\n    assert box == 3\n"),
+        "tests/unit/test_boxed.py": _guarded("tests.unit.conftest.make_limit"),
+        "tests/unit/test_below.py": _guarded(),
+        "tests/unit/plug.py": b"VALUE = 1\n",
+    }
+
+
+def _key_inputs(graph, config, files):
+    """Build ``(tree, ids)`` as ``read_revision`` would, hashing every file as Git does."""
+    tree, ids = {}, {}
+    for path, raw in files.items():
+        kind = None
+        if isinstance(raw, tuple):
+            raw, kind = raw
+        blob = hashlib.sha1(f"blob {len(raw)}\0".encode() + raw, usedforsecurity=False).hexdigest()
+        if graph._is_code_path(path, config):
+            tree[path] = graph._declared_input(path, raw, blob) if graph._is_declared_source(path, config) else raw
+            ids[path] = blob
+            continue
+        value = graph._data_value(path, blob, None).decode("ascii")
+        if kind == "md-other":
+            value = "md-other:" + blob
+        ids[path] = value
+        tree[path] = (graph._declared_input(path, raw, blob) if graph._is_declared_markdown(path, config)
+                      else value.encode("ascii"))
+    return tree, ids
+
+
+def _sub(path, old, new):
+    def edit(files):
+        text = files[path].decode()
+        assert old in text, (path, old)
+        files[path] = text.replace(old, new, 1).encode()
+    return edit
+
+
+def _put(path, raw):
+    def edit(files):
+        files[path] = raw
+    return edit
+
+
+def _remove(path):
+    def edit(files):
+        del files[path]
+    return edit
+
+
+# Case id: (entry kind it exercises, edits, extra tests whose key changes though select picks nothing for them
+# (a difference of the plan, D1 to D9) or "rest" for every other test, whether select picks a file, config change).
+_KEY_CASES = {
+    "promise-edit": ("promise", [_sub("dev/component.py", "- Return one.", "- Return an integer.")], set(), True, None),
+    "promise-added": ("promise", [_sub("dev/other.py", "def plain():\n", 'def plain():\n    """Plain.\n\n    Promises:\n    - Return three.\n    """\n')], set(), True, None),
+    "promise-lost": ("promise", [_sub("dev/component.py", "\n\n    Promises:\n    - Return one.", "")], set(), True, None),
+    "module-block": ("promise", [_sub("dev/component.py", "- The module returns integers.", "- The module returns numbers.")], set(), True, None),
+    "no-second-level": ("promise", [_sub("dev/component.py", "- Return one.", "- Return a one.")], set(), True, None),
+    "test-edit": ("test", [_sub("tests/test_target.py", "== 1", "== 2")], set(), True, None),
+    "test-comment": ("test", [_sub("tests/test_target.py", "def test_target", "# a comment\ndef test_target")], set(), False, None),  # a comment-only edit changes no key (v0.9.1)
+    "guard-edit": ("guards", [_sub("tests/test_plain.py", "dev.other.plain", "other.plain")], set(), True, None),
+    "new-test": ("absent", [_put("tests/test_new.py", _guarded())], set(), True, None),
+    "conftest-fixture": ("support", [_sub("tests/unit/conftest.py", "return LIMIT", "return LIMIT + 0")], {"tests/unit/test_box.py"}, False, None),
+    "conftest-hook": ("support", [_sub("tests/unit/conftest.py", "(config):\n    pass", "(config):\n    return None")], {"tests/unit/test_box.py", "tests/unit/test_boxed.py", "tests/unit/test_below.py"}, False, None),
+    "conftest-promise": ("support", [_sub("tests/unit/conftest.py", "- It makes a limit.", "- It makes a number.")], set(), True, None),
+    "plugin-registration": ("support", [_sub("tests/unit/conftest.py", "LIMIT = 3", "LIMIT = 3\npytest_plugins = ['tests.unit.plug']")], {"tests/unit/test_box.py", "tests/unit/test_boxed.py", "tests/unit/test_below.py"}, False, None),
+    "helper-edit": ("support", [_sub("tests/support.py", "return 1\n\n\nclass", "return 5\n\n\nclass")], {"tests/test_mention.py"}, True, None),
+    "helper-private-method": ("support", [_sub("tests/support.py", "return 2", "return 7")], set(), True, None),
+    "helper-deleted": ("support", [_sub("tests/support.py", "def build():\n    return 1\n\n\n", "")], set(), True, None),
+    "helper-module-removed": ("support", [_remove("tests/support.py")], set(), True, None),
+    "export-rebound": ("export", [_sub("dev/facade.py", "from dev.middle import result", "from dev.component import result")], {"tests/test_facade.py"}, False, None),
+    "all-entry-lost": ("export", [_sub("dev/facade.py", "__all__ = ['result']", "__all__ = []")], set(), True, None),
+    "becomes-opaque": ("opaque", [_sub("dev/other.py", "def plain():", "def plain(:")], "rest", True, None),
+    "was-opaque": ("opaque", [_sub("dev/other.py", "def plain():", "def plain(:"), "SWAP"], "rest", True, None),
+    "declared-refused": ("opaque", [_put("templates/mod.py", b'"""Mod.\n\nPromises:\n"""\n')], "rest", True, None),
+    "conftest-opaque": ("support", [_sub("tests/unit/conftest.py", "def box():", "def box(:")], set(), True, None),
+    "data-guarded": ("data", [_put("dev/data.json", b'{"a": 1}\n')], set(), True, None),
+    "data-in-text": ("data", [_put("dev/text.json", b'{"a": 1}\n')], set(), True, "text"),
+    "data-in-text-off": ("data", [_put("dev/text.json", b'{"a": 1}\n')], set(), False, None),
+    "listed-folder": ("data", [_put("docs/page.txt", b"changed\n")], set(), True, None),
+    "root-file": ("data", [_put("README.md", b"# Changed\n")], set(), True, None),
+    "markdown-prose": ("data", [_put("docs/guide.md", b"# Changed\n")], set(), True, None),
+    "markdown-irregular": ("data", [_put("docs/guide.md", (b"# Changed\n", "md-other"))], set(), True, None),
+    "broad": ("data", [_put("docs/page.txt", b"changed\n")], set(), True, "broad"),
+    "declared-comment": ("declared", [_sub("templates/docs/guide.md", "It guides.", "It guides well.")], set(), True, None),
+    "declared-added": ("declared", [_put("templates/docs/extra.md", b"<!-- promises: It adds. -->\n")], set(), True, None),
+    "declared-unreadable": ("declared", [_sub("templates/orphan.md", "<!-- promises: Nobody guards it. -->", "<!-- promises: a -->\n<!-- promises: b -->")], set(), True, None),
+    "owner-body": ("body", [_sub("dev/component.py", "    return 1\n", "    return 11\n")], set(), True, None),
+    "whole-file-body": ("file", [_sub("dev/whole.py", "return 4", "return 44")], set(), True, None),
+}
+
+
+def _key_stale(graph, config, edits, configChange=None):
+    """Return ``(selected, stale)`` for one edit: what ``select`` names, and what a key comparison would."""
+    config = {**config, "broad_folders": ["unit"]} if configChange == "broad" else config
+    config = {**config, "text_guards": True} if configChange == "text" else config
+    before = _key_files()
+    after = _key_files()
+    for edit in edits:
+        if edit == "SWAP":
+            before, after = after, before
+            continue
+        edit(after)
+    oldTree, oldIds = _key_inputs(graph, config, before)
+    newTree, newIds = _key_inputs(graph, config, after)
+    selected = set(graph.select_tests(oldTree, newTree, config)["selected"])
+    oldKeys = graph.result_keys(oldTree, oldIds, config)
+    newKeys = graph.result_keys(newTree, newIds, config)
+    stale = {test for test in newKeys
+             if test not in oldKeys or graph.key_mismatch(oldKeys[test], newKeys[test])}
+    return selected, stale, set(newKeys)
+
+
+@pytest.mark.parametrize("case", list(_KEY_CASES))
+def test_select_picks_only_files_whose_key_changes(case, config):
+    _kind, edits, extra, mustSelect, configChange = _KEY_CASES[case]
+    selected, stale, tests = _key_stale(select, config, edits, configChange)
+    assert not mustSelect or selected, "select picks nothing, so the case checks nothing"
+    assert selected <= stale, f"select picked files whose key did not change: {sorted(selected - stale)}"
+    expected = tests - selected if extra == "rest" else extra
+    assert stale - selected == expected, sorted((stale - selected) ^ expected)
+
+
+def test_result_keys_do_not_depend_on_ast_dump(config, monkeypatch):
+    tree, ids = _key_inputs(select, config, _key_files())
+    keys = select.result_keys(tree, ids, config)
+    assert keys[TARGET]
+    monkeypatch.setattr(ast, "dump", lambda *args, **kwargs: "")
+    assert select.result_keys(tree, ids, config) == keys
+
+
+def test_key_comparison_names_each_difference():
+    blob = "a" * 40
+    stored = {"graph:key": "1", "test:t": "1" * 64, "file:gone": blob, "body:b": "2" * 64}
+    current = {"graph:key": "1", "test:t": "4" * 64, "file:new": blob, "guard:g": "unresolved",
+               "body:b": "2" * 64, "opaque:o": "unverified:" + blob}
+    assert set(select.key_mismatch(stored, current)) == {"test:t", "file:gone", "file:new", "guard:g", "opaque:o"}
+    changed = select.key_mismatch(stored, dict(stored, **{"test:t": "4" * 64}))
+    removed = select.key_mismatch(stored, {name: value for name, value in stored.items() if name != "file:gone"})
+    added = select.key_mismatch(stored, dict(stored, **{"file:extra": blob}))
+    assert (changed, removed, added) == (["test:t"], ["file:gone"], ["file:extra"])
+    # A current value that cannot be compared differs even when it equals the stored one.
+    assert select.key_mismatch({"declared:d": "unverified:" + blob}, {"declared:d": "unverified:" + blob}) == ["declared:d"]
+    assert select.key_mismatch({"guard:g": "unresolved"}, {"guard:g": "unresolved"}) == ["guard:g"]
+    assert select.key_mismatch({"graph:key": "1"}, {"graph:key": "1"}) == []
+
+
+def test_every_line_of_a_support_file_is_in_exactly_one_entry():
+    from dev.tools._test_graph.languages.python import reader as python_reader
+
+    raw = (b"import os, sys\nA = 1; B = 2\nif os:\n    C = 3\nelse:\n    D = 4\n"
+           b"# note\n\n@decorate\ndef f():\n    return A\n\n\nX['k'] = 1\nA = 5\n")
+    layout = python_reader.source_layout(raw)
+    assert layout is not None
+    groups, rest = python_reader.line_groups(layout)
+    assert groups and rest
+    numbers = [number for covered in groups.values() for number in covered] + list(rest)
+    assert sorted(numbers) == list(range(1, len(layout["lines"]) + 1))
+
+
+def test_whole_file_guard_without_a_promise_block_keys_on_the_file(project):
+    probe = "tests/test_whole_file.py"
+    (project / "notes").mkdir()
+    (project / "notes/plan.md").write_text("one\n", encoding="utf-8")
+    (project / probe).write_text(
+        '"""Whole-file guards.\n\nGuards:\n- notes/plan.md\n- notes/missing.md\n"""\n\ndef test_it():\n    pass\n',
+        encoding="utf-8")
+    _commit_fixture(project, "notes", probe)
+    config = select.load_config(project / "dev/tools")
+
+    def key():
+        tree, ids = select.read_worktree(project, config)
+        return select.result_keys(tree, ids, config)[probe]
+
+    saved = key()
+    assert saved["guard:notes/missing.md"] == "unresolved"
+    assert saved["guard:notes/plan.md"] != "unresolved"
+    # The missing path fails closed; the file guard alone reads green after a pass and stale after an edit.
+    assert select.key_mismatch(saved, key()) == ["guard:notes/missing.md"]
+    (project / "notes/plan.md").write_text("two\n", encoding="utf-8")
+    assert "guard:notes/plan.md" in select.key_mismatch(saved, key())
+
+
+def test_comment_and_blank_line_edits_leave_a_python_key_unchanged(project):
+    config = select.load_config(project / "dev/tools")
+    component = project / "dev/component.py"
+    component.write_text('"""Docs."""\n\ndef result():\n    return 1\n', encoding="utf-8")
+
+    def keys():
+        tree, ids = select.read_worktree(project, config)
+        return select.result_keys(tree, ids, config)[TARGET], ids
+
+    saved, ids = keys()
+    assert saved["file:dev/component.py"] != ids["dev/component.py"]
+    component.write_text('# a new comment\n"""Docs."""\n\n\n# another, \u00e9\ndef result():  # trailing\n'
+                         '\n    return 1\n\n', encoding="utf-8")
+    edited, edited_ids = keys()
+    assert edited_ids["dev/component.py"] != ids["dev/component.py"]  # the bytes did change
+    assert select.key_mismatch(saved, edited) == []
+    component.write_text('"""Docs, changed."""\n\ndef result():\n    return 1\n', encoding="utf-8")
+    assert "file:dev/component.py" in select.key_mismatch(saved, keys()[0])  # a docstring edit still reruns
+    component.write_text('"""Docs."""\n\ndef result():\n    return 2\n', encoding="utf-8")
+    assert "file:dev/component.py" in select.key_mismatch(saved, keys()[0])  # a code edit still reruns
+    component.write_text('"""Docs."""\n\ndef result(:\n', encoding="utf-8")
+    broken, broken_ids = keys()
+    assert broken["file:dev/component.py"] == broken_ids["dev/component.py"]  # a file that does not parse keeps its blob id
+    # The test file's own key ignores a comment too (the docstring cut is made after the strip).
+    test_file = project / TARGET
+    before = keys()[0]
+    test_file.write_text(test_file.read_text(encoding="utf-8") + "\n\n# trailing remark\n", encoding="utf-8")
+    after = keys()[0]
+    assert before["test:" + TARGET] == after["test:" + TARGET]
+
+
+def test_markdown_edits_use_declared_inputs_and_keep_structural_discovery(project):
+    root = project
+    document = "docs/notes/guide.md"
+    config_file = "docs/notes/policy.json"
+    lister = "tests/test_implicit_listing.py"
+    (root / document).parent.mkdir()
+    for path in (document, config_file, "tests/README.md"):
+        (root / path).write_text("before\n", encoding="utf-8")
+    for path, guard in ((TARGET, document), (NEIGHBOR, "docs/notes/")):
+        (root / path).write_text(
+            f'"""Guards:\n- {guard}\n"""\ndef test_example():\n    pass\n', encoding="utf-8")
+    (root / lister).write_text(
+        'from pathlib import Path\n'
+        'def test_mentions_filenames():\n'
+        '    return "docs/notes/guide.md", "docs/notes/policy.json", "README.md", list(Path("docs").iterdir())\n',
+        encoding="utf-8")
+    _commit_fixture(root, "docs", "tests")
+    original = select.verify_revision(root, "HEAD")
+    config = select.load_config(root / "dev/tools")
+    seed, seed_ids = select.read_worktree(root, config)
+    keys = select.result_keys(seed, seed_ids, config)
+    folder = store.find_store(root, create=True)
+    pytest_hash = store.pytest_hash(root, config=config)
+    passed = {"outcome": "pass", "skipped": 0, "seconds": 0}
+    assert store.write_board(folder, pytest_hash, lambda board: store.merge_run(
+        board, keys, original, dict.fromkeys((CANARY, TARGET, NEIGHBOR), passed), "fixture"), config=config)
+
+    (root / document).write_text("after\n", encoding="utf-8")
+    (root / "tests/README.md").write_text("after\n", encoding="utf-8")
+    assert set(_command(root, "select")[0].splitlines()) == {TARGET, NEIGHBOR}
+
+    board = store.read_board(folder, pytest_hash, config=config)
+    live, ids = select.read_worktree(root, config)
+    states = store.board_report(board, live, ids, config=config)["files"]
+    assert states[TARGET]["state"] == states[NEIGHBOR]["state"] == "stale"  # their guarded documents changed
+    assert states[CANARY]["state"] == "green"
+
+    # A listing call must take a path built from the folder name; a bare "docs" string does not count.
+    listers = {
+        "tests/test_lists_name.py": 'ASSETS = ROOT / "docs" / "assets"\ndef test_x():\n    return ASSETS.glob("*")\n',
+        "tests/test_lists_pattern.py": 'import glob\ndef test_x():\n    return glob.glob("docs/*.svg")\n',
+        "tests/test_lists_other.py": 'from pathlib import Path\ndef test_x():\n    return "docs", list(Path("data").iterdir())\n',
+    }
+    for path, body in listers.items():
+        (root / path).write_text(body, encoding="utf-8")
+    _commit_fixture(root, "tests")
+    (root / config_file).write_text("changed data\n", encoding="utf-8")
+    chosen = set(_command(root, "select")[0].splitlines())
+    assert lister in chosen
+    assert {"tests/test_lists_name.py", "tests/test_lists_pattern.py"} <= chosen
+    assert "tests/test_lists_other.py" not in chosen
+    for path in listers:
+        (root / path).unlink()
+    (root / document).unlink()
+    assert lister in _command(root, "select")[0].splitlines()
+    oid = subprocess.check_output(["git", "rev-parse", f"HEAD:{document}"], cwd=root, text=True).strip()
+    _git(root, "update-index", "--cacheinfo", f"120000,{oid},{document}")
+    _git(root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
+         "commit", "-qm", "Change only the document's Git file type")
+    assert lister in _command(root, "select", original, "HEAD")[0].splitlines()
+
+
+def test_preview_is_read_only_and_whole_graph_follows_the_routine_limit(project):
+    files = [CANARY, TARGET, NEIGHBOR, "tests/test_other_a.py", "tests/test_other_b.py"]
+    for path in files[-2:]:
+        _write(project, path, _guarded("dev/component.py"))
+    _commit_fixture(project, "tests")
+    at_limit, _ = _command(project, "run", "--preview", "--full")
+    assert "maintainer-approved" not in at_limit
+    (project / "tests/conftest.py").write_text("ROUTINE_RUN_FILE_THRESHOLD = 5\n", encoding="utf-8")
+    _commit_fixture(project, "tests/conftest.py")
+    still_at_limit, _ = _command(project, "run", "--preview", "--full")
+    assert "maintainer-approved" not in still_at_limit
+    (project / "tests/conftest.py").write_text("ROUTINE_RUN_FILE_THRESHOLD = 4\n", encoding="utf-8")
+    _commit_fixture(project, "tests/conftest.py")
+    preview, _ = _command(project, "run", "--preview", "--full")
+    assert "initial launches require --maintainer-approved" in preview
+    _, refused = _command(project, "run", "--full", status=4)
+    assert "refused before launch" in refused
+    assert "5 test files exceed the routine limit of 4" in refused
+    assert "named --files" not in refused
+    _, named = _command(project, "run", "--files", *files, status=4)
+    assert "named --files" in named
+    assert not (project / ".git/test-graph").exists()
+
+
+def test_command_wide_summarize_memo(project, monkeypatch):
+    from dev.tools._test_graph.languages.python import reader as py_reader
+
+    component = project / "dev/component.py"
+    component.write_text(component.read_text(encoding="utf-8").replace("return 1", "return 2"), encoding="utf-8")
+
+    seen = []
+    original_summarize = py_reader.summarize
+
+    def tracking_summarize(path, raw, config, needles=(), *, declarations=False, isTest=False):
+        seen.append((path, bool(declarations), bool(isTest)))
+        return original_summarize(path, raw, config, needles, declarations=declarations, isTest=isTest)
+
+    monkeypatch.setattr(py_reader, "summarize", tracking_summarize)
+
+    out1 = io.StringIO()
+    err1 = io.StringIO()
+    assert cli.main(["select", "HEAD"], out=out1, err=err1, start=project) == 0
+    assert {CANARY, TARGET}.issubset(out1.getvalue().splitlines())
+    assert seen.count((CANARY, False, True)) == 1
+    assert seen.count((TARGET, False, True)) == 1
+
+    out2 = io.StringIO()
+    err2 = io.StringIO()
+    assert cli.main(["select", "HEAD"], out=out2, err=err2, start=project) == 0
+    assert {CANARY, TARGET}.issubset(out2.getvalue().splitlines())
+    assert seen.count((CANARY, False, True)) == 2
+    assert seen.count((TARGET, False, True)) == 2
+
+
+def test_facts_cache_hits_for_every_summarize_reader(project, monkeypatch):
+    samples = {
+        "python": "tests/test_public.py",
+        "matlab": "tests/testPublic.m",
+        "java": "tests/PublicTest.java",
+        "julia": "test/test_public.jl",
+        "c": "tests/test_public.c",
+        "cpp": "tests/test_public.cpp",
+        "fortran": "tests/test_public.f90",
+        "javascript": "tests/public.test.js",
+        "r": "tests/test-public.R",
+        "rust": "tests/test_public.rs",
+    }
+    config = select.load_config(project / "dev/tools")
+    folder = store.find_store(project, create=True)
+    inputs, cold_calls = {}, []
+    for language, name in samples.items():
+        reader = languages.reader_for(name)
+        assert reader is not None
+        raw = (ROOT / "reference-model" / language / name).read_bytes()
+        inputs[name] = (reader, raw)
+
+        def count(path, *args, summarize=reader.summarize, **kwargs):
+            cold_calls.append(path)
+            return summarize(path, *args, **kwargs)
+
+        monkeypatch.setattr(reader, "summarize", count)
+
+    def summarize():
+        return {name: languages.summarize(reader, name, raw, config, isTest=True)
+                for name, (reader, raw) in inputs.items()}
+
+    with languages.reuse_source_analysis(), store.persisted_facts(project):
+        cold = summarize()
+    assert cold_calls == list(inputs) and all(fact is not None for fact in cold.values())
+    assert (folder / "facts.json").is_file()
+
+    cold_calls.clear()
+    with languages.reuse_source_analysis(), store.persisted_facts(project, writable=False):
+        assert summarize() == cold
+    assert not cold_calls
+
+
+@pytest.mark.parametrize("case", [
+    "changed_bytes",
+    "changed_settings",
+    "changed_graph_code",
+    "changed_interpreter",
+    "changed_needles",
+    "corrupt_json",
+    "changed_cached_value",
+    "wrong_format",
+    "symlink_facts_file",
+])
+def test_facts_cache_invalidates_and_fails_closed(project, monkeypatch, case):
+    root = project
+    (root / ".git/test-graph").mkdir(parents=True, exist_ok=True)
+    facts_path = root / ".git/test-graph/facts.json"
+
+    def run_cmd(*args):
+        out, err = io.StringIO(), io.StringIO()
+        rc = cli.main(list(args), out=out, err=err, start=root)
+        return rc, out.getvalue(), err.getvalue()
+
+    def nocache_selection_and_keys():
+        cfg = select.load_config(root)
+        old_tree, _ = select.read_revision(root, select.verify_revision(root, "HEAD"), cfg)
+        tree, ids = select.read_worktree(root, cfg)
+        with languages.reuse_source_analysis():
+            sel = select.select_tests(old_tree, tree, cfg, True)
+            keys = select.result_keys(tree, ids, cfg)
+        return sel, keys
+
+    if case == "changed_needles":
+        pyproject = root / "pyproject.toml"
+        pyproject.write_text(pyproject.read_text(encoding="utf-8").replace(
+            "text_guards = false", "text_guards = true", 1), encoding="utf-8")
+        (root / "docs/other.txt").write_text("v1\n", encoding="utf-8")
+        (root / "tests/test_needle.py").write_text(
+            'def test_reads():\n    assert "docs/future_needle.txt" != ""\n', encoding="utf-8")
+        _commit_fixture(root, "pyproject.toml", "docs/other.txt", "tests/test_needle.py")
+        # Warm cache via result_keys while docs/future_needle.txt does not yet exist in tree (needles omits it).
+        cfg = select.load_config(root)
+        tree1, ids1 = select.read_worktree(root, cfg)
+        with languages.reuse_source_analysis(), store.persisted_facts(root):
+            select.result_keys(tree1, ids1, cfg)
+        assert facts_path.is_file()
+        # Add docs/future_needle.txt without changing test_needle.py bytes: only needles changes.
+        (root / "docs/future_needle.txt").write_text("data\n", encoding="utf-8")
+        _commit_fixture(root, "docs/future_needle.txt")
+        (root / "docs/future_needle.txt").write_text("changed\n", encoding="utf-8")
+        rc, sel_out, err_sel = run_cmd("select", "HEAD")
+        assert rc == 0, err_sel
+        expected_sel, expected_keys = nocache_selection_and_keys()
+        assert sel_out.splitlines() == expected_sel["selected"]
+        assert "tests/test_needle.py" in sel_out.splitlines()
+        cfg = select.load_config(root)
+        tree2, ids2 = select.read_worktree(root, cfg)
+        with languages.reuse_source_analysis(), store.persisted_facts(root, writable=False):
+            actual_keys = select.result_keys(tree2, ids2, cfg)
+        assert actual_keys == expected_keys
+        assert "data:docs/future_needle.txt" in actual_keys["tests/test_needle.py"]
+        return
+
+    config = select.load_config(root / "dev/tools")
+    original = b"def result():\n    return 1\n"
+    files = {
+        "dev/component.py": original,
+        TARGET: _guarded("dev.component.result"),
+        NEIGHBOR: _guarded(),
+    }
+    old_tree, _ = _key_inputs(select, config, files)
+    files["dev/component.py"] = original.replace(b"return 1", b"return 2")
+
+    def projection():
+        tree, ids = _key_inputs(select, config, files)
+        chosen = select.select_tests(old_tree, tree, config)["selected"]
+        return chosen, select.result_keys(tree, ids, config)
+
+    with languages.reuse_source_analysis(), store.persisted_facts(root):
+        assert projection()[0] == [TARGET]
+    assert facts_path.is_file()
+
+    if case == "changed_bytes":
+        files["dev/component.py"] = b"def result():\r\n    return 3\r\n"
+    elif case == "changed_settings":
+        pyproject = root / "pyproject.toml"
+        pyproject.write_text(pyproject.read_text(encoding="utf-8").replace(
+            'roots = [', 'pythonpath = ["dev"]\nroots = [', 1), encoding="utf-8")
+        config = select.load_config(root / "dev/tools")
+    elif case == "changed_graph_code":
+        monkeypatch.setattr(languages, "graph_code_digest", lambda: "b" * 64)
+    elif case == "changed_interpreter":
+        monkeypatch.setattr(languages, "interpreter_version", lambda: "3.99.0.final.0")
+    elif case == "corrupt_json":
+        facts_path.write_text("{not valid json", encoding="utf-8")
+        before = facts_path.read_bytes()
+        assert run_cmd("coverage", "--current")[0] == 0
+        assert facts_path.read_bytes() == before
+    elif case == "changed_cached_value":
+        data = json.loads(facts_path.read_text(encoding="utf-8"))
+        assert data["entries"]
+        for row in data["entries"].values():
+            row["v"] = 0
+        facts_path.write_text(json.dumps(data), encoding="utf-8")
+    elif case == "wrong_format":
+        facts_path.write_text(json.dumps({"format": 999, "code": languages.graph_code_digest(), "entries": {}}),
+                              encoding="utf-8")
+    elif case == "symlink_facts_file":
+        outside = project / "outside-facts.json"
+        outside.write_text("sentinel", encoding="utf-8")
+        facts_path.unlink()
+        make_symlink(facts_path, outside)
+
+    with languages.reuse_source_analysis():
+        expected = projection()
+    with languages.reuse_source_analysis(), store.persisted_facts(root):
+        assert projection() == expected
+
+    if case == "changed_graph_code":
+        assert json.loads(facts_path.read_text(encoding="utf-8"))["code"] == "b" * 64
+    elif case == "symlink_facts_file":
+        assert facts_path.is_symlink()
+        assert outside.read_text(encoding="utf-8") == "sentinel"

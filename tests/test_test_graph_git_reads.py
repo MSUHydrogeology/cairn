@@ -502,3 +502,32 @@ def test_a_tracked_file_that_changes_during_the_read_gets_the_unreadable_stand_i
     monkeypatch.setattr(select, "_blob_digest", changing)
     assert select.read_tracked(root, "tests/a.py", True) == (select.facts.UNREADABLE_ID, b"\0unreadable")
     assert select.read_tracked(root, "tests/a.py", False) == (select.facts.UNREADABLE_ID, None)
+
+
+def test_read_revision_ignores_replace_refs(repo):
+    _needs_object_reads(repo)
+    (repo / "src/package").mkdir(parents=True)
+    (repo / "src/package/__init__.py").touch()
+    select.init_table(repo)
+    _git(repo, "add", ".")
+    _git(repo, "commit", "-qm", "Configure the graph")
+    config = select.load_config(repo)
+    head = _git(repo, "rev-parse", "HEAD").decode().strip()
+    tree, ids = select.read_revision(repo, head, config)
+    path = "tests/test_a.py"
+    assert tree[path] == (repo / path).read_bytes()
+    assert select.read_revision(repo, "HEAD", config) is None
+    assert select.read_revision(repo, head.upper(), config) is None
+
+    replaced = repo / path
+    replaced.write_bytes(b"def test_a():\n    assert False\n")
+    other = _git(repo, "hash-object", "-w", path).decode().strip()
+    _git(repo, "replace", ids[path], other)
+    assert select.read_revision(repo, head, config) == (tree, ids)
+
+    (repo / "tests/test_later.py").write_bytes(b"def test_later():\n    pass\n")
+    _git(repo, "add", "tests")
+    _git(repo, "commit", "-qm", "Later")
+    later = _git(repo, "rev-parse", "HEAD").decode().strip()
+    _git(repo, "replace", head, later)
+    assert select.read_revision(repo, head, config) == (tree, ids)
