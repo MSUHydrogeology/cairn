@@ -20,7 +20,7 @@ Before you edit for a plan, declare your step (`python dev/tools/intent.py stage
 
 ## Functional prose
 
-Edit functional prose by exact replacement or patch; never regenerate or rewrap it. Detail: `dev/agent_collaboration.md` > "Working tree and commits".
+Edit functional prose by exact replacement or patch; never regenerate it. Detail: `dev/agent_collaboration.md` > "Working tree and commits".
 
 ## Review
 
