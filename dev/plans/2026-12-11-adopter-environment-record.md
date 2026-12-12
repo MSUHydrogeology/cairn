@@ -174,6 +174,13 @@ The combined Mac graph test batch began at `3389fcd8b` before the missing import
 
 planned symbols checked: `check_interpreter_path`, `is_tracked_program`, `_binding_untrusted`, `write_binding`, `_write_record`, `init_environment`, `folder_refusal`, `recorded_program`, `python_program`, `project_facts`. I compared the new helpers with existing Git path checks, locks, display encoders and Python observation code. Code Map's Python-only `--recommend` output showed no additional reuse lead. Its planned-table reader hit its line limit, so I compared the table by hand.
 
+## Response to code review — Codex — 2026-12-11
+
+1. **Fixed in `e25074ed7`.** Check the owning worktree's index as well as the caller's after verifying that both share Git administration. Both worktrees accepted the untracked virtual environment and refused it after an inert file was staged under it. The release checkout still verified at the same commit.
+2. **Fixed in the same commit.** Keep the input checks before file access. Check the resolved checkout path for the list separator once the input passes. The disposable probe accepted a plain control and refused an alias to a checkout containing a colon.
+3. **Addressed in `1b760c50e`.** The existing tests name their installed public guard owners. They check the missing record and counts and follow the previewed confirmation command. Both launchers carry the parser promise. This commit also moves the MATLAB link fixture to an unused path. The initial graph run had five MATLAB failures from the import fixed in `e9bf04c28` and one from that fixture collision. Tests whose inputs changed were withheld. The corrected batch and coverage comparison are in progress.
+4. **Windows MATLAB remains unverified.** Licensed MATLAB passed on Mac, and the native Windows folder check passed. The Windows VM reported zero registered MATLAB installations. The question about keeping this check open was sent to the Maintainer.
+
 ## Implementation closeout -- <agent> -- <YYYY-MM-DD>
 
 Whether it works, what was not done, and where each leftover went. Write each
