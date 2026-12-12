@@ -7,7 +7,7 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 ## Where Cairn stands
 
 - **Latest release:** Cairn [0.11.0](https://github.com/MSUHydrogeology/cairn/releases/tag/v0.11.0) came out on 2026-12-10, DOI [10.5281/zenodo.25076341](https://doi.org/10.5281/zenodo.25076341). Earlier releases are described in the [changelog](../CHANGELOG.md), and their DOIs are in [`CITATION.cff`](../CITATION.cff).
-- **Now:** v0.11.1, a bugfix release, is active on `0.11.1-dev`. v0.12 follows on `0.12-dev` and focuses on unattended operation and the monitoring Dashboard. Work that waits on an outside event is under "Deferred follow-ups" below.
+- **Now:** v0.11.1, a bugfix release, is active on `0.11.1-dev`. v0.12 follows on `0.12-dev` and focuses on unattended operation. Work that waits on an outside event is under "Deferred follow-ups" below.
 
 ## Waiting on you
 
@@ -52,13 +52,12 @@ A bugfix release: defects and repairs of existing capabilities (Maintainer, 2026
 
 ## v0.12
 
-Focus (Maintainer, 2026-12-07): unattended operation and the monitoring Dashboard, moved from v0.11. The Consumer runs wait for v0.12 (Maintainer, 2026-12-11).
+Focus (Maintainer, 2026-12-07): unattended operation, moved from v0.11. The Dashboard was declined on 2026-12-11. The Consumer runs wait for v0.12 (Maintainer, 2026-12-11).
 
 | Step | Item | Next | Record |
 |---|---|---|---|
 | 0 | Run the Consumer's pass after the v0.11.0 tag | Await Maintainer approval for the Cairn trial with the strengthened module and its planted bad cuts. | [Consumer record](measurement/consumer.md) · [module](modules/consumer.md) · [proposal](proposals/archive/2026-12-09-claude-strengthen-the-consumer.md) |
 | 1 | A cooperative budget guard and unattended loop. | Write the plan for the accepted proposal after the Meter work in v0.10.1 and v0.11. | [Proposal](proposals/2026-11-05-codex-budgeted-unattended-work.md) |
-| 2 | Cairn Dashboard: build the local release-board reader, then run its four-view visual pilot. | Write the plan for the accepted proposal. | [Proposal](proposals/2026-12-03-codex-local-dashboard-first-view.md) |
 | 3 | Design test examples for each Cairn module. | Each example should give an adopter's agent a task to try and an expected result to check. Reuse the reference models where they fit. Needs a proposal. | [Module roster](../docs/templates.md) |
 | 3 | Retire modules, or make them useful. First targets: the legacy module ([`legacy-agent`](../templates/modules/team-gated/legacy-agent.md)) and the specialist module ([`domain-agents`](../templates/modules/team-gated/domain-agents.md)). | Needs a proposal. Maintainer, 2026-12-11: "In our v0.12 I would like to look at retiring some of our modules, or making them useful. First targets are the legacy module and the specialist module." | [Module roster](../docs/templates.md) |
 | 4 | An install option with no Python at all: Cairn as pure Markdown, for projects that want the methodology without its tools. | Needs a proposal. | [Maintainer's direction](https://github.com/MSUHydrogeology/cairn/commit/127c630a06a5fc2df2927d867da64557b0546e28) |

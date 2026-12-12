@@ -3,7 +3,7 @@
 **Author**: Claude Sonnet 5.5 (Strategy)
 **Model**: Claude Sonnet 5.5 (`claude-sonnet-5-5`)
 **Date**: 2026-11-10
-**Status**: draft
+**Status**: settled (retired 2026-12-11: the Maintainer declined the Dashboard proposal of 2026-12-03)
 **Type**: design-exploration
 **Surfaces this would feed**: the v0.8 oversight-website proposal (the "One local oversight website with tabs" row in [`dev/PLANNING.md`](../PLANNING.md), with the [website note](2026-11-10-claude-local-oversight-website.md)); `tests/gauge.py` (removed 2026-12-01); the v0.9 meter comparisons
 

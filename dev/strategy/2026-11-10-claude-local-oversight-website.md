@@ -3,7 +3,7 @@
 **Author**: Claude (coordinating session, recording findings at the Maintainer's request)
 **Model**: Sonnet 5.5 (`claude-sonnet-5-5`)
 **Date**: 2026-11-10
-**Status**: draft
+**Status**: settled (retired 2026-12-11: the Maintainer declined the Dashboard proposal of 2026-12-03)
 **Type**: design-exploration
 **Surfaces this would feed**: a v0.8 proposal (the "One local oversight website with tabs" row in `dev/PLANNING.md`); the postponed chunk C3 of `dev/plans/2026-11-05-architecture-and-reuse.md`; `docs/build-a-board-view.md`.
 

@@ -1,7 +1,7 @@
 # Build the first useful local Cairn Dashboard view
 
 **Author**: Codex (Strategy)
-**Status**: accepted
+**Status**: rejected
 **Review**: usual
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Build Cairn’s local release board first, then compare four ways to show code changes before expanding the Dashboard. [Scope for decision](#scope-for-decision)
+Declined by the Maintainer on 2026-12-11, withdrawing the 2026-12-03 acceptance; nothing was built. Build Cairn’s local release board first, then compare four ways to show code changes before expanding the Dashboard. [Scope for decision](#scope-for-decision)
 
 ## Context
 
@@ -141,3 +141,9 @@ Scribed by Codex.
 The Maintainer moved the local release-board reader to v0.11: “I'd like to
 postpone this reader to v0.11.” The accepted visual pilot follows the reader
 in that release. [Roadmap](https://github.com/MSUHydrogeology/cairn/blob/v0.11.0/dev/PLANNING.md#v011)
+
+## Decision -- Maintainer -- 2026-12-11
+
+**REJECTED.** The 2026-12-03 acceptance is withdrawn before any plan was written. The Maintainer wrote:
+
+> "I don't think I want the Cairn dashboard any longer. I've deferred this for a long time. I'd like to decline the proposal and remove it from the PLANNING, and retire its strategy note"
