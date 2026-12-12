@@ -763,10 +763,10 @@ def test_failed_meter_receipt_skips_both_pruners_and_hides_child_text(
 
 
 def _report_stub(report_body):
-    """A stub Meter: the refresh child prints the closed receipt, the report child `report_body`."""
+    """A stub Meter: the refresh child prints the closed receipt, the day child `report_body`."""
     return (
         "import sys\n"
-        "if '--report' in sys.argv:\n"
+        "if 'day' in sys.argv:\n"
         + "".join("    " + line + "\n" for line in report_body.splitlines())
         + "else:\n"
         "    print(%r)\n" % _RECEIPT_OK)

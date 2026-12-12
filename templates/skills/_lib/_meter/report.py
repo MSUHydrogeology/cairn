@@ -20,6 +20,8 @@ from __future__ import annotations
 
 from decimal import Decimal, InvalidOperation
 
+from .config import _kernel
+
 REPORT_SCHEMA = "cairn-meter-report/1"
 OUTSIDE_PLANS = "outside plans"
 
@@ -177,6 +179,161 @@ def _table(title, labels, groups):
     return [title, line(head), *(line(c) for c in cells)]
 
 
+def _coverage_line(report):
+    incomplete = report["coverage"]["incomplete"]
+    return ("Coverage: unknown overall"
+            + (f"; incomplete: {', '.join(incomplete)}" if incomplete else ""))
+
+
+def _shorten(text, width):
+    if len(text) <= width:
+        return text
+    if width <= 3:
+        return text[:width]
+    return text[:width - 3] + "..."
+
+
+def _fit_rows(title, labels, groups, max_width, encode):
+    if not groups:
+        return [], [f"{title}: none"]
+    shrunk = [dict(group) for group in groups]
+    for _ in range(max_width + 1):
+        table = _table(title, labels, shrunk)
+        if max(len(encode(line)) for line in table) <= max_width:
+            return table[:2], table[2:]
+        widest_key = max(labels, key=lambda key: max(len(str(row[key])) for row in shrunk))
+        widest_len = max(len(str(row[widest_key])) for row in shrunk)
+        if widest_len <= 8:
+            break
+        target = max(8, widest_len - max(1, (widest_len - 8) // 3))
+        for row in shrunk:
+            row[widest_key] = _shorten(str(row[widest_key]), target)
+    table = _table(title, labels, shrunk)
+    return table[:2], table[2:]
+
+
+def render_day(report, *, max_lines=40, max_bytes=6 * 1024, max_width=160):
+    """Plain text for the latest recorded day from the saved ledger within bounds.
+
+    Promises:
+    - Prints the latest day's summary, coverage and incomplete reasons first, then
+      tool and plan tables, within the supplied encoded byte, line and width limits.
+    - Shortens long labels to preserve row counts and weighted totals, counts omitted
+      rows when truncated, and shows unpriced usage as ``unknown`` or ``+``.
+    """
+    encode = _kernel().encode_display
+
+    def clip(line):
+        if len(encode(line)) <= max_width:
+            return line
+        lo, hi = 0, len(line)
+        suffix = "..." if max_width >= 3 else ""
+        while lo < hi:
+            mid = (lo + hi + 1) // 2
+            if len(encode(line[:mid] + suffix)) <= max_width:
+                lo = mid
+            else:
+                hi = mid - 1
+        return line[:lo] + suffix
+
+    def encoded_bytes(lines):
+        if not lines:
+            return 0
+        return len(("\n".join(encode(line) for line in lines) + "\n").encode("utf-8"))
+
+    day = report["day"]
+    alias = report["project_alias"]
+    coverage = clip(_coverage_line(report))
+    if day is None:
+        head = [clip(f"Meter day for {alias} (saved ledger): No usage has been recorded for this project yet."),
+                coverage]
+        lines = []
+        for line in head[:max_lines]:
+            if encoded_bytes([*lines, line]) <= max_bytes:
+                lines.append(line)
+        return "\n".join(lines) + ("\n" if lines else "")
+
+    day_replies = sum(group["replies"] for group in report["day_by_plan"])
+    day_unpriced = sum(group["unpriced_replies"] for group in report["day_by_plan"])
+    total_weight = sum(
+        (Decimal(group["weighted"]) for group in report["day_by_plan"]
+         if group["weighted"] is not None),
+        Decimal(0),
+    )
+    has_priced = any(group["weighted"] is not None for group in report["day_by_plan"])
+    if not has_priced and day_unpriced > 0:
+        day_weighted = "unknown"
+    else:
+        formatted = format(int(total_weight.quantize(Decimal(1))), ",")
+        day_weighted = formatted + "+" if day_unpriced > 0 else formatted
+    head = [
+        clip(f"Meter day {day} for {alias} (saved ledger): "
+             f"{day_replies:,} replies, {day_weighted} weighted"),
+        coverage,
+    ]
+    tool_head, tool_rows = _fit_rows(
+        f"Latest day, {day}, by tool, model and tier",
+        ("tool", "model", "tier"), report["day_by_tool"], max_width, encode)
+    plan_head, plan_rows = _fit_rows(
+        f"Latest day, {day}, by plan", ("plan",), report["day_by_plan"], max_width, encode)
+    tool_head = [clip(line) for line in tool_head]
+    tool_rows = [clip(line) for line in tool_rows]
+    plan_head = [clip(line) for line in plan_head]
+    plan_rows = [clip(line) for line in plan_rows]
+
+    full = [*head]
+    if tool_head or tool_rows:
+        full.extend(["", *tool_head, *tool_rows])
+    if plan_head or plan_rows:
+        full.extend(["", *plan_head, *plan_rows])
+    if len(full) <= max_lines and encoded_bytes(full) <= max_bytes:
+        return "\n".join(full) + "\n"
+
+    total_data = (len(tool_rows) if tool_head else 0) + (len(plan_rows) if plan_head else 0)
+    shown_data = 0
+    lines = []
+    for line in head:
+        if len(lines) + 1 < max_lines and encoded_bytes([*lines, line, "X" * 80]) <= max_bytes:
+            lines.append(line)
+
+    def footer_for(omitted):
+        return clip(f"{omitted} more rows not shown; run meter.py refresh --report for full tables")
+
+    def try_table(t_head, t_rows):
+        nonlocal shown_data
+        if not t_head and not t_rows:
+            return
+        if not t_head:
+            cand = ["", *t_rows] if lines else [*t_rows]
+            f_line = footer_for(max(1, total_data - shown_data))
+            if (len(lines) + len(cand) + 1 <= max_lines
+                    and encoded_bytes([*lines, *cand, f_line]) <= max_bytes):
+                lines.extend(cand)
+            return
+        prefix = ["", *t_head] if lines else [*t_head]
+        first = [*prefix, t_rows[0]]
+        f_first = footer_for(max(1, total_data - (shown_data + 1)))
+        if (len(lines) + len(first) + 1 > max_lines
+                or encoded_bytes([*lines, *first, f_first]) > max_bytes):
+            return
+        lines.extend(prefix)
+        for row in t_rows:
+            next_omitted = max(1, total_data - (shown_data + 1))
+            f_next = footer_for(next_omitted)
+            if (len(lines) + 2 <= max_lines
+                    and encoded_bytes([*lines, row, f_next]) <= max_bytes):
+                lines.append(row)
+                shown_data += 1
+            else:
+                break
+
+    try_table(tool_head, tool_rows)
+    try_table(plan_head, plan_rows)
+    omitted = max(1, total_data - shown_data)
+    lines.append(footer_for(omitted))
+    return "\n".join(lines[:max_lines]) + "\n"
+
+
 def render_report(report):
     """Plain text for one report record; one short line per row."""
     out = [f"Meter report for {report['project_alias']}"]
@@ -201,9 +358,7 @@ def render_report(report):
         out += ["", "Replies tied to no plan, by reason"]
         out += [f"  {g['replies']:,} replies: {g['reason']}" for g in report["untied"]]
     out.append("")
-    incomplete = report["coverage"]["incomplete"]
-    out.append("Coverage: unknown overall"
-               + (f"; incomplete: {', '.join(incomplete)}" if incomplete else ""))
+    out.append(_coverage_line(report))
     out.append("Weighted tokens are about the list price in US dollars times 1,000,000; "
                "unknown means no price; a trailing + means some replies had none.")
     out += [f"Note: {note}" for note in report["notes"]]

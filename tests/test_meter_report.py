@@ -49,3 +49,38 @@ def test_a_plan_is_named_the_same_whether_bare_or_archived_and_untied_work_says_
     text = render(report)
     assert "2,000+" in text and "unknown" in text and "|" not in text
     assert "no plan step was declared" in text
+
+
+def test_render_day_bounds_large_tables_and_preserves_latest_day_totals():
+    namespace = runpy.run_path(str(METER), run_name="meter_day_report_test")
+    build, render_day = namespace["build_report"], namespace["render_day"]
+    zero = {"fresh_input": 0, "cache_read": 0, "cache_write": 0, "output": 0, "total": None}
+    rows = []
+    for day_idx in range(120):
+        day = "2026-12-01" if day_idx < 30 else f"2026-{(day_idx // 28) + 1:02d}-{(day_idx % 28) + 1:02d}"
+        plan = f"dev/plans/2026-12-11-very-long-plan-name-number-{day_idx:03d}-" + ("x" * 180) + ".md"
+        rows.append({
+            "week": "2026-W49", "day": day, "tool": "claude",
+            "model": "claude-opus-5-5-" + ("m" * 140) if day_idx % 2 == 0 else "claude-haiku",
+            "tier": "high", "plan": plan, "step": None, "tie_status": "tied",
+            "events": 2, "unknown_events": 0, "kinds": {},
+            "reference_tokens": {**zero, "total": None if day_idx == 0 else "100"},
+        })
+    latest = max(r["day"] for r in rows)
+    latest_rows = [r for r in rows if r["day"] == latest]
+    assert len(latest_rows) == 30
+    aggregate = {
+        "project_alias": "p",
+        "coverage": {"global": "unknown", "reasons": ["antigravity_unattributed"]},
+        "aggregates": rows,
+    }
+    report = build(aggregate)
+    text = render_day(report)
+    output_lines = text.splitlines()
+    assert len(output_lines) <= 40
+    assert len(text.encode("utf-8")) <= 6 * 1024
+    assert all(len(line) <= 160 for line in output_lines)
+    assert f"Meter day {latest}" in output_lines[0]
+    assert "60 replies" in output_lines[0] and "2,900+" in output_lines[0]
+    assert "Coverage: unknown overall; incomplete: antigravity_unattributed" in output_lines[1]
+    assert "more rows not shown; run meter.py refresh --report for full tables" in output_lines[-1]

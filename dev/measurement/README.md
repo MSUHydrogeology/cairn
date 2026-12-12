@@ -130,8 +130,10 @@ them.
   log that needs a whole-history proof can still exceed the 512 MiB limit
   (`meter partial: source_too_large`). An Antigravity log with a line over
   8 MiB is also skipped.
-  While the receipt is not `ok` or `disabled`, `python tools/session.py
-  session-end --handoff` skips both prunes and exits 5. The summary lists
+  While the receipt is `ok`, `disabled`, or a named partial reason
+  (`catching_up`, `source_too_large`, or `retained_recovery_partial`),
+  `python tools/session.py session-end --handoff` continues the prunes; unrecognized
+  failures skip both prunes and exit 5. The summary lists
   `incomplete` among its coverage reasons and the report's coverage line names
   the incomplete reasons. An older ledger is refused with
   `ledger_old_schema`; move `~/.cairn/meter/ledger.json` aside to start a new one.
@@ -241,8 +243,9 @@ them.
   current configured project from that successful refresh; if the current
   directory is unconfigured or ambiguous, usage remains unknown. Partial and
   failed refreshes return a closed status and reason, never an older report.
-  The default `refresh --json` receipt is unchanged, and full handoff keeps its
-  separate locked pre-prune refresh.
+  The default `refresh --json` receipt is unchanged; full handoff prints the
+  latest day from the saved ledger with `python dev/tools/meter.py day`, while
+  Goodnight keeps `refresh --report`.
 
   `refresh --report` takes no file input: Meter supplies the fresh aggregate
   in memory, and a test-report, inventory, artifact or label option is a usage

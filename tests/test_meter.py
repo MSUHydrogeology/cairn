@@ -1139,3 +1139,30 @@ def test_antigravity_cache_read_repair_refusals(tmp_path, monkeypatch, capsys, c
     row, = saved_meter_state(setup)["events"]
     assert row["kinds"]["cache_read"] is None and marker in row["reasons"]
 
+
+@pytest.mark.parametrize("reason", ["disabled", "unconfigured", "remote_changed"])
+def test_meter_day_refusals(tmp_path, monkeypatch, capsys, reason):
+    setup = Setup(tmp_path)
+    if reason == "disabled":
+        config = json.loads((setup.home / ".cairn/meter.json").read_text(encoding="utf-8"))
+        config["enabled"] = False
+        setup.write_private(setup.home / ".cairn/meter.json", json.dumps(config).encode())
+        code, out = run_meter(setup, monkeypatch, capsys, "day")
+        assert code == 0 and "meter day: disabled" in out
+        return
+    if reason == "unconfigured":
+        other = tmp_path / "other"
+        other.mkdir()
+        monkeypatch.chdir(other)
+        code, out = run_meter(setup, monkeypatch, capsys, "day", chdir=False)
+        assert code == 5 and "meter day:" in out
+        return
+    write_logs(setup, "claude")
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json", now=START)
+    assert code == 0, out
+    config = json.loads((setup.home / ".cairn/meter.json").read_text(encoding="utf-8"))
+    config["projects"][0]["remote"] = "https://example.test/team/other.git"
+    setup.write_private(setup.home / ".cairn/meter.json", json.dumps(config).encode())
+    code, out = run_meter(setup, monkeypatch, capsys, "day")
+    assert code == 5 and "project_remote_mismatch" in out
+

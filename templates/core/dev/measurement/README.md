@@ -66,8 +66,9 @@ them.
   status and reason; an older report is never used as fallback. `meter.py` with no
   command exits 5 whenever the Meter is not disabled, including when it is
   enabled and working, because this command collects nothing; use `refresh` to
-  check collection. Full
-  handoff retains its separate locked pre-prune refresh.
+  check collection. Full handoff prints the latest day from the saved ledger
+  with `meter.py day` after its locked pre-prune refresh, while Goodnight keeps
+  `refresh --report`.
   Add `--recover-recent` to recheck attribution of retained replies.
   That report can include verified totals alongside a partial-recovery label.
 

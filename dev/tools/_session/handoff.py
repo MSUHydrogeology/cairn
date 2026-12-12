@@ -309,7 +309,7 @@ _METER_REPORT_LINE_LIMIT = 200
 
 
 def meter_report_after_refresh(root: Path, interpreter: str) -> List[str] | None:
-    """Run the fixed sibling `meter.py refresh --report` and return its bounded lines.
+    """Run the fixed sibling `meter.py day` and return its bounded lines.
 
     The result never decides the prune: None means the report could not be
     read, and the caller says so and goes on. Only the child's stdout is read,
@@ -317,8 +317,8 @@ def meter_report_after_refresh(root: Path, interpreter: str) -> List[str] | None
     through ``encode_display``.
 
     Promises:
-    - Return the helper's report as bounded lines (at most 16 KB, 60 lines and
-      200 characters a line), or None when it cannot be read.
+    - Return the helper's day report as bounded lines (at most 16 KB, 60 lines and
+      200 characters a line) on exit 0 or 5, or None otherwise.
     - Never decide the prune: a None result is reported and the caller goes on.
     """
     meter_tool = root / _tool_rel() / "meter.py"
@@ -338,7 +338,7 @@ def meter_report_after_refresh(root: Path, interpreter: str) -> List[str] | None
     else:
         options["creationflags"] = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
     try:
-        proc = subprocess.Popen([interpreter, str(meter_tool), "refresh", "--report"], **options)
+        proc = subprocess.Popen([interpreter, str(meter_tool), "day"], **options)
     except (OSError, ValueError, TypeError):
         return None
     data = bytearray()
@@ -364,7 +364,7 @@ def meter_report_after_refresh(root: Path, interpreter: str) -> List[str] | None
             _stop_meter_child(proc)
             return None
         reader.join(timeout=1.0)
-        if reader.is_alive() or proc.returncode != 0 or len(data) > _METER_REPORT_STDOUT_LIMIT:
+        if reader.is_alive() or proc.returncode not in (0, 5) or len(data) > _METER_REPORT_STDOUT_LIMIT:
             return None
         text = bytes(data).decode("utf-8", errors="replace")
         return [line[:_METER_REPORT_LINE_LIMIT]

@@ -1295,6 +1295,7 @@ def plan_costs(root, refresh):
                 return None, reason, reason
             ledger = _load_ledger(_kernel().read_regular_bytes(ledger_path, MAX_LEDGER_BYTES, root=ledger_path.parent,
                                                                 follow_links=True), _now_utc())
+            _check_project_remote(project, ledger)
             report = json.loads(_project_export_bytes(ledger, config, project["alias"],
                                                       _models_for(models, project["alias"])))
             note = "Saved Meter ledger. Overall coverage is unknown."
@@ -1306,6 +1307,42 @@ def plan_costs(root, refresh):
     except (Unavailable, ValueError, OSError, KeyError, TypeError, _kernel().LifecycleError):
         reason = "Meter report could not be built"
         return None, reason, reason
+
+
+def _run_saved_day():
+    """Render the latest day from the saved ledger without refreshing logs."""
+    try:
+        home = _fixed_user_home()
+        config = load_config(Path(home) / ".cairn" / "meter.json")
+        if config is None or not config["enabled"]:
+            return "meter day: disabled\n", 0
+        project = _current_report_project(config, os.getcwd())
+        if project is None:
+            return "meter day: project_path_unapproved\n", 5
+        ledger_path = _meter_area(home) / LEDGER_NAME
+        if not ledger_path.exists():
+            return "meter day: ledger_missing\n", 5
+        ledger = _load_ledger(
+            _kernel().read_regular_bytes(
+                ledger_path, MAX_LEDGER_BYTES, root=ledger_path.parent, follow_links=True),
+            _now_utc())
+        _check_project_remote(project, ledger)
+        refused_parts = {}
+        models, _status = load_project_models(config, refused_parts=refused_parts)
+        notes = []
+        if "models_config_refused" in refused_parts:
+            notes.append(
+                f"The price file dev/.cairn/meter-models.json was refused at "
+                f"{refused_parts['models_config_refused']}. "
+                "See dev/measurement/README.md for the required form.")
+        aggregate = _project_export_bytes(
+            ledger, config, project["alias"], _models_for(models, project["alias"]))
+        report = _report.build_report(json.loads(aggregate), notes)
+        return _report.render_day(report), 0
+    except Unavailable as exc:
+        return f"meter day: {exc.reason or 'unavailable'}\n", 5
+    except (ValueError, OSError, KeyError, TypeError, _kernel().LifecycleError):
+        return "meter day: unavailable\n", 5
 
 
 def main():
@@ -1328,6 +1365,8 @@ def main():
                 print(json.dumps(receipt, sort_keys=True, separators=(",", ":")))
             else:
                 print(f"meter {receipt['status']}: {receipt['reason']}")
+        elif "day" in sys.argv[1:]:
+            print("meter day: unavailable")
         elif as_json:
             print(json.dumps({"schema": "cairn-meter-foundation/1", "collection": "unavailable",
                               "usage": {tool: "unknown" for tool in TOOLS}}, sort_keys=True))
@@ -1357,7 +1396,12 @@ def _main():
                                help="refresh and print the usage report")
             child.add_argument("--recover-recent", action="store_true",
                                help="recheck attribution of retained evidence")
+    commands.add_parser("day")
     args = parser.parse_args()
+    if args.command == "day":
+        text, code = _run_saved_day()
+        sys.stdout.write(text)
+        return code
     if args.command is not None:
         emit_json = args.json or getattr(args, "command_json", False)
         if args.command == "refresh":

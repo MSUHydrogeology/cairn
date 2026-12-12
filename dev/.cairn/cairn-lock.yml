@@ -138,7 +138,7 @@
     },
     {
       "dst": "dev/measurement/README.md",
-      "hash": "sha256:c768fcedd8609bafcff3cde3e6152010bbc90e3dc6697a0667bfb5e689f7fda1",
+      "hash": "sha256:71a6d27a2a0362846aecdf200ff4fe0e38fbab8948023dac08a7eb65a753b5bb",
       "src": "core/dev/measurement/README.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -415,15 +415,16 @@
       "verbatim": true
     },
     {
+      "base_hash": "sha256:22eeb57dbc34f3740f3064179d53581deeb42ea27641fbda6187756aa9a66a87",
       "dst": "dev/tools/_meter/report.py",
-      "hash": "sha256:22eeb57dbc34f3740f3064179d53581deeb42ea27641fbda6187756aa9a66a87",
+      "hash": "sha256:96666ec038515e6b1a67e0f65ff846b2093fc5f0c300b2b56c9f198ed26bed61",
       "src": "skills/_lib/_meter/report.py",
       "verbatim": true
     },
     {
       "base_hash": "sha256:d89ef1f1fd462a4034541beafae74a14b9eede39af5904d9c02e858909063423",
       "dst": "dev/tools/_meter/scan.py",
-      "hash": "sha256:e697009d6559473b632f9a6e78f9fca10e0f04c6592776ed9cb8695190fd7750",
+      "hash": "sha256:961a43ee7eee0b71a4ca00dd0a48a68c3cdc91ed21f68d9a342d15e17a7b93c7",
       "src": "skills/_lib/_meter/scan.py",
       "verbatim": true
     },
@@ -472,8 +473,9 @@
       "verbatim": true
     },
     {
+      "base_hash": "sha256:a33e3bf9b021b9ce16cdd47653089e1a1c1aa0b6a044845283d02c675520c2f8",
       "dst": "dev/tools/_session/handoff.py",
-      "hash": "sha256:a33e3bf9b021b9ce16cdd47653089e1a1c1aa0b6a044845283d02c675520c2f8",
+      "hash": "sha256:0afdc9a2985ca4ab05eb85c5a9f9ccee71ead4ee478dd495ac4530b69ecb4efa",
       "src": "skills/_lib/_session/handoff.py",
       "verbatim": true
     },
