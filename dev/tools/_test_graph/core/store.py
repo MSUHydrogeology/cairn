@@ -3151,8 +3151,15 @@ def _run_group(batch, path):
 def _print_run_results(plan, results, accepted, out, groups=None):
     _RUN_TOTALS.pop('files', None)  # keep 'launched': clearing it here dropped every real run's log line
     _RUN_TOTALS.pop('seconds', None)
+    _RUN_TOTALS.pop('names', None)
+    _RUN_TOTALS.pop('names_omitted', None)
     summed = sum(result.get('seconds') or 0.0 for result in results.values())
     _RUN_TOTALS.update(files=len(results), seconds=float(summed))
+    names = sorted(results)
+    if len(names) <= _RUN_NAME_LIMIT and len(json.dumps(names)) <= _RUN_NAME_BYTES:
+        _RUN_TOTALS['names'] = names
+    else:
+        _RUN_TOTALS['names_omitted'] = True
     outcomes = [result['outcome'] for result in results.values()]
     failed = sorted(path for path, result in results.items() if result['outcome'] == 'fail')
     print(f"ran {len(results)} test file(s): {outcomes.count('pass')} passed, "
@@ -3825,7 +3832,9 @@ def _run_release_spot_check(candidate, board, path_store, seed, out, err, *, con
 
 
 _RUN_TOTALS = {}  # the last printed run's counts, summed file time, and launch state; read by _log_run
-_COMPILED_LOG_LIMIT = 12 * 1024  # remote check reads at most the last 16 KiB of the existing run log
+_COMPILED_LOG_LIMIT = 12 * 1024  # bounded compiler observations on a run line
+_RUN_NAME_LIMIT = 1000  # a run over this many files keeps its count but not its names; archive.py TEST_NAME_BOUND
+_RUN_NAME_BYTES = 64 * 1024  # nor does a name list over this size; remote check reads a 128 KiB tail of the log
 
 
 def _note_compiled_run(backend, raw):
@@ -3870,8 +3879,9 @@ def _log_run(root, started, ended, exit_status):
     """Append one JSON line for a graph run to the store's local runs log, never committed.
 
     The line holds the start and end (seconds since the epoch), the exit status, the run identity or
-    null, and the test-file count and summed file seconds, or null when the run reported none. The archive
-    reads it for the plan's Test time. A compiled run can add bounded compiler observations. Only a run
+    null, the test-file count and summed file seconds, or null when the run reported none, and the sorted
+    names of the test files (left out, with `names_omitted`, for a very large run). The archive reads it for
+    the plan's Test time and Test files run. A compiled run can add bounded compiler observations. Only a run
     that launched tests is logged, and logging never creates the store folder. A store that cannot be
     written records nothing, and the run's result is never changed.
     """
@@ -3883,6 +3893,10 @@ def _log_run(root, started, ended, exit_status):
             return
         record = {'start': started, 'end': ended, 'status': exit_status, 'run': _run_identity(),
                   'files': _RUN_TOTALS.get('files'), 'seconds': _RUN_TOTALS.get('seconds')}
+        if 'names' in _RUN_TOTALS:
+            record['names'] = _RUN_TOTALS['names']
+        elif _RUN_TOTALS.get('names_omitted'):
+            record['names_omitted'] = True
         if 'compiled' in _RUN_TOTALS:
             record['compiled'] = _RUN_TOTALS['compiled']
             if omitted := _RUN_TOTALS.get('compiled_omitted'):

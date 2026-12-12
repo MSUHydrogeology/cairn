@@ -3,7 +3,7 @@
   the end of a plan.
 
   Shown: one table with the columns Step, Model, Tier, Replies, Weighted
-  tokens and Test time, and four rows (plan-review, implement, code-review,
+  tokens, Test time and Test files run, and four rows (plan-review, implement, code-review,
   revise-code), followed by the line "Commits: 14 before the archive commit
   (changed the plan or name it)." Four callouts: each row is a step an
   agent declared with intent.py stage; weighted tokens divided by 1,000,000
@@ -19,10 +19,10 @@
   Theme-adaptive: a prefers-color-scheme media query flips the fills and a
   foreground ink custom property, so the figure reads on light and dark.
 -->
-<svg viewBox="0 0 760 450" xmlns="http://www.w3.org/2000/svg"
+<svg viewBox="0 0 800 450" xmlns="http://www.w3.org/2000/svg"
      role="img" aria-labelledby="fig-title fig-desc">
   <title id="fig-title">Reading a plan's cost table: each row is a declared step, weighted tokens give about the dollar price, test time comes from the test graph, and the commit line shows how big the plan grew.</title>
-  <desc id="fig-desc">A table with columns Step, Model, Tier, Replies, Weighted tokens and Test time. Rows: plan-review, claude-sonnet-5-5, medium, 12 replies, 413,021 weighted tokens, no test time. implement, claude-opus-5-5, high, 96 replies, 7,078,072 weighted tokens, no test time. code-review, claude-sonnet-5-5, medium, 2 replies, 39,030 weighted tokens, no test time. revise-code, claude-opus-5-5, high, 8 replies, 662,722 weighted tokens, no test time. Below the table: Commits: 14 before the archive commit (changed the plan or name it). Callouts: each row is a step an agent declared with intent.py stage; weighted tokens divided by 1,000,000 is about the list price in US dollars, so implement is about $7.08; test time comes from the test graph's own runs; the commit line shows how big the plan grew.</desc>
+  <desc id="fig-desc">A table with columns Step, Model, Tier, Replies, Weighted tokens, Test time and Test files run. Rows: plan-review, claude-sonnet-5-5, medium, 12 replies, 413,021 weighted tokens, no test time and no test files run. implement, claude-opus-5-5, high, 96 replies, 7,078,072 weighted tokens, no test time and no test files run. code-review, claude-sonnet-5-5, medium, 2 replies, 39,030 weighted tokens, no test time and no test files run. revise-code, claude-opus-5-5, high, 8 replies, 662,722 weighted tokens, no test time and no test files run. Below the table: Commits: 14 before the archive commit (changed the plan or name it). Callouts: each row is a step an agent declared with intent.py stage; weighted tokens divided by 1,000,000 is about the list price in US dollars, so implement is about $7.08; test time comes from the test graph's own runs; the commit line shows how big the plan grew.</desc>
   <style>
     svg { --ink: #1f2328; }
     .hdr  { fill: #dbeafe; stroke: #3b82f6; stroke-width: 1.4; }
@@ -49,50 +49,55 @@
     }
   </style>
 
-  <text x="380" y="26" text-anchor="middle" class="t title">Reading a plan's cost table</text>
+  <text x="400" y="26" text-anchor="middle" class="t title">Reading a plan's cost table</text>
 
   <!-- Table: columns at x = 24 (Step), 140 (Model), 280 (Tier), 340 (Replies right 420), Weighted tokens right 560, Test time 580 -->
-  <rect x="16" y="42" width="728" height="30" rx="6" class="hdr"/>
+  <rect x="16" y="42" width="768" height="30" rx="6" class="hdr"/>
   <text x="28" y="62" class="t th">Step</text>
   <text x="140" y="62" class="t th">Model</text>
   <text x="290" y="62" class="t th">Tier</text>
   <text x="430" y="62" text-anchor="end" class="t th">Replies</text>
   <text x="570" y="62" text-anchor="end" class="t th">Weighted tokens</text>
   <text x="600" y="62" class="t th">Test time</text>
+  <text x="776" y="62" text-anchor="end" class="t th">Test files run</text>
 
-  <rect x="16" y="76" width="728" height="28" rx="5" class="row"/>
+  <rect x="16" y="76" width="768" height="28" rx="5" class="row"/>
   <text x="28" y="95" class="m cell">plan-review</text>
   <text x="140" y="95" class="m cell">claude-sonnet-5-5</text>
   <text x="290" y="95" class="t cell">medium</text>
   <text x="430" y="95" text-anchor="end" class="t cell">12</text>
   <text x="570" y="95" text-anchor="end" class="t cell">413,021</text>
   <text x="600" y="95" class="t cell">none</text>
+  <text x="776" y="95" text-anchor="end" class="t cell">none</text>
 
-  <rect x="16" y="108" width="728" height="28" rx="5" class="hot"/>
+  <rect x="16" y="108" width="768" height="28" rx="5" class="hot"/>
   <text x="28" y="127" class="m cell">implement</text>
   <text x="140" y="127" class="m cell">claude-opus-5-5</text>
   <text x="290" y="127" class="t cell">high</text>
   <text x="430" y="127" text-anchor="end" class="t cell">96</text>
   <text x="570" y="127" text-anchor="end" class="t cell">7,078,072</text>
   <text x="600" y="127" class="t cell">none</text>
+  <text x="776" y="127" text-anchor="end" class="t cell">none</text>
 
-  <rect x="16" y="140" width="728" height="28" rx="5" class="row"/>
+  <rect x="16" y="140" width="768" height="28" rx="5" class="row"/>
   <text x="28" y="159" class="m cell">code-review</text>
   <text x="140" y="159" class="m cell">claude-sonnet-5-5</text>
   <text x="290" y="159" class="t cell">medium</text>
   <text x="430" y="159" text-anchor="end" class="t cell">2</text>
   <text x="570" y="159" text-anchor="end" class="t cell">39,030</text>
   <text x="600" y="159" class="t cell">none</text>
+  <text x="776" y="159" text-anchor="end" class="t cell">none</text>
 
-  <rect x="16" y="172" width="728" height="28" rx="5" class="row"/>
+  <rect x="16" y="172" width="768" height="28" rx="5" class="row"/>
   <text x="28" y="191" class="m cell">revise-code</text>
   <text x="140" y="191" class="m cell">claude-opus-5-5</text>
   <text x="290" y="191" class="t cell">high</text>
   <text x="430" y="191" text-anchor="end" class="t cell">8</text>
   <text x="570" y="191" text-anchor="end" class="t cell">662,722</text>
   <text x="600" y="191" class="t cell">none</text>
+  <text x="776" y="191" text-anchor="end" class="t cell">none</text>
 
-  <rect x="16" y="208" width="728" height="28" rx="5" class="hdr"/>
+  <rect x="16" y="208" width="768" height="28" rx="5" class="hdr"/>
   <text x="28" y="227" class="t cell">Commits: 14 before the archive commit (changed the plan or name it).</text>
 
   <!-- Callouts -->
@@ -129,5 +134,5 @@
   <text x="606" y="330" class="t callt">that changed the plan</text>
   <text x="606" y="346" class="t callt">or name it.</text>
 
-  <text x="380" y="418" text-anchor="middle" class="t note">An illustration of the table's layout, not a record of a real plan.</text>
+  <text x="400" y="418" text-anchor="middle" class="t note">An illustration of the table's layout, not a record of a real plan.</text>
 </svg>

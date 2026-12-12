@@ -66,10 +66,11 @@ _ARCHIVE_STAGE_END = "cairn-internal/archive-stage-end"
 TURNAROUND_NOTE = ("Agent turnaround sums the observed dispatches and shows their count. "
                    "Timing uses the requested model. Meter usage comes from separate observations.")
 COST_KEY = ("step", "model", "tier")
-COST_COLUMNS = ("Replies", "Weighted tokens", "Test time", "Agent turnaround")
+COST_COLUMNS = ("Replies", "Weighted tokens", "Test time", "Agent turnaround", "Test files run")
+TEST_NAME_BOUND = 1000  # the graph's run log omits the file names of a run over this many files
 COST_HEADER = re.compile(
     r"(?m)^\| Step \| Model \| Tier \| Replies \| Weighted(?: tokens)? \|"
-    r"(?: (?:Wait|Elapsed|Test time) \|)?(?: Agent turnaround \|)?\n"
+    r"(?: (?:Wait|Elapsed|Test time) \|)?(?: Agent turnaround \|)?(?: Test files run \|)?\n"
     r"(?:\|[^\n]+\|\n)*"
     r"(?:\nCommits: [^\n]*\n)?"
 )
@@ -278,8 +279,11 @@ def _stage_logs(root):
     return (local,)
 
 
-def _test_times(root, path):
-    """Count graph time from the run's latest declaration, up to an archive close."""
+def _step_runs(root, path):
+    """Pair each graph run with the plan step declared when it began, as (step, run line, end), or None.
+
+    The run's end is cut at an archive close; a run with no matching declaration is skipped.
+    """
     try:
         common = Path(os.fsdecode(_git(root, "rev-parse", "--path-format=absolute", "--git-common-dir")).strip())
         runs = _checked_records(common / "test-graph" / "runs.jsonl")
@@ -313,7 +317,7 @@ def _test_times(root, path):
         if len(set(times)) == len(times):
             timelines[run] = times, ordered
 
-    seconds = defaultdict(float)
+    paired = []
     for run in runs:
         identity = run.get("run")
         if not isinstance(identity, str) or identity not in timelines:
@@ -333,8 +337,28 @@ def _test_times(root, path):
             continue
         if index + 1 < len(ordered) and ordered[index + 1][1:] == (artifact, _ARCHIVE_STAGE_END):
             end = min(end, times[index + 1])
+        paired.append((step, run, start, end))
+    return paired
+
+
+def _test_times(paired):
+    """Seconds of graph time per step."""
+    seconds = defaultdict(float)
+    for step, _, start, end in paired:
         seconds[step] += end - start
     return seconds
+
+
+def _test_file_names(paired):
+    """Per step, the distinct test files its runs named, and whether a run was too big to name them."""
+    names, over = defaultdict(set), set()
+    for step, run, _, _ in paired:
+        listed = run.get("names")
+        if isinstance(listed, list):
+            names[step].update(name for name in listed if isinstance(name, str))
+        if run.get("names_omitted") is True:
+            over.add(step)
+    return names, over
 
 
 def _test_time_cell(seconds, step):
@@ -343,6 +367,15 @@ def _test_time_cell(seconds, step):
     if step not in seconds:
         return "none"
     return f"{round(seconds[step], 1):g} s"
+
+
+def _test_files_cell(files, step):
+    if files is None:
+        return None
+    names, over = files
+    if step in over:
+        return f"over {TEST_NAME_BOUND}"
+    return str(len(names[step])) if names.get(step) else "none"
 
 
 def _commit_count(root, path):
@@ -434,7 +467,10 @@ def _cost_table(root, text, path, report, note, problem, existing):
         timing = _turnaround_cells(root, source)
         has_turnaround |= bool(timing)
         measurements = [row for row in usage if row["plan"] == source]
-        seconds = _test_times(root, source) if measurements else None
+        paired = _step_runs(root, source) if measurements else None
+        seconds = _test_times(paired) if paired is not None else None
+        files = _test_file_names(paired) if paired is not None else None
+        column = {name: number for number, name in enumerate(COST_COLUMNS)}
         for row in measurements:
             step, model, tier = (_literal(row[field]) for field in COST_KEY)
             cells = rows.setdefault((prefix + step, model, tier), ["unknown"] * len(COST_COLUMNS))
@@ -443,18 +479,21 @@ def _cost_table(root, text, path, report, note, problem, existing):
             if can_update_usage and (weighted is not None or cells[1] == "unknown"):
                 cells[:2] = _literal(row["events"]), _literal(weighted)
             elapsed = _test_time_cell(seconds, row["step"])
-            if elapsed is not None and (elapsed != "none" or cells[2] == "unknown"):
-                cells[2] = elapsed
+            if elapsed is not None and (elapsed != "none" or cells[column["Test time"]] == "unknown"):
+                cells[column["Test time"]] = elapsed
+            count = _test_files_cell(files, row["step"])
+            if count is not None and (count != "none" or cells[column["Test files run"]] == "unknown"):
+                cells[column["Test files run"]] = count
         for (step, model, tier), elapsed in timing.items():
             key = (prefix + step, model, tier)
             if elapsed != "unknown":
-                rows.setdefault(key, ["unknown"] * len(COST_COLUMNS))[3] = elapsed
+                rows.setdefault(key, ["unknown"] * len(COST_COLUMNS))[column["Agent turnaround"]] = elapsed
     lines = ["| Step | Model | Tier | " + " | ".join(COST_COLUMNS) + " |",
-             "|---|---|---|---:|---:|---:|---:|"]
+             "|---|---|---|" + "---:|" * len(COST_COLUMNS)]
     for key, cells in rows.items():
         lines.append("| " + " | ".join((*key, *cells)) + " |")
     if not rows:
-        lines.append("| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |")
+        lines.append("| Plan total |" + " unknown |" * (len(COST_COLUMNS) + 2))
     if has_turnaround and TURNAROUND_NOTE not in text:
         note += "\n\n" + TURNAROUND_NOTE
     commits = _commit_count(root, path)

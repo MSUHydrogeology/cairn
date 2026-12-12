@@ -38,7 +38,7 @@ lands on the step it served.
 
 When a plan is archived, `archive.py` writes its cost table:
 
-![A plan's cost table: one row per step with the model, its tier, the replies, the weighted tokens and the test time, then a line counting the plan's commits.](assets/plan-cost-table.svg)
+![A plan's cost table: one row per step with the model, its tier, the replies, the weighted tokens, the test time and the test files run, then a line counting the plan's commits.](assets/plan-cost-table.svg)
 
 * **One row per step**, such as plan review, implementation and code review,
   with the model and its tier.
@@ -48,6 +48,12 @@ When a plan is archived, `archive.py` writes its cost table:
   `dev/.cairn/meter-models.json`, and your agent can do it from a board task.
   Without it the table shows counts and `unknown` weighted tokens.
 * **Test time**, the time the step's test-graph runs took.
+* **Test files run**, the number of distinct test files the step's graph runs
+  ran. It counts every graph run in the step, retries, spot checks and full
+  runs included, so it is files run, not the files the selector chose. `none`
+  means no run named its files, and `over 1000` means a run was too large to
+  name them. A plan archived before this column existed shows `unknown` if its
+  table is refreshed.
 * **Commits**, the number of commits that changed the plan or name it.
 
 At the end of each session, the session-end routine also reports recent usage

@@ -339,6 +339,11 @@ def _visible_test_count() -> int | None:
                for line in processes)
 
 
+# One run line holds at most 64 KiB of file names and 12 KiB of compiler notes (store.py), so a 128 KiB tail
+# always holds the last whole line.
+_RUN_LOG_WINDOW = 128 * 1024
+
+
 def _last_graph_run(common: Path) -> str:
     path = common / "test-graph" / "runs.jsonl"
     if any(part.is_symlink() or part.is_junction() for part in (path, path.parent)) or not path.is_file():
@@ -346,8 +351,8 @@ def _last_graph_run(common: Path) -> str:
     try:
         with path.open("rb") as handle:
             size = handle.seek(0, os.SEEK_END)
-            handle.seek(max(size - 16384, 0))
-            lines = handle.read(16384).splitlines()
+            handle.seek(max(size - _RUN_LOG_WINDOW, 0))
+            lines = handle.read(_RUN_LOG_WINDOW).splitlines()
     except OSError:
         return "unavailable"
     for line in reversed(lines):

@@ -5,7 +5,7 @@ External-repo paths: `docs/methodology/plans.md`, `docs/methodology/lifecycle.md
 
 # Plan template
 
-<!-- promises: Gives authors one Build summary and the fields needed to record verification of source promises and guards, issue closeout, and plan costs from Meter. -->
+<!-- promises: Gives authors one Build summary and the fields needed to record verification of source promises and guards, issue closeout, and plan costs from Meter and the test graph. -->
 Written in [Cairn Plain Language 1.1](../agent_collaboration.md).
 
 A plan is a working document: revise it in place as the work goes. A plan is
@@ -156,6 +156,6 @@ messages.
 
 <!-- The archive command fills this table from saved measurements. -->
 
-| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
-|---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
+|---|---|---|---:|---:|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |

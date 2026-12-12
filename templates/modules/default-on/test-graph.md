@@ -391,7 +391,8 @@ at least one `build_files` entry. The runner supplies recording wrappers through
 applicable. `CAIRN_HARNESS` names the harness directory. `CAIRN_TESTS` lists each requested index and source path
 separated by a tab, one pair per line. Produce an executable `test-<index>` in `CAIRN_BUILD_DIR` for each pair.
 
-Extra compiler inputs the runner observes appear in the graph's local `runs.jsonl` log. Set `strict_inputs = true`
+Each line of the graph's local `runs.jsonl` log also lists the sorted names of the test files that run reported (left out, with `names_omitted`, above 1,000 files); the archive step counts them as the plan's Test files run.
+Extra compiler inputs the runner observes appear in that log. Set `strict_inputs = true`
 to refuse an unexpected input or a project build with no usable compiler dependency record. Tracked `.mod`,
 `.smod`, `.gch` and `.pch` files can be used as build inputs. Tracked links do not count as source or headers.
 

@@ -99,7 +99,8 @@ def test_a_ready_plan_is_moved_marked_archived_and_gets_its_cost_table(repo, mon
     text = (repo / ARCHIVED).read_text(encoding="utf-8")
     assert "**Status**: archived" in text
     assert "| Agent turnaround |" in text
-    assert "| C1 | m | high | 3 | 1200 | unknown | unknown |" in text
+    assert "| C1 | m | high | 3 | 1200 | unknown | unknown | unknown |" in text
+    assert "| Agent turnaround | Test files run |\n|---|---|---|---:|---:|---:|---:|---:|\n" in text
     assert "Commits: 1 before the archive commit (changed the plan or name it)." in text
     staged = git(repo, "status", "--porcelain").stdout
     assert f"R  {PLAN} -> {ARCHIVED}" in staged or f"RM {PLAN} -> {ARCHIVED}" in staged
@@ -131,8 +132,56 @@ def test_a_graph_run_inside_a_declared_step_lands_in_that_steps_test_time(repo, 
         {"plan": PLAN, "step": "C2", "model": "m", "tier": "high", "events": 2, "reference_tokens": {"total": 50}}]}
     run_archive(repo, monkeypatch, report)
     text = (repo / ARCHIVED).read_text(encoding="utf-8")
-    assert "| C1 | m | high | 3 | 1200 | 5 s | unknown |" in text
-    assert "| C2 | m | high | 2 | 50 | none | unknown |" in text
+    assert "| C1 | m | high | 3 | 1200 | 5 s | unknown | none |" in text
+    assert "| C2 | m | high | 2 | 50 | none | unknown | none |" in text
+
+
+def test_test_files_run_counts_distinct_names_and_keeps_turnaround_in_its_own_column(repo, monkeypatch):
+    commit_plan(repo, "ready-to-archive")
+    declared = datetime(2027, 1, 15, 8, 0, 0, tzinfo=timezone.utc)
+    stamp = declared.strftime("%Y-%m-%dT%H:%M:%SZ")
+    began = declared.timestamp() + 60
+    stages = [{"event": "stage", "ts": stamp, "run": "run-a", "plan": PLAN, "step": "C1"},
+              {"event": "stage", "ts": datetime.fromtimestamp(began + 30, tz=timezone.utc).isoformat(),
+                "run": "run-a", "plan": PLAN, "step": "C2"},
+               {"event": "stage", "ts": datetime.fromtimestamp(began + 60, tz=timezone.utc).isoformat(),
+                "run": "run-a", "plan": PLAN, "step": "C3"},
+               {"event": "stage", "ts": datetime.fromtimestamp(began + 90, tz=timezone.utc).isoformat(),
+                "run": "run-a", "plan": PLAN, "step": "C4"}]
+    runs = [{"start": began, "end": began + 1, "status": 0, "run": "run-a", "names": ["tests/a.py", "tests/b.py"]},
+            {"start": began + 2, "end": began + 3, "status": 0, "run": "run-a", "names": ["tests/b.py", "tests/c.py"]},
+            {"start": began + 31, "end": began + 32, "status": 0, "run": "run-a", "files": 4},
+            {"start": began + 61, "end": began + 62, "status": 0, "run": "run-a", "files": 2000,
+             "names_omitted": True}]
+    (repo / "dev/intents.jsonl").write_text("".join(json.dumps(s) + "\n" for s in stages), encoding="utf-8")
+    (repo / ".git/test-graph").mkdir(parents=True)
+    (repo / ".git/test-graph/runs.jsonl").write_text("".join(json.dumps(r) + "\n" for r in runs), encoding="utf-8")
+    report = {"by_plan_step": [
+        {"plan": PLAN, "step": step, "model": "m", "tier": "high", "events": 1, "reference_tokens": {"total": 5}}
+        for step in ("C1", "C2", "C3", "C4")]}
+    archive = archive_runner(repo, monkeypatch)
+    archive.__globals__["_plan_costs"] = lambda _root, _refresh: (report, "Saved Meter ledger.", None)
+    archive.__globals__["_turnaround_cells"] = lambda _root, path: (
+        {("C1", "m", "high"): "7 s (1 run)"} if path == PLAN else {})
+    archive(repo, [PLAN])
+    text = (repo / ARCHIVED).read_text(encoding="utf-8")
+    assert "| C1 | m | high | 1 | 5 | 2 s | 7 s (1 run) | 3 |" in text  # a, b, c: b counted once
+    assert "| C2 | m | high | 1 | 5 | 1 s | unknown | none |" in text  # a run line with no names
+    assert "| C3 | m | high | 1 | 5 | 1 s | unknown | over 1000 |" in text
+    assert "| C4 | m | high | 1 | 5 | none | unknown | none |" in text
+
+
+def test_an_old_cost_table_gains_the_new_column_with_unknown_cells(repo, monkeypatch):
+    four = ("\n## Plan costs\n\n| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |\n"
+            "|---|---|---|---:|---:|---:|---:|\n| kept | m | high | 7 | 700 | 8 s | 2 s (1 run) |\n")
+    three = four.replace(" | Agent turnaround |", " |").replace("---:|---:|---:|---:|", "---:|---:|---:|").replace(
+        " | 2 s (1 run) |", " |")
+    archive = archive_runner(repo, monkeypatch)
+    existing = archive.__globals__["_existing_costs"]
+    for table, expected in ((four, ["7", "700", "8 s", "2 s (1 run)", "unknown"]),
+                            (three, ["7", "700", "8 s", "unknown", "unknown"])):
+        span, rows = existing("# Plan\n" + table, PLAN)
+        assert span is not None and rows == {("kept", "m", "high"): expected}
 
 
 def test_without_meter_costs_the_table_says_unknown(repo, monkeypatch, capsys):

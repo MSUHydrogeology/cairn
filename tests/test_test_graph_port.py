@@ -2647,6 +2647,12 @@ def test_a_graph_run_appends_one_line_with_the_identity_it_ran_under(tmp_path, m
     assert records[1]['start'] == 200.0 and records[1]['end'] == 201.0 and records[1]['status'] == 1
     assert records[1]['files'] == 3 and abs(records[1]['seconds'] - 2.5) < 1e-9
     assert len(records[1]['run']) == 64 and set(records[1]['run']) <= set('0123456789abcdef')
+    assert records[1]['names'] == ['tests/test_a.py', 'tests/test_b.py', 'tests/test_c.py']
+    big = {f'tests/test_{n}.py': {'outcome': 'pass', 'seconds': 0.0} for n in range(1001)}
+    namespace['_print_run_results'](plan, big, False, io.StringIO())
+    log_run(root, 300.0, 301.0, 0)
+    last = json.loads((root / '.git' / 'test-graph' / 'runs.jsonl').read_text(encoding='utf-8').splitlines()[-1])
+    assert last['files'] == 1001 and last['names_omitted'] is True and 'names' not in last
 
 
 def test_whole_file_guard_without_a_promise_block_keys_on_the_file(graph_root):
