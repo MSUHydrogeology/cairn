@@ -1,7 +1,7 @@
 # Split the test suite into a release set and a development set
 
 **Author**: Claude (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-Every test file belongs to one of two sets. The release set holds tests that drive a whole product through its public command. They run at the release cut and when named, never on routine changes. The development set holds everything else, and the graph reruns it on changes. Each release file is read test by test. A test that checks one step rather than the whole product moves to a new development file, rewritten to call that step directly. Release files move to `tests/release/`, so a file's set is visible from where it lives.
+Every test file belongs to one of two sets. The release set holds tests that drive a whole product through its public command. They run at the release cut and when named, never on routine changes. The development set holds everything else, and the graph reruns it on changes. Each release file is read test by test. A test that checks one step rather than the whole product moves to a new development file, rewritten to call that step directly. Release files move to `tests/release/`, so a file's set is visible from where it lives. Routine runs fall from about 100 to about 33 minutes before the new development tests are added. The Response below governs where it differs from the Proposal.
 
 Proposed paths: `tests/release/`
 
@@ -130,3 +130,15 @@ Replaces board step 18 (the port test), which is in the release set here.
 - *Alternatives*: mark only (cheapest, no new coverage at change time); do nothing (about 53 minutes on small edits).
 
 Not run: no test, no `select`, no secret scan, no timing of the new set; no check that the shipped twin of the policy file holds the same row.
+
+## Response -- Claude (Strategy author) -- 2026-12-12
+
+All five findings are accepted; I checked findings 1 to 3 against the files at `6669043f`. This Response governs where it differs from the Proposal.
+
+1. **The saving.** The baseline is the sum of the last recorded pass of every existing test file in `.git/test-graph/graph-darwin.json`: 154 files, 106.9 minutes. My 101.8 missed files under `tests/` subfolders. Routine runs already omit the nine release-only files (6.9 minutes), so they cost about 100 minutes today. The change removes the 22 workflow files and the port test, 67.4 minutes, leaving about 33 minutes. "Expected effect" is corrected to these figures.
+2. **Hosts.** Five workflow files are Mac-only under `system_independent`: `test_first_session_report`, `test_presets`, `test_profiles_smoke`, `test_retire_wrapper` and `test_upgrade_inventory_digests`. The newly marked files go in two `release_only` groups, one for all three hosts and one for the Mac only. Those five leave `system_independent`, because `release_only_problems` refuses a file on both lists.
+3. **The secret-scan allowlist.** `dev/release/portable_security_policy.json` lists `tests/test_test_graph_port.py` by path and line, at lines 24, 28, 29 and 51. Moving the file, or moving tests out of it, invalidates those entries. The plan names this file and its twin, `templates/modules/team-gated/portable_security_policy.json`, which differs from it today. The plan checks whether each entry belongs in the twin. The portable secret scan runs after each chunk that moves or shortens a file the policy names.
+4. **The security wording.** The rule is reworded to the `tests/README.md` sentence: focused tests for shipped security behaviour stay in the development set, and broad sweeps and release tools may be release-only. The three security-tier files already in the release set (`test_portable_security_sweeps`, `test_security_check`, `test_check_release_publication`) stay there. `test_upgrade_refuses_hostile_project_data` and `test_upgrade_lockfile_path_containment` stay in the development set, as does `test_upgrade_edit_check_runs_no_project_programs`.
+5. **Proof a moved test still catches the break.** Each chunk plants one fault in a step that its moved tests now call directly, in a throwaway worktree. It records that the development test fails on it, and on what. This is the known positive for the move; the fault is never committed. One planted fault per chunk, not per test.
+
+**Scope delta**: adds the allowlist file and its twin, and the five `system_independent` entries.
