@@ -45,7 +45,7 @@ plan's *Scope* must name the doctrine-surface touched (or an explicit
 
 ## Scope check
 
-This is plan 2 of 5 in the accepted standard-tier series. The Maintainer widened the proposal with “All languages = equal.” The shared interface is already in `3bf98a01e`. Cargo lock and source-origin checks, host eligibility, release rules and dependency handling for unavailable inputs remain the existing contracts. Conditional compilation stays Cargo's job. [Accepted scope](../proposals/archive/2026-12-11-claude-matlab-reader-reach.md), [plan 1](2026-12-11-matlab-reader-reach.md).
+This is plan 2 of 5 in the accepted standard-tier series. The Maintainer widened the proposal with “All languages = equal.” The shared interface is already in `3bf98a01e`. Cargo lock and source-origin checks, host eligibility, release rules and dependency handling for unavailable inputs remain the existing contracts. Conditional compilation stays Cargo's job. [Accepted scope](../proposals/archive/2026-12-11-claude-matlab-reader-reach.md), [plan 1](archive/2026-12-11-matlab-reader-reach.md).
 
 ## Shown working
 

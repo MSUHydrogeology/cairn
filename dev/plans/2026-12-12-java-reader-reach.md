@@ -15,7 +15,7 @@ The Java reader links every eligible project type it can identify and keeps save
 
 I read the Java reader and its shipped copy at `09f84233e` and compared their committed bytes. `scan.table_parser` and `scan.Reader` supply top-level type definitions, visibility, and digests. `complete_snapshot` masks strings, reads package and import clauses, builds an owner table keyed by package and type name, and links explicit imports, same-package types, and simple class-qualified uses. Several branches mark readable source unavailable, including duplicate candidates, wildcard imports, static imports, dotted qualifiers, and possible shadowing. The reader also marks the snapshot unavailable when a Java source cannot be parsed while building the owner table.
 
-[Plan 1](2026-12-11-matlab-reader-reach.md) shipped the four-part completion answer in `3bf98a01e`. It already distinguishes partial reach from unavailable input in selection, saved result keys, coupling, and certification. The Java reader currently returns false for the partial flag. The graph uses each top-level type as an owner. Its scanner groups class members with the owning type and applies the existing package-private rule.
+[Plan 1](archive/2026-12-11-matlab-reader-reach.md) shipped the four-part completion answer in `3bf98a01e`. It already distinguishes partial reach from unavailable input in selection, saved result keys, coupling, and certification. The Java reader currently returns false for the partial flag. The graph uses each top-level type as an owner. Its scanner groups class members with the owning type and applies the existing package-private rule.
 
 **Planned symbols.**
 

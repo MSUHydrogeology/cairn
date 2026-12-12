@@ -46,7 +46,7 @@ plan's *Scope* must name the doctrine-surface touched (or an explicit
 
 ## Scope check
 
-This is plan 5 of 5 in the accepted standard-tier series. The Maintainer widened the proposal with “All languages = equal.” The shared interface is already in `3bf98a01e`. This plan preserves the existing Fortran runner, Mac host rule, configured build inputs, and release rules for unavailable inputs. It uses the accepted source-only model for references the snapshot cannot settle. [Accepted scope](../proposals/archive/2026-12-11-claude-matlab-reader-reach.md), [plan 1](2026-12-11-matlab-reader-reach.md).
+This is plan 5 of 5 in the accepted standard-tier series. The Maintainer widened the proposal with “All languages = equal.” The shared interface is already in `3bf98a01e`. This plan preserves the existing Fortran runner, Mac host rule, configured build inputs, and release rules for unavailable inputs. It uses the accepted source-only model for references the snapshot cannot settle. [Accepted scope](../proposals/archive/2026-12-11-claude-matlab-reader-reach.md), [plan 1](archive/2026-12-11-matlab-reader-reach.md).
 
 ## Shown working
 

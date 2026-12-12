@@ -15,7 +15,7 @@ The Julia reader keeps links to known module owners and allows saved passes to r
 
 I read the Julia reader and its shipped copy at `09f84233e` and compared their committed bytes. `_module_facts`, `_visibility` and `summarize` keep a module as one scanner owner and attach qualified member names. `_masked` and `_includes` recognize literal paths and supported `joinpath(@__DIR__, ...)` expressions. `snapshot_sources` requests configured root-file targets and `snapshot_inputs` requests the setup folder's `Project.toml`. The recursive `_included` supplies visible names, definitions and dependency paths, but merges dynamic, cyclic, unsupported, missing and unreadable cases into one flag. `complete_snapshot` also uses that flag for competing owners, unsupported import clauses and nested chains.
 
-[Plan 1](2026-12-11-matlab-reader-reach.md) shipped the four-part completion answer in `3bf98a01e`. The core already handles partial keys, null reach and the certification count. The existing Julia reader returns false for the partial flag.
+[Plan 1](archive/2026-12-11-matlab-reader-reach.md) shipped the four-part completion answer in `3bf98a01e`. The core already handles partial keys, null reach and the certification count. The existing Julia reader returns false for the partial flag.
 
 **Planned symbols.**
 

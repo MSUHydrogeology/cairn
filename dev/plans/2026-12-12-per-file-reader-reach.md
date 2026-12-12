@@ -13,7 +13,7 @@ Python, C, C++, JavaScript and R will link the project targets their readers can
 
 ## What exists
 
-[Plan 1](2026-12-11-matlab-reader-reach.md) landed the four-part completion answer at `3bf98a01e`. Partial tests can use saved passes. Coupling reports unknown reach and `certify` counts partial tests. The five readers here already supply facts one file at a time. Python walks its syntax tree. C, C++, JavaScript and R use the shared scanner. `build_index` resolves their imports. Its opaque-file branch skips a refused test before any completion answer, and `result_keys` can give that test two `opaque:` entries that compare equal to themselves.
+[Plan 1](archive/2026-12-11-matlab-reader-reach.md) landed the four-part completion answer at `3bf98a01e`. Partial tests can use saved passes. Coupling reports unknown reach and `certify` counts partial tests. The five readers here already supply facts one file at a time. Python walks its syntax tree. C, C++, JavaScript and R use the shared scanner. `build_index` resolves their imports. Its opaque-file branch skips a refused test before any completion answer, and `result_keys` can give that test two `opaque:` entries that compare equal to themselves.
 
 In a temporary committed fixture at `ff17c2fc1` on macOS with Python 3.13.13, all five NUL-byte tests were reported unreadable and had self-matching keys. An opaque imported file left each test's reach unknown and its key self-matching. An exact `path::member` guard made the key nonmatching in all five. A whole-file guard did so for the four native readers, but the Python guard still self-matched. The probes ran no tests in the five languages.
 
@@ -35,7 +35,7 @@ Read the facts in `build_index`'s existing test walk after owner completion, wit
 
 Use the snapshot's path and ID for a known header or other whole-file input. Feed that inferred path into `_data_guards` and result keys without giving it explicit coverage credit. [`coverage.report`](../tools/_test_graph/core/coverage.py) currently turns `readerDependencies` into guard edges, so keep inferred paths out of that conversion. Keep the direct-source versus header distinction for private reach in the reader's facts.
 
-Give the three shared selector calls public names in both copies of the selector and coverage. This closes the naming finding from the [MATLAB plan's code review](2026-12-11-matlab-reader-reach.md) while preserving the existing call behavior.
+Give the three shared selector calls public names in both copies of the selector and coverage. This closes the naming finding from the [MATLAB plan's code review](archive/2026-12-11-matlab-reader-reach.md) while preserving the existing call behavior.
 
 | Reader | Changes and examples |
 |---|---|
@@ -55,7 +55,7 @@ Follow the [documentation plan](../DOCUMENTATION_PLAN.md) for the test graph gui
 
 ## Scope check
 
-This is the per-file-reader plan under the amended all-language Decision. The shared handling for unreadable inputs applies to all ten readers. The [MATLAB and interface plan](2026-12-11-matlab-reader-reach.md) and the individual completion-reader plans own their grammar. A partial pass can miss a change reached only through an unsettled reference. Coupling reports that gap and the existing certification count includes it.
+This is the per-file-reader plan under the amended all-language Decision. The shared handling for unreadable inputs applies to all ten readers. The [MATLAB and interface plan](archive/2026-12-11-matlab-reader-reach.md) and the individual completion-reader plans own their grammar. A partial pass can miss a change reached only through an unsettled reference. Coupling reports that gap and the existing certification count includes it.
 
 ## Shown working
 

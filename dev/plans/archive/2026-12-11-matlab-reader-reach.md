@@ -2,8 +2,8 @@
 
 <!-- claim-check-allow: tests/+lhmtest/TestCase.m, tests/+lhmtest/ -->
 
-**Source proposal**: [dev/proposals/archive/2026-12-11-claude-matlab-reader-reach.md](../proposals/archive/2026-12-11-claude-matlab-reader-reach.md) (#133), accepted at standard tier, widened by the Maintainer to every language reader and split into a series of plans
-**Status**: ready-to-archive
+**Source proposal**: [dev/proposals/archive/2026-12-11-claude-matlab-reader-reach.md](../../proposals/archive/2026-12-11-claude-matlab-reader-reach.md) (#133), accepted at standard tier, widened by the Maintainer to every language reader and split into a series of plans
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/testing.md`; `dev/rules/protected-surfaces.md` (shipped Python templates); `dev/agent_collaboration.md` > "Review rules" (test tooling is not a high-risk surface), "Verification" and "Cairn Plain Language"
@@ -70,7 +70,7 @@ No new public name.
 
 Size: 150 to 250 changed lines in one copy of the files, twice that with the twins; not measured. Doctrine surface: none; descriptive and shipped text only. At closeout: `CHANGELOG.md` and the board row.
 
-**Order.** Commit 2's tests-root base class needs #134's support listing from the [run-outcomes proposal](../proposals/archive/2026-12-11-claude-matlab-run-outcomes.md): until then `tests/+lhmtest/TestCase.m` is listed as a test. That proposal is light tier, so it has no plan; it is implemented from the proposal itself and is ready to implement. Commit 2 does not wait for it: if #134 has not landed, commit 2 leaves out the `testPkg` row, and that row is added in its own commit once #134 lands. The two touch no common file.
+**Order.** Commit 2's tests-root base class needs #134's support listing from the [run-outcomes proposal](../../proposals/archive/2026-12-11-claude-matlab-run-outcomes.md): until then `tests/+lhmtest/TestCase.m` is listed as a test. That proposal is light tier, so it has no plan; it is implemented from the proposal itself and is ready to implement. Commit 2 does not wait for it: if #134 has not landed, commit 2 leaves out the `testPkg` row, and that row is added in its own commit once #134 lands. The two touch no common file.
 
 ## Scope check
 
@@ -195,7 +195,7 @@ I relied on the recorded graph run and replay. I ran no MATLAB process or second
 ## Response -- Codex (Implementation) -- 2026-12-12
 
 1. I accept the missed bare name in literal evaluation. The repair keeps the existing token path and uses the current literal evaluation test row for the spelling that was missed.
-2. I accept the naming mismatch. The three calls predate this plan, which specifies no new public name. The [per-file reader plan](2026-12-12-per-file-reader-reach.md) now owns renaming the three shared calls as part of its selector and coverage changes. That work stays in v0.11.1.
+2. I accept the naming mismatch. The three calls predate this plan, which specifies no new public name. The [per-file reader plan](../2026-12-12-per-file-reader-reach.md) now owns renaming the three shared calls as part of its selector and coverage changes. That work stays in v0.11.1.
 
 ## Implementation closeout -- Codex -- 2026-12-12
 
@@ -203,14 +203,29 @@ I relied on the recorded graph run and replay. I ran no MATLAB process or second
 
 I reran only `test_graph.py run -n 4 --files tests/test_test_graph_matlab_reader.py` on macOS with Python 3.13.13. The file is green, with 37 tests passed in 0.75 seconds. `coverage 09f84233e af234932d` exited 0. The final six MATLAB replay pairs match the baseline, including their unverified lists. I did not run the adopter checkout, a MATLAB program or a second host for this reader plan.
 
-Remaining: Give the three existing shared selector calls public names and promises. Home: [Per-file reader plan](2026-12-12-per-file-reader-reach.md).
+Remaining: Give the three existing shared selector calls public names and promises. Home: [Per-file reader plan](../2026-12-12-per-file-reader-reach.md).
 
-Remaining: Apply and verify the same reader outcomes across the other nine languages. Home: [Step 7 of the v0.11.1 board](../PLANNING.md#v0111) and its five linked plans.
+Remaining: Apply and verify the same reader outcomes across the other nine languages. Home: [Step 7 of the v0.11.1 board](../../PLANNING.md#v0111) and its five linked plans.
 
 ## Plan costs
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Overall coverage is unknown. Recent attribution recovery was partial. 19590 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| closeout | gpt-6.2-sol | high | 3 | 195918.4 | none | unknown |
+| revise-code | gpt-6.2-sol | high | 17 | 1117582 | 27.9 s | unknown |
+| Repair bare literal MATLAB calls | gpt-6.2-sol | high | 9 | 271528.8 | none | unknown |
+| Commit 2 MATLAB reader | gpt-6.2-sol | high | 64 | 2438062.4 | none | unknown |
+| code-review | gpt-6.2-sol | high | 57 | 1696052 | none | unknown |
+| implement | gpt-6.2-sol | high | 136 | 4507298.8 | 627.8 s | unknown |
+| plan review | claude-opus-5-5 | high | 47 | 4175565 | none | unknown |
+| plan | claude-opus-5-5 | high | 62 | 3437884.8 | none | unknown |
+| plan review | claude-sonnet-5-5 | medium | 8 | 195776 | none | unknown |
+| plan-review | claude-sonnet-5-5 | medium | 4 | 69228.6 | none | unknown |
+| plan authoring | claude-opus-5-5 | high | 17 | 1443007 | none | unknown |
+| plan authoring | claude-sonnet-5-5 | medium | 13 | 368633.5 | none | unknown |
+
+Commits: 17 before the archive commit (changed the plan or name it).
