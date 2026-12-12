@@ -250,7 +250,7 @@
     },
     {
       "dst": "dev/modules/test-graph.md",
-      "hash": "sha256:d04ec4a00e292cbddab6846556d723943aef095db74060260055d444d13674d2",
+      "hash": "sha256:b53a33ae3b46e9f9b9bc67ac94461ca92b20231da905f56fc732a6236c7688fe",
       "src": "modules/default-on/test-graph.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -887,7 +887,7 @@
     {
       "base_hash": "sha256:7308803f1457cdf5ab8c1d422b02821af01b3526eee089e2b320a0615641dbe5",
       "dst": "dev/tools/_test_graph/languages/rust/reader.py",
-      "hash": "sha256:6d05aad3fd534048f6187e55645c89b8ab92283374692a74267629d527377b5a",
+      "hash": "sha256:c9af0af893da11016208853c7ab007d612ddd75298bd08ba7bb69115e3f3e6da",
       "src": "modules/default-on/_test_graph/languages/rust/reader.py",
       "verbatim": true
     },
