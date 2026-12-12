@@ -309,6 +309,17 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
                                                 "class ReceiverTest { static class Holder { Member Visible; }\n"
                                                 "static class Member { void make() {} }\n"
                                                 "void call(Holder pkg) { pkg.Visible.make(); } }\n")
+        outer = "lib/pkg/Outer.java"
+        files[outer] = ("// Promises:\n// - Keep the nested type.\npackage pkg;\n"
+                        "public class Outer { public static class Inner {} }\n")
+        nested = set()
+        for name, scope, spelling in (
+                ("SameNestedTest", "package pkg;\n", "Outer.Inner"),
+                ("WildcardNestedTest", "package elsewhere;\nimport pkg.*;\n", "Outer.Inner"),
+                ("QualifiedNestedTest", "package elsewhere;\n", "pkg.Outer.Inner")):
+            path = f"tests/java/{name}.java"
+            files[path] = guard + scope + f"class {name} {{ {spelling} value; }}\n"
+            nested.add(path)
     if language == "julia":
         files["tests/julia/test_import.jl"] = '# Guards:\n# - lib/lib.jl\ninclude("../../lib/lib.jl")\nusing .Lib: hidden\nhidden()\n'
         files["lib/with_include.jl"] = 'module Other\nexport shown2\ninclude("parts.jl")\nend\n'
@@ -379,13 +390,13 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
             imported, wildcard, qualified, static, receiver, shadow = (
                 f"tests/java/{name}Test.java" for name in ("Import", "Wildcard", "Qualified", "Static", "Receiver", "Shadow"))
             assert rows[imported]["private_reach"] == rows[qualified]["private_reach"] == 0
-            for path in (wildcard, static, shadow):
+            for path in (wildcard, static, shadow, *sorted(nested)):
                 assert rows[path]["private_reach"] is None, rows[path]
                 assert f"partial:{path}" in text
             config = select.load_config(root)
             tree, ids = select.read_worktree(root, config)
             keys = select.result_keys(tree, ids, config)
-            for path in (wildcard, static, shadow):
+            for path in (wildcard, static, shadow, *sorted(nested)):
                 assert not select.key_mismatch(keys[path], keys[path])
             watched = {imported, wildcard, qualified, static, receiver}
             for package, expected in (("pkg", {imported, wildcard, qualified, static}),
@@ -393,6 +404,14 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
                 source = f"lib/{package}/Visible.java"
                 after = {**tree, source: tree[source].replace(b"Version one", b"Version two")}
                 assert set(select.select_tests(tree, after, config)["selected"]) & watched == expected
+
+            (root / outer).write_text(files[outer].replace("Keep the nested type.", "Extend the nested type."),
+                                      encoding="utf-8")
+            updated, updated_ids = select.read_worktree(root, config)
+            assert set(select.select_tests(tree, updated, config)["selected"]) & (watched | nested) == nested
+            after_keys = select.result_keys(updated, updated_ids, config)
+            assert all(select.key_mismatch(keys[path], after_keys[path]) for path in nested)
+            (root / outer).write_bytes(tree[outer])
 
             source = root / "lib/alternate/Visible.java"
             source.write_bytes(b"\xff")

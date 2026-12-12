@@ -126,23 +126,39 @@ def complete_snapshot(code, modules, inputs, config):
                 found, uncertain = _qualified_type_links(reference, types, package, path, bound=name)
                 links.extend(found)
                 partial |= uncertain
+
+        def simple_type_links(name):
+            """Resolve a simple type name, returning None if it may instead name a package."""
+            if name in summary['kinds']:
+                return []
+            if name in explicit:
+                found, _uncertain = _qualified_type_links(explicit[name], types, package, path, bound=name)
+                return found
+            owners = _visible_type_owners(types, package, name, package, path)
+            if not owners:
+                owners = [owner for target in on_demand for owner in
+                          _visible_type_owners(types, target, name, package, path)]
+            return [(name, owner, name) for owner in owners] if owners else None
+
         body = re.sub(r'\b(?:package|import)\s+[^;]+;', '', text)
         for match in _QUALIFIED_TYPE.finditer(body):
             reference = re.sub(r'\s+', '', match[1] or match[2])
-            found, uncertain = _qualified_type_links(reference, types, package, path)
+            outer = reference.partition('.')[0]
+            found = simple_type_links(outer)
+            if found is None:
+                found, uncertain = _qualified_type_links(reference, types, package, path)
+            else:
+                uncertain = bool(found)
             links.extend(found)
             partial |= uncertain
         body = _QUALIFIED_TYPE.sub(' ', body)
         for name in type_names & set(re.findall(r'\w+', body)):
             escaped, bare = re.escape(name), r'(?<![\w.$])' + re.escape(name)
             partial |= bool(re.search(r'\.\s*' + escaped + r'\b', body))
-            if name in explicit or name in summary['kinds']:
+            if name in explicit:
                 continue
-            owners = _visible_type_owners(types, package, name, package, path)
-            if not owners:
-                owners = [owner for target in on_demand for owner in
-                          _visible_type_owners(types, target, name, package, path)]
-            if not owners:
+            found = simple_type_links(name)
+            if not found:
                 continue
             qualified = re.search(bare + rf'\s*\.\s*{_IDENTIFIER}', body)
             rest = re.sub(bare + r'\s*\.', '', body)
@@ -150,8 +166,8 @@ def complete_snapshot(code, modules, inputs, config):
             partial |= shadowed
             type_use = re.search(_TYPE_POSITION + escaped + r'\b|' + bare + rf'\s+{_IDENTIFIER}\b', body)
             if type_use or (qualified and not shadowed):
-                links.extend((name, owner, name) for owner in owners)
-                partial |= len(owners) > 1
+                links.extend(found)
+                partial |= len(found) > 1
             else:
                 remaining = re.sub(r'\b(?:boolean|byte|short|int|long|float|double|char)\s+' + escaped + r'\b', '', body)
                 partial |= bool(re.search(bare + r'\b', remaining))
