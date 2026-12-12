@@ -3,7 +3,7 @@
 <!-- claim-check-allow: dev/tools/run_security_verification.py, dev/collaboration_agreement.md, dev/tools/pulse.py -->
 
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-upgrade-leftovers.md](../proposals/archive/2026-12-11-claude-upgrade-leftovers.md)
-**Status**: awaiting-code-review
+**Status**: revising-code
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/protected-surfaces.md`; `dev/rules/testing.md`; `dev/agent_collaboration.md`
@@ -307,6 +307,10 @@ test fixtures with the existing upgrade fixtures and read the available
 
 I read the saved graph evidence and the changed test guards. I did not rerun
 the graph, repeat the adopter replays, or run a native check on another host.
+
+## Evidence added during code revision — Codex — 2026-12-11
+
+The modflow_tools inventory replay passed with Cairn at `03f54ba75` in a disposable checkout whose only tag was `v0.11.0`. I used the inventory and selected roster from `771fcf08^1`, with a one-byte edit to the `claim-check` entry. Reconciliation removed the retired `incident-trackers` entry, refreshed the `security-verification` path, and preserved the edited entry byte for byte with a note. I ran the reconciler directly. The tagged upgrade through the public command is recorded above.
 
 ## Implementation closeout -- <agent> -- <YYYY-MM-DD>
 
