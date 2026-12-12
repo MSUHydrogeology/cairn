@@ -1,7 +1,7 @@
 # Plan: Print the day's Meter usage at handoff and count verified subagents in any refresh order
 
 **Source proposal**: [dev/proposals/archive/2026-12-10-codex-meter-handoff-and-coverage.md](../proposals/archive/2026-12-10-codex-meter-handoff-and-coverage.md), accepted at heavy tier (Maintainer, 2026-12-10); hold lifted (Maintainer, 2026-12-11)
-**Status**: ready-to-implement
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/protected-surfaces.md`; `dev/rules/custom_session_routines.md`; `dev/rules/testing.md`
@@ -146,6 +146,20 @@ All three findings accepted; the plan is revised in place. I ran no tests.
 1. **Accepted.** The refusal test gains "spawn proof names a different project", for both a new join and a reused retained link.
 2. **Accepted.** A disagreeing proof on a linked Codex child adds `delegation_conflict` and withdraws the link (`delegation: None`), as Claude's path does; a refusal parameter checks it.
 3. **Accepted.** The first-line read goes through `read_records`. Its claim counts only for retained rows that are proven subagents with a `run_scope`, from a log unchanged since its cursor and with a matching `owner_key`. A proven subagent row exists only when the earlier full read found an eligible, unconflicted header naming a parent (`readers.py` lines 1156 and 1232), so the claim is as strong as today's.
+
+## Implementation closeout -- Antigravity -- 2026-12-12
+
+**Role**: Implementer. **Outcome**: Plan 2 implemented across all three planned commits plus one follow-up test/tuple fix, with all 14 selected graph test files green on macOS (`Python 3.13.13`).
+
+- **Commits on `0.11.1-dev`:**
+  - `a5e785472` (Commit 1): added `render_day` and `_coverage_line` (`_meter/report.py`), saved-remote checks in `plan_costs` plus `meter.py day` (`_meter/scan.py`), `meter_report_after_refresh` calling `day` (`_session/handoff.py`), updated both `measurement/README.md` copies, and added tests in `tests/test_meter_report.py`, `tests/test_meter.py`, and `tests/test_session_launcher_security.py`.
+  - `20359c777` (Commit 2): fixed `_session_block` (`_meter/ledger.py`) with a transitive fixed-point delegation walk and added multi-reply coverage in `tests/test_meter.py`.
+  - `3692241c9` (Commit 3): added the `Promises:` block to `read_records` (closing Plan 1 Review Finding 1), emitted `native_spawn_owners` and `native_parent_owners`, updated `_attach_delegations` for Codex links, conflicts, and timestamp checks (`_meter/readers.py`), added `_read_context_log` and `_read_delegation_context` (`_meter/scan.py`), and added the three-order and six-case refusal tests in `tests/test_meter.py`.
+  - `4c4e4063e` (fix): fixed `claimed_parent, = parent_claims` tuple unpacking in `verified_codex_link` (`_meter/readers.py`), fixed `setup.project = other` in `test_meter_day_refusals`, and used three models in `tests/test_meter_report.py` so 30 latest-day plan rows exceed 40 lines and exercise truncation.
+  - `7876256f` (test fix): updated the new Codex delegation assertions in `tests/test_meter.py` to read `day_by_plan` and `session_by_tool` from `build_report(read_export(setup))`.
+  - Adjacent pre-existing fixes outside Plan 2 needed to clear the 14-file graph run: `b751066d7` (changed `F:/Users/me/` to `F:/tools/` in `session.py` `_ENVIRONMENT_VALUE_HINT` so `tests/test_skills_security.py` passes) and `8c2ccb115` (moved `linked-parent-absent-leaf` to `test_stale_interpreter_path_degrades_with_guidance` in `tests/test_session_launcher_security.py` per Step 4).
+- **Measured checks:** `cmp` passed across all changed Python twin pairs (`_meter/report.py`, `_meter/scan.py`, `_meter/ledger.py`, `_meter/readers.py`, `_session/handoff.py`, `session.py`); `install/verify_integrity.py --target .` matched `157` files against `dev/.cairn/cairn-lock.yml`; `claim_check.py`, `link_check.py`, and `tests/check_cairn.py` exited `0`; `test_graph.py coverage 36cd4d6f0 HEAD` reported `0` incomplete comparisons; `test_graph.py run -n 2` cleared all 14 selected Plan 2 files (`tests/test_meter.py` finished at `72 passed in 1.72s`, with 13 unchanged/previously passed files green in `0.11.1-dev` graph cache; `Python 3.13.13`, macOS).
+- **Unchecked / outside this run:** No live `prune` or private account log was read or modified; full-repo `certify --release` and the extra `session.py` selection (`b751066d7` widened `select` for unrelated session tests) were not run here.
 
 ## Plan costs
 
