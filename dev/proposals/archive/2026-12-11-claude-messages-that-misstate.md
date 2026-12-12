@@ -54,7 +54,7 @@ Each item keeps its refusal and exit code. New text from a host, a file or a pro
 
 **Fit and cost.** The changes are in six shipped Python files and two READMEs, each with its `dev/tools/` copy. Nothing new is added beyond the Meter's internal part name; there is no new option, file or public name. After `remote.py` changes, every launcher copy must be refreshed, as its module page already says for any edit.
 
-**Overlaps.** Items 1 and 2 edit `remote.py`, which the [#120 proposal](archive/2026-12-11-claude-adopter-environment-record.md) (`sync` runs `environment init` on the host) and #122 (per-host environment variables) also edit. Items 5 and 6 edit `environment.py` and `session.py`, which the #120 and [#123](archive/2026-12-11-claude-environment-folders.md) proposals also edit. Item 4 is in the Meter, beside the accepted, on-hold [Meter handoff proposal](archive/2026-12-10-codex-meter-handoff-and-coverage.md). These are message lines in different functions, so the order only decides who rebases; I suggest landing this after #120 and #123.
+**Overlaps.** Items 1 and 2 edit `remote.py`, which the [#120 proposal](2026-12-11-claude-adopter-environment-record.md) (`sync` runs `environment init` on the host) and #122 (per-host environment variables) also edit. Items 5 and 6 edit `environment.py` and `session.py`, which the #120 and [#123](2026-12-11-claude-environment-folders.md) proposals also edit. Item 4 is in the Meter, beside the accepted, on-hold [Meter handoff proposal](2026-12-10-codex-meter-handoff-and-coverage.md). These are message lines in different functions, so the order only decides who rebases; I suggest landing this after #120 and #123.
 
 **Tier.** Light. The tier rule gives heavy when a change "alters what a high-risk surface does or accepts"; these change only printed text. Item 7 edits the content scanner, which the proposal template's triage lists as a Security Review trigger, but the assurance-path list scopes that to changes in what the surface does or accepts. Its new `details` text comes from the roots manifest, a tracked file the scanner already reads, and reaches the terminal through `_safe_render` as every child's `details` does today. If the reviewer or the Maintainer reads the trigger more strictly, item 7 can be split into its own heavy change and items 1 to 6 stay light.
 
@@ -152,7 +152,7 @@ I accept all four findings and both smaller points. Items 4 and 5 stand as writt
 **Elapsed**: unknown
 **Tokens**: unknown
 
-**ACCEPTED at light tier.** Recorded by Claude Opus 5.5 at the Maintainer's direction. Claude recommended light tier, with implementation held until the [#120 proposal](archive/2026-12-11-claude-adopter-environment-record.md), being revised under the Maintainer's direction of the same day, settles, since both edit the same files. Claude asked: "Do you accept the #121 messages proposal at light tier?" The Maintainer wrote:
+**ACCEPTED at light tier.** Recorded by Claude Opus 5.5 at the Maintainer's direction. Claude recommended light tier, with implementation held until the [#120 proposal](2026-12-11-claude-adopter-environment-record.md), being revised under the Maintainer's direction of the same day, settles, since both edit the same files. Claude asked: "Do you accept the #121 messages proposal at light tier?" The Maintainer wrote:
 
 > I accept the #121 messages proposal at light tier
 
@@ -168,4 +168,4 @@ The checks above ran on Mac with Python 3.13.13. I verified the six Python tool 
 
 The Mac graph at `d8f68b9b2` recorded `tests/test_remote_tool.py`, `tests/test_meter.py`, `tests/test_test_graph_port.py` and `tests/test_session_environment.py` green. All 288 cases passed with Python 3.13.13 and four workers in 612.23 seconds. The coverage comparison from `4b53e4559` to `d8f68b9b2` exited 0.
 
-I checked both comments on [issue #121](https://github.com/MSUHydrogeology/cairn/issues/121). The Meter probe covers the rejected ratio label from LHM. The [content-check adopter proof](../plans/archive/2026-12-11-content-check-names-the-gap.md) covers the untracked Operator page.
+I checked both comments on [issue #121](https://github.com/MSUHydrogeology/cairn/issues/121). The Meter probe covers the rejected ratio label from LHM. The [content-check adopter proof](../../plans/archive/2026-12-11-content-check-names-the-gap.md) covers the untracked Operator page.

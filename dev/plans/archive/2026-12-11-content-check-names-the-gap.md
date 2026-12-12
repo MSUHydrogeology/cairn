@@ -192,7 +192,7 @@ Commit `9d6e359cd` addresses all three review findings. The reported root adds n
 
 In a disposable project with a tracked file under an excluded archive, the dispatcher returned DEGRADED with exit 20 and withheld the sole name. The audit returned 2 and listed it. Both diagnostics referred to the audited set. The checks of the matching scanner copies and 157 installed records passed after the repair.
 
-The Mac graph at `9d6e359cd` saved `tests/test_security_stack.py` green with Python 3.13.13 and four workers. It ran 121 passing cases in 28.02 seconds with zero skips. The coverage comparison from `2e7febfcc` to `9d6e359cd` exited 0. The six other message fixes remain in the [accepted light proposal](../../proposals/2026-12-11-claude-messages-that-misstate.md).
+The Mac graph at `9d6e359cd` saved `tests/test_security_stack.py` green with Python 3.13.13 and four workers. It ran 121 passing cases in 28.02 seconds with zero skips. The coverage comparison from `2e7febfcc` to `9d6e359cd` exited 0. The six other message fixes remain in the [accepted light proposal](../../proposals/archive/2026-12-11-claude-messages-that-misstate.md).
 
 ## Plan costs
 

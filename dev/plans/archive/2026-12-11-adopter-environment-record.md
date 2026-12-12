@@ -51,7 +51,7 @@ Each commit refreshes its lock rows in `dev/.cairn/cairn-lock.yml` by script, as
 
 Doctrine surface: none; descriptive and shipped text only, plus the one rule-file fact above. At closeout: `CHANGELOG.md` and board rows.
 
-**Overlaps**, commits serialized: the [#122 plan](../2026-12-11-remote-shared-hosts-and-env.md) edits `remote.py` and `native.child_env` but not `sync`'s binding step; the [messages proposal](../../proposals/2026-12-11-claude-messages-that-misstate.md) waits for #120.
+**Overlaps**, commits serialized: the [#122 plan](../2026-12-11-remote-shared-hosts-and-env.md) edits `remote.py` and `native.child_env` but not `sync`'s binding step; the [messages proposal](../../proposals/archive/2026-12-11-claude-messages-that-misstate.md) waits for #120.
 
 ## Scope check
 
