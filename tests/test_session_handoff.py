@@ -4,22 +4,16 @@ Covers the reflection prune and its grammar, the meter refresh around a handoff,
 and how the handoff prints what a child process wrote.
 
 Guards:
+- templates/skills/_lib/tool_startup.py
 - templates/skills/_lib/_session/handoff.py
-- dev/tools/_session/handoff.py
 - templates/skills/_lib/session.py
 - templates/skills/_lib/git_read.py
-- dev/tools/session.py
-- install/_scaffold/install.py
-- install._scaffold.config._MODULE_MAPPINGS
-- install._scaffold.cli.main
 
 Whole-file guard reasons:
+templates/skills/_lib/tool_startup.py — the template launcher loads this sibling before the test can call the session component.
 templates/skills/_lib/_session/handoff.py — the tests drive this component through the real command and read its refusals and output.
-dev/tools/_session/handoff.py — the installed twin of the component; the tests read it beside the template copy.
 templates/skills/_lib/session.py — the test loads the whole module and drives its interpreter-binding, refusal and terminal-encoding paths.
 templates/skills/_lib/git_read.py — the tracked-interpreter refusal reads Git's file list through this module (the checkout cases run real git), so what it returns decides whether the program is refused.
-dev/tools/session.py — the test asserts this copy is byte for byte the template copy it loads.
-install/_scaffold/install.py — the test installs the tool through the installer and runs the installed copy, so the bytes the installer writes matter.
 
 Checks:
 - The reflection prune removes only grammar matches older than the cutoff, previews the same set in a dry run, and refuses a linked folder.

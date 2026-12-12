@@ -5,6 +5,8 @@ projects: the safety layer's marker and lock, interpreter fallbacks, contained
 writes and meter refresh, and terminal output that must never carry raw project text.
 
 Guards:
+- templates/skills/_lib/tool_startup.py
+- dev/tools/tool_startup.py
 - templates/skills/_lib/_session/
 - templates/skills/_lib/session.py
 - templates/skills/_lib/git_read.py
@@ -18,17 +20,15 @@ Guards:
 - dev/tools/_intent/identity.py
 - dev/tools/_intent/record_io.py
 - dev/tools/_intent/shared.py
-- install/_scaffold/install.py
-- install._scaffold.config._MODULE_MAPPINGS
-- install._scaffold.cli.main
 
 Whole-file guard reasons:
+templates/skills/_lib/tool_startup.py — the template launcher loads this sibling before the test can call the session component.
+dev/tools/tool_startup.py — the real-command fixture copies this helper with the development launcher, which loads it before running session-end.
 templates/skills/_lib/_session/ — these tests run whole commands, which load and exercise every file of the package.
 templates/skills/_lib/session.py — the test loads the whole module and drives its interpreter-binding, refusal and terminal-encoding paths.
 templates/skills/_lib/git_read.py — the tracked-interpreter refusal reads Git's file list through this module (the checkout cases run real git), so what it returns decides whether the program is refused.
 dev/tools/session.py, dev/tools/git_read.py, dev/tools/intent.py and the seven `dev/tools/_intent/` modules -- the real-command test copies them into a scratch repository and runs `session-end` and the intent `claim` and `release` commands as subprocesses; the package is imported as one unit.
 dev/tools/session.py — the test asserts this copy is byte for byte the template copy it loads.
-install/_scaffold/install.py — the test installs the tool through the installer and runs the installed copy, so the bytes the installer writes matter.
 
 Checks:
 - Session end is reflection-only by default; a handoff without its marker refuses without writing.

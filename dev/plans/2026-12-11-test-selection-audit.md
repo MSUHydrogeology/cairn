@@ -330,6 +330,16 @@ The reference-script checks call `scan_targets` to confirm the installed Python 
 
 The other whole-file declarations in the measured group retain their documented reason. The notice file guard stays in place. The existing exception for the notice test's wider licensing and byte-copy check is awaiting the Maintainer's decision. The data-file promises stay in their readers because the guarded data is the test input.
 
+### Batch 4
+
+The contained-file, handoff, lock and skill-copy tests load the session source from `templates/skills/_lib/session.py`. Its loader opens the startup helper in the same folder. Their fixture and imports reach template components and temporary project paths. They do not invoke the scaffold command, read a scaffold manifest, or copy `install/`. A source search for the installer and its entry points found the expected calls in the scope-reduction test. It found none in the four component tests or in their Git, fixture and repository-root helpers.
+
+The launcher-security test separately uses `tests/_session_tree.py` to copy the development session launcher, its startup and Git helpers, and its session package into the throwaway project. The real subprocess then runs session-end. That test also reads the installed launcher in its identical-bytes assertion. Its fixture copies the work-intent package. None of these routes runs the scaffold installer.
+
+The five session files have now dropped the obsolete installer declarations and named their actual startup helper. In the four component files, I removed the claimed development twins that their fixtures never read. The lock cases use the template lock helpers and ordinary Python child processes. They contain no subprocess call to work-intent commands, so I removed the copied-launcher test's stale work-intent declarations from that file. The real launcher-security test keeps its development and work-intent guards. Loading the bootstrap modules, as the scaffold loader tests do, still needs whole-file guards for the files whose import it verifies.
+
+I retained the whole profile and plan template guards for the scope-reduction cases, which install both profiles and compare the full template bytes. I retained the whole onboarding seed and planning templates where the onboarding test counts the rendered setup pointer. The skills-install and protected edit-check files retain their active install and refusal paths. The five test edits change module docstrings only. Parsing each edited file and removing its first docstring gave the same syntax tree as the original.
+
 ## Security Review inputs
 
 - The protected set above.

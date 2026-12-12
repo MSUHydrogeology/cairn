@@ -1,32 +1,16 @@
 """The handoff lock: who holds it, how a dead holder is reclaimed, and how liveness is read.
 
 Guards:
+- templates/skills/_lib/tool_startup.py
 - templates/skills/_lib/_session/lock.py
-- dev/tools/_session/lock.py
 - templates/skills/_lib/session.py
 - templates/skills/_lib/git_read.py
-- dev/tools/session.py
-- dev/tools/git_read.py
-- dev/tools/intent.py
-- dev/tools/_intent/__init__.py
-- dev/tools/_intent/cli.py
-- dev/tools/_intent/conflict.py
-- dev/tools/_intent/hooks.py
-- dev/tools/_intent/identity.py
-- dev/tools/_intent/record_io.py
-- dev/tools/_intent/shared.py
-- install/_scaffold/install.py
-- install._scaffold.config._MODULE_MAPPINGS
-- install._scaffold.cli.main
 
 Whole-file guard reasons:
+templates/skills/_lib/tool_startup.py — the template launcher loads this sibling before the test can call the session component.
 templates/skills/_lib/_session/lock.py — the tests drive this component through the real command and read its refusals and output.
-dev/tools/_session/lock.py — the installed twin of the component; the tests read it beside the template copy.
 templates/skills/_lib/session.py -- the tests load the module and drive `main` through session end, the handoff lock, interpreter resolution and the stale-binding path, which spans the file.
 templates/skills/_lib/git_read.py -- `session.py` reads Git state through it for the binding and interpreter checks.
-dev/tools/session.py, dev/tools/git_read.py, dev/tools/intent.py and the seven `dev/tools/_intent/` modules -- the real-command test copies them into a scratch repository and runs `session-end` and the intent `claim` and `release` commands as subprocesses; the package is imported as one unit.
-dev/tools/session.py — the test asserts this copy is byte for byte the template copy it loads.
-install/_scaffold/install.py — the test installs the tool through the installer and runs the installed copy, so the bytes the installer writes matter.
 
 Checks:
 - A live holder blocks a second handoff even past the lease; a dead holder with an expired lease is reclaimed; a fresh lease is not stolen.
