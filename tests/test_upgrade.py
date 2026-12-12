@@ -3958,6 +3958,8 @@ def test_upgrade_from_0101_refreshes_only_shipped_inventory_entries(tmp_path: Pa
     edited = (b"Adopter note before the inventory.\n\n" + edited
               + b"\nAdopter note after the inventory.\n")
     inventory.write_bytes(edited)
+    (project / "notes.md").write_text("Run `dev/tools/run_security_verification.py`.\n",
+                                     encoding="utf-8")
     _commit_all(project)
 
     stage = _upgrade(project, "--stage", root=pinned)
@@ -3965,6 +3967,10 @@ def test_upgrade_from_0101_refreshes_only_shipped_inventory_entries(tmp_path: Pa
     assert "inventory entry claim-check is kept" in stage.stderr
     applied = _upgrade(project, "--apply", root=pinned)
     assert applied.returncode == 0, applied.stdout + applied.stderr
+    assert any("'notes.md'" in line
+               and "dev/tools/run_security_verification.py" in line
+               and "moved to dev/tools/security_verification.py" in line
+               for line in applied.stdout.splitlines()), applied.stdout
 
     after = inventory.read_bytes()
     assert b"dev/tools/security_verification.py" in after

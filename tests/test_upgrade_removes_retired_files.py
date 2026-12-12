@@ -14,6 +14,7 @@ Guards:
 - install._scaffold.upgrade.cmd_upgrade
 - install._scaffold.upgrade._classify_retired_records
 - install._scaffold.config._RETIRED_INSTALLS
+- install._scaffold.install.install_manifest
 - install._scaffold.security._assert_safe_write
 - install._scaffold.security._remove_unchanged_file
 - install._scaffold.security._write_by_replacing
@@ -41,6 +42,7 @@ import pytest
 
 from install import scaffold as s  # noqa: E402
 from install._scaffold import config as C  # noqa: E402
+from install._scaffold.install import install_manifest
 
 from tests._repo_root import repository_root
 
@@ -60,6 +62,13 @@ def _git_blob(blob: str) -> subprocess.CompletedProcess[bytes]:
         ["git", "-C", str(ROOT), "cat-file", "blob", blob],
         capture_output=True, check=False, timeout=60,
     )
+
+
+def test_retired_file_replacements_are_installed():
+    installed = {dst for _, dst, _ in install_manifest()}
+    for _, old_path, _, _, replacement in C._RETIRED_INSTALLS:
+        if replacement is not None:
+            assert replacement.split()[0] in installed, (old_path, replacement)
 
 
 # ---------------------------------------------------------------------------
@@ -1227,7 +1236,7 @@ def test_plan_to_an_older_ref_never_labels_a_shipped_file_retired(
     # A list row for a template that the running tree still ships is not retired,
     # whatever an older ref says.
     monkeypatch.setattr(U, "_RETIRED_INSTALLS", (
-        (notice[0], notice[1], False, ((hashlib.sha256(b"x").hexdigest(), "a" * 40, "b" * 40),)),
+        (notice[0], notice[1], False, ((hashlib.sha256(b"x").hexdigest(), "a" * 40, "b" * 40),), None),
         *C._RETIRED_INSTALLS))
     code, out, _err = _upgrade(capsys, project, "--plan", "--to", "v0.3.0")
     assert code == 0, out

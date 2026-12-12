@@ -314,7 +314,7 @@ The legacy `dev/.cairn/local-env.json` ignore rule is retained, but that file is
 never read or migrated. Native Windows junction/reparse handling remains an
 acceptance check and is not claimed by this document until measured there.
 
-Upgrade reads the adopter's installed Git hooks in every mode, as an advisory, which the lock does not record and whose folder `core.hooksPath` may place outside the project; it prints each hook's name and never its text, names a hook it cannot read as unchecked, and never changes an exit code. While the 0.8.1 documentation-plan move is pending, the same upgrade run also reads the text files that Git lists, under a size cap and without following links, to name the files that still hold the old path, and prints each name escaped.
+Upgrade reads the adopter's installed Git hooks in every mode, as an advisory, which the lock does not record and whose folder `core.hooksPath` may place outside the project; it prints each hook's name and never its text, names a hook it cannot read as unchecked, and never changes an exit code. On `--plan` and after a successful `--apply`, upgrade checks tracked text files that the lockfile does not record, plus the slots of those it does, for moved and retired Cairn paths. It skips Cairn's internal records and archived history, bounds its reads, and skips links. The report prints escaped file names and references from Cairn's own tables. It leaves the upgrade exit code unchanged.
 
 ### The default-on security-verification dispatcher — a shipped file that runs a child
 

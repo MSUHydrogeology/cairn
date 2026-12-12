@@ -83,7 +83,7 @@ from .security import (
     _write_by_replacing,
     ScaffoldSecurityError,
 )
-from .merge import SlotError, merge_file
+from .merge import SlotError, merge_file, parse_slots
 from .slotmerge import substitute_tokens
 from .layout_migration import (
     JOURNAL as _LAYOUT_JOURNAL,
@@ -145,6 +145,7 @@ from .install import (
     _optional_modules_block,
     _ONBOARDING_PRESETS,
     fan_out_skills,
+    install_manifest,
     ModuleDiscoveryConflict,
     model_selection_notice_lines,
     onboarding_optional_modules,
@@ -853,7 +854,7 @@ def _classify_retired_records(
     """
     rows = {
         (src, dst): (verbatim, [digest for digest, _commit, _blob in digests])
-        for src, dst, verbatim, digests in _RETIRED_INSTALLS
+        for src, dst, verbatim, digests, _replaced_by in _RETIRED_INSTALLS
     }
     records = [r for r in (lock.get("files") or []) if isinstance(r, dict)]
     tokens = {str(k): str(v) for k, v in (lock.get("tokens") or {}).items()}
@@ -4006,8 +4007,8 @@ def _apply_upgrade(
       ordinary apply and reports unresolved copy work for session-start retry.
     - Refuses a staged replacement of the project's existing portable sweep policy.
 
-    ``force`` (the ``--force`` flag) overrides the Layer-3 dirty-tree guard
-    (#56) and runs no git: ``--apply`` refuses when its write-set would overwrite
+    ``force`` (the ``--force`` flag) skips the Layer-3 dirty-tree Git check
+    (#56): ``--apply`` refuses when its write-set would overwrite
     a tracked file the adopter has uncommitted edits in (a concurrent session's
     in-flight work), and stops, naming ``--force``, when the edit check cannot
     tell (`_EditCheckCannotTell`)."""
@@ -4079,7 +4080,7 @@ def _apply_upgrade(
     # area's editable observation list. Retired records are not upgrade
     # destinations. A known renamed vendor wrapper is resolved from the live
     # project too, including a directory now occupying its resolved name.
-    retired = {(src, dst) for src, dst, _verbatim, _digests in _RETIRED_INSTALLS
+    retired = {(src, dst) for src, dst, _verbatim, _digests, _replaced_by in _RETIRED_INSTALLS
                if not (templates_root / src).exists()}
     lock_files = lock.get("files", [])
     if (not isinstance(lock_files, list)
@@ -5519,6 +5520,176 @@ def _documentation_plan_move_lines(target: Path) -> list[str]:
     return [_DOCPLAN_BRIDGE]
 
 
+def _old_path_names() -> tuple[re.Pattern[str], dict[str, str]]:
+    """Match old paths and base names that Cairn no longer ships."""
+    installed = {Path(dst) for _, dst, _ in install_manifest()}
+    current_names = {path.name for path in installed}
+    current_stems = {path.stem for path in installed}
+    full = {}
+    bases = {}
+    stems = {}
+    moves = [(old, new, f"moved to {new}")
+             for _, _, old, _, _, new in _LAYOUT_MOVES]
+    retired = [(old, None, f"retired; replaced by {replacement}" if replacement else "retired")
+               for _, old, _, _, replacement in _RETIRED_INSTALLS]
+    for old, new, detail in retired + moves:
+        path = Path(old)
+        if path in installed:
+            continue
+        full[old] = detail
+        if (path.name in current_names or (new and path.name == Path(new).name)
+                or not ("_" in path.stem or "-" in path.stem)):
+            continue
+        bases[path.name] = detail
+        if path.suffix == ".py" and path.stem not in current_stems:
+            stems[path.stem] = detail
+
+    alternatives = [
+        "|".join(re.escape(name) for name in sorted(names, key=lambda n: (-len(n), n)))
+        or r"(?!)"
+        for names in (full, bases, stems)
+    ]
+    paths, filenames, modules = alternatives
+    path_end = r"(?![\w/\\-]|\.[\w.])"
+    pattern = re.compile(
+        rf"(?<![\w./\\-])(?:\./)?(?P<path>{paths}){path_end}"
+        rf"|(?<![\w.-])(?P<filename>{filenames}){path_end}"
+        rf"|(?:^[ \t]*import[ \t]+|(?<=[ \t\"'])-m[ \t]+)"
+        rf"(?P<module>{modules})(?![\w./\\-])"
+        rf"|^[ \t]*from[ \t]+(?P<from_module>{modules})(?=[ \t]+import\b)",
+        re.MULTILINE,
+    )
+    names = {name: f"{name} ({detail})" for name, detail in (full | bases | stems).items()}
+    return pattern, names
+
+
+def _old_path_lines(
+    target: Path, lock: dict[str, Any] | None = None, *, full_list: bool = False,
+) -> list[str]:
+    """List possible old-path references without changing the upgrade result."""
+    failed = "  Could not list old paths. Search for them by hand."
+    file_limit = 256 * 1024
+    bytes_left = 256 * 1024 * 1024
+    max_files = 20_000
+    try:
+        if lock is None:
+            _assert_safe_write(target / _LOCKFILE_REL, target)
+            lock = read_lockfile(target)
+            if lock is None:
+                return [failed]
+        recorded = {rec["dst"] for rec in lock.get("files", [])}
+        answer = _git_in_project(target, ["ls-files", "-z", "--cached", "--stage"],
+                                 32 * 1024 * 1024)
+        if isinstance(answer, str) or answer[0] != 0:
+            return [failed]
+        pattern, labels = _old_path_names()
+        checked = set()
+        hits = []
+        skipped = []
+        limit_reached = False
+        for entry in answer[1].split(b"\0"):
+            if not entry:
+                continue
+            head, tab, raw_name = entry.partition(b"\t")
+            if not tab or not raw_name:
+                raise ValueError("invalid Git index listing")
+            mode = head.partition(b" ")[0]
+            name = os.fsdecode(raw_name)
+            path = Path(name)
+            if (mode == b"160000" or name in checked or name == "CHANGELOG.md"
+                    or name.startswith(("dev/.cairn/", "dev/proposals/archive/", "dev/plans/archive/"))):
+                continue
+            if len(checked) >= max_files or bytes_left == 0:
+                limit_reached = True
+                break
+            checked.add(name)
+            shown = ascii(name)
+            if (path.is_absolute() or path.drive or path.parts != tuple(name.split("/"))
+                    or ".." in path.parts or path.parts[0].casefold() == ".git"):
+                skipped.append(f"    {shown} (an unsafe path)")
+                continue
+            path = target / path
+            try:
+                _assert_safe_write(path, target)
+            except (ScaffoldSecurityError, OSError, RuntimeError):
+                skipped.append(f"    {shown} (a link or an unsafe path)")
+                continue
+            try:
+                info = path.lstat()
+            except FileNotFoundError:
+                continue
+            except OSError:
+                skipped.append(f"    {shown} (refused by the safe read)")
+                continue
+            if mode == b"120000" or stat.S_ISLNK(info.st_mode):
+                skipped.append(f"    {shown} (a link)")
+                continue
+            if any(unicodedata.category(char) == "Cc" for char in name):
+                skipped.append(f"    {shown} (a control character in the name)")
+                continue
+            if not stat.S_ISREG(info.st_mode):
+                skipped.append(f"    {shown} (refused by the safe read)")
+                continue
+            if info.st_size > file_limit:
+                skipped.append(f"    {shown} (over 256 KiB)")
+                continue
+            # The safe reader can read one extra byte to detect a growing file.
+            # Reserve it, and charge the whole allowance if the read fails.
+            if info.st_size >= bytes_left:
+                limit_reached = True
+                break
+            read_limit = min(file_limit, bytes_left - 1)
+            try:
+                raw = _read_regular_bytes(path, limit=read_limit)
+            except (ScaffoldSecurityError, OSError):
+                bytes_left -= read_limit + 1
+                skipped.append(f"    {shown} (refused by the safe read)")
+                continue
+            if raw is None:
+                continue
+            bytes_left -= len(raw)
+            if b"\0" in raw:
+                continue
+            try:
+                body = raw.decode("utf-8")
+            except UnicodeDecodeError:
+                skipped.append(f"    {shown} (not UTF-8)")
+                continue
+            if name in recorded:
+                if not pattern.search(body):
+                    continue
+                try:
+                    texts = [slot.body for slot in parse_slots(body)]
+                except SlotError:
+                    skipped.append(f"    {shown} (unreadable slot markers)")
+                    continue
+            else:
+                texts = [body]
+            matches = {labels[match[match.lastgroup]]
+                       for text in texts for match in pattern.finditer(text)}
+            if matches:
+                hits.append(f"    {shown}: {', '.join(sorted(matches))}")
+
+        lines = []
+        clipped = False
+        for title, rows in (("Files that may still name moved or retired Cairn paths", hits),
+                            ("Files skipped by the old-path check", skipped)):
+            if rows:
+                lines.append(f"\n  {title}:")
+                lines.extend(rows if full_list else rows[:20])
+                if not full_list and len(rows) > 20:
+                    lines.append(f"    ... and {len(rows) - 20} more file(s).")
+                    clipped = True
+        if clipped:
+            lines.append("  Run `upgrade --plan --full-list` to see every listed file.")
+        if limit_reached:
+            lines.append("  The old-path check reached its scan limit (20,000 files or "
+                         "256 MiB). Search the rest by hand.")
+        return lines
+    except Exception as exc:  # noqa: BLE001 -- advisory only
+        return [f"  Could not list old paths ({type(exc).__name__}). Search for them by hand."]
+
+
 def _architecture_review_move_lines(target: Path, lock: dict[str, Any]) -> list[str]:
     move = _OWNER_MOVES["architecture-review"]
     records = [r for r in lock["files"] if r.get("src") == move.source]
@@ -5711,6 +5882,8 @@ def cmd_upgrade(argv: list[str] | None = None) -> int:
       against a revision in Cairn's history succeeds.
     - stages updates to selected inventory entries and removes retired entries
       when they match shipped text. Module adoption follows the same rule.
+    - lists tracked files that may name moved or retired Cairn paths on
+      `--plan` and after `--apply`, without changing the upgrade result.
     """
     _HOOK_NOTE_TARGETS.clear()
     rc = _cmd_upgrade(argv)
@@ -5726,6 +5899,9 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
     Promises:
     - dispatches only the selected operation; apply and finalize retain
     their dirty-tree and staged-receipt checks.
+    - on `--plan` and after a successful `--apply`, lists possible old Cairn
+      references in tracked files and in the slots of lock-recorded files.
+      `--plan --full-list` shows all results within the scan limits.
     """
     import argparse
     p = argparse.ArgumentParser(prog="scaffold.py upgrade")
@@ -5756,7 +5932,8 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
     p.add_argument("--plan", action="store_true",
                    help="Read-only: classify drift, write nothing (default).")
     p.add_argument("--full-list", action="store_true",
-                   help="With --plan or --stage: print every file name, not six.")
+                   help="With --plan or --stage: show all upgrade report names. "
+                        "With --plan, also show every old-path result within the scan limits.")
     p.add_argument("--stage", action="store_true",
                    help="Write the staged review surface (no swap).")
     p.add_argument("--apply", action="store_true",
@@ -5875,6 +6052,9 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
         print(f"error: upgrade layout transaction refused: {exc}", file=sys.stderr)
         return 2
     if layout_result is not None:
+        if layout_result == 0 and not args.stage:
+            for line in _old_path_lines(target, full_list=args.full_list):
+                print(line)
         return layout_result
 
     if args.init_lock:
@@ -6107,6 +6287,8 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
                 print(line)
             for line in _architecture_review_move_lines(target, lock):
                 print(line)
+            for line in _old_path_lines(target):
+                print(line)
         return result
 
     # What is left is the report and `--stage`.  Both size the upgrade under the
@@ -6229,5 +6411,7 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
     for line in _documentation_plan_move_lines(target):
         print(line)
     for line in _architecture_review_move_lines(target, lock):
+        print(line)
+    for line in _old_path_lines(target, lock, full_list=args.full_list):
         print(line)
     return 0
