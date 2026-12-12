@@ -1,8 +1,7 @@
 # Plan: Let adopters create the environment record, record folders on Windows, and run the project's Python
 
 **Source proposal**: [#120](../proposals/archive/2026-12-11-claude-adopter-environment-record.md), [#123](../proposals/archive/2026-12-11-claude-environment-folders.md) and [#128](../proposals/archive/2026-12-11-claude-native-runs-see-the-project-python.md), each accepted at heavy tier on 2026-12-11, one plan with one Security Review
-**Status**: revising-code
-**Waiting on Maintainer**: Windows MATLAB check
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/protected-surfaces.md` (the interpreter binding, its readers and writer, and shipped Python templates are high-risk); `dev/agent_collaboration.md` > "Review rules" (an attacker for each new refusal), "Working tree and commits" (functional prose by exact replacement), "Verification" and "Cairn Plain Language" rule 12; `dev/rules/testing.md`
@@ -180,7 +179,7 @@ planned symbols checked: `check_interpreter_path`, `is_tracked_program`, `_bindi
 1. **Fixed in `e25074ed7`.** Check the owning worktree's index as well as the caller's after verifying that both share Git administration. Both worktrees accepted the untracked virtual environment and refused it after an inert file was staged under it. The release checkout still verified at the same commit.
 2. **Fixed in the same commit.** Keep the input checks before file access. Check the resolved checkout path for the list separator once the input passes. The disposable probe accepted a plain control and refused an alias to a checkout containing a colon.
 3. **Fixed in `1b760c50e`.** The existing tests name their installed public guard owners. They check the missing record and counts and follow the previewed confirmation command. Both launchers carry the parser promise. This commit also moves the MATLAB link fixture to an unused path. The initial graph run had five MATLAB failures from the import fixed in `e9bf04c28` and one from that fixture collision. Tests whose inputs changed were withheld. The corrected graph batch and coverage comparison passed.
-4. **Windows MATLAB remains unverified.** Licensed MATLAB passed on Mac, and the native Windows folder check passed. The Windows VM reported zero registered MATLAB installations. The question about keeping this check open was sent to the Maintainer.
+4. **The Maintainer accepted the available platform checks.** MATLAB passed on Mac, and the Windows folder check passed. The Windows VM had no MATLAB installation. The closeout records the decision.
 
 ## Final scoped checks — Codex — 2026-12-11
 
@@ -188,14 +187,13 @@ The nine named Mac graph files at `1b760c50e` are green. The graph ran eight of 
 
 On the Windows VM, the emitted PowerShell confirmation command created the record with the selected Conda Python 3.13.17. This confirms the command through the real Windows shell. The folder-path probe and licensed Mac MATLAB proof are recorded above.
 
-The code and scoped checks for #120 and #123 are complete. The #128 implementation is complete on the reviewed scope, with the additional licensed Windows MATLAB check still awaiting disposition. No Windows MATLAB run or whole-graph run is claimed.
+The code and scoped checks for #120 and #123 are complete. The Mac MATLAB check verifies #128 through the graph. I did not run MATLAB on Windows or refresh the whole graph.
 
-## Implementation closeout -- <agent> -- <YYYY-MM-DD>
+## Implementation closeout -- Codex -- 2026-12-11
 
-Whether it works, what was not done, and where each leftover went. Write each
-leftover as `Remaining: <what>`, ending `Home: <issue, board row, proposal or
-the Maintainer's quoted word>`. What changed and the checks run go in the commit
-messages.
+The nine affected Mac test files are green. The direct Windows folder and interpreter confirmation checks passed. MATLAB on Mac used the project's recorded Python through the graph. The clean linked release checkout reused the existing results, and a second release verdict started no tests.
+
+The Maintainer accepted closing this plan without a Windows MATLAB run: “We don't have MATLAB on windows here, and we are developing the plan here, so clearly we don't need to run it now. But do you mean run on Windows in general, yeah.” On tracking a follow-up, the Maintainer said, “Don't put that in a follow up”.
 
 ## Plan costs
 
