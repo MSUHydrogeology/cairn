@@ -28,7 +28,10 @@ file defines as private, not occurrences or names the file does not define.
 Python dunder names such as `__init__` are public. A language whose reader cannot
 check private reach says "private reach not checked"; Markdown is not applicable.
 The report starts no tests and writes no graph state. Use `--strict` to exit 1
-on private reach, a missing declaration or a read failure.
+on private reach, a missing declaration, a partial answer or a read failure.
+A `partial:` line means the reader linked the references it could resolve
+and left others unresolved. The test can still be green. The `certify`
+summary counts partial tests.
 
 ## What it needs
 
@@ -226,15 +229,21 @@ The MATLAB reader gives the selector the same facts the Python reader does. An e
 to comments, help text or blank lines changes no key and reruns nothing, and a guard
 on one method reruns only when that method, its class's `properties`, `events`,
 `enumeration` or header, or its own promise changes. A change to the
-promise of a private method or local function selects the tests of the public definitions that reach it. Its limits are
-these: reach is by name and by string literal (`feval('helper')`) inside one file; a
-helper in another file is reached only through a path guard or `Calls:`, as before,
-so parity is not cross-file reach; inherited methods are not followed; and a
-variable named like a local function counts as a use, which only selects more. A
-file the reader cannot count blocks in (an unbalanced `end`, an unclosed `%{`) is
-refused and treated as unreadable. The setup file is outside the code roots and is hashed whole, so even a
-comment edit to it reruns every MATLAB test. Saved MATLAB results rerun once after this
-change, because their keys are now built from these facts.
+promise of a private method or local function selects the tests of the public
+definitions that reach it.
+
+The reader links calls and handles to the project files that can supply them.
+It also follows literal calls such as `feval('helper')` and parent classes such as
+`pkg.Base`. If several files could supply a name, the reader links all of them.
+A promise edit can select a test through these links. Edits to linked support
+code under the tests folder can also select it.
+
+A computed call such as `feval(name)` can leave a partial result. An edit
+to a helper reached only by that call can leave the saved pass green. Add
+a `% Guards:` entry for that helper so an edit selects the test. If the reader
+cannot read the test or a guarded input, the saved pass cannot be reused.
+The setup file is outside the code roots and is hashed whole, so even a
+comment edit to it reruns every MATLAB test.
 
 The existing graph commands apply to MATLAB and to mixed selections. The
 approved count covers their combined scope, including applicable canaries.
