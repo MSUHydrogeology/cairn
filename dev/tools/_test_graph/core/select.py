@@ -604,15 +604,13 @@ def _list_tracked(root, config, err, *, declarations=False, commit=None, committ
 
     ``HEAD`` is resolved once and only that id is listed, so untracked and
     ignored files are never seen, and a new file is unseen until committed. If
-    ``HEAD`` does not verify nothing is listed and ``err`` says so. A listed
-    path is opened in the working tree only if its mode is 100644 or 100755,
-    it is printable and encodes to UTF-8, and no ``/``-part is empty, ``.`` or
+    ``HEAD`` does not verify nothing is listed and ``err`` says so. The working tree
+    determines whether a tracked file is present and regular, even if the commit lists a link.
+    A listed path is read only if it is printable and encodes to UTF-8, and no ``/``-part is empty, ``.`` or
     ``..``, holds a backslash or one of ``: * ? " < > |``, ends in a dot or a
-    space, or is a reserved device name (the list is fixed, on every
-    platform). A symlink is never opened: its id is its ``HEAD`` blob id. Any
-    other refused path gets an id made from its ``HEAD`` blob id (a committed change to it is seen), is never opened and is named on
-    ``err``. A tracked file that is gone, or not a regular file, is left out
-    and reads as deleted.
+    space, or is a reserved device name (the list is fixed on every platform). A link is never followed.
+    An unsafe listed name or unsupported Git mode gets an id made from its ``HEAD`` blob id, is never opened and is
+    named on ``err``. A missing file is left out, and a present but unreadable file gets a refusal marker.
     """
     sha = verify_revision(root, 'HEAD') if commit is None else commit
     if sha is None:
@@ -625,17 +623,14 @@ def _list_tracked(root, config, err, *, declarations=False, commit=None, committ
     for path, (blobId, content) in listing.items():
         kind = _kind(path, config)
         prebuilt = _is_prebuilt(path, suffixes, config)
-        if not prebuilt and (kind is None or kind == 'walked' and _source_plugin(path, config) is None and content is None):
+        if not prebuilt and (kind is None or kind == 'walked' and _source_plugin(path, config) is None):
             continue
         readDocument = declarations and _is_declaration_document(path, config)
         readSource = _has_source_bytes(path, config) or readDocument
         symlink = content is not None and content.startswith(b'\0symlink ')
-        if symlink:
-            entries[path] = (blobId, content)
-            continue
         try:
             path.encode('utf-8')
-            valid = content is None and path.isprintable() and all(
+            valid = (content is None or symlink) and path.isprintable() and all(
                 part not in ('', '.', '..') and not set(part) & set('\\:*?"<>|')
                 and not part.endswith(('.', ' ')) and part.split('.', 1)[0].rstrip(' ').upper() not in _RESERVED_NAMES
                 for part in path.split('/')
@@ -1132,6 +1127,20 @@ def _refused_guard(token, snapshot, opaque, config):
     return _refused_input(path, snapshot, opaque)
 
 
+def _path_choices(candidates, ordered, snapshot, opaque):
+    """Keep present candidates, then stop an ordered lookup at a concrete match or refusal."""
+    found = []
+    for candidate in candidates:
+        path, target, _ = candidate
+        if path not in snapshot:
+            continue
+        refused = _refused_input(path, snapshot, opaque)
+        found.append((candidate, refused))
+        if ordered and (refused or target != ''):
+            break
+    return found
+
+
 def _per_file_reach(index, summary, snapshot, opaque):
     """Resolve a file's supplied candidate groups using the indexed snapshot."""
     links, whole, named = set(), set(), {}
@@ -1148,17 +1157,16 @@ def _per_file_reach(index, summary, snapshot, opaque):
                 partial = True
             links.add((bound, target, member))
     for bound, candidates, member, ordered, missing in summary.get('pathReferences', ()):
-        present = [candidate for candidate in candidates if candidate[0] in snapshot]
-        if not present:
+        choices = _path_choices(candidates, ordered, snapshot, opaque)
+        if not choices:
             partial |= missing == 'partial'
             unavailable |= missing == 'unavailable'
             if missing == 'unavailable':
                 whole.update(path for path, _, _ in candidates)
             continue
-        choices = present[:1] if ordered else present
         partial |= len(choices) > 1
-        for path, target, by_names in choices:
-            if _refused_input(path, snapshot, opaque):
+        for (path, target, by_names), refused in choices:
+            if refused:
                 unavailable |= len(choices) == 1
                 partial = True
                 if len(choices) == 1:

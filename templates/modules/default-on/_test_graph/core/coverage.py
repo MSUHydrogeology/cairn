@@ -436,7 +436,7 @@ def report(config, shas, oldListings, listing, oldTree, tree, out, err, *, curre
         summaries = {}
         for path, raw in codeTree.items():
             if select._is_code_path(path, config):
-                key = (path, entries[path][0], select._refused_source(raw))
+                key = (path, raw)
                 if key not in cache:
                     cache[key] = select._summarize(path, raw, config, declarations=True)
                 summaries[path] = cache[key]

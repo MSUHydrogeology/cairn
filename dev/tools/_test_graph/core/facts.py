@@ -42,10 +42,11 @@ module-wide fallback to it instead of guessing. The dictionary holds:
   with dotted module candidates and a flag for a reference known to be local. An absent module is unsettled when
   known local or when it has a parent in the package index. ``pathReferences`` holds
   ``(bound, candidates, member, ordered, missing)`` with
-  ``(path, target, by_names)`` candidates. Each group describes one reference. An ordered group chooses the first
-  present candidate, even if refused. An unordered group retains every present candidate. A path candidate names
-  the input tested for presence and refusal. A different target names a related source when known, None is a whole-file
-  input alone, and an empty target also marks unsettled reach. ``by_names`` allows memberless links to reach names
+  ``(path, target, by_names)`` candidates. Each group describes one reference. An ordered group stops at the first
+  present concrete candidate or refusal. A readable candidate with an empty target is an unsettled whole-file input
+  and leaves later candidates eligible. A refusal after such an input leaves reach partial. An unordered group retains
+  every present candidate. A path candidate names the input tested for presence and refusal. A different nonempty target
+  names a related source when known, and None is a whole-file input alone. ``by_names`` lets memberless links reach names
   spelled in the source. A memberless effect with no binding or name-based reach takes the whole file. ``missing``
   is ``'partial'``, ``'ignore'`` or ``'unavailable'`` when every path candidate is absent.
 - Guards (a test file only): ``promises`` and ``fileGuards`` (what its guard
