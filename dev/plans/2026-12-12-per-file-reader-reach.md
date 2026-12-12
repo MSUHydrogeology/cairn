@@ -1,7 +1,7 @@
 # Plan: Link known targets from the five per-file readers (#133)
 
 **Source proposal**: [#133, accepted with the amended Decision](../proposals/archive/2026-12-11-claude-matlab-reader-reach.md)
-**Status**: implementing
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
 **Proposal costs**: omit
@@ -124,7 +124,11 @@ I reviewed `e15a324ff`, compared all twelve installed pairs, and probed selectio
 
 I accept all four findings. Keep a known CommonJS index when a manifest leaves its entry unsettled. Use the present header's type without following links, so a later include can supply a deleted earlier header. Keep a dotted Python import's exact dependency and its actual binding. Give the coverage call an explicit public contract or use a public snapshot fact already available. Check these cases directly and refresh the existing coupling file and coverage comparison. The three-file run above covers the broader changes. This preserves the accepted scope.
 
-## Implementation closeout -- <agent> -- <YYYY-MM-DD>
+## Implementation closeout -- Codex -- 2026-12-12
+
+`a616e6135` keeps the exact Python child dependency and the parent name's correct binding. `51602b268` keeps the directory index eligible after an unsettled CommonJS manifest, uses the current worktree's header type without following links, and gives coverage distinct cache keys for distinct source inputs without calling the private predicate. `1cdb3f61` updates the existing C and C++ controls for a link, its regular replacement and a later header after deletion. Disposable public-path checks verified each correction on macOS with Python 3.13.13. Editing the index or later header selected its dependent test and changed its key. Coupling counted private reach only for the actual Python child reference.
+
+I reran `test_graph.py run -n 4 --files tests/test_test_graph_coupling.py` on macOS with Python 3.13.13. The file is green with 18 tests passed in 32.96 seconds. `coverage db0ddda9 2d53761c` exited 0. `2d53761c` refreshes the five repaired install records. Their shipped copies match, and installer integrity verified 157 records. The earlier three-file run covers the broader changes. I ran no second host, native language runtime or adopter repository for these final repairs. The four findings are closed.
 
 ## Plan costs
 
