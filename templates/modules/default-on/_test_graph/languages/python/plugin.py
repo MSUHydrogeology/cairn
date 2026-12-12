@@ -150,10 +150,20 @@ def _check_launch_targets(args, options):
     if raw is None:
         return None
     expected, workers, plugin = json.loads(raw)
+    if workers and not hasattr(options, 'numprocesses'):
+        raise pytest.UsageError(
+            '-n needs pytest-xdist, but pytest did not load it. Check that pytest-xdist is installed, '
+            'plug-in autoloading is on, and pytest settings allow it. Or run without -n.')
     actual = hashlib.sha256(json.dumps(list(args), sort_keys=True).encode('utf-8')).hexdigest()
-    if (actual != expected or options.pyargs or not options.graph_results
-            or str(Path(__file__).resolve()) != plugin):
-        raise pytest.UsageError('pytest targets or graph plugin did not match the graph request')
+    if actual != expected:
+        raise pytest.UsageError('pytest file arguments did not match the files the graph asked for')
+    if options.pyargs:
+        raise pytest.UsageError('pytest has --pyargs set. Remove it so the graph can run files.')
+    if not options.graph_results:
+        raise pytest.UsageError("the graph's results option did not reach pytest")
+    loaded = str(Path(__file__).resolve())
+    if loaded != plugin:
+        raise pytest.UsageError(f'pytest loaded the graph plug-in from {loaded!a}. Expected {plugin!a}.')
     return workers or 0
 
 

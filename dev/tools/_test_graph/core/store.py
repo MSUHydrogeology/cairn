@@ -71,6 +71,7 @@ import ast
 import contextlib
 import dataclasses
 import hashlib
+import importlib.util
 import io
 import json
 import math
@@ -2546,8 +2547,19 @@ def _environment_change_notice(board, fingerprint):
               'the canary files run first.')
 
 
+def _refuse_missing_xdist(err, project=None):
+    python = 'the Python running the test graph' if project is None else "the project's Python"
+    path = sys.executable if project is None else project['path']
+    print(f'nothing recorded: -n needs pytest-xdist, and {python} ({select._safe(str(path))}) '
+          'cannot import it. Run without -n, or install pytest-xdist in that Python.', file=err)
+    return None, 4
+
+
 def _prepare_run(root, full, options, resume, out, err, config, *, named=None, preview=False, commit=None):
     """Use one read-only plan for previews and launches, for the requested files."""
+    uses_tools_python = not config.get('python_interpreter')
+    tools_missing_xdist = (uses_tools_python and options['workers'] is not None
+                           and importlib.util.find_spec('xdist') is None)
     why = '' if config.get('plugins') else _startup_refusal(Path(root), config)
     if why:
         print(f'nothing recorded: {why}', file=err)
@@ -2568,6 +2580,8 @@ def _prepare_run(root, full, options, resume, out, err, config, *, named=None, p
         status = environment_gate(board, full, err)
         if status is not None:
             return None, status
+    if tools_missing_xdist and not config.get('plugins'):
+        return _refuse_missing_xdist(err)
     pluginInputs = None
     if config.get('plugins'):
         pluginInputs = select.read_worktree(root, config, err, commit=commit)
@@ -2578,6 +2592,10 @@ def _prepare_run(root, full, options, resume, out, err, config, *, named=None, p
         if why:
             print(f'nothing recorded: {why}', file=err)
             return None, 4
+        # Native-only selections can use workers without pytest.
+        if tools_missing_xdist and _uses_pytest(config):
+            return _refuse_missing_xdist(err)
+    project = observed = None
     try:
         if _uses_pytest(config) and config.get('python_interpreter'):
             if preview:
@@ -2589,6 +2607,8 @@ def _prepare_run(root, full, options, resume, out, err, config, *, named=None, p
             else:
                 project = _project_python(root, config)
                 observed = runner_for('pytest').observe_project_python(root, config, project)
+                if options['workers'] is not None and not observed['xdist']:
+                    return _refuse_missing_xdist(err, project)
                 stamp = _capture_project_python(config, project, observed)
                 measured = observed['measurement']
                 if stamp['roots'] is not None and measured != _replay_project_python(project, config, stamp):
@@ -2636,6 +2656,10 @@ def _prepare_run(root, full, options, resume, out, err, config, *, named=None, p
             return None, 4
         if pending is not None:
             options = dict(pending['options'])
+            if options['workers'] is not None and _uses_pytest(config):
+                if (observed is not None and not observed['xdist']
+                        or uses_tools_python and importlib.util.find_spec('xdist') is None):
+                    return _refuse_missing_xdist(err, project)
         if not (pending and admitted and _recipe_matches(pending, ids, applicable, files, fingerprint)):
             if named is not None:
                 print('named resume inputs changed; start a fresh run --files', file=err)

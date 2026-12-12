@@ -482,6 +482,14 @@ def test_serial_graph_refuses_configured_workers_before_running_cases(graph_root
     assert not (graph_root / "canary-ran").exists() and not (graph_root / "target-ran").exists()
 
 
+def test_parallel_graph_refuses_when_pytest_does_not_load_xdist(graph_root, monkeypatch):
+    pytest.importorskip("xdist")
+    monkeypatch.setenv("PYTEST_DISABLE_PLUGIN_AUTOLOAD", "1")
+    result = _test_graph(graph_root, "run", "-n", "2", "--files", CANARY, TARGET, status=4)
+    assert "pytest-xdist" in result.stderr
+    assert not (graph_root / "canary-ran").exists() and not (graph_root / "target-ran").exists()
+
+
 def test_parallel_graph_refuses_incomplete_or_foreign_worker_evidence():
     from dev.tools._test_graph.core import select, store as graph_store
     from dev.tools._test_graph.languages.python import runner as python_runner

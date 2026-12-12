@@ -133,7 +133,7 @@ _PROJECT_BOOTSTRAP = (
     '    raise SystemExit("pytest graph plug-in is outside the acquisition")\n'
     'raise SystemExit(pytest.main(sys.argv[4:]))\n')
 _PROJECT_PROBE = (
-    'import json,runpy,sys\n'
+    'import importlib.util,json,runpy,sys\n'
     'if sys.version_info[:2] < (3,10):\n'
     '    print(json.dumps({"refusal":"project Python must be at least 3.10"}))\n'
     '    raise SystemExit(0)\n'
@@ -144,7 +144,8 @@ _PROJECT_PROBE = (
     '    raise SystemExit(0)\n'
     'measurement=runpy.run_path(sys.argv[1])["measure"](sys.argv[2:])\n'
     'version=".".join(map(str,sys.version_info[:3]))\n'
-    'print(json.dumps({"version":version,"measurement":measurement}))\n')
+    'xdist=importlib.util.find_spec("xdist") is not None\n'
+    'print(json.dumps({"version":version,"measurement":measurement,"xdist":xdist}))\n')
 
 
 def _project_measurement(measured, watched):
@@ -167,6 +168,7 @@ def observe_project_python(root, config, project):
     Promises:
     - In a bounded isolated child, check the Python floor and pytest before running any tests.
     - Return the selected interpreter's watched measurement, after rechecking its binding.
+    - Report whether the selected Python can find pytest-xdist without importing it.
     """
     watched = config.get('watched_distributions', ())
     with tempfile.TemporaryDirectory(prefix='cairn-python-probe-') as folder:
@@ -183,7 +185,8 @@ def observe_project_python(root, config, project):
     if isinstance(observed, dict) and observed.get('refusal') in (
             'project Python must be at least 3.10', 'project Python must have pytest installed'):
         raise ValueError(observed['refusal'])
-    if not (isinstance(observed, dict) and set(observed) == {'version', 'measurement'}
+    if not (isinstance(observed, dict) and set(observed) == {'version', 'measurement', 'xdist'}
+            and isinstance(observed['xdist'], bool)
             and isinstance(observed['version'], str) and re.fullmatch(r'[0-9]{1,3}(?:\.[0-9]{1,3}){2}', observed['version'])
             and _project_measurement(observed['measurement'], watched)):
         raise ValueError('project Python did not report a usable measurement')
