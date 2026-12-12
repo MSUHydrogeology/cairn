@@ -1,6 +1,8 @@
 <!-- claim-check-allow: docs/methodology/roles.md -->
 # Module: model-selection
 
+<!-- promises: The local and shipped model-selection guides carry the same text. -->
+
 **Selected when:** the project sits at **moderate or complex** on
 the Complexity axis (`install/dimensions/complexity.md`) — Review weight
 and verification depth are non-trivial, capability-floor failures

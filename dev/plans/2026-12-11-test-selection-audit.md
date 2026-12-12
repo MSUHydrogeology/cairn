@@ -364,6 +364,12 @@ The session-kernel comparison reads the names and bytes of every existing Python
 
 The three previously unexplained Git and upgrade checks now have whole-file reasons tied to their exercised writes, reads and refusals. The remaining full-module and exact-byte read reasons still match their test roots. I compared the parsed test bodies before and after the changes.
 
+### Batch 8
+
+The Meter split test uses the installation roster returned by `installed_skills`. Its local call path reaches `offers_meter`, and the registry table is another input. The new declarations name both functions and `_SKILLS_MAPPINGS`. A disposable edit to the helper selected the test. A table edit also selected it once I included the explicit table declaration. The fixture copies and loads the session package, so its current copied Python inputs and startup helper now have guards.
+
+I rejected a candidate narrowing of the separate replacement-tools guard. The listed helper edit selected the consumer test, but changing its imported mutation table did not. The original whole guard stays. The model-selection twins now state their existing text-copy promise, and their digests agree with the lock.
+
 ## Security Review inputs
 
 - The protected set above.
