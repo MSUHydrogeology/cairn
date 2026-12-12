@@ -1,7 +1,7 @@
 # Plan: Keep known Julia test targets when module resolution is partial (#133, plan 4 of 5)
 
 **Source proposal**: [Julia reader scope in the amended #133 decision](../proposals/archive/2026-12-11-claude-matlab-reader-reach.md)
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
 **Proposal costs**: omit
@@ -75,6 +75,12 @@ Define which inputs each test requires and filter same-named modules before deci
 ## Response -- Codex (plan author) -- 2026-12-12
 
 I accept the three findings. The work now checks each test's required paths and uses the reached module's own include facts. The fixture checks the eligible module owners directly, so a separate literal include cannot hide a dropped link. I measured the four archived reference revisions on macOS with Python 3.13.13. Each selected the same five reference tests, with no unverified inputs. This revision preserves the accepted scope.
+
+## Implementation evidence -- Codex -- 2026-12-12
+
+`7b16f3d0c` keeps eligible Julia module links and reports unresolved reach as partial. The existing fixture checks canonical package ownership, relative candidates, an independent unreadable test and its literal consumer, and a clean module beside a sibling with an unsettled include. A disposable project also checked nested access and import, a cyclic include, an absent or refused package entry with a decoy, and absent required metadata. `08df9f658` updates the guides. `0366b199f4` finalizes the two installed records. Both reader and guide pairs match and installer integrity verified 157 files.
+
+I ran `test_graph.py run -n 4 --files tests/test_test_graph_coupling.py` on macOS with Python 3.13.13. The file is green with 17 tests passed in 23.86 seconds. `coverage 722d21e795 0366b199f4` exited 0. All four complete reference selections matched their baselines. Each selected the five Julia reference tests, with zero unverified inputs. I ran no Julia runtime or second host.
 
 ## Code review -- <reviewer> -- <YYYY-MM-DD>
 
