@@ -3,6 +3,7 @@
 Guards:
 - install._scaffold.merge.parse_slots
 - install._scaffold.merge.merge_file
+- install._scaffold.merge._three_way_merge
 - install._scaffold.lockfile.classify_verbatim
 - install._scaffold.lockfile.read_lockfile
 - install._scaffold.install.write_install_lockfile
@@ -21,6 +22,7 @@ from pathlib import Path
 
 import pytest
 
+from install._scaffold import merge as merge_module
 from install._scaffold.install import write_install_lockfile
 from install._scaffold.lockfile import classify_verbatim, read_lockfile
 from install._scaffold.merge import SlotError, merge_file, parse_slots
@@ -129,6 +131,126 @@ def test_needs_value_is_non_advancing() -> None:
     theirs = _BASE.replace("Intro.", "Owner: {{owner_email}}")
     result = merge_file(_BASE, theirs, _OURS, _TOKENS)
     assert result.status == "needs-value"
+
+
+def _slot_block(name: str, body: str = "Body.\n") -> str:
+    return f"<!-- cairn:slot {name} -->\n{body}<!-- cairn:end {name} -->\n"
+
+
+_SLOT_REPORT_BASE = "head\n" + _slot_block("kept") + "tail\n"
+
+
+def _merge_slot_report(theirs: str, ours: str = _SLOT_REPORT_BASE):
+    return merge_file(_SLOT_REPORT_BASE, theirs, ours, {})
+
+
+def _added_names(*names: str) -> str:
+    return "head\n" + _slot_block("kept") + "".join(_slot_block(n) for n in names) + "tail\n"
+
+
+# Declared exception (internal hook): the parser raises a non-slot error during
+# the name read only under this hook.
+def test_reading_added_names_catches_only_the_slot_error(monkeypatch: pytest.MonkeyPatch):
+    """Only a malformed slot is excused when names are read.  Any other failure
+    in that step is a defect and must reach the caller, not become "no names"."""
+    real_parse = merge_module.parse_slots
+    calls = []
+
+    def failing_on_the_name_read(text):
+        calls.append(text)
+        # Calls 1 and 2 are the strict parses of the adopter file and of the
+        # token-filled new text; the third is the first parse the name read makes.
+        if len(calls) == 3:
+            raise ValueError("not a slot error")
+        return real_parse(text)
+
+    monkeypatch.setattr(merge_module, "parse_slots", failing_on_the_name_read)
+    with pytest.raises(ValueError, match="not a slot error"):
+        _merge_slot_report(_added_names("added-one"))
+    assert len(calls) == 3
+
+
+# Declared exception (internal hook): the test simulates an unavailable merge
+# tool. The other outcomes use ordinary merge inputs.
+def test_needs_value_slot_removed_and_error_carry_no_names(monkeypatch: pytest.MonkeyPatch):
+    added = _slot_block("added-one")
+
+    needs_value = _merge_slot_report("head\n{{new_token}}\n" + _slot_block("kept") + added + "tail\n")
+    assert needs_value.status == "needs-value"
+    assert "new_token" in needs_value.detail
+    assert "added-one" not in needs_value.detail
+
+    # `kept` is filled by the adopter and gone upstream: slot-removed returns first.
+    filled = "head\n" + _slot_block("kept", "Adopter text.\n") + "tail\n"
+    removed = _merge_slot_report("head\n" + added + "tail\n", ours=filled)
+    assert removed.status == "slot-removed"
+    assert "kept" in removed.detail
+    assert "added-one" not in removed.detail
+
+    def refuse(*_args, **_kwargs):
+        raise RuntimeError("git merge-file unavailable: test")
+
+    monkeypatch.setattr(merge_module, "_three_way_merge", refuse)
+    errored = _merge_slot_report("head\n" + _slot_block("kept") + added + "tail\n")
+    assert errored.status == "error"
+    assert errored.detail == "git merge-file unavailable: test"
+
+def _filled(name: str, body: str) -> str:
+    return "head\n" + _slot_block(name, body) + "tail\n"
+
+
+def test_merge_result_names_a_filled_slot_whose_placeholder_changed():
+    result = merge_file(_filled("kept", "Old placeholder.\n"),
+                        _filled("kept", "New placeholder.\n"),
+                        _filled("kept", "Adopter text.\n"), {})
+    assert result.status == "clean"
+    assert result.changed == "kept"
+    assert result.detail == ""
+    assert "Adopter text." in result.merged and "placeholder" not in result.merged
+
+
+def test_a_conflict_carries_the_changed_slot_too():
+    base = _filled("kept", "Old placeholder.\n")
+    theirs = _filled("kept", "New placeholder.\n").replace("head", "release head")
+    ours = _filled("kept", "Adopter text.\n").replace("head", "adopter head")
+    result = merge_file(base, theirs, ours, {})
+    assert result.status == "conflict"
+    assert result.changed == "kept"
+
+
+def test_a_slot_the_install_filled_from_a_token_is_not_the_adopters_text():
+    """The old placeholder with tokens filled is what the install wrote, so an
+    adopter body equal to it is unfilled; any other body is the adopter's."""
+    base = _filled("kept", "Use {{project_name}}.\n")
+    theirs = _filled("kept", "Use {{project_name}} well.\n")
+    tokens = {"project_name": "Demo"}
+    unfilled = merge_file(base, theirs, _filled("kept", "Use Demo.\n"), tokens)
+    assert unfilled.status == "clean" and unfilled.changed == ""
+    filled = merge_file(base, theirs, _filled("kept", "Our own words.\n"), tokens)
+    assert filled.status == "clean" and filled.changed == "kept"
+
+
+def test_a_slot_new_in_the_release_or_unchanged_is_not_a_changed_placeholder():
+    base = _filled("kept", "Old placeholder.\n")
+    ours = _filled("kept", "Adopter text.\n")
+    same = merge_file(base, _filled("kept", "Old placeholder.\n"), ours, {})
+    assert same.changed == ""
+    theirs = "head\n" + _slot_block("kept", "Old placeholder.\n") \
+        + _slot_block("fresh") + "tail\n"
+    added = merge_file(base, theirs, ours, {})
+    assert added.changed == "" and added.detail == "fresh"
+
+
+def test_statuses_that_name_no_slots_carry_no_changed_slots():
+    base = _filled("kept", "Old placeholder.\n")
+    needs_value = merge_file(
+        base, _filled("kept", "New placeholder.\n") + "{{new_token}}\n",
+        _filled("kept", "Adopter text.\n"), {})
+    assert needs_value.status == "needs-value" and needs_value.changed == ""
+    removed = merge_file(
+        base, "head\ntail\n", _filled("kept", "Adopter text.\n"), {})
+    assert removed.status == "slot-removed" and removed.changed == ""
+
 
 
 def test_classify_verbatim_against_saved_hash() -> None:
