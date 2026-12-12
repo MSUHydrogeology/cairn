@@ -25,14 +25,18 @@ Both exclusions are **root-anchored**: a ``modules/`` dir nested elsewhere
 * **(e) Fenced code blocks remain skipped; heading anchors unaffected.**
 
 Guards:
+- templates/modules/default-on/documentation-plan.md
 - templates/modules/team-gated/link_check.py
-- dev/.cairn/scanner-check-allow.json
+- templates/modules/default-on/scanner-check-allow.json
+- tests/check_cairn.py
 - install._scaffold.install.install_modules
 - install._scaffold.install.install_optional
 
 Whole-file guard reasons:
+templates/modules/default-on/documentation-plan.md — the test installs this document and checks its links against the installed scanner settings.
 templates/modules/team-gated/link_check.py — the tests cover both the scanner entry point and its scan policy.
-dev/.cairn/scanner-check-allow.json — the tree scan reads Cairn’s configured exceptions.
+templates/modules/default-on/scanner-check-allow.json — the real install seeds this file, and the test checks and exercises the installed exceptions.
+tests/check_cairn.py — the tests call its reference check on valid and invalid scratch scanner settings.
 
 Run from the cairn repo root:
     python -m pytest bootstrap/tests/integration/test_link_check_exclusions.py

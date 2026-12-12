@@ -4,6 +4,9 @@ Guards:
 - docs/templates.md
 - templates/modules/
 
+Whole-file guard reasons:
+docs/templates.md — the test parses the roster table and checks every listed module against the shipped module filenames.
+
 `docs/templates.md` carries a table of modules an adopter can select.
 It is curated, not exhaustive -- there are more module files than rows -- so the
 checkable property runs one way only: **a row must name a module that ships.**

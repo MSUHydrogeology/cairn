@@ -15,12 +15,15 @@ the case cannot reach it any other way: no ``modules`` argument, and a scan
 of every core template against the report's supplier table.
 
 Guards:
+- install/scaffold.py
+- install._scaffold.cli.main
 - install._scaffold.install.print_report
 - install._scaffold.install.install_manifest
 - templates/core/OPERATOR.md
 - templates/core/dev/rules/README.md
 
 Whole-file guard reasons:
+install/scaffold.py — the tests launch this installer facade as a subprocess and assert the resulting report.
 templates/core/OPERATOR.md — the install report lists the page's project run-rules slot.
 templates/core/dev/rules/README.md — the install report lists the project's rule index slot.
 

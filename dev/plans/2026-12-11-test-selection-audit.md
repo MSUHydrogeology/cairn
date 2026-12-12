@@ -370,6 +370,12 @@ The Meter split test uses the installation roster returned by `installed_skills`
 
 I rejected a candidate narrowing of the separate replacement-tools guard. The listed helper edit selected the consumer test, but changing its imported mutation table did not. The original whole guard stays. The model-selection twins now state their existing text-copy promise, and their digests agree with the lock.
 
+### Batch 9
+
+The link exclusion test creates its own configuration or gets one by installing the template seed. Its fixture does not copy the repository's local scanner configuration. The guard now names the seed and the check it actually imports. A disposable edit to the seed selected the test.
+
+The facade-loader, installed-document, installation-report and security tests now name their direct loaders, sources and policy inputs. A disposable edit to the copied intent-engine helper selected the facade test. The remaining whole-file declarations cover the documented command and file-value checks. The policy JSON stays unchanged and its existing reader owns the contract.
+
 ## Security Review inputs
 
 - The protected set above.
