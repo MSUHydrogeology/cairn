@@ -83,3 +83,28 @@ Code docstrings only: `_select_for_data` in `select.py` and the reader's own des
 ## Scope delta
 
 None. This repairs the selection rule. It does not touch guards, the ten-file limit or the selection audit.
+
+## Review -- Claude (Reviewer, light tier) -- 2026-12-12
+
+**Verdict**: ACCEPT, with two small wording fixes. The cause is real and the narrower rule fits it. I read the reader (`reader.py` lines 750 to 785), `_data_guards` and `_select_for_data` in `select.py` at `e966c31fc`, the existing test at `tests/test_test_graph_port.py` line 1121, and ran an `ast` search of `tests/`. I ran no test, no sweep, no `select` against the fixed code, and I did not re-read all nine tests or re-time anything from the graph store.
+
+**Checked and holding**
+- The current rule is as described: one file-wide flag from any call named in `_LISTING_CALLS` (line 770), intersected with every string constant of 100 characters or fewer and every argument name (lines 757 to 762, 779 to 781). A fixture's `docs` text and an unrelated `glob` match each other.
+- My own `ast` search of every listing call in `tests/` whose unparsed text holds `docs` found none outside `tests/test_claim_check_module.py` line 1148 (`(target / "dev" / "modules").glob("*.md")`, no `docs` in the path, so it is not a hit) and fixture text in `test_test_graph_port.py` at lines 1136 and 2371. Those two sit inside string literals, not calls, so the new rule would not see them in that file. This agrees with "no current test loses a route".
+- The two copies under `dev/tools/_test_graph` and `templates/modules/default-on/_test_graph` are identical today, as stated.
+
+**Findings** (evidence, then fix)
+
+1. **The reader's description of `lists` is in `facts.py`, which the proposal does not name.** `dev/tools/_test_graph/core/facts.py` line 55 describes `lists` as "what the test uses". The Documentation section lists only the `_select_for_data` docstring and "the reader's own description". If that means `facts.py`, it is a third file with a shipped twin under `templates/modules/default-on/_test_graph/core/` and a lock row. Fix: name `facts.py` in the commit list, or say line 55 stays as it is because it stays true (the field's shape does not change).
+2. **The docstring sentence to replace is specific.** `_select_for_data` (select.py lines 1809 to 1812) says a test "that holds a string equal to a `listed` root's folder name and calls a listing function". Fix: the proposal should say that this sentence is the one replaced, by one that ties the string to the call's receiver or argument. Otherwise the docstring is left describing the old rule.
+3. **The rule widens one case as well as narrowing others, which the proposal does not say.** Rule 1 accepts a constant "starting `R/`" (`glob.glob("docs/*.svg")`). Today that constant is not equal to `docs`, so a test holding only that string was not matched. This is the right direction (a real scan now matches) but it is a new selection route. Fix: one sentence in the Proposal saying so, and a case for it in step 2 of the verification plan. It costs one more assertion in the same test function.
+4. **Step 3 should check what `select` prints for the now-empty selection.** After the fix an edit to `docs/assets/cairn-banner.svg` selects nothing, so `_select_for_data` (line 1822) puts it on the `unguarded` list, which `_print_selection` writes to standard error. I read no gate that fails on that line, but I did not check every caller (pre-commit, `certify`). Fix: in step 3, say the expected output is "no tests, one `unguarded:` line on standard error" and confirm no caller treats it as a failure. If one does, the proposal must say so before acceptance.
+5. **Two misses worth stating beside the two examples.** A scan through a constant imported from another module or a `conftest` (`from support import ASSETS`) is not followed, and neither is a second assignment step (`docs = ROOT / "docs"` then `assets = docs / "assets"` then `assets.glob`). The text lists "helper function's return value" and "folder name assembled from pieces" only. Fix: add these two to "What could now pass that failed before". The conclusion stands: the same imported-constant case was missed by a file-local reader before, and the `ast` search found none now.
+
+**Tier**: light is right. The change is test tooling, not a high-risk surface, and it narrows a selection rule without touching guards or the audit. I agree no plan is needed.
+
+**Neutral briefing for the Maintainer**
+- *Question*: accept the narrower listing rule as written, with the five wording fixes above?
+- *If accepted*: an edit to a picture or page asset under `docs/` selects its explicit guards only, and no longer nine unrelated test files (about 57 minutes by the proposal's figures, which I did not re-measure). The cost is about 30 lines in the reader, its twin, one test and a lock refresh.
+- *Risk*: a test that scans `docs/` through a path the rule cannot follow stops rerunning for `docs/` edits. None exists in `tests/` today by my search; a future one would fail quietly. The proposal's "Signals the change is wrong" names how it would show.
+- *Alternatives*: do nothing (keep the 57-minute cost), drop the rule or the `docs` root (lose real scans). The proposal rejects each with a reason I find sound.
