@@ -40,7 +40,7 @@ provides that system-wide review when an adopter needs it.
 
 ## Applying the frame
 
-Use `python -I dev/tools/code_map.py --root PATH --recommend` for suggestions about where code could be reused. Inspect the suggested functions and their Promises. The v0.11 ranking missed six of seven known matches in a replay on Cairn. Use `--outline` to inspect a folder’s public functions and classes when the suggestions miss the code you need.
+Use `python -I dev/tools/code_map.py --root PATH --recommend` for suggestions about where code could be reused. Inspect the suggested functions and their Promises. In a Cairn replay, the word ranking found four of seven known helpers in its top five. It found six of twelve helpers in cases set aside to check the ranking. Use `--outline` to inspect a folder’s public functions and classes when the suggestions miss the code you need.
 
 Before writing code, use `--planned` on the plan's symbol table to find
 possible existing homes. At code review, compare added symbols with that list

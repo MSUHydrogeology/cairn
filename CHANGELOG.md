@@ -12,6 +12,7 @@ Notable changes to Cairn, newest first. The format follows
 
 ## Unreleased
 
+- **Fixed.** Code Map gives more weight to rare shared words when ranking reuse leads. It found four of seven known helpers in its top five on the Cairn replay, up from one of seven. All scan modes use the same display escaping and 200-character limit for strings in processed results.
 - **Fixed.** Cairn's session-package checks are selected when a Python file is added to either copy of the package. The guard audit also corrected installer and session test dependencies.
 - **Changed.** Session start shows its setup offers in a numbered list, with rules re-read after compaction first when available. The drain instructions live in `drain.md` and are read only with `--drain`. If an upgrade reports a conflict in a locally edited start skill, resolve it before applying and carry your drain edits to `drain.md`.
 - **Fixed.** A commit, an archive batch and the release check now refuse text that names the running user's home folder, and the content check also reads staged files for hidden instructions at commit. Each refusal names the file, line and pattern, never the text, and gives `~` as the fix. Cairn's own records were cleaned of the Maintainer's home-folder path.

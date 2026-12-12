@@ -50,9 +50,11 @@ is deterministic and evenly spaced over the sorted pair population.
 
 ## Finding code to reuse
 
-Use `--outline` to list public functions and classes, or `--planned PLAN.md` to compare a plan’s proposed symbols with existing code. Use `--recommend` to look for existing private functions that might share an implementation. It groups suggestions by folder using words and code structure. Read the suggested functions and their Promises before deciding whether they do the same job.
+Use `--outline` to list public functions and classes, or `--planned PLAN.md` to compare a plan’s proposed symbols with existing code. Use `--recommend` to look for existing private functions that might share an implementation. It weighs rarer shared words in names, summaries and code more heavily. It groups suggestions by folder and compares code structure for up to 20 candidates per function. Read the suggested functions and their Promises before deciding whether they do the same job.
 
-The v0.11 ranking misses known matches. In a replay of seven past jobs on Cairn revision `35abd704e`, it put the known helper in the top five for **one of seven**. If a folder has few useful suggestions, inspect its outline directly.
+In a replay on Cairn revision `35abd704e`, the updated word ranking put the known helper in the top five for **four of seven** past jobs and **six of twelve** held-out cases. The old ranking found one of seven and four of twelve. If a folder has few useful suggestions, inspect its outline directly.
+
+In all scan modes, the display encoder cuts each string in a processed scan result to 200 characters, paths included, before escaping it.
 
 ## Fixed Limits
 
