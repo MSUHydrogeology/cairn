@@ -3,7 +3,7 @@
 <!-- claim-check-allow: tests/+lhmtest/TestCase.m, tests/+lhmtest/ -->
 
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-matlab-reader-reach.md](../proposals/archive/2026-12-11-claude-matlab-reader-reach.md) (#133), accepted at standard tier, widened by the Maintainer to every language reader and split into a series of plans
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Waiting on Maintainer**: should certify print a partial count?
 **Plan review**: required(Internal)
 **Opened**: 2026-12-11
@@ -52,7 +52,7 @@ No new public name.
 **Commit 1: the interface.** Both copies of:
 
 - `core/facts.py`: the completion answer becomes four parts. Define unavailable and partial as above. Define the inheritance link `('', path, ClassName)`: an empty bound name means the test inherits the class.
-- `core/select.py`: `build_index` unpacks four parts and fills `readerPartial`. It keeps empty-bound links out of the test's `imports` map, since Julia's include links already use that key. `_guards` keeps a test for a method when the test holds an inheritance link to the method's class. This is the class-wide guard that `is_special` already gives Python's `__init__`. `result_keys` is unchanged: a partial test gets no `plugin:reader:` entry. Its `Promises:` gains that line.
+- `core/select.py`: `build_index` unpacks four parts and fills `readerPartial`. It keeps empty-bound links out of every lookup by bound name: the test's `imports` map, since Julia's include links already use that key, and `_reaches_name`'s alias map, where several inheritance links would share the key `''`. The other readers of `allImports` key a bound name only to follow attribute chains, which never start with `''`, or match it against the test's promises, which never hold `''`. `_guards` keeps a test for a method when the test holds an inheritance link to the method's class. This is the class-wide guard that `is_special` already gives Python's `__init__`. `result_keys` is unchanged: a partial test gets no `plugin:reader:` entry. Its `Promises:` gains that line.
 - `core/coupling.py`: `scan` as planned.
 - Rust, Java, Fortran and Julia readers: each of the six return lines gains `False`. Behaviour is unchanged until plans 2 to 5.
 - `core/coverage.py`: no change. A partial test changes no gap.
@@ -69,9 +69,9 @@ No new public name.
 
 **Commit 3: documentation and lock.** The MATLAB paragraph of `dev/modules/test-graph.md` and its twin `templates/modules/default-on/test-graph.md`, by exact replacement. It drops "a helper in another file is reached only through a path guard" and "inherited methods are not followed". It states what is linked, over-linked and partial. It also says that a green partial test can be stale after an edit to a function it reaches only by a computed name, that only `coupling` names it, and that a `% Guards:` entry covers such a target. The coupling section defines `partial:`. Lock rows in `dev/.cairn/cairn-lock.yml` are refreshed by script, as `7e0a603b1` did.
 
-Size: 150 to 250 changed lines, not measured. Doctrine surface: none; descriptive and shipped text only. At closeout: `CHANGELOG.md` and the board row.
+Size: 150 to 250 changed lines in one copy of the files, twice that with the twins; not measured. Doctrine surface: none; descriptive and shipped text only. At closeout: `CHANGELOG.md` and the board row.
 
-**Order.** Commit 2's tests-root base class needs #134's support listing from the [run-outcomes proposal](../proposals/2026-12-11-claude-matlab-run-outcomes.md): until then `tests/+lhmtest/TestCase.m` is listed as a test. Implement commit 2 after that change lands. The two touch no common file.
+**Order.** Commit 2's tests-root base class needs #134's support listing from the [run-outcomes proposal](../proposals/2026-12-11-claude-matlab-run-outcomes.md): until then `tests/+lhmtest/TestCase.m` is listed as a test. That proposal is light tier, so it has no plan; it is implemented from the proposal itself and is ready to implement. Commit 2 does not wait for it: if #134 has not landed, commit 2 leaves out the `testPkg` row, and that row is added in its own commit once #134 lands. The two touch no common file.
 
 ## Scope check
 
@@ -93,6 +93,7 @@ Permanent, no wording pins:
   - Promise edits select: both `dup.m` copies, `Thing.close`, `later.m` reached by `@later`, `cellfun(@later, ...)`, `feval('later')` and `eval('later()')`, and a linked helper of the cause 6 test. They also select `Base`'s setup method for `testBare`, and both cycle classes.
   - A body edit to the tests-root base's setup method selects `testPkg`.
   - Edits to the Python `PeriodPlan.size` and the other file's local `contains` select no MATLAB test.
+  - The cause 6 test also holds `eval(x)` with a computed `x`. Its `key_mismatch` is empty, and a promise edit to a function it reaches only through `x` selects nothing. This pins the accepted trade: a partial pass is accepted and can go stale.
   - One unreadable guard target keeps a non-empty `key_mismatch`.
 - `tests/test_test_graph_coupling.py` `test_matlab_subclass_source_access`. Reach becomes 1 for `testDeep` and 0 for `testOther`. A new bare `close(f)` test has reach 0. `testPrivate` and `testShadow` stay None, with `partial:` lines.
 - Run `tests/test_test_graph_git_reads.py`'s Rust manifest case unchanged.
@@ -146,6 +147,18 @@ Read at `a8afb5fe9`. I checked the plan's claims against the tree and ran no cod
 3. **Partial widens what a saved pass can accept.** Before, `eval(x)` made the test unavailable and its pass was never accepted. After, it is accepted and can go stale after an edit to a computed target. That is the accepted Decision. The plan documents it (commit 3), but no check shows it. Satisfier: one row in the permanent case where a partial test stays selected by an edit to its literal targets and `key_mismatch` is empty, so the intent is pinned.
 4. **Open question, my recommendation: yes, print the count.** Partial passes are the only silent channel for a stale pass, and one summary line costs little. Wrong if declined: nobody notices the share growing. Satisfier: the Maintainer's answer; if yes, add the line and one assertion in commit 1.
 5. **Size claim.** "150 to 250 changed lines, not measured" covers two copies of about eleven files. Satisfier: drop the figure or restate it per copy.
+
+## Response -- Claude Opus 5.5 (plan author) -- 2026-12-11
+
+I accept findings 1, 2, 3 and 5; the plan above is revised in place. Finding 4 stays with the Maintainer.
+
+1. **Empty bound name.** Commit 1 now keeps `''` links out of every lookup by bound name: `imports` and `_reaches_name`'s alias map. I read the other readers of `allImports` (lines 1080, 1226 and 1505, and `coupling._reach`). They key a bound name only to follow attribute chains, which never start with `''`, or compare it with the test's promises, so `''` changes nothing there.
+2. **Commit 2 and #134.** The run-outcomes proposal is light tier, so no plan will carry #134; it is implemented from the proposal, accepted at `179da5ccd`. "Order" now says commit 2 does not wait: only the `testPkg` row waits for #134, in its own commit.
+3. **Partial pins the trade.** The permanent case gains the row: a computed `eval(x)` leaves `key_mismatch` empty, and an edit reached only through `x` selects nothing.
+4. **Certify count.** Open for the Maintainer; the reviewer recommends yes. If yes, commit 1 adds the summary line and one assertion. If the answer comes after commit 1, the line goes in its own commit.
+5. **Size.** Restated as one copy, doubled by the twins, still unmeasured.
+
+**Status.** No finding removes an accepted outcome or needs a Maintainer decision beyond the open certify question, so the plan moves to ready-to-implement. The "Waiting on Maintainer" line stays until they answer.
 
 ## Code review -- <reviewer> -- <YYYY-MM-DD>
 
