@@ -19,6 +19,7 @@ LAYOUT_INSTALLS = (
     ('skills', 'templates/skills/_data/vendor_targets.yml', '.agents/skills/_data/vendor_targets.yml', True, 'templates/skills/_data/vendor_targets.yml', '.agents/skills/_data/vendor_targets.yml'),
     ('skills', 'templates/skills/session-end/SKILL.md', '.agents/skills/session-end/SKILL.md', False, 'templates/skills/session-end/SKILL.md', '.agents/skills/session-end/SKILL.md'),
     ('skills', 'templates/skills/session-start/SKILL.md', '.agents/skills/session-start/SKILL.md', False, 'templates/skills/session-start/SKILL.md', '.agents/skills/session-start/SKILL.md'),
+    ('skills', 'templates/skills/session-start/drain.md', '.agents/skills/session-start/drain.md', False, 'templates/skills/session-start/drain.md', '.agents/skills/session-start/drain.md'),
     ('skills', 'templates/core/gitattributes.txt', '.gitattributes', True, 'templates/core/gitattributes.txt', '.gitattributes'),
     ('core', 'templates/core/AGENTS.md', 'AGENTS.md', False, 'templates/core/AGENTS.md', 'AGENTS.md'),
     ('core', 'templates/core/OPERATOR.md', 'OPERATOR.md', False, 'templates/core/OPERATOR.md', 'OPERATOR.md'),

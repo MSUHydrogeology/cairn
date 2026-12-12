@@ -2342,9 +2342,9 @@ def preflight_scientific_starter(
     vendor = target / ".claude"
     if not _is_link_or_reparse(vendor) and vendor.is_dir():
         check(vendor / "skills", directory=True)
-        for skill in ("session-start", "session-end"):
-            check(vendor / "skills" / skill, directory=True)
-            check(vendor / "skills" / skill / "SKILL.md", keep=True)
+        for _, destination, _ in entries:
+            if destination.startswith(".agents/skills/"):
+                check(vendor / "skills" / destination.removeprefix(".agents/skills/"), keep=True)
     fan_out_skills(templates_root, target, dry_run=True)
 
 

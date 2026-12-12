@@ -20,8 +20,15 @@
     },
     {
       "dst": ".agents/skills/session-start/SKILL.md",
-      "hash": "sha256:e158432431ca978b1d76be4b778d66c6247c5585f364556943115beacce7f028",
+      "hash": "sha256:30fba45eba5b73002f7ece600dbfde40fa9876165c471d36ade3964d008bc490",
       "src": "skills/session-start/SKILL.md",
+      "unrecoverable_base": true,
+      "verbatim": false
+    },
+    {
+      "dst": ".agents/skills/session-start/drain.md",
+      "hash": "sha256:8a1eec3311e4e3b003717f31f6f3553c08f74c0ffc99a3f2a4ab7f983a8031f7",
+      "src": "skills/session-start/drain.md",
       "unrecoverable_base": true,
       "verbatim": false
     },
