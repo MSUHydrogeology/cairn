@@ -1076,7 +1076,7 @@ def test_antigravity_refresh_repairs_held_unknown_cache_reads_once_per_field(
     assert export["by_plan_step"] == [
         {**export["by_plan_step"][0], "events": 2},
     ]
-    assert export["by_plan_step"][0]["reference_tokens"]["total"] == 990
+    assert export["by_plan_step"][0]["reference_tokens"]["total"] == "990"
 
     code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
     assert code == 0, out
