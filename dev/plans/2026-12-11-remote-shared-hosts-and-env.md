@@ -1,7 +1,7 @@
 # Plan: Remote shared host files, per-host environment, Git readiness, and Windows names in the graph (#122)
 
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-remote-shared-hosts-and-env.md](../proposals/archive/2026-12-11-claude-remote-shared-hosts-and-env.md) (#122), accepted at heavy tier with both Revisions and no further proposal review (Maintainer, 2026-12-11)
-**Status**: implementing
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/protected-surfaces.md` (shipped Python templates are high-risk); `dev/agent_collaboration.md` > "Review rules", "Verification" and "Cairn Plain Language" rule 12; `dev/rules/testing.md`
@@ -274,6 +274,13 @@ tests/test_security_lint.py
 tests/test_test_graph_port.py
 tests/test_test_graph_project_trust.py
 ```
+
+## Mac graph verification -- Antigravity -- 2026-12-12
+
+All 11 stale Mac test files from the Maintainer-approved selection (`Python 3.13.13`, macOS) are green in the test graph:
+- `tests/test_compiled_runners.py`, `tests/test_test_graph_coupling.py`, `tests/test_test_graph_port.py`, and `tests/test_test_graph_project_trust.py` passed and recorded green in `task-14804`.
+- After fixing a pre-existing `#131` probe-JSON stub mismatch (`"xdist": true`) in `tests/test_interpreted_rows.py` (`181dc8b36`), `tests/test_interpreted_rows.py`, `tests/contract/test_cairn_prefix_links.py`, `tests/test_claim_check_module.py`, `tests/test_generated_output_scan.py`, `tests/test_module_roster.py`, and `tests/test_quickstart_sequence.py` all passed (`160 passed in 32.88s`, `6/6` green in the graph).
+- After rewording Step 4's Bandit `B608` false-positive error message in `templates/modules/default-on/_test_graph/languages/native.py` and its `dev/` install (`ca4cb6bef`, lockfile `157/157` verified), `tests/test_security_lint.py` and `tests/test_native_runners.py` passed (`88 passed in 7.40s`, both green in the graph).
 
 ## Plan costs
 
