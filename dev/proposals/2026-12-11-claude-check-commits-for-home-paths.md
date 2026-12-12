@@ -54,20 +54,26 @@ Markers added without reading the line; ordinary commits refused often; the clea
 2. Should a hit refuse the commit in every `enforce` mode? I recommend yes.
 3. v0.11.1 or v0.12? I recommend v0.11.1. Do you accept the leftover risk?
 
-## Review -- <reviewer> -- <YYYY-MM-DD>
+## Review -- Claude (Reviewer, Sonnet 5.5) -- 2026-12-11
 
-**Tier**: {{usual | Security Review}}
+**Tier**: Internal, with a Security Review lens (plan review is required(Internal + Internal Security Review)); read at `7c8dbfe15`.
 
-Lead with the strongest version of what the proposal is trying to do. Then say
-what you did, what did not work, and what would fix it. The review is its
-findings and gives no verdict; the author answers each finding, and the
-Maintainer decides. A review is about 300 words of the reviewer's own text.
+The proposal wants to keep the folder layout out of public history, and to stop hidden instructions at the earliest point, the commit. The numbers hold: I measured 165 `/Users/kendal30` hits plus 4 `Users-kendal30` hits in 84 tracked files, and the live-tree scan flags only the content-check plan (3 lines).
 
-**Foundations** (one line each):
+**Findings**
 
-1. **Should this happen as framed?** {{should this exist as framed, and is there a better design, doing nothing included}}
-2. **How does it fit the project?** {{what already exists that it overlaps or builds on, and what else it would change}}
-3. **Best alternative.** {{the strongest, doing nothing included}}
-4. **What would show it wrong.** {{what would make the author withdraw}}
+1. **Scope of the instruction checks is wrong for `.txt`.** Running `content_scan.py --no-urls` over tracked `.md`/`.txt` outside `dev/.cairn/base/` also flags `tests/fixtures/redteam/malicious.txt` (4 flags, deliberate). Every commit touching it, or a future fixture, would be refused. Satisfier: reuse `audited_text_files` roots and exclusions (`content_scan.py:1210`) as the staged scope, instead of a new ".md/.txt minus base" rule; that is also the Consistency lens (duplicate scope logic).
+2. **Bypass paths unstated.** `precommit_check_impl` returns 0 early when `exempt` (`ALLOW_UNCLAIMED` or solo mode) or `warn` mode. The proposal says "every `enforce` mode" but not whether exempt sessions refuse. Satisfier: one sentence: the refusal runs before the `exempt`/`warn` return and no environment variable skips it.
+3. **`Path.home()` can name the wrong folder.** Agent sandboxes and `sudo` commonly set `HOME` elsewhere; the check then passes silently. Satisfier: also match the account database home (`pwd.getpwuid`) and the repository path's home prefix, and say what the hook does when they differ.
+4. **No clearance outside Markdown.** A `cairn-accept` marker works only in `.md`; a reviewed home-path hit in `.py`/`.yml` has no way through. State that this is intended (rewrite the path), or say otherwise.
+5. **New refusal, threat model.** The proposal names no attacker for the home-path refusal and admits it; that is the explicit disposition `Review rules` asks for, and it is in Question 3. The injection refusal is a new refusal at commit time, and the same rule requires a planted bad input shown refused once: add that to the verification plan.
+6. **"No line moves, so reviewed findings stay valid"** is true today only because `content_scan_residuals.txt` is empty; fingerprints hash line text. Say so, or drop the claim.
 
-When the change edits functional prose, also answer: **Does any rule weaken or disappear?**
+**Foundations**
+
+1. **Should this happen as framed?** Yes; refusing at commit is the only point before history. Reducing to the home-path check alone would drop findings 1 and 5.
+2. **How does it fit?** It builds on `content_scan`, the pre-commit hook and `archive.py`; it adds the hook's first content refusal, so finding 2 matters.
+3. **Best alternative.** Home-path check only, at pre-commit and release cut; leave injection checks to the audit.
+4. **What would show it wrong.** Ordinary commits refused by fixtures or markers added unread.
+
+**Not run:** the code does not exist; no mutation or hook test.
