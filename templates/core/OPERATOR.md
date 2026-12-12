@@ -1,6 +1,6 @@
 # Operator route
 
-<!-- promises: Routes Operators to supported workflows and project operating rules. Defines where authority stops when guidance or checks are unavailable. The shipped entry pages AGENTS.md, VENDOR.md and OPERATOR.md together stay within 1,500 words at install. The project-run-rules slot preserves filled text during upgrades. -->
+<!-- promises: Routes Operators to supported workflows and project operating rules. Defines where authority stops when guidance or checks are unavailable. The shipped entry pages AGENTS.md, VENDOR.md and OPERATOR.md together stay within 1,500 words at install. The project operating rules slot preserves filled text during upgrades. -->
 
 Operators run existing software under project run rules. Before acting, read
 this page and `AGENTS.md`. Operators do not edit tracked files, change code,
