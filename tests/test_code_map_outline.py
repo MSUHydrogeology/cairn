@@ -68,12 +68,14 @@ def test_outline_planned_and_recommend(tmp_path, run_map):
     (tmp_path / "copy.py").write_text(
         'def _read_copy():\n    """Read data records."""\n    return 1\n')
     (tmp_path / "consumer.py").write_text('from copy import _read_copy\n')
+    (tmp_path / "other.py").write_text('def paint():\n    """Paint walls."""\n    pass\n')
     (tmp_path / "twin.py").write_bytes((tmp_path / "api.py").read_bytes())
     plan = tmp_path / "plan.md"
     plan.write_text('## Planned symbols\n| Symbol | Job |\n|---|---|\n| read_data | Read data records |\n')
     process, result = run_map(tmp_path, "--outline")
     assert process.returncode == 0, result["diagnostics"]
-    assert [(x["name"], x["summary"]) for x in result["outline"]] == [("read_data", "Read data records.")]
+    assert [(x["name"], x["summary"]) for x in result["outline"]] == [
+        ("read_data", "Read data records."), ("paint", "Paint walls.")]
     assert [x["name"] for x in result["shared_but_private"]] == ["_read_copy"]
     process, result = run_map(tmp_path, "--planned", str(plan))
     assert process.returncode == 0
