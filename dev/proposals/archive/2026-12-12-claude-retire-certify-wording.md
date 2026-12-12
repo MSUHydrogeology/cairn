@@ -5,7 +5,7 @@
 **Tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
-**Rules that apply**: [Testing](../rules/testing.md), [Certifying runs](../rules/certifying-runs.md)
+**Rules that apply**: [Testing](../../rules/testing.md), [Certifying runs](../../rules/certifying-runs.md)
 
 ## Decision summary
 
