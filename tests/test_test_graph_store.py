@@ -9,6 +9,7 @@ Guards:
 - dev.tools._test_graph.core.cli.main
 - dev.tools._test_graph.core.certify.green
 - dev.tools._test_graph.core.certify.merge_outcomes
+- dev/tools/_test_graph/core/runner.py
 - dev.tools._test_graph.core.release.Candidate.accepts_skip
 - dev.tools._test_graph.core.release.native_roster_problems
 - dev.tools._test_graph.languages.python.environment.observe
@@ -21,6 +22,7 @@ Guards:
 - dev/tools/_test_graph/languages/matlab/runner.py::_rows
 
 Whole-file guard reasons:
+dev/tools/_test_graph/core/runner.py — the graph commands include this file’s bytes in the persisted facts cache identity.
 """
 
 import io

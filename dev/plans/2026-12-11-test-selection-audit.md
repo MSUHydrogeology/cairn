@@ -390,7 +390,7 @@ The other retained declarations cover the installed launchers, report components
 
 ### Batch 12
 
-The broad-run check starts pytest in a temporary project with a copy of the conftest. It never calls or copies the graph command or quality gate, so those whole-file declarations were dropped. The store tests also had a guard on an interface-description file their command and fixture paths never read. That declaration was dropped.
+The broad-run check starts pytest in a temporary project with a copy of the conftest. It never calls or copies the graph command or quality gate, so those whole-file declarations were dropped. The store tests run graph commands through `cli.main`. Their persisted facts cache uses `graph_code_digest`, which reads every Python file in the graph core and language directories. I restored the guard on `core/runner.py` that this batch first dropped.
 
 The native-mark test now guards the checker entry and the refusal and mark-reader definitions that it reaches. The MATLAB report test names the two report-shape functions it actually calls. Disposable helper edits selected both checks. The security manifest retains its whole guard and now names its actual role in the test.
 
