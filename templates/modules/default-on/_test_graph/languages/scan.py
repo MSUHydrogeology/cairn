@@ -302,6 +302,10 @@ class Reader:
 
         A non-test file whose opening lists cannot be read is opaque; a test file with such a line reports it in
         ``guardIssues`` and keeps its readable entries.
+
+        Promises:
+        - Keep each recognized project reference's candidates together and record unsettled references.
+        - Read only the supplied source and configuration.
         """
         parsed = self._parsed(raw)
         if parsed is None or parsed.issues and not isTest:
@@ -320,14 +324,19 @@ class Reader:
         if declarations:
             summary['declarations'] = {} if isTest else {
                 unit: list(found) for unit, found in self.promise_units(parsed).items()}
+        if isTest and self.resolve:
+            references = []
+            for bound, reference, member in parsed.links:
+                if reference is None:
+                    summary['readerPartial'] = True
+                    continue
+                candidates, ordered, missing = self.resolve(reference, path, config)
+                references.append((bound, tuple(candidates), member, ordered, missing))
+            summary['pathReferences'] = references
         if isTest:
-            links = [(bound, target, member) for bound, reference, member in parsed.links
-                     for target in self.resolve(reference, path)] if self.resolve else []
-            targets = {target for _, target, _ in links}
             summary.update(
                 promises=set(), fileGuards=set(parsed.sections.get('guards', ())), guardIssues=set(parsed.issues),
-                names=set(parsed.names), rawModules=set(targets), fixtureNames=set(), imported=set(targets), lists=set(),
-                allImports=links)
+                names=set(parsed.names), rawModules=set(), fixtureNames=set(), imported=set(), lists=set())
             if declarations:
                 summary['absoluteImports'] = set()
         return summary
@@ -532,6 +541,9 @@ class Language:
     - A literal callback returns the offset just after a complete literal, or None. A raw-string callback
       returns its closing delimiter and the length after its opening word, or None.
     - A definition pattern names its match with a ``name`` group or the plugin's definition-name callback.
+    - The links callback uses None for a recognizable reference with an unsettled target. The resolve callback
+      receives ``(reference, source path, config)`` and returns the path candidates, search-order flag and missing
+      outcome in ``core/facts.py``.
     """
 
     plugin: str

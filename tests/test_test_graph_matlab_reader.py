@@ -353,11 +353,11 @@ def test_guards_memo_isolates_sets_and_resets_when_added_changes(config):
         "tests/test_lib.py": b"from src.lib import helper\n\ndef test_helper():\n    assert helper() == 1\n",
     }
     index = select.build_index({path: raw for path, raw in tree.items() if select._is_code_path(path, config)}, config)
-    no_promises = select._guards(index, "src/lib.py", "helper", promises=False)
+    no_promises = select.guards(index, "src/lib.py", "helper", promises=False)
     assert no_promises == {"tests/test_lib.py"}
     no_promises.add("sentinel-mutated")
-    assert select._guards(index, "src/lib.py", "helper", promises=False) == {"tests/test_lib.py"}
-    assert select._guards(index, "src/lib.py", "helper", promises=True) == {"tests/test_lib.py"}
+    assert select.guards(index, "src/lib.py", "helper", promises=False) == {"tests/test_lib.py"}
+    assert select.guards(index, "src/lib.py", "helper", promises=True) == {"tests/test_lib.py"}
     assert ("src/lib.py", "helper", False) in index["guardMemo"]
     assert ("src/lib.py", "helper", True) in index["guardMemo"]
     added_tree = {

@@ -62,32 +62,6 @@ def _private(owner, name):
     return owner is not None and (name in owner['kinds'] or name in owner['imports']) and name not in owner['public']
 
 
-def _unreadable_imports(index, summary):
-    """Return opaque files reached by a test's imports and attribute chains."""
-    opaque, bound = set(), {}
-
-    def record(entity):
-        if entity is not None and entity[0] == 'opaque':
-            opaque.add(entity[1])
-        elif entity is not None and entity[0] == 'module' and entity[1] in index['opaque']:
-            opaque.add(index['opaque'][entity[1]])
-        return entity
-
-    for name, target, member in summary['allImports']:
-        if target not in index['packages']:
-            continue
-        entity = record(('module', target) if member is None else select.resolve_member(index, target, member, set()))
-        if name:
-            bound[name] = entity
-    for chain in summary['chains']:
-        entity = bound.get(chain[0])
-        for part in chain[1:]:
-            if entity is None or entity[0] != 'module':
-                break
-            entity = record(select.resolve_member(index, entity[1], part, set()))
-    return opaque
-
-
 def _reach(index, summary, byPath, testsPrefix, byNames=False):
     """Return the ``{(path, name)}`` of private names this test uses from the project files it imports."""
     found = set()
@@ -102,35 +76,36 @@ def _reach(index, summary, byPath, testsPrefix, byNames=False):
         if target not in index['packages']:
             continue
         if member is None:
-            entity = ('module', target)
+            entities = {('module', target)}
             owner = index['modules'].get(target)
-            language = _language(summary['path'], index['config'])
-            direct = language not in ('c', 'cpp') or name.endswith(('.c', '.cpp'))
+            direct = summary.get('readerNamedImports', {}).get((name, target, member), byNames)
             if byNames and direct and owner is not None:  # a direct whole-file import: names the test spells
                 for defined in owner['kinds']:
                     if defined in summary['names']:
                         count(owner, defined)
         else:
             count(index['modules'].get(target), member)
-            entity = select.resolve_member(index, target, member, set())
-        if name and entity is not None and entity[0] in ('module', 'def'):
-            bound[name] = entity
+            entities = select.resolve_member(index, target, member, set())
+        if name:
+            bound.setdefault(name, set()).update(entity for entity in entities if entity[0] in ('module', 'def'))
     for chain in sorted(summary['chains']):
-        entity = bound.get(chain[0])
-        qualified = entity[2] if entity is not None and entity[0] == 'def' else None
+        entities = bound.get(chain[0], ())
         for part in chain[1:]:
-            if entity is None:
+            if not entities:
                 break
-            if entity[0] == 'module':
-                count(index['modules'].get(entity[1]), part)
-                entity = select.resolve_member(index, entity[1], part, set())
-                qualified = entity[2] if entity is not None and entity[0] == 'def' else None
-            else:  # a class or function of a project file: its members are qualified by its name
-                owner = byPath.get(entity[1])
-                qualified = qualified + '.' + part
-                if owner is None or qualified not in owner['kinds']:
-                    break
-                count(owner, qualified)
+            reached = set()
+            for entity in entities:
+                if entity[0] == 'module':
+                    count(index['modules'].get(entity[1]), part)
+                    reached.update(item for item in select.resolve_member(index, entity[1], part, set())
+                                   if item[0] in ('module', 'def'))
+                else:  # a class or function of a project file: its members are qualified by its name
+                    owner = byPath.get(entity[1])
+                    qualified = entity[2] + '.' + part
+                    if owner is not None and qualified in owner['kinds']:
+                        count(owner, qualified)
+                        reached.add(('def', entity[1], qualified))
+            entities = reached
     return found
 
 
@@ -157,7 +132,7 @@ def scan(root, config):
             continue  # a nested repository, worktree or virtual environment is a separate tree
         language = _language(path, config)
         counted = _checks_reach(path, config)
-        opaque = _unreadable_imports(index, summary)
+        opaque = index['readerOpaqueImports'].get(path, ())
         failures.extend('unreadable:' + target for target in opaque)
         unavailable = path in index['readerUnavailable']
         partial = path in index['readerPartial']

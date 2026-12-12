@@ -36,6 +36,18 @@ module-wide fallback to it instead of guessing. The dictionary holds:
   ``fixtureArgs`` and ``plugins`` (fixture and plug-in registrations in a
   support file under the tests root). Data references: ``dataNames`` (the data
   file needles named in the file's strings).
+- Optional per-file reach facts use cacheable values. ``importAlternatives`` maps a bound name to its possible
+  ``(module, member)`` bindings alongside the ordinary ``imports``. ``readerPartial`` marks recognizable project
+  references whose targets are unsettled. ``moduleReferences`` holds ``(bound, candidates, member, ordered, local)``
+  with dotted module candidates and a flag for a reference known to be local. An absent module is unsettled when
+  known local or when it has a parent in the package index. ``pathReferences`` holds
+  ``(bound, candidates, member, ordered, missing)`` with
+  ``(path, target, by_names)`` candidates. Each group describes one reference. An ordered group chooses the first
+  present candidate, even if refused. An unordered group retains every present candidate. A path candidate names
+  the input tested for presence and refusal. A different target names a related source when known, None is a whole-file
+  input alone, and an empty target also marks unsettled reach. ``by_names`` allows memberless links to reach names
+  spelled in the source. A memberless effect with no binding or name-based reach takes the whole file. ``missing``
+  is ``'partial'``, ``'ignore'`` or ``'unavailable'`` when every path candidate is absent.
 - Guards (a test file only): ``promises`` and ``fileGuards`` (what its guard
   list names; an entry ``path::name`` in ``fileGuards`` names one definition of a code file, and the core resolves it
   to that definition), ``guardIssues`` (lines of that list that could not be read),

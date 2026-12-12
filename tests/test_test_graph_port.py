@@ -2676,6 +2676,26 @@ def test_whole_file_guard_without_a_promise_block_keys_on_the_file(graph_root):
     assert "guard:notes/plan.md" in select.key_mismatch(saved, key())
 
 
+def test_a_passing_pytest_file_cannot_publish_with_an_unreadable_whole_file_guard(graph_root):
+    from dev.tools._test_graph.core import select, store
+
+    refused = "dev/refused.py"
+    (graph_root / refused).write_bytes(b"\0unreadable")
+    (graph_root / TARGET).write_text(
+        _test_body("target-ran", 1).replace("- dev/component.py", f"- {refused}"), encoding="utf-8")
+    _commit_fixture(graph_root, refused, TARGET)
+    config = select.load_config(graph_root)
+    assert not config.get("plugins")
+    _test_graph(graph_root, "run", "--files", CANARY)
+
+    run = _test_graph(graph_root, "run", "--files", TARGET, NEIGHBOR)
+    assert (graph_root / "target-ran").is_file()
+    assert f"pass withheld for an unverified promise: {TARGET}" in run.stderr
+    board = store.read_board(store.find_store(graph_root), store.pytest_hash(graph_root, config=config), config=config)
+    assert "pass" not in board["files"].get(TARGET, {})
+    assert board["files"][NEIGHBOR]["pass"]
+
+
 def test_comment_and_blank_line_edits_leave_a_python_key_unchanged(graph_root):
     from dev.tools._test_graph.core import select
 

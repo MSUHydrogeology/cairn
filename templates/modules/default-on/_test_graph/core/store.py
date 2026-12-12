@@ -1899,13 +1899,17 @@ def _fold_plugin(backend, root, paths, status, raw, workers=None, mark=None, *, 
     return runner_for(backend).fold(root, paths, status, raw, config=config, workers=workers, mark=mark, **options)
 
 
-def _unverified_native_inputs(paths, keys, config):
-    """Find native files whose result keys cannot match even at these inputs."""
-    if not config.get('plugins'):
-        return set()
-    return {path for path in paths if (backend := select.test_plugin(path, config)) is not None
-            and runner_for(backend).native
-            and (not (key := keys.get(path)) or select.key_mismatch(key, key))}
+def _unverified_inputs(paths, keys, config):
+    """Find explicit reader refusals on any backend and other unverified native inputs."""
+    unverified = set()
+    for path in paths:
+        key = keys.get(path, {})
+        if 'plugin:reader:' + path in key:
+            unverified.add(path)
+        elif config.get('plugins') and (backend := select.test_plugin(path, config)) is not None and runner_for(backend).native:
+            if not key or select.key_mismatch(key, key):
+                unverified.add(path)
+    return unverified
 
 
 def run_command(root, out, err, *, config, named, candidate):
@@ -1957,7 +1961,7 @@ def run_command(root, out, err, *, config, named, candidate):
     selections = {}
     report = board_report(board, tree, ids, config=config, cache=selections)  # one report drives the run and its misses
     keys = report['keys']
-    if unverified := _unverified_native_inputs(chosenFiles, keys, config):
+    if unverified := _unverified_inputs(chosenFiles, keys, config):
         print(f'nothing recorded: unverified inputs for {select._safe(min(unverified))}', file=err)
         return 4
     commit = select.verify_revision(root, 'HEAD') or ''
@@ -2989,7 +2993,7 @@ def _save_run(root, plan, results, pending, launched, whole, out, err, config, *
     update_recipe = False
     installed = False
 
-    unverified = _unverified_native_inputs(results, keys, config)
+    unverified = _unverified_inputs(results, keys, config)
     if any(select._is_declared_source(path, config) and select._refused_source(raw)
            for path, raw in plan.tree.items()):
         unverified.update(select.select_tests(plan.tree, plan.tree, config)['unverified'])

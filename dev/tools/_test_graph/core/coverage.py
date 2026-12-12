@@ -67,21 +67,25 @@ def _read_outside_declarations(tree, config, declarations, incomplete):
 
 
 def _member(index, module, tail):
-    """Follow one source binding and require the exact requested class member."""
+    """Follow known source bindings and require the exact requested class member."""
     top, _, suffix = tail.partition('.')
-    found = select.resolve_member(index, module, top, set())
-    if found is None:
-        return set(), set()
-    if found[0] == 'opaque':
-        return set(), {found[1]}
-    if found[0] == 'module':
-        return _member(index, found[1], suffix) if suffix else (set(), set())
-    _, path, name = found
-    if suffix:
-        name += '.' + suffix
-        if name not in index['modules'][select._dotted_name(path, index['config'])]['kinds']:
-            return set(), set()
-    return {(path, name)}, set()
+    owners, opaque = set(), set()
+    for found in select.resolve_member(index, module, top, set()):
+        if found[0] == 'opaque':
+            opaque.add(found[1])
+        elif found[0] == 'module':
+            if suffix:
+                bound, unreadable = _member(index, found[1], suffix)
+                owners.update(bound)
+                opaque.update(unreadable)
+        else:
+            _, path, name = found
+            if suffix:
+                name += '.' + suffix
+                if name not in index['modules'][select._dotted_name(path, index['config'])]['kinds']:
+                    continue
+            owners.add((path, name))
+    return owners, opaque
 
 
 def _owner_names(index):
@@ -241,19 +245,19 @@ def _candidates(index, edges, owners, *, plugin_calls=None, plugin_promises=None
     for path, name in owners:
         direct = _explicit(edges, (path, name))
         if name:
-            inferred = select._guards(index, path, name, promises=False)
+            inferred = select.guards(index, path, name, promises=False)
         elif select._is_code_path(path, index['config']):
             module = select._dotted_name(path, index['config'])
             inferred = {test for test, summary in index['tests'].items()
                         if module in summary['absoluteImports']
-                        or ('module', module) in select._test_import_entities(index, summary)}
+                        or ('module', module) in select.test_import_entities(index, summary)}
         else:
             inferred = set()
         callers = set()
         if name:
-            for userPath, userName in select._users(index, path, name.split('.')[0]):
+            for userPath, userName in select.users(index, path, name.split('.')[0]):
                 callers.update(_explicit(edges, (userPath, userName)))
-                callers.update(select._guards(index, userPath, userName, promises=False))
+                callers.update(select.guards(index, userPath, userName, promises=False))
         if plugin_promises is None or path in plugin_promises:
             for caller in (plugin_calls or {}).get(path, ()):
                 callers.update(_explicit(edges, (caller, '')))
@@ -359,7 +363,7 @@ def _guard_class(index, edges, key, tokens, tokenOwners):
     """Describe explicit coverage, including broad guards and import-only claims."""
     direct = _explicit(edges, key)
     path, name = key
-    inferred = select._guards(index, path, name, promises=False) if name else select._module_guards(index, path)
+    inferred = select.guards(index, path, name, promises=False) if name else select._module_guards(index, path)
     if direct:
         matching = {
             token for token, owners in tokenOwners.items()
@@ -415,7 +419,7 @@ def _previous_candidates(candidates, index, previous, edges, owners, renamed):
     if bindings:
         for path, summary in index['tests'].items():
             if any(entity[0] == 'def' and entity[1:] in bindings
-                   for entity in select._test_import_entities(previous, summary)):
+                   for entity in select.test_import_entities(previous, summary)):
                 candidates[path].add('import')
 
 
@@ -432,7 +436,7 @@ def report(config, shas, oldListings, listing, oldTree, tree, out, err, *, curre
         summaries = {}
         for path, raw in codeTree.items():
             if select._is_code_path(path, config):
-                key = (path, entries[path][0])
+                key = (path, entries[path][0], select._refused_source(raw))
                 if key not in cache:
                     cache[key] = select._summarize(path, raw, config, declarations=True)
                 summaries[path] = cache[key]

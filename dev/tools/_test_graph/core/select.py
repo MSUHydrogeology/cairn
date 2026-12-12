@@ -625,13 +625,13 @@ def _list_tracked(root, config, err, *, declarations=False, commit=None, committ
     for path, (blobId, content) in listing.items():
         kind = _kind(path, config)
         prebuilt = _is_prebuilt(path, suffixes, config)
-        if not prebuilt and (kind is None or kind == 'walked' and _source_plugin(path, config) is None
-                             or kind == 'root_file' and content is not None):
+        if not prebuilt and (kind is None or kind == 'walked' and _source_plugin(path, config) is None and content is None):
             continue
         readDocument = declarations and _is_declaration_document(path, config)
         readSource = _has_source_bytes(path, config) or readDocument
-        if content is not None and content.startswith(b'\0symlink '):
-            entries[path] = (blobId, content if readSource or _is_prose(path) else None)
+        symlink = content is not None and content.startswith(b'\0symlink ')
+        if symlink:
+            entries[path] = (blobId, content)
             continue
         try:
             path.encode('utf-8')
@@ -645,10 +645,9 @@ def _list_tracked(root, config, err, *, declarations=False, commit=None, committ
         if not valid:
             refused.append(path)
             refusedId = hashlib.sha1(b'refused path ' + blobId.encode('ascii'), usedforsecurity=False).hexdigest()
-            entries[path] = (refusedId, b'\0refused path' if readSource or _is_prose(path) else None)
+            entries[path] = (refusedId, b'\0refused path')
             continue
-        found = read_tracked(root, path, readSource,
-                              reportRefusal=readDocument or _is_declared_source(path, config))
+        found = read_tracked(root, path, readSource, reportRefusal=True)
         if found is not None:
             entries[path] = _tag_tracked(path, found)
     for path in sorted(refused):
@@ -707,7 +706,7 @@ def list_worktree(root, config, err=None, *, declarations=False, commit=None):
     gets the blob id of its content and no content. The walk does not descend
     into or read any symlink or junction, the root folders themselves
     included, skips ``__pycache__`` folders and untracked paths ignored by Git,
-    and lists only regular files. The other roots are listed from ``commit``'s
+    and keeps a refused marker for linked entries. The other roots are listed from ``commit``'s
     (default ``HEAD``'s) tracked files (``_list_tracked``), never mixed with the walk.
 
     Promises:
@@ -747,6 +746,7 @@ def list_worktree(root, config, err=None, *, declarations=False, commit=None):
                 if relative in ignored or relative + '/' in ignored:
                     continue
                 if pathChild.is_symlink() or pathChild.is_junction():
+                    entries[relative] = (facts.UNREADABLE_ID, b'\0unreadable')
                     continue
                 if pathChild.is_dir():
                     if pathChild.name != '__pycache__':
@@ -784,9 +784,12 @@ def list_worktree(root, config, err=None, *, declarations=False, commit=None):
 
 
 def _data_value(path, blobId, content):
-    """Keep Markdown file type beside its blob id for later comparisons."""
+    """Keep data file type or refusal beside its blob id for later comparisons."""
     reader = _document_reader(path)
-    return blobId.encode('ascii') if reader is None else reader.data_value(path, blobId, content)
+    if reader is not None and reader.is_markdown(path):
+        return reader.data_value(path, blobId, content)
+    encoded = blobId.encode('ascii')
+    return b'refused:' + encoded if blobId == facts.UNREADABLE_ID or _refused_source(content) else encoded
 
 
 def _tag_tracked(path, found):
@@ -876,7 +879,7 @@ def read_worktree(root, config, err=None, *, commit=None):
 
     ``tree`` is ``{path: bytes}`` as ``select_tests`` takes it: the content of
     each watched source file, and the blob ID of other files. The ID mapping
-    preserves Markdown file type alongside its Git blob ID.
+    preserves file type and refusals alongside Git blob IDs.
     It reads only. The walked roots come from ``list_worktree``'s walk, which
     never follows a symlink or junction; the others from ``commit``'s (default
     ``HEAD``'s) tracked files, opened only after the checks in ``_list_tracked``.
@@ -886,6 +889,7 @@ def read_worktree(root, config, err=None, *, commit=None):
     - Under walked roots, omit untracked Git-ignored paths from the returned
       tree and IDs. Include tracked files even when an ignore pattern matches.
     - Give enabled readers bounded requested metadata separately from the tree and its IDs.
+    - Keep refused paths visible without opening links, even when a file type changes at the same blob ID.
     - Watch tracked compiler modules and precompiled headers even outside declared roots.
     - Accept an optional verified ``commit`` so selection and checkout verification read one commit
       and substitute committed blob IDs where isolated Git reports a tracked file unchanged.
@@ -923,7 +927,7 @@ def build_trees(root, baseEntries, headEntries, worktreeUsed, config):
     Promises:
     - Give the same bytes for a file that is equal on both sides.
     - Read only blobs Git holds or tracked files of the working tree; write nothing.
-    - Keep requested metadata and prebuilt input IDs with the side they came from, without changing tree values.
+    - Keep requested metadata, refused paths and prebuilt input IDs with the side they came from.
     """
     def bounded(entries):
         return {entry[0] for path, entry in entries.items()
@@ -951,8 +955,6 @@ def build_trees(root, baseEntries, headEntries, worktreeUsed, config):
     blobs = _read_blobs(root, needHead, {entry[0]: path for path, entry in headEntries.items()})
     newTree = _Snapshot()
     for path, (blobId, content) in headEntries.items():
-        if path in config['rootFiles'] and _refused_source(content) and not _is_tracked(path, content):
-            continue
         if _has_source_bytes(path, config):
             newTree[path] = load_source(path, blobId, content, blobs)
         elif not worktreeUsed or _is_data(path, config):
@@ -961,17 +963,16 @@ def build_trees(root, baseEntries, headEntries, worktreeUsed, config):
         entry[0] for path, entry in baseEntries.items()
         if _has_source_bytes(path, config) and _kind(path, config) not in ('plain', 'declared') and entry[1] is None
         and _source_plugin(path, config) is None
-        and (path not in headEntries or headEntries[path][0] != entry[0])
+        and (path not in headEntries or headEntries[path][0] != entry[0] or _refused_source(headEntries[path][1]))
     ]
     blobs = _read_blobs(root, needBase, {entry[0]: path for path, entry in baseEntries.items()})
     oldTree = _Snapshot()
     for path, (blobId, content) in baseEntries.items():
-        if path in config['rootFiles'] and _refused_source(content) and not _is_tracked(path, content):
-            continue
         if _has_source_bytes(path, config):
             same_blob = path in headEntries and headEntries[path][0] == blobId
-            same_type = not _is_declared_markdown(path, config) or (
-                same_blob and _data_value(path, blobId, content) == _data_value(path, *headEntries[path]))
+            same_type = same_blob and _refused_source(content) == _refused_source(headEntries[path][1])
+            if same_type and _is_declared_markdown(path, config):
+                same_type = _data_value(path, blobId, content) == _data_value(path, *headEntries[path])
             if same_blob and same_type:
                 oldTree[path] = newTree[path]
             else:
@@ -1018,52 +1019,59 @@ def _needle(path, config):
     return (parts[-1], '' if _kind(path, config) == 'walked' else parts[-2])
 
 
+def _bindings(summary, name):
+    """Return the declared alternatives for a binding, or its ordinary single binding."""
+    alternatives = summary.get('importAlternatives', {}).get(name)
+    if alternatives is not None:
+        return alternatives
+    bound = summary.get('imports', {}).get(name)
+    return () if bound is None else (bound,)
+
+
 def resolve_member(index, module, name, seen):
     """Resolve ``module.name`` through re-exports.
 
-    Returns ``('def', path, top name)``, ``('module', dotted)``,
-    ``('opaque', path)`` (the name comes from a module that cannot be read) or
-    None. ``<package>.<name>`` that the package does not define itself
+    Returns a set of ``('def', path, top name)``, ``('module', dotted)`` or
+    ``('opaque', path)`` (the name comes from a module that cannot be read).
+    ``<package>.<name>`` that the package does not define itself
     resolves through the package's re-export module (``reexport_module``), if the table names one.
 
     Promises:
-    - Follow re-exports without looping, and return None for a name nothing in the index defines.
+    - Follow every possible re-export without looping, and return an empty set for an unknown name.
     - Read only the index; no file is opened.
     """
     key = (module, name)
     if key in seen:
-        return None
-    seen.add(key)
+        return set()
+    seen = seen | {key}
     if module in index['opaque']:
-        return ('opaque', index['opaque'][module])
+        return {('opaque', index['opaque'][module])}
     summary = index['modules'].get(module)
     if summary is None and module in index['removedImports']:
         removedPath, names = index['removedImports'][module]
         if name in names:
-            return ('opaque', removedPath)
+            return {('opaque', removedPath)}
     if summary is not None:
         if name in summary['topDefs']:
-            return ('def', summary['path'], name)
-        bound = summary['imports'].get(name)
-        if bound is not None:
-            target, member = bound
-            if member is None:
-                if target in index['packages']:
-                    return ('module', target)
-            else:
-                found = resolve_member(index, target, member, seen)
-                if found is not None:
-                    return found
+            return {('def', summary['path'], name)}
+        found = set()
+        for target, member in _bindings(summary, name):
+            if member is None and target in index['packages']:
+                found.add(('module', target))
+            elif member is not None:
+                found.update(resolve_member(index, target, member, seen))
+        if found:
+            return found
         if name in summary['topNames']:
-            return ('def', summary['path'], name)
+            return {('def', summary['path'], name)}
     if module == index['config']['packageName'] and index['config']['reexport_module']:
         found = resolve_member(index, module + '.' + index['config']['reexport_module'], name, seen)
-        if found is not None:
+        if found:
             return found
     child = module + '.' + name
     if child in index['packages']:
-        return ('module', child)
-    return None
+        return {('module', child)}
+    return set()
 
 
 def _record_importer(index, entity, pathTest):
@@ -1074,26 +1082,103 @@ def _record_importer(index, entity, pathTest):
         index['importers'].setdefault((entity[1], ''), set()).add(pathTest)
 
 
-def _test_import_entities(index, summary):
-    """Resolve the modules and definitions named by a test's import expressions."""
+def test_import_entities(index, summary):
+    """Resolve the modules and definitions named by a test's import expressions.
+
+    Promises:
+    - Yield every known eligible target of the test's bindings and attribute chains, using only the index.
+    """
     aliases = {}
     for bound, target, member in summary['allImports']:
         if target not in index['packages']:
             continue
-        entity = ('module', target) if member is None else resolve_member(index, target, member, set())
-        if entity is None:
-            continue
-        yield entity
-        if entity[0] == 'module' and bound:
-            aliases[bound] = entity
+        entities = {('module', target)} if member is None else resolve_member(index, target, member, set())
+        yield from entities
+        if bound:
+            aliases.setdefault(bound, set()).update(entity[1] for entity in entities if entity[0] == 'module')
+        by_names = summary.get('readerNamedImports', {}).get((bound, target, member))
+        if member is None and by_names is not None and target in index['modules']:
+            owner = index['modules'][target]
+            names = owner['kinds'].keys() if by_names else owner['public']
+            for name in names & summary['names']:
+                yield ('def', owner['path'], name)
     for chain in summary['chains']:
-        entity = aliases.get(chain[0])
+        modules = aliases.get(chain[0], ())
         for part in chain[1:]:
-            if entity is None or entity[0] != 'module':
+            if not modules:
                 break
-            entity = resolve_member(index, entity[1], part, set())
-            if entity is not None:
-                yield entity
+            entities = {entity for module in modules for entity in resolve_member(index, module, part, set())}
+            yield from entities
+            modules = {entity[1] for entity in entities if entity[0] == 'module'}
+
+
+def _refused_input(path, snapshot, opaque):
+    """Say whether an indexed file is present but could not be read."""
+    if path in opaque:
+        return True
+    raw = snapshot.get(path)
+    return path in snapshot and (raw is None or _refused_source(raw) or raw.startswith((b'refused:', b'md-other:')))
+
+
+def _per_file_reach(index, summary, snapshot, opaque):
+    """Resolve a file's supplied candidate groups using the indexed snapshot."""
+    links, whole, named = set(), set(), {}
+    unavailable, partial = False, summary.get('readerPartial', False)
+    config = index['config']
+    for bound, candidates, member, ordered, local in summary.get('moduleReferences', ()):
+        matches = [target for target in candidates if target in index['packages']]
+        if not matches:
+            partial |= local or any(target.rpartition('.')[0] in index['packages'] for target in candidates)
+        for target in matches[:1] if ordered else matches:
+            if not bound and member is None and target in index['modules']:
+                whole.add(index['modules'][target]['path'])
+            if member is not None and not resolve_member(index, target, member, set()):
+                partial = True
+            links.add((bound, target, member))
+    for bound, candidates, member, ordered, missing in summary.get('pathReferences', ()):
+        present = [candidate for candidate in candidates if candidate[0] in snapshot]
+        if not present:
+            partial |= missing == 'partial'
+            unavailable |= missing == 'unavailable'
+            if missing == 'unavailable':
+                whole.update(path for path, _, _ in candidates)
+            continue
+        choices = present[:1] if ordered else present
+        partial |= len(choices) > 1
+        for path, target, by_names in choices:
+            if _refused_input(path, snapshot, opaque):
+                unavailable |= len(choices) == 1
+                partial = True
+                if len(choices) == 1:
+                    whole.add(path)
+                continue
+            if target != path or not bound and member is None and not by_names:
+                whole.add(path)
+            if target == '':
+                partial = True
+            if not target or target not in snapshot:
+                continue
+            dotted = _dotted_name(target, config)
+            if dotted not in index['packages']:
+                if path == target:
+                    whole.add(path)
+                continue
+            if member is not None and not resolve_member(index, dotted, member, set()):
+                partial = True
+            link = (bound, dotted, member)
+            links.add(link)
+            named[link] = named.get(link, False) or by_names
+    additions = links.difference(summary['allImports'])
+    if additions or named:
+        summary = dict(summary)
+        summary['allImports'] = [*summary['allImports'], *sorted(additions, key=lambda item: (item[0], item[1], item[2] or ''))]
+        if named:
+            summary['readerNamedImports'] = named
+        if 'rawModules' in summary:
+            targets = {target for _, target, _ in links}
+            summary['rawModules'] = summary['rawModules'] | targets
+            summary['imported'] = summary['imported'] | targets
+    return summary, whole, unavailable, partial
 
 
 def build_index(codeTree, config, needles=(), *, removedImports=None, summaries=None, infer=True, snapshot=None):
@@ -1116,7 +1201,8 @@ def build_index(codeTree, config, needles=(), *, removedImports=None, summaries=
         'modules': {}, 'opaque': {}, 'packages': set(),
         'tests': {}, 'importers': {}, 'promised': {}, 'conftests': {}, 'plugins': {}, 'added': set(),
         'config': config, 'removedImports': removedImports or {}, 'setupRoots': {}, 'guardImports': {},
-        'readerDependencies': {}, 'readerUnavailable': set(), 'readerPartial': set(),
+        'readerDependencies': {}, 'readerUnavailable': set(), 'readerPartial': set(), 'readerFiles': {},
+        'readerOpaqueImports': {},
         'classInheritors': {}, 'guardMemo': {},
     }
     for dotted in index['removedImports']:
@@ -1134,6 +1220,8 @@ def build_index(codeTree, config, needles=(), *, removedImports=None, summaries=
         summary = summaries[path] if summaries is not None else _summarize(path, codeTree[path], config, needles)
         if summary is None:
             index['opaque'][dotted] = path
+            if is_test_file(path, config):
+                index['readerUnavailable'].add(path)
             continue
         index['modules'][dotted] = summary
         if _is_conftest(path, config):
@@ -1227,18 +1315,38 @@ def build_index(codeTree, config, needles=(), *, removedImports=None, summaries=
         *index['conftests'].values(),
         *(index['modules'][_dotted_name(path, config)] for path in index['plugins'] if _dotted_name(path, config) in index['modules']),
     ]
-    if not infer:
-        return index
+    snapshot = codeTree if snapshot is None else snapshot
+    opaque = set(index['opaque'].values())
     for pathTest, summary in index['tests'].items():
-        for entity in _test_import_entities(index, summary):
+        updated, whole, unavailable, partial = _per_file_reach(index, summary, snapshot, opaque)
+        index['tests'][pathTest] = index['modules'][_dotted_name(pathTest, config)] = updated
+        for path in whole:
+            index['readerFiles'].setdefault(path, set()).add(pathTest)
+        entities = set(test_import_entities(index, updated))
+        refused = {entity[1] for entity in entities if entity[0] == 'opaque'}
+        refused.update(index['opaque'][entity[1]] for entity in entities
+                       if entity[0] == 'module' and entity[1] in index['opaque'])
+        if refused:
+            index['readerOpaqueImports'][pathTest] = refused
+        unavailable |= any(not guard.endswith('/') and _refused_input(guard.partition('::')[0], snapshot, opaque)
+                           for guard in updated['fileGuards'])
+        if unavailable:
+            index['readerUnavailable'].add(pathTest)
+        if pathTest in index['readerUnavailable']:
+            index['readerPartial'].discard(pathTest)
+        elif partial or refused:
+            index['readerPartial'].add(pathTest)
+        if not infer:
+            continue
+        for entity in entities:
             _record_importer(index, entity, pathTest)
         for name in summary['promises']:
             index['promised'].setdefault(name.rsplit('.', 1)[-1], []).append((name, pathTest))
-        for bound, module, member in summary['allImports']:
+        for bound, module, member in updated['allImports']:
             if bound in summary['promises'] and member is not None:
-                owner = resolve_member(index, module, member, set())
-                if owner is not None and owner[0] == 'def':
-                    index['guardImports'].setdefault((pathTest, bound), set()).add(owner[1:])
+                owners = resolve_member(index, module, member, set())
+                index['guardImports'].setdefault((pathTest, bound), set()).update(
+                    owner[1:] for owner in owners if owner[0] == 'def')
     return index
 
 
@@ -1313,7 +1421,7 @@ def _member_guards(index):
     return index['memberGuards']
 
 
-def _guards(index, path, qualName, promises=True):
+def guards(index, path, qualName, promises=True):
     """Return the test files that guard one definition.
 
     A function or class is guarded by the tests that reach it by an exact
@@ -1324,6 +1432,10 @@ def _guards(index, path, qualName, promises=True):
     ``promises`` is False: a name that is only an import in its file is no
     definition for a promise to name). A bare guard with one directly imported
     binding uses that precise owner.
+
+    Promises:
+    - Return the tests that reach, inherit or explicitly guard the indexed definition under the stated rules.
+    - Use only indexed facts and respect the ``promises`` switch.
     """
     memo = index.setdefault('guardMemo', {})
     key = (path, qualName, bool(promises))
@@ -1360,7 +1472,7 @@ def _module_guards(index, path):
     summary = index['modules'].get(_dotted_name(path, index['config']))
     if summary is not None:
         for qualName in summary['kinds']:
-            tests |= _guards(index, path, qualName)
+            tests |= guards(index, path, qualName)
     return tests
 
 
@@ -1393,8 +1505,8 @@ def _deleted_guards(index, path, qualName):
     tests = set()
     for summary in index['modules'].values():
         if qualName in summary['kinds']:
-            tests |= _guards(index, summary['path'], qualName)
-    tests |= _guards(index, path, qualName)
+            tests |= guards(index, summary['path'], qualName)
+    tests |= guards(index, path, qualName)
     simple = qualName.rsplit('.', 1)[-1]
     summary = index['modules'].get(_dotted_name(path, index['config']))
     if '.' not in qualName or summary is None or qualName.split('.')[0] not in summary['topDefs']:
@@ -1406,11 +1518,11 @@ def _deleted_guards(index, path, qualName):
 
 def _definition_guards_of(index, summary, path, qualName):
     """Return the guards of a definition; for a class, those of its methods too."""
-    tests = _guards(index, path, qualName)
+    tests = guards(index, path, qualName)
     if summary['kinds'].get(qualName) == 'class':
         for other in summary['kinds']:
             if other.startswith(qualName + '.'):
-                tests |= _guards(index, path, other)
+                tests |= guards(index, path, other)
     return tests
 
 
@@ -1498,7 +1610,7 @@ def _fixture_closure(index, names):
     return closure
 
 
-def _users(index, path, name):
+def users(index, path, name):
     """Return ``{(path, qualified name)}`` of the definitions whose own text uses a top-level name.
 
     A definition uses a name if it names it in the same file, or names an import
@@ -1506,6 +1618,10 @@ def _users(index, path, name):
     the attribute). A function of the table's ``dispatch_file`` whose name starts with ``dispatch_prefix``
     uses every top-level name of the family modules that file imports, because
     it reaches them through a helper that returns the module.
+
+    Promises:
+    - Return all indexed direct users of the name, following alternative bindings.
+    - Read only indexed facts; open no source file.
     """
     config = index['config']
     if 'usedBy' not in index:
@@ -1520,29 +1636,28 @@ def _users(index, path, name):
             for bound, target, member in summary['allImports']:
                 if not bound:
                     continue
-                if member is None:
-                    entity = ('module', target) if target in index['packages'] else None
-                elif target in index['packages']:
-                    entity = resolve_member(index, target, member, set())
-                else:
-                    entity = None
-                if entity is not None and entity[0] == 'def':
-                    direct[bound] = (entity[1], entity[2])
-                elif entity is not None and entity[0] == 'module':
-                    aliases[bound] = entity[1]
+                if target not in index['packages']:
+                    continue
+                entities = {('module', target)} if member is None else resolve_member(index, target, member, set())
+                for entity in entities:
+                    if entity[0] == 'def':
+                        direct.setdefault(bound, set()).add(entity[1:])
+                    elif entity[0] == 'module':
+                        aliases.setdefault(bound, set()).add(entity[1])
             for qualName, refs in summary['refs'].items():
                 own = qualName.split('.')[0]
                 dispatch = bool(config['dispatch_file']) and home == config['packagePrefix'] + config['dispatch_file'] and qualName.startswith(
                     config['dispatch_prefix'])
                 found = {(home, ref) for ref in (refs & top) - {own}}
-                found |= {direct[ref] for ref in refs & direct.keys()}
-                for alias, module in aliases.items():
-                    other = index['modules'].get(module)
-                    if other is not None and (alias in refs or dispatch):
+                found |= {binding for ref in refs & direct.keys() for binding in direct[ref]}
+                for alias, modules in aliases.items():
+                    if alias not in refs and not dispatch:
+                        continue
+                    for module in modules & index['modules'].keys():
+                        other = index['modules'][module]
                         for ref in refs & (other['topDefs'] | other['topNames'] | other['imports'].keys()):
-                            entity = resolve_member(index, module, ref, set())
-                            if entity is not None and entity[0] == 'def':
-                                found.add((entity[1], entity[2]))
+                            found.update(entity[1:] for entity in resolve_member(index, module, ref, set())
+                                         if entity[0] == 'def')
                 for key in found:
                     usedBy.setdefault(key, set()).add((home, qualName))
         index['usedBy'] = usedBy
@@ -1560,7 +1675,7 @@ def _spread_guards(index, path, name):
     tests = set()
     silent = []
     fallback = False
-    todo = list(_users(index, path, name))
+    todo = list(users(index, path, name))
     seen = set()
     while todo:
         key = todo.pop()
@@ -1572,7 +1687,7 @@ def _spread_guards(index, path, name):
         fallback = fallback or broad
         if (config['dispatch_file'] and key[0] == config['packagePrefix'] + config['dispatch_file']
                 and key[1].startswith(config['dispatch_prefix'])):
-            todo.extend(_users(index, key[0], key[1].split('.')[0]))
+            todo.extend(users(index, key[0], key[1].split('.')[0]))
         elif not found:
             silent.append(key)
     return tests, fallback, sorted(silent)
@@ -1585,15 +1700,15 @@ def _reaches_name(found, packages, exported):
         if member is not None and member == exported and target in packages:
             return True
         if bound:
-            modules[bound] = target if member is None else target + '.' + member
+            modules.setdefault(bound, set()).add(target if member is None else target + '.' + member)
     for chain in found['chains']:
-        dotted = modules.get(chain[0])
+        targets = modules.get(chain[0], ())
         for part in chain[1:]:
-            if dotted is None:
+            if not targets:
                 break
-            if part == exported and dotted in packages:
+            if part == exported and packages.intersection(targets):
                 return True
-            dotted += '.' + part
+            targets = {dotted + '.' + part for dotted in targets}
     return False
 
 
@@ -1638,7 +1753,7 @@ def _unit_guards(index, path, key, status):
                 broad = broad or wide
     elif not key.startswith('@code:'):
         importOnly = base in summary['imports'] and base not in summary['kinds'] and base not in summary['topNames']
-        tests |= _guards(index, path, base, promises=not importOnly)
+        tests |= guards(index, path, base, promises=not importOnly)
         for public in _reaching_publics(summary, base):
             tests |= _definition_guards_of(index, summary, path, public)
         found, broad, silent = _spread_guards(index, path, base)
@@ -1706,6 +1821,7 @@ def _data_guards(index, path, prose):
         guards.update(prefix for prefix, rootKind in index['config']['kinds'].items()
                       if rootKind == 'listed' and path.startswith(prefix))
     found = {name for name, test in index['tests'].items() if guards & test['fileGuards']}
+    found.update(index['readerFiles'].get(path, ()))
     if kind == 'declared' or prose:
         return found, False
     needle = _needle(path, index['config'])
@@ -1763,9 +1879,10 @@ def _export_aliases(oldIndex):
     if 'exportAliases' not in oldIndex:
         aliases = {}
         for module, summary in oldIndex['modules'].items():
-            for alias, (target, member) in summary['imports'].items():
-                if member is not None:
-                    aliases.setdefault((target, member), set()).add((module, alias))
+            for alias in summary['imports']:
+                for target, member in _bindings(summary, alias):
+                    if member is not None:
+                        aliases.setdefault((target, member), set()).add((module, alias))
         oldIndex['exportAliases'] = aliases
     return oldIndex['exportAliases']
 
@@ -1787,15 +1904,16 @@ def _export_guards(oldIndex, index, path, name, declarations):
         return None
     new = index['modules'].get(module, {})
     lost = old['exports'] - new.get('exports', set())
-    owner = resolve_member(oldIndex, module, name, set())
-    if owner is None or owner[0] != 'def':
-        return None
-    before = declarations(owner, old=True)
+    before = {owner: found for owner in resolve_member(oldIndex, module, name, set())
+              if (found := declarations(owner, old=True))}
     if not before:
         return None
-    current = resolve_member(index, module, name, set())
-    if name not in lost and before == declarations(current, old=False):
-        return None
+    if name not in lost:
+        current = {owner: found for owner in resolve_member(index, module, name, set())
+                   if (found := declarations(owner, old=False))}
+        if before == current or (len(before) == len(current) == 1 and
+                                 next(iter(before.values())) == next(iter(current.values()))):
+            return None
     # Follow old exposed names, including unchanged facades that import the lost name.
     addresses = {}
     seen = set()
@@ -1826,10 +1944,11 @@ def _export_guards(oldIndex, index, path, name, declarations):
                for home, alias in owners for guard in summary['promises'])
     }
     callers = set()
-    for callerPath, callerName in _users(oldIndex, owner[1], owner[2]):
-        caller = oldIndex['modules'].get(_dotted_name(callerPath, config))
-        if caller is not None and uses_export(caller):
-            callers |= _definition_guards(oldIndex, callerPath, callerName, 'changed', strict=True)[0]
+    for _, ownerPath, ownerName in before:
+        for callerPath, callerName in users(oldIndex, ownerPath, ownerName):
+            caller = oldIndex['modules'].get(_dotted_name(callerPath, config))
+            if caller is not None and uses_export(caller):
+                callers |= _definition_guards(oldIndex, callerPath, callerName, 'changed', strict=True)[0]
     if name in lost or module == facade or direct or callers:
         direct |= _declared_path_guards(oldIndex, path)
         return direct | callers
@@ -1847,8 +1966,8 @@ def _changed_exports(oldIndex, index, paths, declarations):
         new = index['modules'].get(module, {})
         lost = old['exports'] - new.get('exports', set())
         rebound = {
-            name for name, binding in old['imports'].items()
-            if name in old['public'] and new.get('imports', {}).get(name) != binding
+            name for name in old['imports']
+            if name in old['public'] and _bindings(new, name) != _bindings(old, name)
         }
         for name in sorted(lost | rebound):
             affected = _export_guards(oldIndex, index, path, name, declarations)
@@ -1997,7 +2116,7 @@ def _edited_owner_tests(oldTree, newTree, config):
     for test, current in keys[1].items():
         stored = keys[0].get(test, {})
         wanted = lambda held: {name: value for name, value in held.items()
-                               if name.startswith(('body:', 'file:', 'plugin:', 'prebuilt:'))
+                               if name.startswith(('body:', 'file:', 'plugin:', 'prebuilt:', 'reader:file:'))
                                or pythonInput and name == 'input:' + pythonInput}
         if key_mismatch(wanted(stored), wanted(current)):
             picked.add(test)
@@ -2251,6 +2370,9 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
         _select_setup_promises(index, previous_index(), oldTree, newTree, setupPromises, opaqueSetup,
                                selected, unguarded, fallbacks)
     _select_for_data(index, dataChanged, proseEdits, selected, unguarded, fallbacks)
+    if dataChanged and config.get('plugins'):
+        earlier = previous_index()['readerFiles']
+        selected.update(test for path in dataChanged for test in earlier.get(path, ()))
     declaredChanges.update(path for path in productPaths if _kind(path, config) == 'declared')
     for path in sorted(declaredChanges | unknownDocuments):
         guards = _declared_path_guards(index, path) | _declared_path_guards(previous_index(), path)
@@ -2487,6 +2609,7 @@ def result_keys(tree, ids, config, *, partial_tests=None):
     - Include reader-requested metadata dependencies; absent or unreadable inputs cannot reuse saved results.
     - Keep partial reader answers eligible for saved results. If supplied, add their test paths to ``partial_tests``.
     - Bind tracked prebuilt compiler inputs to the languages that can read them.
+    - Use snapshot IDs for inferred whole-file inputs and reject saved passes for explicit reader refusals.
     - Require fresh compiler results when a project enables strict input checks.
     - Bind a checkout-relative Python interpreter to Python tests by its committed bytes.
     """
@@ -2558,14 +2681,20 @@ def result_keys(tree, ids, config, *, partial_tests=None):
         if summary is None:
             continue
         for name in sorted(summary['exports'] | {name for name in summary['imports'] if name in summary['public']}):
-            owner = resolve_member(index, _dotted_name(path, config), name, set())
             tests = _export_guards(index, emptyIndex, path, name, declarations)
             if tests is None:
                 continue
-            binding = summary['imports'].get(name)
-            put(f'export:{path}::{name}', _sha256(json.dumps(
-                [[list(binding) if binding else None, name in summary['exports']], owner[1], owner[2],
-                 sorted(declarations(owner, old=True).items())])), tests, path)
+            bindings = _bindings(summary, name)
+            owners = [owner for owner in sorted(resolve_member(index, _dotted_name(path, config), name, set()))
+                      if owner[0] == 'def']
+            if len(owners) == 1 and len(bindings) <= 1:
+                owner = owners[0]
+                value = [[list(bindings[0]) if bindings else None, name in summary['exports']], owner[1], owner[2],
+                         sorted(declarations(owner, old=True).items())]
+            else:
+                value = [[bindings, name in summary['exports']],
+                         [(owner[1:], sorted(declarations(owner, old=True).items())) for owner in owners]]
+            put(f'export:{path}::{name}', _sha256(json.dumps(value)), tests, path)
 
     # Markdown in a declared root.
     for path in sorted(allPaths):
@@ -2644,6 +2773,9 @@ def result_keys(tree, ids, config, *, partial_tests=None):
     for path in dataPaths:
         found, _broad = _data_guards(index, path, _regular_prose(path, tree[path]))
         put('data:' + path, ids[path], found, path if not _regular_prose(path, tree[path]) else None)
+    for path in index['readerFiles'].keys() - set(dataPaths):
+        value = ids.get(path, 'unresolved')
+        put('reader:file:' + path, value, index['readerFiles'][path])
 
     # Helpers, fixtures and plugins under the tests root.
     closures = {}
@@ -2749,7 +2881,7 @@ def failure_spread(tree, failedFiles, config):
             continue
         tops = {
             qualName.split('.')[0] for qualName in summary['refs']
-            if _guards(index, path, qualName) & failed
+            if guards(index, path, qualName) & failed
         }
         for top in tops:
             spread |= _spread_guards(index, path, top)[0]
