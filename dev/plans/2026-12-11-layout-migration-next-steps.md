@@ -212,14 +212,18 @@ I accept every finding from both reviews. The plan above is revised in place.
 - The macOS replay used a disposable copy of modflow_tools at `71d66b79` and Cairn at `7c357b862`. After the first stage, each action followed the printed instructions. The final migration exited 0, retired the receipt and preserved the moved file byte for byte. The clone containing the scratch reconciliation commit and migration output was retained.
 - On `69bf901b0..7c357b862`, coverage exited 0 and selection named 67 affected files, including the layout test file. The wider refresh belongs to the affected release test batches. Claim, link, snippet and neutrality checks on the implementation record passed.
 
-## Code review -- <reviewer> -- <YYYY-MM-DD>
+## Code review -- GPT-6.2 Sol -- 2026-12-11
 
-One review of the code, in the same form. Does every new or changed public function carry a `Promises:` block, and is any function or method called from outside its module, file or class (not counting tests) still named private?
+I read `f363fa383`, `174dab7f6`, `7c357b862` and `6c653871` against the accepted scope and implementation evidence at `84e5a1dc`. I ran two public `scaffold.py upgrade` probes from those committed bytes on macOS with Cairn Python 3.13.13. I used the recorded graph, bytecode and adopter replay evidence. I did not rerun those checks or test on Windows.
 
-Compare the symbols actually added with the planned symbols list. For each
-unplanned symbol, make the same comparison using shared words and, where the
-architecture-review module is installed, code-shape leads from `--recommend`.
-Record "planned symbols checked:" followed by the entries found, or "none".
+**Findings**
+
+1. A reconciliation hint can name a command that stage refuses. In the existing unproved-ancestry fixture, I added a `.gitignore` directory. `--stage` exited 2 and printed `--stage --reconcile-layout <commit>`. Running those flags exited 2 with `.gitignore is not a plain file`. The trial in `upgrade.py:5691` omits the read-only stage check at `upgrade.py:5758`. Reuse that check before printing the hint and report its refusal as a blocked trial.
+2. Resume can offer an apply command after a staged file changes. I staged successfully, then edited and committed `tools/board.py`. `--plan` exited 0 and printed the original apply command. Running it exited 2 with `tools/board.py changed during the layout transaction`. Resume checks the receipt against saved inputs at `upgrade.py:5664`. Apply checks live files and output payloads at `layout_migration.py:442-446`. Share the read-only file and payload checks with resume so it prints the refusal and withholds the command. Keep the checks in apply and the existing unsaved-edit recovery.
+
+planned symbols checked: `pending`, `Transaction.check_receipt`, `_layout_replan`, `_layout_resume_lines`, `_layout_reconcile_hint`, `_layout_action_lines`, `_UNPROVED_ANCESTRY`.
+
+The new and changed public functions have `Promises:` blocks. The new helpers stay within their files. The output code reuses the existing cross-module `_display_name` helper. The only unplanned declarations are the pending workflow test and its command parser. The parser needs the optional `--to` that the existing `_receipt` digest matcher omits. `code_map.py --recommend` surfaced no reuse lead for either test declaration.
 
 ## Implementation closeout -- <agent> -- <YYYY-MM-DD>
 
