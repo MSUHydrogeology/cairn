@@ -1,11 +1,11 @@
 # Plan: Keep Fortran test links when a source reference is unsettled
 
-**Source proposal**: [Reader reach (#133)](../proposals/archive/2026-12-11-claude-matlab-reader-reach.md)
-**Status**: ready-to-archive
+**Source proposal**: [Reader reach (#133)](../../proposals/archive/2026-12-11-claude-matlab-reader-reach.md)
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
 **Proposal costs**: omit
-**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), [Verification](../agent_collaboration.md#verification)
+**Rules that apply**: [Testing](../../rules/testing.md), [Protected surfaces](../../rules/protected-surfaces.md), [Verification](../../agent_collaboration.md#verification)
 
 ## Build summary
 
@@ -15,7 +15,7 @@ Keep every known Fortran test link when a module reference is unsettled, and req
 
 I read the Fortran reader and its graph fixture at `09f84233e`. The interface from `3bf98a01e` lets a reader return both known links and `partial`. `coupling` reports unknown private reach for that test and its saved pass can still count. An unavailable input prevents reuse. Certification already counts partial tests. I ran no Fortran compiler, replay or recorded graph run.
 
-`_base_parse` uses the shared table scanner. `_statements` joins free-form continuation lines, and `_module_facts` supplies case-insensitive member and visibility facts. `complete_snapshot` links `USE`, `ONLY`, renames and a submodule's ancestor. It also follows one supported hop through a public re-export. It records configured root-file dependencies when it finds their module identity. Duplicate owners, possible local shadowing and unsupported syntax currently share the unavailable flag with actual read failures. The existing fixture covers descendants, a local shadow, an ordinary import, a re-export, an unknown module and malformed source. [Fortran reader](../../dev/tools/_test_graph/languages/fortran/reader.py), [shared facts](../../dev/tools/_test_graph/core/facts.py), [coupling fixture](../../tests/test_test_graph_coupling.py).
+`_base_parse` uses the shared table scanner. `_statements` joins free-form continuation lines, and `_module_facts` supplies case-insensitive member and visibility facts. `complete_snapshot` links `USE`, `ONLY`, renames and a submodule's ancestor. It also follows one supported hop through a public re-export. It records configured root-file dependencies when it finds their module identity. Duplicate owners, possible local shadowing and unsupported syntax currently share the unavailable flag with actual read failures. The existing fixture covers descendants, a local shadow, an ordinary import, a re-export, an unknown module and malformed source. [Fortran reader](../../tools/_test_graph/languages/fortran/reader.py), [shared facts](../../tools/_test_graph/core/facts.py), [coupling fixture](../../../tests/test_test_graph_coupling.py).
 
 **Planned symbols.**
 
@@ -35,7 +35,7 @@ Reuse `_module_facts` as the owner inventory. Keep the existing separation betwe
 
 <!-- cairn:slot documentation-tier-home -->
 **Doc tier home rule** — route doc and doctrine changes by layer per
-[`dev/DOCUMENTATION_PLAN.md`](../DOCUMENTATION_PLAN.md):
+[`dev/DOCUMENTATION_PLAN.md`](../../DOCUMENTATION_PLAN.md):
 cross-cutting prescription → governing layer (`AGENTS.md`);
 deliberation about what to build → deliberation layer (`dev/`);
 description of the software as it is → descriptive layer (`docs/`). A
@@ -45,13 +45,13 @@ plan's *Scope* must name the doctrine-surface touched (or an explicit
 
 ## Scope check
 
-This is plan 5 of 5 in the accepted standard-tier series. The Maintainer widened the proposal with “All languages = equal.” The shared interface is already in `3bf98a01e`. This plan preserves the existing Fortran runner, Mac host rule, configured build inputs, and release rules for unavailable inputs. It uses the accepted source-only model for references the snapshot cannot settle. [Accepted scope](../proposals/archive/2026-12-11-claude-matlab-reader-reach.md), [plan 1](archive/2026-12-11-matlab-reader-reach.md).
+This is plan 5 of 5 in the accepted standard-tier series. The Maintainer widened the proposal with “All languages = equal.” The shared interface is already in `3bf98a01e`. This plan preserves the existing Fortran runner, Mac host rule, configured build inputs, and release rules for unavailable inputs. It uses the accepted source-only model for references the snapshot cannot settle. [Accepted scope](../../proposals/archive/2026-12-11-claude-matlab-reader-reach.md), [plan 1](2026-12-11-matlab-reader-reach.md).
 
 ## Shown working
 
 - Expand the Fortran branch of `tests/test_test_graph_coupling.py::test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot`. Give a separate `USE choice, ONLY: alias => available` case two eligible owners and a same-named decoy in a peer test. Check both eligible links, comparable partial keys and exclusion of the decoy. Keep the original shadow control independent and check that its local binding adds no ancestor-member link. Check ordinary `USE` of a public member beside another module in the same file with a private name collision. Keep the known link and require sound visibility, with partial if the summary cannot distinguish the members.
 - Keep the access, `ONLY`, re-export and selection assertions. Check unknown or unsettled forms as partial. Refuse a configured setup or an unreadable shared default-build source and require nonmatching keys for the tests that need them. Refuse one standalone test and require a nonmatching key for it and a comparable key for its independent peer. This fixture starts no Fortran compiler.
-- Use the recorded six-commit Fortran reference window before and after the change: `dbd6e5d74`, `d1464f1e8`, `ce00477c2`, `dee10eaa4`, `3d48da114`, `ecdf4dca5`. Compare each full selected and unverified set using parent package code and the replayed commit's other inputs. Name each difference. Any dropped known link is a defect. Distinguish loss of a known link from retirement of the old unconditional retry on a now-partial test. [Earlier Fortran replay](archive/2026-12-09-test-coupling-five-readers.md#fortran-implementation-evidence----codex----2026-12-09).
+- Use the recorded six-commit Fortran reference window before and after the change: `dbd6e5d74`, `d1464f1e8`, `ce00477c2`, `dee10eaa4`, `3d48da114`, `ecdf4dca5`. Compare each full selected and unverified set using parent package code and the replayed commit's other inputs. Name each difference. Any dropped known link is a defect. Distinguish loss of a known link from retirement of the old unconditional retry on a now-partial test. [Earlier Fortran replay](2026-12-09-test-coupling-five-readers.md#fortran-implementation-evidence----codex----2026-12-09).
 - On Cairn's Python 3.13.13 environment run `python -B dev/tools/test_graph.py run --files tests/test_test_graph_coupling.py` and the committed handoff `coverage BASE HEAD`. Use `select` for the affected-file batch. Compare the reader and guide twins, validate the changed lock, and run the prose gates. The fixture exercises the reader without invoking the native Fortran runner.
 
 <!-- cairn:slot acceptance-doc-tooling -->
@@ -133,6 +133,16 @@ I reran `test_graph.py run -n 4 --files tests/test_test_graph_coupling.py` on ma
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Overall coverage is unknown. Recent attribution recovery was partial. 19619 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| closeout | gpt-6.2-sol | high | 5 | 80036.4 | none | unknown |
+| revise-code | gpt-6.2-sol | high | 24 | 570342.4 | 52.7 s | unknown |
+| Resolve Fortran module and required input reach | gpt-6.2-sol | high | 34 | 1983084.2 | none | unknown |
+| code-review | gpt-6.2-sol | high | 46 | 1120493.2 | none | unknown |
+| implement | gpt-6.2-sol | high | 45 | 1501418.6 | 54.1 s | unknown |
+| revise-plan | gpt-6.2-sol | high | 1 | 104689 | none | unknown |
+| plan-review | gpt-6.2-sol | high | 33 | 2107763 | none | unknown |
+
+Commits: 15 before the archive commit (changed the plan or name it).
