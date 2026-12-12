@@ -166,6 +166,11 @@ if _self is not None:
 # --- argument parsing --------------------------------------------------------
 
 def build_parser() -> argparse.ArgumentParser:
+    """Build the session command's argument parser.
+
+    Promises:
+    - Register the session and environment commands with their named handlers.
+    """
     parser = argparse.ArgumentParser(
         prog="session",
         description=(

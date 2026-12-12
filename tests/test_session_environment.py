@@ -4,6 +4,10 @@ Guards:
 - templates/skills/_lib/_session/environment.py
 - templates/skills/_lib/_session/interpreter.py
 - templates/skills/_lib/session.py
+- dev/tools/_session/environment.py::check_environment
+- dev/tools/_session/environment.py::environment_summary
+- dev/tools/_session/environment.py::init_environment
+- dev/tools/session.py::build_parser
 
 Whole-file guard reasons:
 templates/skills/_lib/_session/environment.py — the tests exercise the reader and writer.
@@ -12,12 +16,14 @@ templates/skills/_lib/session.py — the command exposes the writer.
 """
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
 from tests._repo_root import repository_root
+from tests._session_tree import install_session
 from tests._windows_programs import make_symlink, place_program
 from tests.test_session_interpreter import _plain_repo, _write_binding, _load
 
@@ -33,12 +39,17 @@ def _init(root, *args):
 
 def test_init_previews_creates_keeps_and_replaces_a_binding(tmp_path):
     root = _plain_repo(tmp_path, 'repo')
+    install_session(root, lib=repository_root(Path(__file__)) / 'dev/tools')
     cfg = root / '.git/cairn/local-env.json'
     preview = _init(root)
     assert preview.returncode == 0, preview.stderr
     assert '--confirm' in preview.stdout
     assert not cfg.parent.exists()
-    assert _init(root, '--confirm').returncode == 0
+    command, = [line for line in preview.stdout.splitlines()
+                if line.endswith(' dev/tools/session.py environment init --confirm')]
+    shell = ['powershell.exe', '-NoProfile', '-NonInteractive', '-Command'] if os.name == 'nt' else ['/bin/sh', '-c']
+    confirmed = subprocess.run([*shell, command], cwd=root, check=False, capture_output=True, text=True, timeout=45)
+    assert confirmed.returncode == 0, (confirmed.stdout, confirmed.stderr)
     interpreter = os.path.abspath(sys.executable)
     assert json.loads(cfg.read_text()) == {'interpreter': interpreter}
 
@@ -169,9 +180,18 @@ def test_tracked_program_is_stale_and_unusable(tmp_path):
 
 
 def test_check_and_start_only_run_programs_when_versions_requested(tmp_path):
-    from tests.test_session_interpreter import _source_repo, _commit, _run
-    root = _source_repo(tmp_path)
+    from tests.test_session_interpreter import _commit, _run
+    root = _plain_repo(tmp_path, 'repo')
+    tools = install_session(root, lib=repository_root(Path(__file__)) / 'dev/tools')
+    (tools / 'intent.py').write_text('pass\n', encoding='utf-8')
     _commit(root)
+    missing_check = _run(root, 'environment', 'check')
+    for missing in (missing_check, _run(root, 'session-start')):
+        assert missing.returncode == 0, (missing.stdout, missing.stderr)
+        assert 'dev/tools/session.py environment init' in missing.stdout
+    names = ('code', 'run', 'packages', 'scratch', 'durable')
+    assert all(re.search(rf'^folders\.{name}: unsettled\. .+\S', missing_check.stdout, re.MULTILINE)
+               for name in names)
     marker = tmp_path / 'ran'
     program = tmp_path / 'python-version'
     expected = 'Python 3.13.13'
@@ -191,7 +211,8 @@ def test_check_and_start_only_run_programs_when_versions_requested(tmp_path):
     assert plain.returncode == 0 and 'interpreters.node: stale' in plain.stdout
     assert 'compilers.cc: unsettled' in plain.stdout and not marker.exists()
     start = _run(root, 'session-start')
-    assert start.returncode == 0 and 'environment:' in start.stdout and not marker.exists()
+    assert start.returncode == 0 and not marker.exists()
+    assert re.search(r'environment: 1 settled, 1 stale, \d+ unsettled', start.stdout)
     checked = _run(root, 'environment', 'check', '--versions')
     assert checked.returncode == 0 and f'interpreters.python: version matches: {expected}' in checked.stdout
     assert marker.exists() and cfg.read_bytes() == before

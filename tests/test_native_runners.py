@@ -2,6 +2,7 @@
 
 Guards:
 - dev/tools/_test_graph/languages/native.py
+- dev/tools/_session/environment.py::folder_refusal
 
 Whole-file guard reasons:
 dev/tools/_test_graph/languages/native.py — the tests exercise its shared child launch, input, report and environment contracts.

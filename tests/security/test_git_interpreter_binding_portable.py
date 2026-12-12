@@ -7,6 +7,11 @@ Guards:
 - install/_scaffold/install.py
 - install/_scaffold/cli.py
 - dev/tools/session.py
+- dev/tools/_session/environment.py::write_binding
+- dev/tools/_session/interpreter.py::check_interpreter_path
+- dev/tools/_session/interpreter.py::is_tracked_program
+- dev/tools/_session/interpreter.py::load_local_env
+- dev/tools/_session/interpreter.py::resolve_interpreter
 """
 from __future__ import annotations
 

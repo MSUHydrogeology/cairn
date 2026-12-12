@@ -394,7 +394,8 @@ def test_matlab_launcher_from_record_override_and_stale(matlab_project, tmp_path
 
 def test_matlab_refuses_link_to_recorded_launcher(matlab_project, tmp_path):
     matlab, root, config, launcher, log = matlab_project
-    link = tmp_path / launcher.name
+    link = tmp_path / "linked-install" / "bin" / launcher.name
+    link.parent.mkdir(parents=True)
     make_symlink(link, launcher)
     _program_record(root, matlab=link)
     with pytest.raises(ValueError, match="interpreters.matlab"):
