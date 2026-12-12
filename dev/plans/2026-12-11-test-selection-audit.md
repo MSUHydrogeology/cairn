@@ -81,6 +81,193 @@ For the live audit after Step 11, the retained install and upgrade workflows use
 
 The current security-gate and portable-sweep workflows are `tests/release/test_security_check.py` and `tests/release/test_portable_security_sweeps.py`. The retained membership and neutrality workflows are `tests/release/test_release_members_contract.py` and `tests/release/test_quality_gate_neutrality.py`. Their focused checks are in `tests/test_release_members_components.py` and `tests/test_quality_gate_components.py`.
 
+### Protected set at S
+
+The reviewed rules mark 129 of 167 test files protected at S. All 26 missing old paths have a same-stem replacement in `tests/release/`.
+Ten focused test files also meet at least one protected-set rule. The earlier inventory marked 119 files.
+I checked the security family list and named files and verified known file, dotted and qualified guards.
+The Step 11 plan inventories record the individual cases split across the release and development sets.
+
+The same-stem path moves are:
+
+```tsv
+previous path	path at S
+tests/contract/test_release_members_contract.py	tests/release/test_release_members_contract.py
+tests/test_finalize_retired_living_state.py	tests/release/test_finalize_retired_living_state.py
+tests/test_first_session_report.py	tests/release/test_first_session_report.py
+tests/test_forge_label_tool.py	tests/release/test_forge_label_tool.py
+tests/test_gitattributes_install.py	tests/release/test_gitattributes_install.py
+tests/test_install_time_onboarding.py	tests/release/test_install_time_onboarding.py
+tests/test_portable_security_sweeps.py	tests/release/test_portable_security_sweeps.py
+tests/test_presets.py	tests/release/test_presets.py
+tests/test_profiles_smoke.py	tests/release/test_profiles_smoke.py
+tests/test_quality_gate_neutrality.py	tests/release/test_quality_gate_neutrality.py
+tests/test_quickstart_sequence.py	tests/release/test_quickstart_sequence.py
+tests/test_retire_wrapper.py	tests/release/test_retire_wrapper.py
+tests/test_scaffold.py	tests/release/test_scaffold.py
+tests/test_scaffold_substrate.py	tests/release/test_scaffold_substrate.py
+tests/test_scientific_starter.py	tests/release/test_scientific_starter.py
+tests/test_security_check.py	tests/release/test_security_check.py
+tests/test_skills_upgrade.py	tests/release/test_skills_upgrade.py
+tests/test_upgrade.py	tests/release/test_upgrade.py
+tests/test_upgrade_added_slots.py	tests/release/test_upgrade_added_slots.py
+tests/test_upgrade_inventory_digests.py	tests/release/test_upgrade_inventory_digests.py
+tests/test_upgrade_layout_migration.py	tests/release/test_upgrade_layout_migration.py
+tests/test_upgrade_lists_old_paths.py	tests/release/test_upgrade_lists_old_paths.py
+tests/test_upgrade_module_additions.py	tests/release/test_upgrade_module_additions.py
+tests/test_upgrade_record_move_architecture.py	tests/release/test_upgrade_record_move_architecture.py
+tests/test_upgrade_removes_retired_files.py	tests/release/test_upgrade_removes_retired_files.py
+tests/test_upgrade_side_door_parity.py	tests/release/test_upgrade_side_door_parity.py
+```
+
+The ten added protected paths are:
+
+- `tests/test_installer_advisory_checks.py`
+- `tests/test_installer_macos_checks.py`
+- `tests/test_installer_state_checks.py`
+- `tests/test_inventory_digest_contract.py`
+- `tests/test_quality_gate_components.py`
+- `tests/test_release_members_components.py`
+- `tests/test_scaffold_loader_checks.py`
+- `tests/unit/test_install_components.py`
+- `tests/unit/test_upgrade_components.py`
+- `tests/unit/test_upgrade_layout_and_modules.py`
+
+All 129 protected paths at S, with the rules that include them:
+
+```tsv
+test path	rules
+tests/contract/test_board_closeout_warning.py	surface
+tests/contract/test_scientific_check_guidance_ships.py	surface
+tests/contract/test_stewardship_rules_ship.py	surface
+tests/contract/test_writing_rules_ship.py	surface
+tests/integration/test_deleted_tracked_markdown.py	surface
+tests/integration/test_link_check_exclusions.py	surface
+tests/release/test_finalize_retired_living_state.py	surface
+tests/release/test_first_session_report.py	surface
+tests/release/test_forge_label_tool.py	surface
+tests/release/test_gitattributes_install.py	surface
+tests/release/test_install_time_onboarding.py	surface
+tests/release/test_portable_security_sweeps.py	family, named, surface
+tests/release/test_presets.py	surface
+tests/release/test_profiles_smoke.py	surface
+tests/release/test_quality_gate_neutrality.py	surface
+tests/release/test_quickstart_sequence.py	named, surface
+tests/release/test_release_members_contract.py	surface
+tests/release/test_retire_wrapper.py	surface
+tests/release/test_scaffold.py	surface
+tests/release/test_scaffold_substrate.py	surface
+tests/release/test_scientific_starter.py	surface
+tests/release/test_security_check.py	family, named, surface
+tests/release/test_skills_upgrade.py	surface
+tests/release/test_test_graph_port.py	named
+tests/release/test_upgrade.py	surface
+tests/release/test_upgrade_added_slots.py	surface
+tests/release/test_upgrade_inventory_digests.py	surface
+tests/release/test_upgrade_layout_migration.py	surface
+tests/release/test_upgrade_lists_old_paths.py	surface
+tests/release/test_upgrade_module_additions.py	surface
+tests/release/test_upgrade_record_move_architecture.py	surface
+tests/release/test_upgrade_removes_retired_files.py	named, surface
+tests/release/test_upgrade_side_door_parity.py	surface
+tests/security/test_code_map.py	named, surface
+tests/security/test_git_interpreter_binding_portable.py	surface
+tests/security/test_git_read.py	named, surface
+tests/security/test_git_read_routes.py	surface
+tests/security/test_prose_tools.py	surface
+tests/test_agreement_retired.py	surface
+tests/test_api_access_security.py	family, surface
+tests/test_board.py	named, surface
+tests/test_broad_run_guard.py	surface
+tests/test_check_cairn_content.py	surface
+tests/test_claim_check_module.py	surface
+tests/test_config_module.py	surface
+tests/test_content_scan.py	surface
+tests/test_core_dev_folders.py	surface
+tests/test_default_security_stance.py	family, surface
+tests/test_doc_drift_tools.py	surface
+tests/test_documentation_plan_module.py	surface
+tests/test_drift_surfacing.py	surface
+tests/test_engine_copy_fallback_contained.py	named, surface
+tests/test_facade_loader_cleanup.py	surface
+tests/test_fork_advisory.py	surface
+tests/test_generated_output_scan.py	surface
+tests/test_hardening.py	surface
+tests/test_install_report_slots.py	surface
+tests/test_installer_advisory_checks.py	Step 11, named, surface
+tests/test_installer_macos_checks.py	surface
+tests/test_installer_state_checks.py	Step 11, surface
+tests/test_inventory_digest_contract.py	Step 11, named, surface
+tests/test_issue_capture_bootstrap.py	surface
+tests/test_lockfile_provenance.py	surface
+tests/test_manifest.py	surface
+tests/test_meter.py	named
+tests/test_meter_split.py	surface
+tests/test_model_selection_stub.py	surface
+tests/test_module_board_offers.py	surface
+tests/test_module_merge.py	surface
+tests/test_module_merge_lockfile.py	surface
+tests/test_module_roster.py	named
+tests/test_native_marks_collection.py	surface
+tests/test_native_runners.py	named, surface
+tests/test_next_session_local_note.py	surface
+tests/test_notice_install.py	surface
+tests/test_onboarding_seed_roster.py	surface
+tests/test_onboarding_slot_substitution.py	surface
+tests/test_practice_modules.py	surface
+tests/test_profile_grammar.py	named, surface
+tests/test_python_floor.py	named, surface
+tests/test_quality_gate_components.py	Step 11
+tests/test_reference_scripts.py	surface
+tests/test_release_members_components.py	Step 11
+tests/test_repo_root.py	surface
+tests/test_review_stance_in_shipped_files.py	surface
+tests/test_review_sweep_ships.py	surface
+tests/test_rules_folder_offer.py	surface
+tests/test_scaffold_loader_checks.py	surface
+tests/test_scope_reduction_trap.py	surface
+tests/test_security_audit_threshold.py	surface
+tests/test_security_capability_install.py	family, named, surface
+tests/test_security_finding_confidentiality.py	family, named, surface
+tests/test_security_leaf.py	family, named, surface
+tests/test_security_lint.py	family, named, surface
+tests/test_security_marker.py	named, surface
+tests/test_security_net.py	family, named, surface
+tests/test_security_stack.py	family, surface
+tests/test_security_verification.py	family, surface
+tests/test_session_contained.py	surface
+tests/test_session_encoder.py	named, surface
+tests/test_session_environment.py	surface
+tests/test_session_first_session.py	surface
+tests/test_session_handoff.py	surface
+tests/test_session_interpreter.py	surface
+tests/test_session_kernel.py	surface
+tests/test_session_launcher.py	surface
+tests/test_session_launcher_security.py	surface
+tests/test_session_lock.py	surface
+tests/test_session_skill_copies.py	surface
+tests/test_session_split.py	surface
+tests/test_skills_fanout.py	surface
+tests/test_skills_install.py	surface
+tests/test_skills_matrix.py	surface
+tests/test_skills_onboarding.py	surface
+tests/test_skills_security.py	family, named, surface
+tests/test_skills_self_heal.py	surface
+tests/test_status_vocabulary_advisory.py	surface
+tests/test_upgrade_edit_check_runs_no_project_programs.py	surface
+tests/test_upgrade_lockfile_path_containment.py	named, surface
+tests/test_upgrade_refuses_hostile_project_data.py	named, surface
+tests/test_verify_counts.py	surface
+tests/test_verify_integrity.py	named, surface
+tests/test_verify_ref.py	named
+tests/test_web_hosting_security.py	family, surface
+tests/unit/test_environment_canary.py	named, surface
+tests/unit/test_install_components.py	surface
+tests/unit/test_merge_module.py	surface
+tests/unit/test_upgrade_components.py	surface
+tests/unit/test_upgrade_layout_and_modules.py	surface
+```
+
 ## Security Review inputs
 
 - The protected set above.
