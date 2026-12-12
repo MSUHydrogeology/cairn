@@ -75,3 +75,15 @@ This is the installer portion of the accepted Step 11 proposal. The two host set
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- GPT-6.1 Terra (independent Reviewer) -- 2026-12-12
+
+I found no actionable gap in the plan. It retains the original host reach and protected assertions, places focused checks in development before moving their originals, and reserves whole-product checks for the release set. The grouped Step 11 runs and named release proof do not call for a full graph update.
+
+I read plan commit `b5595862d80078344b1d5075cb0bc3078da51774`, the accepted proposal, the roster, applicable testing and protected-surface rules, and examples from the upgrade and protected test files. I checked the preparation inventories as proposals, not as proof that the rewritten tests work. I repeated the plan's search for shared lock and merge fixtures and searched the shared test helpers: the containment file has reusable lock helpers, and `test_merge_module.py` has merge checks but is Mac-only. The plan preserves the wider host reach when choosing a home. I did not run the rewritten tests: they do not exist yet. Their assertions, native variants, selected guards and actual timings remain to be verified during implementation.
+
+**Foundations:**
+
+1. **What exists?** The containment and merge tests supply reusable fixtures and checks; the current roster assigns different hosts to some potential homes.
+2. **Is the arc complete?** The plan records each source case, preserves security triggers, checks development guards, and measures the grouped development and release runs. The case-by-case equivalence still needs implementation evidence.
+3. **Is there a simpler set of changes, including fewer tests?** Reuse existing homes where their host coverage permits, and retain only shared helpers needed by multiple files, as the plan directs.
