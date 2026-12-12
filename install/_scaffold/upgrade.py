@@ -6057,7 +6057,7 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
     try:
         layout_result = _layout_command(args, target, cairn_root)
     except (ScaffoldSecurityError, OSError, ValueError, TypeError) as exc:
-        print(f"error: upgrade layout transaction refused: {exc}", file=sys.stderr)
+        print(f"error: upgrade layout transaction refused: {_display_name(str(exc))}", file=sys.stderr)
         return 2
     if layout_result is not None:
         if layout_result == 0 and not args.stage:
