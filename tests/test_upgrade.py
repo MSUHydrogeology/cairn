@@ -19,6 +19,7 @@ Guards:
 - templates/core/VENDOR.md
 - templates/core/dev/modules/README.md
 - templates/modules/team-gated/code_map.py
+- tests._release_tags.release_module_tables
 
 Whole-file guard reasons:
 install/scaffold.py -- every test runs the installer and the upgrade verbs through its `main`, or by path as a subprocess.
@@ -85,6 +86,7 @@ import pytest
 from install import scaffold as s  # noqa: E402
 from install import verify_integrity  # noqa: E402
 
+from tests._release_tags import release_module_tables
 from tests._repo_root import repository_root
 
 CAIRN_ROOT = repository_root(Path(__file__))
@@ -3550,21 +3552,24 @@ def _commit_all(project: Path) -> None:
 
 
 def _install_07_from_tag(tmp_path: Path, selection: str = "preset: collaborative-team\n") -> Path:
-    """A project installed by the 0.7 installer from the v0.7.0 tag.
+    return _install_from_tag(tmp_path, tag="v0.7.0", selection=selection)
 
-    The clone keeps Git history so the lock records a real ``cairn_commit``;
-    the layout proof needs that revision.
-    """
-    clone = tmp_path / "cairn07"
+
+def _install_from_tag(tmp_path: Path, *, tag: str, selection: str) -> Path:
+    """Install using the tagged source, keeping Git history for the lockfile."""
+    clone = tmp_path / "cairn-release"
     subprocess.run(["git", "clone", "-q", str(CAIRN_ROOT), str(clone)], check=True)
-    subprocess.run(["git", "-C", str(clone), "checkout", "-q", "v0.7.0^{commit}"],
+    subprocess.run(["git", "-C", str(clone), "checkout", "-q", f"{tag}^{{commit}}"],
                    check=True, capture_output=True)
-    project = tmp_path / "proj07"
+    project = tmp_path / "project"
     project.mkdir()
     subprocess.run(["git", "-C", str(project), "init", "-q"], check=True)
     cfg = project / "profile.yml"
     cfg.write_text("project_name: Demo\ntest_command: pytest\n" + selection, encoding="utf-8")
-    subprocess.run([sys.executable, str(clone / "bootstrap" / "scaffold.py"),
+    installer = clone / "install" / "scaffold.py"
+    if not installer.is_file():
+        installer = clone / "bootstrap" / "scaffold.py"
+    subprocess.run([sys.executable, str(installer),
                     "--config", str(cfg), "--target", str(project),
                     "--cairn-root", str(clone), "--allow-dev"],
                    check=True, capture_output=True)
@@ -3939,6 +3944,38 @@ def test_a_committed_edit_to_a_kept_entry_survives(tmp_path: Path) -> None:
     assert "id=coordination-tiers" not in after
 
 
+def test_upgrade_from_0101_refreshes_only_shipped_inventory_entries(tmp_path: Path) -> None:
+    project = _install_from_tag(
+        tmp_path, tag="v0.10.1", selection="modules:\n  - claim-check\n  - security-verification\n",
+    )
+    inventory = project / _INV_PATH
+    original = inventory.read_bytes()
+    assert b"dev/tools/run_security_verification.py" in original
+    edited = original.replace(b"- **claim-check**", b"+ **claim-check**", 1)
+    assert edited != original
+    edited = (b"Adopter note before the inventory.\n\n" + edited
+              + b"\nAdopter note after the inventory.\n")
+    inventory.write_bytes(edited)
+    _commit_all(project)
+
+    stage = _upgrade(project, "--stage")
+    assert stage.returncode == 0, stage.stdout + stage.stderr
+    assert "inventory entry claim-check is kept" in stage.stderr
+    applied = _upgrade(project, "--apply")
+    assert applied.returncode == 0, applied.stdout + applied.stderr
+
+    after = inventory.read_bytes()
+    assert b"dev/tools/security_verification.py" in after
+    assert b"dev/tools/run_security_verification.py" not in after
+    claim_entry = re.search(
+        rb"<!-- cairn:module id=claim-check -->.*?<!-- cairn:module-end id=claim-check -->",
+        edited, re.S,
+    ).group(0)
+    assert claim_entry in after
+    assert after.startswith(edited.split(_INV_START.encode("ascii"), 1)[0])
+    assert after.endswith(edited.split(_INV_END.encode("ascii"), 1)[1])
+
+
 def _inventory_unit(tmp_path: Path, body_entries: list[str], below: str = "") -> tuple:
     """A synthetic inventory with the generated block holding *body_entries*."""
     from install._scaffold import upgrade as u
@@ -3955,11 +3992,12 @@ def _inventory_unit(tmp_path: Path, body_entries: list[str], below: str = "") ->
     return u, inv, lock
 
 
-def _release_entry(u, name: str) -> str:
+def _release_entry(name: str) -> str:
     """The entry a Cairn release tag renders for *name*, as the installer wrote it."""
-    for table in u._release_module_tables(CAIRN_ROOT):
+    from install._scaffold.install import _render_module_inventory
+    for table in release_module_tables(CAIRN_ROOT):
         if name in table:
-            return u._rendered_inventory_entry(name, table[name])
+            return _render_module_inventory([name], table=table)
     raise AssertionError(f"no release table renders {name}")
 
 
@@ -3973,13 +4011,13 @@ def test_a_kept_retired_entry_goes_back_where_it_was(tmp_path: Path) -> None:
               "- **coordination-tiers** -- edited by the adopter.\n"
               "<!-- cairn:module-end id=coordination-tiers -->")
     _u, inv, lock = _inventory_unit(tmp_path, [
-        _release_entry(u, "testing-discipline"),
+        _release_entry("testing-discipline"),
         _render_module_inventory(["reflections"]),
         _render_module_inventory(["claim-check"]),
         edited,
-        _release_entry(u, "incident-trackers"),
+        _release_entry("incident-trackers"),
     ])
-    staged = u._inventory_stage_bytes(tmp_path, lock, [], CAIRN_ROOT)
+    staged = u._inventory_stage_bytes(tmp_path, lock, [])
     assert staged is not None
     new_text = staged[1].decode("utf-8")
     ids = re.findall(r"<!-- cairn:module id=([a-z0-9-]+) -->", new_text)
@@ -3997,13 +4035,13 @@ def test_an_adopter_note_below_the_end_marker_is_untouched(tmp_path: Path) -> No
     end marker that quotes a retired entry stays as it was."""
     from install._scaffold import upgrade as u
     from install._scaffold.install import _render_module_inventory
-    quoted = _release_entry(u, "coordination-tiers")
+    quoted = _release_entry("coordination-tiers")
     note = "\nAn adopter note that quotes an old entry:\n" + quoted + "\nEnd of note.\n"
     _u, inv, lock = _inventory_unit(tmp_path, [
         quoted,
         _render_module_inventory(["reflections"]),
     ], below=note)
-    staged = u._inventory_stage_bytes(tmp_path, lock, [], CAIRN_ROOT)
+    staged = u._inventory_stage_bytes(tmp_path, lock, [])
     assert staged is not None
     new_text = staged[1].decode("utf-8")
     assert new_text.endswith(note)

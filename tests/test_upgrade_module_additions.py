@@ -30,7 +30,7 @@ Guards:
 - install._scaffold.slotmerge.substitute_tokens
 - install._scaffold.install._substitute_module_inventory
 - install._scaffold.install._module_task_blocks
-- install._scaffold.install._reconcile_generated_blocks
+- install._scaffold.install.reconcile_generated_blocks
 - install.verify_integrity.verify
 - install.verify_integrity.main
 - templates/core/AGENTS.md

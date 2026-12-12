@@ -29,7 +29,7 @@ Guards:
 - install._scaffold.install._install_one
 - install._scaffold.install.install_core
 - install._scaffold.install._lock_file_list
-- install._scaffold.install._reconcile_generated_blocks
+- install._scaffold.install.reconcile_generated_blocks
 - install._scaffold.install.write_install_lockfile
 - install._scaffold.config._PRESETS
 - install._scaffold.config._MODULE_MAPPINGS

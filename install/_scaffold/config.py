@@ -2166,6 +2166,81 @@ _MODULE_DISCOVERY: dict[str, tuple[str, str, str, str]] = {
     "security-verification": ("Find out what the selected security checks report.", "dev/tools/security_verification.py", "When your role and existing permissions allow, run `python dev/tools/security_verification.py local`.", "Read which checks ran and their verdicts. A listing or exit zero alone does not mean a check passed."),
 }
 
+# SHA-256 of each UTF-8 inventory entry from its opening marker through the
+# closing marker, excluding the closing line ending. Only exact matches can
+# refresh or remove an entry. Add a digest when the rendered text changes and
+# keep released digests. An empty tuple means no release rendered the retired ID.
+_RELEASED_INVENTORY_DIGESTS: dict[str, tuple[str, ...]] = {
+    "adopter-release": ("3afc7f79a13413b530f913b2aaac0835811c4999fe0d722e0d785a2473add766",),
+    "api-access-security": ("2a7619e2411a00f579afdfd191503e6f19e3e55e37b1624eb76c5ad1269fd6a5",),
+    "architecture-review": (
+        "e90ec701e3afd38072a8a9587ca37ce2b274edb1303e6b0dc12036307b8246dc",
+        "45c3f52a8657774d04cd8a9fde15c858ddd259e42cefe8933767f3666b652861",
+    ),
+    "benchmarking": ("c4ad605a9bccbb5cedae702fc1036d03e1fac9bbfa75788a4d6ae0f69ebba098",),
+    "claim-check": (
+        "1cb8523abe476b20ffd70086b690dca12082bcb2fc584f3d6173ee15a5d6ab3a",
+        "b00d739c2784e4517291fea28e2b33cac716df2f1acf633f3d49f4da9fb71bb5",
+    ),
+    "content-security": (
+        "f397bc1a4cbd57c22d263359f9c544b3e924a79c7a2a81f3414d9399146a3adf",
+        "439d1adbfcb7b111b78822ec59dc3ec44e705b30569d258016929da642f52b63",
+    ),
+    "coordination-tiers": (
+        "f26e55cd2524f6d654a6447752a660c691d1ba3e9ba9826d5eb05cbc3efe45f6",
+        "b13cc7a9ee05f351abb898214cbdf57e9ffac0d23802a664fb133124c6ada0ea",
+    ),
+    "doc-drift-prevention": (
+        "7d9e55c940097765151531ef8e9b3db9689751df88d58e86a141f2c36f58da00",
+        "85ef6527fd42780546f33d1ac1331aa658a162e3d454dd40501539f0c5f6472f",
+    ),
+    "documentation-plan": (
+        "c2857d22f7b2c0d155a945b7c45aa13b3fefd866057296734ac8f7445193e0f1",
+        "7688b5b0db75b6cb3dfa4d5612e5b553570c85c571e973ad36ffb7eb569d9871",
+    ),
+    "domain-agents": ("8ad7f209826c7b02124053e592a7e8d68636161f24a107d425930cc7f16050d5",),
+    "dual-language-tests": ("f8f932dc4feff37177d7d4c00b67e2a13c312fcde27fb5600cfe10f42420048b",),
+    "dual-review": ("e26222cbc755926c729066f81173a03d24461bfead0df54f6fb64713315bd5ac",),
+    "examples-gallery": ("d5a991d7f14b7630a2d4b8ab64e200f579d105d4cf751efc7a0a4d61baa88d3c",),
+    "fold-back-ledger": (),
+    "incident-trackers": ("c2836d1894f0c2e726e0009435073dcc2a87d3706bafbf6ba7cf6e4ca498299f",),
+    "issue-capture": ("679cb67ccb2cf14eaeb8869673f551dbd3a6a19891d094460a6b3416aaf4d380",),
+    "legacy-agent": ("facf80499351a949df618e258e235f0fb5922b3a4e6cb2a0982bc959d6b3d1ab",),
+    "lifecycle-metrics": (),
+    "model-selection": (
+        "9a4bde4ef12c7f8c81dab3a5883f8b0647c1b152e9853e85641d00c13c94843b",
+        "729e1c574737d0106a676966e1d3917cc15d58e104d1e5f154ec24087206512d",
+    ),
+    "portable-security-sweeps": (
+        "fa34137e2668454509cd5dbd45dc5427273e448680d2ab66393413c1c71046ba",
+        "ff63f0d377773121da55055694fb7d2b34be12e1c8e18dc63c76fec8807888ff",
+        "e586fceed6bfdca3387b3bc316f6a589d6fc664714ae4a3bad2a129a8bd8e82c",
+    ),
+    "python-security": (
+        "5431e49bb564e538ef90459be805f035fc3bec898e1858b09119a157276b1ad5",
+        "534d64451d3931d6cbbabc8546d590b82322f161ec8ff0456ef6c3039fe0aa7e",
+        "b5875a3c79f4a5bead85185af65d0d0e6f36ee2e3c55b27596034cc792117f37",
+    ),
+    "reflections": ("b50d9660ed9947256831f53a5cfa3414ad765f375ea752fb1443ae605299bcfd",),
+    "remote": ("0e48a5340a07f848d931e40c74b89956afb8bc3aad3a1d74c90d501c0afa2e2b",),
+    "scientific-operator": ("f7e71f8986755913f416b575045651085836e87d842246f0088f7372f7a184e8",),
+    "security-review": ("ea2ee661dddf9aed104721d5ea2e4ca7ba1e3d9df06520faf1acab6f5c054706",),
+    "security-verification": (
+        "b0a3f5e98e3ab2b570f2200163945ec4510de1ec130a6ca3e3cf74593c9455ae",
+        "54eef5b7e1d80925884c696ec02d5f6a9ff74d3aa917e37cd1e195bd5ca28e19",
+        "5278bf89eaa9567952998c233ed82d8f17a77192b5063c24275b99db98832c71",
+        "6c976b195a2e466a10112e82dd382bc367b1e8f24b32e6745b437628147eab52",
+    ),
+    "test-graph": ("0c7b937dda2599cf6920da8d1c3f9b9aeee002f5d66d40a950e86576bd4d83e0",),
+    "testing-discipline": (
+        "bf1e02405f991f91d31760416d6ad8d6ffc811f61df1a485f9082dc02a97cead",
+        "d731fd5e3def083a0f8bc2e200c801970c31028795c8e42dac76aca158723172",
+    ),
+    "validation": ("4c5cc3b88e0b453c40ce2cde4aabda5231d25a70acff34bb28454b73ce138c47",),
+    "web-hosting-security": ("aab1e46828bc9d5954e36af9ef10bc4ca8d0f4e5a28eed368889ae4190d57031",),
+    "work-intents": ("1e757e7de93ee39085076c72c4b8008272dab1e61ebdc72a327be446da080d94",),
+}
+
 # Required tokens and token gates answer opposite questions and must remain
 # separate. The table above says "if selected, this token must be filled";
 # this one says "a filled token selects this module". Merging them would make

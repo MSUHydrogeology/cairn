@@ -1249,11 +1249,15 @@ def _render_module_task_overlay(modules: list[str], *, preset: object = None) ->
     return "\n\n".join(blocks) + ("\n" if blocks else "")
 
 
-def _render_module_inventory(modules: list[str]) -> str:
+def _render_module_inventory(
+    modules: list[str], *, table: dict[str, tuple[str, str, str, str]] | None = None,
+) -> str:
     """Render the generated block of the passive module inventory."""
+    if table is None:
+        table = _MODULE_DISCOVERY
     rows = []
     for name in modules:
-        metadata = _MODULE_DISCOVERY.get(name)
+        metadata = table.get(name)
         if metadata is None:
             continue
         purpose, entry, action, result = metadata
@@ -1265,20 +1269,27 @@ def _render_module_inventory(modules: list[str]) -> str:
 
 
 def _substitute_module_inventory(text: str, modules: list[str]) -> str:
-    return _reconcile_generated_blocks(text, modules, kind="inventory")
+    return reconcile_generated_blocks(text, modules, kind="inventory")
 
 
-def _reconcile_generated_blocks(
+def reconcile_generated_blocks(
     text: str, modules: list[str], *, kind: str,
     legacy_seeds: dict[str, dict[str, str]] | None = None,
-    retired_inventory: dict[str, set[str]] | None = None,
+    released_inventory: dict[str, tuple[str, ...]] | None = None,
+    retired_inventory_ids: tuple[str, ...] = (),
 ) -> str:
     """Reconcile marked module entries while preserving edits and completion.
 
-    ``kind`` is ``task`` for the planning slot or ``inventory`` for its
-    sibling catalog.  A selected edited entry stays byte-for-byte; removing
-    one refuses so the operator can save its work first.
+    Promises:
+    - Reconcile the selected modules in the marked planning slot (``task``)
+      or module catalog (``inventory``), preserving text outside the markers.
+    - Refuse malformed markers and removal of edited or completed live entries.
+    - Given shipped inventory digests, refresh selected entries and remove
+      retired entries only on an exact match. Keep differing entries in place
+      and name them in one note.
     """
+    if kind != "inventory":
+        released_inventory = None
     if kind == "task":
         start_marker, end_marker = "<!-- cairn:slot onboarding-tasks -->", "<!-- cairn:end onboarding-tasks -->"
         item_start = "<!-- cairn:module-task id="
@@ -1337,7 +1348,7 @@ def _reconcile_generated_blocks(
         r"(?m)^" + re.escape(item_start) + r"([a-z0-9-]+) -->")
     closer_pattern = re.compile(
         r"^" + re.escape(item_end) + r"([a-z0-9-]+) -->$")
-    retired = retired_inventory or {}
+    retired = set(retired_inventory_ids) if released_inventory is not None else set()
     entries: dict[str, tuple[str, str | None]] = {}
     close_ends: dict[str, int] = {}
     matches: list[re.Match[str]] = []
@@ -1394,7 +1405,7 @@ def _reconcile_generated_blocks(
         raise ModuleDiscoveryConflict(
             f"missing {kind} closer for {active[0]}; save the files and reconcile manually")
     matches.sort(key=lambda match: match.start())
-    selected = set(modules)
+    selected = set(modules) - retired
     represented: set[str] = set()
     if kind == "task" and legacy_seeds:
         for seed in _extract_seed_tasks(body):
@@ -1411,20 +1422,17 @@ def _reconcile_generated_blocks(
                     f"legacy task {seed_id!r} may represent module {module!r} "
                     "but differs from its shipped text; reconcile it manually "
                     "before adopting")
-    additions: list[str] = []
+    replacements: dict[str, str] = {}
+    kept: list[str] = []
     for name, (block, canonical) in entries.items():
-        if name in retired:
-            if block not in retired[name]:
-                selected.add(name)  # Keep the original span in place, byte for byte.
-                print(f"  note: the retired inventory entry {name} is kept: its text matches no "
-                      "Cairn release from v0.7.0 on, so it may be yours; check it by hand.",
-                      file=sys.stderr)
-            continue
-        if name in selected:
-            if block == canonical:
-                continue
-            # Checkbox completion alone is retained; any other edit is also
-            # retained while selected.
+        if name in selected or name in retired:
+            if block != canonical and released_inventory is not None:
+                if _sha256_hex(block.encode("utf-8")) in released_inventory.get(name, ()):
+                    if canonical is not None:
+                        replacements[name] = canonical
+                else:
+                    selected.add(name)
+                    kept.append(name)
             continue
         normalized = re.sub(r"\[x\]", "[ ]", block, flags=re.IGNORECASE)
         completed = re.search(r"\[[xX]\]", block) is not None
@@ -1432,9 +1440,21 @@ def _reconcile_generated_blocks(
             raise ModuleDiscoveryConflict(
                 f"{kind} entry for {name} was edited or completed; save its work, "
                 "remove the marked entry manually, then retry")
-    for name in modules:
-        if name not in entries and name in _MODULE_DISCOVERY and name not in represented:
-            additions.append(renderer(name))
+    if kept:
+        if len(kept) == 1:
+            name = kept[0]
+            label = "retired inventory entry" if name in retired else "inventory entry"
+            message = f"the {label} {name} is kept"
+        else:
+            names = ", ".join(kept[:20])
+            if len(kept) > 20:
+                names += f" and {len(kept) - 20} more"
+            message = f"these inventory entries are kept: {names}"
+        print(f"  note: {message}. The text differs from every shipped version. "
+              "CRLF line endings can cause this. Check the entries by hand.", file=sys.stderr)
+    additions = [renderer(name) for name in modules
+                 if name in selected and name in _MODULE_DISCOVERY
+                 and name not in entries and name not in represented]
     # Delete only clean entries whose module is no longer selected.
     chunks: list[str] = []
     cursor = 0
@@ -1443,12 +1463,18 @@ def _reconcile_generated_blocks(
         block_end = close_ends[name]
         chunks.append(body[cursor:match.start()])
         if name in selected:
-            chunks.append(body[match.start():block_end])
+            chunks.append(replacements.get(name, body[match.start():block_end]))
         cursor = block_end
         if name in retired and name not in selected and body.startswith("\n", cursor):
             cursor += 1  # Remove the released entry's own line ending.
     chunks.append(body[cursor:])
-    reconciled = "".join(chunks).rstrip()
+    reconciled = "".join(chunks)
+    if released_inventory is not None:
+        # Keep the whitespace around existing entries, including CRLF endings.
+        if additions:
+            reconciled += "\n".join(additions) + "\n"
+        return text[:body_start] + reconciled + text[end:]
+    reconciled = reconciled.rstrip()
     if additions:
         reconciled = (reconciled + "\n" if reconciled else "\n") + "\n".join(additions)
     return text[:body_start] + reconciled + "\n" + text[end:]

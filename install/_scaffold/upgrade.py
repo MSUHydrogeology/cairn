@@ -29,7 +29,6 @@ Promises:
 from __future__ import annotations
 
 import argparse
-import ast
 import os
 import re
 import secrets
@@ -56,6 +55,7 @@ from .config import (
     _MODULE_DISCOVERY,
     _MODULE_SUCCESSORS,
     _MODULE_REQUIRED_TOKENS,
+    _RELEASED_INVENTORY_DIGESTS,
     _RETIRED_INSTALLS,
     _RETIRED_WITHOUT_SUCCESSOR,
     _SKILLS_GITIGNORE,
@@ -138,7 +138,7 @@ from .install import (
     _display_name,
     _lock_file_list,
     resolve_forge,
-    _reconcile_generated_blocks,
+    reconcile_generated_blocks,
     _meter_task_block,
     _price_task_block,
     _module_task_blocks,
@@ -146,7 +146,6 @@ from .install import (
     _ONBOARDING_PRESETS,
     fan_out_skills,
     ModuleDiscoveryConflict,
-    _substitute_module_inventory,
     model_selection_notice_lines,
     onboarding_optional_modules,
     seed_gitignore,
@@ -616,7 +615,7 @@ def _render_review_inventory(
             f"upstream inventory has unmatched entry marker for {stack[-1]!r}")
     current_modules = [name for name in succeed_retired_modules(modules)
                        if name not in _RETIRED_INVENTORY_IDS]
-    return _substitute_module_inventory(text, current_modules)
+    return reconcile_generated_blocks(text, current_modules, kind="inventory")
 
 
 #: Kinds that may be staged + applied (they advance the machine
@@ -1751,7 +1750,7 @@ def _write_stage(
             f"selected upstream module inventory cannot be rendered: {exc}") from exc
     # The module inventory is checked before any stage write, so a refusal here
     # leaves no staged file behind.
-    inventory_stage = (_inventory_stage_bytes(target, lock, plans, cairn_root)
+    inventory_stage = (_inventory_stage_bytes(target, lock, plans)
                        if review_inventory is not None else None)
     stage.mkdir(parents=True, exist_ok=True)
     # Validate EVERY planned destination is a
@@ -2568,100 +2567,26 @@ _INVENTORY_START = "<!-- cairn:generated-modules:start -->"
 _INVENTORY_END = "<!-- cairn:generated-modules:end -->"
 
 
-_RELEASE_TAG = re.compile(r"v(\d+)\.(\d+)\.(\d+)")
-
-
-def _release_module_tables(cairn_root: Path) -> list[dict[str, Any]]:
-    """The module table (``_MODULE_DISCOVERY``) of every Cairn release tag from
-    v0.7.0 on, read as data with ``ast.literal_eval``; no history is imported.
-    A tag that cannot be read is skipped (it then cannot match)."""
-    try:
-        listing = _git_read_helper().run_git(
-            str(cairn_root), ("for-each-ref", "--format=%(refname:short)", "refs/tags/v0.*"),
-            timeout=30, output_limit=1024 * 1024)
-    except (OSError, RuntimeError, ValueError):
-        return []
-    if listing.state != "completed" or listing.returncode != 0:
-        return []
-    tables: list[dict[str, Any]] = []
-    for tag in listing.stdout.decode("utf-8", errors="replace").split():
-        match = _RELEASE_TAG.fullmatch(tag)
-        if match is None or tuple(int(x) for x in match.groups()) < (0, 7, 0):
-            continue
-        for rel in ("install/_scaffold/config.py", "bootstrap/_scaffold/config.py"):
-            try:
-                read = _git_read_helper().run_git(
-                    str(cairn_root), ("show", f"{tag}:{rel}"), timeout=30,
-                    output_limit=8 * 1024 * 1024)
-            except (OSError, RuntimeError, ValueError):
-                break
-            if read.state != "completed" or read.returncode != 0 or not read.stdout:
-                continue
-            table = _module_table_from_source(read.stdout)
-            if table is None:
-                print(f"  note: the module table of {tag} could not be read as data; "
-                      "entries from that release are not matched.", file=sys.stderr)
-            else:
-                tables.append(table)
-            break
-    return tables
-
-
-def _module_table_from_source(source: bytes) -> dict[str, Any] | None:
-    """``_MODULE_DISCOVERY`` from a config module's source, by literal evaluation.
-    None when it is absent or cannot be evaluated (a note is the caller's job)."""
-    try:
-        tree = ast.parse(source.decode("utf-8", errors="replace"))
-    except (SyntaxError, RecursionError, MemoryError, ValueError):
-        return None
-    for node in tree.body:
-        target = node.targets[0] if isinstance(node, ast.Assign) else getattr(node, "target", None)
-        if getattr(target, "id", None) == "_MODULE_DISCOVERY":
-            try:
-                table = ast.literal_eval(node.value)
-            except (ValueError, TypeError, SyntaxError, RecursionError, MemoryError):
-                return None
-            return table if isinstance(table, dict) else None
-    return None
-
-
-def _rendered_inventory_entry(name: str, metadata: Any) -> str | None:
-    if not isinstance(metadata, tuple) or len(metadata) != 4:
-        return None
-    purpose, entry, action, result = metadata
-    return "\n".join((
-        f"<!-- cairn:module id={name} -->",
-        f"- **{name}** — {purpose}",
-        f"  Entry point: `{entry}`. First use: {action} Result: {result}",
-        f"<!-- cairn:module-end id={name} -->"))
-
-
-def _reconcile_upgrade_inventory(text: str, modules: list[str], cairn_root: Path) -> str:
-    """Reconcile current and released entries with the same marker and ownership checks."""
-    retired = [name for name in _RETIRED_INVENTORY_IDS if f"<!-- cairn:module id={name} -->" in text]
-    tables = _release_module_tables(cairn_root) if retired else []
-    released = {
-        name: {entry for table in tables
-               if (entry := _rendered_inventory_entry(name, table.get(name))) is not None}
-        for name in retired
-    }
+def _reconcile_upgrade_inventory(text: str, modules: list[str]) -> str:
+    """Reconcile the module roster using the entries Cairn has shipped."""
     roster = [name for name in succeed_retired_modules(modules) if name not in _RETIRED_INVENTORY_IDS]
-    return _reconcile_generated_blocks(text, roster, kind="inventory", retired_inventory=released)
+    return reconcile_generated_blocks(
+        text, roster, kind="inventory", released_inventory=_RELEASED_INVENTORY_DIGESTS,
+        retired_inventory_ids=_RETIRED_INVENTORY_IDS,
+    )
 
 
 def _inventory_stage_bytes(
-    target: Path, lock: dict[str, Any], plans: list["FilePlan"], cairn_root: Path,
+    target: Path, lock: dict[str, Any], plans: list["FilePlan"],
 ) -> tuple[bytes, bytes] | None:
     """The adopter's module inventory rebuilt for the new roster, as
     (current bytes, staged bytes); None when nothing changes or the file is not
     ours to re-render.
 
-    A retired entry leaves the block only when its bytes match a rendering from a
-    Cairn release tag from v0.7.0 on; otherwise it stays, and a note says so.
-    The shared inventory reconciler preserves edited retired entries in place.
-    It also keeps every selected entry byte for byte. Text outside the markers is kept byte for byte. Raises
-    ModuleDiscoveryConflict, before any stage write, for broken markers, an
-    unreadable file, or a reconciler refusal.
+    The reconciler removes retired entries or refreshes selected entries only
+    if they match a digest shipped by Cairn. It preserves text outside the
+    markers. Raises ModuleDiscoveryConflict before any stage write if the
+    inventory cannot be read or reconciled.
     """
     if not (target / "dev" / "PLANNING.md").is_file():
         print("  note: dev/PLANNING.md is missing, so the module inventory was not "
@@ -2669,7 +2594,10 @@ def _inventory_stage_bytes(
         return None
     planned = next((fp for fp in plans if fp.dst == _INVENTORY_DST), None)
     if planned is not None and planned.kind in ("review-only", "directory-blocked"):
-        return None  # the review pair, or a blocked directory, keeps its own path
+        reason = ("it needs review" if planned.kind == "review-only"
+                  else "a directory blocks the file")
+        print(f"  note: {_INVENTORY_DST} was not reconciled because {reason}.", file=sys.stderr)
+        return None
     rec = next((r for r in lock.get("files", []) if r.get("dst") == _INVENTORY_DST), None)
     inventory = target / _INVENTORY_DST
     if rec is None or not inventory.is_file():
@@ -2688,7 +2616,7 @@ def _inventory_stage_bytes(
         raise ModuleDiscoveryConflict(
             f"{_INVENTORY_DST} has duplicate or missing generated markers; fix them "
             "by hand, then re-run --stage")
-    reconciled = _reconcile_upgrade_inventory(ours_text, lock.get("modules") or [], cairn_root)
+    reconciled = _reconcile_upgrade_inventory(ours_text, lock.get("modules") or [])
     if reconciled == ours_text:
         return None
     return ours, reconciled.encode("utf-8")
@@ -2732,7 +2660,7 @@ def _prepare_module_discovery(
                 "the module inventory has no trustworthy base; create "
                 "dev/modules/README.md from the current scaffold and retry")
         inventory_text = source.read_text(encoding="utf-8")
-    catalog = _reconcile_upgrade_inventory(inventory_text, modules, templates_root.parent)
+    catalog = _reconcile_upgrade_inventory(inventory_text, modules)
     if catalog.encode("utf-8") != (inventory.read_bytes()
                                     if inventory.exists() else b""):
         updates.append((inventory, catalog.encode("utf-8")))
@@ -5781,6 +5709,8 @@ def cmd_upgrade(argv: list[str] | None = None) -> int:
     - preserves the layout apply edit guard and names how to retry.
     - suggests reconciliation for a blocked layout stage only after a trial
       against a revision in Cairn's history succeeds.
+    - stages updates to selected inventory entries and removes retired entries
+      when they match shipped text. Module adoption follows the same rule.
     """
     _HOOK_NOTE_TARGETS.clear()
     rc = _cmd_upgrade(argv)
