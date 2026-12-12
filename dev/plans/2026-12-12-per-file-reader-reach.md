@@ -1,7 +1,7 @@
 # Plan: Link known targets from the five per-file readers (#133)
 
 **Source proposal**: [#133, accepted with the amended Decision](../proposals/archive/2026-12-11-claude-matlab-reader-reach.md)
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
 **Proposal costs**: omit
@@ -22,8 +22,10 @@ In a temporary committed fixture at `ff17c2fc1` on macOS with Python 3.13.13, al
 | Symbol | Job |
 |---|---|
 | `scan.Reader.summarize` and Python's `summarize` | Publish known links and whether the file contains a recognizable reference the reader cannot settle. Keep alternatives for each project reference together. |
+| `select.read_worktree`, `select.build_trees` | Preserve refused path information already in the listing, beside the existing snapshot values and IDs. |
 | `select.build_index` | Combine per-file and completion answers using the supplied snapshot. A required input the reader could not read makes the test unavailable. |
 | `select.result_keys` | Bind known whole-file inputs by snapshot ID and keep a partial answer eligible for reuse. |
+| `select.resolve_member`, selector caller and re-export lookup, and `coupling.scan` | Carry known alternative bindings through re-exports, selection and the coupling report. Keep ordinary lookup precedence when it settles the owner. |
 | `select.guards`, `select.test_import_entities`, `select.users` | Rename the existing underscore-prefixed callables used by coverage. Declare their existing selection and caller promises. Update the selector, coverage and any tests that call these names. |
 | `store._unverified_inputs` | Rename and extend `_unverified_native_inputs` to withhold a pass for an explicit reader refusal on any backend. Keep the other native checks. |
 
@@ -33,13 +35,15 @@ Edit [the reader contract](../tools/_test_graph/core/facts.py), [scanner](../too
 
 Read the facts in `build_index`'s existing test walk after owner completion, with status available when `infer=False`. Reuse the per-file parse and snapshot indexes without a second snapshot read or a `complete_snapshot` hook for each reader. Mark refused tests in the existing opaque branch. Use already indexed refusal facts for exact required inputs, including an explicit whole-file source guard and a literal path the reader has established as required. Unavailable takes precedence over partial. An optional candidate alone does not make the test unavailable. Preserve the existing setup, exact guard and metadata checks.
 
+Keep the listing's existing file-type and refusal facts in worktree and revision snapshots without opening paths again. A present but refused file chosen by lookup order makes the test unavailable. Honor that choice when a later candidate is readable. Preserve a change in file type even when both sides have the same content ID.
+
 Use the snapshot's path and ID for a known header or other whole-file input. Feed that inferred path into `_data_guards` and result keys without giving it explicit coverage credit. [`coverage.report`](../tools/_test_graph/core/coverage.py) currently turns `readerDependencies` into guard edges, so keep inferred paths out of that conversion. Keep the direct-source versus header distinction for private reach in the reader's facts.
 
 Give the three shared selector calls public names in both copies of the selector and coverage. This closes the naming finding from the [MATLAB plan's code review](archive/2026-12-11-matlab-reader-reach.md) while preserving the existing call behavior.
 
 | Reader | Changes and examples |
 |---|---|
-| [Python](../tools/_test_graph/languages/python/reader.py) | Keep both reachable owners when different conditional imports bind the same alias. Carry the set through `_test_import_entities`, `_reaches_name` and coupling's attribute lookup. Resolve a literal project name passed to `import_module`. Mark a computed target or a missing locally rooted import partial when its target cannot be established. |
+| [Python](../tools/_test_graph/languages/python/reader.py) | Keep both reachable owners when different conditional imports bind the same alias, including through a facade that re-exports it. Carry the set through member resolution, caller and export lookup, `test_import_entities`, `_reaches_name` and coupling. Resolve a literal project name passed to `import_module`. Mark a computed target or a missing locally rooted import partial when its target cannot be established. |
 | [C](../tools/_test_graph/languages/c/reader.py) | Use the compiler wrapper's known include roots. A quoted include settles at a valid source-directory match before later roots. With that match absent, find a present `helper.c` in the configured include root. Keep actual headers as inputs and flag unsettled macro includes. |
 | [C++](../tools/_test_graph/languages/cpp/reader.py) | Use the same include handling. A tracked `thing.hpp` in a configured include root is an input for `<thing.hpp>`. Retain existing implementation links where eligible. A system header with no project match contributes no partial finding. |
 | [JavaScript](../tools/_test_graph/languages/javascript/reader.py) | Recognize a literal side-effect import and preserve loader precedence when it settles extensionless CommonJS lookup. A computed relative `require` stays partial while its known imports remain linked. |
@@ -59,9 +63,9 @@ This is the per-file-reader plan under the amended all-language Decision. The sh
 
 ## Shown working
 
-- Extend [the coupling fixture](../../tests/test_test_graph_coupling.py) with one case per reader, adding the positive known reference, an unsettled project reference and an external or settled lookup control where applicable. Through coupling, `select_tests` and `result_keys`, show that a known target still selects the partial test, coupling leaves reach unknown and the partial key self-matches. Use a promise edit for a product-code owner and a content edit for a header. Reuse the fixture to verify that opaque tests and exact unreadable required inputs have nonmatching keys. Include one completion-reader row to show that the common classification does not depend on the parser route.
+- Extend [the coupling fixture](../../tests/test_test_graph_coupling.py) for Python, C, C++, JavaScript and R. Include a known reference, an unsettled project reference and an external or settled lookup control where applicable. Through coupling, `select_tests` and `result_keys`, show that a known target still selects the partial test, coupling leaves reach unknown and the partial key self-matches. In the Python fixture, edit each owner's promise behind one conditional re-export and require selection in both cases. For a header, check that a content edit selects the test and changes its key without explicit coverage credit. Check that a refused earlier include blocks reuse even with a readable later candidate. Use the existing ten language rows and cases to check that partial keys remain comparable, that opaque tests and unreadable required inputs do not, and that independent tests can still reuse their keys.
 - Add one focused publication case to [the port tests](../../tests/test_test_graph_port.py). Give a passing pytest test an unreadable source in its exact whole-file guard. Exercise the normal save path without configuring a native plugin and show that the pass is withheld.
-- Compare each twin pair, run the applicable prose gates, and record the focused graph files and `coverage BASE HEAD` with the series' grouped graph refresh. No language runtime is needed for the reader fixtures.
+- Compare each twin pair, run the applicable prose gates, and record the focused graph files and `coverage BASE HEAD` with the series' grouped graph refresh. The existing MATLAB reader fixture also calls the renamed `guards` entry. Refresh that file along with the coupling and port files. No language runtime is needed for the reader fixtures.
 
 <!-- cairn:slot acceptance-doc-tooling -->
 Use the claim, link, snippet and neutrality gates for the guide changes.
@@ -86,6 +90,10 @@ Preserve alternative owners through re-exports and carry refusal evidence for wh
 1. `dev/tools/_test_graph/core/select.py` flattens re-exported aliases in `resolve_member`, `_users` and `_export_aliases`, beyond the planned test lookups. My Python facade conditionally re-exported one name from two owners. A promise edit selected its consumer for the first owner and selected nothing for the second. Carry both candidates through re-export, caller and coupling lookup. Check selection for an edit to each owner in the existing Python fixture.
 2. A required header can appear to be readable data. In both snapshot routes, a tracked C header symlink appeared as a bare blob ID, like a regular header. `dev/tools/_test_graph/core/select.py` lines 786–789, 900–907 and 953–959 drop that distinction for non-code data. Preserve the listing's file-type or refusal facts for required whole-file inputs, without reopening paths. Test a refused earlier include with a readable later candidate. The earlier match should block reuse. For a regular inferred header, check selection and a changed key after a content edit while coverage gives it no explicit guard credit.
 3. The verification names five per-file readers and one completion reader, while the new opaque-test branch and exact-path classification apply to all ten. Use the existing reader rows in `tests/test_test_graph_coupling.py` to check a comparable partial key and a refused required input across both parser routes. Keep an independent test comparable. This needs only the scoped fixture and publication run.
+
+## Response -- Codex (plan author) -- 2026-12-12
+
+I accept all three findings. The plan follows alternative bindings through re-exports, keeps the file-type facts each listing already supplies, and uses the existing language cases to check the shared result rules. I found three calls to the renamed `guards` entry in the existing MATLAB reader fixture. The focused graph run includes that file because its calls change. No language-specific lookup moves into the core.
 
 ## Code review -- <reviewer> -- <YYYY-MM-DD>
 
