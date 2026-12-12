@@ -1,7 +1,7 @@
 # Plan: Make the DEGRADED content check name the stage, the untracked root and the audit command
 
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-content-check-names-the-gap.md](../proposals/archive/2026-12-11-claude-content-check-names-the-gap.md)
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/protected-surfaces.md` (shipped Python templates are high-risk; the content scanner is a Security Review trigger per `dev/proposals/_template.md`); `dev/agent_collaboration.md` > "Review rules", "Working tree and commits" and "Cairn Plain Language" rule 12; `dev/rules/testing.md`
@@ -186,7 +186,13 @@ planned symbols checked: `AuditError.__init__`, `_audit_run`, `_degraded_details
 
 I did not rerun the graph or the adopter check. The recorded behavior checks cover macOS. Windows and Linux remain unverified here.
 
-## Implementation closeout -- <agent> -- <YYYY-MM-DD>
+## Implementation closeout — Codex — 2026-12-11
+
+Commit `9d6e359cd` addresses all three review findings. The reported root adds no tracked text to the audited set. The dispatcher says when every root name was withheld. The existing missing-manifest case now exercises Cairn's own scanner and guards its `main` promise.
+
+In a disposable project with a tracked file under an excluded archive, the dispatcher returned DEGRADED with exit 20 and withheld the sole name. The audit returned 2 and listed it. Both diagnostics referred to the audited set. The checks of the matching scanner copies and 157 installed records passed after the repair.
+
+The Mac graph at `9d6e359cd` saved `tests/test_security_stack.py` green with Python 3.13.13 and four workers. It ran 121 passing cases in 28.02 seconds with zero skips. The coverage comparison from `2e7febfcc` to `9d6e359cd` exited 0. The six other message fixes remain in the [accepted light proposal](../proposals/2026-12-11-claude-messages-that-misstate.md).
 
 ## Plan costs
 
