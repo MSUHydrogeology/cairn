@@ -83,6 +83,29 @@ Also: `cmp` for twins, `install/verify_integrity.py --target .`, and `test_graph
 Run applicable standing prose gates (`claim_check.py`, `link_check.py`, `tests/check_cairn.py`) on the plan, docs and board, and `test_graph.py run -n 2 --files ...` on committed code and test changes.
 <!-- cairn:end verification-commands -->
 
+## Plan review -- Claude (Reviewer, Sonnet 5.5) -- 2026-12-11
+
+Role: Reviewer. I read the plan at `eb1c6785a` and the live code it cites. I ran no Meter, handoff, test or probe; `claim_check.py` on the plan passes. The Security Review is separate and not covered here.
+
+**What I checked.**
+- `plan_costs`, `_session_block`, `_attach_delegations`, `build_report`, `_read_fork_parents` and the handoff report function match the plan's account. Today the session test compares `run_scope` with the session's `run_key`, and the reader gives those different hashes (`readers.py` lines 903 to 913), so the Commit 2 fix is real.
+- The saved path really skips `_check_project_remote` (`scan.py` 1175 to 1184), and reusing `ledger.py` line 178 closes it.
+
+**Foundations**
+
+1. **What already exists?** Reuse is sound: `build_report`, `_table`, `_check_project_remote`, the revision mechanism of Claude retained links, `_read_fork_parents`. No existing code prints a bounded day.
+2. **Is the arc complete?** Nearly; findings 1 to 3 are gaps in Commit 3.
+3. **Simpler set?** No. The five test groups map to the proposal's orders and refusal classes.
+
+**Findings**
+
+1. **An oversized parent would loop forever.** The plan drops the asking batch on any unaffordable read. `_read_fork_parents` drops only for a budget shortfall and leaves the child alone when the log exceeds `MAX_REREAD_BYTES` (`scan.py` 608 to 609, 621 to 624). Copying the drop for a permanently too-large parent adds `catching_up` on every refresh. Satisfier: add "a log over the limit leaves the child unlinked, with no drop", and name it in the refusal test.
+2. **The parent read repeats and has no defined reader.** A resumed child replays its header each refresh, so a child whose parent never shows a spawn re-reads the whole parent log every refresh it grows. `_read_codex_log` reads a whole piece and treats a limit stop as failure; "first line" has no stated way. Satisfier: say each log is read at most once per run, shared across children and with `read_keys`; name how the header read is bounded; accept the repeat cost in writing.
+3. **Missing time.** Say a reply with no `observed_at` earns no link, as at `readers.py` 598.
+4. **Encode once.** `render_day` should print plain text and use `encode_display` only to measure; the handoff encodes each line again (`handoff.py` 566), which would double-escape `\x5c`.
+
+The plan is 1,216 words, above its stated 1,000. Not blocking.
+
 ## Plan costs
 
 <!-- The archive command fills this table from saved measurements. -->
