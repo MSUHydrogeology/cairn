@@ -932,8 +932,16 @@ def test_release_preflight_refuses_untracked_code_before_imports(graph_root):
     assert 'untracked initialization ran' not in result.stdout + result.stderr
 
 
-def test_named_runs_reuse_passes_and_leave_uncertified_gaps(graph_root):
+def test_named_runs_reuse_passes_and_leave_uncertified_gaps(graph_root, monkeypatch):
+    from dev.tools._intent import identity
+
     root = graph_root
+    intent = root / "dev/tools/_intent"
+    shutil.copytree(ROOT / "dev/tools/_intent", intent, ignore=shutil.ignore_patterns("__pycache__"))
+    _commit_fixture(root, intent.relative_to(root).as_posix())
+    for name in ("CODEX_THREAD_ID", "CLAUDE_CODE_SESSION_ID", "CLAUDE_CODE_AGENT_ID",
+                 "ANTIGRAVITY_CONVERSATION_ID"):
+        monkeypatch.delenv(name, raising=False)
     _test_graph(root, "run", "--files", CANARY, TARGET)
     assert (root / "canary-ran").is_file()
     assert (root / "target-ran").is_file()
@@ -941,7 +949,15 @@ def test_named_runs_reuse_passes_and_leave_uncertified_gaps(graph_root):
     _test_graph(root, "run", "--files", TARGET)
     assert not (root / "target-ran").exists()
 
+    run_id = "cairn-port-fixture"
+    monkeypatch.setenv("CODEX_THREAD_ID", run_id)
     _test_graph(root, "run", "--files", FAILURE, status=1)
+    log = root / ".git/test-graph/runs.jsonl"
+    passed, failed = (json.loads(line) for line in log.read_text(encoding="utf-8").splitlines())
+    assert passed["status"] == 0 and passed["run"] is None
+    assert failed["status"] == 1 and failed["files"] == 1 and failed["names"] == [FAILURE]
+    assert failed["end"] >= failed["start"] and failed["seconds"] >= 0
+    assert failed["run"] == identity.stage_fingerprint(provider="codex", kind="thread", raw=run_id)
     assert (root / "failure-ran").is_file()
     assert not (root / "neighbor-ran").exists()
     assert not (root / "target-ran").exists()
@@ -1566,6 +1582,20 @@ def test_named_resume_validates_recipe_without_changing_the_board_format(graph_r
     _test_graph(graph_root, "run", "--resume", "--files", TARGET, NEIGHBOR, status=4)
     assert not (graph_root / "neighbor-ran").exists()
     assert recipe.is_file()
+    saved = recipe.read_bytes()
+    with_generation = json.loads(saved)
+    without_generation = {key: value for key, value in with_generation.items() if key != "generation"}
+    token = with_generation["generation"]
+    wrong_generation = {**with_generation, "generation": ("b" if token[0] != "b" else "a") + token[1:]}
+    for mismatched in (without_generation, wrong_generation):
+        unsigned = {key: value for key, value in mismatched.items() if key != "id"}
+        mismatched["id"] = hashlib.sha256(json.dumps(unsigned, sort_keys=True).encode()).hexdigest()
+        recipe.write_text(json.dumps(mismatched), encoding="utf-8")
+        refused = _test_graph(
+            graph_root, "run", "--resume", "--maintainer-approved", "5", "--files", *names, status=4)
+        assert "saved recipe" in refused.stderr
+        assert not (graph_root / "neighbor-ran").exists()
+    recipe.write_bytes(saved)
     _test_graph(graph_root, "run", "--resume", "--files", *names, status=4)
     replace = os.replace
     board_path = store / runner._GRAPH_NAME
@@ -2742,20 +2772,26 @@ def test_comment_and_blank_line_edits_leave_a_python_key_unchanged(graph_root):
 
 
 def test_a_comment_free_hash_is_the_same_on_each_python_and_keeps_strings(tmp_path):
-    from dev.tools._test_graph.core import select
+    from dev.tools._test_graph.languages import reader_for
 
     source = ('#!/usr/bin/env python\n"""Doc\n\n# not a comment\n"""\nX = 1  # na\u00efve \u00e9\n\n\n# remark\n'
               'Y = f"""a\n\n# b {X}\nc"""  # real\n'
               'Z = "caf\u00e9"  # \u00e9\n').encode()
-    assert select._stable_hash("m.py", source + b"# more\n\n", "blob", {}) == select._stable_hash("m.py", source, "blob", {})
-    assert select._stable_hash("m.py", source.replace(b"# not a comment", b"# a comment"), "blob", {}) != select._stable_hash(
-        "m.py", source, "blob", {})
-    assert select._stable_hash("m.txt", source, "blob", {}) == "blob"
-    assert select._stable_hash("m.py", b"def (:\n", "blob", {}) == "blob"
+    reader = reader_for("m.py")
+    baseline = reader.file_digest("m.py", source, "blob")
+    assert reader.file_digest("m.py", source + b"# more\n\n", "blob") == baseline
+    assert reader.file_digest("m.py", source.replace(b"# not a comment", b"# a comment"), "blob") != baseline
+    assert reader.file_digest("m.py", b"def (:\n", "blob") == "blob"
     path = tmp_path / "sample.py"
     path.write_bytes(source)
-    script = ("import sys; sys.path.insert(0, sys.argv[1]); from _test_graph.core import select as g; "
-              "print(g._stable_hash('m.py', open(sys.argv[2], 'rb').read(), 'blob', {}))")
+    script = (
+        "import sys\n"
+        "from pathlib import Path\n"
+        "sys.path.insert(0, sys.argv[1])\n"
+        "from _test_graph.languages import reader_for\n"
+        "reader = reader_for('m.py')\n"
+        "print(reader.file_digest('m.py', Path(sys.argv[2]).read_bytes(), 'blob'))"
+    )
     outputs = {}
     for name in {sys.executable, shutil.which("python3") or sys.executable, shutil.which("python3.12") or sys.executable,
                  shutil.which("python3.13") or sys.executable}:
@@ -2765,7 +2801,7 @@ def test_a_comment_free_hash_is_the_same_on_each_python_and_keeps_strings(tmp_pa
             version = subprocess.run([name, "-c", "import sys; print(sys.version_info[:2])"], capture_output=True,
                                      text=True, timeout=60, check=False).stdout
             outputs[version] = done.stdout
-    outputs[repr(sys.version_info[:2])] = select._stable_hash("m.py", source, "blob", {}) + "\n"
+    outputs[repr(sys.version_info[:2])] = baseline + "\n"
     assert len(set(outputs.values())) == 1, outputs
 
 

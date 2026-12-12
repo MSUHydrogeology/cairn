@@ -12,17 +12,16 @@ Guards:
 - dev.tools._test_graph.core.store.persisted_facts
 - dev.tools._test_graph.languages.summarize
 - dev/tools/_test_graph/core/facts.py
-- dev.tools._test_graph.languages.python.reader.source_layout
-- dev.tools._test_graph.languages.python.reader.line_groups
+- dev.tools._test_graph.languages.scan.Reader.source_layout
+- dev.tools._test_graph.languages.scan.Reader.line_groups
 - dev.tools._test_graph.core.store.environment_fingerprint
 - dev.tools._test_graph.core.coverage.report
+- dev.tools._test_graph.languages.markdown.reader.data_value
 - dev.tools._test_graph.languages.markdown.reader.read_document
-- dev.tools._test_graph.languages.python.reader.definition_digests
-- dev/tools/_test_graph/languages/python/environment.py
+- dev.tools._test_graph.languages.scan.Reader.definition_digests
 
 Whole-file guard reasons:
 dev/tools/_test_graph/core/facts.py — the tests check reused facts through the command and keys across readers.
-dev/tools/_test_graph/languages/python/environment.py — its observation controls the settings fingerprint.
 """
 
 import ast

@@ -1,20 +1,48 @@
-"""Promises of the test graph store's reader and writer.
+"""Saved graph results, runner evidence, and the rules that admit them.
 
 Guards:
 - dev.tools._test_graph.core.store.read_board
 - dev.tools._test_graph.core.store.write_board
+- dev.tools._test_graph.core.store.board_report
+- dev.tools._test_graph.core.store.merge_run
+- dev.tools._test_graph.core.store.read_accepted
+- dev.tools._test_graph.core.cli.main
+- dev.tools._test_graph.core.certify.green
+- dev.tools._test_graph.core.certify.merge_outcomes
+- dev/tools/_test_graph/core/runner.py
+- dev.tools._test_graph.core.release.Candidate.accepts_skip
+- dev.tools._test_graph.core.release.native_roster_problems
+- dev.tools._test_graph.languages.python.environment.observe
+- dev.tools._test_graph.languages.python.environment.check_observation
+- dev.tools._test_graph.languages.python.plugin.session_kernel
+- dev.tools._test_graph.languages.python.runner.start_pytest
+- dev.tools._test_graph.languages.python.runner.fold_results
+- dev.tools._test_graph.languages.interpreted.interface
+- dev/tools/_test_graph/languages/matlab/runner.py
+
+Whole-file guard reasons:
+dev/tools/_test_graph/core/runner.py — the Python and MATLAB cases exercise its shared evidence interface.
+dev/tools/_test_graph/languages/matlab/runner.py — report validation is bound by the runner row and exercised through its returned interface.
 """
 
 import io
 import json
+import os
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import pytest
 
-from dev.tools._test_graph.core import select, store as runner
+from dev.tools._test_graph.core import cli, select, store as runner
+from dev.tools._test_graph.languages import runner_for
+from dev.tools._test_graph.languages.python import environment, plugin, runner as python_runner
+from tests._graph_fixture import _commit_fixture, _git
 from tests._repo_root import repository_root
+from tests._windows_programs import make_symlink
 
+ROOT = repository_root(Path(__file__))
 TARGET = "tests/test_target.py"
 NEIGHBOR = "tests/test_neighbor.py"
 MISSING = "tests/test_missing.py"
@@ -22,10 +50,9 @@ MISSING = "tests/test_missing.py"
 
 @pytest.fixture
 def store(tmp_path):
-    root = repository_root(Path(__file__))
     folder = tmp_path / "test-graph"
     folder.mkdir()
-    return folder, select.load_config(root / "dev/tools")
+    return folder, select.load_config(ROOT / "dev/tools")
 
 
 def _result(key):
@@ -185,3 +212,478 @@ def test_only_the_replace_being_refused_reads_as_the_graph_file_in_use(store, ca
     assert not runner.write_board(folder, "0" * 64, change, config=config, prepare=prepare)
     shown = capsys.readouterr().err
     assert "PermissionError" in shown and "in use" not in shown
+
+
+@pytest.fixture
+def project(tmp_path):
+    (tmp_path / "dev/tools").mkdir(parents=True)
+    (tmp_path / "src/fixture").mkdir(parents=True)
+    (tmp_path / "src/fixture/__init__.py").touch()
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "AGENTS.md").touch()
+    for path in (TARGET, NEIGHBOR):
+        (tmp_path / path).write_text("def test_it():\n    pass\n", encoding="utf-8")
+    _git(tmp_path, "init", "-q")
+    select.init_table(tmp_path)
+    _commit_fixture(tmp_path, ".")
+    return tmp_path
+
+
+def _command(root, *args):
+    out, err = io.StringIO(), io.StringIO()
+    assert cli.main(args, out=out, err=err, start=root / "dev/tools") == 0, err.getvalue()
+    return out.getvalue()
+
+
+def _record_passes(root, *paths):
+    config = select.load_config(root / "dev/tools")
+    tree, ids = select.read_worktree(root, config)
+    keys = select.result_keys(tree, ids, config)
+    folder = runner.find_store(root, create=True)
+    pytest_hash = runner.pytest_hash(root, config=config)
+    passed = {"outcome": "pass", "skipped": 0, "seconds": 0}
+    assert runner.write_board(folder, pytest_hash, lambda board: runner.merge_run(
+        board, keys, "", dict.fromkeys(paths, passed), "fixture"), config=config)
+    return folder, pytest_hash, config
+
+
+def test_a_worker_writes_its_report_through_the_session_kernel_and_refuses_a_missing_or_linked_tool_folder(tmp_path):
+    tools = ROOT / "dev" / "tools"
+    assert callable(plugin.session_kernel(tools).read_regular_bytes)
+    with pytest.raises(OSError):
+        plugin.session_kernel(tmp_path / "absent")
+    linked = tmp_path / "linked-tools"
+    try:
+        make_symlink(linked, tools, target_is_directory=True)
+    except (OSError, TypeError):
+        pytest.skip("links are not available here")
+    with pytest.raises(RuntimeError):
+        plugin.session_kernel(linked)
+
+
+@pytest.mark.parametrize("case, expected", [
+    ("pass", "pass"),
+    ("error", "fail"),
+    ("incomplete", "pass"),
+    ("empty", "fail"),
+    ("missing", "fail"),
+    ("duplicate", None),
+    ("passed-and-incomplete", None),
+])
+def test_native_report_requires_complete_case_outcomes(case, expected):
+    test_graph_matlab = runner_for("matlab")
+    path = "tests/testSteady.m"
+    root = Path("/fixture").absolute()
+    origin = str(root / path)
+    bound = {"driver": str(root / "driver.m"), "setup": str(root / "setup.m")}
+    request = {
+        **bound, "commit": "a" * 40, "root": str(root),
+        "files": [{"path": path, "absolute": origin}],
+    }
+    runtime = {"matlabroot": "/runtime", "version": "26.1.0.3251617",
+               "release": "R2026a", "architecture": "maca64"}
+    cases = ["testSteady/first", "testSteady/second"]
+    source = {
+        "path": path, "origin": origin, "collected": cases,
+        "outcomes": [{"name": name, "passed": True, "failed": False,
+                      "incomplete": False, "duration": 0.01} for name in cases],
+    }
+    report = {**bound, **runtime, "protocol": 1, "commit": request["commit"], "files": [source]}
+
+    if case == "error":
+        source["outcomes"][0].update(passed=False, failed=True, incomplete=True)
+    elif case == "incomplete":
+        source["outcomes"][0].update(passed=False, incomplete=True)
+    elif case == "empty":
+        source.update(collected=[], outcomes=[])
+    elif case == "missing":
+        source["outcomes"].pop()
+    elif case == "duplicate":
+        source["outcomes"][1]["name"] = source["outcomes"][0]["name"]
+    elif case == "passed-and-incomplete":
+        source["outcomes"][0]["incomplete"] = True
+
+    if expected is None:
+        with pytest.raises(ValueError):
+            test_graph_matlab.validate_report(json.dumps(report).encode(), request, {}, runtime)
+        return
+
+    valid = test_graph_matlab.validate_report(json.dumps(report).encode(), request, {}, runtime)
+    rows, reason = test_graph_matlab.fold(root, [path], int(expected == "fail"), valid, config={})
+    assert not reason and rows[path]["outcome"] == expected
+
+
+def test_the_board_read_follows_a_linked_store_folder_but_refuses_a_linked_file(tmp_path, store):
+    folder, config = store
+    pytest_hash = "0" * 64
+    key = {"test:" + TARGET: "digest"}
+    evidence = {TARGET: {"pass": [_result(key)]}}
+
+    def save(board):
+        board.update(seq=1, files=evidence)
+
+    assert runner.write_board(folder, pytest_hash, save, config=config)
+    linked = tmp_path / "linked-folder"
+    try:
+        make_symlink(linked, folder, target_is_directory=True)
+    except OSError:
+        pytest.skip("this host cannot make a symbolic link")
+    assert runner.read_board(linked, pytest_hash, config=config)["files"] == evidence
+
+    path = folder / runner._GRAPH_NAME
+    saved = folder / "elsewhere.json"
+    path.rename(saved)
+    make_symlink(path, saved)
+    raw = saved.read_bytes()
+    assert not runner.read_board(folder, pytest_hash, config=config)["files"]
+    assert saved.read_bytes() == raw
+
+
+def test_an_empty_board_reports_the_reason_without_disclosing_input(project):
+    config = select.load_config(project / "dev/tools")
+    folder = runner.find_store(project, create=True)
+    pytest_hash = runner.pytest_hash(project, config=config)
+    path = folder / runner._GRAPH_NAME
+    assert runner.write_board(folder, pytest_hash, lambda board: None, config=config)
+    stored = json.loads(path.read_bytes())
+    secret = "SECRET-NAME"
+    cases = {
+        "no graph file is stored for this host": None,
+        "cannot be read": "{not json",
+        "newer tool code (format 99)": json.dumps(stored | {"format": 99}),
+        "fails a shape rule: the top-level keys": json.dumps(stored | {secret: 1}),
+        "earlier graph": json.dumps(stored | {"format": 4}),
+        "": json.dumps(stored),
+    }
+    for expected, text in cases.items():
+        path.unlink(missing_ok=True)
+        if text is not None:
+            path.write_text(text, encoding="utf-8")
+        report = _command(project, "status")
+        assert "the graph is empty" in report
+        assert secret not in report
+        if expected:
+            assert expected in report
+        else:
+            assert "no graph file" not in report and "cannot be read" not in report
+
+
+def test_pytest_start_makes_its_folder_under_the_process_temp_and_removes_it(project, monkeypatch):
+    private = project / "private"
+    private.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(private))
+    config = select.load_config(project / "dev/tools")
+    seen = []
+
+    def launch(args, **kwargs):
+        seen.append(Path(args[args.index("--graph-results") + 1]).parent)
+        return subprocess.CompletedProcess(args, 4)
+
+    monkeypatch.setattr(python_runner, "launch_pytest", launch)
+    assert python_runner.start_pytest(project, [TARGET], config=config) == (4, None)
+    assert len(seen) == 1 and seen[0].parent == private and not list(private.iterdir())
+
+
+def test_parallel_graph_refuses_incomplete_or_foreign_worker_evidence():
+    config = select.load_config(ROOT / "dev/tools")
+    choice = "tests/test_worker.py"
+    node = choice + "::test_parallel_graph_refuses_incomplete_or_foreign_worker_evidence"
+    plugin = str(ROOT / "dev/tools/_test_graph/languages/python/plugin.py")
+    data = {
+        "plugin": plugin, "packageFile": None, "distribution": "load",
+        "workerFiles": [None, None], "workersMissing": 0,
+        "workerCollections": {"gw0": [node], "gw1": [node]},
+        "workerPlugins": {"gw0": plugin, "gw1": plugin},
+        "codeFiles": {}, "workerCodeFiles": [{}, {}],
+        "options": dict.fromkeys(("keyword", "markexpr", "deselect", "maxfail", "lf", "stepwise", "ignore", "ignore_glob")) | {"markexpr": ""},
+        "collected": [node], "collectErrors": [], "collectSkips": [],
+        "outcomes": {node: "passed"}, "seconds": {}, "skipDetails": {},
+    }
+
+    def fold(results, workers=2):
+        return python_runner.fold_results(ROOT, [choice], 0, results, workers, "", config=config)
+
+    folded, reason = fold(data)
+    assert not reason and folded[choice]["outcome"] == "pass"
+    for change in (
+        {"workerPlugins": {"gw0": plugin}},
+        {"workerPlugins": {"gw0": plugin, "gw1": str(ROOT / "plugin.py")}},
+        {"workerCollections": {"gw0": [node], "gw1": [node + "[extra]"]}},
+        {"distribution": "each"},
+    ):
+        assert fold(data | change)[0] is None
+    assert fold(data, workers=None)[0] is None
+
+    observation = environment.observe(config["watched_distributions"])
+    measured = observation["measurement"]
+    worker = {"plugin": plugin, "environment": observation}
+    observed = data | {"environment": observation, "workerEnvironment": [worker, worker]}
+
+    def fold_observed(results):
+        return python_runner.fold_results(
+            ROOT, [choice], 0, results, 2, "", config=config, measured=measured)
+
+    assert fold_observed(observed)[0][choice]["outcome"] == "pass"
+    assert fold_observed(data)[0] is None
+    assert fold_observed(observed | {"workerEnvironment": [worker, worker | {"environment": {}}]})[0] is None
+
+
+def test_a_replaced_xdist_worker_keeps_the_files_that_fully_passed():
+    """A worker reports collection, is lost, and is replaced before every case reports."""
+    config = select.load_config(ROOT / "dev/tools")
+    kept, crashed = "tests/test_kept.py", "tests/test_crashed.py"
+    nodes = [kept + "::test_a", kept + "::test_b", crashed + "::test_c", crashed + "::test_d"]
+    plugin = str(ROOT / "dev/tools/_test_graph/languages/python/plugin.py")
+    observation = environment.observe(config["watched_distributions"])
+    measured = observation["measurement"]
+    worker = {"plugin": plugin, "environment": observation}
+    data = {
+        "plugin": plugin, "packageFile": None, "distribution": "load",
+        "workerFiles": [None, None], "workersMissing": 1,
+        "workerCollections": {"gw0": nodes, "gw1": nodes, "gw2": nodes},
+        "workerPlugins": {"gw1": plugin, "gw2": plugin},
+        "codeFiles": {}, "workerCodeFiles": [{}, {}],
+        "environment": observation, "workerEnvironment": [worker, worker],
+        "options": dict.fromkeys(("keyword", "markexpr", "deselect", "maxfail", "lf", "stepwise", "ignore", "ignore_glob")) | {"markexpr": ""},
+        "collected": nodes, "collectErrors": [], "collectSkips": [],
+        "outcomes": {nodes[0]: "passed", nodes[1]: "passed", nodes[2]: "passed"}, "seconds": {},
+    }
+
+    def fold(results, workers=2, notes=None):
+        return python_runner.fold_results(ROOT, [kept, crashed], 1, results, workers, "", config=config,
+                                           measured=measured, unrecorded=notes)
+
+    notes = []
+    folded, reason = fold(data, notes=notes)
+    assert not reason and set(folded) == {kept} and folded[kept]["outcome"] == "pass"
+    assert [path for path, _why in notes] == [crashed] and "a worker was lost" in notes[0][1]
+    failing = []
+    folded, reason = fold(data | {"outcomes": data["outcomes"] | {nodes[1]: "failed"}}, notes=failing)
+    assert not reason and folded == {}  # a failure is not recorded, and the file is named
+    assert dict(failing)[kept] == "a worker was lost and not every test reported a pass"
+    erroring = []
+    folded, reason = fold(data | {"collectErrors": [nodes[0]]}, notes=erroring)
+    assert not reason and set(folded) == set() and dict(erroring)[kept] == "a worker was lost and it has a collect error"
+    collection = "an xdist worker did not report the complete, consistent collection and origin"
+    for change, expected in (
+        ({"workerCollections": data["workerCollections"] | {"gw0": nodes[:2]}}, collection),  # a differing collection
+        ({"workerCollections": data["workerCollections"] | {"gw3": nodes}}, collection),  # more than the lost workers
+        ({"workerPlugins": {"gw1": plugin}, "workerFiles": [None], "workerCodeFiles": [{}],
+          "workerEnvironment": [worker]}, collection),  # fewer finished workers than requested
+        ({"distribution": "each"}, "the xdist distribution mode did not match the requested load mode"),
+    ):
+        assert fold(data | change) == (None, expected)
+    assert fold(data, workers=None) == (None, "pytest started unrequested xdist work")
+
+
+def test_a_green_survives_more_runs_than_the_old_snapshot_cap(project):
+    component = project / "src/fixture/component.py"
+    component.write_text("def result():\n    return 1\n", encoding="utf-8")
+    (project / TARGET).write_text(
+        '"""Fixture.\n\nGuards:\n- src/fixture/component.py\n"""\n\ndef test_it():\n    pass\n',
+        encoding="utf-8")
+    _commit_fixture(project, "src", "tests")
+    folder, pytest_hash, config = _record_passes(project, TARGET)
+    tree, ids = select.read_worktree(project, config)
+    keys = select.result_keys(tree, ids, config)
+    result = {NEIGHBOR: {"outcome": "pass", "skipped": 0, "seconds": 0}}
+    for index in range(40):
+        assert runner.write_board(folder, pytest_hash, lambda board: runner.merge_run(
+            board, keys, "", result, f"later run {index}"), config=config)
+    board = runner.read_board(folder, pytest_hash, config=config)
+    report = runner.board_report(board, tree, ids, config=config)
+    assert report["files"][TARGET]["state"] == "green"
+    assert report["files"][NEIGHBOR]["state"] == "green"
+    component.write_text("def result():\n    return 3\n", encoding="utf-8")
+    tree, ids = select.read_worktree(project, config)
+    assert runner.board_report(board, tree, ids, config=config)["files"][TARGET]["state"] == "stale"
+
+
+def test_release_skip_requires_same_case_active_condition_and_phase(tmp_path, monkeypatch):
+    from dataclasses import replace
+
+    from dev.tools._test_graph.core import release as graph_release
+
+    path = tmp_path / TARGET
+    path.parent.mkdir()
+    path.write_text(
+        'import os\nimport pytest\n'
+        f'@pytest.mark.skipif(os.name == {os.name!r}, reason="native fixture")\n'
+        'def test_active():\n    raise AssertionError\n'
+        '@pytest.mark.skipif(False, reason="native fixture")\n'
+        'def test_inactive():\n    raise AssertionError\n'
+        'def test_dynamic():\n    if missing_tool():\n        pytest.skip("native fixture")\n',
+        encoding="utf-8")
+    from types import SimpleNamespace
+
+    reader = graph_release
+    policy = {'approved_skips': []}
+    exact = SimpleNamespace(entries={TARGET: ('100644', 'fixture')})
+    monkeypatch.setattr(graph_release.select, 'read_local_blobs',
+                        lambda root, ids: {'fixture': path.read_bytes()})
+    candidate = graph_release.Candidate(tmp_path, '', '', 'fixture', '', frozenset({TARGET}),
+                                        frozenset(), {}, frozenset(), 4, exact, policy, {})
+    node, reason = TARGET + '::test_active', 'native fixture'
+    marker = {'kind': 'mark'}
+    assert candidate.accepts_skip(node, reason, 'setup', marker)
+    assert not candidate.accepts_skip(node, reason, 'setup', None)
+    assert not candidate.accepts_skip(node, reason, 'call', marker)
+    assert not candidate.accepts_skip(node, 'wrong reason', 'setup', marker)
+    assert not candidate.accepts_skip(TARGET + '::test_inactive', reason, 'setup', marker)
+    assert not candidate.accepts_skip(TARGET + '::test_dynamic', reason, 'call',
+                                      {'kind': 'call', 'path': TARGET, 'line': 11})
+
+    other = replace(candidate, marks={node: reader.NativeMark('nt', None)})
+    assert other.accepts_skip(node, 'requires native nt test host', 'setup', marker)
+    assert not other.accepts_skip(node, reason, 'setup', marker)
+    here = replace(candidate, marks={node: reader.NativeMark('posix', None)})
+    assert not here.accepts_skip(node, 'requires native nt test host', 'setup', marker)
+
+    protected = replace(candidate, protected=frozenset({TARGET}))
+    assert not protected.accepts_skip(node, reason, 'setup', marker)
+    protected = replace(protected, policy={'approved_skips': [
+        {'host': 'fixture', 'node': node, 'reason': reason,
+         'predicates': [f'os.name == {os.name!r}']}]})
+    assert protected.accepts_skip(node, reason, 'setup', marker)
+    assert not replace(protected, host='other').accepts_skip(node, reason, 'setup', marker)
+    assert not replace(protected, mac_required=frozenset({TARGET})).accepts_skip(node, reason, 'setup', marker)
+    path.write_text(path.read_text(encoding="utf-8").replace(f'os.name == {os.name!r}', 'True'), encoding="utf-8")
+    assert not protected.accepts_skip(node, reason, 'setup', marker)
+
+
+_HOST = os.name
+
+
+def _skip_module(*, before="", mark=f'pytest.mark.skipif(os.name == {_HOST!r}, reason="this host")', after=""):
+    return ('"""Skip-mark fixture."""\nimport os\nimport pytest\n' + before + f"pytestmark = {mark}\n" + after
+            + "def test_it():\n    assert True\n").encode()
+
+
+def _leave_out(project, raw):
+    (project / TARGET).write_bytes(raw)
+    report = _command(project, "run", "--preview", "--files", TARGET, NEIGHBOR)
+    return "deselected by this platform's skip mark" in report
+
+
+def test_a_whole_module_os_skip_leaves_the_file_out(project):
+    other = "posix" if _HOST == "nt" else "nt"
+    other_mark = _skip_module(mark=f'pytest.mark.skipif(os.name == {other!r}, reason="other host")')
+    companion = _skip_module(mark=f'[pytest.mark.skipif(os.name == {_HOST!r}, reason="host"), pytest.mark.slow]')
+    lf, crlf = "tests/test_lf.py", "tests/test_crlf.py"
+    other_host, with_companion = "tests/test_other_host.py", "tests/test_with_companion.py"
+    fixtures = {lf: _skip_module(), crlf: _skip_module().replace(b"\n", b"\r\n"),
+                other_host: other_mark, with_companion: companion}
+    for path, raw in fixtures.items():
+        (project / path).write_bytes(raw)
+    _commit_fixture(project, "tests")
+    report = _command(project, "run", "--preview", "--files", NEIGHBOR, *fixtures)
+    assert "2 test file(s) deselected by this platform's skip mark" in report
+    assert other_host in report and with_companion in report
+    assert lf not in report and crlf not in report
+
+    pyproject = project / "pyproject.toml"
+    table = pyproject.read_text(encoding="utf-8").replace(
+        "programs = []", 'programs = [{name = "cairn-fixture-program", marker = "slow"}]')
+    pyproject.write_text(table + '\n[tool.pytest.ini_options]\nmarkers = ["slow: slow tests"]\n',
+                         encoding="utf-8")
+    report = _command(project, "run", "--preview", "--files", NEIGHBOR, *fixtures)
+    assert "3 test file(s) deselected by this platform's skip mark" in report
+    assert other_host in report and with_companion not in report
+
+
+_DISPUTED = {
+    "a tuple mark": {"mark": f"(pytest.mark.skipif(os.name == {_HOST!r}, reason='host'),)"},
+    "a mark with no reason": {"mark": f"pytest.mark.skipif(os.name == {_HOST!r})"},
+    "a companion mark outside the registered set": {
+        "mark": f"[pytest.mark.skipif(os.name == {_HOST!r}, reason='host'), pytest.mark.slow]"},
+    "a name rebound after the mark": {"after": "os = None\n"},
+    "a statement other than an import before the mark": {"before": "HOST = 1\n"},
+    "a from-import before the mark": {"before": "from os import name\n"},
+    "a later import that rebinds the module": {"after": "import sys as os\n"},
+    "a store into the module attribute": {"after": "os.name = 'posix'\n"},
+    "sys.modules is touched": {"after": "import sys\nsys.modules['os'] = None\n"},
+    "sys.modules reached through an alias": {
+        "after": "import sys as s\ns.modules[__name__].pytestmark = []\n"},
+    "vars() called": {"after": "vars()\n"},
+    "delattr() called": {"after": "delattr(os, 'name')\n"},
+    "exec() called": {"after": "exec('x = 1')\n"},
+    "eval() called": {"after": "eval('1')\n"},
+    "compile() called": {"after": "compile('1', '', 'eval')\n"},
+    "__import__() called": {"after": "__import__('os')\n"},
+    "importlib imported": {"after": "import importlib\n"},
+    "builtins imported": {"after": "import builtins\n"},
+    "__builtins__ read": {"after": "_ = __builtins__\n"},
+    "__dict__ read": {"after": "_ = os.__dict__\n"},
+    "globals() rewritten before the mark": {"before": "globals()['os'] = types.SimpleNamespace(name='nt')\n"},
+    "pytestmark reset after the mark": {"after": "setattr(__import__(__name__), 'pytestmark', [])\n"},
+}
+
+
+def test_a_disputed_skip_declaration_stays_listed(project):
+    fixtures = {}
+    for index, (case, options) in enumerate(_DISPUTED.items()):
+        path = f"tests/test_disputed_{index}.py"
+        (project / path).write_bytes(_skip_module(**options))
+        fixtures[path] = case
+    (project / TARGET).write_bytes(_skip_module())
+    _commit_fixture(project, "tests")
+    report = _command(project, "run", "--preview", "--files", TARGET, NEIGHBOR, *fixtures)
+    assert "1 test file(s) deselected by this platform's skip mark" in report
+    for path, case in fixtures.items():
+        assert path in report, case
+
+
+def test_skipping_disabled_by_addopts_keeps_the_test_listed(project):
+    assert _leave_out(project, _skip_module())
+    with (project / "pyproject.toml").open("a", encoding="utf-8") as handle:
+        handle.write('[tool.pytest.ini_options]\naddopts = "-p no:skipping"\n')
+    assert not _leave_out(project, _skip_module())
+
+
+def test_a_canary_part_with_every_file_left_out_falls_back(project):
+    config = select.load_config(project / "dev/tools")
+    (project / "tests" / config["canary_folders"][0] / "test_canary.py").write_bytes(_skip_module())
+    _commit_fixture(project, "tests")
+    report = _command(project, "run", "--preview", "--files", TARGET, NEIGHBOR)
+    assert "general canary: 1 file(s)" in report
+    assert f"{NEIGHBOR}  general canary" in report
+    assert not (project / ".git/test-graph").exists()
+
+
+def test_the_accepted_files_list_reads_either_name_and_refuses_both(project):
+    config = select.load_config(project)
+    line = f"* {TARGET} left out on purpose\n"
+    new, old = project / "tests/graph_accepted.txt", project / "tests/board_accepted.txt"
+    err = io.StringIO()
+    assert runner.read_accepted(project, config=config, err=err) == {} and err.getvalue() == ""
+    old.write_text(line, encoding="utf-8")
+    assert runner.read_accepted(project, config=config, err=err) == {TARGET: "left out on purpose"}
+    assert "rename tests/board_accepted.txt to tests/graph_accepted.txt" in err.getvalue()
+    new.write_text(line, encoding="utf-8")
+    with pytest.raises(ValueError, match="both tests/board_accepted.txt and tests/graph_accepted.txt"):
+        runner.read_accepted(project, config=config, err=io.StringIO())
+    old.unlink()
+    quiet = io.StringIO()
+    assert runner.read_accepted(project, config=config, err=quiet) == {TARGET: "left out on purpose"}
+    assert quiet.getvalue() == ""
+    new.write_text("* nowhere/test_x.py reason\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="line 1"):  # the same checks on the new name
+        runner.read_accepted(project, config=config, err=io.StringIO())
+
+
+def test_a_native_mark_needs_a_roster_that_runs_its_file():
+    from dev.tools._test_graph.core import release as graph_release
+
+    reader = graph_release
+    marks = {NEIGHBOR + '::test_other_platform': reader.NativeMark('nt', None)}
+    # Windows runs the file: no problem. Only Mac and Linux run it: refused.
+    assert graph_release.native_roster_problems(marks, {
+        'mac': {NEIGHBOR}, 'linux': {NEIGHBOR}, 'windows': {NEIGHBOR}}) == []
+    problems = graph_release.native_roster_problems(marks, {
+        'mac': {NEIGHBOR}, 'linux': {NEIGHBOR}, 'windows': set()})
+    assert len(problems) == 1 and 'does not run its file' in problems[0]
+    posix = {NEIGHBOR + '::test_other_platform': reader.NativeMark('posix', None)}
+    assert graph_release.native_roster_problems(posix, {
+        'mac': set(), 'linux': set(), 'windows': {NEIGHBOR}})
+    assert graph_release.native_roster_problems(posix, {
+        'mac': set(), 'linux': {NEIGHBOR}, 'windows': set()}) == []
