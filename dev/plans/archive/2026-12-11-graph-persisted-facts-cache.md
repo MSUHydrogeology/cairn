@@ -171,7 +171,7 @@ Cairn selection compared `HEAD` and `HEAD^`. Each generated tree used `select HE
 
 Remaining: 33 stale graph files outside the scoped run. Home: [release verification](../../release/RELEASE_PROCESS.md).
 
-Remaining: the repo-wide prose check flagged three literal control characters in the [content-check plan](../2026-12-11-content-check-names-the-gap.md) and one path citation in the [adopter environment plan](2026-12-11-adopter-environment-record.md). The Step 2 plan's own checks passed. Home: those Step 7 and Step 4 plans.
+Remaining: the repo-wide prose check flagged three literal control characters in the [content-check plan](2026-12-11-content-check-names-the-gap.md) and one path citation in the [adopter environment plan](2026-12-11-adopter-environment-record.md). The Step 2 plan's own checks passed. Home: those Step 7 and Step 4 plans.
 
 ## Plan costs
 

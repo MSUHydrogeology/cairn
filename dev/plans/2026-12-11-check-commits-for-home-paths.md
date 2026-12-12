@@ -18,7 +18,7 @@ Read at `25552ffe5`. Each tool has a byte-identical shipped twin: `templates/mod
 - **Hook.** `precommit_check_impl` reads staged paths, then returns 0 early when rename discovery fails, in `warn` mode, or for an exempt session (`CAIRN_INTENT_ALLOW_UNCLAIMED` or solo mode). `_staged_blob_ids` and `git_read.read_blobs` already read staged bytes for the lock-row warning. `_git_read` loads a sibling helper by file path; the same pattern loads `content_scan.py` from the folder above `_intent/`, in the source tree and in an install.
 - **Archive.** `archive()` checks the batch and renders cost tables before moving anything; a `ValueError` before the move changes nothing. `content_scan.py` ships with the content-security module and `archive.py` with every install, so the scanner can be absent.
 - **Release check.** `tests/check_cairn.py` loads the scanner from `templates/` and scans tracked Markdown outside archives. `link_check._tracked_index_paths` (already called by `check_layout`) lists every tracked file.
-- **Measured at `25552ffe5`** (`git grep`): 166 slash-form and 5 hyphen-form home paths in 85 tracked files, all under `dev/`, no Windows forms. Two are live: the proposal (archived by this plan's opening commit) and `dev/release/evidence/certification-run-2026-11-19.md`. `content_scan.py --audit` reports 3 flags, all in `dev/plans/2026-12-11-content-check-names-the-gap.md` (1.4 s).
+- **Measured at `25552ffe5`** (`git grep`): 166 slash-form and 5 hyphen-form home paths in 85 tracked files, all under `dev/`, no Windows forms. Two are live: the proposal (archived by this plan's opening commit) and `dev/release/evidence/certification-run-2026-11-19.md`. `content_scan.py --audit` reports 3 flags, all in `dev/plans/archive/2026-12-11-content-check-names-the-gap.md` (1.4 s).
 
 **Planned symbols.**
 
@@ -39,7 +39,7 @@ Read at `25552ffe5`. Each tool has a byte-identical shipped twin: `templates/mod
 
 ## The work
 
-Four commits, in the proposal's order. Check `intent.py list` before each; another writer may hold `dev/.cairn/cairn-lock.yml` or `content_scan.py`. The [content-check plan](2026-12-11-content-check-names-the-gap.md) also edits `content_scan.py` (`main`, the dispatcher, `AuditError`): whichever lands second reads the other's commit first. Never write the literal home path in a record of this work; write `~` or `<user>`.
+Four commits, in the proposal's order. Check `intent.py list` before each; another writer may hold `dev/.cairn/cairn-lock.yml` or `content_scan.py`. The [content-check plan](archive/2026-12-11-content-check-names-the-gap.md) also edits `content_scan.py` (`main`, the dispatcher, `AuditError`): whichever lands second reads the other's commit first. Never write the literal home path in a record of this work; write `~` or `<user>`.
 
 **A. Scanner.** `content_scan.py` gains the symbols above, a `home-path` entry in the module's flag list, and one module promise line; `main`'s promise gains `--home-path`. The `home-path` message names no folder. Dev copy by `cmp`; lock row by `python install/scaffold.py upgrade --target . --finalize dev/tools/content_scan.py`.
 

@@ -1,7 +1,7 @@
 # Plan: Make the DEGRADED content check name the stage, the untracked root and the audit command
 
-**Source proposal**: [dev/proposals/archive/2026-12-11-claude-content-check-names-the-gap.md](../proposals/archive/2026-12-11-claude-content-check-names-the-gap.md)
-**Status**: ready-to-archive
+**Source proposal**: [dev/proposals/archive/2026-12-11-claude-content-check-names-the-gap.md](../../proposals/archive/2026-12-11-claude-content-check-names-the-gap.md)
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/protected-surfaces.md` (shipped Python templates are high-risk; the content scanner is a Security Review trigger per `dev/proposals/_template.md`); `dev/agent_collaboration.md` > "Review rules", "Working tree and commits" and "Cairn Plain Language" rule 12; `dev/rules/testing.md`
@@ -192,12 +192,26 @@ Commit `9d6e359cd` addresses all three review findings. The reported root adds n
 
 In a disposable project with a tracked file under an excluded archive, the dispatcher returned DEGRADED with exit 20 and withheld the sole name. The audit returned 2 and listed it. Both diagnostics referred to the audited set. The checks of the matching scanner copies and 157 installed records passed after the repair.
 
-The Mac graph at `9d6e359cd` saved `tests/test_security_stack.py` green with Python 3.13.13 and four workers. It ran 121 passing cases in 28.02 seconds with zero skips. The coverage comparison from `2e7febfcc` to `9d6e359cd` exited 0. The six other message fixes remain in the [accepted light proposal](../proposals/2026-12-11-claude-messages-that-misstate.md).
+The Mac graph at `9d6e359cd` saved `tests/test_security_stack.py` green with Python 3.13.13 and four workers. It ran 121 passing cases in 28.02 seconds with zero skips. The coverage comparison from `2e7febfcc` to `9d6e359cd` exited 0. The six other message fixes remain in the [accepted light proposal](../../proposals/2026-12-11-claude-messages-that-misstate.md).
 
 ## Plan costs
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Overall coverage is unknown. Recent attribution recovery was partial. 19379 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| archive | gpt-6.2-sol | high | 1 | 86819.2 | none | unknown |
+| closeout | gpt-6.2-sol | high | 5 | 442030 | none | unknown |
+| revise-code | gpt-6.2-sol | high | 9 | 775991 | 51.4 s | unknown |
+| code-review | gpt-6.2-sol | high | 20 | 1670263.2 | none | unknown |
+| implement | gpt-6.2-sol | high | 16 | 1343126.8 | 50.5 s | unknown |
+| plan revision | claude-opus-5-5 | high | 6 | 407031.8 | none | unknown |
+| security review | claude-opus-5-5 | high | 5 | 349125.8 | none | unknown |
+| plan review | claude-opus-5-5 | high | 3 | 205326.2 | none | unknown |
+| plan authoring | claude-opus-5-5 | high | 42 | 2489646.6 | none | unknown |
+| dev&#47;proposals&#47;2026-12-11-claude-content-check-names-the-gap.md&#58; proposal review | claude-opus-5-5 | high | 8 | 674487.4 | none | unknown |
+| dev&#47;proposals&#47;2026-12-11-claude-content-check-names-the-gap.md&#58; proposal review | claude-sonnet-5-5 | medium | 10 | 222716.5 | none | unknown |
+
+Commits: 13 before the archive commit (changed the plan or name it).
