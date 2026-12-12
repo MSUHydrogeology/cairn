@@ -28,6 +28,12 @@ Guards:
 - install/_scaffold/lockfile.py
 - install/_scaffold/security.py
 
+Whole-file guard reasons:
+install/scaffold.py — The fixture runs the real installer and upgrade command against hostile project state.
+install/_scaffold/upgrade.py — The tests assert profile, lockfile, staged metadata and linked-wrapper refusals across upgrade actions.
+install/_scaffold/lockfile.py — The tests exercise validation and refusal of malicious lockfile content through those actions.
+install/_scaffold/security.py — The tested actions rely on its contained reads and safe writes to avoid linked project paths.
+
 Checks:
 - A linked profile file stops every action that reads it with a one-line exit-2 refusal; `--finalize` is not stopped by it.
 - A linked lockfile or linked `dev/.cairn` stops `--plan`, `--stage` and `--apply` before anything is read or written through it.

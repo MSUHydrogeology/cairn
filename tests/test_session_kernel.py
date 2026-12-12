@@ -13,11 +13,65 @@ Guards:
 - dev/tools/session.py
 - templates/skills/_lib/session.py
 - templates/skills/_lib/git_read.py
+- dev/tools/git_read.py
+- dev/tools/tool_startup.py
+- templates/skills/_lib/tool_startup.py
+- dev/tools/_session/__init__.py
+- dev/tools/_session/contained.py
+- dev/tools/_session/encoder.py
+- dev/tools/_session/end.py
+- dev/tools/_session/environment.py
+- dev/tools/_session/git_state.py
+- dev/tools/_session/handoff.py
+- dev/tools/_session/interpreter.py
+- dev/tools/_session/lock.py
+- dev/tools/_session/shared.py
+- dev/tools/_session/skill_copies.py
+- dev/tools/_session/start.py
+- templates/skills/_lib/_session/__init__.py
+- templates/skills/_lib/_session/contained.py
+- templates/skills/_lib/_session/encoder.py
+- templates/skills/_lib/_session/end.py
+- templates/skills/_lib/_session/environment.py
+- templates/skills/_lib/_session/git_state.py
+- templates/skills/_lib/_session/handoff.py
+- templates/skills/_lib/_session/interpreter.py
+- templates/skills/_lib/_session/lock.py
+- templates/skills/_lib/_session/shared.py
+- templates/skills/_lib/_session/skill_copies.py
+- templates/skills/_lib/_session/start.py
 
 Whole-file guard reasons:
 dev/tools/session.py — the test compares this copy's bytes with the shipped twin, and the route test rewrites one Git call in its source and runs it (protected: refusal path stays whole).
 templates/skills/_lib/session.py — the shipped twin: compared byte for byte, and the route test runs it.
 templates/skills/_lib/git_read.py — the route test delivers this helper beside each copy of `session.py` and the hostile-PATH refusals run through its `run_git` and `read_version` (protected: refusal path stays whole).
+dev/tools/git_read.py — The route fixture copies the development Git reader beside the session command when using the development launcher.
+dev/tools/tool_startup.py — The route fixture copies the development startup helper beside the session command.
+templates/skills/_lib/tool_startup.py — The route fixture copies the shipped startup helper beside the session command.
+dev/tools/_session/__init__.py — The twin test compares this component byte for byte with the other session package.
+dev/tools/_session/contained.py — The twin test compares this component byte for byte with the other session package.
+dev/tools/_session/encoder.py — The twin test compares this component byte for byte with the other session package.
+dev/tools/_session/end.py — The twin test compares this component byte for byte with the other session package.
+dev/tools/_session/environment.py — The twin test compares this component byte for byte with the other session package.
+dev/tools/_session/git_state.py — The twin test compares this component byte for byte with the other session package.
+dev/tools/_session/handoff.py — The twin test compares this component byte for byte with the other session package.
+dev/tools/_session/interpreter.py — The twin test compares this component byte for byte with the other session package.
+dev/tools/_session/lock.py — The twin test compares this component byte for byte with the other session package.
+dev/tools/_session/shared.py — The twin test compares this component byte for byte with the other session package.
+dev/tools/_session/skill_copies.py — The twin test compares this component byte for byte with the other session package.
+dev/tools/_session/start.py — The twin test compares this component byte for byte with the other session package.
+templates/skills/_lib/_session/__init__.py — The twin test compares this component byte for byte with the other session package.
+templates/skills/_lib/_session/contained.py — The twin test compares this component byte for byte with the other session package.
+templates/skills/_lib/_session/encoder.py — The twin test compares this component byte for byte with the other session package.
+templates/skills/_lib/_session/end.py — The twin test compares this component byte for byte with the other session package.
+templates/skills/_lib/_session/environment.py — The twin test compares this component byte for byte with the other session package.
+templates/skills/_lib/_session/git_state.py — The twin test compares this component byte for byte with the other session package.
+templates/skills/_lib/_session/handoff.py — The twin test compares this component byte for byte with the other session package.
+templates/skills/_lib/_session/interpreter.py — The twin test compares this component byte for byte with the other session package.
+templates/skills/_lib/_session/lock.py — The twin test compares this component byte for byte with the other session package.
+templates/skills/_lib/_session/shared.py — The twin test compares this component byte for byte with the other session package.
+templates/skills/_lib/_session/skill_copies.py — The twin test compares this component byte for byte with the other session package.
+templates/skills/_lib/_session/start.py — The twin test compares this component byte for byte with the other session package.
 
 Checks:
 - The self-hosted kernel and its shipped twin are byte for byte identical.

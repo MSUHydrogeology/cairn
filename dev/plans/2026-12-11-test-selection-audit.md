@@ -356,6 +356,14 @@ The verification control installs and executes the two capability facades and th
 
 The Bandit test also scans the dynamic executable inventory. The full safe-release command runs the independent scan from the release checker at the existing cut trigger. The guard audit leaves that dynamic scan and its independent trigger in place. It does not infer that a green result reruns whenever a scanned file changes.
 
+### Batch 7
+
+The Git-reader cases load the shipped helper and use the compiled native fixture. I removed five other whole-file declarations after checking the actual imports, fixture roots, subprocess commands and copies. None uses those files. I also dropped the mutation document guard from the lockfile containment test. Its only reference is an unused path constant, and the test does not read the document through the installer.
+
+The session-kernel comparison reads the names and bytes of every existing Python file in both packages. The exact guards name the 24 files present at S. The package-name comparison remains an independent assertion when that test runs. The exact declarations do not provide a selection route for a future Python path. The launcher cases now name the copied helper and Git reader sources that the assertions actually use.
+
+The three previously unexplained Git and upgrade checks now have whole-file reasons tied to their exercised writes, reads and refusals. The remaining full-module and exact-byte read reasons still match their test roots. I compared the parsed test bodies before and after the changes.
+
 ## Security Review inputs
 
 - The protected set above.

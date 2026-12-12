@@ -37,8 +37,14 @@ Guards:
 - install/_scaffold/upgrade.py
 - install/_scaffold/lockfile.py
 - install/_scaffold/security.py
-- install/_scaffold/SECURITY_MUTATIONS.md
 - templates/core/NOTICE.md
+
+Whole-file guard reasons:
+install/scaffold.py — The tests run the real installer and upgrade command against hostile lockfile paths and assert refusal without outside writes.
+install/_scaffold/upgrade.py — The command tests cover plan, stage, apply, finalize, adoption and retirement refusals. Direct reader tests also check paths before reading.
+install/_scaffold/lockfile.py — The upgrade actions read and validate the hostile lock records whose fields are tested.
+install/_scaffold/security.py — The tested installer and upgrade paths use its containment and safe-read checks.
+templates/core/NOTICE.md — The upstream-reader test compares returned bytes and text with this source.
 
 Checks:
 - Every upgrade action that reads the lockfile refuses a record whose src,

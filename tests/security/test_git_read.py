@@ -2,12 +2,11 @@
 
 Guards:
 - templates/skills/_lib/git_read.py
-- templates/modules/team-gated/exact_replace.py
-- templates/modules/team-gated/prose_diff.py
-- dev/tools/git_read.py
-- dev/release/security_check.py
 - tests/fixtures/native_git_fixture.cs
-- tests/security_manifest.py
+
+Whole-file guard reasons:
+templates/skills/_lib/git_read.py — The tests load this source and check bounded Git reads, refusal paths and Windows worker behavior.
+tests/fixtures/native_git_fixture.cs — The Windows cases compile this stand-in and assert the worker handles its controlled responses, hangs and descendants.
 """
 from __future__ import annotations
 
