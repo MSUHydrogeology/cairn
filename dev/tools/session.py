@@ -167,7 +167,7 @@ if _self is not None:
 
 _ENVIRONMENT_VALUE_HINT = (
     'Supply one JSON value. Write Windows paths with forward slashes, such as '
-    '{"path": "F:/Users/me/env/python.exe", "version": "Python 3.13.13"}. '
+    '{"path": "F:/tools/env/python.exe", "version": "Python 3.13.13"}. '
     'Some shells may remove backslashes before Cairn sees them.'
 )
 
