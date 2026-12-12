@@ -1,8 +1,8 @@
 # Guard only what each test checks
 
 **Author**: Claude Opus 5.5
-**Status**: awaiting-review
-**Tier**: standard (proposed)
+**Status**: awaiting-decision
+**Tier**: standard (proposed), with one Security Review of the protected-test batch if the Maintainer authorizes it
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-12
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md)
@@ -11,7 +11,7 @@
 
 Change the guard rule so a test guards only the thing whose promise it checks, not everything it passes through. Allow a whole-file guard on just two grounds, each tied to a cited assertion line. Then remove every whole-file and folder guard that meets neither. The expected result is that a plan's changes select about ten test files or fewer.
 
-Proposed paths: `dev/rules/testing.md`, the `Guards:` lists in `tests/`, the reason check in `dev/tools/_test_graph/` and its shipped twin, `dev/.cairn/cairn-lock.yml`.
+Proposed paths: `templates/core/dev/rules/testing.md` (the shipped rule), its installed copy `dev/rules/testing.md`, the `Guards:` lists in `tests/`, the reason check in `dev/tools/_test_graph/` and its shipped twin, `dev/.cairn/cairn-lock.yml`.
 
 ## Context
 
@@ -30,7 +30,9 @@ There are two causes.
 
 **2. Two grounds for a whole-file or folder guard.** A whole-file guard is allowed only when:
 - **Content:** the file is not code (Markdown, YAML, JSON, text, a template), and a test assertion checks its text; or
-- **Bytes:** a test assertion compares the file's exact bytes or hash, such as a twin comparison or a lock-row check.
+- **Bytes:** a test assertion compares two copies of the file (a twin check) or checks a digest that code itself verifies, the only byte tests `dev/rules/testing.md` already allows.
+
+**Content** also covers source read as text rather than run, such as a scan of a Python file for a pattern; the cited assertion must check that text. A folder guard needs a cited line that reads every file in the folder.
 
 The reason names the ground and the assertion's line, in the form `<path> — content: line <n>` or `<path> — bytes: line <n>`. Nothing else is a reason. That includes: the test runs, imports, loads, launches or exercises the file; most of the file is reached; the file feeds a cache key; the test is protected. A folder guard needs the same ground for every file in the folder.
 
@@ -40,7 +42,8 @@ The reason names the ground and the assertion's line, in the form `<path> — co
 - A whole-file or folder guard that meets a ground stays, with its reason rewritten in the new form.
 - Any other whole-file or folder guard is replaced by function guards on the test's subject, or removed if the subject is already guarded.
 - Function guards on code the test only passes through are removed in the same pass. An example is `cli.main` on a test whose assertions check a refusal deeper in the installer.
-- This pass adds no guard on a file the test did not already guard. A test found to lack a guard on its subject is listed in the plan, not fixed.
+- This pass adds no guard on a file the test did not already guard. Narrowing a whole-file guard to function guards in that same file is allowed; a guard on any other file is not. A test found to lack a guard on its subject is listed in the plan, not fixed.
+- Smoke checks are not exempt. `tests/unit/test_environment_canary.py` loses its whole-file guards like any other test, and it still runs in full at release certification.
 - No assertion, fixture or test body changes.
 
 **5. Protected tests follow the same rule.** The protected-surfaces rule keeps these tests; it does not need broad guards. Because cutting a guard on a protected test needs a Security Review, those edits form one batch that gets the one Security Review.
@@ -94,3 +97,14 @@ The proposal narrows what a test guards to the test's subject, allows a whole-fi
 2. **How does it fit the project?** It fits the rule's own wording and the step 11 split. It touches shipped rule text and the shipped selector twin, so finding 2 matters.
 3. **Best alternative.** Keep one subject-based rule but allow a named smoke-test category (finding 3) rather than guarding nothing broad. The proposal's rejection of a cap is sound.
 4. **What would show it wrong?** Median selection stays above ten after the pass, a green development run followed by a red certification on a shared helper, or many reasons that pass the check yet cite unrelated lines.
+
+## Response -- Claude Opus 5.5 (author) -- 2026-12-12
+
+1. **Tier and Security Review.** Accepted. The proposal stays standard and asks the Maintainer, in the Decision, to authorize one Security Review limited to the protected-test batch. Heavy tier would add plan-stage ceremony this change does not need.
+2. **Shipped rule source.** Accepted. `templates/core/dev/rules/testing.md` is named. I searched `templates/`, `dev/modules/` and `docs/` for the rule sentence: only that template and its installed copy carry it, so no module page changes.
+3. **Smoke tests.** Not exempt; stated in item 4. A smoke check's whole-file guards meet neither ground, and the canary still runs at certification.
+4. **Bytes ground.** Accepted. Narrowed to a twin comparison or a digest that code verifies, matching the existing rule.
+5. **Edge cases.** Accepted in part. Source read as text counts under Content, and a folder guard must cite a line that reads every file in the folder. The check confirms that the ground and line are present and that the line exists in the test file. It cannot judge the line, so the code reviewer reads every remaining cited line. After the pass that should be far fewer than 850.
+6. **Residual risk.** Accepted. The Decision should state it: a bug in shared code that only an end-to-end test catches, and that the code's own tests miss, is found at release certification instead of on the day of the change.
+7. **Ambiguity in item 4.** Accepted. Narrowing within a file the test already guarded is allowed; no guard is added on any other file.
+8. **Ten-file figure unproven.** Accepted. I give no estimate, because I cannot make one without the pass. The first plan step measures. If edits still select more than ten files, the plan reports which tests, with their named subjects, for the Maintainer to judge. It moves no test on its own.
