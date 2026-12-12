@@ -42,7 +42,7 @@ import subprocess
 
 import pytest
 
-from dev.tools._test_graph.core import cli
+from dev.tools._test_graph.core import cli, select
 
 TABLE = """[tool.test_graph]
 roots = [{path = "tests", kind = "tests"}, {path = "lib", kind = "code"}, {path = "dev", kind = "code"}]
@@ -293,9 +293,22 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
         files["tests/java/OtherTest.java"] = "// Guards:\n// - lib/Lib.java\npackage elsewhere;\nclass OtherTest { int Hidden; }\n"
         files["tests/java/ExprTest.java"] = "// Guards:\n// - lib/Lib.java\nclass ExprTest { void test() { Hidden.call(); Lib.call(); } }\n"
         files["tests/java/ShadowTest.java"] = "// Guards:\n// - lib/Lib.java\nclass ShadowTest { void test() { Object Hidden = null; Hidden.toString(); } }\n"
-        files["lib/pkg/Visible.java"] = "// Promises:\n// - Version one.\npackage pkg;\npublic class Visible { }\n"
-        files["tests/java/ImportTest.java"] = "// Guards:\n// - lib/mod.py\npackage elsewhere;\nimport pkg.Visible;\nclass ImportTest { int value; }\n"
-        files["tests/java/WildcardTest.java"] = "// Guards:\n// - lib/mod.py\npackage elsewhere;\nimport pkg.*;\nclass WildcardTest { Visible value; }\n"
+        for package in ("pkg", "alternate", "samepkg"):
+            files[f"lib/{package}/Visible.java"] = (f"// Promises:\n// - Version one.\npackage {package};\n"
+                                                     "public class Visible { public static void make() {} }\n")
+        guard = "// Guards:\n// - lib/mod.py\n"
+        files["tests/java/ImportTest.java"] = (guard + "package samepkg;\nimport pkg.Visible;\nimport alternate.*;\n"
+                                              "class ImportTest { Visible value; }\n")
+        files["tests/java/WildcardTest.java"] = (guard + "package elsewhere;\nimport pkg.*;\nimport alternate.*;\n"
+                                                "class WildcardTest { Visible value; }\n")
+        files["tests/java/QualifiedTest.java"] = (guard + "package elsewhere;\nimport alternate.*;\n"
+                                                 "class QualifiedTest { Object value = new pkg.Visible(); }\n")
+        files["tests/java/StaticTest.java"] = (guard + "package elsewhere;\nimport static pkg.Visible.make;\n"
+                                              "class StaticTest { void call() { make(); } }\n")
+        files["tests/java/ReceiverTest.java"] = (guard + "package elsewhere;\n"
+                                                "class ReceiverTest { static class Holder { Member Visible; }\n"
+                                                "static class Member { void make() {} }\n"
+                                                "void call(Holder pkg) { pkg.Visible.make(); } }\n")
     if language == "julia":
         files["tests/julia/test_import.jl"] = '# Guards:\n# - lib/lib.jl\ninclude("../../lib/lib.jl")\nusing .Lib: hidden\nhidden()\n'
         files["lib/with_include.jl"] = 'module Other\nexport shown2\ninclude("parts.jl")\nend\n'
@@ -363,15 +376,35 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
         if language == "java":
             assert rows["tests/java/OtherTest.java"]["private_reach"] == 0
             assert rows["tests/java/ExprTest.java"]["private_reach"] == 1
-            assert rows["tests/java/ShadowTest.java"]["private_reach"] is None
-            assert rows["tests/java/ImportTest.java"]["private_reach"] == 0
-            assert rows["tests/java/WildcardTest.java"]["private_reach"] is None
-            assert '"unavailable:tests/java/WildcardTest.java"' in text
-            source = root / "lib/pkg/Visible.java"
-            source.write_text(files["lib/pkg/Visible.java"].replace("Version one", "Version two"))
-            out, err = io.StringIO(), io.StringIO()
-            assert cli.main(["select", "HEAD"], out, err, root) == 0, err.getvalue()
-            assert "tests/java/ImportTest.java" in out.getvalue()
+            imported, wildcard, qualified, static, receiver, shadow = (
+                f"tests/java/{name}Test.java" for name in ("Import", "Wildcard", "Qualified", "Static", "Receiver", "Shadow"))
+            assert rows[imported]["private_reach"] == rows[qualified]["private_reach"] == 0
+            for path in (wildcard, static, shadow):
+                assert rows[path]["private_reach"] is None, rows[path]
+                assert f"partial:{path}" in text
+            config = select.load_config(root)
+            tree, ids = select.read_worktree(root, config)
+            keys = select.result_keys(tree, ids, config)
+            for path in (wildcard, static, shadow):
+                assert not select.key_mismatch(keys[path], keys[path])
+            watched = {imported, wildcard, qualified, static, receiver}
+            for package, expected in (("pkg", {imported, wildcard, qualified, static}),
+                                      ("alternate", {wildcard}), ("samepkg", set())):
+                source = f"lib/{package}/Visible.java"
+                after = {**tree, source: tree[source].replace(b"Version one", b"Version two")}
+                assert set(select.select_tests(tree, after, config)["selected"]) & watched == expected
+
+            source = root / "lib/alternate/Visible.java"
+            source.write_bytes(b"\xff")
+            refused, refused_ids = select.read_worktree(root, config)
+            keys = select.result_keys(refused, refused_ids, config)
+            assert all(select.key_mismatch(keys[path], keys[path]) for path in (wildcard, qualified))
+            source.write_text(files["lib/alternate/Visible.java"], encoding="utf-8")
+            (root / wildcard).write_bytes(b"\xff")
+            refused, refused_ids = select.read_worktree(root, config)
+            keys = select.result_keys(refused, refused_ids, config)
+            assert select.key_mismatch(keys[wildcard], keys[wildcard])
+            assert not select.key_mismatch(keys[qualified], keys[qualified])
         if language in ("c", "cpp"):
             assert rows[header_test]["private_reach"] == 0
     else:

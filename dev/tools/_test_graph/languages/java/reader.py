@@ -40,86 +40,126 @@ _parse = scan.table_parser(TABLE)
 scan.Reader(plugin=PLUGIN, suffix=TABLE.suffix, parse=_parse, private_reach=True).install(__name__)
 
 
+_IDENTIFIER = r'(?:[^\W\d]|\$)[\w$]*'
+_DOTTED_NAME = rf'{_IDENTIFIER}(?:\s*\.\s*{_IDENTIFIER})+'
+_TYPE_POSITION = r'\b(?:new|extends|implements|instanceof|throws)\s+'
+_PACKAGE = re.compile(rf'\bpackage\s+({_IDENTIFIER}(?:\s*\.\s*{_IDENTIFIER})*)\s*;')
+_IMPORT = re.compile(rf'\bimport\s+(static\s+)?({_IDENTIFIER}(?:\s*\.\s*{_IDENTIFIER})*\s*\.\s*(?:{_IDENTIFIER}|\*))\s*;')
+_QUALIFIED_TYPE = re.compile(
+    rf'{_TYPE_POSITION}({_DOTTED_NAME})|(?<![\w.$])({_DOTTED_NAME})\s+{_IDENTIFIER}\s*(?=[=(;,\[):])')
+
+
+def _visible_type_owners(types, target_package, name, package, path):
+    """Return other files' eligible owners of the named top-level type."""
+    return [owner for owner, public in types.get((target_package, name), ())
+            if owner != path and (target_package == package or (target_package and public))]
+
+
+def _qualified_type_links(reference, types, package, path, *, bound=None):
+    """Link an exact qualified type, or its known outer type when a nested member remains unsettled."""
+    parts = reference.split('.')
+    for end in range(len(parts), 0, -1):
+        name = parts[end - 1]
+        owners = _visible_type_owners(types, '.'.join(parts[:end - 1]), name, package, path)
+        if owners:
+            return [(bound or name, owner, name) for owner in owners], end < len(parts) or len(owners) > 1
+    return [], False
+
+
 def complete_snapshot(code, modules, inputs, config):
     """Resolve Java type uses from the supplied source snapshot.
 
     Promises:
-    - Return exact member links for supported unambiguous explicit imports and same-package type uses.
-    - Mark ambiguous or unsupported uses as unavailable; do not open files or execute project code.
-    - Return False for the partial flag.
+    - Link every eligible top-level owner of a source-proven Java reference, respecting import precedence.
+    - Keep known links when unresolved references make the answer partial.
+    - Mark unreadable tests and required source inputs unavailable. Read only the supplied snapshot.
     """
-    sources = {}
-    for path, raw in code.items():
-        if not path.endswith('.java'):
-            continue
-        parsed = _parse(raw) if isinstance(raw, bytes) and len(raw) <= scan.SIZE_LIMIT_BYTES else None
+    summaries = {summary['path']: summary for summary in modules.values()}
+    java_paths = {path for path in code if path.endswith('.java')}
+    sources, types = {}, {}
+    for path in sorted(java_paths):
+        summary = summaries.get(path)
+        parsed = _parse(code[path]) if summary is not None else None
         if parsed is None:
             continue
         text = '\n'.join(line for line in parsed.code if line)
-        text = re.sub(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'', '', text)
-        package = re.search(r'\bpackage\s+([\w.]+)\s*;', text)
-        sources[path] = (package.group(1) if package else '', text)
-    unreadable = any(path.endswith('.java') and path not in sources for path in code)
-    types, visibility = {}, {}
-    for summary in modules.values():
-        path = summary['path']
-        if path in sources:
-            visibility[path] = summary['public']
-            for name in summary['kinds']:
-                types.setdefault((sources[path][0], name), []).append(path)
-    test_paths = {summary['path'] for summary in modules.values() if 'fileGuards' in summary}
-    all_type_names = {name for _, name in types}
-    word_type_names = {name for name in all_type_names if re.fullmatch(r'\w+', name)}
-    other_type_names = all_type_names - word_type_names
-    all_packages = {pkg for pkg, _ in types}
-    static_prefixes = {(pkg + '.' if pkg else '') + name + '.' for pkg, name in types}
+        text = re.sub(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'', ' ', text)
+        declared = _PACKAGE.search(text)
+        package = re.sub(r'\s+', '', declared[1]) if declared else ''
+        sources[path] = (package, text)
+        for name in summary['kinds']:
+            types.setdefault((package, name), []).append((path, name in summary['public']))
+    unreadable = java_paths - sources.keys()
+    entry = config.get('plugins', {}).get(PLUGIN, {})
+    code_roots = tuple(root['path'].rstrip('/') + '/' for root in config['roots'] if root['kind'] == 'code')
+    shared_unavailable = 'build' not in entry and any(path.startswith(code_roots) for path in unreadable)
+    source_roots = tuple(prefix for prefix, kind in config['kinds'].items() if kind != 'listed')
+    root_files = config['rootFiles']
+    type_names = {name for _, name in types}
+    packages = {package for package, _ in types}
     result = {}
-    for path, (package, text) in sources.items():
-        if path not in test_paths:
+    for path in sorted(java_paths):
+        if path in unreadable:
+            result[path] = ([], (), True, False)
             continue
-        imports = {name.rsplit('.', 1)[-1]: name.rsplit('.', 1)[0] for name in
-                   re.findall(r'\bimport\s+(?!static\b)([\w.]+)\s*;', text) if '.' in name}
-        body = re.sub(r'\b(?:package|import)\s+[^;]+;', '', text)
-        links, unavailable = [], unreadable
-        for static, reference in re.findall(r'\bimport\s+(static\s+)?([\w.]+(?:\*)?)\s*;', text):
+        summary = summaries[path]
+        if 'fileGuards' not in summary:
+            continue
+        package, text = sources[path]
+        links, partial = [], False
+        explicit, on_demand = {}, set()
+        for static, reference in _IMPORT.findall(text):
+            reference = re.sub(r'\s+', '', reference)
+            qualifier, _, name = reference.rpartition('.')
             if static:
-                if not unavailable:
-                    pos = 0
-                    while (dot := reference.find('.', pos)) != -1:
-                        if reference[:dot + 1] in static_prefixes:
-                            unavailable = True
-                            break
-                        pos = dot + 1
-            elif reference.endswith('.*'):
-                unavailable |= reference[:-2] in all_packages
-        for name, target_package in imports.items():
-            owners = types.get((target_package, name), [])
-            if len(owners) > 1:
-                unavailable = True
-            elif owners and owners[0] != path and (target_package == package or name in visibility[owners[0]]):
-                links.append((name, owners[0], name))
-        body_words = set(re.findall(r'\w+', body))
-        for name in (word_type_names & body_words) | other_type_names:
-            escaped = re.escape(name)
-            target_package = imports.get(name, package)
-            owners = types.get((target_package, name), [])
-            if re.search(r'\b[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*\.' + escaped + r'\b', body):
-                unavailable = True
-            if not owners or owners == [path]:
+                found, _nested = _qualified_type_links(qualifier, types, package, path)
+                links.extend(found)
+                partial |= bool(found)
+            elif name == '*':
+                on_demand.add(qualifier)
+                if qualifier not in packages:
+                    found, _nested = _qualified_type_links(qualifier, types, package, path)
+                    links.extend(found)
+                    partial |= bool(found)
+            else:
+                partial |= explicit.setdefault(name, reference) != reference
+                found, uncertain = _qualified_type_links(reference, types, package, path, bound=name)
+                links.extend(found)
+                partial |= uncertain
+        body = re.sub(r'\b(?:package|import)\s+[^;]+;', '', text)
+        for match in _QUALIFIED_TYPE.finditer(body):
+            reference = re.sub(r'\s+', '', match[1] or match[2])
+            found, uncertain = _qualified_type_links(reference, types, package, path)
+            links.extend(found)
+            partial |= uncertain
+        body = _QUALIFIED_TYPE.sub(' ', body)
+        for name in type_names & set(re.findall(r'\w+', body)):
+            escaped, bare = re.escape(name), r'(?<![\w.$])' + re.escape(name)
+            partial |= bool(re.search(r'\.\s*' + escaped + r'\b', body))
+            if name in explicit or name in summary['kinds']:
                 continue
-            qualified = re.search(r'(?<![\w.$])' + escaped + r'\s*\.\s*[A-Za-z_$][\w$]*', body)
-            rest = re.sub(r'(?<![\w.$])' + escaped + r'\s*\.', '', body)
+            owners = _visible_type_owners(types, package, name, package, path)
+            if not owners:
+                owners = [owner for target in on_demand for owner in
+                          _visible_type_owners(types, target, name, package, path)]
+            if not owners:
+                continue
+            qualified = re.search(bare + rf'\s*\.\s*{_IDENTIFIER}', body)
+            rest = re.sub(bare + r'\s*\.', '', body)
             shadowed = bool(qualified and re.search(r'\b' + escaped + r'\b', rest))
-            if qualified and shadowed:
-                unavailable = True
-            if not re.search(r'\b(?:new|extends|implements|instanceof|throws)\s+' + escaped + r'\b|(?<![\w.$])' + escaped + r'\s+[A-Za-z_$]\w*\b', body) and not (qualified and not shadowed):
+            partial |= shadowed
+            type_use = re.search(_TYPE_POSITION + escaped + r'\b|' + bare + rf'\s+{_IDENTIFIER}\b', body)
+            if type_use or (qualified and not shadowed):
+                links.extend((name, owner, name) for owner in owners)
+                partial |= len(owners) > 1
+            else:
                 remaining = re.sub(r'\b(?:boolean|byte|short|int|long|float|double|char)\s+' + escaped + r'\b', '', body)
-                if re.search(r'(?<![\w.$])' + escaped + r'\b', remaining):
-                    unavailable = True
-                continue
-            if len(owners) > 1:
-                unavailable = True
-            elif owners and owners[0] != path and (target_package == package or name in visibility[owners[0]]):
-                links.append((name, owners[0], name))
-        result[path] = (sorted(set(links)), (), unavailable, False)
+                partial |= bool(re.search(bare + r'\b', remaining))
+        guards = {guard.partition('::')[0] for guard in summary['fileGuards']}
+        unavailable = shared_unavailable or any(
+            guard in unreadable or (guard in code and guard not in summaries)
+            or (guard.endswith('.java') and guard.startswith(source_roots) and guard not in code
+                and guard not in root_files)
+            for guard in guards)
+        result[path] = (sorted(set(links)), (), unavailable, partial)
     return result
