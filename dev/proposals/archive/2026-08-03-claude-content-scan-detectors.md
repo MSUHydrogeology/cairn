@@ -1638,7 +1638,7 @@ the proposal's own committed figures, or `unicodedata` — with no reconstructio
 in the loop at all. **[I6]** is the only finding where a reconstruction was
 unavoidable, and there my number and the reviewer's differ; I report both.
 
-Every command below ran under `/Users/kendal30/conda_envs/lhm/bin/python3.13`
+Every command below ran under `~/conda_envs/lhm/bin/python3.13`
 from the scratch directory, read-only. I wrote nothing into the working tree
 and I ran no test suite (another session is live here).
 

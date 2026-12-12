@@ -71,7 +71,7 @@ completed command sequence.
 
 Measured on 2026-08-11 against exact committed source
 `0f09170ad65fa7e5ca46d0577465eac63d59727d`, using the canonical interpreter
-`/Users/kendal30/conda_envs/lhm/bin/python3.13` (Python 3.13.13).
+`~/conda_envs/lhm/bin/python3.13` (Python 3.13.13).
 
 I:
 

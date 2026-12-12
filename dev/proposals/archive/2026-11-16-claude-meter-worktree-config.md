@@ -92,7 +92,7 @@ Steelman: one small, reversible edit lets the meter run on repositories that hav
 
 **Foundations**:
 
-1. **Should this happen as framed?** Yes. I reproduced the fault with a synthetic config (extension plus origin: `failed`, `origin-config-result-unavailable`; origin alone: completes) -- `/Users/kendal30/conda_envs/lhm/bin/python3.13 -I`, `tools/git_read.py` imported by path; the two helper copies are byte-identical (`cmp`).
+1. **Should this happen as framed?** Yes. I reproduced the fault with a synthetic config (extension plus origin: `failed`, `origin-config-result-unavailable`; origin alone: completes) -- `~/conda_envs/lhm/bin/python3.13 -I`, `tools/git_read.py` imported by path; the two helper copies are byte-identical (`cmp`).
 2. **Best alternative.** Delete the `extensions[.]worktreeconfig` alternative from `_ORIGIN_CONFIG_PATTERN` and the matching `or key ==` clause (`tools/git_read.py` lines 81-84, 669-671) instead of adding a skip branch: two deletions, a narrower query, and the parser's `key != "remote.origin.url"` refusal still catches the key if it ever returned. Same pin cycle.
 3. **What would show it wrong.** A refresh that still reports `project_layout_unsupported`, or a test where an include key survives -- `tools/meter.py` lines 5726-5731.
 

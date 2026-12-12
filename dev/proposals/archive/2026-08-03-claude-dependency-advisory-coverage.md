@@ -36,7 +36,7 @@ the module already claims to audit dependencies. The claim is what is wrong.
 
 ## Evidence
 
-Measured on the canonical interpreter (`/Users/kendal30/conda_envs/lhm`,
+Measured on the canonical interpreter (`~/conda_envs/lhm`,
 Python 3.13.13), `as_of 2026-08-03`.
 
 ### The coverage gap
@@ -438,7 +438,7 @@ and ran its no-network `--dry-run`. Normally it reported 28 packages. With only
 this ambient variable added:
 
 ```text
-PIPAPI_PYTHON_LOCATION=/Users/kendal30/conda_envs/lhm/bin/python3.13
+PIPAPI_PYTHON_LOCATION=~/conda_envs/lhm/bin/python3.13
 ```
 
 the same pip-audit executable reported 288 packages. pip-audit's installed
@@ -623,7 +623,7 @@ offline-cache mode with freshness/provenance semantics.
 **Covered:** I read the complete proposal through amendment 2; inspected
 `run_security_audit.py`, `python-security.md`, `DEPENDENCY_BUDGET.md`, and the
 portable-sweeps PS3/PS7 history; parsed both live inventories under
-`/Users/kendal30/conda_envs/lhm/bin/python3.13`; installed pip-audit 2.10.0 only
+`~/conda_envs/lhm/bin/python3.13`; installed pip-audit 2.10.0 only
 inside `/private/tmp`; ran no-network dry runs; reproduced ambient interpreter,
 service, endpoint, and output authority; reproduced ANSI/newline report forgery
 and invalid-UTF-8 failure; and checked current primary Trivy, OSV-Scanner, and
@@ -953,13 +953,13 @@ defers the artifact without dropping the requirement.
 ### Covered
 
 * **Empirical Reproduction of Package Inventories**:
-  - Re-ran inventory analysis on Python 3.13.13 (`/Users/kendal30/conda_envs/lhm/bin/python`).
+  - Re-ran inventory analysis on Python 3.13.13 (`~/conda_envs/lhm/bin/python`).
   - Confirmed exact numbers: 394 Conda JSON files, 391 Conda unique names, 288 Python distribution names, 244 intersection, 147 conda-only, 44 python-only, 435 union.
 
 ```
 $ ~/conda_envs/lhm/bin/python -c "
 import os, json, glob, importlib.metadata
-conda_meta = glob.glob('/Users/kendal30/conda_envs/lhm/conda-meta/*.json')
+conda_meta = glob.glob('~/conda_envs/lhm/conda-meta/*.json')
 c_names = {json.load(open(f)).get('name','').lower().replace('-','_') for f in conda_meta} - {''}
 p_names = {d.metadata.get('Name','').lower().replace('-','_') for d in importlib.metadata.distributions()} - {''}
 print(f'Conda JSON files: {len(conda_meta)}')

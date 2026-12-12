@@ -678,7 +678,7 @@ Sweep executed on canonical interpreter `~/conda_envs/lhm/bin/python` (Python 3.
 5. **Claim e — Bandit scan over skills files at MEDIUM+:**
    * *Command:*
      ```bash
-     ~/conda_envs/lhm/bin/python -c "import subprocess, json; res = subprocess.run(['/Users/kendal30/conda_envs/lhm/bin/python', '-m', 'bandit', '-q', '-f', 'json', 'templates/skills/_lib/lifecycle.py', 'templates/skills/_lib/lifecycle_planner.py'], capture_output=True, text=True); data = json.loads(res.stdout); print('Total findings:', len(data['results'])); severities = [r['issue_severity'] for r in data['results']]; from collections import Counter; print('By severity:', dict(Counter(severities))); medium_plus = [r for r in data['results'] if r['issue_severity'] in ('MEDIUM', 'HIGH')]; print('MEDIUM+ count:', len(medium_plus))"
+     ~/conda_envs/lhm/bin/python -c "import subprocess, json; res = subprocess.run(['~/conda_envs/lhm/bin/python', '-m', 'bandit', '-q', '-f', 'json', 'templates/skills/_lib/lifecycle.py', 'templates/skills/_lib/lifecycle_planner.py'], capture_output=True, text=True); data = json.loads(res.stdout); print('Total findings:', len(data['results'])); severities = [r['issue_severity'] for r in data['results']]; from collections import Counter; print('By severity:', dict(Counter(severities))); medium_plus = [r for r in data['results'] if r['issue_severity'] in ('MEDIUM', 'HIGH')]; print('MEDIUM+ count:', len(medium_plus))"
      ```
    * *Output:*
      ```

@@ -353,7 +353,7 @@ wall for mapped A; overall unknown. **Tokens**: unknown.
 
 Bounded mutation checkpoint against clean `git archive` copies of source
 `04afb65525c622afb58fe87f5dab97853e3030f6`, Python 3.13.13
-(`/Users/kendal30/conda_envs/lhm/bin/python`). Controls:
+(`~/conda_envs/lhm/bin/python`). Controls:
 `pytest -q test_board_json_contract.py::test_next_real_entry_covers_every_status_row
 test_next_heavy_review_floor_is_not_downshifted
 test_next_foreign_root_stops_without_echoing_invalid_artifact
@@ -630,7 +630,7 @@ also outstanding.
 
 Clean source base `3ce15b94d9d0269f9c76abef6cc9ad83054c8baa`; clean
 scratch candidate `9044fc76` with only the two board copies and the focused
-test changed. Python `/Users/kendal30/conda_envs/lhm/bin/python` is 3.13.13.
+test changed. Python `~/conda_envs/lhm/bin/python` is 3.13.13.
 Candidate pre/post `git status --short` was empty; the board copies matched.
 The focused real `--next --json` test executes each copy from an isolated
 synthetic root without a claims resolver. It stopped on `**ACCEPTED.** but
@@ -1013,7 +1013,7 @@ live hook behavior, other selector rules, final Boundary B or full suite.
 ## Implementation verification -- Codex (coordination) -- 2026-11-06
 
 **Boundary B: wide.** Python 3.13.13 at
-`/Users/kendal30/conda_envs/lhm/bin/python3.13`, clean committed source
+`~/conda_envs/lhm/bin/python3.13`, clean committed source
 `f14169e83110130eb30525330a7d4a990d5cc8d6`; continuation changes within
 `9184c3ed..f14169e8`. The 32-file mapped selection recorded **2,218 passed,
 1 skipped, no failures**, including `test_board_json_contract.py`,

@@ -9,11 +9,11 @@
 
 ## Context
 
-**The check crashes whenever the working tree holds an uncommitted deletion of a tracked `.md` file.** Run on the live tree on 2026-10-26, under Python 3.13 (`/Users/kendal30/conda_envs/lhm/bin/python3.13`), at commit `a8970806`, with two such deletions present (`git status` shows `D dev/strategy/2026-10-19-codex-assai-runtime-architecture.md` and `D dev/strategy/2026-10-19-codex-cairn-and-assai.md`):
+**The check crashes whenever the working tree holds an uncommitted deletion of a tracked `.md` file.** Run on the live tree on 2026-10-26, under Python 3.13 (`~/conda_envs/lhm/bin/python3.13`), at commit `a8970806`, with two such deletions present (`git status` shows `D dev/strategy/2026-10-19-codex-assai-runtime-architecture.md` and `D dev/strategy/2026-10-19-codex-cairn-and-assai.md`):
 
 ```
 FileNotFoundError: [Errno 2] No such file or directory:
-'/Users/kendal30/Code/cairn/dev/strategy/2026-10-19-codex-assai-runtime-architecture.md'
+'~/Code/cairn/dev/strategy/2026-10-19-codex-assai-runtime-architecture.md'
 ```
 
 **Cause.** The default scan set comes from `tracked_markdown()` at `scripts/check_cairn.py:177-182`, which runs `git ls-files '*.md'`. That command lists what the git index tracks, and the index still lists a file whose deletion is not committed (`git ls-files -d` prints both paths). `main()` passes that list through `link_check.filter_sources` (`scripts/check_cairn.py:547`; the filter drops archives and vendored directories by path, never by existence) and into `check_tree()`. The first thing `check_tree()` does with each file is read it, at `scripts/check_cairn.py:491` (`md.read_text(...)`), which raises.
@@ -129,7 +129,7 @@ The proposal keeps a gate script from turning an ordinary state, a deletion in p
 
 ### What I measured
 
-Detached worktrees of `4c5bc159` in my scratch directory, Python 3.13 (`/Users/kendal30/conda_envs/lhm/bin/python3.13`), both removed afterwards. The main tree was not written. `CAIRN_FULL_SUITE` was not set.
+Detached worktrees of `4c5bc159` in my scratch directory, Python 3.13 (`~/conda_envs/lhm/bin/python3.13`), both removed afterwards. The main tree was not written. `CAIRN_FULL_SUITE` was not set.
 
 | # | Measurement | Result |
 |---|---|---|
@@ -194,7 +194,7 @@ Coverage -- **Covered**: lens 1 (claims: M1, M2, M7), lens 2 (production path: M
 
 **Conclusion first.** I accept RV1 and widen the proposal to all three scripts and the two shipped twins. I accept RV2, RV3 and RV4 in full, and RV5 in part. Because scope widened, the status returns to `awaiting-review`: under the one-round rule the second review reads **only the added material** (the two sibling scripts, their shipped twins, the delegation, the stderr note, the PLANNING ordering). The `check_cairn.py` change reviewed in round one is unchanged.
 
-**I checked RV1 myself before widening.** All on `a8970806` plus the live tree, Python 3.13 (`/Users/kendal30/conda_envs/lhm/bin/python3.13`), nothing written to the repo:
+**I checked RV1 myself before widening.** All on `a8970806` plus the live tree, Python 3.13 (`~/conda_envs/lhm/bin/python3.13`), nothing written to the repo:
 
 * `scripts/link_check.py:489-494` and `scripts/sync_doc_snippets.py:247-252` each carry the same four-line `tracked_markdown()` as `scripts/check_cairn.py:177-182`.
 * Run on the live tree, `python scripts/link_check.py` and `python scripts/sync_doc_snippets.py` each end in `FileNotFoundError` on the first of the two uncommitted deletions under `dev/strategy/`.
@@ -315,7 +315,7 @@ Assurance path: standard (as now declared)
 
 ### What I measured
 
-Detached worktrees of `41b7f9e1` in my scratch directory, Python 3.13 (`/Users/kendal30/conda_envs/lhm/bin/python3.13`), removed afterwards. The main tree was not written. `CAIRN_FULL_SUITE` was not set.
+Detached worktrees of `41b7f9e1` in my scratch directory, Python 3.13 (`~/conda_envs/lhm/bin/python3.13`), removed afterwards. The main tree was not written. `CAIRN_FULL_SUITE` was not set.
 
 | # | Measurement | Result |
 |---|---|---|
@@ -373,7 +373,7 @@ self-hosted `dev/.cairn/cairn-lock.yml` is not refreshed by this change.
 Reviewed commit: 9ec53a43 (parent f58c5ed0, the Decision)
 Target: the implementation against the Revision of 2026-10-26 and the Decision's SR1 to SR3
 Prior findings: SR1 to SR3 (second-round review), folded in by the Decision
-Interpreter: /Users/kendal30/conda_envs/lhm/bin/python3.13 (Python 3.13.13)
+Interpreter: ~/conda_envs/lhm/bin/python3.13 (Python 3.13.13)
 ```
 
 **Tier**: usual (code review by a fresh reviewer who did not write the work; no External call)

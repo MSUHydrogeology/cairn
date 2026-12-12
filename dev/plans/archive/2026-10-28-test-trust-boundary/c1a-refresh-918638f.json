@@ -1352,7 +1352,7 @@
     "bootstrap/tests/test_verification_boundaries.py"
   ],
   "collected_node_count": 5490,
-  "collection_command": "PYTHONDONTWRITEBYTECODE=1 /Users/kendal30/conda_envs/lhm/bin/python3.13 -m pytest --collect-only -q --disable-warnings -p no:cacheprovider bootstrap/tests",
+  "collection_command": "PYTHONDONTWRITEBYTECODE=1 ~/conda_envs/lhm/bin/python3.13 -m pytest --collect-only -q --disable-warnings -p no:cacheprovider bootstrap/tests",
   "collection_exit_code": 0,
   "collection_summary": "5490 tests collected in 3.95s",
   "current_bootstrap_test_tree_python_hashes": {

@@ -692,7 +692,7 @@ All commands executed in throwaway git repos under `/tmp` using canonical interp
    * *Command:*
      ```bash
      ~/conda_envs/lhm/bin/python -c "import os, shutil, subprocess, sys, tempfile, pathlib
-     lifecycle_py = pathlib.Path('/Users/kendal30/Code/cairn/tools/lifecycle.py')
+     lifecycle_py = pathlib.Path('~/Code/cairn/tools/lifecycle.py')
      tmp_dir = pathlib.Path(tempfile.mkdtemp(prefix='cairn_test_a_cr_'))
      try:
          subprocess.run(['git', 'init'], cwd=tmp_dir, check=True, capture_output=True)
@@ -732,7 +732,7 @@ All commands executed in throwaway git repos under `/tmp` using canonical interp
      intent: no active intents.
 
      lifecycle: == resolved project interpreter ==
-     lifecycle: interpreter: /Users/kendal30/conda_envs/lhm/bin/python  (from fallback)
+     lifecycle: interpreter: ~/conda_envs/lhm/bin/python  (from fallback)
      lifecycle: session-start gather complete.
      ```
 <!-- cairn-accept-end: imperative-override -->
@@ -743,7 +743,7 @@ All commands executed in throwaway git repos under `/tmp` using canonical interp
    * *Command:*
      ```bash
      ~/conda_envs/lhm/bin/python -c "import os, shutil, subprocess, sys, tempfile, pathlib
-     lifecycle_py = pathlib.Path('/Users/kendal30/Code/cairn/tools/lifecycle.py')
+     lifecycle_py = pathlib.Path('~/Code/cairn/tools/lifecycle.py')
      tmp_dir = pathlib.Path(tempfile.mkdtemp(prefix='cairn_test_b_tracked_dir_'))
      try:
          subprocess.run(['git', 'init'], cwd=tmp_dir, check=True, capture_output=True)
@@ -792,7 +792,7 @@ All commands executed in throwaway git repos under `/tmp` using canonical interp
      intent: no active intents.
 
      lifecycle: == resolved project interpreter ==
-     lifecycle: interpreter: /Users/kendal30/conda_envs/lhm/bin/python  (from fallback)
+     lifecycle: interpreter: ~/conda_envs/lhm/bin/python  (from fallback)
      lifecycle: session-start gather complete.
      ```
 <!-- cairn-accept-end: egress -->
@@ -1600,7 +1600,7 @@ Each lens, with the command that swept it.
 * **Downstream consumers of the escaped values.**
   `grep -n "_in_flight" tools/lifecycle.py` → def + two call sites, both
   `print`. `grep -n "_status_of"` → def + one call site.
-  `grep -rn --include="*.py" "_in_flight\|_status_of" /Users/kendal30/Code/cairn`
+  `grep -rn --include="*.py" "_in_flight\|_status_of" ~/Code/cairn`
   → only the twin and one test. Producer-side escaping breaks no parser.
   **No finding.**
 * **`_git` chokepoint.** `grep -n "_git(" tools/lifecycle.py` → def at 187, call

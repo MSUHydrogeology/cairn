@@ -129,7 +129,7 @@ Elapsed: about 4 minutes; tokens: unknown.
 **Boundary B mode**: bounded. **Certified by**: pending.
 **Tested SHA**: `5a4074fe3fcc40892d75255517a584d6fe44256b`.
 **Reviewed range**: `ba2681e1d693403ac088fb5544b331fd14fceb7c..5a4074fe3fcc40892d75255517a584d6fe44256b` (implementation `2b29553b` and its review).
-**Interpreter**: Python 3.13.13 at `/Users/kendal30/conda_envs/lhm/bin/python`.
+**Interpreter**: Python 3.13.13 at `~/conda_envs/lhm/bin/python`.
 **Tree**: separate checkout of the tested commit; clean before and after.
 
 **Surfaces**: the independent pairs, install bytes and lock records, selected-module upgrade additions, and scan-target inclusion. Mapped tests: `test_claim_check_module.py` and `test_reference_scripts.py`; the latter supplies the integration selection.

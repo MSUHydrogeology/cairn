@@ -1248,7 +1248,7 @@ is a standing call by this proposal's own definition (SR5); and a vendor-name ga
 already red, so a bare pass/fail reading cannot catch a new leak (SR6).
 
 Measured at 7caca1cf and at the working tree on 059a823f, whose four intervening commits touch
-none of the measured files. Interpreter: `/Users/kendal30/conda_envs/lhm/bin/python3.13`.
+none of the measured files. Interpreter: `~/conda_envs/lhm/bin/python3.13`.
 
 **Foundations**
 

@@ -749,7 +749,7 @@ like it**, and **a coupling claim in *Cross-lineage file collisions* is now
 wrong and is retracted here**. Working-tree drift is recorded last.
 
 Everything below was measured on 2026-08-03 under the canonical interpreter
-(`/Users/kendal30/conda_envs/lhm/bin/python3.13`, Python 3.13.13, UCD 15.1.0),
+(`~/conda_envs/lhm/bin/python3.13`, Python 3.13.13, UCD 15.1.0),
 against the **working tree** unless a line says `HEAD`. Every reproducer builds
 the character with `chr(0x2028)`, and every separator that appears in a result
 is written in escaped text form (`\u2028`). **No literal separator is written

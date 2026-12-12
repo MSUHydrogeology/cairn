@@ -582,7 +582,7 @@ usage unknown. No private collection or automatic admission is enabled.
 Git-backed copy, select:
 
 ```sh
-/Users/kendal30/conda_envs/lhm/bin/python3.13 tools/test_tiers.py for CHANGELOG.md dev/measurement/README.md tools/gauge.py tools/test_tiers.json bootstrap/tests/test_gauge.py
+~/conda_envs/lhm/bin/python3.13 tools/test_tiers.py for CHANGELOG.md dev/measurement/README.md tools/gauge.py tools/test_tiers.json bootstrap/tests/test_gauge.py
 ```
 
 `python3.13 -m pytest -q --durations=0` with those 31 emitted paths and
@@ -728,7 +728,7 @@ operation performed. Public source versions are not this host's verified version
 
 The synthetic safety foundation is committed at `280543e177369f2eb98ea7b3a126bc47efcc801d`; its pre-meter upgrade fixture correction is `25172ab17e6839559f258cdad6e9017f6b3c7adb`, unsupported-platform hardening is `2cea4dfcca4f0160ff2df31459da420654df680e`, and no-follow config-path traversal is `6eb9cb1db79fbbdc5d5e0eb9445870ead7bac7a4`. The verbatim tools/template pair, closed versioned opt-in schema, POSIX private-config checks, and synthetic approved-root safe reader are in place. Missing or disabled configuration reports disabled. Invalid configuration and valid enabled configuration report unavailable; enabled configuration stops before source enumeration or ledger access. Reader identity and ownership coverage remain unknown. No collector, project binding, accounting identity, ledger, export, or private trial is delivered.
 
-**Iteration evidence**: On clean commit `280543e177369f2eb98ea7b3a126bc47efcc801d`, Python 3.13.13 at `/Users/kendal30/conda_envs/lhm/bin/python3.13` ran the four focused owners `bootstrap/tests/integration/test_meter.py`, `bootstrap/tests/test_skills_install.py`, `bootstrap/tests/test_skills_upgrade.py`, and `bootstrap/tests/test_notice_install.py`: 166 passed and 4 failed in 3.53s. All four failures had the same cause: the simulated pre-meter adopter left `tools/meter.py` on disk after removing it from its lockfile. Commit `25172ab17e6839559f258cdad6e9017f6b3c7adb` corrects that fixture; rerunning its affected owner on a clean copy under the same interpreter produced 11 passed in 2.33s. After platform-fallback and optional-filter falsifiers were added, the same four owners on clean commit `2cea4dfcca4f0160ff2df31459da420654df680e` passed: 173 passed in 3.44s. After changing config reads to held no-follow directory descriptors, the same four owners on clean commit `6eb9cb1db79fbbdc5d5e0eb9445870ead7bac7a4` passed: 173 passed in 3.36s; its neutrality gate had zero failures and 43 informational findings. The first run's failures remain recorded; the corrected fixture and final focused selection pass. The source-code and shipped-file selector command listed 69 test files; only the four synthetic/install/count owners were run here. Ten POSIX-only test functions produce 11 platform-specific IDs; their independent High classification and transfer to the descriptor commit are recorded in the strict plan at `45b071c9` and `70abbb92`. The registry update remains root-owned and pending. The combined 69-file mapped selection remains due.
+**Iteration evidence**: On clean commit `280543e177369f2eb98ea7b3a126bc47efcc801d`, Python 3.13.13 at `~/conda_envs/lhm/bin/python3.13` ran the four focused owners `bootstrap/tests/integration/test_meter.py`, `bootstrap/tests/test_skills_install.py`, `bootstrap/tests/test_skills_upgrade.py`, and `bootstrap/tests/test_notice_install.py`: 166 passed and 4 failed in 3.53s. All four failures had the same cause: the simulated pre-meter adopter left `tools/meter.py` on disk after removing it from its lockfile. Commit `25172ab17e6839559f258cdad6e9017f6b3c7adb` corrects that fixture; rerunning its affected owner on a clean copy under the same interpreter produced 11 passed in 2.33s. After platform-fallback and optional-filter falsifiers were added, the same four owners on clean commit `2cea4dfcca4f0160ff2df31459da420654df680e` passed: 173 passed in 3.44s. After changing config reads to held no-follow directory descriptors, the same four owners on clean commit `6eb9cb1db79fbbdc5d5e0eb9445870ead7bac7a4` passed: 173 passed in 3.36s; its neutrality gate had zero failures and 43 informational findings. The first run's failures remain recorded; the corrected fixture and final focused selection pass. The source-code and shipped-file selector command listed 69 test files; only the four synthetic/install/count owners were run here. Ten POSIX-only test functions produce 11 platform-specific IDs; their independent High classification and transfer to the descriptor commit are recorded in the strict plan at `45b071c9` and `70abbb92`. The registry update remains root-owned and pending. The combined 69-file mapped selection remains due.
 
 **Boundary B**: Not run. The final mapped integration selection remains due after ordinary and Security code review. The four focused owners are iteration evidence only.
 
@@ -738,7 +738,7 @@ The synthetic safety foundation is committed at `280543e177369f2eb98ea7b3a126bc4
 
 Commit `5c37ac38` adds synthetic recognition for Codex `token_usage_record` using the pinned producer contract at commit `49f0c6022596c361fe676a5c4738fb2be34e3a93`: protocol definitions for `SessionMeta`, compatibility `SessionMetaLine`, `SessionSource`, `TurnContext`, and `TokenUsage` ([protocol source](https://github.com/openai/codex/blob/49f0c6022596c361fe676a5c4738fb2be34e3a93/codex-rs/protocol/src/protocol.rs#L2515), [writer](https://github.com/openai/codex/blob/49f0c6022596c361fe676a5c4738fb2be34e3a93/codex-rs/core/src/session/mod.rs#L5570)). It checks canonical thread/session UUIDs, supported root-session metadata, non-inherited ownership, preceding matching turn context, direct counter relations, and snapshot numeric shapes. Response deduplication uses tool, thread and response; envelope timestamps do not distinguish a response. Context/model/cwd, response IDs and snapshots do not become exported identities or charges. `tools/meter.py` and `templates/skills/_lib/meter.py` remain byte-identical.
 
-**Iteration evidence**: The changed source/template/test commit was extracted to `/private/tmp/cairn-meter-codex-5c37ac38`; `/Users/kendal30/conda_envs/lhm/bin/python3.13 -m pytest /private/tmp/cairn-meter-codex-5c37ac38/bootstrap/tests/integration/test_meter.py -q` passed: 169 passed in 0.24s under Python 3.13.13. The local neutrality gate on the shipped template reported zero failures and 43 informational findings. A separate dirty-tree focused run also passed 169 tests; it is not counted as clean-copy evidence. Other integration owners and the mapped selection were not run for this source-only chunk.
+**Iteration evidence**: The changed source/template/test commit was extracted to `/private/tmp/cairn-meter-codex-5c37ac38`; `~/conda_envs/lhm/bin/python3.13 -m pytest /private/tmp/cairn-meter-codex-5c37ac38/bootstrap/tests/integration/test_meter.py -q` passed: 169 passed in 0.24s under Python 3.13.13. The local neutrality gate on the shipped template reported zero failures and 43 informational findings. A separate dirty-tree focused run also passed 169 tests; it is not counted as clean-copy evidence. Other integration owners and the mapped selection were not run for this source-only chunk.
 
 **Boundary B**: Not run. This focused owner is iteration evidence; the combined mapped selection remains root-coordinated after review.
 
@@ -955,7 +955,7 @@ Over target to retain exact data provenance and set reconciliation.
 `9db91884`, native-policy commit `80484208`, and record-only plan commit
 `efd88020` were extracted as a clean archive at
 `/private/tmp/cairn-meter-c1-a-CaI4JB`. Canonical Python
-`/Users/kendal30/conda_envs/lhm/bin/python3.13` reported 3.13.13. The Meter
+`~/conda_envs/lhm/bin/python3.13` reported 3.13.13. The Meter
 integration owner `bootstrap/tests/integration/test_meter.py` passed **190**
 tests in 0.88s. The exact policy identity/roster assertion and existing
 counterfactual join control passed **2** tests in 0.16s. The eleven new
@@ -997,7 +997,7 @@ preparation and result recording. **Tokens:** unknown.
 **Boundary A: bounded, internal synthetic C2 primitives.** Source commit
 `a5230774` and closed-reason correction `0d36ed2f` were checked in separate
 clean archives. Canonical Python
-`/Users/kendal30/conda_envs/lhm/bin/python3.13` reported 3.13.13. On the
+`~/conda_envs/lhm/bin/python3.13` reported 3.13.13. On the
 first archive, the owning `bootstrap/tests/integration/test_meter.py` run
 reported **199 passed, 1 failed** in 0.89s: duplicate-key ledger validation
 preserved old bytes but returned generic `unavailable` instead of
@@ -1024,7 +1024,7 @@ record handling. **Tokens:** unknown.
 was tested from clean archive
 /private/var/folders/z7/ctp79pf56gqcq2t5r5t1kslr0000gn/T/cairn-meter-win-11lc3f5j
 with canonical Python
-/Users/kendal30/conda_envs/lhm/bin/python3.13 (3.13.13). The owning test
+~/conda_envs/lhm/bin/python3.13 (3.13.13). The owning test
 selection
 bootstrap/tests/integration/test_meter.py::test_windows_consent_status_is_closed_and_uses_only_fixed_profile
 reported **5 passed in 0.11s**. These cases exercise only a synthetic API seam:
@@ -1049,7 +1049,7 @@ time plus archive preparation and result recording. **Tokens:** unknown.
 
 **Boundary A: bounded synthetic project export and public gauge input.** Source
 commit e90c09b4 and clean archive used canonical Python
-/Users/kendal30/conda_envs/lhm/bin/python3.13 (3.13.13). The owning public
+~/conda_envs/lhm/bin/python3.13 (3.13.13). The owning public
 gauge integration file plus the project-export and three synthetic CLI-seam
 Meter cases reported **46 passed** in 2.51s. After extending the export fixture
 with a second project, only that POSIX synthetic node reran on clean commit
@@ -1077,7 +1077,7 @@ time; archive/record handling additional, unmeasured. **Tokens:** unknown.
 **Boundary A: bounded synthetic Codex copied-fork evidence.** Tested committed
 source cf0fafe8 (including Windows ancestry correction 6d01234e) from a clean
 git archive with canonical Python
-/Users/kendal30/conda_envs/lhm/bin/python3.13 (3.13.13). The owning
+~/conda_envs/lhm/bin/python3.13 (3.13.13). The owning
 bootstrap/tests/integration/test_meter.py initially reported **198 passed,
 12 failed, 6 skipped** in 1.55s. Failures exposed unstable duplicate checkpoint
 evidence, malformed-line parser state, lineage proof schema mismatch and
@@ -1102,7 +1102,7 @@ archive and commit handling additional, unmeasured. **Tokens:** unknown.
 **Boundary A: bounded synthetic index arithmetic and ledger metadata.** Source
 commit 8d1415bd, fixture correction f51a5ca6, and clean archive tests used
 canonical Python
-/Users/kendal30/conda_envs/lhm/bin/python3.13 (3.13.13). The initial four-node
+~/conda_envs/lhm/bin/python3.13 (3.13.13). The initial four-node
 index selection reported **3 passed, 1 failed** in 0.16s because its Codex
 fixture lacked a selected context model. The one-line fixture correction was
 committed as f51a5ca6; I had missed reclaiming the test-file claim after the
@@ -1134,7 +1134,7 @@ commit `1ee50a7ffdbbb907dbce046cd24b7cc359521c43` changes only the Windows
 config reader's before/after file-info comparison and adds tests. The shipped
 `tools/meter.py` and `templates/skills/_lib/meter.py` are byte-identical.
 
-Canonical interpreter: `/Users/kendal30/conda_envs/lhm/bin/python3.13`,
+Canonical interpreter: `~/conda_envs/lhm/bin/python3.13`,
 Python 3.13.13. `tools/test_tiers.py for tools/meter.py
 templates/skills/_lib/meter.py bootstrap/tests/integration/test_meter.py`
 selected six files: Meter integration, notice install, security check, security
@@ -2132,7 +2132,7 @@ byte rereads. The global stable-information helper is unchanged. The shipped
 Meter twin matches `tools/meter.py` byte-for-byte.
 
 **Iteration evidence:** On a fresh archive of commit `37e4c4c7`, Python 3.13.13
-at `/Users/kendal30/conda_envs/lhm/bin/python3.13` ran the 16-case focused
+at `~/conda_envs/lhm/bin/python3.13` ran the 16-case focused
 Meter selection: 16 passed, 278 deselected, 0.20 seconds. This covers allowed
 namespace metadata changes, default and other-role refusal, immutable identity,
 type, links and creation time, ACL refusal, exact consent bytes, and the
@@ -2257,7 +2257,7 @@ Source inspection found only `_windows_open_meter_area` passes the new flag;
 lock and candidate call sites remain unchanged.
 
 **Boundary A:** on a clean archive of `d601a8e4`, canonical
-`/Users/kendal30/conda_envs/lhm/bin/python3.13` ran the focused owning test
+`~/conda_envs/lhm/bin/python3.13` ran the focused owning test
 selection in `bootstrap/tests/integration/test_meter.py`: 17 passed, 290
 deselected, in 0.22 seconds. It covers existing and new parent opens, concurrent
 read/write, delete-sharing denial, strict default/file/candidate/lock modes,

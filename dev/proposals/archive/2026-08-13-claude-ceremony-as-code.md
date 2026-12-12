@@ -782,7 +782,7 @@ the security contract.
 the rollover contract.**
 
 The live facts reproduce: Git config names
-`/Users/kendal30/.ssh/cairn_signing.pub` with fingerprint
+`~/.ssh/cairn_signing.pub` with fingerprint
 `SHA256:8R549gtP0SJPaCWlQlausCtAbRBquXCIhbM6395ESsM`, while the anchored roster
 names a different key with fingerprint
 `SHA256:wuCkJjCOOr9htMTA6JlZGjMH+qH/lD8/X8EL47YCyao`. R5 says a dedicated key

@@ -2,7 +2,7 @@
   "source_commit": "7f12a3f648c525446b041f523ae967b4f1d20cae",
   "repo_python_paths_count": 227,
   "collection_command": [
-    "/Users/kendal30/conda_envs/lhm/bin/python3.13",
+    "~/conda_envs/lhm/bin/python3.13",
     "-m",
     "pytest",
     "--collect-only",

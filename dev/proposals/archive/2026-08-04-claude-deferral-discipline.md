@@ -381,7 +381,7 @@ template mirrors (item 6); no new document is created.
 
 **Model**: claude-opus-5
 **Reviewed at**: `9201ea3` (proposal open); tree at `894e90d`
-**Interpreter for every figure below**: `/Users/kendal30/conda_envs/lhm/bin/python3.13` (Python 3.13.13), the canonical interpreter
+**Interpreter for every figure below**: `~/conda_envs/lhm/bin/python3.13` (Python 3.13.13), the canonical interpreter
 
 ### Steelman
 

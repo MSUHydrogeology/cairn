@@ -102,7 +102,7 @@ Implemented on `master` in the commit that adds this section, by exact replaceme
 
 Word counts (`wc -w`): shipped `AGENTS.md`, `VENDOR.md` and `RULES.md` 1,495 to 1,497, under the 1,500 cap; Cairn's three 1,488 to 1,511, under 2,000.
 
-Checks, as the prose-only rule in `dev/agent_collaboration.md` (line 471) sets them, under `/Users/kendal30/conda_envs/lhm/bin/python3.13`: claim check on all four files, OK; link check, OK; snippet check, no drift; neutrality, 2 failures, both in `templates/skills/_lib/meter.py`, another session's uncommitted work, none in these files; the one test that reads the shipped files' word count (`test_full_install_seeds_rules_md_within_word_budget`), passed. No test pins this text. A selector-driven run of eight install and upgrade test files was started and stopped: those tests name the files but do not read the changed text.
+Checks, as the prose-only rule in `dev/agent_collaboration.md` (line 471) sets them, under `~/conda_envs/lhm/bin/python3.13`: claim check on all four files, OK; link check, OK; snippet check, no drift; neutrality, 2 failures, both in `templates/skills/_lib/meter.py`, another session's uncommitted work, none in these files; the one test that reads the shipped files' word count (`test_full_install_seeds_rules_md_within_word_budget`), passed. No test pins this text. A selector-driven run of eight install and upgrade test files was started and stopped: those tests name the files but do not read the changed text.
 
 Not run: the Security Review of this commit, which follows; Windows.
 

@@ -142,7 +142,7 @@ The accepted plan permits "private reach not checked" when a language cannot be 
 
 **Earlier checks.** The prior implementer reported 326 passed and 7 skipped across the coupling, native-runner, interpreted-row, MATLAB-reader and port tests. The step 6 set had 233 passed and one failure, `test_documentation_plan_explicit_ref_blocks_seed_addition`, which passed after the commit; it refuses a source tree with uncommitted changes. The prior implementer used Python 3.12, including for the port case named below. Step 7's Python 3.13.13 link check passed across 237 Markdown files, its snippet check passed for seven documents, and claim checks passed for all seven. `tests/check_cairn.py` failed at `dev/release/report_boundary.py:57` on parent counting; the neutrality gate reported three vendor tokens at `docs/methodology/session-routines.md:105`. These paths were outside step 7.
 
-**Closeout check.** I ran `/Users/kendal30/conda_envs/cairn/bin/python3.13 -m pytest -q -p no:cacheprovider tests/test_test_graph_coupling.py tests/test_test_graph_port.py::test_release_preflight_refuses_untracked_code_before_imports`: 16 passed in 14.86 seconds on Python 3.13.13. I did not run the full graph, certification, Windows or Linux.
+**Closeout check.** I ran `~/conda_envs/cairn/bin/python3.13 -m pytest -q -p no:cacheprovider tests/test_test_graph_coupling.py tests/test_test_graph_port.py::test_release_preflight_refuses_untracked_code_before_imports`: 16 passed in 14.86 seconds on Python 3.13.13. I did not run the full graph, certification, Windows or Linux.
 
 ## Code review -- Codex GPT-6.1 Terra (Internal) -- 2026-12-09
 

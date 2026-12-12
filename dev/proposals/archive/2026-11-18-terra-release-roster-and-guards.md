@@ -50,7 +50,7 @@ The result fails if a required test is wrongly excluded, an unexpected skip is a
 
 ### Tests required
 
-Before changes use `/Users/kendal30/conda_envs/lhm/bin/python3.13 tests/tier_inventory.py for <changed paths>` and select affected public-entry nodes. Check roster identity and classification, warn-default and explicit-block claims behavior, and one representative negative per distinct changed refusal class. On Windows exercise the actual relevant native paths, including previously skipped nodes; on Mac exercise the applicable counterparts. Record exact commands, versions, skips and results. No permanent wording test, per-variant mutation ledger or repeated broad family is requested; the arc owner joins integration once at the end.
+Before changes use `~/conda_envs/lhm/bin/python3.13 tests/tier_inventory.py for <changed paths>` and select affected public-entry nodes. Check roster identity and classification, warn-default and explicit-block claims behavior, and one representative negative per distinct changed refusal class. On Windows exercise the actual relevant native paths, including previously skipped nodes; on Mac exercise the applicable counterparts. Record exact commands, versions, skips and results. No permanent wording test, per-variant mutation ledger or repeated broad family is requested; the arc owner joins integration once at the end.
 
 ### Examples / smoke checks
 

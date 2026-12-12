@@ -60,7 +60,7 @@ Claude read this as yes to the edit, refuse in every mode, and v0.11.1 with the 
 
 **Tier**: Internal, with a Security Review lens (plan review is required(Internal + Internal Security Review)); read at `7c8dbfe15`.
 
-The proposal wants to keep the folder layout out of public history, and to stop hidden instructions at the earliest point, the commit. The numbers hold: I measured 165 `/Users/kendal30` hits plus 4 `Users-kendal30` hits in 84 tracked files, and the live-tree scan flags only the content-check plan (3 lines).
+The proposal wants to keep the folder layout out of public history, and to stop hidden instructions at the earliest point, the commit. The numbers hold: I measured 165 `~` hits plus 4 `Users-<user>` hits in 84 tracked files, and the live-tree scan flags only the content-check plan (3 lines).
 
 **Findings**
 

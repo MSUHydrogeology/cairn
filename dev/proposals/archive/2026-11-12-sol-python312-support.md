@@ -22,7 +22,7 @@ command, setting or Maintainer ceremony. One plan delivers board item 21.
 
 At `5ba9ad64`, `tools/git_read.py:756` refuses POSIX interpreters lacking
 `os.waitid`. Installed Python 3.12.9 at
-`/Users/kendal30/conda_envs/miniforge3/bin/python3.12` lacks it; canonical 3.13
+`~/conda_envs/miniforge3/bin/python3.12` lacks it; canonical 3.13
 has it. SafeGit's C0 deliberately refused an unexamined fallback. Its accepted,
 capped Security fixes remain accepted; this is new compatibility scope.
 

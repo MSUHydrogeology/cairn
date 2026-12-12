@@ -130,7 +130,7 @@ Both ordinary review `d1660b3b` and Security Review `116d2e6a` accepted the exac
 
 - **Tested commit**: `1a9b0366b56f50df25b583d789d00841082f6e24`
 - **Reviewed range**: `34fdba186a1b8e972e617d554625fab075de457d^..1a9b0366b56f50df25b583d789d00841082f6e24`; the inventory has not changed since reviewed commit `34fdba18`.
-- **Interpreter/runtime**: `/Users/kendal30/conda_envs/lhm/bin/python3.13`, Python 3.13.13.
+- **Interpreter/runtime**: `~/conda_envs/lhm/bin/python3.13`, Python 3.13.13.
 - **Pre-run / post-run**: disposable detached checkout clean at the tested SHA before and after; `HEAD` unchanged.
 
 | Command | Exit | Outcomes | Elapsed | Tokens |

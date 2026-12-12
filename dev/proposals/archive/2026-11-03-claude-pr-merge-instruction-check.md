@@ -236,7 +236,7 @@ All six findings accepted; operative text revised in place.
 ## Implementation verification -- Luna (low) -- 2026-11-04
 
 Implemented in `a2b20f6b` on its committed bytes in a detached temporary copy
-under `/Users/kendal30/conda_envs/lhm/bin/python3.13` (Python 3.13.13). The
+under `~/conda_envs/lhm/bin/python3.13` (Python 3.13.13). The
 six tier-mapped iteration files passed: `test_content_scan.py`,
 `test_default_security_stance.py`, `test_review_stance_in_shipped_files.py`,
 `test_scaffold.py`, `test_security_stack.py`, and `test_upgrade.py` -- 1,062
@@ -258,7 +258,7 @@ review/templates, module guidance, and the parent board/changelog/link
 surfaces; mapped owning tests and standing prose gates were run.
 **Tested commit**: `30ba0559d63c3f44de0e1491e9d3f690f5604a7a`.
 **Reviewed range**: `2a3ec47e..30ba0559d63c3f44de0e1491e9d3f690f5604a7a`.
-**Interpreter/runtime**: `/Users/kendal30/conda_envs/lhm/bin/python3.13`,
+**Interpreter/runtime**: `~/conda_envs/lhm/bin/python3.13`,
 Python 3.13.13. **Pre-run state** and **post-run state**: clean worktree at
 the same tested HEAD in a separate worktree created from the committed SHA.
 

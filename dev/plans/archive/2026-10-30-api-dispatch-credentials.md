@@ -109,7 +109,7 @@ Ordinary review found no findings. Accepted Security Review advice: Scope and C1
 
 **Reviewed range**: `ea16abda64ba54c25eb1a43251225f8708576761..4d96b627b35a99d52f59e67ad02a1c9c1c9ac54a`
 
-**Interpreter/runtime**: `/Users/kendal30/conda_envs/miniforge3/bin/python`, Python 3.12.9.
+**Interpreter/runtime**: `~/conda_envs/miniforge3/bin/python`, Python 3.12.9.
 
 **Pre-run state**: clean clone at `4d96b627`; no staged or unstaged changes.
 
@@ -183,7 +183,7 @@ Ordinary review found no findings. Accepted Security Review advice: Scope and C1
 
 **Reviewed range**: `ea16abda64ba54c25eb1a43251225f8708576761..c4bceebd6f9d52d539c6960cb93dde938fc5a83a` (accepted plan through final reviewed implementation; the range also contains the independent Windows runner clarification commit `31443bca`).
 
-**Interpreter/runtime**: `/Users/kendal30/conda_envs/lhm/bin/python`, Python 3.13.13; pytest 9.0.3. Loopback tests ran with host socket access enabled.
+**Interpreter/runtime**: `~/conda_envs/lhm/bin/python`, Python 3.13.13; pytest 9.0.3. Loopback tests ran with host socket access enabled.
 
 **Pre-run state**: clean detached worktree at the tested commit. **Post-run state**: clean at the same commit; no staged, unstaged or untracked files.
 
@@ -197,6 +197,6 @@ Ordinary review found no findings. Accepted Security Review advice: Scope and C1
 
 | Command | Exit | Outcomes | Elapsed | Tokens |
 |---|---:|---|---:|---|
-| `/Users/kendal30/conda_envs/lhm/bin/python -m pytest -q -rs --tb=short bootstrap/tests/test_default_security_stance.py bootstrap/tests/test_module_merge_lockfile.py bootstrap/tests/test_notice_install.py bootstrap/tests/test_security_finding_confidentiality.py bootstrap/tests/test_security_lint.py bootstrap/tests/test_security_marker.py bootstrap/tests/test_security_stack.py bootstrap/tests/test_security_verification.py bootstrap/tests/test_upgrade.py bootstrap/tests/test_api_access_security.py bootstrap/tests/test_security_net.py bootstrap/tests/test_security_capability_install.py` | 0 | 703 passed, 0 skipped | 163.51 s | unknown |
+| `~/conda_envs/lhm/bin/python -m pytest -q -rs --tb=short bootstrap/tests/test_default_security_stance.py bootstrap/tests/test_module_merge_lockfile.py bootstrap/tests/test_notice_install.py bootstrap/tests/test_security_finding_confidentiality.py bootstrap/tests/test_security_lint.py bootstrap/tests/test_security_marker.py bootstrap/tests/test_security_stack.py bootstrap/tests/test_security_verification.py bootstrap/tests/test_upgrade.py bootstrap/tests/test_api_access_security.py bootstrap/tests/test_security_net.py bootstrap/tests/test_security_capability_install.py` | 0 | 703 passed, 0 skipped | 163.51 s | unknown |
 | Plan-scoped claim, link, snippet, and `check_cairn` gates | 0 | All passed | unknown | unknown |
 | `quality_gate.py --sub neutrality` | 0 | 0 failures, 43 informational findings | unknown | unknown |

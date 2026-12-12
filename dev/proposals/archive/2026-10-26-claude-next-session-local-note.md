@@ -616,7 +616,7 @@ Assurance path: high-assurance
 | Narrowed default needs no edit to `test_verify_stems.py` | both twins edited in a scratch copy | 15 passed |
 | Prunes spare the note | `_prune_reflections --dry-run` with a dated control; standalone prune read only | note not listed; dated files listed |
 
-All runs used `/Users/kendal30/conda_envs/lhm/bin/python3.13` (3.13.13), on `git archive` extractions in a throwaway folder, which I removed. I never set `CAIRN_FULL_SUITE`.
+All runs used `~/conda_envs/lhm/bin/python3.13` (3.13.13), on `git archive` extractions in a throwaway folder, which I removed. I never set `CAIRN_FULL_SUITE`.
 
 **Coverage.** Not covered, and left for the Security Review: its whole obligation (I did not clear it or run its five questions). Security-flavoured points I noticed and did not analyse: F10; the three `session.py` message strings, which the author does not count under the interpreter-binding surface (`AGENTS.md`, "High-risk surfaces", which lists warning visibility); and the retained living-state record on a tree where the file is missing. I did not re-run `check_cairn.py` (the scratch copy is not a git repository, so it cannot list files), so the two flags at `CHANGELOG.md:2901` are unchecked; I did not run the other 20 or so test files the plan will map, `test_upgrade.py` beyond one class, or any `--profile` other than `solo-greenfield`; I did not read the plan, either adopter repository, or Windows behaviour; and I ran the standalone `prune_reflections.py` dry run without a listing control. Lenses applied: foundations, evidence, scope and counts, contract surfaces. Not applied in depth: documentation routing under `docs/DOCUMENTATION_PLAN.md`. **There are 2 blocking findings (F1, F2).** No clearing round follows; the author's Response and revision carry the proposal to awaiting-decision.
 
@@ -866,7 +866,7 @@ Assurance path: high-assurance
 
 ### Falsification ledger
 
-Python 3.13.13 (`/Users/kendal30/conda_envs/lhm/bin/python3.13 -I`), on `git archive f0753b59` extractions in fresh scratch folders, since removed. "Edited copy" has the template and the `config.py:549` row deleted.
+Python 3.13.13 (`~/conda_envs/lhm/bin/python3.13 -I`), on `git archive f0753b59` extractions in fresh scratch folders, since removed. "Edited copy" has the template and the `config.py:549` row deleted.
 
 | # | Probe | Result |
 |---|---|---|

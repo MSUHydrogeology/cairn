@@ -2517,7 +2517,7 @@ Boundary B record taken before it.
 **Range**: `29d3cf0`..`74a4bbd` (44 commits carrying this plan's stem, of 100
 on `master` in the window — the rest belong to `ceremony-as-code` and two
 proposal reviews running concurrently).
-**Interpreter**: `/Users/kendal30/conda_envs/lhm/bin/python3.13` (3.13.13), the
+**Interpreter**: `~/conda_envs/lhm/bin/python3.13` (3.13.13), the
 canonical interpreter, with `PYTHONDONTWRITEBYTECODE=1` throughout.
 **Boundary B mode**: **not run — waived by the Maintainer**, recorded in the
 section above with the decision quoted. What follows is therefore the

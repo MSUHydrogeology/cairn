@@ -1088,7 +1088,7 @@ corrected"* — is a Maintainer call, and I have not made it here.
 ### Covered
 
 * **Empirical Test Suite Execution**:
-  - Executed `bootstrap/tests/test_verify_ref.py` using Python 3.13.13 (`/Users/kendal30/conda_envs/lhm/bin/python`).
+  - Executed `bootstrap/tests/test_verify_ref.py` using Python 3.13.13 (`~/conda_envs/lhm/bin/python`).
   - Confirmed all 64 test nodes passed in 7.09s.
 
 ```

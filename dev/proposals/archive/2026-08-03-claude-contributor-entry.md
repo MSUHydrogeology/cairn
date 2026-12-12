@@ -1389,7 +1389,7 @@ first-time contributor this file is written for. The proposal already says
 ### Covered
 
 Each lens below was swept, with the command that proves the sweep. All
-commands run from `/Users/kendal30/Code/cairn`, Python 3.13.13
+commands run from `~/Code/cairn`, Python 3.13.13
 (`~/conda_envs/lhm/bin/python`), `PYTHONDONTWRITEBYTECODE=1`. Nothing was
 written into the repository — `git status --short` after every run showed
 only the two pre-existing untracked entries (`.claude/`,

@@ -527,7 +527,7 @@ keep newly available modules opt-in without a lockfile schema change.
 ### Covered
 
 All executions below used
-`/Users/kendal30/conda_envs/lhm/bin/python3.13` (Python 3.13.13) on
+`~/conda_envs/lhm/bin/python3.13` (Python 3.13.13) on
 2026-08-03. I independently reran all nine numbered measurements:
 
 * A direct `expand_preset({'preset': name})` probe returned 6 / 11 / 14

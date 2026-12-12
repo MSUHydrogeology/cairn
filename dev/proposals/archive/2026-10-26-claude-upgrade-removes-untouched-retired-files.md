@@ -485,7 +485,7 @@ Assurance path: high-assurance
 
 **In plain words.** The design is sound: Cairn alone decides which paths may go (its list) and proves the bytes are its own (its fingerprints, the SHA-256 digests); the project can only cause a "keep". I found no way to delete a file off the list. I found two holes in how the proposal says to build it, both cheap to close. The git check, as named, runs `git status`, and I measured `git status` running a program that a project's git settings name. And a delete made by path can land outside the project if a folder is swapped for a link at the wrong instant; a standard technique closes that. Three smaller conditions fix where the cache path comes from, what "already deleted" means, and when a record may be cleared. Answered in the Response as written, this clears; the plan's Internal Security Review checks that they were built.
 
-**Method.** `git archive` of `526a40b7`, throwaway git repositories and one `collaborative-team` install, all in my scratch folder (sr-retired-opus, removed afterwards). Python 3.13.13 (`/Users/kendal30/conda_envs/lhm/bin/python3.13`), git 2.53.0, macOS on a case-insensitive disk. No test, no suite. The step does not exist, so every answer about it is reasoning over Revision 1 plus probes of the primitives it names.
+**Method.** `git archive` of `526a40b7`, throwaway git repositories and one `collaborative-team` install, all in my scratch folder (sr-retired-opus, removed afterwards). Python 3.13.13 (`~/conda_envs/lhm/bin/python3.13`), git 2.53.0, macOS on a case-insensitive disk. No test, no suite. The step does not exist, so every answer about it is reasoning over Revision 1 plus probes of the primitives it names.
 
 **Foundations**
 

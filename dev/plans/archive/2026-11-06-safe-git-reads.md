@@ -2020,7 +2020,7 @@ The one-tier-up execution confirmation after the Low retry cap passed the exact
 node once: **1 passed**, pytest 2.70 seconds, 3.59 seconds wall time. The
 separately bound committed copy was clean before and after at
 `34c5c3305c7743f3ef8928307f06c7aaa3132c37`, under
-`/Users/kendal30/conda_envs/lhm/bin/python3.13`, Python 3.13.13. Command:
+`~/conda_envs/lhm/bin/python3.13`, Python 3.13.13. Command:
 `python3.13 -m pytest -q` followed by the exact node above. This confirms only
 the N3 test execution; it is not another review, Security Review, or broader C3
 coverage. Other tests and final verification were not run. **Elapsed:** 3.59
@@ -2059,7 +2059,7 @@ caller pins are unchanged. The POSIX wrapper does not establish Windows
 behavior.
 
 The exact six new nodes passed on a clean archive of that commit under
-`/Users/kendal30/conda_envs/lhm/bin/python3.13` (Python 3.13.13): **6 passed**
+`~/conda_envs/lhm/bin/python3.13` (Python 3.13.13): **6 passed**
 in 7.36 seconds. Earlier focused attempts exposed fixture mistakes: the first
 six-node run had three failures, the next had one, and the single affected
 measurement node then passed; after the final gauge/legacy assertions, those
@@ -2226,7 +2226,7 @@ remain outstanding. No policy exception or runtime source change was made.
 ## Implementation verification -- GPT-6 Luna (Implementation, Low) -- 2026-11-09 -- local intent hook interpreter refresh
 
 The installed worktree's old generated pre-commit and post-commit hooks invoked
-`/Users/kendal30/conda_envs/miniforge3/bin/python3` (Python 3.12.9). A read-only
+`~/conda_envs/miniforge3/bin/python3` (Python 3.12.9). A read-only
 probe of the committed `tools/git_read.py` returned
 `safe-process-supervision-unavailable` for both `read_hook_index` and `run_git`
 under that interpreter; the same exact calls completed under canonical Python
@@ -2236,7 +2236,7 @@ staged path discovery was unavailable.
 Saved both existing hook files under
 `/private/tmp/cairn-intent-hooks-before-refresh-20261109/`, then used only the
 existing `tools/intent.py install-hook` and `install-precommit` commands with
-`--python /Users/kendal30/conda_envs/lhm/bin/python3.13`. No hook source was
+`--python ~/conda_envs/lhm/bin/python3.13`. No hook source was
 hand-edited. `hooks-status` reports both installed, and the generated bodies
 invoke the canonical interpreter without raw shell Git discovery. The actual
 `_precommit_check` returned 0 with an empty staged index. The next ordinary
@@ -2424,7 +2424,7 @@ Security Reviews. No helper source bytes or pins changed. **Elapsed:** unknown;
 
 The Low initial selection at `1551d3a9` failed four new post-commit cases because the empty control also emitted an unrelated board-path diagnostic; `622bfb87` narrowed that assertion to the two relevant warnings. The first four-node retry then failed when the mutant leg attempted an empty commit after the safe leg had staged identical bytes; `2fd44900` made the two edits distinct. `b87db9a3` added direct claim-specific release-event assertions. Its clean four-node run failed all four in 7.42 seconds on the trace expectation: the safe leg had already recorded `trigger`, and the bypass added `trigger`, `git`. These failures remain evidence, not passes.
 
-After the initial attempt and two same-tier retries, Medium commit `929d63d6` checks the safe trace as `trigger` and the cumulative bypass trace as `trigger, trigger, git`; it retains the refusal, fixed warnings, no hostile execution, retained claim and no release event, and the bypass execution and release-event assertions. On a clean detached copy of `929d63d6`, pre- and post-run `git status --short` were empty. Canonical Python 3.13.13 ran `/Users/kendal30/conda_envs/lhm/bin/python3.13 -m pytest -q 'bootstrap/tests/test_intents_tool.py::test_generated_postcommit_hook_refuses_target_local_git_routes'`: **4 passed in 6.78 seconds**, 7.33 seconds wall. This covers both physical owners and both HEAD and committed-path routes.
+After the initial attempt and two same-tier retries, Medium commit `929d63d6` checks the safe trace as `trigger` and the cumulative bypass trace as `trigger, trigger, git`; it retains the refusal, fixed warnings, no hostile execution, retained claim and no release event, and the bypass execution and release-event assertions. On a clean detached copy of `929d63d6`, pre- and post-run `git status --short` were empty. Canonical Python 3.13.13 ran `~/conda_envs/lhm/bin/python3.13 -m pytest -q 'bootstrap/tests/test_intents_tool.py::test_generated_postcommit_hook_refuses_target_local_git_routes'`: **4 passed in 6.78 seconds**, 7.33 seconds wall. This covers both physical owners and both HEAD and committed-path routes.
 
 **Coverage:** The four new nodes only; no affected-file repeat, suite, policy update, product/helper change, code review, Security Review or final Boundary B. Remaining route work and required review stay open. **Elapsed:** approximately 3 minutes; **tokens:** unknown.
 

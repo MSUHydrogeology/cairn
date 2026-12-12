@@ -112,7 +112,7 @@ Built as amended by the Response (light tier, no plan).
 - `archive.py` (both copies, still byte-identical): the "costs unknown" warning names the meter task.
 - Tests: `tests/test_module_board_offers.py` (new, 11 tests of the helpers and the apply writer on a temporary board). `tests/test_install_time_onboarding.py`: seed pins 7/11/12 raised to 9/13/14, the seed counter excludes module tasks by their em dash, the lock key set and pointer text updated. `tests/test_onboarding_seed_roster.py`: the "no tasks for unselected modules" check now forbids a task, not a mention, since the decision item names unselected modules by design.
 
-**Checks run** (`/Users/kendal30/conda_envs/cairn/bin/python -m pytest -q`, six files): `tests/test_module_board_offers.py`, `tests/test_install_time_onboarding.py`, `tests/test_onboarding_seed_roster.py`, `tests/test_onboarding_slot_substitution.py`, `tests/test_module_merge_lockfile.py`, `tests/test_archive.py`. Result: 97 passed. Nine earlier failures were the pinned values and invariants above, updated.
+**Checks run** (`~/conda_envs/cairn/bin/python -m pytest -q`, six files): `tests/test_module_board_offers.py`, `tests/test_install_time_onboarding.py`, `tests/test_onboarding_seed_roster.py`, `tests/test_onboarding_slot_substitution.py`, `tests/test_module_merge_lockfile.py`, `tests/test_archive.py`. Result: 97 passed. Nine earlier failures were the pinned values and invariants above, updated.
 
 **Lock**: `dev/agent_collaboration.md` matched its lock record before the edit and was finalized after it (`upgrade --finalize`, scoped to that path). `dev/PLANNING.md` did not match before, so its record was left alone. No other edited file has a lock record.
 

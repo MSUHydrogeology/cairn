@@ -1440,8 +1440,8 @@ print('CAIRN_ROOT   =', CAIRN_ROOT)
 print('target(.)    =', target)
 print('SAME TREE    =', CAIRN_ROOT == target)
 "
-CAIRN_ROOT   = /Users/kendal30/Code/cairn
-target(.)    = /Users/kendal30/Code/cairn
+CAIRN_ROOT   = ~/Code/cairn
+target(.)    = ~/Code/cairn
 SAME TREE    = True
 ```
 
@@ -1563,7 +1563,7 @@ line 2204. Both escape shapes survive the detector's own gates today:
 
 ```
 $ PYTHONDONTWRITEBYTECODE=1 ~/conda_envs/lhm/bin/python -c "
-import sys; sys.path.insert(0,'/Users/kendal30/Code/cairn')
+import sys; sys.path.insert(0,'~/Code/cairn')
 from pathlib import Path
 from bootstrap._scaffold.lockfile import _facade_engine_dir
 target = Path('dstx/target').resolve()
@@ -1789,7 +1789,7 @@ is given and resolves that root without inspecting it
 ```
 $ ln -s "$(pwd)/symx/real_templates" symx/cairn/templates
 $ PYTHONDONTWRITEBYTECODE=1 ~/conda_envs/lhm/bin/python -c "
-import sys; sys.path.insert(0,'/Users/kendal30/Code/cairn')
+import sys; sys.path.insert(0,'~/Code/cairn')
 from pathlib import Path
 from bootstrap._scaffold.security import _assert_safe_write, ScaffoldSecurityError
 print('is_symlink(symx/cairn/templates):', Path('symx/cairn/templates').is_symlink())

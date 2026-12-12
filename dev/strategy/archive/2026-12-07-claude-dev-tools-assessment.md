@@ -30,7 +30,7 @@ Measured at commit `bf1293ff9` on 2026-12-07 on the Mac:
 - **Commit mentions.** Commit messages since 2026-11-07: 4,824 commits. A
   mention can be a run or an edit; I counted it as use only where the message
   reports a result (for example "claim_check rc=0").
-- **Works.** `--help` with `/Users/kendal30/conda_envs/cairn/bin/python` for
+- **Works.** `--help` with `~/conda_envs/cairn/bin/python` for
   each tool that parses arguments: all exit 0 (`code_map.py` needs `-I`, as it
   says). Test files that name the tool, and open issues.
 - **Shipping copies.** `cmp` against `templates/`: 36 files are byte-identical

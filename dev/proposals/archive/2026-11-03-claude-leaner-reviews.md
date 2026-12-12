@@ -238,7 +238,7 @@ Mapped with `tools/test_tiers.py for --range 8c5d3491^..8c5d3491`:
 `test_replacement_tools.py`, `test_review_stance_in_shipped_files.py`,
 `test_scientific_check_guidance_ships.py`, `test_session_routines.py`, and
 `test_status_vocabulary_advisory.py`; all 632 tests passed in 7.26 seconds
-under `/Users/kendal30/conda_envs/lhm/bin/python3.13` (3.13.13). The mapper
+under `~/conda_envs/lhm/bin/python3.13` (3.13.13). The mapper
 omitted 46 other `AGENTS.md` readers above its guard; it narrowed selection to
 changed-passage pins. `scripts/check_cairn.py` passed on all nine changed
 Markdown files; `scripts/claim_check.py` passed on this proposal;
@@ -256,7 +256,7 @@ review/templates, module guidance, and the parent board/changelog/link
 surfaces, so mapped owning tests and the standing prose gates were run.
 **Tested commit**: `30ba0559d63c3f44de0e1491e9d3f690f5604a7a`.
 **Reviewed range**: `2a3ec47e..30ba0559d63c3f44de0e1491e9d3f690f5604a7a`.
-**Interpreter/runtime**: `/Users/kendal30/conda_envs/lhm/bin/python3.13`,
+**Interpreter/runtime**: `~/conda_envs/lhm/bin/python3.13`,
 Python 3.13.13. **Pre-run state** and **post-run state**: clean worktree at
 the same tested HEAD in a separate worktree created from the committed SHA.
 
@@ -308,7 +308,7 @@ to the separate repair plan; it is not a Security Review finding.
 **Boundary B**: wide; tested SHA `30ba0559d63c3f44de0e1491e9d3f690f5604a7a`,
 range `2a3ec47e..30ba0559d63c3f44de0e1491e9d3f690f5604a7a`.
 Supplement: separate committed copy, clean before and after at that SHA;
-`/Users/kendal30/conda_envs/lhm/bin/python3.13`, Python 3.13.13; seed 0.
+`~/conda_envs/lhm/bin/python3.13`, Python 3.13.13; seed 0.
 The earlier standing gates and their limitations remain as recorded above.
 
 The original worker subsequently supplied the complete original argv below;
@@ -322,7 +322,7 @@ python3.13 -m pytest bootstrap/tests/test_content_scan.py bootstrap/tests/test_d
 The actual supplemental command, with 25 previously unrun mapped files:
 
 ```sh
-/usr/bin/time -p /Users/kendal30/conda_envs/lhm/bin/python3.13 -m pytest bootstrap/tests/test_agreement_retired.py bootstrap/tests/test_board_json_contract.py bootstrap/tests/test_certifying_run_rule.py bootstrap/tests/test_claim_check_module.py bootstrap/tests/test_core_dev_folders.py bootstrap/tests/test_documentation_plan_module.py bootstrap/tests/test_hardening.py bootstrap/tests/test_install_report_slots.py bootstrap/tests/test_install_time_onboarding.py bootstrap/tests/test_loop_fidelity_gate.py bootstrap/tests/test_module_merge_lockfile.py bootstrap/tests/test_next_session_local_note.py bootstrap/tests/test_quickstart_sequence.py bootstrap/tests/test_review_and_verification_rules_ship.py bootstrap/tests/test_review_sweep_ships.py bootstrap/tests/test_scaffold.py bootstrap/tests/test_scope_reduction_trap.py bootstrap/tests/test_security_stack.py bootstrap/tests/test_upgrade.py bootstrap/tests/test_upgrade_edit_check_runs_no_project_programs.py bootstrap/tests/test_upgrade_lockfile_path_containment.py bootstrap/tests/test_upgrade_module_additions.py bootstrap/tests/test_verification_boundaries.py bootstrap/tests/test_verify_integrity.py bootstrap/tests/test_writing_rules_ship.py --quality-gate-shuffle-seed=0 --junitxml=/private/tmp/cairn-v07-batch1-30ba0559-supplement.xml
+/usr/bin/time -p ~/conda_envs/lhm/bin/python3.13 -m pytest bootstrap/tests/test_agreement_retired.py bootstrap/tests/test_board_json_contract.py bootstrap/tests/test_certifying_run_rule.py bootstrap/tests/test_claim_check_module.py bootstrap/tests/test_core_dev_folders.py bootstrap/tests/test_documentation_plan_module.py bootstrap/tests/test_hardening.py bootstrap/tests/test_install_report_slots.py bootstrap/tests/test_install_time_onboarding.py bootstrap/tests/test_loop_fidelity_gate.py bootstrap/tests/test_module_merge_lockfile.py bootstrap/tests/test_next_session_local_note.py bootstrap/tests/test_quickstart_sequence.py bootstrap/tests/test_review_and_verification_rules_ship.py bootstrap/tests/test_review_sweep_ships.py bootstrap/tests/test_scaffold.py bootstrap/tests/test_scope_reduction_trap.py bootstrap/tests/test_security_stack.py bootstrap/tests/test_upgrade.py bootstrap/tests/test_upgrade_edit_check_runs_no_project_programs.py bootstrap/tests/test_upgrade_lockfile_path_containment.py bootstrap/tests/test_upgrade_module_additions.py bootstrap/tests/test_verification_boundaries.py bootstrap/tests/test_verify_integrity.py bootstrap/tests/test_writing_rules_ship.py --quality-gate-shuffle-seed=0 --junitxml=/private/tmp/cairn-v07-batch1-30ba0559-supplement.xml
 ```
 
 Exit 0: 1,501 passed, zero failed/skipped/xfail/xpass, 146.65 s pytest
@@ -370,7 +370,7 @@ whole-project Boundary B or C1 completion. Tested SHA:
 `a2af94ce8e0460e66bed36da49e6faa76c1f506d..41797cbcc79a105af5fb74e4c7f7ecea92ea6f57`. Checked paths only: `dev/PLANNING.md`,
 `dev/strategy/2026-11-02-codex-v07-delivery-sequence.md`, and
 `dev/plans/2026-11-04-shared-claims-across-worktrees.md`. The separate committed
-copy was clean before and after. Runtime: `/Users/kendal30/conda_envs/lhm/bin/python3.13`,
+copy was clean before and after. Runtime: `~/conda_envs/lhm/bin/python3.13`,
 Python 3.13.13. JUnit evidence remains outside the copy at
 `/private/tmp/cairn-docjoin-41797cbc.xml`.
 
@@ -386,16 +386,16 @@ Python 3.13.13. JUnit evidence remains outside the copy at
 Exact selection commands (no `AGENTS.md` input, no range override):
 
 ```sh
-/Users/kendal30/conda_envs/lhm/bin/python3.13 tools/test_tiers.py for dev/PLANNING.md
-/Users/kendal30/conda_envs/lhm/bin/python3.13 tools/test_tiers.py for dev/strategy/2026-11-02-codex-v07-delivery-sequence.md
-/Users/kendal30/conda_envs/lhm/bin/python3.13 tools/test_tiers.py for dev/plans/2026-11-04-shared-claims-across-worktrees.md
+~/conda_envs/lhm/bin/python3.13 tools/test_tiers.py for dev/PLANNING.md
+~/conda_envs/lhm/bin/python3.13 tools/test_tiers.py for dev/strategy/2026-11-02-codex-v07-delivery-sequence.md
+~/conda_envs/lhm/bin/python3.13 tools/test_tiers.py for dev/plans/2026-11-04-shared-claims-across-worktrees.md
 ```
 
 The first selected 20 files; the latter two selected zero each. The exact
 single pytest invocation was:
 
 ```sh
-/usr/bin/time -p /Users/kendal30/conda_envs/lhm/bin/python3.13 -m pytest bootstrap/tests/test_board_json_contract.py bootstrap/tests/test_core_dev_folders.py bootstrap/tests/test_finalize_retired_living_state.py bootstrap/tests/test_hardening.py bootstrap/tests/test_install_time_onboarding.py bootstrap/tests/test_intents_tool.py bootstrap/tests/test_module_merge_lockfile.py bootstrap/tests/test_next_session_local_note.py bootstrap/tests/test_onboarding_seed_roster.py bootstrap/tests/test_onboarding_slot_substitution.py bootstrap/tests/test_quickstart_sequence.py bootstrap/tests/test_replacement_tools.py bootstrap/tests/test_scope_reduction_trap.py bootstrap/tests/test_skills_onboarding.py bootstrap/tests/test_upgrade.py bootstrap/tests/test_upgrade_edit_check_runs_no_project_programs.py bootstrap/tests/test_upgrade_lockfile_path_containment.py bootstrap/tests/test_upgrade_module_additions.py bootstrap/tests/test_verify_integrity.py bootstrap/tests/test_verify_stems.py --quality-gate-shuffle-seed=0 --junitxml=/private/tmp/cairn-docjoin-41797cbc.xml
+/usr/bin/time -p ~/conda_envs/lhm/bin/python3.13 -m pytest bootstrap/tests/test_board_json_contract.py bootstrap/tests/test_core_dev_folders.py bootstrap/tests/test_finalize_retired_living_state.py bootstrap/tests/test_hardening.py bootstrap/tests/test_install_time_onboarding.py bootstrap/tests/test_intents_tool.py bootstrap/tests/test_module_merge_lockfile.py bootstrap/tests/test_next_session_local_note.py bootstrap/tests/test_onboarding_seed_roster.py bootstrap/tests/test_onboarding_slot_substitution.py bootstrap/tests/test_quickstart_sequence.py bootstrap/tests/test_replacement_tools.py bootstrap/tests/test_scope_reduction_trap.py bootstrap/tests/test_skills_onboarding.py bootstrap/tests/test_upgrade.py bootstrap/tests/test_upgrade_edit_check_runs_no_project_programs.py bootstrap/tests/test_upgrade_lockfile_path_containment.py bootstrap/tests/test_upgrade_module_additions.py bootstrap/tests/test_verify_integrity.py bootstrap/tests/test_verify_stems.py --quality-gate-shuffle-seed=0 --junitxml=/private/tmp/cairn-docjoin-41797cbc.xml
 ```
 
 **Timing disposition**: the 30-second iteration diagnostic was exceeded.
@@ -420,7 +420,7 @@ changed. The Maintainer's chat correction arrived after pytest started and
 explicitly authorized prose gates, not another reader run, for those labels.
 Thus the pytest result below does not claim those later bytes were tested.
 The separate committed copy was clean before and after checks at both SHAs.
-Runtime: `/Users/kendal30/conda_envs/lhm/bin/python3.13`, Python 3.13.13.
+Runtime: `~/conda_envs/lhm/bin/python3.13`, Python 3.13.13.
 
 The runbook's local fetch of the existing anchor returned
 `977b5250abed59badd06b4940dccd39324644705`. Its roster matched the raw anchor
@@ -440,8 +440,8 @@ No new trust root, signature or source-anchor change was made.
 Exact selection and single pytest invocation; XML is outside the copy:
 
 ```sh
-/usr/bin/time -p /Users/kendal30/conda_envs/lhm/bin/python3.13 tools/test_tiers.py for dev/PLANNING.md
-/usr/bin/time -p /Users/kendal30/conda_envs/lhm/bin/python3.13 -m pytest bootstrap/tests/test_board_json_contract.py bootstrap/tests/test_core_dev_folders.py bootstrap/tests/test_finalize_retired_living_state.py bootstrap/tests/test_hardening.py bootstrap/tests/test_install_time_onboarding.py bootstrap/tests/test_intents_tool.py bootstrap/tests/test_module_merge_lockfile.py bootstrap/tests/test_next_session_local_note.py bootstrap/tests/test_onboarding_seed_roster.py bootstrap/tests/test_onboarding_slot_substitution.py bootstrap/tests/test_quickstart_sequence.py bootstrap/tests/test_replacement_tools.py bootstrap/tests/test_scope_reduction_trap.py bootstrap/tests/test_skills_onboarding.py bootstrap/tests/test_upgrade.py bootstrap/tests/test_upgrade_edit_check_runs_no_project_programs.py bootstrap/tests/test_upgrade_lockfile_path_containment.py bootstrap/tests/test_upgrade_module_additions.py bootstrap/tests/test_verify_integrity.py bootstrap/tests/test_verify_stems.py --quality-gate-shuffle-seed=0 --maxfail=1 --junitxml=/private/tmp/cairn-final-board-737797db.xml -q
+/usr/bin/time -p ~/conda_envs/lhm/bin/python3.13 tools/test_tiers.py for dev/PLANNING.md
+/usr/bin/time -p ~/conda_envs/lhm/bin/python3.13 -m pytest bootstrap/tests/test_board_json_contract.py bootstrap/tests/test_core_dev_folders.py bootstrap/tests/test_finalize_retired_living_state.py bootstrap/tests/test_hardening.py bootstrap/tests/test_install_time_onboarding.py bootstrap/tests/test_intents_tool.py bootstrap/tests/test_module_merge_lockfile.py bootstrap/tests/test_next_session_local_note.py bootstrap/tests/test_onboarding_seed_roster.py bootstrap/tests/test_onboarding_slot_substitution.py bootstrap/tests/test_quickstart_sequence.py bootstrap/tests/test_replacement_tools.py bootstrap/tests/test_scope_reduction_trap.py bootstrap/tests/test_skills_onboarding.py bootstrap/tests/test_upgrade.py bootstrap/tests/test_upgrade_edit_check_runs_no_project_programs.py bootstrap/tests/test_upgrade_lockfile_path_containment.py bootstrap/tests/test_upgrade_module_additions.py bootstrap/tests/test_verify_integrity.py bootstrap/tests/test_verify_stems.py --quality-gate-shuffle-seed=0 --maxfail=1 --junitxml=/private/tmp/cairn-final-board-737797db.xml -q
 ```
 
 The prose group invokes `scripts/claim_check.py` once per named path,

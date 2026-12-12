@@ -96,7 +96,7 @@ None.
 
 **Tested commit**: `c8542891aefa823888d5aff70b99e4b01b740fa4`.
 **Reviewed range**: `34be76348127f85942698d85a03ba74c2a420112..c8542891aefa823888d5aff70b99e4b01b740fa4` (implementation commit).
-**Interpreter/runtime**: `/Users/kendal30/conda_envs/general/bin/python3.13` — Python 3.13.5.
+**Interpreter/runtime**: `~/conda_envs/general/bin/python3.13` — Python 3.13.5.
 **Pre-run state**: clean Git clone at the tested commit; `git status --porcelain` empty.
 **Post-run state**: clean; `git status --porcelain` empty, `git diff --check` passed, and HEAD unchanged.
 

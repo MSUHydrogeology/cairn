@@ -15,7 +15,7 @@ Pinning by exact name is not the best way to do that job: every move or rename m
 
 ## Method
 
-Measured at commit `42d906b44` (2026-12-08) on the Mac with `/Users/kendal30/conda_envs/cairn/bin/python`:
+Measured at commit `42d906b44` (2026-12-08) on the Mac with `~/conda_envs/cairn/bin/python`:
 
 - Read every live file that names the manifest or its lists (`git grep`, archives excluded): mainly `tests/conftest.py`, `dev/release/check_release_test_members.py`, `dev/tools/graph_release.py`, `dev/tools/test_graph_roster.py`, `dev/tools/test_graph_plugin.py` and `tests/test_security_marker.py`.
 - Counted rows with `validated_native_only_nodes()`: 29 `nt`, 299 `posix`; every listed path exists.

@@ -398,7 +398,7 @@ second AST ceremony.
 
 ### Execution evidence
 
-Run under `/Users/kendal30/conda_envs/lhm/bin/python3.13` (Python 3.13.13,
+Run under `~/conda_envs/lhm/bin/python3.13` (Python 3.13.13,
 PyYAML 6.0.3), 2026-08-03:
 
 * Direct comparison: **10 of 10** table rows diverged.

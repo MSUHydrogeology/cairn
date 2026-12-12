@@ -209,7 +209,7 @@ families, claim-check exclusions, and required prose gates.
 
 **Reviewed range**: `49e6a59123b88bf954d1b5ee4e7a6a6ba2b0fc05`..`dadb4e404559f12bb74bb2031d70737d5d908d46`
 
-**Interpreter/runtime**: `/Users/kendal30/conda_envs/lhm/bin/python3.13`, Python 3.13.13, pytest 9.0.3
+**Interpreter/runtime**: `~/conda_envs/lhm/bin/python3.13`, Python 3.13.13, pytest 9.0.3
 
 **Pre-run state**: clean detached worktree at the tested commit.
 
@@ -283,7 +283,7 @@ certification, code review, or push occurred.
 2. **Best alternative.** The small condition matching the installer's existing classification is sufficient; no additional path or abstraction improves this fix -- `bootstrap/_scaffold/install.py::write_local_env` and `git show a41787a7 -- tools/session.py`.
 3. **What would show it wrong?** A malformed `.git` directory or regular pointer reaching a sub-tool, or an absent/nested root refusing, would break this result -- falsification ledger below.
 
-**Falsification ledger** (isolated detached worktree at the reviewed commit; `/Users/kendal30/conda_envs/lhm/bin/python3.13`, Python 3.13.13):
+**Falsification ledger** (isolated detached worktree at the reviewed commit; `~/conda_envs/lhm/bin/python3.13`, Python 3.13.13):
 
 * Ran `python -m pytest bootstrap/tests/test_git_interpreter_binding_portable.py -q`: 14 passed in 1.40s, including the new handoff-entry test. This is a control run, not the independent challenge.
 * Through `_resolve_interpreter`, an empty `.git` directory raised `LifecycleError("git could not resolve the worktree root")`; a regular pointer to a missing administration directory raised `LifecycleError(".git pointer target could not be inspected")`. Neither fell back. The new test drives `session-end --prepare-handoff --dry-run` and asserts `_surface_intents` was not reached.
@@ -319,7 +319,7 @@ record; unknown dependencies are not claimed covered.
 
 **Reviewed range**: `49e6a59123b88bf954d1b5ee4e7a6a6ba2b0fc05`..`1acf7eccf6fa7abd6f666228655faf944bbd6031`
 
-**Interpreter/runtime**: `/Users/kendal30/conda_envs/lhm/bin/python3.13`, Python 3.13.13, pytest 9.0.3, macOS.
+**Interpreter/runtime**: `~/conda_envs/lhm/bin/python3.13`, Python 3.13.13, pytest 9.0.3, macOS.
 
 **Pre/post state**: clean detached worktree at the tested commit; test caches are ignored.
 
@@ -360,7 +360,7 @@ certification run occurred.
 
 **CR2 -- blocking: shipped resolver branch lacks its mapped test.** The coverage inventory requires the portable file to exercise both session copies through the session entry point. Its `_session_module()` calls use only `SESSION_PATH`, which points to `tools/session.py`; `test_skills_install.py` runs the installed CLI only for an ordinary repository. The clean wide result therefore does not establish the shipped malformed-administration branch through the mapped test. **Satisfier:** add a shipped-copy case to `test_git_interpreter_binding_portable.py` that drives `main()` with an invalid `.git` entry and asserts no sub-tool launch, then record fresh final-commit Boundary B results. Keep the native Windows criterion open until demonstrated there.
 
-**Falsification ledger** (isolated detached worktree at `534e731e`; `/Users/kendal30/conda_envs/lhm/bin/python3.13`, Python 3.13.13):
+**Falsification ledger** (isolated detached worktree at `534e731e`; `~/conda_envs/lhm/bin/python3.13`, Python 3.13.13):
 
 * `cmp -s tools/session.py templates/skills/_lib/session.py` returned 0. `python -m pytest bootstrap/tests/test_git_interpreter_binding_portable.py bootstrap/tests/test_skills_install.py -q` returned 19 passed in 1.83s. These controls establish current byte parity and ordinary installed execution, not a mapped shipped malformed-administration assertion.
 * Imported `templates/skills/_lib/session.py`, supplied a temporary root containing an empty `.git` directory, and drove `main(["session-end", "--prepare-handoff", "--dry-run"])` with `_repo_root` set to that root. It returned 1 with `git could not resolve the worktree root`, and `_surface_intents` was not called. This direct challenge found no shipped behavior defect.
@@ -376,7 +376,7 @@ claimed covered. **Certified by**: pending.
 
 **Tested commit**: `13fae5bbd9a0e2aad6722f9cf21ef9ee2da9202a`.
 **Reviewed range**: `49e6a59123b88bf954d1b5ee4e7a6a6ba2b0fc05`..`13fae5bbd9a0e2aad6722f9cf21ef9ee2da9202a`.
-**Interpreter/runtime**: `/Users/kendal30/conda_envs/lhm/bin/python3.13`, Python 3.13.13, pytest 9.0.3, macOS.
+**Interpreter/runtime**: `~/conda_envs/lhm/bin/python3.13`, Python 3.13.13, pytest 9.0.3, macOS.
 **Pre/post state**: clean detached worktree at the tested commit; test caches are ignored.
 
 The 13 pytest files listed in Verification ran together: **569 passed in
@@ -410,7 +410,7 @@ full certification run occurred.
 2. **Best alternative.** The shared parameterized test is the smallest way to cover the two committed copies while retaining the same no-launch assertion -- `git show 13fae5bb -- bootstrap/tests/test_git_interpreter_binding_portable.py`.
 3. **What would show it wrong?** If changing either copy back to fallback left both tests green, the mapped coverage claim would fail -- separate source and shipped mutation results below.
 
-**Falsification ledger** (three separate detached worktrees at `e063ae4e`; `/Users/kendal30/conda_envs/lhm/bin/python3.13`, Python 3.13.13):
+**Falsification ledger** (three separate detached worktrees at `e063ae4e`; `~/conda_envs/lhm/bin/python3.13`, Python 3.13.13):
 
 * Unmodified control: `python -m pytest bootstrap/tests/test_git_interpreter_binding_portable.py::test_invalid_git_directory_refuses_handoff_before_subtool -q` returned **2 passed** in 0.10s; its source and shipped parameters both refused before `_surface_intents`.
 * Source mutant: in a separate copy, replaced the source resolver's `and not (dotgit.exists() or dotgit.is_symlink())` guard with `and True`. The same command returned **1 failed (source), 1 passed (shipped)** in 0.15s; source `main()` returned 0 and continued into handoff preparation. **Killed.**
@@ -435,7 +435,7 @@ full certification run occurred.
 
 **WR2 -- required Windows path coverage is incomplete.** The new test makes directory junctions at `.git`, a regular pointer's administration target, and the `cairn` binding directory. It never makes a reparse point at the `local-env.json` leaf, and checks `_resolve_interpreter` and `write_local_env` directly rather than exercising the session and installer entry points that the coverage inventory requires. Its sentinel assertion proves only that a separate file in the outside directory was unchanged. **Satisfier:** add a native Windows binding-leaf reparse case with refusal and no-launch/no-outside-write assertions through both public paths; exercise the existing junction locations through those paths as mapped, or record any genuinely unsupported link type as an open C2 case.
 
-**Falsification ledger** (isolated `git archive` extraction of `9bc82798`; `/Users/kendal30/conda_envs/lhm/bin/python3.13`, Python 3.13.13, macOS):
+**Falsification ledger** (isolated `git archive` extraction of `9bc82798`; `~/conda_envs/lhm/bin/python3.13`, Python 3.13.13, macOS):
 
 * Unmodified control: `python -m pytest bootstrap/tests/test_git_interpreter_binding_portable.py -q` returned **15 passed, 6 skipped** in 1.38s. The six new Windows parameters were skipped here; this measures collection, not their behavior on Windows.
 * `python scripts/run_windows_interpreter_binding.py` returned **2** with “Native Windows is required”; no Windows evidence was collected.
@@ -457,7 +457,7 @@ full certification run occurred.
 2. **Best alternative.** The amended runner and shared parameterized test reuse the existing test file and cover WR1/WR2 without a second Windows harness -- `git show 1c57bea4 69ba2df3 -- scripts/run_windows_interpreter_binding.py bootstrap/tests/test_git_interpreter_binding_portable.py`.
 3. **What would show it wrong?** A dirty status or skipped testcase yielding runner success, or a leaf link reaching the session sub-tool or altering the external sentinel, would defeat this preparation; see the targeted probes below.
 
-**Falsification ledger** (isolated `git archive` extraction of `69ba2df3`; `/Users/kendal30/conda_envs/lhm/bin/python3.13`, Python 3.13.13, macOS):
+**Falsification ledger** (isolated `git archive` extraction of `69ba2df3`; `~/conda_envs/lhm/bin/python3.13`, Python 3.13.13, macOS):
 
 * Unmodified portable control: `python -m pytest bootstrap/tests/test_git_interpreter_binding_portable.py -q` returned **15 passed, 8 skipped** in 1.20s. The eight Windows parameters were collected but not executed here.
 * Imported the committed runner with a stubbed Windows `os.name` and subprocess results, supplying a dirty tracked status, a clean status plus JUnit `<skipped/>`, and a clean status plus an unskipped testcase. Its exits were **2, 2, 0**, respectively. This proves those control-flow branches, not native Windows behavior.
@@ -492,7 +492,7 @@ runner preparation are included. Unknown dependencies are not claimed covered.
 
 **Tested commit**: `a2f7bbf9a31bf55b6b90841805c0823585a406f3`.
 **Reviewed range**: `49e6a59123b88bf954d1b5ee4e7a6a6ba2b0fc05`..`a2f7bbf9a31bf55b6b90841805c0823585a406f3`.
-**Interpreter/runtime**: `/Users/kendal30/conda_envs/lhm/bin/python3.13`, Python 3.13.13, pytest 9.0.3, macOS.
+**Interpreter/runtime**: `~/conda_envs/lhm/bin/python3.13`, Python 3.13.13, pytest 9.0.3, macOS.
 **Pre/post state**: clean detached worktree at the tested commit; test caches are ignored.
 
 The 13 pytest files named in Verification ran together: **569 passed, 8

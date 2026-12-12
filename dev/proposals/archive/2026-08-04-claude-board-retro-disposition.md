@@ -1052,7 +1052,7 @@ implementing change edits a **shared communication file**, so it gets an
 independent read before the archive"*
 **Reviewed**: `bfb3875` ("board-retro-disposition: the hygiene pass (H1-H5)"),
 one file, +48/-10, against its parent `5c752ab`
-**Interpreter**: `/Users/kendal30/conda_envs/lhm/bin/python3.13` (Python
+**Interpreter**: `~/conda_envs/lhm/bin/python3.13` (Python
 3.13.13, the canonical interpreter per `bootstrap/DEPENDENCY_BUDGET.md`). The
 ambient `python3` here is 3.12.9; both checkers were run under both and returned
 identical output.

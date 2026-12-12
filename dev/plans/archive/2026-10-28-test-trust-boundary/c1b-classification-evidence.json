@@ -44,7 +44,7 @@
   "classification_rule": "Protect the accepted 27-file floor and all 12 explicit controlling modules. Beyond that floor, protect actual tests of executable/instruction trust, authority/provenance, containment, hostile-input or output safety, secret handling, install integrity, named high-risk neutrality/licensing and security gate enforcement. Ordinary workflow/documentation/advisory/correctness checks remain ordinary when they do not implement such a defense. A mixed file remains wholly protected. Names alone do not determine membership.",
   "collection": {
     "command": [
-      "/Users/kendal30/conda_envs/lhm/bin/python3.13",
+      "~/conda_envs/lhm/bin/python3.13",
       "-m",
       "pytest",
       "--collect-only",

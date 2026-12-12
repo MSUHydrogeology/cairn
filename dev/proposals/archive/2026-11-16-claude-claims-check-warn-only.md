@@ -133,7 +133,7 @@ This accepts the proposal as revised (`light` tier, no plan), using the `CHANGEL
 
 **Commits**: `dc6e4ffb` (both `conflict.py` copies and `bootstrap/tests/test_intents_tool.py`), `dee3626a` (the five documents in item 2). Items 1-3 done as written; item 4 is a Decision-only record. **Elapsed**: about 14 minutes (12:21 to 12:35 EST). **Tokens**: unknown.
 
-**Run (interpreter `/Users/kendal30/conda_envs/lhm/bin/python3.13`)**
+**Run (interpreter `~/conda_envs/lhm/bin/python3.13`)**
 - Test file before the code change: one failure, the new `test_no_config_warns_on_cross_claim_by_default` (exit 1, not 0), so the ten `enforce=block` edits did not break anything on the old default.
 - Same file after: 199 passed, 1 skipped (127 s). The skip was not examined.
 - Five tests that read the edited docs (`test_writing_rules_ship`, `test_review_stance_in_shipped_files`, `test_review_sweep_ships`, `test_incident_trackers_module`, `test_coordination_broad_intent`): 50 passed.

@@ -275,7 +275,7 @@ Assurance path: high-assurance
 **Findings**: raised (2 blocking, 8 non-blocking)
 **Verdict**: REVISE
 
-**Method.** I extracted `ac47a584` with `git archive` into a fresh folder, ran the three profile installs there with `/Users/kendal30/conda_envs/lhm/bin/python3.13` (3.13.13), read the cited files, and ran only read-only probes. I ran no test and no suite. I did not read either adopter repository or the sibling NEXT_SESSION proposal.
+**Method.** I extracted `ac47a584` with `git archive` into a fresh folder, ran the three profile installs there with `~/conda_envs/lhm/bin/python3.13` (3.13.13), read the cited files, and ran only read-only probes. I ran no test and no suite. I did not read either adopter repository or the sibling NEXT_SESSION proposal.
 
 **Foundations**
 
@@ -590,7 +590,7 @@ Assurance path: high-assurance
 **Findings**: raised (4 conditions, 2 recommendations)
 **Verdict**: clears on conditions -- SR1 to SR4 answered in the Response as written below; no second Security Review round.
 
-**Method.** `git archive` of `4f087056` into the scratch folder `/private/tmp/claude-501/-Users-kendal30-Code-cairn/79ada448-b159-4255-b0ea-444b74328be1/scratchpad/sr`, plus a copy of it with the nine templates deleted and `_ALWAYS_ON_MAPPINGS = ()` (not the real change; it tests what the engine does when the files stop shipping). Python 3.13.13 (`/Users/kendal30/conda_envs/lhm/bin/python3.13`). One collaborative-team install by the old engine, then one copy per probe. No test, no suite, no `CAIRN_FULL_SUITE`, no baseline or manifest write, no adopter repository. Something emptied most of that folder mid-review; I did not find what. Every figure below was read before that.
+**Method.** `git archive` of `4f087056` into the scratch folder `/private/tmp/claude-501/-Users-<user>-Code-cairn/79ada448-b159-4255-b0ea-444b74328be1/scratchpad/sr`, plus a copy of it with the nine templates deleted and `_ALWAYS_ON_MAPPINGS = ()` (not the real change; it tests what the engine does when the files stop shipping). Python 3.13.13 (`~/conda_envs/lhm/bin/python3.13`). One collaborative-team install by the old engine, then one copy per probe. No test, no suite, no `CAIRN_FULL_SUITE`, no baseline or manifest write, no adopter repository. Something emptied most of that folder mid-review; I did not find what. Every figure below was read before that.
 
 **Foundations**
 

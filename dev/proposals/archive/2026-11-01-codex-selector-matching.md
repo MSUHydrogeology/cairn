@@ -201,7 +201,7 @@ Elapsed: approximately 5 seconds for the selector-scoped checks; tokens: unknown
 
 **Tested commit**: `71ac7ae176177ac67a2e0e75b8c8565ed7eaafa9`.
 
-**Interpreter/runtime**: `/Users/kendal30/conda_envs/lhm/bin/python`, Python 3.13.13.
+**Interpreter/runtime**: `~/conda_envs/lhm/bin/python`, Python 3.13.13.
 
 **Pre-run state**: clean Git-backed copy at the tested commit.
 

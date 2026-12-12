@@ -248,7 +248,7 @@ under concurrent load, not a benchmark, benefit claim or certification.
 
 ## Iteration verification -- Codex Terra (MEDIUM) -- 2026-11-05
 
-Canonical interpreter: `/Users/kendal30/conda_envs/lhm/bin/python3.13`,
+Canonical interpreter: `~/conda_envs/lhm/bin/python3.13`,
 Python 3.13.13. Git-backed checking copies had clean pre/post states, branch
 `0.7-dev`, and the existing `refs/cairn/gate-anchor` at
 `977b5250abed59badd06b4940dccd39324644705`. The parent verified that anchor's

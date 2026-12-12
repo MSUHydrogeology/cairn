@@ -381,10 +381,10 @@ implementing commit.
 ### 1. Falsification Ledger
 
 * **Surfaces probed**:
-  - Examined the implementation of `_is_default_exempt` and the updated `_DEFAULT_EXEMPT_PATHS` and `_DEFAULT_EXEMPT_PREFIXES` in [claim_check.py](file:///Users/kendal30/Code/cairn/templates/modules/default-on/claim_check.py#L408-L470).
-  - Validated that the copy in [scripts/claim_check.py](file:///Users/kendal30/Code/cairn/scripts/claim_check.py) is byte-identical to the template source.
+  - Examined the implementation of `_is_default_exempt` and the updated `_DEFAULT_EXEMPT_PATHS` and `_DEFAULT_EXEMPT_PREFIXES` in [claim_check.py](file://~/Code/cairn/templates/modules/default-on/claim_check.py#L408-L470).
+  - Validated that the copy in [scripts/claim_check.py](file://~/Code/cairn/scripts/claim_check.py) is byte-identical to the template source.
   - Verified the 7 added `claim-check-allow` directives in the files changed by the commit to ensure they are minimal and correct.
-  - Verified that restoring the `.gitkeep` file in [strategy/archive/.gitkeep](file:///Users/kendal30/Code/cairn/templates/core/dev/strategy/archive/.gitkeep) is correct because `dev/strategy/README.md` explicitly links `archive/`, whereas proposals/archive and plans/archive do not have linking READMEs in templates.
+  - Verified that restoring the `.gitkeep` file in [strategy/archive/.gitkeep](file://~/Code/cairn/templates/core/dev/strategy/archive/.gitkeep) is correct because `dev/strategy/README.md` explicitly links `archive/`, whereas proposals/archive and plans/archive do not have linking READMEs in templates.
 
 * **Negative / edge-case attempt**:
   - Traced the `_is_default_exempt` function logic for negative cases to ensure that:
@@ -394,7 +394,7 @@ implementing commit.
 
 * **Verification**:
   - Ran `python scripts/check_cairn.py` over the entire repository to confirm that all 69 + 3 path-claim errors have been resolved (exited with code `0` / OK).
-  - Ran `python -m pytest bootstrap/tests` to verify the 5 new tests in [test_claim_check_module.py](file:///Users/kendal30/Code/cairn/bootstrap/tests/test_claim_check_module.py#L282-L332) pass successfully, pinning the exact matching, prefix matching, slash-termination, suffix rejection, and committed-file verification.
+  - Ran `python -m pytest bootstrap/tests` to verify the 5 new tests in [test_claim_check_module.py](file://~/Code/cairn/bootstrap/tests/test_claim_check_module.py#L282-L332) pass successfully, pinning the exact matching, prefix matching, slash-termination, suffix rejection, and committed-file verification.
 
 * **Residual risk**:
   - Pre-existing AST baseline failures (`test_ast_attest.py` failures under Python 3.12 due to minor version serialization differences) remain present (tracked as issue #1). This is unrelated to the self-host compatibility changes.

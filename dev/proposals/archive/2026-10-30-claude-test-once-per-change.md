@@ -274,7 +274,7 @@ omission output. Focused Python 3.13.5 checks passed: 152 tests in 0.39s.
 **Boundary B mode**: wide. **Certified by**: pending.
 **Tested SHA**: `61e0353d171130cad2ea927bf63f5a14bd608488`.
 **Reviewed range**: `f7245a8271b7784316601284cee62a4d26fe17c6..61e0353d171130cad2ea927bf63f5a14bd608488` (test-once implementation `d2ab8d87` and selector fix `61e0353d`; the range also contains unrelated committed work).
-**Interpreter**: Python 3.13.5 at `/Users/kendal30/conda_envs/general/bin/python3.13`.
+**Interpreter**: Python 3.13.5 at `~/conda_envs/general/bin/python3.13`.
 **Tree**: separate checkout; clean before and after (`git status --porcelain` empty).
 
 **Surfaces**: governing instructions and shipped copy, plan template and shipped copy, planning and review doctrine, selector, selector tests, verification-boundary tests, and shipped-rule tests. Mapped tests: `test_incident_trackers_module.py`, `test_install_module.py`, `test_onboarding_seed_roster.py`, `test_presets.py`, `test_replacement_tools.py`, `test_review_and_verification_rules_ship.py`, `test_scientific_check_guidance_ships.py`, `test_session_routines.py`, `test_status_vocabulary_advisory.py`, `test_test_tiers.py`, and `test_verification_boundaries.py`.

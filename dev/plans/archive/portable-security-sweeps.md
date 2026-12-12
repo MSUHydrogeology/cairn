@@ -2684,7 +2684,7 @@ worktree acceptance fixture and retain the external-include negative fixture.
 ### Verification and bounds
 
 The detached-HEAD, executable-replacement, and linked-worktree results above
-were executed under `/Users/kendal30/conda_envs/lhm/bin/python3.13` (3.13.13)
+were executed under `~/conda_envs/lhm/bin/python3.13` (3.13.13)
 with `PYTHONDONTWRITEBYTECODE=1`. The focused module suite reached **150 passed,
 8 failed**; all eight failures are admission-canary tests whose loopback socket
 creation is prohibited by this review sandbox (`PermissionError: [Errno 1]`),
@@ -2900,7 +2900,7 @@ stays `open`.
 | field | value |
 |---|---|
 | Implementing commits (reviewed range) | `8daecd2`, `c4750e2`, `47ad13a`, `afe7573`, `c01b7ce`, `07afef1`, `27817b6`, `170255d`, `f7eb298`, `d363368`, `b4882e0`, `1fd72e2`, `1f81b14`, `151c33d` (Chunks A-A.3, B-B.2, C-C.2, D-D.2, E-E.2, F, H), `bedde4b` (Code review), `0e8562a`, `16d8e41`, `cce60a3` (CR1-CR3 correction + Sharpening) |
-| Interpreter | `/Users/kendal30/conda_envs/lhm/bin/python3.13`, Python **3.13.13** |
+| Interpreter | `~/conda_envs/lhm/bin/python3.13`, Python **3.13.13** |
 | Command | `PYTHONDONTWRITEBYTECODE=1 python -m pytest bootstrap/tests -q` |
 | Outcome | **2588 passed, 4 failed**, 3 warnings, 360.34s (0:06:00) |
 | Non-pass disposition | all 4 pre-existing and unrelated to this plan -- see below |
@@ -2992,9 +2992,9 @@ This section is append-only once written.
 ### Verification & Falsification Ledger
 
 * **Boundary B/C Verification**:
-  - Interpreter: `/Users/kendal30/conda_envs/lhm/bin/python3.13` (Python 3.13.13), `PYTHONDONTWRITEBYTECODE=1`.
+  - Interpreter: `~/conda_envs/lhm/bin/python3.13` (Python 3.13.13), `PYTHONDONTWRITEBYTECODE=1`.
   - SHA / Range: `934e4e8` (`as_of 2026-08-10`).
-  - Command: `PYTHONDONTWRITEBYTECODE=1 /Users/kendal30/conda_envs/lhm/bin/python3.13 -m pytest bootstrap/tests/test_portable_security_sweeps.py -q`
+  - Command: `PYTHONDONTWRITEBYTECODE=1 ~/conda_envs/lhm/bin/python3.13 -m pytest bootstrap/tests/test_portable_security_sweeps.py -q`
   - Outcome: **163 passed in 21.14s** (0 failed, 0 skipped, 0 xfailed).
 
 * **Twin Parity**:

@@ -218,7 +218,7 @@ The proposal sees a true conflict: the rule that archives early and the rule tha
 
 ### What I checked
 
-Against the tree at `ca158907`. Python 3.13 (`/Users/kendal30/conda_envs/lhm/bin/python3.13`) for the tools. Nothing was written but this section. `CAIRN_FULL_SUITE` was not set, and no test was run, so the "would not redden" statements below are read from the tests, not measured.
+Against the tree at `ca158907`. Python 3.13 (`~/conda_envs/lhm/bin/python3.13`) for the tools. Nothing was written but this section. `CAIRN_FULL_SUITE` was not set, and no test was run, so the "would not redden" statements below are read from the tests, not measured.
 
 | # | Check | Result |
 |---|---|---|

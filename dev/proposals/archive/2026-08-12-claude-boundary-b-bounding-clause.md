@@ -522,7 +522,7 @@ obligation. The proposal's §6 asked for exactly this tier and this scope.
 its own parent `6701cb310f3a50d04cbb0c6b7a7b2636efb07170` (other agents
 committed concurrently; `e249424`, `be73851`, `137e48a` are excluded).
 **Reviewed proposal blob**: `b76ec7cfd4741d6141cda0941f25ce13ea897ff8`
-**Interpreter**: `/Users/kendal30/conda_envs/lhm/bin/python3.13` (Python 3.13.x).
+**Interpreter**: `~/conda_envs/lhm/bin/python3.13` (Python 3.13.x).
 
 **Verdict**: Accept-with-followups
 

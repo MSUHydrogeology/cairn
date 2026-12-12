@@ -136,7 +136,7 @@ against the live module. The plan must additionally:
 ## Review -- Codex -- 2026-08-04
 
 **Model**: Codex, based on GPT-5. External, different-agent-type review at
-`34a3f18`, using `/Users/kendal30/conda_envs/lhm/bin/python3.13` (Python
+`34a3f18`, using `~/conda_envs/lhm/bin/python3.13` (Python
 3.13.13).
 
 **Structural-independence stance.** The author is Claude; I am a different

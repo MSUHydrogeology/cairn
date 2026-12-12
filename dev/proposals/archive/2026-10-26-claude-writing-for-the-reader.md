@@ -768,7 +768,7 @@ incident; and version 1.0 ships all 17 rules.
 **Model**: claude-sonnet-5-5
 **Tier**: usual (the implementing commit of an accepted proposal, no plan; fresh session, not the implementer)
 **Reviewed**: `4a88ca82` ("Cairn Plain Language: ship the 17-rule writing standard"), 8 files, +393/-10, against its parent. The binding text is the opening proposal as amended by the Revision of 2026-10-26, then the Decision at `2f529e66`.
-**Interpreter**: `/Users/kendal30/conda_envs/lhm/bin/python3.13` (Python 3.13.13). Everything that wrote ran in detached worktrees of `4a88ca82` and of `4a88ca82^`, or in scratch installs. The main tree was only read.
+**Interpreter**: `~/conda_envs/lhm/bin/python3.13` (Python 3.13.13). Everything that wrote ran in detached worktrees of `4a88ca82` and of `4a88ca82^`, or in scratch installs. The main tree was only read.
 
 ### Foundations
 

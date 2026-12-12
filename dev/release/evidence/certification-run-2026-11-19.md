@@ -1,6 +1,6 @@
 # Certifying runs of 2026-11-19 (v0.8 candidate, Mac)
 
-A record of two full certifying runs on the Mac and the repairs between them. Interpreter: Python 3.13.13 (`/Users/kendal30/conda_envs/lhm/bin/python3.13`), pytest 9.0.3. Commands: the release block of `release/RELEASE_PROCESS.md` (`CAIRN_FULL_SUITE=1 python -m pytest tests --quality-gate-shuffle-seed=0 --junitxml=<report>`, then `python release/check_release_test_members.py`), then `python tests/quality_gate.py --sub neutrality --sub redundancy` and `python tests/check_cairn.py`. Each run started on a clean committed tree. This is evidence for the release, not the strict native records (those follow the re-anchor, at the final commit).
+A record of two full certifying runs on the Mac and the repairs between them. Interpreter: Python 3.13.13 (`~/conda_envs/lhm/bin/python3.13`), pytest 9.0.3. Commands: the release block of `release/RELEASE_PROCESS.md` (`CAIRN_FULL_SUITE=1 python -m pytest tests --quality-gate-shuffle-seed=0 --junitxml=<report>`, then `python release/check_release_test_members.py`), then `python tests/quality_gate.py --sub neutrality --sub redundancy` and `python tests/check_cairn.py`. Each run started on a clean committed tree. This is evidence for the release, not the strict native records (those follow the re-anchor, at the final commit).
 
 | Run | Commit | Started | Pytest | Member check | Quality gate | Document check |
 |---|---|---|---|---|---|---|

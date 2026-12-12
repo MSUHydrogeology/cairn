@@ -104,7 +104,7 @@ Earlier in the same exchange: "Graph runs is totally fine".
 **Files (one commit, explicit paths).** `dev/tools/archive.py` and `dev/tools/test_graph_run.py`, each with its shipped copy `templates/modules/default-on/archive.py` and `templates/modules/default-on/test_graph_run.py`. `cmp` shows each pair byte-identical. `tests/test_archive.py` (header and commit line; one new test: a run inside a declared step lands in that step's Test time) and `tests/test_test_graph_port.py` (one new test: `_log_run` appends one well-formed line; the test calls the helper directly and runs no graph).
 
 **Checks run (measured).**
-- Focused pytest, cairn environment (`/Users/kendal30/conda_envs/cairn/bin/python`), 2 files, 6 tests: 6 passed in 7.8 s.
+- Focused pytest, cairn environment (`~/conda_envs/cairn/bin/python`), 2 files, 6 tests: 6 passed in 7.8 s.
 - Rerun check in a scratch repository (not committed): a second archive pass leaves one Commits line and identical output; an old table with the Wait column is replaced by the new table.
 
 **Checks not run.** No test-graph run on any host (Maintainer order). No full suite. No real archive of a real plan: this Mac has no runs log and no saved meter report, so the Test time cells read "unknown" until a graph run is recorded after ship.

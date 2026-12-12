@@ -37,7 +37,7 @@ correct tier is External.
 
 The engine suite has grown past the point where an implementing agent
 runs it comfortably. Measured **2026-08-10** under the canonical
-interpreter (`/Users/kendal30/conda_envs/lhm/bin/python3.13`, Python
+interpreter (`~/conda_envs/lhm/bin/python3.13`, Python
 3.13.13):
 
 ```

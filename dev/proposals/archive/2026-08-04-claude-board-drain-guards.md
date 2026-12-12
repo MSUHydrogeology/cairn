@@ -160,7 +160,7 @@ push through.
 **Model**: claude-opus-5
 **Reviewed at**: `99c8d55` (proposal open), which is also HEAD; working tree
 clean apart from untracked `.claude/` and `dev/measurement/` artifacts.
-**Interpreter for every figure below**: `/Users/kendal30/conda_envs/lhm/bin/python3.13`
+**Interpreter for every figure below**: `~/conda_envs/lhm/bin/python3.13`
 (Python 3.13.13), the canonical interpreter, with `bandit` 1.9.4 present.
 **Suite baseline**: `python -m pytest bootstrap/tests` -> **1959 passed, 0
 failed, 0 skipped**, 278.58s.

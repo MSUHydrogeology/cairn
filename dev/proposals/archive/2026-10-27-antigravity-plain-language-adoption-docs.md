@@ -342,7 +342,7 @@ The contract's four findings were rewritten to what each abstract supports: Mark
 
 ### Boundary B record
 
-* **Boundary B mode**: bounded. **Interpreter**: Python 3.13.13 (`/Users/kendal30/conda_envs/lhm/bin/python3.13`). **Certified by**: pending.
+* **Boundary B mode**: bounded. **Interpreter**: Python 3.13.13 (`~/conda_envs/lhm/bin/python3.13`). **Certified by**: pending.
 * **Touched surfaces**: `docs/plain-language.md` (prose, one fenced block, no executable snippet), `doctrine/rationale.md` (one paragraph in Anchor 16). Both ordinary prose; no contract surface (install contract, fidelity or gate manifest, lockfile schema, `scaffold.py --manifest`) and no trust-ceremony surface; neither file is in `dev/.cairn/cairn-lock.yml`.
 * **Tests run**: the 12 doc-reading files the contract lists (`test_writing_rules_ship`, `test_comprehension_floor`, `test_review_stance_in_shipped_files`, `test_incident_trackers_module`, `test_replacement_tools`, `test_doc_governance`, `test_doc_drift_tools`, `test_documentation_plan_module`, `test_board_json_contract`, `test_skills_matrix`, `test_presets`, `test_link_check_exclusions`): 668 passed. The search for other owners (`grep -rl "plain-language\|rationale.md" bootstrap/tests`) found five files; four are in that list, and the fifth is the gate-manifest fixture, which lists test node ids and does not hash these files.
 * **Gates**: `quality_gate.py --sub neutrality --sub redundancy` neutrality `fail=0` (the one vendor name on the page, in a bibliography title, sits inside the `vendor-ok` block), redundancy `fail=0`; `claim_check.py` on each file, no flags; `link_check.py` on both, no issues; `check_cairn.py` OK (165 files).

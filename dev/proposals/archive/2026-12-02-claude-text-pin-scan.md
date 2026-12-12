@@ -65,7 +65,7 @@ Governing layer: `dev/rules/testing.md` (one sentence). Deliberation layer: this
 
 ## Evidence / verification plan
 
-Measured with a throwaway prototype in my scratchpad (not committed): `/private/tmp/claude-501/-Users-kendal30-Code-cairn/79ada448-b159-4255-b0ea-444b74328be1/scratchpad/pinscan2.py` and `hashscan.py`, `ast` over the 148 git-tracked test and conftest files, on branch `0.9.1-dev` at `00691bd2f`, Python 3.12 (bare `python3`; I did not use the cairn environment, and the tool uses nothing version-specific). I ran no pytest and no graph.
+Measured with a throwaway prototype in my scratchpad (not committed): `/private/tmp/claude-501/-Users-<user>-Code-cairn/79ada448-b159-4255-b0ea-444b74328be1/scratchpad/pinscan2.py` and `hashscan.py`, `ast` over the 148 git-tracked test and conftest files, on branch `0.9.1-dev` at `00691bd2f`, Python 3.12 (bare `python3`; I did not use the cairn environment, and the tool uses nothing version-specific). I ran no pytest and no graph.
 
 | What | Count | Files |
 |---|---|---|

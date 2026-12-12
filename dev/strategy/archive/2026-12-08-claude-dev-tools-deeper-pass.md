@@ -36,7 +36,7 @@ too--skill_copy_receipts is being folded in to the session.py."
 ## Method
 
 Measured on 2026-12-08 on the Mac with
-`/Users/kendal30/conda_envs/cairn/bin/python` (3.13), at `5030add46` and, for
+`~/conda_envs/cairn/bin/python` (3.13), at `5030add46` and, for
 the four added tools, `0a9892445`. Anything that writes ran in a
 `git clone --shared` scratch copy.
 

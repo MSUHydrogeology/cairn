@@ -238,7 +238,7 @@ channels that its current trust statement does not account for.
 
 ### Reproduction
 
-Re-run under `/Users/kendal30/conda_envs/lhm/bin/python3.13` (3.13.13), at
+Re-run under `~/conda_envs/lhm/bin/python3.13` (3.13.13), at
 `9bf3524`, using `audited_text_files()` for the file set and the shipped scanner
 and allowlist for findings. The current corpus is **82** files, not 141: 4 known
 instruction files, 77 known prose files, and 1 unknown file (the roots manifest

@@ -102,7 +102,7 @@ owner and the existing replacement-tools and session-write consumers.
 
 **Tested commit**: `01584d59905c653e1da00643100c4779919d9f6f`.
 **Changed-source commits**: `16a5aeb0`, `66af5e26`, `b679969c`, `01584d59`.
-**Interpreter/runtime**: `/Users/kendal30/conda_envs/lhm/bin/python3.13` —
+**Interpreter/runtime**: `~/conda_envs/lhm/bin/python3.13` —
 Python 3.13.13, pytest 9.0.3.
 **Clean pre/post state**: clean detached worktree before and after checks.
 
