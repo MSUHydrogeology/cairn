@@ -1,9 +1,9 @@
 # Retire the word "certify"
 
 **Author**: Claude Opus 5.5
-**Status**: awaiting-decision
-**Tier**: standard (proposed)
-**Plan review**: not required
+**Status**: accepted
+**Tier**: standard
+**Plan review**: required(Internal)
 **Opened**: 2026-12-12
 **Rules that apply**: [Testing](../rules/testing.md), [Certifying runs](../rules/certifying-runs.md)
 
@@ -94,3 +94,9 @@ Conclusion first: the rename is worth doing, but the proposal says "the check it
 4. Occurrence counts removed.
 5. `AGENTS.md` and Step 5 sentences stated as rewritten one by one.
 6. No change.
+
+## Decision -- Maintainer -- 2026-12-12
+
+**ACCEPTED** at standard tier, with the proposal review response. The Maintainer wrote:
+
+> "First, I accept the certify proposal at the standard tier. Please send implementation to an agent."
