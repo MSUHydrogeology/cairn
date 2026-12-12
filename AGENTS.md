@@ -54,6 +54,7 @@ An agent may execute a local release fast-forward only in an attended run with t
 direct approval of the exact commit and destination branch in that agent’s active
 chat, following Ordered remote actions. The Maintainer executes other merges.
 An agent pushes only when the Maintainer asks in chat; in Cairn, never `master`, a tag or a force-push. Handoff cleanup needs a chat request that names the artifact and where it lives.
+In a checkout or branch other writers use, never move the branch or touch others' uncommitted work: no `git commit --amend`, `rebase`, `reset` to another commit, or `stash`. Fix a mistake with a new commit; unstaging your own path is fine.
 Follow `dev/agent_collaboration.md` > "Working tree and commits" and "Ordered
 remote actions". Never commit a credential, key, token or private data. If one
 is committed, stop and tell the Maintainer to revoke it; history keeps it.
