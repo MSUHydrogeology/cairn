@@ -1,7 +1,7 @@
 # Check commits for home paths and hidden instructions
 
 **Author**: Claude (Developer coordinator)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-Before each commit, refuse staged text that holds the committer's home-folder path or trips `content_scan`'s existing injection and hidden-character checks. `archive.py` and the release cut repeat the checks as backstops. One commit removes the 169 home paths already in Cairn's records. The Maintainer has answered the three questions, and the review is answered below. This replaces a longer proposal the Maintainer rejected for length; that proposal's review findings are answered here.
+Accepted at heavy tier, with the review response and the Maintainer's three answers. Before each commit, refuse staged text that holds the committer's home-folder path or trips `content_scan`'s existing injection and hidden-character checks. `archive.py` and the release cut repeat the checks as backstops. One commit removes the 169 home paths already in Cairn's records. The Maintainer has answered the three questions, and the review is answered below. This replaces a longer proposal the Maintainer rejected for length; that proposal's review findings are answered here.
 
 Proposed paths: `dev/plans/2026-12-11-check-commits-for-home-paths.md`.
 
@@ -92,3 +92,11 @@ All six findings accepted; the body now carries each.
 6. **Line-keyed findings.** Item 5 now says the residual list is empty and the plan checks it stays empty.
 
 The review quotes the home path twice; the cleanup commit covers those lines too.
+
+## Decision -- Maintainer -- 2026-12-11
+
+**ACCEPTED** at heavy tier.
+
+Claude asked: "Do you accept the short home-path proposal, "Check commits for home paths and hidden instructions", at heavy tier?" The Maintainer wrote:
+
+> "Yes, I accept the short home-path proposal"
