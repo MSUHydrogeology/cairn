@@ -264,6 +264,11 @@ patterns = [
 # group states the hosts its files run on.
 
 [[tool.test_graph_roster.release_only]]
+hosts = ["mac", "linux", "windows"]
+reason = "the graph command end to end in a fixture project"
+patterns = ["test_test_graph_port"]
+
+[[tool.test_graph_roster.release_only]]
 hosts = ["mac"]
 reason = "Run both groundwater translations through the installed test graph before release."
 patterns = ["test_reference_model_graph"]
