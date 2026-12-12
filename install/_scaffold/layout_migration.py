@@ -434,15 +434,22 @@ class Transaction:
         if self.receipt() != raw_receipt:
             raise ScaffoldSecurityError("the layout receipt no longer matches the verified plan")
 
+    def check_ready(self, raw_receipt: bytes, lock_name: str) -> bool:
+        """Promises:
+        - Refuse a mismatched receipt, missing or changed payload, or changed live file.
+        - Return whether the lock has already been published, without writing.
+        """
+        self.check_receipt(raw_receipt)
+        for raw, _ in self.outputs.values():
+            _payload(self.target, _sha256_hex(raw))
+        return self._check(lock_name)
+
     def apply(self, raw_receipt: bytes, lock_name: str, profile_name: str, guard) -> None:
         """Promises:
         - resumes or publishes the layout transaction only for the matching
           receipt, verified files and payloads, and a passing edit guard.
         """
-        self.check_receipt(raw_receipt)
-        for raw, _ in self.outputs.values():
-            _payload(self.target, _sha256_hex(raw))
-        after = self._check(lock_name)
+        after = self.check_ready(raw_receipt, lock_name)
         guard(after, self)
         if not after:
             for name, (raw, mode) in self.outputs.items():

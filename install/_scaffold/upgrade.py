@@ -5662,6 +5662,8 @@ def _layout_resume_lines(target: Path, cairn_root: Path, digest: str) -> list[st
             except ScaffoldSecurityError:
                 pass  # Plain --apply supplies the refusal when ancestry cannot be read.
         tx, _ = _layout_replan(target, cairn_root, raw, saved, to_ref)
+        after = tx.check_ready(raw, _LOCKFILE_REL)
+        _layout_guard(False, after, tx)
         to_arg = f" --to {to_ref}" if to_ref is not None else ""
         return [unfinished, f"Layout receipt SHA-256 is {digest}.", *_layout_action_lines(tx),
                 f"Apply to the same project with --apply --migration-receipt {digest}{to_arg}"]
@@ -5689,14 +5691,14 @@ def _layout_reconcile_hint(target: Path, source: SourceRevision,
 
     try:
         trial, blocked = _layout_plan(target, head, candidate)
-    except (ScaffoldSecurityError, OSError, ValueError, TypeError) as exc:
-        blocked = [str(exc)]
-    else:
         if not blocked and _LOCKFILE_REL in trial.outputs:
+            seed_gitignore(target, (), dry_run=True)
             return ["Reconciliation keeps each copy as it is. "
                     f"It records Cairn {candidate.oid[:8]} as the ancestor of each copy "
                     "whose ancestry Cairn could not prove.",
                     f"Run --stage --reconcile-layout {candidate.oid}"]
+    except (ScaffoldSecurityError, OSError, ValueError, TypeError) as exc:
+        blocked = [str(exc)]
     return [f"  reconcile trial blocked: {_display_name(message)}" for message in blocked]
 
 
