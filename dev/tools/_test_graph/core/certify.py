@@ -37,6 +37,9 @@ def project(board: dict, required, explain, *, admitted: bool) -> dict:
     saved result still applies to the current tree and passes the caller's
     rules. Adapters must perform their independent candidate and roster
     admission before setting ``admitted``.
+
+    Promises:
+    - Report a gap for a required file whose saved result does not meet the caller's rules. Pass only when there are no gaps.
     """
     rows, gaps = [], {}
     for path in sorted(set(required)):

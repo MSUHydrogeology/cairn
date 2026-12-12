@@ -67,6 +67,7 @@ def _counter():
 
 def main(argv: list[str] | None = None) -> int:
     """Promises:
+    - The installed JSON report labels its estimate and lists detected entry files.
     - Counts only the explicit manifest or the detected vendor wrappers,
       AGENTS.md and OPERATOR.md. Reports tokens, bytes, missing files and the cap.
     - An over-cap run warns and exits zero by default; ``--strict`` exits one,

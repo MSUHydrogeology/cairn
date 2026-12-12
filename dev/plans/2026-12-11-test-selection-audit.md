@@ -408,6 +408,12 @@ I kept 45 existing whole-file declarations after tracing the release fixtures to
 
 The release-membership test copies the security manifest as the checker's actual policy. The quickstart test extracts and runs the first three steps from the page. Both retain their broad declarations.
 
+### Promises for retained whole-file guards
+
+The graph release tests require failed, stale, inadmissible and missing results to produce gaps. The worker contract checks reject measurements or import origins that cannot be verified. I recorded those tested promises in their function docstrings, kept the shipped graph copies identical and refreshed the two installed hashes.
+
+The admitted-artifact test compares the release ledger against the shipped artifact list. The ledger now records that promise in a Markdown comment. The three shipped measurement tools now state the results their existing installer tests check. They have no identical tracked copies or installed lock rows here. The token estimator prints its module docstring, so its promise is in `main`.
+
 ## Security Review inputs
 
 - The protected set above.

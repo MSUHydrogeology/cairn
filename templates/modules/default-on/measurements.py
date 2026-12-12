@@ -2,7 +2,11 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 
-"""Fixed, contained operations for the installed count checker."""
+"""Fixed, contained operations for the installed count checker.
+
+Promises:
+- Measure a registered line count and reject a target that escapes the project root.
+"""
 from __future__ import annotations
 
 import ast

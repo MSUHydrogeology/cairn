@@ -2,7 +2,11 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 
-"""Check registered numeric claims in the installed project."""
+"""Check registered numeric claims in the installed project.
+
+Promises:
+- Check registered document counts and return failure when a checked count does not match.
+"""
 from __future__ import annotations
 
 import argparse

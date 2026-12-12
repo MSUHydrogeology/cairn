@@ -128,7 +128,11 @@ def observe(watched):
 
 
 def check_observation(observation, measured):
-    """Return a refusal reason unless this process measured and used the expected installation."""
+    """Return a refusal reason unless this process measured and used the expected installation.
+
+    Promises:
+    - Refuse an observation that does not match the expected measurement or cannot verify watched import origins.
+    """
     if not (isinstance(observation, dict) and set(observation) == {'measurement', 'imports'}
             and observation['measurement'] == measured and isinstance(observation['imports'], dict)):
         return 'watched distribution identity could not be verified'
