@@ -104,9 +104,11 @@ from tests._upgrade_fixture import (
     _INV_START,
     _apply_layout_migration,
     _commit_all,
+    _install_from_preset as _install,
     _install_from_tag,
     _lock_payload,
     _pinned_checkout,
+    _seed_profile,
     _upgrade,
 )
 
@@ -116,31 +118,6 @@ TEMPLATES_ROOT = CAIRN_ROOT / "templates"
 pytestmark = pytest.mark.skipif(
     not TEMPLATES_ROOT.exists(), reason="Cairn templates not available"
 )
-
-
-def _install(target: Path, preset: str = "solo-greenfield") -> int:
-    cfg = target / "profile.yml"
-    cfg.write_text(
-        f"project_name: Demo\ntest_command: pytest\npreset: {preset}\n"
-    )
-    return s.main([
-        "--config", str(cfg), "--target", str(target),
-        "--cairn-root", str(CAIRN_ROOT), "--allow-dev",
-    ])
-
-
-def _seed_profile(target: Path, **overrides: str) -> Path:
-    """Write a complete six-axis dev/.cairn/profile.yml so `init-lock` can run
-    (init-lock now requires a committed install-config)."""
-    axes = {"age": "greenfield", "size": "small", "complexity": "simple",
-            "language": "single", "human_team": "solo", "agent_team": "single"}
-    axes.update(overrides)
-    lines = ['project_name: "Demo"', 'test_command: "pytest"']
-    lines += [f"{k}: {v}" for k, v in axes.items()]
-    p = target / "dev" / ".cairn" / "profile.yml"
-    p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    return p
 
 
 #: The two flag details a verbatim file that stays ``verbatim-locally-modified``

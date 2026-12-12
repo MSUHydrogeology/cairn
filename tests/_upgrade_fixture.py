@@ -89,6 +89,32 @@ def layout(tmp_path):
 
 CAIRN_ROOT = repository_root(Path(__file__))
 
+
+def _install_from_preset(target: Path, preset: str = "solo-greenfield") -> int:
+    cfg = target / "profile.yml"
+    cfg.write_text(
+        f"project_name: Demo\ntest_command: pytest\npreset: {preset}\n"
+    )
+    return s.main([
+        "--config", str(cfg), "--target", str(target),
+        "--cairn-root", str(CAIRN_ROOT), "--allow-dev",
+    ])
+
+
+def _seed_profile(target: Path, **overrides: str) -> Path:
+    """Write a complete six-axis dev/.cairn/profile.yml so `init-lock` can run
+    (init-lock now requires a committed install-config)."""
+    axes = {"age": "greenfield", "size": "small", "complexity": "simple",
+            "language": "single", "human_team": "solo", "agent_team": "single"}
+    axes.update(overrides)
+    lines = ['project_name: "Demo"', 'test_command: "pytest"']
+    lines += [f"{k}: {v}" for k, v in axes.items()]
+    p = target / "dev" / ".cairn" / "profile.yml"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return p
+
+
 # The work-intents module ships its engine as a facade + a sibling
 # `_intent/` package -- the canonical split case. It was `lifecycle_metrics.py`
 # -> `_lifecycle_metrics/` until the subtraction sweep retired that module;

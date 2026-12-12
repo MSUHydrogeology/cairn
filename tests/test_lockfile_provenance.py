@@ -41,7 +41,7 @@ Covers:
 * The emitted lockfile header carries the declared-not-attested wording.
 * Facade-identity coverage for `_cairn_provenance`.
 
-Imports the install harness from `test_upgrade.py` by reference, not
+Imports the install harness from `tests/_upgrade_fixture.py` by reference, not
 duplication.
 
 Run from the cairn repo root:
@@ -59,7 +59,7 @@ import pytest
 from install import scaffold as s  # noqa: E402
 from install._scaffold.lockfile import _cairn_provenance, _emit_lock_yaml  # noqa: E402
 
-from tests.test_upgrade import _install, _seed_profile  # noqa: E402
+from tests._upgrade_fixture import _install_from_preset as _install, _seed_profile  # noqa: E402
 
 from tests._repo_root import repository_root
 
