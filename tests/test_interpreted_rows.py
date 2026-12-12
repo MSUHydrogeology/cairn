@@ -438,7 +438,7 @@ def test_release_launch_uses_project_python_with_isolation(monkeypatch, tmp_path
     def run(argv, env, cwd, limits, **options):
         if not seen:
             seen.append("probe")
-            return 0, b'{"version":"3.10.1","measurement":{"roots":[],"versions":{}}}', b""
+            return 0, b'{"version":"3.10.1","measurement":{"roots":[],"versions":{}},"xdist":true}', b""
         seen.append((argv, env))
         return 4, b"", b""
 
