@@ -29,7 +29,7 @@ Extend `split_file_tokens` with one more case. After the comma split, a part tha
 
 Otherwise the part is kept as given. So `Application Support/x` that exists stays one path, and a single new file with a space in its name, not yet written, stays one path.
 
-When a split happens, `claim` writes one line to standard error, before its usual result line: `intent: split "<part>" into N paths: <p1>, <p2>, ...`. The record holds the pieces, so `list`, the conflict check and the pre-commit hook see each file.
+When a split happens, `claim` writes one line to standard error naming the original part and the pieces it recorded. The record holds the pieces, so `list`, the conflict check and the pre-commit hook see each file.
 
 Both `claim` and `list --conflicts-with` use `split_file_tokens` and gain the same behaviour. The installed copy under `templates/modules/team-gated/_intent/` changes the same way, as both copies are identical today.
 
