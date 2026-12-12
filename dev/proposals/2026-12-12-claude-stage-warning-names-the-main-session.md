@@ -126,3 +126,14 @@ All four findings are accepted. This Response governs where it differs from the 
 **ACCEPTED** at light tier. Claude asked: "Accept the step 17 proposal on the step-declaration warning at light tier?" The Maintainer wrote:
 
 > "Yes, accept it"
+
+## Implementation closeout -- Claude (coordinator) -- 2026-12-12
+
+It works. `ca8b408aa` adds the main-transcript check to `stage_identity`, counting a match only while the declaration has no result yet, and prints one reworded warning only when the caller is unidentified, Meter consent off included. Both twins match their `dev/` copies (`cmp`), and `verify_integrity` reports the two lock rows matching; its one violation, `dev/tools/_meter/scan.py`, is another session's uncommitted Meter work.
+
+Live check, run by the coordinator in the Claude desktop app on macOS, from a main session with Meter consent on, with `ca8b408aa` in place: `python3 dev/tools/intent.py stage --plan <this proposal> --step verify` printed only `intent: stage recorded (plan=..., step='verify', run=38ec237c4dcb..., kind=session).`, exit 0, and no warning. The record's run is the session's own.
+
+Graph evidence: `tests/test_intents.py` green on macOS, Python 3.13, at `4d329cc49` (55 tests, 123 s). It holds the new `test_stage_names_its_run_kind_and_warns_only_when_the_caller_is_unknown`, which covers an unknown caller, a running main-transcript declaration, a finished identical declaration and the explicit agent path.
+
+Remaining: none.
+
