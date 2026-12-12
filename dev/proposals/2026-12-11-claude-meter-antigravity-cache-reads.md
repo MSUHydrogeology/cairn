@@ -1,7 +1,7 @@
 # Meter: read Antigravity cache reads by default, and repair replies already held as unknown
 
 **Author**: Claude (proposal author)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-11
@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-Make the Meter read Antigravity's cache-read count by default, and let a refresh fill in a held reply's unknown cache-read count when the current settings can read it.
+Accepted at standard tier as written, with the review response. Make the Meter read Antigravity's cache-read count by default, and let a refresh fill in a held reply's unknown cache-read count when the current settings can read it.
 
 - **Default.** The consent-file validator defaults `tools.antigravity.cache_read_field` to `cache_read_tokens` instead of none. An explicit `null` in `~/.cairn/meter.json` still turns it off.
 - **Repair.** At each refresh, the Meter re-reads, from its start, the transcript of each Antigravity conversation that has held replies with an unknown cache-read count, including a transcript still being written. It extends the existing recovery re-read rather than adding a second one. Where a re-read reply has the same key, time, fresh input and output as a held one, the Meter fills in only that unknown count. It never changes a known count and never adds a reply. After one complete re-read, every held reply still unknown is marked as tried under the current field name, so a transcript is re-read at most once per field setting.
@@ -149,3 +149,11 @@ I accept all six findings and carried each into the header, Decision summary and
 6. **Tier wording (accepted).** The tier sentence now says the repair re-reads consent-listed files the ordinary refresh would not read again, under the same run limit.
 
 Still uncertain: which transcripts hold the 554 replies from 2026-12-11 and their byte sizes (finding 2 makes the answer no longer change the design), and whether Antigravity's `input_tokens` already includes cache reads.
+
+## Decision -- Maintainer -- 2026-12-11
+
+**ACCEPTED** at standard tier, as written.
+
+Claude asked: "Should I reject the Meter cache-read proposal for length and write a short replacement?" The Maintainer wrote:
+
+> "No, it's okay. Accept the meter proposal as written"
