@@ -1,7 +1,7 @@
 # Test graph (MATLAB): link every known target, and let a test with an unsettled reference still pass
 
 **Author**: Claude (proposal author)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-11
@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-Stop the MATLAB reader from making most of a project's tests impossible to pass. Today the reader gives up on a test whenever a name it calls has a doubtful owner. The graph then never accepts that test's pass. In LHM this happened to 195 of 243 tests. I propose three changes:
+Accepted at standard tier, with the review response and the author's two recommendations (`certify` prints no partial count; the other four readers go to a separate issue). Stop the MATLAB reader from making most of a project's tests impossible to pass. Today the reader gives up on a test whenever a name it calls has a doubtful owner. The graph then never accepts that test's pass. In LHM this happened to 195 of 243 tests. I propose three changes:
 
 1. **Ignore owners MATLAB cannot call.** These are Python definitions and local functions inside other `.m` files.
 2. **Link the whole set when the set is known.** This covers a name with several owners, a call that may go to a class method, and a handle or literal string (`@name`, `feval('name')`, `eval('...')`). It also covers every parent class of a test class, package-qualified ones such as `lhmtest.TestCase` included, which today get no link at all. Extra links only rerun a test more often.
@@ -187,3 +187,13 @@ I read `core/coverage.py` and `core/coupling.py` at `4b28711b0` to settle findin
 - **Summary wording.** Done: the Decision summary now says the other readers "keep their behaviour".
 
 **Scope delta**: preserved. Nothing the proposal opened with is dropped. The protected-method rule is narrowed to calls through the test's own object. That removes no link the shipped reader makes, since it links a parent's protected methods only for such calls.
+
+## Decision -- Maintainer -- 2026-12-11
+
+**ACCEPTED** at standard tier, with the review response and the author's two
+recommendations: `certify` prints no count of partial tests, and the Rust, Java,
+Julia and Fortran readers keep their behaviour, with a separate issue for them.
+Claude asked: "Do you accept the #133 proposal at standard tier, with both of the
+author's recommendations?" The Maintainer wrote:
+
+> "Yes, I accept the #133 proposal"
