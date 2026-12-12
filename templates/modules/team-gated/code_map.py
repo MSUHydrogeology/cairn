@@ -36,6 +36,7 @@ import functools
 import hashlib
 import io
 import json
+import math
 import os
 import re
 import runpy
@@ -955,8 +956,47 @@ def _word_lead(text: str, outline: list[dict[str, Any]]) -> list[dict[str, Any]]
     return [{"score": score, **item} for score, item in ranked[:5] if score]
 
 
+def _rarity_index(targets: list[dict[str, Any]],
+                  by_key: dict[tuple[str, str], dict[str, Any]]) -> tuple[dict[str, list[tuple[int, float]]], dict[str, list[tuple[int, float]]]]:
+    text_postings: dict[str, list[int]] = collections.defaultdict(list)
+    code_postings: dict[str, list[int]] = collections.defaultdict(list)
+    for position, target in enumerate(targets):
+        for word in _lead_words(target["name"] + " " + target["summary"]):
+            text_postings[word].append(position)
+        source = by_key.get((target["path"], target["name"]))
+        if source:
+            for word in set(source["names"]):
+                code_postings[word].append(position)
+    count = len(targets)
+    text_index = {word: [(pos, math.log((count + 1) / (len(rows) + 1))) for pos in rows]
+                  for word, rows in text_postings.items()}
+    code_index = {word: [(pos, math.log((count + 1) / (len(rows) + 1))) for pos in rows]
+                  for word, rows in code_postings.items() if len(rows) <= count * 0.05}
+    return text_index, code_index
+
+
+def _rarity_leads(item: dict[str, Any], targets: list[dict[str, Any]],
+                  text_index: dict[str, list[tuple[int, float]]],
+                  code_index: dict[str, list[tuple[int, float]]],
+                  digests: dict[str, str]) -> list[dict[str, Any]]:
+    scores: collections.Counter[int] = collections.Counter()
+    for word in sorted(_lead_words(item["name"] + " " + item["summary"])):
+        for position, weight in text_index.get(word, ()):
+            scores[position] += weight
+    for word in sorted(set(item["names"])):
+        for position, weight in code_index.get(word, ()):
+            scores[position] += weight * 0.5
+    own_digest = digests.get(item["path"])
+    ordered = sorted((position for position, score in scores.items()
+                      if score > 0 and targets[position]["path"] != item["path"]
+                      and (own_digest is None or digests.get(targets[position]["path"]) != own_digest)),
+                     key=lambda pos: (-scores[pos], targets[pos]["path"], targets[pos]["line"]))
+    return [{"score": scores[pos], **targets[pos]} for pos in ordered[:20]]
+
+
 def _recommendations(symbols: list[dict[str, Any]], outline: list[dict[str, Any]],
-                     shared: list[dict[str, Any]]) -> dict[str, Any]:
+                     shared: list[dict[str, Any]], digests: dict[str, str],
+                     deadline: float, diagnostics: list[dict[str, str]]) -> dict[str, Any]:
     by_key = {(item["path"], item["qualified_name"]): item for item in symbols}
     targets = list(outline)
     for item in shared:
@@ -965,30 +1005,22 @@ def _recommendations(symbols: list[dict[str, Any]], outline: list[dict[str, Any]
             targets.append({**item, "kind": source["kind"], "summary": source["summary"]})
     private = [item for item in symbols if not item["public"]]
     groups: dict[str, dict[tuple[str, str], dict[str, Any]]] = {}
-    quota = min(len(targets), MAX_COMPARISONS // max(1, len(private)))
-    index: dict[str, list[int]] = collections.defaultdict(list)
-    for position, target in enumerate(targets):
-        for word in _lead_words(target["name"] + " " + target["summary"]):
-            index[word].append(position)
-    for item in private:
+    text_index, code_index = _rarity_index(targets, by_key)
+    comparisons = 0
+    for ranked_count, item in enumerate(private):
+        if time.monotonic() >= deadline:
+            diagnostics.append(_diagnostic(
+                "recommend-time-limit", "", f"ranking stopped after {ranked_count} private functions",
+                "Narrow the filesystem root to rank the remaining functions."))
+            break
         folder = os.path.dirname(item["path"]) or "."
         group = groups.setdefault(folder, {})
-        scores: collections.Counter[int] = collections.Counter()
-        for word in _lead_words(item["name"] + " " + item["summary"]):
-            scores.update(index.get(word, ()))
-        ordered = sorted(scores, key=lambda pos: (-scores[pos], targets[pos]["path"], targets[pos]["line"]))
-        word_quota = quota * 3 // 4
-        selected = ordered[:word_quota]
-        selected_set = set(selected)
-        remaining = [pos for pos in range(len(targets)) if pos not in selected_set]
-        fallback = min(quota - len(selected), len(remaining))
-        selected.extend(remaining[i * len(remaining) // fallback] for i in range(fallback))
-        choices = [targets[pos] for pos in selected]
-        choices = [choice for choice in choices if (choice["path"], choice["name"]) != (item["path"], item["qualified_name"])]
-        words = _word_lead(item["name"] + " " + item["summary"], choices)
+        choices = _rarity_leads(item, targets, text_index, code_index, digests)
+        words = choices[:5]
         candidates = [by_key[(choice["path"], choice["name"])] for choice in choices
                       if (choice["path"], choice["name"]) in by_key]
-        shape, _ = _neighbors(candidates + [item], [item], False)
+        shape, sampling = _neighbors(candidates + [item], [item], False)
+        comparisons += sampling["compared"]
         shape_leads = shape[0]["neighbors"] if shape else []
         for kind, leads in (("word", words), ("shape", shape_leads)):
             for lead in leads:
@@ -996,8 +1028,8 @@ def _recommendations(symbols: list[dict[str, Any]], outline: list[dict[str, Any]
                 key = (lead["path"], name)
                 record = group.setdefault(key, {"path": key[0], "name": key[1], "word": 0, "shape": 0})
                 record[kind] += 1
-    return {"private_functions": len(private), "comparisons": quota * len(private),
-            "sampling": "up to three quarters by shared-word count; remainder evenly spaced among other targets",
+    return {"private_functions": len(private), "comparisons": comparisons,
+            "sampling": "rarity-weighted text and code words; shape compares up to 20 word candidates",
             "folders": [{"folder": folder, "leads": sorted(rows.values(),
                          key=lambda row: (-(row["word"] + row["shape"]), row["path"], row["name"]))}
                         for folder, rows in sorted(groups.items())]}
@@ -1268,7 +1300,10 @@ def _walk(root_fd: int, root_name: str, args: dict[str, Any],
         result["budgets"]["symbols"] += sum(len(row.get("kinds", {})) for row in readers["files"])
         result.update(_outline_entries(sources, readers, diagnostics))
         if args.get("recommend"):
-            result["recommendations"] = _recommendations(symbol_rows, result["outline"], result["shared_but_private"])
+            result["recommendations"] = _recommendations(
+                symbol_rows, result["outline"], result["shared_but_private"],
+                {path: source["digest"] for path, source in sources.items()},
+                args["command_started"] + COMMAND_SECONDS - 5, diagnostics)
             result["budgets"]["comparisons"] = result["recommendations"]["comparisons"]
         if args.get("planned"):
             planned, error = _planned_lines(args["planned"])
@@ -1475,6 +1510,8 @@ def scan_worker() -> int:
 
 
 def _supervise_scan(args: dict[str, Any]) -> int:
+    started = time.monotonic()
+    args = {**args, "command_started": started}
     command = [sys.executable, "-I", os.path.abspath(__file__),
                _WORKER_SCAN, json.dumps(args, ensure_ascii=True)]
     kwargs: dict[str, Any] = {
@@ -1484,7 +1521,6 @@ def _supervise_scan(args: dict[str, Any]) -> int:
     }
     if os.name == "posix":
         kwargs["start_new_session"] = True
-    started = time.monotonic()
     process = subprocess.Popen(command, **kwargs)
     try:
         stdout, stderr = process.communicate(timeout=COMMAND_SECONDS)

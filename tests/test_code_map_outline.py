@@ -64,9 +64,10 @@ def run_map(tmp_path_factory):
 
 def test_outline_planned_and_recommend(tmp_path, run_map):
     (tmp_path / "api.py").write_text(
-        'def read_data():\n    """Read data records."""\n    return 1\n'
+        'def read_data():\n    """Read data records."""\n    return 1\n')
+    (tmp_path / "copy.py").write_text(
         'def _read_copy():\n    """Read data records."""\n    return 1\n')
-    (tmp_path / "consumer.py").write_text('from api import _read_copy\n')
+    (tmp_path / "consumer.py").write_text('from copy import _read_copy\n')
     (tmp_path / "twin.py").write_bytes((tmp_path / "api.py").read_bytes())
     plan = tmp_path / "plan.md"
     plan.write_text('## Planned symbols\n| Symbol | Job |\n|---|---|\n| read_data | Read data records |\n')
@@ -81,6 +82,18 @@ def test_outline_planned_and_recommend(tmp_path, run_map):
     assert process.returncode == 0
     assert result["recommendations"]["private_functions"] > 0
     assert any(x["name"] == "read_data" for group in result["recommendations"]["folders"] for x in group["leads"])
+
+
+def test_recommend_prefers_rare_words(tmp_path, run_map):
+    (tmp_path / "home.py").write_text('def quartz():\n    """Quartz."""\n    pass\n')
+    (tmp_path / "copy.py").write_text('def _copy():\n    """Return path quartz."""\n    pass\n')
+    (tmp_path / "decoys.py").write_text(''.join(
+        f'def decoy_{i}():\n    """Return path."""\n    pass\n' for i in range(30)))
+    process, result = run_map(tmp_path, "--recommend")
+    assert process.returncode == 0, result["diagnostics"]
+    leads = result["recommendations"]["folders"][0]["leads"]
+    assert next(row for row in leads if row["name"] == "quartz")["word"] == 1
+    assert sum(row["word"] for row in leads if row["name"].startswith("decoy_")) == 4
 
 
 @pytest.mark.parametrize("mode", ["--outline", "--changed"])
