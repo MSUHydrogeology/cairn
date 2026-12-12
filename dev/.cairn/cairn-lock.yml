@@ -263,7 +263,7 @@
     },
     {
       "dst": "dev/plans/_template.md",
-      "hash": "sha256:2e57ce2f0087d07581c26dfd0428b113a7bd2ead706dbb3edbfeff1426ac04e1",
+      "hash": "sha256:cb7781fbf0390fb9314bacafba6fdf408d66be44cfc18efea0ad7e66cf336e5a",
       "src": "core/dev/plans/_template.md",
       "unrecoverable_base": true,
       "verbatim": false

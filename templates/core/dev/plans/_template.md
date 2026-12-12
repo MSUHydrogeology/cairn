@@ -125,7 +125,8 @@ not evidence of a pass.
 
 One review of the plan. Say what you did, what did not work, and what would fix
 it. The review is its findings and gives no verdict; the author answers each
-finding and moves the plan on.
+finding and moves the plan on. A review is about 300 words of the reviewer's own
+text.
 
 **Foundations** (one line each):
 
