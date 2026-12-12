@@ -340,6 +340,11 @@ def test_a_release_folder_test_needs_a_release_only_group(tmp_path):
     config = _release_config(tmp_path, [_group(["test_cut"])])
     assert _check(config, folder) == (0, "")
 
+    (release_folder / "test_cut.py").rename(folder / "test_cut.py")
+    code, err = _check(config, folder)
+    assert code == 1
+    assert "tests/test_cut.py" in err and "move it under tests/release/" in err
+
 
 @pytest.mark.parametrize("groups, message", [
     pytest.param({"hosts": ["mac"]}, "'release_only' must be a list", id="not-a-list"),
@@ -443,8 +448,8 @@ def test_the_real_cert_files_include_release_sweeps_on_all_hosts():
                         test_graph_roster.find_test_files())[0]}
     linux = listed("--host", "linux")
     windows = listed("--host", "windows")
-    sweeps = {"tests/test_portable_security_sweeps.py"}
-    strict = {"tests/test_security_check.py"}
+    sweeps = {"tests/release/test_portable_security_sweeps.py"}
+    strict = {"tests/release/test_security_check.py"}
     assert listed("--host", "mac") & release_only == release_only
     assert sweeps <= linux & release_only
     assert windows - linux == strict

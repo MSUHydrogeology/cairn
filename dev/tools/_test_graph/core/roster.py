@@ -40,7 +40,8 @@ security and system-independent files. ``check`` also refuses a
 standard error; ``--host`` keeps the files that host runs. ``check`` refuses a
 ``release_only`` pattern that places no file, a file two groups both place, a
 file that ``system_independent`` also lists, a malformed group, and a test under
-``tests/release/`` that no ``release_only`` group places.
+``tests/release/`` that no ``release_only`` group places. When that folder
+exists, ``check`` also refuses release-only tests outside it.
 
 It reads files and writes nothing. It reads ``pyproject.toml`` only through
 ``select.read_pyproject``, so the table is read by the same code that reads
@@ -51,6 +52,7 @@ Promises:
 - Fails the check on a test file that no pattern places.
 - Fails the check on a pattern that an earlier tier shadows.
 - Fails the check on a test under ``tests/release/`` with no ``release_only`` group.
+- Fails the check on a release-only test outside ``tests/release/`` when the folder exists.
 - Refuses a duplicate tier name.
 - Refuses a certification file list that names untracked paths.
 """
@@ -332,7 +334,8 @@ def release_only_problems(groups: list[dict], files: list[Path],
     Whether a file really is release machinery is a judgment this cannot make;
     it keeps the lists consistent: every pattern places a file, no file has two
     owners or sits on ``system_independent`` too, and every test under
-    ``tests/release/`` has a group."""
+    ``tests/release/`` has a group. When that folder exists, every test
+    in a release-only group lives inside it."""
     problems = []
     for group in groups:
         for pattern in group["patterns"]:
@@ -344,9 +347,14 @@ def release_only_problems(groups: list[dict], files: list[Path],
         problems.append(f"release_only groups both place {name}; list a file "
                         "in one group only")
     release_folder = test_dir / _RELEASE_FOLDER
+    uses_release_folder = release_folder.is_dir()
     for path in files:
-        if path not in placed and path.is_relative_to(release_folder):
+        in_release_folder = path.is_relative_to(release_folder)
+        if in_release_folder and path not in placed:
             problems.append(f"{_repo_path(path, test_dir)} needs a release_only group")
+        elif uses_release_folder and path in placed and not in_release_folder:
+            problems.append(f"{_repo_path(path, test_dir)} is listed in release_only; "
+                            "move it under tests/release/")
     if independent:
         owner, _unplaced, _unused = classify(
             files, [{"name": "system_independent", "patterns": independent}])

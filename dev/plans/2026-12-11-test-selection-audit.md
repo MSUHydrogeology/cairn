@@ -78,6 +78,8 @@ S: recorded at step 1.
 
 For the live audit after Step 11, the retained install and upgrade workflows use their existing stems under `tests/release/`. The tagged inventory comparison runs in `tests/test_inventory_digest_contract.py`, and the guarded old-path read runs in `tests/test_installer_advisory_checks.py`. Follow the Step 11 case dispositions for the focused checks from the split files, including the protected retirement and recovery checks in `tests/test_installer_state_checks.py`.
 
+The current security-gate and portable-sweep workflows are `tests/release/test_security_check.py` and `tests/release/test_portable_security_sweeps.py`. The retained membership and neutrality workflows are `tests/release/test_release_members_contract.py` and `tests/release/test_quality_gate_neutrality.py`. Their focused checks are in `tests/test_release_members_components.py` and `tests/test_quality_gate_components.py`.
+
 ## Security Review inputs
 
 - The protected set above.

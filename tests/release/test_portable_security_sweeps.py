@@ -29,7 +29,7 @@ templates/skills/_lib/git_read.py — the runner delegates Git reads to the ship
 templates/skills/_lib/tool_startup.py — the runner finds its default policy through this file's settings_dir.
 
 Run from the cairn repo root:
-    python -m pytest bootstrap/tests/test_portable_security_sweeps.py
+    python -m pytest tests/release/test_portable_security_sweeps.py
 """
 from __future__ import annotations
 

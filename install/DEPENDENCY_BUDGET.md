@@ -166,8 +166,8 @@ Four things it must state, each checkable:
   where an absent `vermin` *skips* the floor check and the skip reads as a pass.
   Verified by `test_absent_gitleaks_is_incomplete_not_clean` and
   `test_cairns_own_run_with_gitleaks_absent_is_incomplete` in
-  `tests/test_portable_security_sweeps.py`, run by a person typing
-  `python -m pytest install/tests` — **Cairn has no CI**, so nothing runs them
+  `tests/release/test_portable_security_sweeps.py`, run by a person typing
+  `python -m pytest tests/release/test_portable_security_sweeps.py` — **Cairn has no CI**, so nothing runs them
   automatically.
 * **Why this is not a new dependency.** The scaffold **installs no scanner and
   executes none during installation** — doing so would move an executable trust

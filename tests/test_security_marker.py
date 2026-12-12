@@ -76,7 +76,7 @@ def test_mac_must_pass_roster_matches_the_independent_security_family() -> None:
 
 # The release policy (no-skip tiers, must-pass lists, approved skips and the release Python) as last reviewed.
 # A policy edit changes this digest; update it only with the reviewed policy diff in the commit body.
-_REVIEWED_POLICY_SHA256 = "d0c7d27dfbd2002b3993441c25b7de52b013c870b8d30a1567092d99a3c7b6ab"
+_REVIEWED_POLICY_SHA256 = "43214b9effe656cc8dfcc369efb31e49ec929b4c799ae9581aca288f79119d43"
 
 
 def test_release_policy_matches_the_reviewed_digest() -> None:

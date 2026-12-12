@@ -594,7 +594,7 @@
     {
       "base_hash": "sha256:366df98bcdae48e35de64cdea6bfb3d448313f5461aca084df77369b13feed6c",
       "dst": "dev/tools/_test_graph/core/roster.py",
-      "hash": "sha256:1ec4373173d48d0bf6e8b939e4474f2e4847decf3d5cc836085f4f8eb4046c7b",
+      "hash": "sha256:e8e7445680591df2640c1af2eec477793928b887af7f9826bb6e414fabda3237",
       "src": "modules/default-on/_test_graph/core/roster.py",
       "verbatim": true
     },

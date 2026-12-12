@@ -1973,7 +1973,7 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
     # installer.
     #
     # The three specs are **registered as one group and pinned as one group by
-    # tests/test_portable_security_sweeps.py**.  The engine performs
+    # tests/release/test_portable_security_sweeps.py**.  The engine performs
     # no group-completeness refusal for _MODULE_MAPPINGS, so the pin is
     # test-side and the comment must not imply otherwise.
     #

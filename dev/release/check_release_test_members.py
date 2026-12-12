@@ -46,6 +46,10 @@ if TYPE_CHECKING:
 
 _SCRIPT_ROOT = Path(__file__).resolve().parents[2]
 MAX_REPORT_BYTES = 32 * 1024 * 1024
+_RELOCATED_SECURITY_FILES = {
+    "test_portable_security_sweeps.py": "tests/release/test_portable_security_sweeps.py",
+    "test_security_check.py": "tests/release/test_security_check.py",
+}
 
 
 class CheckError(Exception):
@@ -83,6 +87,10 @@ def _file(root: Path, raw: str) -> str:
 
 
 def required_files(root: Path, configured: Path | None) -> set[str]:
+    """Promises:
+    - Without an explicit list, resolves the independently listed security family
+      and security marker at their exact test paths.
+    """
     if configured is not None:
         try:
             names = json.loads(configured.read_text(encoding="utf-8"))
@@ -109,7 +117,7 @@ def required_files(root: Path, configured: Path | None) -> set[str]:
                or not name.startswith("test_") or not name.endswith(".py")
                for name in family):
             raise CheckError("invalid security family member")
-        names = ["tests/" + name for name in family]
+        names = [_RELOCATED_SECURITY_FILES.get(name, "tests/" + name) for name in family]
         names.append("tests/test_security_marker.py")
     resolved = [_file(root, name) for name in names]
     if len(set(resolved)) != len(resolved):
