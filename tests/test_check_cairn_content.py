@@ -575,3 +575,32 @@ def test_layout_command_rejects_each_broken_layout(
         assert expected in broken.stderr
         assert target_name not in broken.stderr
         assert "target must not be read" not in broken.stderr
+
+
+@pytest.mark.parametrize("case", ["clean", "archived-markdown", "padded-binary", "disabled", "no-home"])
+def test_the_release_check_fails_on_the_running_users_home_path(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys, case: str) -> None:
+    """Every tracked file, archives and NUL-padded files included, is read for the home folder."""
+    home = os.path.realpath(str(Path.home()))
+    if not check_cairn.content_scan._home_usable(home):
+        pytest.skip("no usable home folder on this machine")
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs/a.md").write_text("# a\n", encoding="utf-8")
+    if case in ("archived-markdown", "disabled", "no-home"):
+        (tmp_path / "docs/archive").mkdir()
+        (tmp_path / "docs/archive/old.md").write_text(f"# old\n\nsee {home}/x\n", encoding="utf-8")
+    elif case == "padded-binary":
+        (tmp_path / "docs/blob.bin").write_bytes(f"{home}/x".encode() + b"\0pad")
+    _commit_tree(tmp_path)
+    args = ["--root", str(tmp_path), "--no-layout-check"]
+    if case == "disabled":
+        args.append("--no-content-scan")
+    if case == "no-home":
+        monkeypatch.setattr(check_cairn.content_scan, "home_path_pattern",
+                            lambda: (None, "no usable home folder"))
+    code = check_cairn.main(args)
+    err = capsys.readouterr().err
+    assert code == {"clean": 0, "disabled": 0, "no-home": 2}.get(case, 1), err
+    assert home not in err
+    if case in ("archived-markdown", "padded-binary"):
+        assert "[home-path]" in err

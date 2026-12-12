@@ -24,6 +24,9 @@ Promises:
   files (including allowlist keys such as ``dev/.cairn/claim-check-allow.json``).
   Tracked files already under a ``dev/`` archive folder stay byte-for-byte, except
   the documents this run moved, whose own references are still repointed.
+- Refuse the whole batch, before anything moves, when a file's final bytes hold
+  the committer's home path or trip the content scanner's checks; print one
+  fixed line and go on when the scanner is absent or cannot run.
 """
 from __future__ import annotations
 
@@ -612,6 +615,66 @@ def _check_destination(root, target):
             break
 
 
+#: Hits listed in a refusal; the rest are counted.
+_CONTENT_HITS_SHOWN = 20
+
+
+def _load_content_scan():
+    """Load ``content_scan.py`` beside this tool, registered so its dataclasses
+    load; ``None`` when it is absent.  Any other failure raises."""
+    path = _HERE / "content_scan.py"
+    if not path.is_file():
+        return None
+    name = "_cairn_archive_content_scan"
+    spec = importlib.util.spec_from_file_location(name, path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError("binding failed")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    try:
+        spec.loader.exec_module(module)
+    except BaseException:
+        sys.modules.pop(name, None)
+        raise
+    return module
+
+
+def _content_refusal(root, rendered):
+    """Check the batch's final bytes for the committer's home path and the
+    scanner's flags; raise ``ValueError`` on a hit, before anything moves.
+
+    Promises:
+    - Raise on any hit and name each as escaped path, line and pattern id,
+      never the line's text; list at most a fixed number and count the rest.
+    - Print one fixed line and return when the scanner is absent or the check
+      cannot run; never print exception text or a folder name.
+    """
+    try:
+        scan = _load_content_scan()
+        if scan is None:
+            print("archive: the content check is not installed; it did not run")
+            return
+        files = [(str(path), data if data is not None else (root / path).read_bytes())
+                 for path, _target, data in rendered]
+        hits, notes = scan.check_commit_text(root, files)
+        hits = sorted(hits)
+    except Exception:  # noqa: BLE001 -- a check that cannot run is a note
+        print("archive: the content check could not run; continuing")
+        return
+    for note in notes:
+        print(f"archive: {note}")
+    if not hits:
+        return
+    shown = [f"{ascii(path)} line {int(line)}: {ascii(pid)[1:-1]}"
+             for path, line, pid in hits[:_CONTENT_HITS_SHOWN]]
+    if len(hits) > _CONTENT_HITS_SHOWN:
+        shown.append(f"and {len(hits) - _CONTENT_HITS_SHOWN} more")
+    raise ValueError(
+        f"content check found {len(hits)} hit(s); nothing was moved. "
+        "Write ~ for a home path, or remove the flagged text: "
+        + "; ".join(shown))
+
+
 def archive(root, names, *, refresh_meter=False):
     """Archive the named documents and return the moved pairs and repointed files.
 
@@ -623,6 +686,7 @@ def archive(root, names, *, refresh_meter=False):
       Keep independent timing when new measurements are unavailable.
     - Warn per plan when current matching Meter costs are unavailable and
       still archive the prepared batch with any verified saved evidence.
+    - Refuse the batch before the first move when the content check finds a hit.
     """
     paths, documents = _paths(names)
     if Path(os.fsdecode(_git(root, "rev-parse", "--show-toplevel")).strip()).resolve() != root:
@@ -666,6 +730,7 @@ def archive(root, names, *, refresh_meter=False):
             raise ValueError("named archive files changed during Meter refresh")
         for _path, target, _data in rendered:
             _check_destination(root, target)
+    _content_refusal(root, rendered)
     for path, target, data in rendered:
         (root / target).parent.mkdir(parents=True, exist_ok=True)
         _git_mv(root, str(path), str(target))

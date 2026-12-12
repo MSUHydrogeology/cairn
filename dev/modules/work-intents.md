@@ -73,6 +73,12 @@ Both hooks are opt-in; the installer never adds them.
   warns, and never blocks whatever `enforce` says, when a staged file the
   install lock tracks has no matching staged row in
   `dev/.cairn/cairn-lock.yml`; it names `upgrade --finalize <path>`.
+- When the content-security module's `content_scan.py` is installed, the same
+  pre-commit check also refuses a commit, in every mode, whose staged text holds
+  the committer's own home folder or trips the scanner's checks. It lists each
+  hit as path, line and pattern id and never the line's text. Write `~` for a
+  home path. `git commit --no-verify` or a missing hook skips it; `archive.py`
+  and the release check are the backstop.
 - `python dev/tools/intent.py hooks-status` reports which are installed.
 
 Each session needs its own identity. The tool reads the harness's session

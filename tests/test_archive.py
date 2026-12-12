@@ -8,9 +8,11 @@ files already in an archive folder, which keep their bytes.
 
 Guards:
 - dev/tools/archive.py
+- dev/tools/content_scan.py
 
 Whole-file guard reasons:
 dev/tools/archive.py — every test runs the tool's public `archive` entry on a real repository.
+dev/tools/content_scan.py — the content-check tests copy this scanner beside the tool, which loads it before moving anything.
 """
 
 import json
@@ -408,3 +410,39 @@ def test_an_archived_file_citing_the_moved_plan_stays_byte_for_byte(repo, monkey
     _moved, changed = run_archive(repo, monkeypatch)
     assert frozen not in changed
     assert (repo / frozen).read_bytes() == body.encode("utf-8")
+
+
+_MARK = '<!-- cairn-accept: home-path reason="quoted on purpose" -->\n'
+
+
+@pytest.mark.parametrize("case", ["home-path", "planted-text", "marked", "scanner-absent"])
+def test_the_content_check_refuses_the_batch_before_anything_moves(repo, monkeypatch, capsys, case):
+    scan = runpy.run_path(str(ROOT / "dev/tools/content_scan.py"))
+    home = os.path.realpath(str(Path.home()))
+    if not scan["_home_usable"](home):
+        pytest.skip("no usable home folder on this machine")
+    if case != "scanner-absent":
+        shutil.copy2(ROOT / "dev/tools/content_scan.py", repo / "dev/tools/content_scan.py")
+        (repo / "dev/.cairn").mkdir()
+        (repo / "dev/.cairn/content_scan_roots.txt").write_text(
+            "# content-scan-roots v1\ndev\n", encoding="utf-8")
+    body = {"home-path": f"see {home}/code\n",
+            "scanner-absent": f"see {home}/code\n",
+            "marked": _MARK + f"{home}/code\n",
+            "planted-text": (ROOT / "tests/fixtures/redteam/malicious.txt").read_text(encoding="utf-8")}[case]
+    commit_plan(repo, "ready-to-archive")
+    (repo / PLAN).write_text(f"# Plan\n\n**Status**: ready-to-archive\n\n## Work\n\n{body}",
+                             encoding="utf-8")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "body")
+    if case in ("home-path", "planted-text"):
+        with pytest.raises(ValueError, match="content check found") as caught:
+            run_archive(repo, monkeypatch)
+        assert home not in str(caught.value) and "ignore previous" not in str(caught.value)
+        assert (repo / PLAN).exists() and not (repo / ARCHIVED).exists()
+        assert git(repo, "status", "--porcelain").stdout == ""
+    else:
+        run_archive(repo, monkeypatch)
+        assert (repo / ARCHIVED).exists() and not (repo / PLAN).exists()
+        if case == "scanner-absent":
+            assert "content check is not installed" in capsys.readouterr().out

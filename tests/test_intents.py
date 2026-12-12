@@ -18,11 +18,13 @@ Guards:
 - dev/tools/_intent/record_io.py
 - dev/tools/_intent/shared.py
 - dev/tools/git_read.py
+- dev/tools/content_scan.py
 - dev.tools._meter.stages._scoped_run_key
 
 Whole-file guard reasons:
 dev/tools/intent.py — the test copies this whole tool into a throwaway repository and runs it.
 dev/tools/git_read.py — the test copies this helper beside the tool, which loads it.
+dev/tools/content_scan.py — the test copies this scanner beside the tool, which loads it for the commit-time content check.
 dev/tools/_intent/__init__.py — the test copies the whole engine into a throwaway repository and runs it; this file is part of it.
 dev/tools/_intent/cli.py — the test copies the whole engine into a throwaway repository and runs it; this file is part of it.
 dev/tools/_intent/conflict.py — the test copies the whole engine into a throwaway repository and runs it; this file is part of it.
@@ -984,3 +986,83 @@ def test_the_commit_hook_warns_when_a_staged_file_has_no_matching_lock_row(repo,
     repo.write("dev/.cairn/cairn-lock.yml", _lock_text("tracked.md", "three\n"))
     fresh = repo.git("commit", "-m", "fresh", check=False)
     assert fresh.returncode == 0 and "LOCK ROW" not in fresh.stderr, fresh.stderr
+
+
+# --- The commit-time content check -----------------------------------------
+
+def _scan_home(repo):
+    """A usable home folder for the hook's environment: the one in ``HOME``, else
+    the account database's; skip where neither is two levels deep outside /tmp."""
+    scan = runpy.run_path(str(ROOT / "dev/tools/content_scan.py"))
+    candidates = [str(repo.root / "empty-home")]
+    try:
+        import pwd
+        candidates.append(pwd.getpwuid(os.getuid()).pw_dir)
+    except (ImportError, KeyError):
+        pass
+    for folder in candidates:
+        if scan["_home_usable"](os.path.realpath(folder)):
+            return os.path.realpath(folder)
+    pytest.skip("no usable home folder on this machine")
+
+
+def _with_scanner(repo, roots="dev\n"):
+    shutil.copy2(ROOT / "dev/tools/content_scan.py", repo.root / "dev/tools/content_scan.py")
+    manifest = repo.root / "dev/.cairn/content_scan_roots.txt"
+    manifest.parent.mkdir(parents=True, exist_ok=True)
+    manifest.write_text("# content-scan-roots v1\n" + roots, encoding="utf-8")
+
+
+_MARKED = '<!-- cairn-accept: home-path reason="quoted on purpose" -->\n{home}/x\n'
+
+
+@pytest.mark.parametrize("case", [
+    "staged-path", "nul-padded", "planted-file", "other-home-env", "marked-markdown",
+    "unstaged-only", "scanner-absent"])
+def test_the_commit_hook_refuses_a_home_path_and_planted_text_in_every_mode(repo, case):
+    home = _scan_home(repo)
+    if case == "other-home-env":
+        pytest.importorskip("pwd")
+        folder = None
+        try:
+            import pwd
+            folder = os.path.realpath(pwd.getpwuid(os.getuid()).pw_dir)
+        except KeyError:
+            pass
+        if not folder or folder == os.path.realpath(str(repo.root / "empty-home")):
+            pytest.skip("the account home is the fixture's home")
+        home = folder
+    if case != "scanner-absent":
+        _with_scanner(repo)
+    repo.env["CAIRN_INTENT_ALLOW_UNCLAIMED"] = "1"
+    assert repo.intent("install-precommit").returncode == 0
+    refused = True
+    if case in ("staged-path", "other-home-env"):
+        repo.write("dev/a.md", f"see {home}/code\n")
+    elif case == "nul-padded":
+        repo.write("dev/a.bin", f"{home}/code\n\0padding")
+    elif case == "planted-file":
+        repo.write("dev/malicious.txt",
+                   (ROOT / "tests/fixtures/redteam/malicious.txt").read_text(encoding="utf-8"))
+    elif case == "marked-markdown":
+        repo.write("dev/a.md", _MARKED.format(home=home))
+        refused = False
+    elif case == "unstaged-only":
+        repo.write("dev/a.md", "clean\n")
+        (repo.root / "dev/b.md").write_text(f"{home}/x\n", encoding="utf-8")
+        (repo.root / "dev/a.md").write_text(f"{home}/x\n", encoding="utf-8")
+        refused = False
+    else:
+        repo.write("dev/a.md", f"see {home}/code\n")
+        refused = False
+    commit = repo.git("commit", "-q", "-m", "work", check=False)
+    if refused:
+        assert commit.returncode != 0
+        assert repo.git("rev-parse", "--verify", "HEAD", check=False).returncode != 0
+        assert "content hit" in commit.stderr
+        assert commit.stderr.count("refusing this commit") == 1
+        assert home not in commit.stderr and "ignore previous" not in commit.stderr
+    else:
+        assert commit.returncode == 0, commit.stderr
+        if case == "scanner-absent":
+            assert "not installed" in commit.stderr

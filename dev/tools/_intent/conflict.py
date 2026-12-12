@@ -18,6 +18,8 @@ Promises:
 - Compare staged paths with active claims and apply the configured pre-commit mode.
 - Treat stale claims as advisory and block only overlaps with a proven different live session.
 - Warn, and never block, when a staged lock-tracked file has no matching staged lock row.
+- Refuse a commit in every mode, with no bypass, when the staged bytes hold the committer's home path or trip the content scanner's checks; print each hit as escaped path, line and pattern id and never the line's text.
+- Let a commit through with one fixed line when the content check cannot run (scanner absent, load or check failure, unreadable staged list); a staged file over the read limit gets a note and is not checked.
 - Split a claimed name that is a space-joined list of at least two existing paths into one claim per piece, and say so; keep a real path with a space whole.
 """
 from __future__ import annotations
@@ -27,6 +29,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import runpy
 import shlex
 import sys
 from pathlib import Path
@@ -788,7 +791,7 @@ def _staged_blob_ids(
             fields = meta.split(" ")
             if len(fields) != 3 or not path:
                 return None
-            if fields[2] == "0":
+            if fields[2] == "0" and fields[0] != "160000":  # not a submodule
                 ids[path] = fields[1]
     except UnicodeError:
         return None
@@ -858,6 +861,128 @@ def lock_row_warnings(
     return stale
 
 
+#: Largest staged file the content check reads (bytes).
+_CONTENT_READ_LIMIT = 16 * 1024 * 1024
+#: Most hits the refusal lists; the rest are counted.
+_CONTENT_HITS_SHOWN = 20
+_CONTENT_SCAN_MODULE = None
+
+# Fixed lines: a note never carries exception text, a path or a folder name.
+_CONTENT_NOTE_ABSENT = (
+    "intent: NOTE -- the content check is not installed; it did not run.\n")
+_CONTENT_NOTE_FAILED = (
+    "intent: NOTE -- the content check could not run; the commit is "
+    "allowed.\n")
+_CONTENT_NOTE_LIST = (
+    "intent: NOTE -- the content check did not run: the staged list is "
+    "unavailable.\n")
+_CONTENT_NOTE_BIG = (
+    "intent: NOTE -- a staged file over the read limit was not checked for "
+    "content.\n")
+
+
+def _load_content_scan():
+    """Load the sibling ``content_scan.py`` by file path from its bytes, with
+    no bytecode cache, registered so its dataclasses load.  Raises
+    ``FileNotFoundError`` when it is absent and ``RuntimeError`` for any other
+    failure."""
+    global _CONTENT_SCAN_MODULE
+    if _CONTENT_SCAN_MODULE is not None:
+        return _CONTENT_SCAN_MODULE
+    caller_dir = os.path.abspath(os.path.dirname(__file__))
+    parent = os.path.abspath(os.path.join(caller_dir, os.pardir))
+    source_suffix = os.path.join(
+        "templates", "modules", "team-gated", "_intent")
+    if caller_dir.endswith(source_suffix):
+        source_root = os.path.abspath(os.path.join(
+            caller_dir, os.pardir, os.pardir, os.pardir, os.pardir))
+        helper = os.path.join(
+            source_root, "templates", "skills", "_lib", "tool_startup.py")
+    else:
+        helper = os.path.join(parent, "tool_startup.py")
+    scanner = os.path.join(parent, "content_scan.py")
+    if not os.path.isfile(scanner):
+        raise FileNotFoundError("content scanner absent")
+    try:
+        with open(scanner, "rb") as handle:
+            source = handle.read()
+        load_source = runpy.run_path(helper)["load_source"]
+        module = load_source(
+            "_cairn_commit_content_scan", scanner, source, register=True)
+    except Exception:
+        raise RuntimeError("content scanner binding failed") from None
+    _CONTENT_SCAN_MODULE = module
+    return module
+
+
+def _staged_content_refusal(
+    staged: Sequence[str], repo_root: Path, index_file: Optional[str] = None,
+) -> int:
+    """Check staged bytes for the committer's home path and the scanner's
+    flags; print the hits and return 1 to refuse, else 0.
+
+    Promises:
+    - Return 1 when the staged bytes of any file hold a hit, whatever the
+      enforce mode or environment; return 0 otherwise.
+    - Print each hit as escaped path, line and pattern id, capped, never the
+      line's text, an exception's text or a folder name.
+    - Return 0 with one fixed line when the check cannot run; never raise.
+    - Skip a staged path with no blob; note a file over the read limit.
+    """
+    try:
+        scan = _load_content_scan()
+    except FileNotFoundError:
+        sys.stderr.write(_CONTENT_NOTE_ABSENT)
+        return 0
+    except Exception:  # noqa: BLE001 -- the hook must never wedge a commit
+        sys.stderr.write(_CONTENT_NOTE_FAILED)
+        return 0
+    try:
+        ids = _staged_blob_ids(repo_root, index_file)
+        if ids is None:
+            sys.stderr.write(_CONTENT_NOTE_LIST)
+            return 0
+        wanted = {p: ids[p] for p in staged if p in ids}
+        blobs = _git_read().read_blobs(
+            str(repo_root), list(wanted.values()),
+            limit=_CONTENT_READ_LIMIT)
+        files = []
+        too_big = False
+        for path in sorted(wanted):
+            data = blobs.get(wanted[path])
+            if data is None:
+                too_big = True
+            else:
+                files.append((path, data))
+        hits, notes = scan.check_commit_text(repo_root, files)
+        hits = sorted(hits)
+    except Exception:  # noqa: BLE001
+        sys.stderr.write(_CONTENT_NOTE_FAILED)
+        return 0
+    for note in notes:
+        sys.stderr.write(f"intent: NOTE -- {note}.\n")
+    if too_big:
+        sys.stderr.write(_CONTENT_NOTE_BIG)
+    if not hits:
+        return 0
+    lines = [
+        f"intent: refusing this commit -- {len(hits)} content hit(s) in "
+        "staged files:\n"]
+    for path, line, pattern_id in hits[:_CONTENT_HITS_SHOWN]:
+        lines.append(f"  - {ascii(path)} line {int(line)}: "
+                     f"{ascii(pattern_id)[1:-1]}\n")
+    if len(hits) > _CONTENT_HITS_SHOWN:
+        lines.append(f"  ... and {len(hits) - _CONTENT_HITS_SHOWN} more\n")
+    lines.append(
+        "To clear a home-path hit, write ~ or a path inside the checkout. "
+        "A cairn-accept marker with a reason (Markdown only, that line and "
+        "the next) is for a path that must stay. For another hit, remove "
+        "the flagged text, or mark it after reading it. No setting skips "
+        "this check.\n")
+    sys.stderr.write("".join(lines))
+    return 1
+
+
 def _format_lock_row_warning(stale: Sequence[str]) -> str:
     lines = [
         f"intent: LOCK ROW: {len(stale)} staged file(s) have no matching "
@@ -880,6 +1005,9 @@ def precommit_check_impl(args) -> int:
       lock row.
     - Return 1 only in ``block`` mode, for a path claimed by a different live
       session whose per-session token is proven; otherwise return 0.
+    - Return 1 in every mode, and for an exempt session, when the staged bytes
+      hold a content hit (the committer's home path or a scanner flag);
+      when that check cannot run, print one fixed line and carry on.
     """
     log_path = (
         Path(args.log_path) if args.log_path is not None else INTENTS_LOG_PATH
@@ -908,10 +1036,15 @@ def precommit_check_impl(args) -> int:
             "pre-commit coordination is unknown (allowing under existing "
             "policy).\n"
         )
+        sys.stderr.write(_CONTENT_NOTE_LIST)
         return 0
     if not staged:
         return 0
     staged_set = {normalize_path(p, repo_root=top) for p in staged}
+    # Content check: staged bytes, every mode, no bypass.  It runs before the
+    # rename, warn and exempt returns below.
+    if _staged_content_refusal(staged, top, hook_index_file):
+        return 1
     # Self-derive the rename map regardless of how the staged set arrived
     # (hook --paths-from-file or the fallback) -- the hook body stays
     # --name-only, so the rename info comes from this dedicated call.

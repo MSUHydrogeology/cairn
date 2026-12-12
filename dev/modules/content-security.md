@@ -71,7 +71,9 @@ a PR's changed set:
 Nothing to clone or reimplement — the default is a working tool. The scanner
 is a **witness, not a safety proof**: a static pattern set is high-noise and
 incomplete *by design* (semantic injection evades any fixed pattern set), so
-it forces human review and never certifies a file safe.
+it forces human review and never certifies a file safe. When the work-intents
+pre-commit hook is installed, it runs these checks on the staged files before
+each commit.
 
 ## The self-audit pass (`content_scan.py --audit`)
 

@@ -50,7 +50,10 @@ Three checks, all deterministic and offline by default:
    not a safety proof** -- it flags imperative-override / egress /
    suspicious-URL / unicode-obfuscation / instruction-bearing-comment
    patterns; a reviewed hit is cleared with an inline ``cairn-accept``
-   marker.  Disable with ``--no-content-scan``.
+   marker.  Disable with ``--no-content-scan``.  The same switch covers the
+   home-path check: every tracked file, archives included, is read for the
+   running user's home folder, and the run exits 2 if no usable home folder
+   exists (a shallow one such as ``/root`` in a container).
 
 Scanned set: the whole tracked Markdown tree (``git ls-files '*.md'``)
 that exists on disk -- a tracked file deleted but not yet committed is
@@ -503,6 +506,53 @@ def _check_dangling_internal_refs(md: Path, root: Path, result: Result,
                     f'citation: file-level `cairn-internal-ref-allow: {path} '
                     f'reason=…` or inline `cairn-internal-ref: {path} '
                     f'reason=…`.'))
+
+
+# --------------------------------------------------------------------------
+# Home-path check: the committer's own home folder in any tracked file
+
+#: Hits listed on stderr before the rest are counted.
+_HOME_HITS_SHOWN = 20
+
+
+def _check_home_paths(root: Path, named: list[Path] | None):
+    """Scan tracked files (or the *named* files) for the running user's home
+    folder.  Return the hits as ``(path, line)``, or ``None`` when the check
+    cannot run (no usable home folder).
+
+    Promises:
+    - Read every tracked file's bytes from disk, archives included, NUL bytes
+      too, through ``content_scan.check_commit_text`` with instruction checks off.
+    - Return ``None``, never an empty list, when no pattern can be built.
+    - Name no folder and no line text in what it returns.
+    """
+    pattern, _reason = content_scan.home_path_pattern()
+    if pattern is None:
+        return None
+    if named is not None:
+        rels = []
+        for path in named:
+            try:
+                rels.append(path.resolve().relative_to(root).as_posix())
+            except ValueError:
+                rels.append(path.name)
+    else:
+        rels = link_check._tracked_index_paths(root)
+    hits: list[tuple[str, int]] = []
+    for rel in rels:
+        path = root / rel
+        try:
+            if path.is_symlink() or not path.is_file():
+                continue
+            data = path.read_bytes()
+        except OSError:
+            continue
+        found, notes = content_scan.check_commit_text(
+            root, [(rel, data)], instruction_checks=False)
+        if notes:
+            return None
+        hits.extend((hit_path, line) for hit_path, line, _pid in found)
+    return hits
 
 
 # --------------------------------------------------------------------------
@@ -988,9 +1038,27 @@ def main(argv: list[str] | None = None) -> int:
                 include_archives=args.include_archives,
             )
         review_sources = _review_id_sources(root, selected)
+        home_hits = (None if args.no_content_scan else
+                     _check_home_paths(root, selected))
     except RuntimeError as exc:
         print(f'check_cairn: Git read failed -- {exc}', file=sys.stderr)
         return 2
+    if not args.no_content_scan:
+        if home_hits is None:
+            print('check_cairn: the home-path check could not run (no usable '
+                  'home folder); the release check needs one.',
+                  file=sys.stderr)
+            return 2
+        for hit_path, line in home_hits[:_HOME_HITS_SHOWN]:
+            print(f'  {ascii(hit_path)}:{line}: [home-path] the committer\'s '
+                  'home folder; write ~ instead', file=sys.stderr)
+        if len(home_hits) > _HOME_HITS_SHOWN:
+            print(f'  ... and {len(home_hits) - _HOME_HITS_SHOWN} more',
+                  file=sys.stderr)
+        if home_hits:
+            print(f'check_cairn: {len(home_hits)} home-path hit(s).',
+                  file=sys.stderr)
+    home_failed = bool(home_hits)
     if not files and not review_sources:
         print('check_cairn: no Markdown files found.', file=sys.stderr)
         return 2
@@ -1008,7 +1076,7 @@ def main(argv: list[str] | None = None) -> int:
     # Explicit module Python can receive the advisory scan without entering
     # Markdown checks; unsupported inputs still take the diagnostic above.
     if not files:
-        return 0
+        return 1 if home_failed else 0
 
     result = check_tree(
         root, files, check_external=args.check_external,
@@ -1030,6 +1098,8 @@ def main(argv: list[str] | None = None) -> int:
     if result.flags:
         print(f'check_cairn: {len(result.flags)} issue(s) across '
               f'{result.files_scanned} file(s){ext}.', file=sys.stderr)
+        return 1
+    if home_failed:
         return 1
     print(f'check_cairn: OK -- {result.files_scanned} Markdown file(s) '
           f'scanned; no issues{ext}.')
