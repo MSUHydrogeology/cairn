@@ -1211,8 +1211,23 @@ def _session_block(project_events, models_config):
     if not named:
         return {"named": False, "rows": [], "unnamed_rows": []}
     key = max(named, key=lambda item: item[2])[0]["run_key"]
-    mine = [item for item in project_events
-            if item[0]["run_key"] == key or item[0].get("run_scope") == key]
+    mine = [item for item in project_events if item[0]["run_key"] == key]
+    in_session = {id(item) for item in mine}
+    scopes = {item[0].get("run_scope") for item in mine if item[0].get("run_scope") is not None}
+    added = True
+    while added:
+        added = False
+        for item in project_events:
+            if id(item) in in_session:
+                continue
+            link = item[0].get("delegation")
+            if isinstance(link, dict) and link.get("parent_scope") in scopes:
+                mine.append(item)
+                in_session.add(id(item))
+                scope = item[0].get("run_scope")
+                if scope is not None:
+                    scopes.add(scope)
+                added = True
     instants = [item[2] for item in mine if item[2] is not None]
     start, end = min(instants), max(instants)
     unnamed = [item for item in project_events

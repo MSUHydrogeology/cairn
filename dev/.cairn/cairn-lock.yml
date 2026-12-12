@@ -390,7 +390,7 @@
     {
       "base_hash": "sha256:f3c3f3ff05e190bc348ddf4e1e41cc695f1cb4f3a49f9f500d9bf1f211c2e344",
       "dst": "dev/tools/_meter/ledger.py",
-      "hash": "sha256:9c309ff997c06e9cd12b83f0ab6e24342ad18e101183889855de453224d50554",
+      "hash": "sha256:39fbe003a0bcc7238d51978e702741445ae4c4ab0fe51256badcffbe72cfee8b",
       "src": "skills/_lib/_meter/ledger.py",
       "verbatim": true
     },

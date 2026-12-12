@@ -228,19 +228,22 @@ def test_this_session_counts_its_subagents_and_keeps_unnamed_replies_on_the_reas
                                     namespace["render_report"])
     kinds = {"fresh_input": 1, "cache_read": 0, "cache_write": 0, "output": 1}
 
-    def entry(minute, run_key, run_kind, run_scope=None, tool="claude"):
+    def entry(minute, run_key, run_kind, run_scope=None, tool="claude", delegation=None):
         event = {"run_key": run_key, "run_kind": run_kind, "run_scope": run_scope,
+                 "delegation": delegation,
                  "model": "m", "model_provenance": "selected_context",
                  "effective_model": None, "kinds": dict(kinds)}
         instant = datetime(2026, 11, 5, 12, minute, tzinfo=timezone.utc)
         return (event, tool, instant)
     mine, other = "a" * 64, "b" * 64
+    mine_scope = "d" * 64
     events = [
         entry(0, other, "session"),              # an earlier session: not this one
-        entry(10, mine, "session"),              # the latest session starts
-        entry(12, "c" * 64, "subagent", run_scope=mine),   # its sub-agent
+        entry(10, mine, "session", run_scope=mine_scope),  # the latest session starts
+        entry(12, "c" * 64, "subagent", run_scope="e" * 64,
+              delegation={"parent_scope": mine_scope, "started_at": "2026-11-05T12:00:00Z"}),
         entry(14, None, "unknown", tool="antigravity"),    # no session named, in the window
-        entry(20, mine, "session"),              # the latest session ends
+        entry(20, mine, "session", run_scope=mine_scope),  # the latest session ends
         entry(30, None, "unknown", tool="antigravity"),    # no session named, after the window
     ]
     block = session_block(events, None)
