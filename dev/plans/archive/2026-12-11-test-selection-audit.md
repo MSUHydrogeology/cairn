@@ -1,7 +1,7 @@
 # Plan: Audit test selection
 
-**Source proposal**: [dev/proposals/archive/2026-12-11-claude-test-selection-audit.md](../proposals/archive/2026-12-11-claude-test-selection-audit.md)
-**Status**: ready-to-archive
+**Source proposal**: [dev/proposals/archive/2026-12-11-claude-test-selection-audit.md](../../proposals/archive/2026-12-11-claude-test-selection-audit.md)
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/certifying-runs.md`
@@ -22,7 +22,7 @@ Narrow, drop or explain every whole-file guard in the 154 roster test files, and
 
 ## The work
 
-Declare each step with `python dev/tools/intent.py stage --plan dev/plans/2026-12-11-test-selection-audit.md --step <n>`. Claim each batch's exact files before editing.
+Declare each step with `python dev/tools/intent.py stage --plan dev/plans/archive/2026-12-11-test-selection-audit.md --step <n>`. Claim each batch's exact files before editing.
 
 1. **Fix S and re-check the protected set.** Record the start commit S's hash under "Protected set" before any guard changes. Rebuild the list there at S by the same rule and record any file that joins or leaves it.
 2. **Baseline at S.** Rebuild the 329-file covered set by the proposal's rule: files a roster guard names, plus files `coverage --current` lists as guarded. Make the throwaway edits with Git plumbing only: a temporary `GIT_INDEX_FILE`, `read-tree S`, `hash-object -w`, `update-index --cacheinfo`, `write-tree` and `commit-tree -p S`. This runs no hook and touches no checkout.
@@ -42,14 +42,14 @@ Declare each step with `python dev/tools/intent.py stage --plan dev/plans/2026-1
    - A promise block in a protected or shipped file is docstring text only. It states behaviour a guarding test already asserts. Its byte-identical twin and its `dev/.cairn/cairn-lock.yml` row change in the same commit, and `python install/verify_integrity.py --target .` must report OK. Before each such commit, run `intent.py list` on the lock.
    - In a module that prints its docstring (`git grep __doc__`: `install/_scaffold/cli.py`, `install/_scaffold/__init__.py`, the graph's `core/` modules and others), put the block in a function docstring.
    - Any other edit to a protected file stops for the Maintainer.
-5. **Refresh.** Run `select S F` at the final commit F to list the stale test files. With the hours from the saved Mac timings, ask the Maintainer for the file count; the Decision reserves that approval. Then run `python -B dev/tools/test_graph.py run --files <list>` on the Mac. Linux and Windows refresh at certification through the [batch rule](../rules/testing.md#refresh-graph-evidence-in-batches). At handoff run `coverage S F`.
+5. **Refresh.** Run `select S F` at the final commit F to list the stale test files. With the hours from the saved Mac timings, ask the Maintainer for the file count; the Decision reserves that approval. Then run `python -B dev/tools/test_graph.py run --files <list>` on the Mac. Linux and Windows refresh at certification through the [batch rule](../../rules/testing.md#refresh-graph-evidence-in-batches). At handoff run `coverage S F`.
 6. **Closing measurement.** Repeat step 2 at F on the files of S's covered set that still exist. Record both medians against S, the 15 largest selections with the guards behind each, the before and after guard counts, and the planted-edit checks that failed and were fixed. If the median of edit A is above three, write "target not met" and why.
 
 **Doctrine surface.** None. The edits are test docstrings and docstring promise blocks. Doc tier: `dev/`.
 
 <!-- cairn:slot documentation-tier-home -->
 **Doc tier home rule** — route doc and doctrine changes by layer per
-[`dev/DOCUMENTATION_PLAN.md`](../DOCUMENTATION_PLAN.md):
+[`dev/DOCUMENTATION_PLAN.md`](../../DOCUMENTATION_PLAN.md):
 cross-cutting prescription → governing layer (`AGENTS.md`);
 deliberation about what to build → deliberation layer (`dev/`);
 description of the software as it is → descriptive layer (`docs/`). A
@@ -683,7 +683,7 @@ Conclusion first: the fences are the right shape, but the protected set misses a
 
 1. **The protected set is incomplete.** (a) `tests/test_verify_ref.py` and `tests/test_verify_integrity.py` are named in `dev/release/evidence/certification-evidence/README.md` (by stem, the plan's own *named* rule), and `install/PROVENANCE.md` names `test_verify_ref.py` as the test that pins the bootstrap verification. protected-surfaces.md counts "a shipped file names as a guard". (b) The *surface* rule read only path-form guards. 27 roster files guard owners in `install/_scaffold/` or `templates/skills/_lib/_session/` by dotted name. One example is `test_verify_integrity.py`, with whole-file `install/verify_integrity.py`. Together these files carry about 68 whole-file guards, which the plan would now narrow without the fence. Fix: rebuild the set at S, counting dotted and `file::name` guards on surface files, test stems named in `dev/release/` documents, and shipped files that name a test. Record the additions.
 2. **The `tool_startup.py` expectation is wrong.** `_cairn_source` (lines 847 to 850) copies the whole `ROOT/templates` tree. The install and upgrade routes then install `templates/skills/_lib/tool_startup.py` into the target and run it under hostile Git configuration. A search for the literal path misses this. Fix: keep the template-path guard, and add `dev/tools/tool_startup.py`, which lines 291 to 293 and 1016 read. For any drop on a protected test, the evidence must also rule out copying a parent folder (`copytree`, `copy={...}` of a folder), a glob, and installing from a source tree.
-3. **No judgment exclusions on protected tests.** Step 3 lets a callee be recorded as "unable to change the assertions". On a protected test, that judgment would never get a Security Review. Fix: on a protected test, list every in-file definition reachable from the listed owners. Keep the exclusion for unprotected tests only. Make the walk follow references as well as calls: `self.`/`cls.` methods, functions passed as values or held in a module table, decorators and base classes. A handler reached through `TABLE[key](...)` is otherwise unlisted.
+3. **No judgment exclusions on protected tests.** Step 3 lets a callee be recorded as "unable to change the assertions". On a protected test, that judgment would never get a Security Review. Fix: on a protected test, list every in-file definition reachable from the listed owners. Keep the exclusion for unprotected tests only. Make the walk follow references as well as calls: `self.`/`cls.` methods, functions passed as values or held in a module table, decorators and base classes. A handler reached through `TABLE[key](../...)` is otherwise unlisted.
 
 **Observation.** `test_git_read_routes.py` reads `_session/*.py` (an interpreter-binding surface) and the source-layout `intent.py` and `_intent/`, but guards none of them. The audit fences give no route to add a missing guard. If the Maintainer wants the audit to record such gaps when it finds them, the plan should say so.
 
@@ -725,9 +725,25 @@ I asked: "May I make that one-line repair and rerun the Mac test file?" The Main
 
 <!-- The archive command fills this table from saved measurements. -->
 
-| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
-|---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+Overall coverage is unknown. Recent attribution recovery was partial. 22072 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
+|---|---|---|---:|---:|---:|---:|---:|
+| closeout | gpt-6.2-sol | high | 2 | 171297.6 | none | unknown | none |
+| 5 | gpt-6.2-sol | high | 105 | 5625840.2 | 2185.6 s | unknown | 64 |
+| code-review | gpt-6.2-sol | high | 9 | 620344.4 | none | unknown | none |
+| 5 | gpt-6.1-terra | medium | 14 | 510772 | 2185.6 s | unknown | 64 |
+| 6 | gpt-6.2-sol | high | 78 | 2224717.2 | none | unknown | none |
+| 3 | gpt-6.2-sol | high | 174 | 10713806.4 | none | unknown | none |
+| 2 | gpt-6.2-sol | high | 66 | 5803984.8 | none | unknown | none |
+| 1 | gpt-6.2-sol | high | 21 | 1498983.4 | none | unknown | none |
+| Security Review | claude-opus-5-5 | high | 96 | 6359615.4 | none | unknown | none |
+| plan | claude-opus-5-5 | high | 34 | 2618395 | none | unknown | none |
+| plan review | claude-opus-5-5 | high | 5 | 377826 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-11-claude-test-selection-audit.md&#58; proposal | claude-opus-5-5 | high | 93 | 6013484.4 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-11-claude-test-selection-audit.md&#58; proposal review | claude-opus-5-5 | high | 11 | 816532.2 | none | unknown | none |
+
+Commits: 38 before the archive commit (changed the plan or name it).
 
 ## Code review -- GPT-6.1 Terra (Reviewer) -- 2026-12-12
 
