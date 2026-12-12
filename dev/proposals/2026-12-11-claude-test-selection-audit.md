@@ -1,7 +1,7 @@
 # Audit test selection: an edit to a covered file should rerun few tests
 
 **Author**: Claude Opus 5.5 (proposal author)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-Narrow the tests' guard lists so that a small edit to a file Cairn's tests cover reruns few test files, measured the same way before and after. A guard is one line in a test's `Guards:` list: editing what it names reruns the test. A whole-file guard names a file without a function, so any code edit to the file reruns the test. Today 684 of 1,451 guard entries are whole-file guards, 137 without a reason. One small edit to each of 329 covered files selects a median of 4 test files (most: 34). The audit narrows, drops or explains each whole-file guard and repeats the measurement against a median of at most three. Heavy tier: 294 of those guards are in tests of protected surfaces, narrowed only through a Security Review.
+Accepted at heavy tier, with the review response. Narrow the tests' guard lists so that a small edit to a file Cairn's tests cover reruns few test files, measured the same way before and after. A guard is one line in a test's `Guards:` list: editing what it names reruns the test. A whole-file guard names a file without a function, so any code edit to the file reruns the test. Today 684 of 1,451 guard entries are whole-file guards, 137 without a reason. One small edit to each of 329 covered files selects a median of 4 test files (most: 34). The audit narrows, drops or explains each whole-file guard and repeats the measurement against a median of at most three. Heavy tier: 294 of those guards are in tests of protected surfaces, narrowed only through a Security Review.
 
 The review's five findings are accepted; the Response below amends Proposal items 1 to 5. A narrowed guard lists every function whose edit could change the test's result, because an edit to an unlisted helper reruns nothing. A file where that is most of the file stays whole. Each narrowed or dropped guard gets one recorded check that needs no test run. A second edit per Python file is reported beside the first. With only Python guards narrowed, the projected median is 3, an upper bound.
 
@@ -104,3 +104,11 @@ All five findings are accepted. These amendments replace the matching parts of P
 **R4. Accepted.** Amended item 2: for each dropped guard, the plan records the evidence that the test and its fixtures never open the path, such as a search for the path and for the code that builds it. For each of the 32 unanalyzed guards, it names the other route that reruns the test, or keeps the guard with its reason.
 
 **R5. Accepted.** Amended item 3: the plan's first step reconciles the protected set with `SECURITY_FAMILY`, `install/SAFETY.md`, `install/_scaffold/SECURITY_MUTATIONS.md` and the tests of the surfaces in `dev/rules/protected-surfaces.md`, and commits the list, so that the Security Review reads a fixed set.
+
+## Decision -- Maintainer -- 2026-12-11
+
+**ACCEPTED** at heavy tier. The rerun count over the ten-file limit is approved separately at implementation.
+
+Claude asked: "Do you accept the step 12 test-selection audit proposal at heavy tier?" The Maintainer wrote:
+
+> "Yes, I accept the test-selection proposal"
