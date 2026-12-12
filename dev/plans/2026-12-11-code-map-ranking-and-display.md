@@ -1,7 +1,7 @@
 # Plan: Code Map ranking and display escaping
 
 **Source proposal**: dev/proposals/archive/2026-12-11-claude-code-map-ranking-and-display.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-11
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md) (shipped Python templates), [Conventions](../rules/conventions.md)
@@ -92,17 +92,17 @@ The instrumented baseline tool scanned an archive of `35abd704e` in 36.87 second
 
 ## Implementation measurements -- 2026-12-12
 
-At `23eef1a90`, the new ranking found 4 of 7 replay homes and 6 of 12 held-out homes in its top five word leads. The baseline found 1 of 7 and 4 of 12. The shape leads found 1 of 7 and 3 of 12 after the change. All 19 queries were present. The replay of `35abd704e` completed in 24.44 seconds with exit 0 and no diagnostics.
+At the corrected commit `8bf918455`, the new ranking found 4 of 7 replay homes and 6 of 12 held-out homes in its top five word leads. The baseline found 1 of 7 and 4 of 12. The shape leads found 1 of 7 and 3 of 12 after the change. All 19 queries were present. The replay of `35abd704e` completed in 25.84 seconds with exit 0 and no diagnostics.
 
-On the Mac with Cairn Python 3.13.13, the outline and recommendation pair completed without diagnostics. The wall-time difference was 2.02 seconds, down from 15.44 seconds. The measured load averages stayed within a factor of two across the pairs.
+On the Mac with Cairn Python 3.13.13, the outline and recommendation pair completed without diagnostics. The wall-time difference was 2.62 seconds, down from 15.44 seconds. The measured load averages stayed within a factor of two across the pairs.
 
 | Mode | Wall time in seconds | One-minute load before / after |
 |---|---:|---|
-| Outline | 28.32 | 4.62 / 5.94 |
-| Recommend with shape | 30.34 | 5.94 / 5.89 |
-| Recommend with shape disabled in a scratch copy | 29.24 | 5.89 / 6.39 |
+| Outline | 29.11 | 8.40 / 7.01 |
+| Recommend with shape | 31.73 | 7.01 / 6.23 |
+| Recommend with shape disabled in a scratch copy | 30.51 | 6.23 / 8.44 |
 
-The shape step cost 1.10 seconds and made 89,258 comparisons. I kept it under the plan's 3-second limit. The new tip recommendation command completed within 60 seconds without a ranking or parser time-limit diagnostic. The old busy-Mac parser interruption did not occur at the measured loads. The replay paths below are relative to the historical `dev/tools/` directory.
+The shape step cost 1.22 seconds and made 89,258 comparisons. I kept it under the plan's 3-second limit. The new tip recommendation command completed within 60 seconds without a ranking or parser time-limit diagnostic. The old busy-Mac parser interruption did not occur at the measured loads. The replay paths below are relative to the historical `dev/tools/` directory.
 
 | Set | Copy | Word rank | Shape rank | Home folder row (position / word / shape) | Home target |
 |---|---|---:|---:|---|---|
@@ -127,6 +127,16 @@ The shape step cost 1.10 seconds and made 89,258 comparisons. I kept it under th
 | held-out | `board.py:_trusted_intent_engine` | outside top five | outside top five | absent | absent |
 
 The display change applies the existing encoder after the filesystem walk in every scan mode. Direct CLI errors produced before a walk or by its supervisor still use the existing JSON output path.
+
+## Named Mac verification -- 2026-12-12
+
+I ran `tests/test_code_map_outline.py`, `tests/security/test_code_map.py`, `tests/test_reference_scripts.py` and `tests/unit/test_install_components.py` through the graph with Cairn Python 3.13.13.
+
+The first group at `96d475a8` passed 152 cases, skipped four and failed one. In the existing small fixture, every word shared by the query and desired match had zero rarity. The implementation dropped that match. Commit `8bf918455` retains candidates that share words and score zero. It preserves the accepted formula and restores the original fixture after a temporary attempt to change its inputs. The corrected replay produced the same 19 measured rows as the first implementation.
+
+The corrected group at `737acfc50` recorded all four files green, with 153 cases passed and four skipped in 108.01 seconds. The two intervening commits touched the board and unrelated proposal prose. The implementation and test files matched the corrected commit.
+
+The shipped tool and Cairn's copy match byte for byte. Installer integrity verified 160 files. The final graph coverage comparison from `ed7858d1d` to `8bf918455` exited 0. Claim, link, snippet and prose checks passed. The separate neutrality check reported eight findings outside the files changed by this plan.
 
 ## Scope check
 
