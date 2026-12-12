@@ -369,6 +369,13 @@ separated by a tab, one pair per line. Produce an executable `test-<index>` in `
 Extra compiler inputs the runner observes appear in the graph's local `runs.jsonl` log. Set `strict_inputs = true`
 to refuse an unexpected input or a project build with no usable compiler dependency record. Tracked `.mod`,
 `.smod`, `.gch` and `.pch` files can be used as build inputs. Tracked links do not count as source or headers.
+
+The Fortran reader keeps links to eligible modules and follows re-exports it
+can resolve. A test with an unsettled binding can remain partial and keep its
+saved pass. Use a `! Guards:` entry for a source the reader cannot link. An
+unreadable shared input in the default build prevents reuse for the tests
+that compile it.
+
 The Java runner expects class-path projects and refuses `module-info.java` in its test inputs.
 
 The Java reader follows import precedence and resolves qualified type uses.
