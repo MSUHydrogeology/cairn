@@ -3993,10 +3993,11 @@ _RETIRED_MODULE_NAMES = ("coordination-tiers", "testing-discipline")
 def _apply_upgrade(
     target: Path, lock: dict[str, Any], cairn_root: Path, templates_root: Path,
     *, ack_review_only: bool = False, force: bool = False,
-) -> int:
+) -> int | tuple[dict[str, Any], object]:
     """`--apply`: consume the staged result under the safety contract,
     swap the originals, **advance the lockfile + base cache** to the new
-    version, and clean the stage.  Fail-closed at every gate.
+    version, and clean the stage.  Fail-closed at every gate. On success,
+    return the applied lock and staged ref for the final advisory.
 
     ``ack_review_only`` (the ``--ack-review-only`` flag) is the explicit
     override for the #44 completion gate: ``--apply`` refuses to advance the
@@ -4669,7 +4670,7 @@ def _apply_upgrade(
             print(f"  - {title}")
     else:
         print(BOARD_POINTER)
-    return 0
+    return new_lock, meta.get("to_ref")
 
 
 def _yaml_sq(v: str) -> str:
@@ -5526,17 +5527,32 @@ def _documentation_plan_move_lines(target: Path) -> list[str]:
     return [_DOCPLAN_BRIDGE]
 
 
-def _old_path_names() -> tuple[re.Pattern[str], dict[str, str]]:
-    """Match old paths and base names that Cairn no longer ships."""
-    installed = {Path(dst) for _, dst, _ in install_manifest()}
+def _old_path_source_rows(cairn_root: Path, revision: object) -> set[tuple[str, str, str, bool]]:
+    """Read the selected revision's installer catalog for the old-path advisory."""
+    if not isinstance(revision, str):
+        return set()
+    try:
+        oid = _resolve_layout_revision(cairn_root, revision)
+        return SourceRevision(cairn_root, oid).rows
+    except (ScaffoldSecurityError, OSError, ValueError):
+        return set()  # An unverified catalog cannot support a replacement.
+
+
+def _old_path_names(
+    source_rows: set[tuple[str, str, str, bool]] | None,
+) -> tuple[re.Pattern[str], dict[str, str], set[str]]:
+    """Match old paths and base names that the selected Cairn source does not ship."""
+    installed = ({Path(dst) for _, dst, _ in install_manifest()} if source_rows is None
+                 else {Path(dst) for _, _, dst, _ in source_rows})
     current_names = {path.name for path in installed}
     current_stems = {path.stem for path in installed}
     full = {}
     bases = {}
     stems = {}
-    moves = [(old, new, f"moved to {new}")
+    moves = [(old, new, f"moved to {new}" if Path(new) in installed else "old path")
              for _, _, old, _, _, new in _LAYOUT_MOVES]
-    retired = [(old, None, f"retired; replaced by {replacement}" if replacement else "retired")
+    retired = [(old, None, f"retired; replaced by {replacement}"
+                if replacement and Path(replacement.split(" ", 1)[0]) in installed else "retired")
                for _, old, _, _, replacement in _RETIRED_INSTALLS]
     for old, new, detail in retired + moves:
         path = Path(old)
@@ -5557,20 +5573,23 @@ def _old_path_names() -> tuple[re.Pattern[str], dict[str, str]]:
     ]
     paths, filenames, modules = alternatives
     path_end = r"(?![\w/\\-]|\.[\w.])"
+    imported = r"[\w.-]+(?:[ \t]+as[ \t]+\w+)?"
     pattern = re.compile(
         rf"(?<![\w./\\-])(?:\./)?(?P<path>{paths}){path_end}"
         rf"|(?<![\w.-])(?P<filename>{filenames}){path_end}"
-        rf"|(?:^[ \t]*import[ \t]+|(?<=[ \t\"'])-m[ \t]+)"
-        rf"(?P<module>{modules})(?![\w./\\-])"
+        # Look ahead at the list so path matches on the line remain visible.
+        rf"|(?=^[ \t]*import[ \t]+(?P<imports>{imported}(?:[ \t]*,[ \t]*{imported})*))"
+        rf"|(?<=[ \t\"'])-m[ \t]+(?P<module>{modules})(?![\w./\\-])"
         rf"|^[ \t]*from[ \t]+(?P<from_module>{modules})(?=[ \t]+import\b)",
         re.MULTILINE,
     )
     names = {name: f"{name} ({detail})" for name, detail in (full | bases | stems).items()}
-    return pattern, names
+    return pattern, names, set(stems)
 
 
 def _old_path_lines(
     target: Path, lock: dict[str, Any] | None = None, *, full_list: bool = False,
+    source_rows: set[tuple[str, str, str, bool]] | None = None,
 ) -> list[str]:
     """List possible old-path references without changing the upgrade result."""
     failed = "  Could not list old paths. Search for them by hand."
@@ -5588,7 +5607,7 @@ def _old_path_lines(
                                  32 * 1024 * 1024)
         if isinstance(answer, str) or answer[0] != 0:
             return [failed]
-        pattern, labels = _old_path_names()
+        pattern, labels, module_names = _old_path_names(source_rows)
         checked = set()
         hits = []
         skipped = []
@@ -5671,8 +5690,14 @@ def _old_path_lines(
                     continue
             else:
                 texts = [body]
-            matches = {labels[match[match.lastgroup]]
-                       for text in texts for match in pattern.finditer(text)}
+            matches = set()
+            for text in texts:
+                for match in pattern.finditer(text):
+                    if match.lastgroup == "imports":
+                        imported_names = {item.split()[0] for item in match["imports"].split(",")}
+                        matches.update(labels[name] for name in imported_names & module_names)
+                    else:
+                        matches.add(labels[match[match.lastgroup]])
             if matches:
                 hits.append(f"    {shown}: {', '.join(sorted(matches))}")
 
@@ -5713,7 +5738,7 @@ def _architecture_review_move_lines(target: Path, lock: dict[str, Any]) -> list[
 
 
 def _layout_replan(target: Path, cairn_root: Path, raw: bytes, saved: dict,
-                   to_ref: str | None) -> tuple[LayoutTransaction, SourceRevision | None]:
+                   to_ref: str | None) -> tuple[LayoutTransaction, SourceRevision | None, SourceRevision]:
     compare_oid = saved["source"].get("comparison_commit")
     if compare_oid is not None:
         if not isinstance(compare_oid, str) or not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", compare_oid):
@@ -5737,7 +5762,7 @@ def _layout_replan(target: Path, cairn_root: Path, raw: bytes, saved: dict,
     if blocked:
         raise ScaffoldSecurityError("\n".join(blocked))
     tx.check_receipt(raw)
-    return tx, comparison
+    return tx, comparison, source
 
 
 def _layout_action_lines(tx: LayoutTransaction) -> list[str]:
@@ -5750,7 +5775,9 @@ def _layout_action_lines(tx: LayoutTransaction) -> list[str]:
     return lines
 
 
-def _layout_resume_lines(target: Path, cairn_root: Path, digest: str) -> list[str]:
+def _layout_resume_lines(
+    target: Path, cairn_root: Path, digest: str,
+) -> tuple[list[str], SourceRevision | None]:
     unfinished = f"An unfinished layout transaction is at {_LAYOUT_RECEIPT}."
     try:
         raw, saved = _load_layout_receipt(target, digest)
@@ -5766,17 +5793,17 @@ def _layout_resume_lines(target: Path, cairn_root: Path, digest: str) -> list[st
                         to_ref = staged_oid
             except ScaffoldSecurityError:
                 pass  # Plain --apply supplies the refusal when ancestry cannot be read.
-        tx, _ = _layout_replan(target, cairn_root, raw, saved, to_ref)
+        tx, _, source = _layout_replan(target, cairn_root, raw, saved, to_ref)
         after = tx.check_ready(raw, _LOCKFILE_REL)
         _layout_guard(False, after, tx)
         to_arg = f" --to {to_ref}" if to_ref is not None else ""
         return [unfinished, f"Layout receipt SHA-256 is {digest}.", *_layout_action_lines(tx),
-                f"Apply to the same project with --apply --migration-receipt {digest}{to_arg}"]
+                f"Apply to the same project with --apply --migration-receipt {digest}{to_arg}"], source
     except (ScaffoldSecurityError, OSError, ValueError, TypeError) as exc:
         print(f"error: upgrade layout transaction refused: {_display_name(str(exc))}", file=sys.stderr)
-        return []
+        return [], None
     except Exception:
-        return [unfinished + " Resume with --apply --migration-receipt and the digest printed at stage time."]
+        return [unfinished + " Resume with --apply --migration-receipt and the digest printed at stage time."], None
 
 
 def _layout_reconcile_hint(target: Path, source: SourceRevision,
@@ -5811,15 +5838,20 @@ def _layout_command(args, target: Path, cairn_root: Path) -> int | None:
     """Dispatch the receipt before ordinary cleanup, apply or profile self-heal."""
     pending = _layout_pending(target)
     if pending and not args.migration_receipt:
-        for line in _layout_resume_lines(target, cairn_root, pending):
+        lines, source = _layout_resume_lines(target, cairn_root, pending)
+        for line in lines:
             print(line)
         mutable = any((args.apply, args.init_lock, args.finalize, args.adopt_collisions,
                        args.adopt_module, args.remove_retired, args.heal_layout,
                        args.retire_wrapper, args.record_move))
+        if not mutable and not args.stage:
+            rows = source.rows if source is not None else set()
+            for line in _old_path_lines(target, full_list=args.full_list, source_rows=rows):
+                print(line)
         return 2 if mutable else 0
     if args.migration_receipt:
         raw, saved = _load_layout_receipt(target, args.migration_receipt)
-        tx, comparison = _layout_replan(target, cairn_root, raw, saved, args.to)
+        tx, comparison, source = _layout_replan(target, cairn_root, raw, saved, args.to)
         tx.apply(raw, _LOCKFILE_REL, _PROFILE_REL,
                  lambda after, transaction: _layout_guard(args.force, after, transaction))
         message = (f"Layout reconciliation complete. Commit {_LOCKFILE_REL}, then run --stage again."
@@ -5829,6 +5861,8 @@ def _layout_command(args, target: Path, cairn_root: Path) -> int | None:
         if state is not None and _layout_heal_findings(_layout_decode_lock(state.raw))[1]:
             message += " A setting still names a pre-0.8 path; run upgrade --heal-layout."
         print(message)
+        for line in _old_path_lines(target, source_rows=source.rows):
+            print(line)
         return 0
     if any((args.init_lock, args.finalize, args.adopt_collisions, args.adopt_module, args.remove_retired,
             args.heal_layout, args.retire_wrapper, args.record_move)):
@@ -5867,6 +5901,9 @@ def _layout_command(args, target: Path, cairn_root: Path) -> int | None:
         _seed_staging_gitignore(target)
         to_arg = f" --to {source.oid}" if args.to is not None else ""
         print(f"Apply to the same project with --apply --migration-receipt {digest}{to_arg}")
+    else:
+        for line in _old_path_lines(target, full_list=args.full_list, source_rows=source.rows):
+            print(line)
     return 0
 
 
@@ -6060,9 +6097,6 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
         print(f"error: upgrade layout transaction refused: {_display_name(str(exc))}", file=sys.stderr)
         return 2
     if layout_result is not None:
-        if layout_result == 0 and not args.stage:
-            for line in _old_path_lines(target, full_list=args.full_list):
-                print(line)
         return layout_result
 
     if args.init_lock:
@@ -6288,16 +6322,25 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
             print(f"error: upgrade --apply refused (containment): {_display_name(str(exc))}",
                   file=sys.stderr)
             return 2
-        if result == 0:
-            for line in model_selection_notice_lines(target):
-                print(line)
-            for line in _documentation_plan_move_lines(target):
-                print(line)
-            for line in _architecture_review_move_lines(target, lock):
-                print(line)
-            for line in _old_path_lines(target):
-                print(line)
-        return result
+        if isinstance(result, int):
+            return result
+        new_lock, staged_ref = result
+        for line in model_selection_notice_lines(target):
+            print(line)
+        for line in _documentation_plan_move_lines(target):
+            print(line)
+        for line in _architecture_review_move_lines(target, lock):
+            print(line)
+        source_rows = None
+        if staged_ref is not None:
+            # A branch or tag may have moved since stage. Only an object ID
+            # still identifies the same historical source after apply.
+            source_rows = set()
+            if isinstance(staged_ref, str) and re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", staged_ref):
+                source_rows = _old_path_source_rows(cairn_root, staged_ref)
+        for line in _old_path_lines(target, new_lock, source_rows=source_rows):
+            print(line)
+        return 0
 
     # What is left is the report and `--stage`.  Both size the upgrade under the
     # profile the project has now, which reads `dev/.cairn/profile.yml`; a link
@@ -6420,6 +6463,7 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
         print(line)
     for line in _architecture_review_move_lines(target, lock):
         print(line)
-    for line in _old_path_lines(target, lock, full_list=args.full_list):
+    source_rows = _old_path_source_rows(cairn_root, args.to) if args.to is not None else None
+    for line in _old_path_lines(target, lock, full_list=args.full_list, source_rows=source_rows):
         print(line)
     return 0

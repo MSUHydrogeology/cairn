@@ -7,6 +7,7 @@ Guards:
 - install._scaffold.upgrade._LAYOUT_MOVES
 - install._scaffold.config._RETIRED_INSTALLS
 - install._scaffold.install.install_manifest
+- install._scaffold.layout_migration.SourceRevision
 - install._scaffold.merge.parse_slots
 - install._scaffold.security._assert_safe_write
 - install._scaffold.security._read_regular_bytes
@@ -53,8 +54,12 @@ def project(tmp_path: Path) -> Path:
 
 
 def test_plan_lists_tracked_references_and_can_show_every_result(project: Path):
-    (project / "notes.md").write_text(f"Run `./{OLD_PATH}`.\n", encoding="utf-8")
-    (project / "loader.py").write_text("def load():\n\timport test_graph_run\n", encoding="utf-8")
+    (project / "notes.md").write_text(
+        f"Run `./{OLD_PATH}` or `scripts/run_security_verification.py`.\n"
+        "Check `tools/prune_intents.py`.\n", encoding="utf-8")
+    (project / "loader.py").write_text(
+        "def load():\n\timport test_graph_run as run, os, test_graph_plugins\n",
+        encoding="utf-8")
     (project / "Makefile").write_text("check:\n\tpython -m test_graph_plugins\n", encoding="utf-8")
     agents = project / "AGENTS.md"
     slot = "<!-- cairn:slot project-overview -->"
@@ -66,7 +71,8 @@ def test_plan_lists_tracked_references_and_can_show_every_result(project: Path):
     archive.parent.mkdir(parents=True, exist_ok=True)
     for path, content in ((archive, OLD_PATH),
                           (project / "CHANGELOG.md", OLD_PATH),
-                          (project / "current.md", "dev/tools/board.py tools/board.pyc")):
+                          (project / "current.md", "dev/tools/board.py tools/board.pyc\n"
+                           "import os as test_graph_plugins")):
         path.write_text(content + "\n", encoding="utf-8")
     notes = [f"extra-{i:02}.md" for i in range(21)]
     for name in notes:
@@ -85,6 +91,7 @@ def test_plan_lists_tracked_references_and_can_show_every_result(project: Path):
     for name, reference, destination in (
         ("notes.md", OLD_PATH, NEW_PATH),
         ("loader.py", "test_graph_run", "dev/tools/test_graph.py run"),
+        ("loader.py", "test_graph_plugins", "dev/tools/_test_graph/core/plugins.py"),
         ("Makefile", "test_graph_plugins", "dev/tools/_test_graph/core/plugins.py"),
         ("AGENTS.md", "dev/tools/prune_intents.py", "dev/tools/intent.py prune"),
     ):
@@ -93,6 +100,12 @@ def test_plan_lists_tracked_references_and_can_show_every_result(project: Path):
     for name in ("untracked.md", "current.md", "dev/plans/archive/history.md", "CHANGELOG.md"):
         assert ascii(name) not in full
     assert "dev/tools/pulse.py" not in full
+
+    historical = _scaffold(*plan, "--full-list", "--to", "v0.10.1").stdout
+    note = next(line for line in historical.splitlines() if ascii("notes.md") in line)
+    assert "scripts/run_security_verification.py" in note
+    assert "dev/tools/intent.py prune" in note
+    assert OLD_PATH not in note and NEW_PATH not in note
 
 
 def test_old_path_list_reads_only_what_it_may(project: Path, tmp_path: Path):
