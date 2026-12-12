@@ -96,3 +96,37 @@ Runs over ten files need the Maintainer's approval of the count per chunk.
 ## Scope delta
 
 Replaces board step 18 (the port test), which is in the release set here.
+
+## Review -- Claude (Reviewer) -- 2026-12-12
+
+**Verdict**: REVISE, with five findings to fix before acceptance. The split is sound and the direction matches the Maintainer's words. Checked at `934265e66`: `pyproject.toml` lines 39 to 300, `dev/tools/_test_graph/core/roster.py` (`classify`, `release_only_files`, `release_only_problems`, `find_test_files`), `.git/test-graph/graph-darwin.json`, `tests/README.md` line 54, `dev/release/portable_security_policy.json`. I ran a read-only script over the roster and the store. I ran no test and no `select`, and I did not read the 795 tests.
+
+**Checked and holding**
+- The 22 workflow files and their 31.7 minutes are right (script over `classify`). The nine `release_only` files are 6.9 minutes. Together with `test_test_graph_port.py` that is 32 files and 74.3 minutes. The 53-minute figure for the port test and `test_upgrade.py` is right (2,140 s plus 1,032 s).
+- A file under `tests/` in a subfolder is already found and classified by stem (`find_test_files` uses `rglob`; `tests/security/` and `tests/contract/` exist), and `repository_root` walks up from `__file__`, so a move to `tests/release/` breaks no path lookup that I could find.
+
+**Findings**
+
+1. **The saving is overstated by the nine files that already do not run.** Ordinary graph runs already omit the nine `release_only` files (`tests/README.md` line 54), yet "falls from 101.8 to about 27.5 minutes" subtracts all 32 files. What new marking removes from routine runs is 22 workflow files plus the port test, 67.4 minutes, not 74.3. My own sum over the 154 current files from the store is 106.9 minutes, not 101.8, so the baseline also needs its method stated. Satisfier: exact words giving the routine total (release-only files excluded) and the new removal, with the commands that produce them. The "Signals" threshold of 40 minutes then needs re-reading against that baseline.
+
+2. **The roster cannot take "one group" as written, and it refuses the Mac-only files as proposed.** `release_only_problems` refuses any file on both `release_only` and `system_independent`. Four of the 22 workflow files are on `system_independent`: `test_first_session_report`, `test_presets`, `test_profiles_smoke`, `test_retire_wrapper` (and `test_upgrade_inventory_digests`, five in all). They run on the Mac only today, while the rest run on all three hosts. Proposal 2 names one group and does not say those five leave `system_independent`. Satisfier: exact words: two groups (all three hosts, Mac only), and the five patterns removed from `system_independent` in the same change.
+
+3. **Moving the port test breaks the working-tree secret-scan allowlist, and rewriting it shifts the line.** `dev/release/portable_security_policy.json` holds `.../tests/test_test_graph_port.py:generic-api-key:2198`, keyed on path and line. The move changes the path, and moving *moves* tests out of the file changes line 2198 whatever the path. The release secret scan then reports a new finding on a surface that is protected. The commit-keyed entries for the old path are history and stay valid. Satisfier: the plan names this file and its shipped twin, `templates/modules/team-gated/portable_security_policy.json` (check whether it holds the same row), and the plan's verification runs the portable secret scan after the move and records the result. Do not leave this to the release cut.
+
+4. **The rule contradicts the files already in the set.** Proposal 1 says security-tier tests stay in the development set, and "the cross-host security sweeps" are release. Of the nine existing release files, `test_portable_security_sweeps`, `test_security_check` and `test_check_release_publication` are security tier (`classify`). The README says focused security tests stay in development and broad sweeps and release tools' tests go to release, which is what the rule means. Satisfier: reword Proposal 1 to the README's words: security tests of one shipped behaviour stay, and the broad sweeps and the release tools' own tests go. Also say that `test_upgrade_refuses_hostile_project_data` and `test_upgrade_lockfile_path_containment` (security tier, so not in the 22) stay in the development set, because they hold the upgrade refusals that nothing at change time would otherwise cover.
+
+5. **Nothing shows a moved test would catch the break its release original caught.** Proposal 4 holds coverage by "the *moves* tests pass" and `coverage --current`. A passing test and a guard list say the step is run, not that a wrong step fails it. A rewrite that calls a function on a small built input can drop the assertion that made the whole-product test useful, and the loss shows only at a release cut. Satisfier: a guard. For each chunk, the plan records for each *moves* test one planted fault in the step it now calls, and the command and result showing the new development test fails on it (a one-line edit on a scratch copy, discarded). This is the Boundary C check, a plausible failure no check would otherwise catch. It also covers the installer, which `protected-surfaces.md` lists as high-risk.
+
+**Small points**
+- Say what a template or installer edit now prints from `select` (no release file) and that the release cut is the first full run: the proposal does this under "What this gives up", so the one gap is that the cut's host requirement for these 32 files is stated nowhere new. One sentence naming that `certify` already requires them on their hosts closes it.
+- The count 795 tests in 24,760 lines was not re-measured by me; my `def test_` count for the port file is 88 and for `test_upgrade.py` 158, near the proposal's 87 for the port file.
+
+**Tier**: standard is right. The roster refusals touch test tooling, not a high-risk surface, but the installer tests being moved make the plan's Security Review question worth a line, given finding 3 and 5.
+
+**Neutral briefing for the Maintainer**
+- *Question*: accept the split as written, with the five fixes folded in?
+- *If accepted*: routine runs drop by about 67 minutes of 100 or so on this Mac. The cost is a roster check, 22 file moves, a read-through of 32 files in chunks and a secret-scan allowlist edit.
+- *Risk*: a whole-product break from an installer or template edit shows only at the release cut, and a weak rewritten test could hide it there too (finding 5).
+- *Alternatives*: mark only (cheapest, no new coverage at change time); do nothing (about 53 minutes on small edits).
+
+Not run: no test, no `select`, no secret scan, no timing of the new set; no check that the shipped twin of the policy file holds the same row.
