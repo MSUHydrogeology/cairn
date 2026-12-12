@@ -1,7 +1,8 @@
 # Plan: Audit test selection
 
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-test-selection-audit.md](../proposals/archive/2026-12-11-claude-test-selection-audit.md)
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
+**Waiting on Maintainer**: whether to add missing guards
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/certifying-runs.md`
@@ -31,8 +32,9 @@ Declare each step with `python dev/tools/intent.py stage --plan dev/plans/2026-1
    - Run `python -B dev/tools/test_graph.py select S <edit>`, eight at a time, and count the test paths it prints.
    - Record here, for each edit kind, the median, the mean, the count at three or fewer, the 15 largest selections, and the guard counts (owner, whole-file, folder, and whole-file guards without a reason).
 3. **Batches**, about ten test files each. Order them by the largest selections first, then the remaining test files with unexplained whole-file guards. One commit per batch. Decide each whole-file guard:
-   - *Narrow* to the public entry plus each helper the test's assertions pass through: anything whose edit could change the result. If that set is most of the file, keep the guard whole. For each narrowed guard, walk the in-file calls from the listed owners with a scratch `ast` walk; no test runs. Record each callee as listed, or as unable to change the assertions with a one-line reason. A callee that could change them is added. As a check that the list is written correctly, a throwaway commit with edit A's statement (after the docstring) in one listed helper must make `select` name the test. Record the walk and the check in the batch section.
-   - *Drop* a guard only with the evidence: a search of the test and its fixtures for the path and for the code that builds it. The named case is the guard on `templates/skills/_lib/tool_startup.py` in `tests/security/test_git_read_routes.py`. That search decides the outcome. The fixture copies and runs `dev/tools/tool_startup.py` (lines 291 to 293, and 1016), so the expected result is a whole-file guard on that file, with that reason, unless the walk shows a few owners carry everything the test reaches. The template-path guard is dropped only if nothing in the test or its fixtures reads that path.
+   - *Narrow* to the public entry plus each helper the test's assertions pass through: anything whose edit could change the result. If that set is most of the file, keep the guard whole. For each narrowed guard, walk the in-file references from the listed owners with a scratch `ast` walk; no test runs. The walk follows calls and also `self.`/`cls.` methods, functions passed as values or held in a module table, decorators and base classes. On an unprotected test, record each definition reached as listed, or as unable to change the assertions with a one-line reason; a definition that could change them is added. On a protected test there is no such exclusion: every in-file definition reached is listed, or the guard stays whole. As a check that the list is written correctly, a throwaway commit with edit A's statement (after the docstring) in one listed helper must make `select` name the test. Record the walk and the check in the batch section.
+   - *Drop* a guard only with the evidence: a search of the test and its fixtures for the path and for the code that builds it. On a protected test, the evidence must also rule out copying a parent folder (`copytree`, or a `copy={...}` of a folder), a glob, and installing from a source tree.
+   - *The named case.* In `tests/security/test_git_read_routes.py`, keep the guard on `templates/skills/_lib/tool_startup.py`. `_cairn_source` (lines 847 to 850) copies the whole `templates` tree, and the install and upgrade routes run the installed helper. Add `dev/tools/tool_startup.py`, which lines 291 to 293 and 1016 copy and run. Both stay whole, each with its reason.
    - *Keep whole* with a reason that names what the test depends on, under `Whole-file guard reasons:`. If the file has no promise block, add one stating what the guarding tests check.
    - For each of the 32 guards `select` reports as "not analyzed", name the route that reruns the test, or keep the guard with that reason.
 4. **Fences.**
@@ -61,10 +63,10 @@ plan's *Scope* must name the doctrine-surface touched (or an explicit
 Read at `4317205a3` from committed bytes, with a scratch `ast` parse. A roster test file is in the set if it meets any of these:
 
 - *family*: it is a `SECURITY_FAMILY` member in `tests/security_manifest.py`.
-- *named*: `install/SAFETY.md`, `install/_scaffold/SECURITY_MUTATIONS.md` or a `dev/release/` document names it.
-- *surface*: its `Guards:` list names a high-risk file in `dev/rules/protected-surfaces.md`. Those files are `install/scaffold.py`, `install/_scaffold/`, `tests/conftest.py`, `tests/security_manifest.py`, `install/fidelity-check.md`, a Python file under `templates/`, `templates/core/gitattributes.txt`, `docs/methodology/`, the interpreter-binding readers (`session.py` and `_session/`, both copies), and the portable sweep and its policy.
+- *named*: `install/SAFETY.md`, `install/_scaffold/SECURITY_MUTATIONS.md`, a `dev/release/` document or a shipped file under `install/` or `templates/` names it, by path or by stem.
+- *surface*: its `Guards:` list names a high-risk file in `dev/rules/protected-surfaces.md`, whether as a path, a dotted name or `file::name`. Those files are `install/scaffold.py`, `install/_scaffold/`, `tests/conftest.py`, `tests/security_manifest.py`, `install/fidelity-check.md`, a Python file under `templates/`, `templates/core/gitattributes.txt`, `docs/methodology/`, the interpreter-binding readers (`session.py` and `_session/`, both copies), and the portable sweep and its policy.
 
-The set holds 90 of the 154 roster files, and they carry 504 of the 686 whole-file guards. The proposal's 294 was an underestimate, because Python templates are protected. `native` marks are protected as marks: this audit adds, moves and removes none.
+The set holds 119 of the 154 roster files, and they carry 573 of the 686 whole-file guards. The first reading found 90 files and 504 guards. The Security Review's rule added the 29 files listed last below, read at `4e9faf9ef`. The proposal's 294 was an underestimate, because Python templates are protected. `native` marks are protected as marks: this audit adds, moves and removes none.
 
 S: recorded at step 1.
 
@@ -73,12 +75,14 @@ S: recorded at step 1.
 - *named* (4): `tests/test_meter.py`, `tests/test_test_graph_port.py`, `tests/test_upgrade_inventory_digests.py`, `tests/test_upgrade_lists_old_paths.py`
 - *named+surface* (8): `tests/security/test_code_map.py`, `tests/security/test_git_read.py`, `tests/test_engine_copy_fallback_contained.py`, `tests/test_quickstart_sequence.py`, `tests/test_security_marker.py`, `tests/test_upgrade_lockfile_path_containment.py`, `tests/test_upgrade_refuses_hostile_project_data.py`, `tests/test_upgrade_removes_retired_files.py`
 - *surface* (65): `tests/contract/test_board_closeout_warning.py`, `tests/contract/test_release_members_contract.py`, `tests/integration/test_deleted_tracked_markdown.py`, `tests/integration/test_link_check_exclusions.py`, `tests/security/test_git_interpreter_binding_portable.py`, `tests/security/test_git_read_routes.py`, `tests/security/test_prose_tools.py`, `tests/test_board.py`, `tests/test_broad_run_guard.py`, `tests/test_check_cairn_content.py`, `tests/test_claim_check_module.py`, `tests/test_content_scan.py`, `tests/test_doc_drift_tools.py`, `tests/test_documentation_plan_module.py`, `tests/test_drift_surfacing.py`, `tests/test_facade_loader_cleanup.py`, `tests/test_fork_advisory.py`, `tests/test_generated_output_scan.py`, `tests/test_gitattributes_install.py`, `tests/test_hardening.py`, `tests/test_issue_capture_bootstrap.py`, `tests/test_lockfile_provenance.py`, `tests/test_manifest.py`, `tests/test_meter_split.py`, `tests/test_model_selection_stub.py`, `tests/test_native_marks_collection.py`, `tests/test_native_runners.py`, `tests/test_next_session_local_note.py`, `tests/test_presets.py`, `tests/test_profile_grammar.py`, `tests/test_profiles_smoke.py`, `tests/test_python_floor.py`, `tests/test_reference_scripts.py`, `tests/test_repo_root.py`, `tests/test_review_stance_in_shipped_files.py`, `tests/test_rules_folder_offer.py`, `tests/test_scaffold.py`, `tests/test_scaffold_substrate.py`, `tests/test_security_audit_threshold.py`, `tests/test_session_contained.py`, `tests/test_session_encoder.py`, `tests/test_session_environment.py`, `tests/test_session_handoff.py`, `tests/test_session_interpreter.py`, `tests/test_session_kernel.py`, `tests/test_session_launcher.py`, `tests/test_session_launcher_security.py`, `tests/test_session_lock.py`, `tests/test_session_skill_copies.py`, `tests/test_session_split.py`, `tests/test_skills_fanout.py`, `tests/test_skills_install.py`, `tests/test_skills_self_heal.py`, `tests/test_skills_upgrade.py`, `tests/test_status_vocabulary_advisory.py`, `tests/test_upgrade.py`, `tests/test_upgrade_added_slots.py`, `tests/test_upgrade_edit_check_runs_no_project_programs.py`, `tests/test_upgrade_layout_migration.py`, `tests/test_upgrade_module_additions.py`, `tests/test_upgrade_record_move_architecture.py`, `tests/test_upgrade_side_door_parity.py`, `tests/test_verify_counts.py`, `tests/unit/test_environment_canary.py`, `tests/unit/test_merge_module.py`
+- *added at the Security Review* (29; `test_module_roster.py` and `test_verify_ref.py` are *named*, `test_verify_integrity.py` is *named+surface*, and the rest are *surface* through dotted or `file::name` guards): `tests/contract/test_scientific_check_guidance_ships.py`, `tests/contract/test_stewardship_rules_ship.py`, `tests/contract/test_writing_rules_ship.py`, `tests/test_agreement_retired.py`, `tests/test_config_module.py`, `tests/test_core_dev_folders.py`, `tests/test_finalize_retired_living_state.py`, `tests/test_first_session_report.py`, `tests/test_forge_label_tool.py`, `tests/test_install_report_slots.py`, `tests/test_install_time_onboarding.py`, `tests/test_module_board_offers.py`, `tests/test_module_merge.py`, `tests/test_module_merge_lockfile.py`, `tests/test_module_roster.py`, `tests/test_notice_install.py`, `tests/test_onboarding_seed_roster.py`, `tests/test_onboarding_slot_substitution.py`, `tests/test_practice_modules.py`, `tests/test_quality_gate_neutrality.py`, `tests/test_retire_wrapper.py`, `tests/test_review_sweep_ships.py`, `tests/test_scientific_starter.py`, `tests/test_scope_reduction_trap.py`, `tests/test_session_first_session.py`, `tests/test_skills_matrix.py`, `tests/test_skills_onboarding.py`, `tests/test_verify_integrity.py`, `tests/test_verify_ref.py`
 
 ## Security Review inputs
 
 - The protected set above.
-- The narrowing rule, the call walk and the fences in steps 3 and 4.
+- The narrowing rule, the reference walk with no exclusions on protected tests, the drop evidence and the fences in steps 3 and 4.
 - The named `tool_startup.py` case.
+- Open with the Maintainer: the Security Review's observation that the audit has no route to add a missing guard.
 
 ## Scope check
 
@@ -178,6 +182,16 @@ Conclusion first: the fences are the right shape, but the protected set misses a
 3. **Is there a simpler set of changes?** Keeping every guard on protected tests whole would be simpler, but it would leave most of the audit's 504 guards untouched. Finding 3 is the cheaper control.
 
 **Not checked:** the 329-file baseline, the 32 "not analyzed" guards one by one, `_reaching_publics` when a narrowed list holds only private owners, and Linux or Windows.
+
+## Response to the Security Review -- Claude Opus 5.5 (plan author) -- 2026-12-11
+
+All three findings are accepted and folded into the plan above. The observation stays open with the Maintainer.
+
+1. **Protected set.** I rebuilt it at `4e9faf9ef` from committed bytes. The *surface* rule now reads path, dotted and `file::name` guards. The *named* rule now matches by path or stem in `install/SAFETY.md`, `SECURITY_MUTATIONS.md`, `dev/release/` documents and shipped files under `install/` and `templates/`. That adds 29 files carrying 69 whole-file guards, your estimate of 28 and 68. The set is now 119 of 154 files, with 573 of 686 whole-file guards, and the additions are listed in "Protected set". Step 1 re-checks it at S by this rule.
+2. **`tool_startup.py`.** You are right: `_cairn_source` copies the whole `templates` tree, so the template-path guard is used. Step 3 now keeps it and adds `dev/tools/tool_startup.py`, both whole with reasons. On protected tests, drop evidence must also rule out a copied parent folder, a glob and an install from a source tree.
+3. **No exclusions on protected tests.** Step 3 now lists every in-file definition reached on a protected test, or keeps the guard whole. The walk follows `self.`/`cls.` methods, values, module tables, decorators and base classes, as well as calls. The judgment exclusion remains only on unprotected tests.
+
+**Observation (open).** The audit's fences have no route to add a guard the review finds missing, such as `_session/*.py`, `intent.py` and `_intent/` for `test_git_read_routes.py`. That question is with the Maintainer. This plan adds no guard until they answer.
 
 ## Plan costs
 
