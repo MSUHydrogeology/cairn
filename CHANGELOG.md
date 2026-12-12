@@ -12,6 +12,7 @@ Notable changes to Cairn, newest first. The format follows
 
 ## Unreleased
 
+- **Fixed.** A commit, an archive batch and the release check now refuse text that names the running user's home folder, and the content check also reads staged files for hidden instructions at commit. Each refusal names the file, line and pattern, never the text, and gives `~` as the fix. Cairn's own records were cleaned of the Maintainer's home-folder path.
 - **Added.** New projects receive a real example proposal and plan beside the templates, `dev/proposals/_example.md` and `dev/plans/_example.md`, and each template and the review rule point to them. An upgrade over a project that already has its own file of that name keeps it and asks for `upgrade --adopt-collisions`.
 - **Added.** The plan cost table has a `Test files run` column: the archive step counts the distinct test files each plan step ran, from the names the test graph now records with each run.
 - **Fixed.** `intent.py claim` splits a space-joined list of existing files into separate claims; before, it recorded one path that protected nothing. A real path that contains a space stays whole.

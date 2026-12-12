@@ -1,7 +1,7 @@
 # Plan: Check commits for home paths and hidden instructions
 
-**Source proposal**: [dev/proposals/archive/2026-12-11-claude-check-commits-for-home-paths.md](../proposals/archive/2026-12-11-claude-check-commits-for-home-paths.md)
-**Status**: ready-to-archive
+**Source proposal**: [dev/proposals/archive/2026-12-11-claude-check-commits-for-home-paths.md](../../proposals/archive/2026-12-11-claude-check-commits-for-home-paths.md)
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/protected-surfaces.md` (shipped Python templates; the content scanner is a Security Review trigger); `dev/rules/testing.md`; `dev/agent_collaboration.md` > "Review rules", "Working tree and commits" and "Verification"
@@ -39,7 +39,7 @@ Read at `25552ffe5`. Each tool has a byte-identical shipped twin: `templates/mod
 
 ## The work
 
-Four commits, in the proposal's order. Check `intent.py list` before each; another writer may hold `dev/.cairn/cairn-lock.yml` or `content_scan.py`. The [content-check plan](archive/2026-12-11-content-check-names-the-gap.md) also edits `content_scan.py` (`main`, the dispatcher, `AuditError`): whichever lands second reads the other's commit first. Never write the literal home path in a record of this work; write `~` or `<user>`.
+Four commits, in the proposal's order. Check `intent.py list` before each; another writer may hold `dev/.cairn/cairn-lock.yml` or `content_scan.py`. The [content-check plan](2026-12-11-content-check-names-the-gap.md) also edits `content_scan.py` (`main`, the dispatcher, `AuditError`): whichever lands second reads the other's commit first. Never write the literal home path in a record of this work; write `~` or `<user>`.
 
 **Progress, 2026-12-12.** A is done at `d0d3a104b`, B at `b9b5ee222` (no home-folder path is left in a tracked file) and D at `5bb93440b`. C has nothing to do: the content-check plan was archived at `72c9fac01`.
 
@@ -214,3 +214,28 @@ Process: the first implementer ran `git commit --amend` and `git reset HEAD~1` i
 
 Remaining: none.
 
+
+## Plan costs
+
+Overall coverage is unknown. Recent attribution recovery was partial. 20424 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
+|---|---|---|---:|---:|---:|---:|---:|
+| closeout | claude-opus-5-5 | high | 2 | 179195.2 | none | unknown | none |
+| revising-code | claude-opus-5-5 | high | 9 | 815534.2 | none | unknown | none |
+| revising-code | claude-sonnet-5-5 | medium | 16 | 268931.7 | none | unknown | none |
+| code-review | claude-opus-5-5 | high | 5 | 472767.8 | none | unknown | none |
+| code review | claude-sonnet-5-5 | medium | 2 | 34467.2 | none | unknown | none |
+| implement | claude-opus-5-5 | high | 28 | 2439834.8 | none | unknown | none |
+| D | claude-sonnet-5-5 | medium | 44 | 1008943.6 | none | unknown | none |
+| implement | claude-sonnet-5-5 | medium | 37 | 1151117.7 | none | unknown | none |
+| plan revision | claude-opus-5-5 | high | 3 | 263412.8 | none | unknown | none |
+| Security Review | claude-opus-5-5 | high | 16 | 965303.6 | none | unknown | none |
+| plan | claude-opus-5-5 | high | 71 | 4335667.4 | none | unknown | none |
+| security-review | claude-sonnet-5-5 | medium | 2 | 57641.5 | none | unknown | none |
+| plan review | claude-opus-5-5 | high | 5 | 332272.4 | none | unknown | none |
+| plan-review | claude-sonnet-5-5 | medium | 2 | 49077.8 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-11-claude-check-commits-for-home-paths.md&#58; proposal review | claude-opus-5-5 | high | 21 | 1291978 | none | unknown | none |
+| dev&#47;proposals&#47;2026-12-11-claude-check-commits-for-home-paths.md&#58; proposal review | claude-sonnet-5-5 | medium | 11 | 317915.4 | none | unknown | none |
+
+Commits: 12 before the archive commit (changed the plan or name it).
