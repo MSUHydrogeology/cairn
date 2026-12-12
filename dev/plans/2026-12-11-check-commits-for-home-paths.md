@@ -41,6 +41,8 @@ Read at `25552ffe5`. Each tool has a byte-identical shipped twin: `templates/mod
 
 Four commits, in the proposal's order. Check `intent.py list` before each; another writer may hold `dev/.cairn/cairn-lock.yml` or `content_scan.py`. The [content-check plan](archive/2026-12-11-content-check-names-the-gap.md) also edits `content_scan.py` (`main`, the dispatcher, `AuditError`): whichever lands second reads the other's commit first. Never write the literal home path in a record of this work; write `~` or `<user>`.
 
+**Progress, 2026-12-12.** A is done at `d0d3a104b` and B at `b9b5ee222` (no home-folder path is left in a tracked file). C has nothing to do: the content-check plan was archived at `72c9fac01`. D remains.
+
 **A. Scanner.** `content_scan.py` gains the symbols above, a `home-path` entry in the module's flag list, and one module promise line; `main`'s promise gains `--home-path`. The `home-path` message names no folder. Dev copy by `cmp`; lock row by `python install/scaffold.py upgrade --target . --finalize dev/tools/content_scan.py`.
 
 **B. Cleanup.** In every tracked file, replace the home folder with `~` and the hyphenated user name with `Users-<user>`, by exact replacement. The four `file:///` links become `file://~/` and stop resolving; they were machine-local already. Commit body: per-file counts, and these checks:
