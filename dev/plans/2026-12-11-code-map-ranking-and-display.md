@@ -8,7 +8,7 @@
 
 ## Build summary
 
-Code Map's `--recommend` ranks reuse leads by rare shared words and the code's own words, and every Code Map mode escapes its output for display.
+Code Map's `--recommend` ranks reuse leads by rare shared words and the code's own words. Every scan mode escapes completed walk results for display.
 
 Standard tier, as the Decision fixed it (the Maintainer, 2026-12-11: "Yes, I accept the Code Map proposal"). This one plan carries the proposal's costs.
 
@@ -89,6 +89,44 @@ The instrumented baseline tool scanned an archive of `35abd704e` in 36.87 second
 | held-out | `vm.py:_configured_pytest` | outside top five | outside top five | 129 / 9, 1 | present |
 | held-out | `intent.py:_load_engine` | outside top five | outside top five | absent | absent |
 | held-out | `board.py:_trusted_intent_engine` | outside top five | outside top five | absent | absent |
+
+## Implementation measurements -- 2026-12-12
+
+At `23eef1a90`, the new ranking found 4 of 7 replay homes and 6 of 12 held-out homes in its top five word leads. The baseline found 1 of 7 and 4 of 12. The shape leads found 1 of 7 and 3 of 12 after the change. All 19 queries were present. The replay of `35abd704e` completed in 24.44 seconds with exit 0 and no diagnostics.
+
+On the Mac with Cairn Python 3.13.13, the outline and recommendation pair completed without diagnostics. The wall-time difference was 2.02 seconds, down from 15.44 seconds. The measured load averages stayed within a factor of two across the pairs.
+
+| Mode | Wall time in seconds | One-minute load before / after |
+|---|---:|---|
+| Outline | 28.32 | 4.62 / 5.94 |
+| Recommend with shape | 30.34 | 5.94 / 5.89 |
+| Recommend with shape disabled in a scratch copy | 29.24 | 5.89 / 6.39 |
+
+The shape step cost 1.10 seconds and made 89,258 comparisons. I kept it under the plan's 3-second limit. The new tip recommendation command completed within 60 seconds without a ranking or parser time-limit diagnostic. The old busy-Mac parser interruption did not occur at the measured loads. The replay paths below are relative to the historical `dev/tools/` directory.
+
+| Set | Copy | Word rank | Shape rank | Home folder row (position / word / shape) | Home target |
+|---|---|---:|---:|---|---|
+| replay | `_graph/core/select.py:_run_git` | outside top five | outside top five | 469 / 1 / 0 | present |
+| replay | `_graph/core/select.py:_safe` | 1 | outside top five | 214 / 2 / 2 | present |
+| replay | `_graph/core/store.py:_read_json` | 1 | outside top five | 26 / 12 / 7 | present |
+| replay | `_graph/core/store.py:_writer_lock` | outside top five | outside top five | absent | present |
+| replay | `_graph/core/store.py:_write_recipe` | 4 | 2 | 47 / 5 / 7 | present |
+| replay | `meter.py:_load_package` | outside top five | outside top five | absent | absent |
+| replay | `test_graph.py:_bound_interpreter` | 1 | outside top five | 36 / 19 / 3 | present |
+| held-out | `_graph/core/store.py:_read_capped` | 2 | outside top five | 26 / 12 / 7 | present |
+| held-out | `_meter/config.py:_read_limited` | 1 | outside top five | 28 / 8 / 4 | present |
+| held-out | `_meter/config.py:_read_account_json` | 2 | 2 | 28 / 8 / 4 | present |
+| held-out | `_meter/ledger.py:_write_beside_and_rename` | 1 | 1 | 47 / 3 / 6 | present |
+| held-out | `exact_replace.py:_atomic_replace` | 2 | outside top five | 20 / 11 / 19 | present |
+| held-out | `_meter/ledger.py:_take_lock` | outside top five | outside top five | absent | present |
+| held-out | `prose_diff.py:_escape` | outside top five | 3 | 223 / 1 / 6 | present |
+| held-out | `_graph/core/select.py:_read_local_blob` | outside top five | outside top five | 469 / 1 / 0 | present |
+| held-out | `_intent/hooks.py:_resolve_hook_interpreter` | 1 | outside top five | 50 / 4 / 1 | present |
+| held-out | `vm.py:_configured_pytest` | outside top five | outside top five | 36 / 19 / 3 | present |
+| held-out | `intent.py:_load_engine` | outside top five | outside top five | absent | absent |
+| held-out | `board.py:_trusted_intent_engine` | outside top five | outside top five | absent | absent |
+
+The display change applies the existing encoder after the filesystem walk in every scan mode. Direct CLI errors produced before a walk or by its supervisor still use the existing JSON output path.
 
 ## Scope check
 
