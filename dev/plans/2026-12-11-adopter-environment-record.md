@@ -163,14 +163,16 @@ With this decision, verify `certify --release` from a clean linked worktree that
 
 The combined Mac graph test batch began at `3389fcd8b` before the missing import was corrected. The graph has reported failures during that run. Record the completed results and refresh affected files on the corrected code. Scoped prose and installer checks passed. A repo-wide prose check still reports the separate Step 7 control-character examples.
 
-## Code review -- <reviewer> -- <YYYY-MM-DD>
+## Code review -- GPT-6.2 Sol -- 2026-12-11
 
-One review of the code, in the same form. Does every new or changed public function carry a `Promises:` block, and is any function or method called from outside its module, file or class (not counting tests) still named private?
+1. **Release can reuse Python from a worktree whose index now tracks part of its environment.** At `e7446013` on macOS with Python 3.13.13, I staged an inert note under the original checkout's `.venv`. `native.project_program` then refused Python from that checkout and still accepted it from the linked release checkout. The check at `native.py:265` consults only the caller's index. Find the owning worktree from the program's enclosing paths with `git_read.worktree_exclusions`. Verify its shared Git directory with the same Git read `core/store.py:204` uses, then apply the tracked check there as well. Keep the release checkout's record and exact candidate. Check both checkouts before and after staging the note.
+2. **The folder check misses a separator in the resolved checkout name.** I passed a checkout alias to `host_folder` and it accepted a package folder even though the real checkout name contained `:`. `environment.py:87` checks the given root and line 99 resolves it. Check the resolved root as well, after the raw input refusals.
+3. **The tests leave nine installed symbols uncovered in `coverage`.** Guard `init_environment` in `test_session_environment.py`, `folder_refusal` in `test_native_runners.py`, and `write_binding`, `load_local_env`, `check_interpreter_path`, `is_tracked_program` and `resolve_interpreter` in `test_git_interpreter_binding_portable.py`. Use precise `dev/tools` symbol guards. Drive the installed `check_environment` and `environment_summary` in the existing check/start case and guard both there. Assert the missing-record guidance, entry descriptions and summary counts. The preview test checks that `--confirm` appears. Run the printed line to show it starts the displayed Python. Give the changed public `build_parser` a `Promises:` block in both copies.
+4. **The plan's Windows MATLAB check remains open.** The evidence records a native Windows folder pass and a licensed Mac MATLAB pass after `e9bf04c28`. Record the native Windows MATLAB run with Conda Python, or the Maintainer's disposition if a licensed host remains unavailable.
 
-Compare the symbols actually added with the planned symbols list. For each
-unplanned symbol, make the same comparison using shared words and, where the
-architecture-review module is installed, code-shape leads from `--recommend`.
-Record "planned symbols checked:" followed by the entries found, or "none".
+**Foundations.** I read the three implementation lanes and the linked-worktree decision. The installer and remote share the writer. The graph reuses the saved Python observation. I found no new production caller of a private symbol across modules. I did not rerun the combined graph batch or native Windows or MATLAB checks.
+
+planned symbols checked: `check_interpreter_path`, `is_tracked_program`, `_binding_untrusted`, `write_binding`, `_write_record`, `init_environment`, `folder_refusal`, `recorded_program`, `python_program`, `project_facts`. I compared the new helpers with existing Git path checks, locks, display encoders and Python observation code. Code Map's Python-only `--recommend` output showed no additional reuse lead. Its planned-table reader hit its line limit, so I compared the table by hand.
 
 ## Implementation closeout -- <agent> -- <YYYY-MM-DD>
 
