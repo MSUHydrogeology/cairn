@@ -535,7 +535,7 @@ def _check_home_paths(root: Path, named: list[Path] | None):
             try:
                 rels.append(path.resolve().relative_to(root).as_posix())
             except ValueError:
-                rels.append(path.name)
+                rels.append(str(path))
     else:
         rels = link_check._tracked_index_paths(root)
     hits: list[tuple[str, int]] = []

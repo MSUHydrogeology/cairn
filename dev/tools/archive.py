@@ -38,6 +38,7 @@ import math
 import os
 import posixpath
 import re
+import runpy
 import stat
 import subprocess
 import sys
@@ -620,23 +621,17 @@ _CONTENT_HITS_SHOWN = 20
 
 
 def _load_content_scan():
-    """Load ``content_scan.py`` beside this tool, registered so its dataclasses
-    load; ``None`` when it is absent.  Any other failure raises."""
+    """Load ``content_scan.py`` beside this tool from its bytes, with no
+    bytecode cache, registered so its dataclasses load; ``None`` when it is
+    absent.  Any other failure raises."""
     path = _HERE / "content_scan.py"
     if not path.is_file():
         return None
-    name = "_cairn_archive_content_scan"
-    spec = importlib.util.spec_from_file_location(name, path)
-    if spec is None or spec.loader is None:
-        raise RuntimeError("binding failed")
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[name] = module
-    try:
-        spec.loader.exec_module(module)
-    except BaseException:
-        sys.modules.pop(name, None)
-        raise
-    return module
+    helper = _HERE / "tool_startup.py"
+    if not helper.is_file():  # a template copy: the shared helper in templates/skills/_lib
+        helper = next(p for p in _HERE.parents if p.name == "templates") / "skills" / "_lib" / "tool_startup.py"
+    load_source = runpy.run_path(str(helper))["load_source"]
+    return load_source("_cairn_archive_content_scan", path, path.read_bytes(), register=True)
 
 
 def _content_refusal(root, rendered):
