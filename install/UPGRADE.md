@@ -787,17 +787,27 @@ after moving its rules. A copy with a migrated lock also needs manual deletion.
 Resolve a link or folder at that path by hand.
 
 After manual deletion, use `upgrade --remove-retired` to clear any remaining
-lockfile record and its cached template. A bare `upgrade --finalize` clears
-the record for an already deleted copy and leaves the cached template on disk.
+lockfile record. The command removes the cached template only if it is a
+regular file, no other lockfile record uses it, its bytes match the copy in
+your last commit, and its digest matches a released template. A bare
+`upgrade --finalize` clears the record for an already deleted copy and leaves
+the cached template on disk.
 
-`OPERATOR.md` keeps the project run rules at the end of the file. The word
-budget warns if the entry pages together exceed 1,500 words.
+The project run rules slot at the end of `OPERATOR.md` has no size limit.
+Cairn's fresh-install test checks that `AGENTS.md`, `VENDOR.md`, and
+`OPERATOR.md` ship with at most 1,500 words combined. You can run
+`python dev/tools/token_budget.py --cap <tokens>` from your project root.
+The tool warns if its estimated token count exceeds the cap you choose.
 
 | Edit | `--verify` before recording | `--finalize OPERATOR.md` | Upgrade merge |
 |---|---|---|---|
-| Inside the slot | Reports `modified` and gives recording guidance when the slot has `<!-- cairn:customized -->` | Records the file | Keeps the slot text as written |
+| Inside the slot | Reports `modified` | Records the file | Keeps the slot text as written |
 | Outside the slot | Reports `modified` | Records the file | Merges the edits against the saved template. Nearby edits can conflict. |
 | Broken slot markers | Reports `modified` | Records the file | Merges as prose or reports a slot error |
+
+In each case, `--verify` points to “Recording an edit you made.” It prints a
+`--finalize` command for `OPERATOR.md` only if a complete slot contains
+`<!-- cairn:customized -->`.
 
 ### If your project already has an operator guide
 
