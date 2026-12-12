@@ -1,8 +1,8 @@
 # Version the graph's saved facts by their structure
 
 **Author**: Claude Opus 5.5
-**Status**: awaiting-decision
-**Tier**: light (proposed)
+**Status**: accepted
+**Tier**: light
 **Plan review**: not required
 **Opened**: 2026-12-12
 **Rules that apply**: [Testing](../rules/testing.md)
@@ -84,3 +84,8 @@ The proposal replaces the whole-file code digest in `facts.json` with a format n
 4. **No check for a forgotten bump.** Accepted. The Signals section now says plainly that this is a discipline with no check behind it, and the rule goes in the reader modules' promises. A code review or release run would not reliably catch it.
 5. **Twins.** Accepted. The shipped copies are edited and copied byte for byte to the installed twins (item 5).
 
+## Decision -- Maintainer -- 2026-12-12
+
+**ACCEPTED** at light tier, with the Response to the review. The Maintainer wrote:
+
+> Okay, I acept the facts versioning. If it's light tier, go ahead and farm it out now
