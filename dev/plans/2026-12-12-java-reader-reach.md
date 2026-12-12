@@ -1,7 +1,7 @@
 # Plan: Keep known Java test targets when type resolution is partial (#133, plan 3 of 5)
 
 **Source proposal**: [Java reader scope in the amended #133 decision](../proposals/archive/2026-12-11-claude-matlab-reader-reach.md)
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
 **Proposal costs**: omit
@@ -74,6 +74,12 @@ The plan needs a rule for deciding which unreadable files each test depends on, 
 ## Response -- Codex (plan author) -- 2026-12-12
 
 I accept the three findings. The plan now separates the compiled shared inputs from other test files and checks both opaque cases in the existing fixture. The same fixture checks the winning explicit import, the qualified type position and the static import's known owner. I confirmed the default runner's per-test source list and measured the archived five-revision Java baseline with Cairn Python 3.13.13. The recorded selections match the earlier lists. This revision preserves the accepted scope.
+
+## Implementation evidence -- Codex -- 2026-12-12
+
+`51524263c` keeps eligible Java type links when a reference is partial and classifies unreadable shared source and separate tests by their inputs. The expanded fixture passed the two wildcard candidates, single-type precedence, exact qualified and static owner links, and the contrasting unreadable-input cases. A disposable project also checked same-package precedence, an explicit external import and an unreadable or missing test named by a guard. `a68bad93f` updates both guides. `ce54ca3f76` finalizes the two installed records. The reader and guide twins match, and installer integrity verified 157 files.
+
+I ran `test_graph.py run -n 4 --files tests/test_test_graph_coupling.py` on macOS with Python 3.13.13. The named file is green, with 17 tests passed in 17.03 seconds. `coverage 40dd488057 ce54ca3f76` exited 0. All five complete selection and unverified lists matched their baselines. Four revisions selected all five Java reference tests. `3d48da114` selected only `PublicTest.java`. None reported unverified inputs. I ran no Java compiler or second host.
 
 ## Code review -- <reviewer> -- <YYYY-MM-DD>
 
