@@ -1,0 +1,169 @@
+# Plan: Partial reader answers in the core, and MATLAB links every known target (#133, plan 1 of 5)
+
+<!-- claim-check-allow: tests/+lhmtest/TestCase.m, tests/+lhmtest/ -->
+
+**Source proposal**: [dev/proposals/archive/2026-12-11-claude-matlab-reader-reach.md](../proposals/archive/2026-12-11-claude-matlab-reader-reach.md) (#133), accepted at standard tier, widened by the Maintainer to every language reader and split into a series of plans
+**Status**: awaiting-plan-review
+**Waiting on Maintainer**: should certify print a partial count?
+**Plan review**: required(Internal)
+**Opened**: 2026-12-11
+**Rules that apply**: `dev/rules/testing.md`; `dev/rules/protected-surfaces.md` (shipped Python templates); `dev/agent_collaboration.md` > "Review rules" (test tooling is not a high-risk surface), "Verification" and "Cairn Plain Language"
+
+## Build summary
+
+The core accepts a "partial" answer from a language reader, so a test with an unsettled reference can still be green, and the MATLAB reader links every owner it can name instead of giving up.
+
+Terms. An *owner* is a file that defines a name a test calls. A reader's answer for a test is *unavailable* when it could not read an input: the graph then never accepts that test's saved pass. It is *partial* when it linked what the source settles and some references stay unsettled, such as `s.(f)(2)`: the pass counts, and `coupling` says the reach is unknown. To *over-link* is to link every owner a name could mean.
+
+**The series.** This plan is 1 of 5. It changes the shared interface and the MATLAB reader. Plans 2 to 5 apply the same three rules to the Rust, Java, Julia and Fortran readers, one reader each: unavailable only for an input the reader cannot read; over-link a known set; partial for what the source cannot settle. Each reader's plan sorts its own cases, for example Rust's `Thing::new` and `#[cfg]`, Java's same-name types in two packages, Julia's module-qualified chains and Fortran's local names that shadow a module member. Plans 2 to 5 start after this plan's interface commit lands.
+
+## What exists
+
+Read at `d0fa21631`; each `templates/modules/default-on/_test_graph/` file below matches its `dev/tools/_test_graph/` twin (`cmp`).
+
+- `languages/matlab/reader.py` `complete_snapshot` (lines 482 to 648) sets `unavailable` for all six causes in the proposal's table. Its owner tables include Python modules and local functions, skip the tests root, and read a parent class only in the form `classdef T < Base`.
+- `core/select.py` `build_index` (line 1185) is the only caller that unpacks the three-part answer. `result_keys` (line 2653) gives each unavailable test an `unverified:` entry.
+- `core/coupling.py` `scan` (lines 160 to 162) lists `unavailable:<path>` and reports no reach.
+- `core/coverage.py` line 458 marks unavailable tests incomplete. A reader link earns no coverage credit (proposal Response, finding 2).
+- The other four readers return the three-part answer in six places: Rust once, Java once, Fortran twice, Julia twice.
+
+**Measured: a link selects only through a promise edit.** I ran two probes in the session scratchpad with the miniforge base Python 3.12.9 and the MATLAB reader test file's helpers. For product code, a body edit selects only tests that guard the file or definition explicitly. A link adds the test to the guards of the linked definition's *promise*. A promise edit to a linked function `later.m` selected the test; a body edit did not. Two more results:
+
+- **A method link selects nothing.** A link to `Base.open` resolves to no definition, so `_guards` never finds the test. A promise edit to `Base.open` selected no test that called `obj.open()`. Today these links feed `coupling` only.
+- **`_guards` keeps a test for a method only if the test spells the method name.** A parent's setup method is never spelled, so even a class link would not select it.
+
+So "an edit to each target selects it" in the proposal's evidence plan means a promise edit for product code. For a support file under the tests root, `select_tests` sends every definition edit through `_definition_guards`, so a body edit selects too.
+
+**Planned symbols.**
+
+| Symbol | Job |
+|---|---|
+| `matlab.reader.complete_snapshot` | Extended. Promises: link every MATLAB owner a call, handle or literal string names; link each parent class whole, following parents' parents; return partial for references the source cannot settle; unavailable only when the test or a guard target cannot be read. |
+| `matlab.reader._parents(text, classes, parsed)` | New private. Return the class files of every ancestor named in a `classdef` statement, bare or package-qualified, with a visited set that stops a cycle. |
+| `matlab.reader._indirect(text)` | New private. Return the names called by `@name`, `feval('name')` and `str2func('name')`, the code text of a one-literal `eval` or `evalc`, and whether any such call has a computed argument. |
+| `select.build_index` | Extended. Promises: unpack `(links, dependencies, unavailable, partial)` and record partial tests in `index['readerPartial']`. |
+| `select._guards` | Extended. A test that holds an inheritance link to a class guards every method of that class, without spelling its name. |
+| `coupling.scan` | Extended. Promises: a partial test has reach None and the failure line `partial:<path>`. |
+
+No new public name.
+
+## The work
+
+**Commit 1: the interface.** Both copies of:
+
+- `core/facts.py`: the completion answer becomes four parts. Define unavailable and partial as above. Define the inheritance link `('', path, ClassName)`: an empty bound name means the test inherits the class.
+- `core/select.py`: `build_index` unpacks four parts and fills `readerPartial`. It keeps empty-bound links out of the test's `imports` map, since Julia's include links already use that key. `_guards` keeps a test for a method when the test holds an inheritance link to the method's class. This is the class-wide guard that `is_special` already gives Python's `__init__`. `result_keys` is unchanged: a partial test gets no `plugin:reader:` entry. Its `Promises:` gains that line.
+- `core/coupling.py`: `scan` as planned.
+- Rust, Java, Fortran and Julia readers: each of the six return lines gains `False`. Behaviour is unchanged until plans 2 to 5.
+- `core/coverage.py`: no change. A partial test changes no gap.
+
+**Commit 2: the MATLAB reader.** Both copies of `languages/matlab/reader.py`, by the proposal's three rules:
+
+1. **Callable owners only.** Owner tables read `.m` files only. They leave out local functions, private methods, and `private/` functions outside the test's own folder. The last changes `testOther` below from unavailable to reach 0.
+2. **Over-link known sets.**
+   - A name with several owners links each one. A name that is also a variable or the test's own local function is linked anyway.
+   - A call that may reach a method gets two links. The first is `(Class, path, Class)` for each class with a public method of that name; it selects through `_guards`, because the test spells the method name. The second, for a call through the test's own object, is the dotted member of each ancestor's protected method, which `coupling` counts.
+   - Each ancestor from `_parents` gets an inheritance link. A bare `Base` matches every class file named `Base.m`. `pkg.B` matches files ending `+pkg/B.m`. A parent with no project owner, such as `matlab.unittest.TestCase`, gets no link.
+   - `_indirect`'s names count as calls, and its literal code text is scanned with the test's text.
+3. **Partial**: a dynamic field call, a computed `eval`/`feval`/`str2func`, a reassigned receiver, a `Static` methods section, and a call to an ancestor's private method.
+
+**Commit 3: documentation and lock.** The MATLAB paragraph of `dev/modules/test-graph.md` and its twin `templates/modules/default-on/test-graph.md`, by exact replacement. It drops "a helper in another file is reached only through a path guard" and "inherited methods are not followed". It states what is linked, over-linked and partial. It also says that a green partial test can be stale after an edit to a function it reaches only by a computed name, that only `coupling` names it, and that a `% Guards:` entry covers such a target. The coupling section defines `partial:`. Lock rows in `dev/.cairn/cairn-lock.yml` are refreshed by script, as `7e0a603b1` did.
+
+Size: 150 to 250 changed lines, not measured. Doctrine surface: none; descriptive and shipped text only. At closeout: `CHANGELOG.md` and the board row.
+
+**Order.** Commit 2's tests-root base class needs #134's support listing from the [run-outcomes proposal](../proposals/2026-12-11-claude-matlab-run-outcomes.md): until then `tests/+lhmtest/TestCase.m` is listed as a test. Implement commit 2 after that change lands. The two touch no common file.
+
+## Scope check
+
+This plan carries the proposal as accepted, its Response and the amended Decision. Two scope changes, both from the Maintainer on 2026-12-11:
+
+- Every reader, not MATLAB alone: "Why wouldn't we fix those readers now? i didn't realize I'd agreed to anything liek that. All languages = equal".
+- A series of plans: "The proposal doesn't need to be substantially longer does it? It can call for a series of smaller plans."
+
+The probe above sharpens one evidence line: for product code, "an edit selects" is checked as a promise edit. No accepted outcome is dropped.
+
+**Open for the Maintainer**: whether `certify` prints a count of partial tests (the amended Decision leaves it undecided). If yes, commit 1 adds one line to `core/certify.py`'s summary.
+
+## Shown working
+
+Permanent, no wording pins:
+
+- `tests/test_test_graph_matlab_reader.py`: one parameterized case through `result_keys` and `select_tests`. Its rows are the proposal's six fixture tests, `testBare < Base`, `testPkg < lhmtest.TestCase` (base under `tests/+lhmtest/`) and an `A < B`, `B < A` cycle.
+  - For causes 1 to 6, `key_mismatch(key, key)` is empty.
+  - Promise edits select: both `dup.m` copies, `Thing.close`, `later.m` reached by `@later`, `cellfun(@later, ...)`, `feval('later')` and `eval('later()')`, and a linked helper of the cause 6 test. They also select `Base`'s setup method for `testBare`, and both cycle classes.
+  - A body edit to the tests-root base's setup method selects `testPkg`.
+  - Edits to the Python `PeriodPlan.size` and the other file's local `contains` select no MATLAB test.
+  - One unreadable guard target keeps a non-empty `key_mismatch`.
+- `tests/test_test_graph_coupling.py` `test_matlab_subclass_source_access`. Reach becomes 1 for `testDeep` and 0 for `testOther`. A new bare `close(f)` test has reach 0. `testPrivate` and `testShadow` stay None, with `partial:` lines.
+- Run `tests/test_test_graph_git_reads.py`'s Rust manifest case unchanged.
+
+Run with `test_graph.py run --files` on those three files, then `select`.
+
+Direct checks, results in the closeout:
+
+- The 2026-12-09 six-commit MATLAB reference replay, before and after, naming every newly selected test; a dropped test is a defect.
+- `cmp` on each twin pair, and the prose gates on the two module pages.
+- A comment on #133 asking LHM for counts after the release: unavailable, partial and linked tests, and the tests selected by an edit to a duplicated helper, a class with a common method name, and a leaf function. The answer is recorded; it does not hold the release.
+
+Not planned: licensed MATLAB, Windows, Linux, LHM's tree, the other four readers' cases.
+
+<!-- cairn:slot acceptance-doc-tooling -->
+  Cairn's doc surface is mostly hand-authored Markdown read on GitHub;
+  the doc tooling is drift-prevention, not generation:
+  - **Snippet-sync** — `python dev/tools/sync_doc_snippets.py` pulls
+    fenced blocks from runnable example sources into docs; update the
+    source, then run the sync (never hand-edit a synced block).
+  - **Prose-integrity gate** — `python tests/check_cairn.py` resolves
+    every internal Markdown link / anchor and every claim-path; it is
+    the doc smoke for any Markdown change.
+  - **Link check** — `python dev/tools/link_check.py` for the broader
+    cross-reference sweep.
+  There is no schema-render generator; a plan that introduces one names
+  its source + render command here.
+  <!-- cairn:end acceptance-doc-tooling -->
+
+<!-- cairn:slot verification-commands -->
+Run applicable standing prose gates for prose. Keep canonical runtimes and standing project checks in their
+existing homes.
+
+
+<!-- cairn:end verification-commands -->
+
+## Plan review -- <reviewer> -- <YYYY-MM-DD>
+
+One review of the plan. Say what you did, what did not work, and what would fix
+it. The review is its findings and gives no verdict; the author answers each
+finding and moves the plan on. A review is about 300 words of the reviewer's own
+text.
+
+**Foundations** (one line each):
+
+1. **What already exists?** <check the planned symbols list against code that already does this, or part of it>
+2. **Is the arc complete?** <what else has to change for this to work end to end: callers, twins, shipped copies, documents>
+3. **Is there a simpler set of changes, including fewer tests?** <one that delivers the same thing>
+
+A plan review does not reopen whether the idea should happen.
+
+## Code review -- <reviewer> -- <YYYY-MM-DD>
+
+One review of the code, in the same form. Does every new or changed public function carry a `Promises:` block, and is any function or method called from outside its module, file or class (not counting tests) still named private?
+
+Compare the symbols actually added with the planned symbols list. For each
+unplanned symbol, make the same comparison using shared words and, where the
+architecture-review module is installed, code-shape leads from `--recommend`.
+Record "planned symbols checked:" followed by the entries found, or "none".
+
+## Implementation closeout -- <agent> -- <YYYY-MM-DD>
+
+Whether it works, what was not done, and where each leftover went. Write each
+leftover as `Remaining: <what>`, ending `Home: <issue, board row, proposal or
+the Maintainer's quoted word>`. What changed and the checks run go in the commit
+messages.
+
+## Plan costs
+
+<!-- The archive command fills this table from saved measurements. -->
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |

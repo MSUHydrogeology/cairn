@@ -84,7 +84,7 @@ The change touches `languages/matlab/reader.py`, `core/select.py`, `core/couplin
 
 - **A stale pass.** A partial test does not rerun when only a helper it reaches dynamically changes. A `% Guards:` entry fixes that for one test. The module page will say so.
 - **Too many reruns.** Common method names such as `get`, `size` or `close` link every test that calls them to every class that defines them. LHM did not report selection sizes.
-- **Overlaps.** The [#132, #134 and #135 proposal](2026-12-11-claude-matlab-run-outcomes.md) edits `languages/matlab/runner.py`, `languages/native.py`, `core/plugins.py`, `core/store.py` and `core/release.py`, none of the files above. Its #134 change makes files in `+pkg/` and `@Cls/` folders support code, so fewer files reach `complete_snapshot` as tests. The two can land in either order.
+- **Overlaps.** The [#132, #134 and #135 proposal](../2026-12-11-claude-matlab-run-outcomes.md) edits `languages/matlab/runner.py`, `languages/native.py`, `core/plugins.py`, `core/store.py` and `core/release.py`, none of the files above. Its #134 change makes files in `+pkg/` and `@Cls/` folders support code, so fewer files reach `complete_snapshot` as tests. The two can land in either order.
 
 **Tier.** Standard. The review rules say test tooling is not a high-risk surface. The reader is shipped template Python, but the change adds no place where outside input meets the system: the reader still only scans text, and the core refuses no new input. It does change an interface shared by five readers and what the graph records as current, so a reviewed plan should sequence it.
 
