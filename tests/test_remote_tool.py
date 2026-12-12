@@ -52,6 +52,54 @@ def test_windows_command_changes_drive_puts_the_prefix_first_on_path_and_quotes_
     assert '"a b"' in got and '"x&y"' in got
 
 
+def test_host_commands_set_environment_before_path_in_file_order():
+    env = {"MODEL_HOME": "/opt/model data", "RUN_MODE": "shared"}
+    posix = dict(POSIX, env=env)
+    assert remote.remote_command(dict(posix, path_prefix=["/opt/tool bin", "/usr/local/bin"]), ["{python}"]) == (
+        "cd /home/cairn/Code/cairn && export MODEL_HOME='/opt/model data' && export RUN_MODE=shared && "
+        "export PATH='/opt/tool bin:/usr/local/bin':\"$PATH\" && /home/cairn/env/bin/python3.13"
+    )
+    assert remote.remote_command(dict(posix, path_prefix="/one:/two"), ["{python}"]) == (
+        "cd /home/cairn/Code/cairn && export MODEL_HOME='/opt/model data' && export RUN_MODE=shared && "
+        "export PATH=/one:/two:\"$PATH\" && /home/cairn/env/bin/python3.13"
+    )
+    windows = dict(WINDOWS, env={"RUN_MODE": "shared & ready", "MODEL_HOME": r"C:\model data"},
+                   path_prefix=[r"C:\Program Files\Git\usr\bin", r"D:\tools"])
+    assert remote.remote_command(windows, ["{python}"]) == (
+        r'cd /d "C:\Users\cairn\Code\cairn" && set "RUN_MODE=shared & ready" && set "MODEL_HOME=C:\model data" && '
+        r'set "PATH=C:\Program Files\Git\usr\bin;D:\tools;%PATH%" && C:\envs\cairn\python.exe'
+    )
+    assert remote.remote_command(dict(POSIX, path_prefix=[]), ["{python}"]) == remote.remote_command(POSIX, ["{python}"])
+
+
+@pytest.mark.parametrize("host, updates, field", [
+    (WINDOWS, {"env": {"Path": "C:/tools"}}, "path_prefix"),
+    (WINDOWS, {"env": {"tmp": "C:/scratch"}}, "tmp"),
+    (WINDOWS, {"env": {"RUN_MODE": 'a"b'}}, "RUN_MODE"),
+    (WINDOWS, {"env": {"RUN_MODE": "a%b"}}, "RUN_MODE"),
+    (WINDOWS, {"path_prefix": [r"C:\tool;D:\tool"]}, "path_prefix entry 1"),
+    (POSIX, {"env": {"PYTEST_ADDOPTS": "-q"}}, "PYTEST_ADDOPTS"),
+    (POSIX, {"env": {"A\nB": "value"}}, r"A\nB"),
+    (POSIX, {"env": {"1A": "value"}}, "1A"),
+    (POSIX, {"env": {"A": "bad\x7fvalue"}}, "env 'A'"),
+    (POSIX, {"env": {"A": ""}}, "env 'A'"),
+    (POSIX, {"env": []}, "env"),
+    (POSIX, {"path_prefix": 7}, "path_prefix"),
+])
+def test_run_refuses_invalid_settings_in_any_host_before_transport(tmp_path, monkeypatch, capsys, host, updates, field):
+    path = tmp_path / "hosts.json"
+    path.write_text(json.dumps({"chosen": POSIX, "bad-host": dict(host, **updates)}), encoding="utf-8")
+    monkeypatch.setenv("CAIRN_REMOTES", str(path))
+
+    def unexpected_transport(*args, **kwargs):
+        pytest.fail("an invalid host file reached the transport")
+
+    monkeypatch.setattr(remote, "_ssh", unexpected_transport)
+    assert remote.main(["run", "chosen", "--", "{python}", "-V"]) == 2
+    error = capsys.readouterr().err
+    assert "bad-host" in error and field in error
+
+
 def test_load_hosts_refuses_a_missing_file_a_missing_key_and_an_unknown_os(tmp_path):
     with pytest.raises(ValueError, match="no host file"):
         remote.load_hosts(tmp_path / "absent.json")
@@ -278,6 +326,9 @@ def test_check_reports_only_safe_fields(tmp_path, capsys, monkeypatch, with_log)
             '{"files":8,"status":3,"run":"private-log-field"}\n{', encoding="utf-8")
 
     def run(words, **kwargs):
+        if words[:2] == ["git", "var"]:
+            assert kwargs["stdout"] == subprocess.DEVNULL and kwargs["stderr"] == subprocess.DEVNULL
+            return subprocess.CompletedProcess(words, 0)
         if words[0] == "git":
             output = f"{common}\n{'a' * 40}\n"
         else:
@@ -290,7 +341,44 @@ def test_check_reports_only_safe_fields(tmp_path, capsys, monkeypatch, with_log)
         f"Checkout commit: {'a' * 40}",
         "Visible test processes: 1",
         "Last graph run: " + ("8 test files, exit 3" if with_log else "unavailable"),
+        "Git author identity: ready",
+        "Git committer identity: ready",
     ]
+
+
+def test_check_reports_git_identity_readiness_without_disclosure(tmp_path, capfd, monkeypatch):
+    for name in tuple(os.environ):
+        if name.upper().startswith("GIT_"):
+            monkeypatch.delenv(name)
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
+    monkeypatch.chdir(tmp_path)
+
+    def git(*words):
+        subprocess.run(["git", *words], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    git("init", "-q", "--template=")
+    git("config", "--local", "user.useConfigOnly", "true")
+    git("config", "--local", "user.name", "Private Readiness Name")
+    git("config", "--local", "user.email", "private-readiness@example.test")
+    git("-c", "commit.gpgsign=false", "commit", "-qm", "readiness fixture", "--allow-empty")
+
+    assert remote.main(["_check_here"]) == 0
+    output = capfd.readouterr()
+    assert output.out.splitlines()[-2:] == ["Git author identity: ready", "Git committer identity: ready"]
+    assert "Private Readiness Name" not in output.out + output.err
+    assert "private-readiness@example.test" not in output.out + output.err
+    assert not output.err
+
+    git("config", "--local", "--unset", "user.name")
+    git("config", "--local", "--unset", "user.email")
+    assert remote.main(["_check_here"]) == 0
+    output = capfd.readouterr()
+    assert output.out.splitlines()[-2:] == [
+        "Git author identity: not resolvable (a commit on this host would fail)",
+        "Git committer identity: not resolvable (a commit on this host would fail)",
+    ]
+    assert not output.err
 
 
 def _request(words):

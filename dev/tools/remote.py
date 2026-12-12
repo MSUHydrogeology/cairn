@@ -8,7 +8,8 @@ launchers use ``~/.cairn/remotes.json``. When running the tool directly,
 
     {"linux": {"ssh": "linux-dev", "os": "posix",
                "checkout": "/home/user/Code/project", "transfer": "/home/user/Transfer",
-               "python": "/home/user/miniconda3/envs/project/bin/python3.13"},
+               "python": "/home/user/miniconda3/envs/project/bin/python3.13",
+               "env": {"LANG": "en_US.UTF-8"}},
      "windows": {"ssh": "windows-dev", "os": "windows",
                  "checkout": "C:\\\\Users\\\\user\\\\Code\\\\project",
                  "transfer": "C:\\\\Users\\\\user\\\\Transfer",
@@ -17,6 +18,8 @@ launchers use ``~/.cairn/remotes.json``. When running the tool directly,
 
 For a copy named ``cairn-remote-<host>``, the suffix selects that exact host. For ``cairn-remote``, the optional key
 ``"launcher": true`` marks the host; without it the only host is used, and several hosts are refused.
+Projects sharing the file use distinct host names such as ``project-linux`` and only host-specific launcher copies,
+with no ``launcher`` mark. One invalid entry prevents the tool from using the file.
 On Windows, a WSL host uses ``wsl`` (the distribution name) instead of ``ssh``, ``os: posix``, and
 ``transfer_windows`` (the Windows path to the same folder as the Linux ``transfer`` path).
 
@@ -47,18 +50,20 @@ Promises:
   configured Python when the installer is present and it is not bound. Otherwise
   it reports that the user must arrange the binding.
 - ``run`` runs one command in the host's checkout; ``{python}`` stands for the
-  configured interpreter; on Windows the configured folder goes first on
-  ``PATH`` for that command only. Each command gets its own default scratch
+  configured interpreter. The host's ``env`` sets variables and ``path_prefix``
+  adds folders first on ``PATH``. Each command gets its own default scratch
   folder. Cleanup touches only that invocation's folder.
   Importing this file only defines names.
 - ``identity`` answers the launcher name, its selected SSH host or WSL distribution and the SHA-256 of this file; it refuses an unknown
   host or a conflicting launcher mark, so the core can refuse a wrapper whose target changes.
 - ``run COMMIT -- ARGUMENT ...`` (a hex commit, not a host name) sends COMMIT to the host in a bundle and runs the graph's
-  ``run`` arguments there, in a private worktree whose ``HEAD`` equals COMMIT with no change before and after;
-  otherwise the remote half exits 3 and the run gives no pass. A closed standard input, or the time limit, ends the
+  ``run`` arguments there with the host's settings. The private worktree must stay at COMMIT without changes before
+  and after the run, as checked by Git calls that ignore inherited ``GIT_`` variables. Otherwise the remote half
+  exits 3 and the run gives no pass. A closed standard input, or the time limit, ends the
   command's whole process group. No argument reaches a shell: the request travels as a base64 payload.
-- ``check`` reports the checkout commit, visible test process count and last
-  graph-run summary without changing the host. It never displays process arguments.
+- ``check`` reports the checkout commit, visible test process count, last graph-run summary, and whether Git can
+  resolve an author and a committer identity. It displays neither identities nor process arguments and changes
+  nothing on the host.
 - ``clean`` reports checkout changes and leaves temporary folders alone.
 """
 from __future__ import annotations
@@ -86,6 +91,8 @@ KEYS = ("os", "checkout", "transfer", "python")
 NAME = "cairn-remote"
 _COMMIT = re.compile(r"[a-f0-9]{40,64}\Z")  # a commit or a SHA-256 in hex
 _SECONDS = 24 * 3600  # the whole graph on a host: no real run takes a day
+_SETTING_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+_UNSAFE_SETTING_VALUE = re.compile(r'["%\x00-\x1f\x7f-\x9f]')
 _HOST_UNREACHABLE = ("could not reach the host (exit 255). Check that ssh <alias> works, "
                      "or for a WSL host that the distribution starts.")
 
@@ -99,8 +106,46 @@ def _repo_root() -> Path:
     return Path(runpy.run_path(str(helper))["repo_root"]())
 
 
+def _check_settings(name: str, host: dict) -> None:
+    """Validate command settings without printing their values."""
+    where = f"host {name!r}"
+    env = host.get("env", {})
+    if not isinstance(env, dict):
+        raise ValueError(f"{where}: env must map variable names to text. Use a JSON object.")
+    for key, value in env.items():
+        entry = f"{where} env {key!r}"
+        if not _SETTING_NAME.fullmatch(key):
+            raise ValueError(f"{entry}: use letters, digits and underscores, starting with a letter or underscore.")
+        upper = key.upper()
+        if upper == "PATH":
+            raise ValueError(f"{entry}: PATH is reserved. Use path_prefix to add folders to PATH.")
+        if upper in ("TMPDIR", "TEMP", "TMP"):
+            raise ValueError(f"{entry}: Cairn sets this name for private scratch. Remove it from env.")
+        if upper.startswith(("PYTEST_", "PYTHON", "CAIRN_")):
+            raise ValueError(f"{entry}: the graph manages this name. Remove it from env.")
+        if not isinstance(value, str) or not value or _UNSAFE_SETTING_VALUE.search(value):
+            raise ValueError(f"{entry}: use nonempty text without double quotes, percent signs or control characters.")
+
+    prefix = host.get("path_prefix")
+    if prefix is None or isinstance(prefix, str):
+        return
+    if not isinstance(prefix, list):
+        raise ValueError(f"{where}: path_prefix has an unsupported type. Use text, a list of folder strings or null.")
+    separator = ";" if host["os"] == "windows" else ":"
+    for position, folder in enumerate(prefix, 1):
+        entry = f"{where} path_prefix entry {position}"
+        if not isinstance(folder, str) or not folder or _UNSAFE_SETTING_VALUE.search(folder):
+            raise ValueError(f"{entry}: use nonempty text without double quotes, percent signs or control characters.")
+        if separator in folder:
+            raise ValueError(f"{entry}: {separator!r} separates PATH folders on this host. Use one folder per entry.")
+
+
 def load_hosts(path: Path | None = None) -> dict:
-    """Read and check the host file; raise ValueError with a plain reason."""
+    """Read and check the host file.
+
+    Promises:
+    - Validate every host before returning its configuration. Raise ValueError for invalid host settings.
+    """
     path = path or Path(os.environ.get("CAIRN_REMOTES") or Path.home() / ".cairn" / "remotes.json")
     try:
         hosts = json.loads(path.read_text(encoding="utf-8"))
@@ -128,6 +173,7 @@ def load_hosts(path: Path | None = None) -> dict:
             raise ValueError(f"host {name!r}: transfer_windows is only for wsl")
         if host["os"] not in ("posix", "windows"):
             raise ValueError(f"host {name!r}: os must be posix or windows")
+        _check_settings(name, host)
     return hosts
 
 
@@ -138,14 +184,25 @@ def _quote(host: dict, word: str) -> str:
 
 
 def remote_command(host: dict, words: list[str]) -> str:
-    """The one string ssh runs in the checkout, with ``{python}`` filled in."""
-    words = [host["python"] if word == "{python}" else word for word in words]
-    line = " ".join(_quote(host, word) for word in words)
-    if host["os"] == "posix":
-        return f"cd {shlex.quote(host['checkout'])} && {line}"
+    """Build the shell command from a validated host and its command words.
+
+    Promises:
+    - Change to the checkout, apply the host's environment and PATH prefix, then run the command.
+    - Replace each ``{python}`` word with the configured interpreter and quote for the host's shell.
+    """
+    windows = host["os"] == "windows"
+    checkout = host["checkout"]
+    steps = [f'cd /d "{checkout}"' if windows else f"cd {shlex.quote(checkout)}"]
+    for name, value in host.get("env", {}).items():
+        steps.append(f'set "{name}={value}"' if windows else f"export {name}={shlex.quote(value)}")
     prefix = host.get("path_prefix")
-    path = f'set "PATH={prefix};%PATH%" && ' if prefix else ""
-    return f'cd /d "{host["checkout"]}" && {path}{line}'
+    if isinstance(prefix, list):
+        prefix = (";" if windows else ":").join(prefix)
+    if prefix:
+        steps.append(f'set "PATH={prefix};%PATH%"' if windows else f'export PATH={shlex.quote(prefix)}:"$PATH"')
+    words = [host["python"] if word == "{python}" else word for word in words]
+    steps.append(" ".join(_quote(host, word) for word in words))
+    return " && ".join(steps)
 
 
 def _ssh(host: dict, command: str, *, capture: bool = False) -> subprocess.CompletedProcess:
@@ -306,6 +363,16 @@ def _last_graph_run(common: Path) -> str:
     return "unavailable"
 
 
+def _git_identity(variable: str) -> str:
+    """Report whether Git resolves the identity without exposing its output."""
+    try:
+        result = subprocess.run(["git", "var", variable], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                timeout=10, check=False)
+    except (OSError, subprocess.SubprocessError):
+        return "unavailable"
+    return "ready" if result.returncode == 0 else "not resolvable (a commit on this host would fail)"
+
+
 def _check_here() -> int:
     try:
         result = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir", "HEAD"],
@@ -323,6 +390,8 @@ def _check_here() -> int:
     visible = count if count is not None else "unavailable"
     print(f"Visible test processes: {visible}")
     print(f"Last graph run: {summary}")
+    print(f"Git author identity: {_git_identity('GIT_AUTHOR_IDENT')}")
+    print(f"Git committer identity: {_git_identity('GIT_COMMITTER_IDENT')}")
     return 0
 
 
@@ -504,8 +573,9 @@ def _raise_walk_error(error):
 
 
 def _git(folder, *args):
+    env = {name: value for name, value in os.environ.items() if not name.upper().startswith("GIT_")}
     return subprocess.run(["git", "-c", f"core.hooksPath={os.devnull}", "-C", str(folder), *args],
-                          capture_output=True, text=True, check=False)
+                          capture_output=True, text=True, check=False, env=env)
 
 
 def _unchanged(work, commit):
