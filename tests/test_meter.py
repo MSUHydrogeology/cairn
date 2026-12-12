@@ -1169,3 +1169,170 @@ def test_meter_day_refusals(tmp_path, monkeypatch, capsys, reason):
     code, out = run_meter(setup, monkeypatch, capsys, "day")
     assert code == 5 and "project_remote_mismatch" in out
 
+
+@pytest.mark.parametrize("order", ["parent_first", "child_first", "same_refresh"])
+def test_codex_subagent_counts_in_day_session_and_plan_across_refresh_orders(
+        tmp_path, monkeypatch, capsys, order):
+    setup = Setup(tmp_path)
+    _config_with_maps(setup, [MAP])
+    setup.stage(run_key("codex", "thread", CODEX_THREAD), "C1")
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json", now=START)
+    assert code == 0, out
+
+    _delegation_logs(setup, LABEL, LABEL)
+    row = lambda stamp, kind, payload: {"type": kind, "timestamp": stamp, "payload": payload}
+    usage = {"input_tokens": 20, "cached_input_tokens": 8, "cache_write_input_tokens": 0,
+             "output_tokens": 4, "reasoning_output_tokens": 2, "total_tokens": 24}
+    parent_log = setup.roots["codex"] / "parent.jsonl"
+    child_log = setup.roots["codex"] / "child.jsonl"
+    with parent_log.open("ab") as handle:
+        handle.write(lines(row(WHEN, "token_usage_record", {
+            "thread_id": CODEX_THREAD, "session_id": CODEX_THREAD, "turn_id": "turn-a",
+            "root_turn_id": "turn-a", "response_id": "response-p", "usage": usage,
+            "turn_token_usage": usage, "thread_token_usage": usage})))
+
+    if order == "parent_first":
+        saved = child_log.read_bytes()
+        child_log.unlink()
+        code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
+        assert code == 0, out
+        child_log.write_bytes(saved)
+    elif order == "child_first":
+        saved = parent_log.read_bytes()
+        parent_log.unlink()
+        code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
+        assert code == 0, out
+        parent_log.write_bytes(saved)
+
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
+    assert code == 0, out
+    with child_log.open("ab") as handle:
+        handle.write(lines(row("2026-11-05T12:01:00Z", "token_usage_record", {
+            "thread_id": CHILD_THREAD, "session_id": CODEX_THREAD, "turn_id": "turn-c",
+            "root_turn_id": "turn-c", "response_id": "response-c2", "usage": usage,
+            "turn_token_usage": usage, "thread_token_usage": usage})))
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
+    assert code == 0, out
+
+    export = read_export(setup)
+    assert [(g["plan"], g["replies"]) for g in export["day_by_plan"]] == [("sample-plan", 3)]
+    assert sum(g["replies"] for g in export["session_by_tool"]) == 3
+    assert [(r["step"], r["events"]) for r in export["by_plan_step"]] == [("C1", 3)]
+    assert export["untied"] is None
+
+
+@pytest.mark.parametrize("case", [
+    "other_parent",
+    "spawn_after_child",
+    "different_project_new",
+    "different_project_retained",
+    "contradicting_proof",
+    "oversized_parent",
+])
+def test_codex_delegation_refusals(tmp_path, monkeypatch, capsys, case):
+    setup = Setup(tmp_path)
+    maps = [MAP]
+    if case in {"different_project_new", "different_project_retained"}:
+        other_proj = tmp_path / "other-project"
+        for folder in (".git", "dev/measurement"):
+            (other_proj / folder).mkdir(parents=True)
+        (other_proj / ".git/config").write_text(
+            '[remote "origin"]\n\turl = https://example.test/team/other.git\n', encoding="utf-8")
+        (other_proj / "dev/intents.jsonl").write_bytes(b"")
+        cfg = json.loads((setup.home / ".cairn/meter.json").read_text(encoding="utf-8"))
+        cfg["projects"].append({
+            "alias": "other", "path": str(other_proj),
+            "remote": "https://example.test/team/other.git",
+        })
+        setup.write_private(setup.home / ".cairn/meter.json", json.dumps(cfg).encode())
+        maps.append({"source": "codex-source", "workdir": OTHER_LABEL, "project": "other"})
+    _config_with_maps(setup, maps)
+    setup.stage(run_key("codex", "thread", CODEX_THREAD), "C1")
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json", now=START)
+    assert code == 0, out
+
+    other_thread = "019a0000-0000-7000-8000-000000000009"
+    row = lambda stamp, kind, payload: {"type": kind, "timestamp": stamp, "payload": payload}
+    usage = {"input_tokens": 20, "cached_input_tokens": 8, "cache_write_input_tokens": 0,
+             "output_tokens": 4, "reasoning_output_tokens": 2, "total_tokens": 24}
+
+    def write_child(claimed_parent=CODEX_THREAD):
+        child = lines(
+            row("2026-11-05T12:00:30Z", "session_meta", {
+                "id": CHILD_THREAD, "session_id": claimed_parent, "parent_thread_id": claimed_parent,
+                "source": {"subagent": {"thread_spawn": {"parent_thread_id": claimed_parent, "depth": 1}}},
+                "thread_source": "subagent", "history_mode": "paginated"}),
+            row("2026-11-05T12:00:30Z", "turn_context", {"turn_id": "turn-c", "cwd": LABEL}),
+            row("2026-11-05T12:00:30Z", "token_usage_record", {
+                "thread_id": CHILD_THREAD, "session_id": claimed_parent, "turn_id": "turn-c",
+                "root_turn_id": "turn-c", "response_id": "response-c", "usage": usage,
+                "turn_token_usage": usage, "thread_token_usage": usage}),
+        )
+        (setup.roots["codex"] / "child.jsonl").write_bytes(child)
+
+    def write_parent(name, parent_id, cwd, spawn_stamp, *, pad=0):
+        extra = [row(WHEN, "event_msg", {"type": "user_message", "text": "x" * pad})] if pad else []
+        parent = lines(
+            row(WHEN, "session_meta", {"id": parent_id, "session_id": parent_id, "source": "cli",
+                                       "thread_source": "user", "history_mode": "legacy"}),
+            row(WHEN, "turn_context", {"turn_id": "turn-a", "cwd": cwd}),
+            *extra,
+            row(spawn_stamp, "event_msg", {"type": "collab_agent_spawn_end",
+                                           "sender_thread_id": parent_id,
+                                           "new_agent_thread_id": CHILD_THREAD,
+                                           "turn_id": "turn-a"}),
+        )
+        (setup.roots["codex"] / name).write_bytes(parent)
+
+    if case == "other_parent":
+        write_parent("parent.jsonl", CODEX_THREAD, LABEL, WHEN)
+        write_child(claimed_parent=other_thread)
+        code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
+    elif case == "spawn_after_child":
+        write_parent("parent.jsonl", CODEX_THREAD, LABEL, "2026-11-05T12:01:00Z")
+        write_child()
+        code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
+    elif case == "different_project_new":
+        write_parent("parent.jsonl", CODEX_THREAD, OTHER_LABEL, WHEN)
+        write_child()
+        code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
+    elif case == "different_project_retained":
+        write_child()
+        code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
+        assert code == 0, out
+        write_parent("parent.jsonl", CODEX_THREAD, OTHER_LABEL, WHEN)
+        code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
+    elif case == "contradicting_proof":
+        write_parent("parent.jsonl", CODEX_THREAD, LABEL, WHEN)
+        write_child()
+        code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
+        assert code == 0 and saved_meter_state(setup)["events"][0]["delegation"] is not None
+        write_parent("parent2.jsonl", other_thread, LABEL, "2026-11-05T12:00:10Z")
+        code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
+    else:  # oversized_parent
+        write_parent("parent.jsonl", CODEX_THREAD, LABEL, WHEN, pad=900)
+        code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
+        assert code == 0, out
+        parent_size = (setup.roots["codex"] / "parent.jsonl").stat().st_size
+        write_child()
+        child_size = (setup.roots["codex"] / "child.jsonl").stat().st_size
+        assert child_size < parent_size
+        code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json",
+                              limits={"MAX_REREAD_BYTES": child_size + 64})
+    assert code == 0, out
+    receipt = json.loads(out)
+    assert receipt["status"] == "ok" and receipt["reason"] == "none"
+
+    events = saved_meter_state(setup)["events"]
+    assert len(events) == 1
+    assert events[0]["delegation"] is None
+    if case == "contradicting_proof":
+        assert "delegation_conflict" in events[0]["reasons"]
+    if case in {"different_project_new", "different_project_retained"}:
+        report_dir = tmp_path / "approved-project"
+        monkeypatch.chdir(report_dir)
+    export = read_export(setup)
+    assert [(g["plan"], g["replies"]) for g in export["day_by_plan"]] == [("outside plans", 1)]
+    assert export["by_plan_step"] == []
+    assert export["session_named"] is False and export["session_by_tool"] == []
+

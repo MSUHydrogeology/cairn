@@ -580,6 +580,30 @@ def _is_fork_parent(batch, fork):
             and batch.get("source_header_key") == fork["parent_header_key"])
 
 
+def _read_context_log(source, relative, config, cursor, left):
+    """Read one bookmarked log as context without counting usage; return ``(status, batch, used)``."""
+    if left < 0:
+        return "short", None, 0
+    budget = min(MAX_REREAD_BYTES, left)
+    stream, batch = _read_codex_log(source, relative, config, budget)
+    used = stream.bytes_read
+    if stream.terminal_reason == "source_read_unavailable":
+        return "short", None, used
+    if stream.terminal_reason is not None:
+        raise Unavailable(stream.terminal_reason)
+    if stream.limit_stop:
+        status = "short" if _codex_limit_reason(stream, budget) == "catching_up" else "too_large"
+        return status, None, used
+    if ("source_budget_exceeded" in batch["issues"]
+            or batch.get("fork_evidence") is not None):
+        return "skip", None, used
+    batch["source_alias"] = source["alias"]
+    batch["file_key"] = cursor["file_key"]
+    batch["cursor"] = dict(cursor)
+    batch["context_only"] = True
+    return "ok", batch, used
+
+
 def _read_fork_parents(source, config, files, previous, source_batches, spent):
     """Read, as context only, the parents of this source's fork children when no
     log of the run supplies them (plan D8).
@@ -614,28 +638,147 @@ def _read_fork_parents(source, config, files, previous, source_batches, spent):
             if enumerated["size"] > left:
                 short = True
                 continue
-            budget = min(MAX_REREAD_BYTES, left)
-            stream, parent = _read_codex_log(source, relative, config, budget)
-            used += stream.bytes_read
-            if stream.terminal_reason == "source_read_unavailable":
+            status, parent, read_bytes = _read_context_log(source, relative, config, cursor, left)
+            used += read_bytes
+            if status == "short":
                 short = True          # a parent that cannot be read leaves the child for later
                 continue
-            if stream.terminal_reason is not None:
-                raise Unavailable(stream.terminal_reason)
             read_keys.add(cursor["file_key"])
-            if stream.limit_stop:
-                short = short or _codex_limit_reason(stream, budget) == "catching_up"
-                continue
-            if ("source_budget_exceeded" in parent["issues"]
-                    or parent.get("fork_evidence") is not None):
-                continue
-            parent["source_alias"] = source["alias"]
-            parent["file_key"] = cursor["file_key"]
-            parent["cursor"] = dict(cursor)
-            parent["context_only"] = True
-            contexts.append(parent)
+            if status == "ok":
+                contexts.append(parent)
         if short:
             dropped.add(child["file_key"])
+    return contexts, dropped, used
+
+
+def _read_delegation_context(source, config, files, previous, source_batches,
+                             existing_contexts, retained, spent):
+    """Read missing parent or child-header context when half the delegation arrives."""
+    located = {_digest("cursor", source["alias"], relative): (relative, enumerated)
+               for relative, enumerated in files}
+    read_keys = (
+        {batch["file_key"] for batch in source_batches if not batch.get("incremental")}
+        | {batch["file_key"] for batch in existing_contexts if "file_key" in batch}
+    )
+    all_seen = source_batches + existing_contexts
+    retained_scopes = {
+        row["run_scope"] for row in retained
+        if row.get("run_scope") is not None and source["alias"] in row["source_aliases"]
+    }
+    seen_spawns = (
+        {child for batch in all_seen for child, _p, _pr, _s in batch.get("native_spawns", ())}
+        | {row["run_scope"] for row in retained
+           if row.get("run_scope") is not None and row.get("delegation") is not None
+           and source["alias"] in row["source_aliases"]}
+    )
+    seen_parents = {
+        child for batch in all_seen for child in batch.get("native_parents", {})
+    }
+    waiting_children = {
+        row["run_scope"] for row in retained
+        if (source["alias"] in row["source_aliases"]
+            and row["ownership"] == "proven"
+            and row["run_kind"] == "subagent"
+            and row["run_scope"] is not None
+            and row["delegation"] is None
+            and "delegation_conflict" not in row["reasons"])
+    }
+    contexts, dropped, used = [], set(), 0
+
+    for child_batch in sorted(
+        (batch for batch in source_batches if batch.get("native_parent_owners")),
+        key=lambda batch: batch["file_key"],
+    ):
+        short = False
+        for child_scope, parent_owner_key in sorted(child_batch["native_parent_owners"].items()):
+            if child_scope in retained_scopes or child_scope in seen_spawns:
+                continue
+            wanted = sorted(
+                (cursor for cursor in previous.values()
+                 if cursor["source_alias"] == source["alias"]
+                 and cursor["owner_key"] == parent_owner_key
+                 and cursor["file_key"] in located
+                 and cursor["file_key"] not in read_keys),
+                key=lambda cursor: cursor["file_key"],
+            )[:4]
+            for cursor in wanted:
+                relative, enumerated = located[cursor["file_key"]]
+                left = MAX_RUN_READ_BYTES - spent - used
+                if enumerated["size"] > min(MAX_REREAD_BYTES, MAX_RUN_READ_BYTES):
+                    continue
+                if enumerated["size"] > left:
+                    short = True
+                    continue
+                status, parent, read_bytes = _read_context_log(source, relative, config, cursor, left)
+                used += read_bytes
+                if status == "short":
+                    short = True
+                    continue
+                read_keys.add(cursor["file_key"])
+                if status == "ok":
+                    contexts.append(parent)
+                    seen_spawns.update(
+                        child for child, _p, _pr, _s in parent.get("native_spawns", ()))
+                    seen_parents.update(parent.get("native_parents", ()))
+        if short:
+            dropped.add(child_batch["file_key"])
+
+    for parent_batch in sorted(
+        (batch for batch in source_batches if batch.get("native_spawn_owners")),
+        key=lambda batch: batch["file_key"],
+    ):
+        short = False
+        for child_scope, child_owner_key in sorted(parent_batch["native_spawn_owners"].items()):
+            if child_scope not in waiting_children or child_scope in seen_parents:
+                continue
+            wanted = sorted(
+                (cursor for cursor in previous.values()
+                 if cursor["source_alias"] == source["alias"]
+                 and cursor["owner_key"] == child_owner_key
+                 and cursor["file_key"] in located
+                 and cursor["file_key"] not in read_keys
+                 and located[cursor["file_key"]][1] is not None
+                 and all(cursor[k] == located[cursor["file_key"]][1][k]
+                         for k in ("dev", "ino", "size", "mtime_ns", "ctime_ns"))),
+                key=lambda cursor: cursor["file_key"],
+            )[:4]
+            for cursor in wanted:
+                relative, enumerated = located[cursor["file_key"]]
+                left = MAX_RUN_READ_BYTES - spent - used
+                if enumerated["size"] > min(MAX_REREAD_BYTES, MAX_RUN_READ_BYTES):
+                    continue
+                need = min(MAX_LINE + 1, enumerated["size"])
+                if left <= 0 or need > left:
+                    short = True
+                    continue
+                stream = _iter_approved_lines(
+                    source["root"], relative, min(MAX_LINE + 1, left),
+                    piece=True, max_lines=1)
+                child = read_records(
+                    "codex", stream, config=config,  # vendor-ok: source adapter
+                    source_aliases=[source["alias"]], source_root=source["root"])
+                used += stream.bytes_read
+                if stream.terminal_reason == "source_read_unavailable":
+                    short = True
+                    continue
+                if stream.terminal_reason is not None:
+                    raise Unavailable(stream.terminal_reason)
+                read_keys.add(cursor["file_key"])
+                if (stream.complete_lines == 1
+                        and child.get("source_owner_key") == cursor["owner_key"]):
+                    header_context = {
+                        "source_alias": source["alias"],
+                        "file_key": cursor["file_key"],
+                        "context_only": True,
+                        "tool": "codex",  # vendor-ok: source adapter
+                        "native_parents": dict(child.get("native_parents", {})),
+                        "native_spawns": [],
+                        "events": [],
+                    }
+                    contexts.append(header_context)
+                    seen_parents.update(header_context["native_parents"])
+        if short:
+            dropped.add(parent_batch["file_key"])
     return contexts, dropped, used
 
 
@@ -1016,6 +1159,12 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
                 total_bytes)
             total_bytes += used
             context_batches.extend(parents)
+            extra, del_dropped, del_used = _read_delegation_context(
+                source, config, files, previous, batches[first_batch:],
+                context_batches, retained, total_bytes)
+            total_bytes += del_used
+            context_batches.extend(extra)
+            dropped = dropped | del_dropped
             if dropped:
                 # A child is never counted unverified for lack of budget.
                 reasons.add("catching_up")
@@ -1063,7 +1212,9 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
                 event["reasons"] = sorted(set(event["reasons"])
                                           | {"conflicting_binding"})
     claude_aliases = {source["alias"] for source in config["sources"] if source["tool"] == "claude"}
-    retained_delegations = _attach_delegations(batches + context_batches, retained, claude_aliases)
+    codex_aliases = {source["alias"] for source in config["sources"] if source["tool"] == "codex"}  # vendor-ok: source adapter
+    retained_delegations = _attach_delegations(
+        batches + context_batches, retained, claude_aliases, codex_aliases)
     for batch in batches:
         # Counting is decided only now, after every fork was verified on whole batches.
         kept = _kept_events(batch)

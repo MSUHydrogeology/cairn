@@ -555,30 +555,51 @@ def _codex_delegation(record, owner, contexts, projects, creation_remote,
         return None
     match = _codex_project_for(entry[1].get("cwd"), source_alias, projects, workdir_maps)
     if match is not None and (creation_remote is None or creation_remote == match["remote"]):
-        proof = (_scoped_run_key("codex", "thread", child),
-                 _scoped_run_key("codex", "thread", parent),
+        proof = (_scoped_run_key("codex", "thread", child),  # vendor-ok: source adapter
+                 _scoped_run_key("codex", "thread", parent),  # vendor-ok: source adapter
                  match["alias"], _utc_stamp(record["timestamp"]))
-        return proof, (owner, turn)
+        return proof, (owner, turn), _digest("codex", child)  # vendor-ok: source adapter
     return None
 
 
-def _attach_delegations(batches, retained, claude_aliases):
+def _attach_delegations(batches, retained, claude_aliases, codex_aliases=()):  # vendor-ok: source adapter
     """Join agreeing native parent and child records in the same approved source."""
     candidates = {}
     claude_proofs = {}
     claude_conflicts = set()
+    codex_proofs = {}  # vendor-ok: source adapter
+    codex_conflicts = set()  # vendor-ok: source adapter
+    codex_parents = {}  # vendor-ok: source adapter
     for batch in batches:
+        alias = batch["source_alias"]
         for child, parent, project, started in batch.get("native_spawns", ()):
-            alias = batch["source_alias"]
             candidates.setdefault((alias, child), set()).add((parent, project, started))
             if batch["tool"] == "claude":
                 claude_proofs.setdefault((alias, child, project), set()).add((parent, started))
+            elif batch["tool"] == "codex":  # vendor-ok: source adapter
+                codex_proofs.setdefault((alias, child), set()).add((parent, project, started))
+        if batch["tool"] == "codex":  # vendor-ok: source adapter
+            for child, parent in batch.get("native_parents", {}).items():
+                codex_parents.setdefault((alias, child), set()).add(parent)
 
     children = []
+    codex_children = []  # vendor-ok: source adapter
+    codex_set = set(codex_aliases)
     for row in retained:
         if (row["ownership"] != "proven" or row["run_kind"] != "subagent"
                 or row["project_alias"] is None or row["run_scope"] is None):
             continue
+        c_aliases = codex_set.intersection(row["source_aliases"])
+        if c_aliases:
+            codex_children.append(row)
+            for alias in c_aliases:
+                key = (alias, row["run_scope"])
+                if "delegation_conflict" in row["reasons"]:
+                    codex_conflicts.add(key)
+                link = row["delegation"]
+                if link is not None:
+                    codex_proofs.setdefault(key, set()).add(
+                        (link["parent_scope"], row["project_alias"], link["started_at"]))
         aliases = claude_aliases.intersection(row["source_aliases"])
         if not aliases:
             continue
@@ -602,6 +623,22 @@ def _attach_delegations(batches, retained, claude_aliases):
                 return {"parent_scope": parent, "started_at": started}, False
         return None, False
 
+    def verified_codex_link(row, aliases, parent_claims):  # vendor-ok: source adapter
+        child = row["run_scope"]
+        found = set().union(*(codex_proofs.get((alias, child), ()) for alias in aliases))
+        conflict = (any((alias, child) in codex_conflicts for alias in aliases)
+                    or len(found) > 1 or len(parent_claims) > 1)
+        if conflict:
+            return None, True
+        if found and len(parent_claims) == 1:
+            (parent, project, started), = found
+            (claimed_parent,), = parent_claims
+            if (claimed_parent == parent and row["project_alias"] == project
+                    and row["observed_at"] is not None
+                    and _parse_utc_instant(row["observed_at"]) >= _parse_utc_instant(started)):
+                return {"parent_scope": parent, "started_at": started}, False
+        return None, False
+
     for batch in batches:
         parents = batch.get("native_parents", {})
         alias = batch["source_alias"]
@@ -614,6 +651,13 @@ def _attach_delegations(batches, retained, claude_aliases):
                 if conflict:
                     row["reasons"] = sorted(set(row["reasons"]) | {"delegation_conflict"})
                 elif link is not None and link["parent_scope"] == parents[child]:
+                    row["delegation"] = link
+                continue
+            if batch["tool"] == "codex":  # vendor-ok: source adapter
+                link, conflict = verified_codex_link(row, (alias,), {parents[child]})
+                if conflict:
+                    row["reasons"] = sorted(set(row["reasons"]) | {"delegation_conflict"})
+                elif link is not None:
                     row["delegation"] = link
                 continue
             found = candidates.get((alias, child), ())
@@ -629,6 +673,19 @@ def _attach_delegations(batches, retained, claude_aliases):
             revisions.append({**row, "delegation": None,
                               "reasons": sorted(set(row["reasons"]) | {"delegation_conflict"})})
         elif link is not None and row["delegation"] != link:
+            revisions.append({**row, "delegation": link})
+    for row in codex_children:
+        c_aliases = codex_set.intersection(row["source_aliases"])
+        child = row["run_scope"]
+        parent_claims = set().union(*(codex_parents.get((alias, child), ()) for alias in c_aliases))
+        if not parent_claims and row["delegation"] is not None:
+            parent_claims = {row["delegation"]["parent_scope"]}
+        link, conflict = verified_codex_link(row, c_aliases, parent_claims)
+        if conflict:
+            if row["delegation"] is not None or "delegation_conflict" not in row["reasons"]:
+                revisions.append({**row, "delegation": None,
+                                  "reasons": sorted(set(row["reasons"]) | {"delegation_conflict"})})
+        elif row["delegation"] is None and link is not None:
             revisions.append({**row, "delegation": link})
     return revisions
 
@@ -666,17 +723,26 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
     terminal reader failure invalidates the entire batch. This normalizer is not
     a collector or a ledger input while global coverage remains unknown.
 
-    The last two keywords serve the antigravity reader only. `conversation` is
+    The last two keywords serve one source reader only. `conversation` is
     the id of the conversation synthetic lines belong to (a stream's id is the
     second part of its relative path). `attribution` maps a conversation id to
     a pair, the project alias its saved files name (or None) and the reason it
     names none; without it, or without the conversation in it, no reply is read.
+    `cache_read_field` names the token record's cache-read field (or None).
+
+    Promises:
+    - Return normalized events and unsaved context metadata (`native_spawns`,
+      `native_parents`, `native_spawn_owners`, `native_parent_owners`) within
+      the reader's size and line caps without exposing raw IDs or paths.
+    - When `cache_read_field` is named and absent on a record in that source,
+      mark the normalized reply with `_cache_read_marker(cache_read_field)`.
     """
     if tool not in TOOLS:
         raise ValueError("unsupported source")
     issues, contexts, candidates = set(), {}, []
     agent_transcripts, agent_summaries, agent_unclassified = set(), set(), 0
     native_spawns, native_parents, claude_requests = set(), {}, {}
+    native_spawn_owners, native_parent_owners = {}, {}
     codex_spawns, claude_results = set(), {}
     config_supplied = config is not None
 
@@ -1371,7 +1437,7 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                     native_spawns.add((child, parent, alias, started))
     if tool == "codex":
         if header_eligible and not owner_conflict and not creation_remote_conflict:
-            for proof, turn_key in codex_spawns:
+            for proof, turn_key, child_owner_key in codex_spawns:
                 context = contexts.get(turn_key)
                 project = next((item for item in projects if item["alias"] == proof[2]), None)
                 if (context is not None and project is not None
@@ -1379,9 +1445,12 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                         and _codex_project_for(context[1].get("cwd"), source_alias,
                                                projects, workdir_maps) is project):
                     native_spawns.add(proof)
+                    native_spawn_owners[proof[0]] = child_owner_key
         if native_parent is not None and owner is not None and header_eligible and not owner_conflict:
-            native_parents[_scoped_run_key("codex", "thread", owner[0])] = _scoped_run_key(
-                "codex", "thread", native_parent)
+            child_scope = _scoped_run_key("codex", "thread", owner[0])  # vendor-ok: source adapter
+            native_parents[child_scope] = _scoped_run_key(
+                "codex", "thread", native_parent)  # vendor-ok: source adapter
+            native_parent_owners[child_scope] = _digest("codex", native_parent)  # vendor-ok: source adapter
     return {"schema": READER_VERSION, "tool": tool,
             "events": normalized, "event_last_line": event_last_line,
             "checkpoint_sequence": checkpoint_sequence,
@@ -1394,6 +1463,8 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                                         and not owner_conflict),
             "native_spawns": sorted(native_spawns),
             "native_parents": native_parents,
+            "native_spawn_owners": native_spawn_owners,
+            "native_parent_owners": native_parent_owners,
             "coverage": "unknown", "identity_coverage": "unknown",
             "ownership_coverage": "unknown", "issues": sorted(issues),
             "agent_runs": {
