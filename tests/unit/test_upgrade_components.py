@@ -15,6 +15,7 @@ Guards:
 
 from __future__ import annotations
 
+import json
 import re
 import stat
 from hashlib import sha256
@@ -407,16 +408,14 @@ def test_init_lock_recovers_the_commit_from_the_manifest(
 
 _REVIEW_DOCUMENT = "dev/README.md"
 _STAGE_DIRECTORY = "dev/.cairn-upgrade"
+_STAGE_METADATA = "stage-metadata.json"
+_LOCK_PATH = "dev/.cairn/cairn-lock.yml"
+_VERBATIM_TOOL = "dev/tools/tool_startup.py"
 
 
-@pytest.fixture
-def review_only_project(prelock_project: tuple[Path, Path]) -> tuple[Path, Path]:
-    target, publisher = prelock_project
-    upstream = publisher / "templates" / "core" / _REVIEW_DOCUMENT
-    upstream.parent.mkdir(parents=True)
-    upstream.write_bytes(b"# {{project_name}}\nNew upstream prose.\n")
-    inventory = upstream.parent / "modules" / "README.md"
-    inventory.parent.mkdir()
+def _put_publisher_inventory(publisher: Path) -> None:
+    inventory = publisher / "templates" / "core" / "dev" / "modules" / "README.md"
+    inventory.parent.mkdir(parents=True)
     inventory.write_bytes(b"<!-- cairn:generated-modules:start -->\n"
                           b"<!-- cairn:generated-modules:end -->\n")
     # The stage command verifies the selected publisher's inventory renderer.
@@ -426,6 +425,15 @@ def review_only_project(prelock_project: tuple[Path, Path]) -> tuple[Path, Path]
         copy = publisher / relative
         copy.parent.mkdir(parents=True, exist_ok=True)
         copy.write_bytes((running_root / relative).read_bytes())
+
+
+@pytest.fixture
+def review_only_project(prelock_project: tuple[Path, Path]) -> tuple[Path, Path]:
+    target, publisher = prelock_project
+    upstream = publisher / "templates" / "core" / _REVIEW_DOCUMENT
+    upstream.parent.mkdir(parents=True)
+    upstream.write_bytes(b"# {{project_name}}\nNew upstream prose.\n")
+    _put_publisher_inventory(publisher)
     _put_profile(target)
     (target / _REVIEW_DOCUMENT).write_bytes(b"# Demo\nProject's own prose.\n")
     assert _upgrade_project(prelock_project, "--init-lock") == 0
@@ -522,3 +530,130 @@ def test_apply_ack_review_only_overrides_and_cleans(
     assert lock_after is not None
     after = next(record for record in lock_after["files"] if record["dst"] == _REVIEW_DOCUMENT)
     assert after["hash"] == before["hash"]
+
+
+@pytest.fixture
+def staged_update(prelock_project: tuple[Path, Path]) -> tuple[Path, Path]:
+    target, publisher = prelock_project
+    templates = publisher / "templates"
+    upstream_guide = templates / "core" / "AGENTS.md"
+    upstream_guide.write_bytes(b"# {{project_name}}\nPrior upstream prose.\n")
+    (target / "AGENTS.md").write_bytes(b"# Demo\nPrior upstream prose.\n")
+    upstream_tool = templates / "skills" / "_lib" / "tool_startup.py"
+    upstream_tool.parent.mkdir(parents=True)
+    upstream_tool.write_bytes(b"# Prior upstream script\n")
+    tool = target / _VERBATIM_TOOL
+    tool.parent.mkdir(parents=True)
+    tool.write_bytes(upstream_tool.read_bytes())
+    _put_profile(target)
+    assert write_install_lockfile(
+        target, publisher, templates,
+        tokens={"project_name": "Demo", "test_command": "pytest"},
+        modules=[], optional=[], profile={"axes": _AXES},
+    ) is not None
+
+    upstream_guide.write_bytes(b"# {{project_name}}\nNew upstream prose.\n")
+    upstream_tool.write_bytes(b"# New upstream script\n")
+    _put_publisher_inventory(publisher)
+    assert _upgrade_project(prelock_project, "--stage") == 0
+    assert (target / _STAGE_DIRECTORY / "files" / "AGENTS.md").is_file()
+    return prelock_project
+
+
+def test_apply_leaves_base_hash_equal_to_hash_for_an_untouched_verbatim(
+    staged_update: tuple[Path, Path],
+) -> None:
+    target, _ = staged_update
+    assert _upgrade_project(staged_update, "--apply") == 0
+    lock = read_lockfile(target)
+    assert lock is not None
+    record = next(row for row in lock["files"] if row["dst"] == _VERBATIM_TOOL)
+    applied = (target / _VERBATIM_TOOL).read_bytes()
+    assert applied == b"# New upstream script\n"
+    assert record["hash"] == "sha256:" + sha256(applied).hexdigest()
+    assert record["base_hash"] == record["hash"]
+
+
+def test_apply_rejects_stale_stage(staged_update: tuple[Path, Path]) -> None:
+    target, _ = staged_update
+    guide, lock = target / "AGENTS.md", target / _LOCK_PATH
+    guide.write_bytes(guide.read_bytes() + b"\nLater edit.\n")
+    before = guide.read_bytes(), lock.read_bytes()
+
+    assert _upgrade_project(staged_update, "--apply") == 1
+    assert (guide.read_bytes(), lock.read_bytes()) == before
+
+
+def test_apply_rejects_changed_ancestor_since_stage(staged_update: tuple[Path, Path]) -> None:
+    target, _ = staged_update
+    guide, lock = target / "AGENTS.md", target / _LOCK_PATH
+    before = guide.read_bytes(), lock.read_bytes()
+    cache = target / "dev" / ".cairn" / "base" / "AGENTS.md"
+    cache.write_bytes(cache.read_bytes() + b"changed after stage\n")
+
+    assert _upgrade_project(staged_update, "--apply") == 1
+    assert (guide.read_bytes(), lock.read_bytes()) == before
+    assert (target / _STAGE_DIRECTORY).exists()
+
+
+def test_apply_rejects_changed_digest_since_stage(staged_update: tuple[Path, Path]) -> None:
+    target, _ = staged_update
+    guide, lock_path = target / "AGENTS.md", target / _LOCK_PATH
+    lock = read_lockfile(target)
+    assert lock is not None
+    record = next(row for row in lock["files"] if row["dst"] == "AGENTS.md")
+    record["base_hash"] = "sha256:" + "0" * 64
+    lock_path.write_bytes(json.dumps(lock).encode("utf-8"))
+    original_guide = guide.read_bytes()
+
+    assert _upgrade_project(staged_update, "--apply") == 1
+    assert guide.read_bytes() == original_guide
+    assert read_lockfile(target) == lock
+    assert (target / _STAGE_DIRECTORY).exists()
+
+
+def test_apply_rejects_conflict_markers(
+    staged_update: tuple[Path, Path], capsys: pytest.CaptureFixture[str],
+) -> None:
+    target, _ = staged_update
+    stage = target / _STAGE_DIRECTORY
+    (stage / "files" / "AGENTS.md").write_bytes(b"<<<<<<< ours\nx\n=======\ny\n>>>>>>> theirs\n")
+    metadata = json.loads((stage / _STAGE_METADATA).read_text(encoding="utf-8"))
+    assert "AGENTS.md" in metadata["staged_files"]
+    assert metadata["directory_observed"]
+
+    assert _upgrade_project(staged_update, "--apply") == 1
+    assert "AGENTS.md still has conflict markers" in capsys.readouterr().err
+
+
+def test_apply_rejects_corrupt_stage(staged_update: tuple[Path, Path]) -> None:
+    target, _ = staged_update
+    extra = target / _STAGE_DIRECTORY / "files" / "dev" / "README.md"
+    extra.parent.mkdir(parents=True, exist_ok=True)
+    extra.write_bytes(b"rogue\n")
+
+    assert _upgrade_project(staged_update, "--apply") == 1
+
+
+@pytest.mark.parametrize("change", ["missing", "literal-backslash", "metadata"])
+def test_apply_keeps_path_and_exact_set_refusals(
+    staged_update: tuple[Path, Path], change: str,
+) -> None:
+    target, _ = staged_update
+    stage = target / _STAGE_DIRECTORY
+    guide, lock = target / "AGENTS.md", target / _LOCK_PATH
+    before = guide.read_bytes(), lock.read_bytes()
+    if change == "missing":
+        (stage / "files" / "AGENTS.md").unlink()
+    elif change == "literal-backslash":
+        rogue = stage / "files" / "dev\\rogue.md"
+        rogue.parent.mkdir(parents=True, exist_ok=True)
+        rogue.write_bytes(b"not a manifest entry\n")
+    else:
+        meta_path = stage / _STAGE_METADATA
+        metadata = json.loads(meta_path.read_text(encoding="utf-8"))
+        metadata["staged_files"].append("dev\\..\\rogue.md")
+        meta_path.write_text(json.dumps(metadata), encoding="utf-8")
+
+    assert _upgrade_project(staged_update, "--apply") != 0
+    assert (guide.read_bytes(), lock.read_bytes()) == before
