@@ -298,6 +298,13 @@ result stale. Python and other languages keep their own results. R package and t
 rights, including file and network access. The graph checks the source origins of functions defined by
 the setup file.
 
+The Rust reader keeps links to known module files, including readable
+candidates from conditional declarations. An unsettled call such as
+`Thing::new()` can leave the test partial while its saved pass still applies.
+Use a `// Guards:` entry to name a source the reader cannot link. If the reader
+cannot read a required input such as the selected library, the saved pass
+cannot be reused.
+
 Rust builds offline from `Cargo.lock`:
 the run refuses `.cargo`, `build.rs`, `[patch]`, path and git dependencies, `harness = false` and a lock that differs
 from the crates cargo resolves (`CAIRN_CARGO`, `CAIRN_RUSTC`, and `CAIRN_CARGO_HOME`, a folder you fetched the crates
