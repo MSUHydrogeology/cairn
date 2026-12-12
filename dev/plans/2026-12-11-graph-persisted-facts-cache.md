@@ -1,7 +1,7 @@
 # Plan 2: Persisted `facts.json` cache across test-graph commands (#130)
 
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-graph-link-speed.md](../proposals/archive/2026-12-11-claude-graph-link-speed.md)
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/testing.md`; `dev/agent_collaboration.md`
@@ -155,4 +155,20 @@ The cache can change a command's answer when a stored reader result is corrupt, 
 
 On macOS with Python 3.13.13, the three changed shipped copies match and installer verification passed for all 157 recorded files. The scoped graph coverage comparison exited 0. A full prose check found three existing control characters in the separate content-check plan. This change did not edit that plan.
 
-The scoped three-file graph run is in progress. Plan closeout will record its result.
+## Implementation closeout — Codex — 2026-12-11
+
+The committed Step 2 revision `2a8d0da69` passed `test_graph.py run -n 2 --files tests/test_test_graph_port.py tests/test_test_graph_matlab_reader.py tests/test_test_graph_coupling.py`. On Mac with Cairn Python 3.13.13, 227 tests passed in 842.36 seconds. All three graph files are green. The lockfile hash rows are checked by installer verification. No whole-suite or Windows run was made.
+
+Cold and warm commands gave identical output and exit codes. Here are the measured seconds on Mac with Python 3.13.13. Each generated language tree had 623 source files and 243 test files. Its saved results were synthetic and neither native nor Python tests ran during these benchmarks.
+
+| Tree | Status, cold to warm | Select, cold to warm | Certify, cold to warm | Cache size after status |
+|---|---:|---:|---:|---:|
+| Cairn at `2a8d0da69` | 17.36 to 7.70 | 15.90 to 5.68 | 18.49 to 7.72 | 18,768,133 bytes |
+| Generated MATLAB | 2.06 to 1.74 | 2.61 to 2.38 | 2.09 to 1.77 | 1,327,062 bytes |
+| Generated Python | 2.04 to 1.53 | 2.46 to 1.96 | 2.10 to 1.55 | 902,405 bytes |
+
+Cairn selection compared `HEAD` and `HEAD^`. Each generated tree used `select HEAD` with one edited source file. Certify returned 1 with both cache states on all three trees. These runs measured command speed and output equality.
+
+Remaining: 33 stale graph files outside the scoped run. Home: [release verification](../release/RELEASE_PROCESS.md).
+
+Remaining: the repo-wide prose check flagged three literal control characters in the [content-check plan](2026-12-11-content-check-names-the-gap.md) and one path citation in the [adopter environment plan](2026-12-11-adopter-environment-record.md). The Step 2 plan's own checks passed. Home: those Step 7 and Step 4 plans.
