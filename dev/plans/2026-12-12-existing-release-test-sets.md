@@ -1,7 +1,7 @@
 # Plan 3: Place the existing release tests together
 
 **Source proposal**: [2026-12-12 release and development test sets](../proposals/archive/2026-12-12-claude-release-and-development-test-sets.md)
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal)
 **Proposal costs**: omit
 **Opened**: 2026-12-12
@@ -16,6 +16,7 @@ Proposed paths:
 - `tests/test_quality_gate_components.py`
 - `tests/test_release_members_components.py`
 - `tests/test_release_tool_components.py`
+- `tests/test_reference_graph_components.py`
 
 ## What exists
 
@@ -39,7 +40,7 @@ The release roster already matches these nine stems. Their original files have 2
 
 ## The work
 
-1. **Read and place each case.** Record all 218 dispositions, including any parameter split, in the closeout. Move single-leg quality-gate checks into `tests/test_quality_gate_components.py` through the existing public `main`. Retain the real pytest and report workflow, the live redundancy callback workflow and the neutrality check against the actual installation manifest. Reuse `tests/contract/test_verification_boundaries.py` where it already checks the same public promise. Keep the reference run as a whole. The owner lookup found six reference paths with only a release guard. Add precise guards in `tests/test_interpreted_rows.py` for the four runner behaviors it already checks. Check the reference verifier's public command dispatch or file-selection outcome with a small built fixture. Exercise the MATLAB driver with one tiny input on the Mac using its real runtime. A Python stand-in that copies the driver cannot prove its behavior.
+1. **Read and place each case.** Record all 218 dispositions, including any parameter split, in the closeout. Move single-leg quality-gate checks into `tests/test_quality_gate_components.py` through the existing public `main`. Retain the real pytest and report workflow, the live redundancy callback workflow and the neutrality check against the actual installation manifest. Reuse `tests/contract/test_verification_boundaries.py` where it already checks the same public promise. Keep the reference run as a whole. The owner lookup found six reference paths with only a release guard. Add precise guards in `tests/test_interpreted_rows.py` for the four runner behaviors it already checks. In `tests/test_reference_graph_components.py`, check the reference verifier with a small Python fixture and exercise the MATLAB driver on a single temporary case with MATLAB. Keep this file on the Mac, where the release reference run already needs MATLAB.
 2. **Keep the release evidence whole.** Retain the process and native oracles for publication and the two security-family files. Move the existing exact keep-list check and the isolated publication command checks into `tests/test_release_tool_components.py`. Keep the real tagged ZIP-to-publication handoff in release. Use an existing focused redundancy case to guard the whitelist only if its fixture exercises the whitelist itself. A source read or in-process route can replace a child only when it keeps every existing protected assertion and the same native reach. Keep the security tier and independent triggers. Move release membership cases that already use built report input into `tests/test_release_members_components.py`, reusing the checker or its existing public entries. Keep the real pytest-to-XML runs, missing-required cases and approved native skip evidence in the release file. Exercise the two new exact paths through one real report. Preserve the result when a required file is absent.
 3. **Apply the exact path edits together.** Move the nine originals into `tests/release/` after the grouped development proof. Keep the release roster stems, hosts and reasons. In the Mac must-pass list and the independent checker, change `test_security_check.py` and `test_portable_security_sweeps.py` to their release folder paths. In the approved Windows skip for `test_generated_git_shim_uses_bound_log_and_no_contact_url_forms`, change only the file location. Preserve host, predicate, node and reason. Use the reviewed policy diff before updating its digest in `tests/test_security_marker.py`. Repoint current release, safety and live plan references. Keep dated release evidence at its recorded locations.
 4. **Finish the folder rule.** Add the reverse placement refusal in `dev/tools/_test_graph/core/roster.py`, its byte-identical twin under `templates/modules/default-on/_test_graph/core/`, and the matching entry in `dev/.cairn/cairn-lock.yml`. Keep the existing positive and the refusal for an unlisted file in the release folder. Test the external placement through the public roster command, with a listed in-folder file as the positive and with an adopter that has no release folder. Update the placement rule in `tests/README.md`.
@@ -90,3 +91,7 @@ I repeated the plan's reuse search for quality-gate checks and searched for exis
 1. **What already exists?** The independent manifest, `required_files`, policy digest, quality-gate contract checks and roster command already own the relevant checks.
 2. **Is the arc complete?** The plan covers placement, compatibility without a release folder, the exact policy paths, the independent report check, retained hosts and protected checks, and the Step 11 coverage and release evidence.
 3. **Is there a simpler set of changes, including fewer tests?** Reuse the named public checks and existing guards, as the plan directs; preserve process and native oracles where they establish protected behavior.
+
+## Response -- Codex (Implementation) -- 2026-12-12
+
+The independent review found no actionable gap. I compared the parsed release policies before and after the three reviewed path replacements. The must-pass paths and approved skip path are the only differences. I will carry the exact policy comparison into the move commit. The new reference check has a named Mac-only home. The two reference cases cover code that had no development guard, and four other reference runner guards reuse tests that already exercise them.
