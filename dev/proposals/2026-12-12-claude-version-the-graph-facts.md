@@ -1,7 +1,7 @@
 # Version the graph's saved facts by their structure
 
 **Author**: Claude Opus 5.5
-**Status**: accepted
+**Status**: implemented
 **Tier**: light
 **Plan review**: not required
 **Opened**: 2026-12-12
@@ -89,3 +89,14 @@ The proposal replaces the whole-file code digest in `facts.json` with a format n
 **ACCEPTED** at light tier, with the Response to the review. The Maintainer wrote:
 
 > Okay, I acept the facts versioning. If it's light tier, go ahead and farm it out now
+
+## Implementation closeout -- Claude Opus 5.5 (coordinator) -- 2026-12-12
+
+It works. `fa373e6ce` raises `FACTS_FORMAT` to 3, stops storing the graph-code digest and removes `graph_code_digest` and `_CODE_FOLDERS`; the promises state the bump rule and that nothing checks it. Both shipped copies match their installed twins, and `verify_integrity` passed (160 files).
+
+Tests on macOS, Python 3.13: `tests/unit/test_test_graph_select.py`, 76 passed. The `changed_graph_code` case was removed and no test was added. The implementer had added a test that asserted only that the removed code was gone; it was left out. The graph did not record this run.
+
+Scratch check in a disposable worktree: `select HEAD~3 HEAD` took 20.0 s cold, then 6.2 s after a comment was appended to `core/select.py`, so the saved facts were reused. Before this change, that edit discarded them. The run wrote format-3 facts to the shared store before the change landed; the main checkout rebuilt them once at most.
+
+Remaining: none.
+
