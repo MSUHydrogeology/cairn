@@ -15,8 +15,11 @@ Guards:
 - templates/core/dev/strategy/README.md
 - install._scaffold.install._install_one
 - install._scaffold.config._CORE_MAPPINGS
+- install._scaffold.merge.parse_slots
+- dev/rules/README.md
 
 Whole-file guard reasons:
+dev/rules/README.md — the self-hosted index supplies the linked rule files and project rule index slot.
 install/verify_integrity.py — the test asserts which edits the integrity check tolerates and which it fails, which every check in the file decides (protected: integrity path stays whole).
 templates/core/dev/upstream/README.md — the test compares the installed copy with this whole file and edits it to probe integrity.
 templates/core/dev/rules/README.md — the test compares the installed copy with this whole file and edits it to probe integrity.
@@ -27,6 +30,7 @@ Run from the Cairn repo root:
 """
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -55,6 +59,18 @@ def _install(target: Path) -> int:
         "--cairn-root", str(CAIRN_ROOT),
         "--allow-dev",
     ])
+
+
+def test_cairn_rule_index_lists_local_rule_files() -> None:
+    index = CAIRN_ROOT / "dev/rules/README.md"
+    text = index.read_text(encoding="utf-8")
+    slots = {slot.name: slot.body for slot in s.parse_slots(text)}
+    link_pattern = r"(?m)^- \[[^\]]+\]\(([^)\n]+)\)"
+    assert "conventions.md" in re.findall(link_pattern, slots["project-rule-index"])
+    links = re.findall(link_pattern, text)
+    assert "testing.md" in links
+    for link in links:
+        assert (index.parent / link).is_file(), link
 
 
 # ---------------------------------------------------------------------------

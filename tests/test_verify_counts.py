@@ -11,6 +11,7 @@ Guards:
 - templates/modules/default-on/verify_counts.py
 - templates/modules/default-on/measurements.py
 - templates/modules/default-on/token_budget.py
+- tests.token_budget.main
 - dev/tools/git_read.py
 - templates/skills/_lib/git_read.py
 - install._scaffold.install.install_modules
@@ -758,6 +759,26 @@ class TestMeasurementsPhysicalBinding:
         _assert_bound_member_mutation(
             tmp_path, "tests/measurements.py", mutation,
         )
+
+
+def test_self_hosted_token_budget_detects_entry_pages(tmp_path: Path) -> None:
+    entry_pages = {"AGENTS.md", "OPERATOR.md", "VENDOR.md"}
+    for name in entry_pages | {"RULES.md"}:
+        (tmp_path / name).write_bytes(f"Instructions in {name}.\n".encode())
+
+    command = [sys.executable, str(CAIRN_ROOT / "tests/token_budget.py"), "--json", "--cap", "0"]
+    detected = subprocess.run(command, cwd=tmp_path, text=True, capture_output=True)
+    assert detected.returncode == 0, detected.stderr
+    report = json.loads(detected.stdout)
+    assert {Path(row["file"]).name for row in report["files"]} == entry_pages
+    assert report["total_bytes"] == sum((tmp_path / name).stat().st_size for name in entry_pages)
+    assert report["total_tokens"] == sum(row["tokens"] for row in report["files"])
+    assert report["over_cap"]
+
+    explicit = subprocess.run([*command, "--strict", "OPERATOR.md"], cwd=tmp_path,
+                              text=True, capture_output=True)
+    assert explicit.returncode == 1, explicit.stderr
+    assert [row["file"] for row in json.loads(explicit.stdout)["files"]] == ["OPERATOR.md"]
 
 
 def test_installed_measurement_commands(tmp_path: Path):

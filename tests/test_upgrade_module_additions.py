@@ -58,7 +58,7 @@ Checks:
 - New-module additions stay within the selected module and accepted text
   formats.
 - `upgrade --adopt-collisions` records a kept file as a fork only under the displayed authorization for its staged bytes; changed bytes, a stale stage, a wrong authorization or a link refuse with nothing recorded.
-- CHANGELOG and RULES collisions are shown, never replaced: regular-file adopters can keep a fork, adapt and restage, or start fresh; links, directories and other owners are refused.
+- CHANGELOG collisions are shown, never replaced: regular-file adopters can keep a fork, adapt and restage, or start fresh; links, directories and other owners are refused.
 - An explicit `--to` upgrade blocks pending module-file additions rather than adding them.
 - `--adopt-module` refuses malformed or ambiguous generated module markers and leaves the files and lockfile unchanged.
 

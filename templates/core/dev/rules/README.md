@@ -46,7 +46,8 @@ may retain `AGENTS.md` pointers into `dev/` even when that folder is absent.
 
 ## How files arrive and leave
 
-Session orientation reads the project run rules in `OPERATOR.md` and uses this
+At session start, follow `AGENTS.md` > "Roles" to the entry guidance for your
+role. Developers read the project run rules in `OPERATOR.md` and use this
 index for applicable development rules. When a rule needs explanation, this
 folder or `docs/` can hold it. A Maintainer's rule goes in the rule file with
 the Maintainer's approved wording, never only in an agent's memory.

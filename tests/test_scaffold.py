@@ -35,7 +35,7 @@ Guards:
 - templates/modules/team-gated/code_map.py
 
 Whole-file guard reasons:
-templates/core/OPERATOR.md — installed run-rule slot and entry-page word budget.
+templates/core/OPERATOR.md — complete installed copy, run-rules slot and entry-page word budget.
 templates/core/AGENTS.md — the test checks the installed copy's slots and a customized block across the whole file.
 templates/core/VENDOR.md — the test checks the wrapper installs by default as a whole file.
 templates/core/CHANGELOG.md — the test reads the installed heading with the project name substituted.
@@ -332,6 +332,7 @@ class TestInstallCore:
         agents_md = tmp_path / "AGENTS.md"
         assert agents_md.exists()
         operator = tmp_path / "OPERATOR.md"
+        assert operator.read_bytes() == (templates_root / "core/OPERATOR.md").read_bytes()
         assert "project-run-rules" in find_block_slots(operator.read_text(encoding="utf-8"))
         content = agents_md.read_text()
         assert "TestProject" in content
