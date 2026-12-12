@@ -17,6 +17,10 @@ Guards:
 - install._scaffold.install.install_modules
 - install._scaffold.install.install_optional
 - install._scaffold.install._install_one
+- install._scaffold.install._display_name
+- install._scaffold.cli.build_arg_parser
+- install._scaffold.cli.main
+- install._scaffold.security._assert_safe_write
 - templates/core/AGENTS.md
 - templates/core/OPERATOR.md
 - templates/core/VENDOR.md
@@ -400,3 +404,175 @@ class TestVendorWrapper:
         create_dev_tree(tmp_path)
         install_core(templates_root, tmp_path, {"project_name": "Demo"})
         assert (tmp_path / "VENDOR.md").exists()
+
+
+class TestOptionalContributing:
+    def test_selected_at_small_multi(self) -> None:
+        sel = select_optional_templates({"human_team": "small-multi"})
+        assert ("optional/CONTRIBUTING.md", "CONTRIBUTING.md") in sel
+
+    def test_selected_at_large_multi(self) -> None:
+        sel = select_optional_templates({"human_team": "large-multi"})
+        assert ("optional/CONTRIBUTING.md", "CONTRIBUTING.md") in sel
+
+    def test_not_selected_for_solo(self) -> None:
+        assert select_optional_templates({"human_team": "solo"}) == []
+
+    def test_not_selected_when_axis_absent(self) -> None:
+        assert select_optional_templates({}) == []
+
+    def test_small_multi_install_writes_contributing(
+        self, tmp_path: Path
+    ) -> None:
+        templates_root = TEMPLATES
+        if not (templates_root / "optional" / "CONTRIBUTING.md").exists():
+            pytest.skip("optional CONTRIBUTING.md template not available")
+        create_dev_tree(tmp_path)
+        sel = select_optional_templates({"human_team": "small-multi"})
+        results = install_optional(
+            templates_root, tmp_path, {"project_name": "Demo"}, sel
+        )
+        installed = [r[0] for r in results]
+        contributing = tmp_path / "CONTRIBUTING.md"
+        assert contributing in installed
+        assert contributing.exists()
+
+    def test_solo_install_writes_no_contributing(
+        self, tmp_path: Path
+    ) -> None:
+        templates_root = TEMPLATES
+        create_dev_tree(tmp_path)
+        sel = select_optional_templates({"human_team": "solo"})
+        install_optional(templates_root, tmp_path, {"project_name": "Demo"}, sel)
+        assert not (tmp_path / "CONTRIBUTING.md").exists()
+
+
+class TestModelSelectionWired:
+    """`model-selection` shipped as a team-gated module *file* but was
+    never registered in _MODULE_MAPPINGS, so a profile listing it printed
+    `unknown module` and skipped it -- the LHM bootstrap had to copy it in
+    by hand. cairn-foldbacks item 1 / ledger #1."""
+
+
+    def test_unknown_module_warning_escapes_invisible_and_backslash_names(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        cairn_root = repository_root(Path(__file__))
+        supplied = "unknown-" + "\u202e" + r"-literal\u202e"
+        install_modules(cairn_root / "templates", tmp_path, {}, [supplied])
+        output = capsys.readouterr().err
+        assert "unknown module" in output
+        assert "\u202e" not in output
+        assert "\\u202e" in output
+        assert r"literal\\u202e" in output
+
+    def test_install_command_escapes_supplied_module_name(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        from install import scaffold
+
+        target = tmp_path / "target"
+        target.mkdir()
+        config = tmp_path / "profile.yml"
+        config.write_text(
+            "project_name: Demo\ntest_command: pytest\nmodules:\n"
+            "  - 'unknown-\u202e'\n", encoding="utf-8")
+        assert scaffold.main(["--config", str(config), "--target", str(target)]) == 1
+        assert not list(target.iterdir())
+        captured = capsys.readouterr()
+        output = captured.out + captured.err
+        assert "unknown-\u202e" not in output
+        assert "unknown-\\u202e" in output
+
+    # Declared exception (internal hook): monkeypatches bootstrap._scaffold.install.find_unpaired_slots and calls the private _install_one; a template with an unpaired slot name cannot reach t.
+    def test_unpaired_slot_warning_escapes_supplied_source_and_slot(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch,
+    ) -> None:
+        from install._scaffold import install as install_module
+
+        target = tmp_path / "target"
+        target.mkdir()
+        source = tmp_path / "template-\u202e.md"
+        source.write_text("<!-- cairn:slot visible -->\n", encoding="utf-8")
+        monkeypatch.setattr(
+            install_module, "find_unpaired_slots",
+            lambda _text: ["hidden-\u202e", r"literal\u202e"],
+        )
+        install_module._install_one(
+            source, target / "out.md", {}, target, dry_run=False)
+        output = capsys.readouterr().err
+        assert "\u202e" not in output
+        assert "\\u202e" in output
+        assert "literal\\\\u202e" in output
+
+
+class TestCLI:
+    def test_linked_module_parent_refuses_without_escaping(self, tmp_path: Path) -> None:
+        from install.scaffold import main
+        from install._scaffold.security import ScaffoldSecurityError
+        from tests._windows_programs import make_symlink
+
+        target = tmp_path / "project"
+        (target / "dev/tools").mkdir(parents=True)
+        outside = tmp_path / "outside"
+        outside.mkdir()
+        make_symlink(target / "dev/tools/_intent", outside, target_is_directory=True)
+        cfg = tmp_path / "profile.yml"
+        cfg.write_text("project_name: Linked module\nmodules:\n  - work-intents\n", encoding="utf-8")
+        with pytest.raises(ScaffoldSecurityError, match="symlinked parent"):
+            main(["--config", str(cfg), "--target", str(target),
+                  "--cairn-root", str(repository_root(Path(__file__)))])
+        assert list(outside.iterdir()) == []
+
+    def test_dry_run_exits_zero(self, tmp_path: Path) -> None:
+        cairn_root = repository_root(Path(__file__))
+        cfg = tmp_path / "profile.yml"
+        cfg.write_text("project_name: DryRunTest\ntest_command: pytest\nmodules:\n  - reflections\n")
+        config_before = cfg.read_bytes()
+
+        from install.scaffold import main
+        rc = main(
+            [
+                "--config", str(cfg),
+                "--target", str(tmp_path),
+                "--cairn-root", str(cairn_root),
+                "--dry-run",
+            ]
+        )
+        assert rc == 0
+        assert list(tmp_path.iterdir()) == [cfg]
+        assert cfg.read_bytes() == config_before
+
+    def test_missing_config_returns_error(self, tmp_path: Path) -> None:
+        from install.scaffold import main
+        rc = main(
+            [
+                "--config", str(tmp_path / "nonexistent.yml"),
+                "--target", str(tmp_path),
+            ]
+        )
+        assert rc == 1
+
+    def test_missing_target_returns_error(self, tmp_path: Path) -> None:
+        cfg = tmp_path / "profile.yml"
+        cfg.write_text("project_name: Test\n")
+        from install.scaffold import main
+        rc = main(
+            [
+                "--config", str(cfg),
+                "--target", str(tmp_path / "no_such_dir"),
+            ]
+        )
+        assert rc == 1
+
+    def test_unknown_explicit_module_refuses_before_preview_or_install(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        from install.scaffold import main
+        cfg = tmp_path / "profile.yml"
+        cfg.write_text("project_name: Unknown module\nmodules:\n  - no-such-module\n")
+        root = repository_root(Path(__file__))
+        for route in (["--summary"], ["--manifest"], ["--target", str(tmp_path), "--cairn-root", str(root)]):
+            assert main(["--config", str(cfg), *route]) != 0
+            assert "unknown module(s): no-such-module" in capsys.readouterr().err
+        assert list(tmp_path.iterdir()) == [cfg]
