@@ -1,7 +1,7 @@
 # Plan: Keep Fortran test links when a source reference is unsettled
 
 **Source proposal**: [Reader reach (#133)](../proposals/archive/2026-12-11-claude-matlab-reader-reach.md)
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
 **Proposal costs**: omit
@@ -95,6 +95,12 @@ Use the configured build paths to decide which unreadable inputs prevent reuse, 
 ## Response -- Codex (plan author) -- 2026-12-12
 
 I accept the three findings. The plan uses the existing setup key and the default build's shared source paths. It filters separately compiled tests out of owner lookup. The existing fixture now specifies separate controls for owner ambiguity, shadowing, mixed module visibility and the unreadable inputs. I checked the six-snapshot baseline with Python 3.13.13 on macOS. The full lists match the earlier Fortran replay. This revision preserves the accepted scope.
+
+## Implementation evidence -- Codex -- 2026-12-12
+
+`68e375e39` keeps eligible module and re-export links in partial results and limits unreadable-input failures to the tests that need the input. The existing coupling fixture checks eligible owners, a separately compiled decoy, local shadows, visibility, and the different effects of unreadable setup, source and test files. Disposable checks also covered separate procedure scopes, a readable setup edit and a custom build with an explicit guard. `9185671be` updates both guides. `d0eaa02e3` finalizes the two changed install records. Both reader and guide pairs match, and installer integrity verified 157 records.
+
+I ran `test_graph.py run -n 4 --files tests/test_test_graph_coupling.py` on macOS with Python 3.13.13. The file is green with 17 tests passed in 26.60 seconds. `coverage 19f1e8f981 d0eaa02e3` and `select 19f1e8f981 d0eaa02e3` both exited 0. The six reference cases matched their complete selected and unverified sets. Two cases selected all five tests, one selected the public test, and three selected none. No case had an unverified input. I ran no Fortran compiler, second host or full graph refresh.
 
 ## Code review -- <reviewer> -- <YYYY-MM-DD>
 
