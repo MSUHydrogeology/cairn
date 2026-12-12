@@ -89,6 +89,26 @@ Also: `cmp` silent for twins, `python install/verify_integrity.py --target .` pa
 Run applicable standing prose gates (`claim_check.py`, `link_check.py`, `tests/check_cairn.py`) on the plan, docs and board, and `test_graph.py run -n 2 --files ...` on committed code and test changes.
 <!-- cairn:end verification-commands -->
 
+## Plan review -- Reviewer (Claude Sonnet 5.5) -- 2026-12-11
+
+I read the plan at `aa9864207` against `config.py`, `readers.py`, `scan.py`, `ledger.py` and `linereader.py` under `templates/skills/_lib/_meter/`, and the two measurement READMEs. The cited lines, the reader key and the doc line numbers match. I ran no code and no tests.
+
+**Foundations**
+
+1. **What already exists?** The plan reuses the reader and `_iter_approved_lines`, but names no way to bound the re-read; finding 1. It adds a second channel for replay-like batches beside `recovery["events"]`; finding 3.
+2. **Is the arc complete?** Mostly. The order of the fill against `_recover_retained` is missing; finding 2.
+3. **Is there a simpler set of changes?** The two-commit split and the two tests are about right. No cut proposed.
+
+**Findings**
+
+1. **The bounded re-read has no named mechanism.** "Read from byte zero up to its saved position, never past it" and "complete when it ends at the saved offset and line with the saved digest" are promises with no stated means. `ApprovedLineStream` already has them: `reread=True` with `resume` reads from zero and sets `checkpoint_line` or `digest_mismatch` at the saved offset (`linereader.py` 440-520). The default line cap is `MAX_BATCH_LINES` (100,000), so a long transcript stops with `limit_stop`. Satisfier: add one line saying the repair read uses `reread=True`, `resume` from the cursor and `max_lines` set to the saved line count, and that `limit_stop` or any `resume_failure` counts as not complete (targets marked tried, nothing filled).
+2. **The fill's order against recovery is unstated.** `_recover_retained` treats any difference in `kinds` as a block (`ledger.py` 1683, `counts`). After the default flips, a `--recover-recent` replay of a file reads a known cache-read count against a held unknown one and reports `retained_recovery_partial`. Satisfier: state in `_refresh_ledger` that the fill runs after the scan and before `_recover_retained` and `_new_ledger`.
+3. **A parallel channel for replay batches.** `_scan_approved_sources` already routes full-file replay batches to `recovery["events"]` (`scan.py` 984-990). The plan instead changes the function's return tuple (one caller, `scan.py` 1037). That may be right, since repair batches must not feed attribution recovery. Satisfier: one sentence in the plan saying why reuse fits worse.
+4. **The closeout expectation of "0 untried" is too strong.** A source file that is not enumerated, or an Antigravity conversation left as `wait` (`scan.py` 695 and the `decided == "wait"` branch), leaves its targets untried by design. Satisfier: say the closeout counts untried targets whose source is missing or waiting separately, and expects 0 for the rest.
+5. **No check catches a broken tried marker.** The test's third refresh ("ledger events unchanged") passes even if the marker is misspelled and the file is re-read every refresh. Satisfier: assert in the first test that each unfilled or filled-from-absent reply carries `cache_read_reread_<h>` in its saved reasons, or that the third refresh reads no repair bytes.
+
+Not run by me: any check on the Maintainer's real ledger, the 582 and 44,948 figures, and the byte figures in "Measured".
+
 ## Plan costs
 
 <!-- The archive command fills this table from saved measurements. -->
