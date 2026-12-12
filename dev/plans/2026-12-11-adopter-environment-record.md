@@ -1,36 +1,36 @@
 # Plan: Let adopters create the environment record, record folders on Windows, and run the project's Python
 
 **Source proposal**: [#120](../proposals/archive/2026-12-11-claude-adopter-environment-record.md), [#123](../proposals/archive/2026-12-11-claude-environment-folders.md) and [#128](../proposals/archive/2026-12-11-claude-native-runs-see-the-project-python.md), each accepted at heavy tier on 2026-12-11, one plan with one Security Review
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/protected-surfaces.md` (the interpreter binding, its readers and writer, and shipped Python templates are high-risk); `dev/agent_collaboration.md` > "Review rules" (an attacker for each new refusal), "Working tree and commits" (functional prose by exact replacement), "Verification" and "Cairn Plain Language" rule 12; `dev/rules/testing.md`
+
+<!-- claim-check-allow: tests/test_session_interpreter.py:232?908?921 -->
 
 ## Build summary
 
 An adopter creates the environment record with `session.py environment init`, the record and the test graph accept the project's own Python (a virtual environment's `bin/python`, inside the checkout if Git does not track it), folder values work on Windows, and MATLAB tests receive the project's Python as `CAIRN_PYTHON`.
 
-Terms. *The record* is `cairn/local-env.json` in the worktree's Git administration folder. *The binding* is its `interpreter` entry, the Python the session tool runs sub-tools under. A *virtual environment* (venv) is a folder with its own `bin/python`, on Mac and Linux a link to a base Python; started by its own path it finds the venv's packages.
+Terms. *The record* is `cairn/local-env.json` in the worktree's Git administration folder; *the binding* is its `interpreter` entry, the Python sub-tools run under. A *venv* (virtual environment) has its own `bin/python`, on Mac and Linux a link that finds the venv's packages only when started by its own path.
 
 ## What exists
 
-Read at `6cc9ea60f`; nothing run. The template and `dev/tools` copies of every Python file changed here are identical (`cmp`).
+Read at `6cc9ea60f`; nothing run. Template and `dev/tools` copies of each Python file are identical (`cmp`).
 
-- **Session kernel** (`templates/skills/_lib/_session/`, byte copies in `dev/tools/_session/`). `_binding_untrusted` reads `git ls-files --stage` and already refuses a tracked file or a path under a submodule (mode `160000`). `_git_binding_path` and `load_local_env` find and read the record. `set_host` is the preview-then-`--confirm` pattern to copy.
-- **Installer.** `write_local_env` has its own Git discovery and records the resolved Python; `--force` rewrites the whole file. `_session_package()` in `install/_scaffold/install.py` already loads `templates/skills/_lib/_session/` from Cairn's checkout by file path, which answers #120 Response point 4's loading question.
-- **Graph** (`templates/modules/default-on/_test_graph/`, twins under `dev/tools/_test_graph/`). The proposals' readings hold at this commit; `build.py` shows the `program_keys` and `project_inputs` hooks the MATLAB row copies.
+Reused: `_binding_untrusted`'s one `git ls-files --stage` call; `set_host`'s preview-then-`--confirm` pattern; the installer's `_session_package()`, which already loads `templates/skills/_lib/_session/` by file path; the `program_keys` and `project_inputs` hooks in the graph's `build.py`.
 
 **Planned symbols.**
 
 | Symbol | Job |
 |---|---|
-| `interpreter.check_interpreter_path(value, shown_cfg)` | New, moved out of `resolve_interpreter` so the writer and resolver share it. Promises: refuse a non-string, control characters, a relative path, `..`, an uninspectable path or a non-executable file; return `present` or `absent`; follow links. |
-| `interpreter.is_tracked_program` | Extended: also true for a tracked link (mode `120000`) on the path, or a link whose resolved file is inside the worktree and tracked. |
-| `interpreter._binding_untrusted` | Extended the same way; still one `ls-files` call. |
-| `environment.write_binding(root, interpreter, *, replace=False, dry_run=False)` | New, the one writer. Promises: the eight steps of #120 Response point 3 in order; return the path and `installed`, `skipped-exists`, `skipped-not-root`, `skipped-no-worktree` or `dry-run`; with `replace`, change only `interpreter`. |
-| `environment._write_record(cfg, data)` | Private, moved from `set_environment`: lock, `O_EXCL` temporary file at `0o600`, replace. |
-| `environment.init_environment(root, *, confirm=False, replace=False)` | New, the command. Promises: without `confirm`, print the record path, the path as started, its link target and the exact `--confirm` line, writing nothing; refuse where the resolver would. |
-| `environment.folder_refusal(value, root, *, separator=os.pathsep, windows=os.name == 'nt')` | New. Promises: raw-text checks before any file call, then `Path` checks, then `resolve()`; return a reason naming only facts about the value, or `None`. |
+| `interpreter.check_interpreter_path(value, shown_cfg)` | New, moved out of `resolve_interpreter` for the writer to share. Promises: refuse what the refusal map below moves here; return `present` or `absent`; follow links. |
+| `interpreter.is_tracked_program` | Extended. Compares resolved locations only, walking every link in the chain from the anchor (each parent and `readlink` result), folding case as `_canonical_caseless` does. True when Git tracks the file, any link on the way, or any path in the program's environment folder (nearest folder above it with `pyvenv.cfg` or `conda-meta`). |
+| `interpreter._binding_untrusted` | Does that work in its one `ls-files` call. |
+| `environment.write_binding(root, interpreter, *, replace=False, dry_run=False)` | New, the one writer. Promises: run `check_interpreter_path` and the tracked check, then #120 Response point 3's eight steps, repeating the existence check under the lock; return the path and an install-report status; with `replace`, change only `interpreter`, and refuse a record that is invalid JSON or has unknown keys, naming the file to delete. |
+| `environment._write_record(cfg, change)` | Private, moved from `set_environment`: lock, re-read, apply the caller's change, write an `O_EXCL` `0o600` temporary file, replace. |
+| `environment.init_environment(root, *, confirm=False, replace=False)` | New, the command. Promises: without `confirm`, print the record path, the Python as started, its link target and the `--confirm` line with that path, shell-quoted, as its program; write nothing; for a kept record, print its interpreter and state; exit 0, 3 when not the worktree root, 1 on refusal. |
+| `environment.folder_refusal(value, root, *, separator=os.pathsep, windows=os.name == 'nt')` | New. Promises: on the raw text, before any file call, refuse control characters, a leading pair of slashes or backslashes either way (`//host`, `\\host`, `\\?\`, `\\.\`), the separator, and on Windows a `:` except after the drive letter, and `C:x`; then `Path` checks, then `resolve()`; return a reason about the value only, or `None`. |
 | `native.recorded_program(caller, section, name, env_name)` | New, the record branch moved out of `project_program`; the MATLAB launcher reuses it. |
 | `interpreted.python_program(config, root, key='python_interpreter')` | Extended with the key option. |
 | `interpreted.project_facts(project)` | New, the `project_python` and `project_inputs` lines both rows add. |
@@ -38,40 +38,39 @@ Read at `6cc9ea60f`; nothing run. The template and `dev/tools` copies of every P
 ## The work
 
 **Commit 1: session kernel** (#120 parts 1–2 and Revision; #123). Both copies of `interpreter.py`, `environment.py`, `session.py` (`environment init` parser) and `start.py`.
-- Resolver: drop the "symlinked" refusal; call `check_interpreter_path`; record file and `.git` keep their link refusals. Where each refusal goes: missing record, non-regular record, top-level keys and "could not verify" stay in the resolver; the empty-string, control-character, relative, `..`, uninspectable and not-executable refusals move unchanged into `check_interpreter_path`; "absent" stays a stale warning (a broken link lands here); "symlinked" is replaced by the two tracked-link checks; "tracked" keeps its warning and fallback.
+- Resolver: drop the "symlinked" refusal; the record file and `.git` keep theirs; the trust-root text drops "symlink-freedom". Refusal map: missing record, non-regular record, top-level keys and "could not verify" stay; empty string, control characters, relative, `..`, uninspectable and not executable move unchanged into `check_interpreter_path`; "absent" stays a stale warning (a broken link lands here); "symlinked" becomes the extended tracked check; "tracked" keeps its warning and fallback.
 - `_path`: `interpreters` and `compilers` inside the worktree are refused only when `is_tracked_program` is true; `folders` and `settings` call `folder_refusal`; `_refuse` takes the reason.
-- Description table beside `_NAMES` (#123 Response 7 wording, meanings confirmed by the Decision); remove `CAIRN_R_LIBRARY`.
-- `check` order: no record → name `environment init`; each unsettled entry with its line; the settled sentence (#123 Response 8). The summary uses `load_local_env`'s `missing` state.
+- Descriptions beside `_NAMES` (#123 Response 7); `CAIRN_R_LIBRARY` removed. `check` prints: no record → `environment init`; each unsettled entry with its line; the settled sentence. The summary reads `load_local_env`'s `missing` state.
 - The eight messages name `environment init` (the preview).
 
-**Commit 2: installer, remote, shipped text.** `write_local_env` calls `write_binding` through `_session_package()`, passing `os.path.abspath(sys.executable)`; its own discovery and checks go. `--force` becomes `replace`, so it now keeps other entries. `sync` runs `{python} dev/tools/session.py environment init --confirm`, passes its output through, exits 0 for not-root or an existing record and non-zero for any other refusal. `remote.md` (template, `dev/modules/`, `dev/.cairn/base/dev/modules/`), `install/UPGRADE.md`, `install/SAFETY.md` (the rebind sentence) and `install/_scaffold/SECURITY_MUTATIONS.md` (the writer row) change to match. One sentence in `dev/rules/protected-surfaces.md` names the writer's new home, with `prose_diff.py` output in the commit body.
+**Commit 2: installer, remote, shipped text.** `write_local_env` calls `write_binding` with `os.path.abspath(sys.executable)` and drops its own checks; `--force` becomes `replace`. `tests/test_security_leaf.py` scans the session package too: `write_binding` replaces `write_local_env` in `_GUARDED_WRITE_FUNCS`, and `path_has_link` joins `_GUARD_CALLS`. `sync` runs `{python} dev/tools/session.py environment init --confirm`, passes its output through, and exits 0 when `init` exits 0 or 3, non-zero otherwise. To match: `remote.md` (three copies), `install/UPGRADE.md`, `install/SAFETY.md`, the `SECURITY_MUTATIONS.md` row, and one sentence in `dev/rules/protected-surfaces.md` naming the writer's home (`prose_diff.py` output in the commit body).
 
-**Commit 3: graph** (#128, all four parts). `native.py`: `recorded_program`; `project_program` refuses an in-checkout path only when tracked, and always inside the acquisition; `host_folder` raises `ValueError` from `folder_refusal`. `interpreted.py`: the key option, `project_facts`, and a row option naming a record entry that `identity` passes to `toolchain` as `selected` only when the row's variable is unset. `matlab/runner.py`: `program_keys = {'python'}`, `project_inputs`, the recorded launcher with #128 Response 2's refusal, and `_execute` checks the binding again and adds `CAIRN_PYTHON`. `python/runner.py`: the release fence goes; no second `-B`; check which pytest added `--disable-plugin-autoload` and set `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1` instead if the probe accepts older. `core/release.py`: `release_python` is compared with the project probe's version when `python_interpreter` is set. `test-graph.md` (three copies): #128 parts 1–3 and Response points 1, 3, 4 and 5.
+**Commit 3: graph** (#128, all four parts, as its Response and Revision describe). `native.py`: `recorded_program`; `project_program` refuses an in-checkout path only when tracked, and always inside the acquisition; `host_folder` calls `folder_refusal` before any file call. `interpreted.py`: the key option, `project_facts`, and a row option naming the record entry `identity` passes to `toolchain` as `selected` when the row's variable is unset. `matlab/runner.py`: the `python` key, `project_inputs`, the recorded launcher, and `CAIRN_PYTHON` after a second binding check. `python/runner.py`: no release fence, one `-B`, and `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1` if the probe accepts a pytest older than `--disable-plugin-autoload`. `core/release.py`: `release_python` against the project probe's version. `test-graph.md`, three copies.
 
 Each commit refreshes its lock rows in `dev/.cairn/cairn-lock.yml` by script, as `7e0a603b1` did.
 
 Doctrine surface: none; descriptive and shipped text only, plus the one rule-file fact above. At closeout: `CHANGELOG.md` and board rows.
 
-**Overlaps.** The [#122 plan](2026-12-11-remote-shared-hosts-and-env.md) edits `remote.py` and `native.child_env`; it leaves `sync`'s binding step to this plan. The [messages proposal](../proposals/2026-12-11-claude-messages-that-misstate.md) waits for #120. Commits are serialized with both.
+**Overlaps**, commits serialized: the [#122 plan](2026-12-11-remote-shared-hosts-and-env.md) edits `remote.py` and `native.child_env` but not `sync`'s binding step; the [messages proposal](../proposals/2026-12-11-claude-messages-that-misstate.md) waits for #120.
 
 ## Scope check
 
-As the three accepted proposals with their Responses, Revisions and Decisions. Added to complete the arc, without changing scope: `SAFETY.md`, `SECURITY_MUTATIONS.md` and the `protected-surfaces.md` fact. Installer `--force` now keeps other entries, which follows from one writer.
+As the three accepted proposals, Responses, Revisions and Decisions. Arc additions: `SAFETY.md`, `SECURITY_MUTATIONS.md`, the guard pin and the `protected-surfaces.md` fact. One writer means installer `--force` keeps other entries and no longer overwrites an unreadable record. The Security Review adds the environment-folder refusal.
 
 ## Shown working
 
 **Tests** (no wording pins):
-- `tests/test_session_environment.py`: `init` create, keep and replace; linked worktree; subfolder refused; the Windows workarounds (near lines 36 and 64) removed; one parameterized `folder_refusal` case passing `;` and the Windows flag, a stray `:`, and `//example.invalid/share/x` with `Path.resolve` and `os.stat` made to raise; an untracked in-worktree `interpreters.python` accepted and refused after `git add -f`; the case near line 107 now expects acceptance.
-- `tests/security/test_git_interpreter_binding_portable.py`: writer refusals (linked `.git/cairn`, record a folder, subfolder) and the #120 Revision's five planted resolver inputs; `test_safe_existing_binding_is_preserved_until_force` expects the path as started and kept entries. `tests/test_session_interpreter.py` passes unmodified except any case that expects the interpreter-link refusal, each listed with its reason in the commit body.
-- `tests/test_remote_tool.py`: `test_sync_binds_only_when_installer_is_present` replaced by a run of the real `init` in a temporary repository through a local stand-in host.
-- `tests/test_native_runners.py`: `test_host_folder` accepts on Windows; the R test drops `CAIRN_R_LIBRARY`.
-- `tests/test_interpreted_rows.py`: #128's listed cases for parts 1–4 with a stub launcher.
+- `tests/test_session_environment.py`: `init` create, keep and replace; linked worktree; subfolder refused; the Windows workarounds removed; one `folder_refusal` case, file calls made to raise, with `;` and the Windows flag, a stray `:`, `C:x` and each leading-pair form; an untracked in-worktree `interpreters.python` accepted, then refused after `git add -f`; the case near line 107 expects acceptance.
+- `tests/security/test_git_interpreter_binding_portable.py`: writer refusals (linked `.git/cairn`, record a folder, subfolder, `--replace` on invalid JSON) and planted resolver inputs: the #120 Revision's five; an untracked link to a tracked link to an outside Python; a tracked file named through `/tmp` (refused also by `environment set` and `project_program`); a tracked `.venv/lib/x.pth` beside an untracked `.venv/bin/python`. `test_safe_existing_binding_is_preserved_until_force` expects the path as started and kept entries. `tests/test_session_interpreter.py` stays unmodified: its linked-root cases (lines 232, 908 and 921) link the project, not the interpreter.
+- `tests/test_security_leaf.py`: the pin change. `tests/test_remote_tool.py`: the real `init` in a temporary repository through a local stand-in host replaces `test_sync_binds_only_when_installer_is_present`.
+- `tests/test_native_runners.py`: `test_host_folder` accepts on Windows, and the `//example.invalid/share/x` case runs through `host_folder` with file calls made to raise; the R test drops `CAIRN_R_LIBRARY`.
+- `tests/test_interpreted_rows.py`: #128's cases for parts 1–4, stub launcher.
 
-Run with `test_graph.py run --files` on those files, then `select` for the rest (over ten Python files asks the Maintainer first).
+Run: `test_graph.py run --files` on those files, then `select` (over ten Python files asks the Maintainer first).
 
-**Direct checks**, results in the closeout: on a fresh clone, the #120 sequence, then in a venv a sub-tool reports the venv's `sys.prefix`; each planted refusal with its command and result; licensed MATLAB on the Mac with a setup that runs `CAIRN_PYTHON`; `certify --release` on a temporary project whose `python_interpreter` names an in-project `.venv`; on the Windows VM, `set folders` with a space and a non-`C:` drive, and the MATLAB check with a Conda `python.exe`.
+**Direct checks**, results in the closeout: the #120 sequence on a fresh clone, then a venv sub-tool reports the venv's `sys.prefix`; each planted refusal with its command and result; licensed MATLAB on the Mac running `CAIRN_PYTHON`; `certify --release` with an in-project `.venv`; on the Windows VM, `set folders` with a space on a non-`C:` drive, and the MATLAB check with a Conda `python.exe`.
 
-**Security Review questions**: the resolver diff first, against the refusal map above; the Maintainer's comparison of an ignored `.venv` with the tracked sub-tools; the tracked-link checks; `folder_refusal`'s order and `host_folder`'s tightening; `sync` passing `--confirm`; the release fence; `CAIRN_PYTHON` reaching the MATLAB child.
+**Attacker view for the new acceptances.** A checked-out branch could, through a linked or in-checkout interpreter, make the tools or graph run a program it chose while results are credited to another commit. The extended tracked check refuses it at every resolve and at launch.
 
 **Not planned:** WSL, Linux, a mapped drive (residual risk accepted), Rust and Julia graph runs, LHM.
 
@@ -137,6 +136,16 @@ Two findings need a plan change before the binding stops refusing links; five ar
 3. **Is there a simpler set of changes, including fewer tests?** Both fixes sit inside `_binding_untrusted` and its one `ls-files` call.
 
 Not run: any test or graph, Windows, WSL, Linux, the remote path, MATLAB.
+
+## Response -- Claude Opus 5.5 (plan author) -- 2026-12-11
+
+I accept every finding from both reviews; the plan above is revised in place.
+
+**Plan review (`712861b0f`).** 1: the tracked check walks every link (planned symbols; planted chain case). 2: `write_binding` takes the guard pin (Commit 2). 3: `--replace` refuses an unreadable record. 4: the forms are in `folder_refusal`'s Promises and its one test case. 5: a kept record prints its state; the three linked-root tests link the project, not the interpreter. 6: the attacker view is in Shown working.
+
+**Security Review (`e81e58879`).** 1: resolved locations only, with the `/tmp` case planted. 2: by the check, not a residual risk; I added `conda-meta` as a marker because Conda environments have no `pyvenv.cfg`. 3: `_write_record` re-reads under its lock. 4: `write_binding` checks before creating anything. 5: the shown path is the line's program. 6: `host_folder` checks first. 7: exit codes 0, 3 and other; Commit 1 rewrites the trust-root text.
+
+**Status.** No finding needs a Maintainer decision and no accepted outcome is removed, so the plan moves to ready-to-implement.
 
 ## Code review -- <reviewer> -- <YYYY-MM-DD>
 
