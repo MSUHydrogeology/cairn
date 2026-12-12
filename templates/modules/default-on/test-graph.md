@@ -365,6 +365,14 @@ Extra compiler inputs the runner observes appear in the graph's local `runs.json
 to refuse an unexpected input or a project build with no usable compiler dependency record. Tracked `.mod`,
 `.smod`, `.gch` and `.pch` files can be used as build inputs. Tracked links do not count as source or headers.
 The Java runner expects class-path projects and refuses `module-info.java` in its test inputs.
+
+The Java reader follows import precedence and resolves qualified type uses.
+If more than one eligible owner remains, it links each and reports partial.
+A static import can keep its top-level owner linked while the member stays
+unresolved. Use a `// Guards:` entry for a target the reader cannot name.
+An unreadable test prevents reuse of its own result. An unreadable shared
+source affects the tests that compile it.
+
 Skipped and aborted cases count as skipped. A file is green when at least one case passes and none
 fails. A crash fails every case it did not report.
 
