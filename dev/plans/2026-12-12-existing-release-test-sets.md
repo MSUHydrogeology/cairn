@@ -1,7 +1,7 @@
 # Plan 3: Place the existing release tests together
 
 **Source proposal**: [2026-12-12 release and development test sets](../proposals/archive/2026-12-12-claude-release-and-development-test-sets.md)
-**Status**: implementing
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Proposal costs**: omit
 **Opened**: 2026-12-12
@@ -448,3 +448,9 @@ I compared the 20 rewritten development definitions with their originals. The th
 The implementation evidence reports 916 passed and one skipped in the grouped development run on Mac Python 3.13.13 and names one planted fault for each rewritten subject group. I read that report; I did not independently rerun its probes. The 35 other files were not rerun at the corrective commits; the follow-up covers the two failures and the changed scanner. Linux and Windows release sets were not run for this move. I did not run the graph, security checks, or host workflows.
 
 **Foundations:** The existing roster reader, independent security manifest and public report checker own the relevant rules. The plan keeps the original release workflows and moves focused single-leg checks to development. The existing checks and public `main` entries provide the simpler route; the two real XML and native oracles remain in release.
+
+## Implementation closeout -- Codex (Implementation) -- 2026-12-12
+
+The code review found no actionable gap. The final Mac preview showed zero files to rerun from the verified 37-file list after both failed files recorded passing results. The 32-file Mac release set, roster and independent membership checks passed. The Linux and Windows release path lists retained their reviewed host scope.
+
+Remaining: none.
