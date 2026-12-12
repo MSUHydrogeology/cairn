@@ -452,7 +452,7 @@
     },
     {
       "dst": "dev/tools/_session/environment.py",
-      "hash": "sha256:1107d24f99709636091d5b31535fe36b4c0224ded15ac8b7f7558a24bea571c8",
+      "hash": "sha256:66d7c0453f5c1248e277b952a4ed69d3b76fb7fb47838ab20ad34b72dff0104f",
       "src": "skills/_lib/_session/environment.py",
       "verbatim": true
     },
@@ -470,7 +470,7 @@
     },
     {
       "dst": "dev/tools/_session/interpreter.py",
-      "hash": "sha256:831ca766aeae27c9e3f7fca3fc019fe15ea2e0f75ce49fc9c0d5fb2f4f4d067f",
+      "hash": "sha256:a398dfc9925c489016262dda30b84729cdbec278b2d7881e0c8ab7a4adf43d4c",
       "src": "skills/_lib/_session/interpreter.py",
       "verbatim": true
     },
@@ -991,7 +991,7 @@
     },
     {
       "dst": "dev/tools/session.py",
-      "hash": "sha256:804e0a778526c219a8b8b161a4cfecb10a7361dfb1e23c90573e66837021a510",
+      "hash": "sha256:db0044f871812d59de265d5572f92358d15c0d74a0cb932cc38eeac53dafd8e2",
       "src": "skills/_lib/session.py",
       "verbatim": true
     },

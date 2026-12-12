@@ -245,6 +245,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_environment = sub.add_parser("environment", help="Record a confirmed environment entry.")
     environment_sub = p_environment.add_subparsers(dest="environment_action", required=True)
+    p_init = environment_sub.add_parser("init", help="Preview or write this worktree's Python binding.")
+    p_init.add_argument("--confirm", action="store_true", help="Write the binding after previewing it.")
+    p_init.add_argument("--replace", action="store_true", help="Change the interpreter in an existing record.")
+    p_init.set_defaults(func=cmd_environment_init)
     p_set = environment_sub.add_parser("set", help="Set one entry using a JSON value.")
     p_set.add_argument("section")
     p_set.add_argument("name")
@@ -268,6 +272,16 @@ def build_parser() -> argparse.ArgumentParser:
     p_host.add_argument("--confirm", action="store_true")
     p_host.set_defaults(func=cmd_environment_set_host)
     return parser
+
+
+def cmd_environment_init(args: argparse.Namespace) -> int:
+    """Preview or write the interpreter binding at the current worktree root.
+
+    Promises:
+    - Require the current folder to be the exact worktree root and confirmation
+      before writing. Return 3 for a folder outside the worktree root.
+    """
+    return init_environment(Path.cwd(), confirm=args.confirm, replace=args.replace)
 
 
 def cmd_environment_set_host(args: argparse.Namespace) -> int:

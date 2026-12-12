@@ -25,20 +25,52 @@ from tests.test_session_interpreter import _plain_repo, _write_binding, _load
 lifecycle = _load()
 
 
-def _recorded_location(section, path):
-    if section == 'interpreters':
-        return {'path': str(path), 'version': '1'}
-    return str(path)
+def _init(root, *args):
+    script = repository_root(Path(__file__)) / 'dev/tools/session.py'
+    return subprocess.run([sys.executable, str(script), 'environment', 'init', *args],
+                          cwd=root, check=False, capture_output=True, text=True)
+
+
+def test_init_previews_creates_keeps_and_replaces_a_binding(tmp_path):
+    root = _plain_repo(tmp_path, 'repo')
+    cfg = root / '.git/cairn/local-env.json'
+    preview = _init(root)
+    assert preview.returncode == 0, preview.stderr
+    assert '--confirm' in preview.stdout
+    assert not cfg.parent.exists()
+    assert _init(root, '--confirm').returncode == 0
+    interpreter = os.path.abspath(sys.executable)
+    assert json.loads(cfg.read_text()) == {'interpreter': interpreter}
+
+    existing = {'interpreter': str(tmp_path / 'absent'),
+                'folders': {'scratch': {'not_used': True}}}
+    cfg.write_text(json.dumps(existing))
+    before = cfg.read_bytes()
+    assert _init(root, '--confirm').returncode == 0
+    assert cfg.read_bytes() == before
+    assert _init(root, '--replace', '--confirm').returncode == 0
+    assert json.loads(cfg.read_text()) == {**existing, 'interpreter': interpreter}
+
+
+def test_init_uses_the_linked_worktrees_record(tmp_path):
+    root = _plain_repo(tmp_path, 'repo')
+    subprocess.run(['git', 'add', 'f.txt'], cwd=root, check=True)
+    subprocess.run(['git', 'commit', '-qm', 'initial'], cwd=root, check=True)
+    linked = root.parent / 'linked'
+    subprocess.run(['git', 'worktree', 'add', '-qb', 'linked', str(linked)], cwd=root, check=True)
+    cfg = root / '.git/worktrees/linked/cairn/local-env.json'
+    assert _init(linked, '--confirm').returncode == 0
+    assert json.loads(cfg.read_text()) == {'interpreter': os.path.abspath(sys.executable)}
+    assert not (root / '.git/cairn').exists()
 
 
 def test_record_updates_preserve_existing_entries_and_hard_links(tmp_path, capsys):
     root = _plain_repo(tmp_path, 'repo')
-    # The current folder policy refuses colons, including a Windows drive prefix.
-    section, name = ('interpreters', 'python') if os.name == 'nt' else ('folders', 'code')
-    value = _recorded_location(section, tmp_path / 'code')
-    replacement = _recorded_location(section, tmp_path / 'other')
+    section, name = 'folders', 'code'
+    value = str(tmp_path / 'code')
+    replacement = str(tmp_path / 'other')
     interpreter = str(Path(sys.executable).resolve())
-    with pytest.raises(lifecycle.LifecycleError, match='install'):
+    with pytest.raises(lifecycle.LifecycleError):
         lifecycle.set_environment(root, section, name, value)
     cfg = _write_binding(root, json.dumps({'interpreter': interpreter}))
     original = cfg.read_bytes()
@@ -51,8 +83,7 @@ def test_record_updates_preserve_existing_entries_and_hard_links(tmp_path, capsy
     with pytest.raises(lifecycle.LifecycleError, match='--replace'):
         lifecycle.set_environment(root, section, name, replacement)
     lifecycle.set_environment(root, section, name, replacement, replace=True)
-    value_key = 'recorded' if section == 'interpreters' else 'value'
-    assert lifecycle.read_environment(root)[section][name][value_key] == replacement
+    assert lifecycle.read_environment(root)[section][name]['value'] == replacement
     assert 'before' in capsys.readouterr().out
 
 
@@ -61,9 +92,9 @@ def test_concurrent_writers_keep_both_entries(tmp_path):
     binding = {'interpreter': str(Path(sys.executable).resolve())}
     cfg = _write_binding(root, json.dumps(binding))
     script = repository_root(Path(__file__)) / 'dev/tools/session.py'
-    section, names = ('interpreters', ('python', 'node')) if os.name == 'nt' else ('folders', ('code', 'run'))
+    section, names = 'folders', ('code', 'run')
     cmds = [[sys.executable, str(script), 'environment', 'set', section, name,
-             json.dumps(_recorded_location(section, tmp_path / name))] for name in names]
+             json.dumps(str(tmp_path / name))] for name in names]
     processes = [subprocess.Popen(cmd, cwd=root, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) for cmd in cmds]
     for process in processes:
         out, err = process.communicate(timeout=30)
@@ -97,16 +128,28 @@ def test_program_links_check_both_path_and_target(tmp_path):
     outside.write_text('test')
     outside.chmod(0o700)
     link = tmp_path / 'link'
-    link.symlink_to(outside)
+    make_symlink(link, outside)
     lifecycle.set_environment(root, 'interpreters', 'python', {'path': str(link), 'version': '1'})
     assert lifecycle.read_environment(root)['interpreters']['python']['state'] == 'settled'
     inside = root / 'program'
     inside.write_text('test')
     inside.chmod(0o700)
     link.unlink()
-    link.symlink_to(inside)
-    with pytest.raises(lifecycle.LifecycleError):
-        lifecycle.read_environment(root)
+    make_symlink(link, inside)
+    assert lifecycle.read_environment(root)['interpreters']['python']['state'] == 'settled'
+
+
+def test_folder_refuses_raw_values_before_file_access(monkeypatch, tmp_path):
+    def unexpected(*args, **kwargs):
+        pytest.fail('The invalid path reached a filesystem call')
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, 'resolve', unexpected)
+        patch.setattr(os, 'stat', unexpected)
+        for value in ('F:/path;another', 'F:/path:stream', 'C:x', '//host/share/x',
+                      r'\\host\share\x', r'\\?\C:\x', r'\\.\C:\x',
+                      r'/\host\share\x', r'\/host/share/x'):
+            assert lifecycle.folder_refusal(value, tmp_path, separator=';', windows=True)
 
 
 def test_tracked_program_is_stale_and_unusable(tmp_path):
@@ -114,12 +157,15 @@ def test_tracked_program_is_stale_and_unusable(tmp_path):
     program = root / 'program'
     program.write_text('tracked')
     program.chmod(0o700)
-    subprocess.run(['git', 'add', 'program'], cwd=root, check=True)
-    _write_binding(root, json.dumps({'interpreter': '/existing/python', 'interpreters': {'python': {'path': str(program), 'version': '1'}}}))
+    _write_binding(root, json.dumps({'interpreter': '/existing/python'}))
+    value = {'path': str(program), 'version': '1'}
+    lifecycle.set_environment(root, 'interpreters', 'python', value)
+    assert lifecycle.read_environment(root)['interpreters']['python']['state'] == 'settled'
+    subprocess.run(['git', 'add', '-f', 'program'], cwd=root, check=True)
     entry = lifecycle.read_environment(root)['interpreters']['python']
     assert entry['state'] == 'stale' and entry['value'] is None
     with pytest.raises(lifecycle.LifecycleError):
-        lifecycle.set_environment(root, 'interpreters', 'node', {'path': str(program), 'version': '1'})
+        lifecycle.set_environment(root, 'interpreters', 'node', value)
 
 
 def test_check_and_start_only_run_programs_when_versions_requested(tmp_path):

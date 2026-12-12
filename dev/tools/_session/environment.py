@@ -12,16 +12,19 @@ from __future__ import annotations
 import json
 import os
 import re
+import shlex
 import signal
+import stat
 import subprocess
+import sys
 import tempfile
 import threading
 import time
 from pathlib import Path
 
-from .contained import path_has_link
-from .encoder import encode_display
-from .interpreter import is_tracked_program, load_local_env, validate_local_env_keys
+from .contained import path_has_link, write_replacing
+from .encoder import encode_display, encode_display_path
+from .interpreter import check_interpreter_path, is_tracked_program, load_local_env, validate_local_env_keys
 from .lock import HandoffLock
 from .shared import LifecycleError, LockHeld, tool_folder
 
@@ -29,13 +32,29 @@ _NAMES = {
     'interpreters': {'python', 'node', 'julia', 'r', 'matlab'},
     'compilers': {'cc', 'cxx', 'fc', 'java', 'javac', 'rustc', 'cargo'},
     'folders': {'code', 'run', 'packages', 'scratch', 'durable'},
-    'settings': {'CAIRN_JUNIT', 'CAIRN_GSON', 'CAIRN_JULIA_DEPOT', 'CAIRN_R_LIBRARY', 'CAIRN_CARGO_HOME'},
+    'settings': {'CAIRN_JUNIT', 'CAIRN_GSON', 'CAIRN_JULIA_DEPOT', 'CAIRN_CARGO_HOME'},
 }
+_DESCRIPTIONS = {
+    'folders': {
+        'code': "The folder that holds this project's checkouts and the other code repositories it uses. Give a folder outside this checkout, such as F:/code.",
+        'run': 'Where model runs read inputs and write working files, such as /data/ana/runs/modflow.',
+        'packages': "Where the project's package environments live, such as /home/ana/envs for virtual environments, Conda environments, Julia depots and R libraries.",
+        'scratch': 'Temporary files that anyone may delete at any time, such as /scratch/ana/modflow.',
+        'durable': 'Outputs to keep, such as results, figures and archives in /data/ana/results/modflow.',
+    },
+    'settings': {
+        'CAIRN_JUNIT': 'The JUnit jar used by the Java tests, such as /opt/junit/junit-platform-console-standalone.jar.',
+        'CAIRN_GSON': 'The Gson jar used by the Java tests, such as /home/ana/.local/share/gson/gson.jar.',
+        'CAIRN_JULIA_DEPOT': 'The Julia depot used by the Julia tests, such as /home/ana/envs/julia-depot.',
+        'CAIRN_CARGO_HOME': "Cargo's home used by the Rust tests, such as /home/ana/envs/cargo.",
+    },
+}
+_NO_RECORD = 'No environment record exists. Run python dev/tools/session.py environment init to preview it.'
 _PREFIXES = ('AKIA', 'ASIA', 'ghp_', 'gho_', 'ghs_', 'ghu_', 'github_pat_', 'xox', 'glpat-', 'sk-')
 
 
-def _refuse(section, name):
-    raise LifecycleError(f'Invalid {encode_display(str(section))} entry {encode_display(str(name))}; check its shape and path.')
+def _refuse(section, name, reason='the value has an invalid shape. Check the entry and try again.'):
+    raise LifecycleError(f'Invalid {encode_display(str(section))} entry {encode_display(str(name))}: {reason}')
 
 
 def _credential_text(text, pattern):
@@ -49,23 +68,71 @@ def _credential_text(text, pattern):
     return True
 
 
-def _path(value, root, section, name, *, folder=False, allow_tracked=False):
+def folder_refusal(value, root: Path, *, separator=os.pathsep, windows=os.name == 'nt') -> str | None:
+    """Return the reason a folder or setting path cannot be recorded.
+
+    Promises:
+    - Reject control characters, network and device path prefixes, path-list
+      separators, and Windows drive-relative paths or extra colons before file
+      access. Reject relative paths and parent steps before resolving.
+    - Reject paths inside the checkout, the filesystem root or the home folder.
+      Leave existence to the caller.
+    """
     if not isinstance(value, str) or not value or any(ord(c) < 32 or ord(c) == 127 for c in value):
-        _refuse(section, name)
+        return 'Give a nonempty path without control characters.'
+    if len(value) > 1 and value[0] in '/\\' and value[1] in '/\\':
+        return 'Use a local path without a network-share or device prefix.'
+    if separator in value:
+        return 'Give one path without the path-list separator.'
+    if separator in str(root):
+        return 'This path cannot be recorded here because the checkout path contains the path-list separator.'
+    if windows:
+        drive = re.match(r'^[A-Za-z]:', value)
+        if ':' in value[2 if drive else 0:]:
+            return 'Use a colon only after the drive letter.'
+        if drive and value[2:3] not in ('/', '\\'):
+            return 'Use an absolute drive path, such as F:/code.'
     path = Path(value)
-    if not path.is_absolute() or '..' in path.parts or (folder and (':' in value or ':' in str(root))):
-        _refuse(section, name)
+    if not path.is_absolute():
+        return 'Use an absolute drive path, such as F:/code.' if windows else 'Use an absolute path.'
+    if '..' in path.parts:
+        return 'Remove the parent-folder step (..).'
     try:
         base = root.resolve()
         target = path.resolve()
-        if path.is_relative_to(base) or target.is_relative_to(base):
-            if allow_tracked and path.is_relative_to(base) and is_tracked_program(root, path):
-                return None
-            _refuse(section, name)
-        if folder and (target == Path(target.anchor) or target == Path.home().resolve()):
-            _refuse(section, name)
+        if path.is_relative_to(root) or path.is_relative_to(base) or target.is_relative_to(base):
+            return 'Choose a path outside the checkout.'
+        if target == Path(target.anchor) or target == Path.home().resolve():
+            return 'Choose a path other than the filesystem root or home folder.'
     except (OSError, RuntimeError, ValueError):
-        _refuse(section, name)
+        return 'Use an absolute path that the operating system can resolve.'
+    return None
+
+
+def _path(value, root, section, name, *, reading=False):
+    if section in ('folders', 'settings'):
+        refusal = folder_refusal(value, root)
+        if refusal:
+            _refuse(section, name, refusal)
+        return Path(value)
+    if not isinstance(value, str) or not value or any(ord(c) < 32 or ord(c) == 127 for c in value):
+        _refuse(section, name, 'Give a nonempty path without control characters.')
+    path = Path(value)
+    if not path.is_absolute() or '..' in path.parts:
+        _refuse(section, name, 'Use an absolute path without a parent-folder step (..).')
+    if section in ('interpreters', 'compilers'):
+        if is_tracked_program(root, path):
+            if reading:
+                return None
+            _refuse(section, name, 'Choose a program that Git cannot replace during checkout.')
+    else:
+        try:
+            base = root.resolve()
+            target = path.resolve()
+        except (OSError, RuntimeError, ValueError):
+            _refuse(section, name, 'Use an absolute path that the operating system can resolve.')
+        if path.is_relative_to(base) or target.is_relative_to(base):
+            _refuse(section, name, 'Choose a path outside the checkout.')
     return path
 
 
@@ -82,10 +149,10 @@ def _validate(root, section, name, value, *, reading=False):
         version = value['version']
         if not isinstance(version, str) or len(version) > 64 or not version.isprintable():
             _refuse(section, name)
-        path = _path(value['path'], root, section, name, allow_tracked=reading)
+        path = _path(value['path'], root, section, name, reading=reading)
         return 'settled' if path is not None and path.is_file() and os.access(path, os.X_OK) else 'stale'
     if section in ('folders', 'settings'):
-        path = _path(value, root, section, name, folder=True)
+        path = _path(value, root, section, name)
         return 'settled' if (path.is_dir() if section == 'folders' else path.is_file() or path.is_dir()) else 'stale'
     if not isinstance(value, dict):
         _refuse(section, name)
@@ -114,6 +181,10 @@ def read_environment(root: Path):
         return {}
     if state != 'parsed':
         raise LifecycleError('Git interpreter binding is not a regular file.')
+    return _environment_entries(root, cfg, data)
+
+
+def _environment_entries(root, cfg, data):
     validate_local_env_keys(data, encode_display(str(cfg)))
     result = {}
     for section, entries in data.items():
@@ -131,6 +202,36 @@ def read_environment(root: Path):
     return result
 
 
+def _write_record(root, cfg, change, *, inspect_only=False):
+    """Lock, re-read and apply a change to the same record, then replace it."""
+    def check_path():
+        if path_has_link(cfg):
+            raise LifecycleError('The environment record path contains a link. Use a regular Git administration folder.')
+
+    check_path()
+    lock = HandoffLock(cfg.parent, 'environment', path=cfg.parent / 'environment.lock', mode=0o600)
+    for attempt in range(300):
+        try:
+            lock.acquire()
+            break
+        except LockHeld:
+            if attempt == 299:
+                raise
+            time.sleep(0.1)
+    try:
+        current, state, data = load_local_env(root, inspect_only=inspect_only)
+        if current != cfg or state in ('skipped-no-worktree', 'skipped-not-root'):
+            raise LifecycleError('The Git administration path changed. Run the command again.')
+        data, result = change(state, data)
+        if data is not None:
+            check_path()
+            contents = json.dumps(data, indent=2, ensure_ascii=True) + '\n'
+            write_replacing(cfg, contents.encode('utf-8'), mode=0o600, before_replace=check_path)
+        return result
+    finally:
+        lock.release()
+
+
 def set_environment(root: Path, section: str, name: str, value, *, replace: bool = False):
     """Record one validated entry under a lock using an atomic replacement.
 
@@ -142,24 +243,14 @@ def set_environment(root: Path, section: str, name: str, value, *, replace: bool
     _validate(root, section, name, value)
     cfg, state, _ = load_local_env(root)
     if state == 'missing':
-        raise LifecycleError('No environment record exists; run python install/scaffold.py --target . to record the interpreter.')
+        raise LifecycleError(_NO_RECORD)
     if state != 'parsed':
         raise LifecycleError('Git interpreter binding is not a regular file.')
-    lock = HandoffLock(cfg.parent, 'environment', path=cfg.parent / 'environment.lock', mode=0o600)
-    for attempt in range(300):
-        try:
-            lock.acquire()
-            break
-        except LockHeld:
-            if attempt == 299:
-                raise
-            time.sleep(0.1)
-    try:
-        cfg, state, data = load_local_env(root)
-        if state != 'parsed':
-            raise LifecycleError('Environment record disappeared or is not a regular file; reinstall Cairn.')
-        validate_local_env_keys(data, encode_display(str(cfg)))
-        read_environment(root)
+
+    def change(current_state, data):
+        if current_state != 'parsed':
+            raise LifecycleError('The environment record disappeared or changed type. Run python dev/tools/session.py environment init to inspect the binding.')
+        _environment_entries(root, cfg, data)
         entries = data.setdefault(section, {})
         if name in entries and not replace:
             raise LifecycleError(f'{encode_display(section)} entry {encode_display(name)} already exists; pass --replace to change it.')
@@ -167,21 +258,157 @@ def set_environment(root: Path, section: str, name: str, value, *, replace: bool
         shown = encode_display(json.dumps({'old': old, 'new': value}, ensure_ascii=True))
         print(f'Environment {encode_display(section)}.{encode_display(name)} before: {shown}')
         entries[name] = value
-        if path_has_link(cfg):
-            raise LifecycleError('Environment record path contains a link; refusing to write.')
-        tmp = cfg.with_name('.local-env-' + os.urandom(8).hex())
+        return data, shown
+
+    try:
+        shown = _write_record(root, cfg, change)
+    except OSError as exc:
+        raise LifecycleError(f'Could not write {encode_display_path(cfg)}. Check access to Git administration.') from exc
+    print(f'Environment {encode_display(section)}.{encode_display(name)} after: {shown}')
+
+
+def _assert_binding_parent_writable(parent):
+    """Check the cairn folder or, before creation, its Git administration parent."""
+    try:
         try:
-            fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-            with os.fdopen(fd, 'w', encoding='utf-8') as stream:
-                json.dump(data, stream, indent=2, ensure_ascii=True)
-                stream.write('\n')
-            os.replace(tmp, cfg)
-        finally:
-            if tmp.exists():
-                tmp.unlink()
-        print(f'Environment {encode_display(section)}.{encode_display(name)} after: {shown}')
-    finally:
-        lock.release()
+            mode = os.lstat(parent).st_mode
+        except FileNotFoundError:
+            parent = parent.parent
+            mode = os.lstat(parent).st_mode
+        if not stat.S_ISDIR(mode):
+            raise LifecycleError('The environment record needs a regular Git administration folder.')
+        flags = os.W_OK | os.X_OK
+        if os.access in os.supports_effective_ids:
+            try:
+                accessible = os.access(parent, flags, effective_ids=True)
+            except NotImplementedError:
+                accessible = os.access(parent, flags)
+        else:
+            accessible = os.access(parent, flags)
+    except OSError as exc:
+        raise LifecycleError('Could not inspect the environment record folder. Check access to Git administration.') from exc
+    if not accessible:
+        raise LifecycleError(f'{encode_display_path(parent)} is not writable and searchable. Check its permissions.')
+
+
+def write_binding(root: Path, interpreter: str, *, replace=False, dry_run=False) -> tuple[Path, str]:
+    """Install a worktree's interpreter binding or report its existing status.
+
+    Promises:
+    - Require an executable path that Git cannot replace. Refuse linked or
+      non-regular record paths and write only under the exact worktree's Git
+      administration, under a lock and by atomic replacement.
+    - Replace only the interpreter key. Refuse to replace invalid JSON or a record
+      with unknown keys. Leave files untouched in dry-run mode.
+    - Return the path and installed, dry-run, skipped-exists, skipped-not-root or
+      skipped-no-worktree for the installer report.
+    """
+    cfg, state, _ = load_local_env(root, inspect_only=True)
+    if state in ('skipped-no-worktree', 'skipped-not-root'):
+        return cfg, state
+    shown_cfg = encode_display_path(cfg)
+    if check_interpreter_path(interpreter, shown_cfg) == 'absent':
+        raise LifecycleError('The selected Python is missing. Run environment init with an installed Python.')
+    if is_tracked_program(root, Path(interpreter)):
+        raise LifecycleError('Git tracks part of the selected Python or its environment. Run environment init with a Python that Git cannot replace.')
+
+    def change(current_state, data):
+        if current_state == 'non-regular':
+            raise LifecycleError(f'{shown_cfg} is not a regular file. Move it aside and run environment init again.')
+        if current_state == 'present':
+            return None, 'skipped-exists'
+        if current_state == 'parsed':
+            try:
+                validate_local_env_keys(data, shown_cfg)
+            except LifecycleError as exc:
+                raise LifecycleError(
+                    f'{exc} To start a new record, delete {shown_cfg}, then run '
+                    'python dev/tools/session.py environment init.'
+                ) from exc
+        else:
+            data = {}
+        data['interpreter'] = interpreter
+        return data, 'installed'
+
+    if state == 'non-regular':
+        change(state, None)
+    if state == 'present' and not replace:
+        return cfg, 'skipped-exists'
+    _assert_binding_parent_writable(cfg.parent)
+    if replace and state == 'present':
+        _, current_state, data = load_local_env(root)
+        change(current_state, data)
+    if dry_run:
+        return cfg, 'dry-run'
+    try:
+        cfg.parent.mkdir(mode=0o700, exist_ok=True)
+        if path_has_link(cfg):
+            raise LifecycleError('The environment record path contains a link. Use a regular Git administration folder.')
+        status = _write_record(root, cfg, change, inspect_only=not replace)
+    except OSError as exc:
+        raise LifecycleError(f'Could not write {shown_cfg}. Check access to Git administration.') from exc
+    return cfg, status
+
+
+def _shell_program(path: str) -> str:
+    """Quote executable text and keep display-unsafe characters off the terminal."""
+    shown = encode_display(path.replace('\\', '/')).replace(r'\x7c', '|')
+    display_safe = shown == path.replace('\\', '/')
+    if os.name == 'nt':
+        if display_safe:
+            return "& '" + path.replace("'", "''") + "'"
+        raw = path.encode('utf-16-le', 'surrogatepass')
+        units = ','.join(str(int.from_bytes(raw[index:index + 2], 'little'))
+                         for index in range(0, len(raw), 2))
+        return f'& (-join [char[]]({units}))'
+    if display_safe:
+        return shlex.quote(path)
+    octal = ''.join(f'\\0{byte:03o}' for byte in os.fsencode(path))
+    return f'"$(printf %b {shlex.quote(octal)})"'
+
+
+def init_environment(root: Path, *, confirm=False, replace=False) -> int:
+    """Preview or write a binding for the Python used to start this command.
+
+    Promises:
+    - Preview the destination, interpreter, link target when present, and the
+      confirmation command without writing. Keep an existing record unless replacement is requested.
+    - Return 0 on preview, create or keep, and 3 outside an exact worktree root.
+      Raise LifecycleError on a refusal for the command to report as exit 1.
+    """
+    interpreter = os.path.abspath(sys.executable)
+    cfg, status = write_binding(root, interpreter, replace=replace, dry_run=not confirm)
+    if status in ('skipped-no-worktree', 'skipped-not-root'):
+        print('Run python dev/tools/session.py environment init from the Git worktree root.', file=sys.stderr)
+        return 3
+    shown = encode_display_path(cfg)
+    if status == 'skipped-exists':
+        _, state, data = load_local_env(root)
+        if state != 'parsed':
+            raise LifecycleError('The environment record changed. Run the command again.')
+        validate_local_env_keys(data, shown)
+        value = data['interpreter']
+        check = check_interpreter_path(value, shown)
+        if check == 'absent':
+            check = 'stale. Run environment init --replace to preview a new binding'
+        elif is_tracked_program(root, Path(value)):
+            check = 'tracked by Git. Run environment init --replace to preview a new binding'
+        print(f'Kept {shown}. Recorded Python is {encode_display_path(value)} ({check}).')
+        return 0
+    if confirm:
+        print(f'Wrote {shown}. Recorded Python is {encode_display_path(interpreter)}.')
+        return 0
+    print(f'Environment record will be written to {shown}.')
+    print(f'Python as started: {encode_display_path(interpreter)}')
+    try:
+        target = Path(interpreter).resolve(strict=True)
+    except (OSError, RuntimeError, ValueError) as exc:
+        raise LifecycleError('Could not resolve the selected Python. Run the preview again from an installed Python.') from exc
+    if target != Path(interpreter):
+        print(f'Python link target: {encode_display_path(target)}')
+    command = f'{_shell_program(interpreter)} dev/tools/session.py environment init --confirm'
+    print(command + (' --replace' if replace else ''))
+    return 0
 
 _VERSION_ARGS = {
     'python': ('--version',), 'node': ('--version',), 'julia': ('--version',),
@@ -250,9 +477,17 @@ def environment_summary(root: Path) -> str:
     """Summarize recorded environment states without running programs.
 
     Promises:
-    - Inspect recorded paths and return counts of settled, stale and unsettled entries.
+    - Report a missing record or give counts of settled, stale and unsettled entries.
     """
-    sections = read_environment(root)
+    cfg, state, data = load_local_env(root)
+    if state == 'missing':
+        return 'environment: ' + _NO_RECORD
+    if state != 'parsed':
+        raise LifecycleError('Git interpreter binding is not a regular file.')
+    return _summary_counts(_environment_entries(root, cfg, data))
+
+
+def _summary_counts(sections) -> str:
     settled = sum(entry['state'] == 'settled' for values in sections.values() for entry in values.values())
     stale = sum(entry['state'] == 'stale' for values in sections.values() for entry in values.values())
     unsettled = sum(len(names - sections.get(section, {}).keys()) for section, names in _NAMES.items())
@@ -263,15 +498,24 @@ def check_environment(root: Path, *, versions: bool = False) -> None:
     """Report recorded states and unsettled entries without changing the record.
 
     Promises:
+    - Report a missing record and explain unsettled folder and setting entries.
     - Run no recorded program unless versions is true; report stale and unsettled entries.
     - Limit requested version queries to fixed arguments, 30 seconds and 4 KB output.
     """
     try:
-        sections = read_environment(root)
-        print(environment_summary(root))
+        cfg, state, data = load_local_env(root)
+        if state == 'missing':
+            print('environment: ' + _NO_RECORD)
+            sections = {}
+        elif state == 'parsed':
+            sections = _environment_entries(root, cfg, data)
+            print(_summary_counts(sections))
+        else:
+            raise LifecycleError('Git interpreter binding is not a regular file.')
         for section, names in _NAMES.items():
             for name in sorted(names - sections.get(section, {}).keys()):
-                print(f'{section}.{name}: unsettled')
+                detail = _DESCRIPTIONS.get(section, {}).get(name, '')
+                print(f'{section}.{name}: unsettled' + (f'. {detail}' if detail else ''))
         for section, entries in sections.items():
             for name, entry in sorted(entries.items()):
                 status = entry['state']
@@ -291,6 +535,7 @@ def check_environment(root: Path, *, versions: bool = False) -> None:
                                 status = 'version matches' if actual.splitlines()[0].strip() == current['value']['version'] else 'version drift'
                                 status += ': ' + encode_display(actual)
                 print(f'{encode_display(section)}.{encode_display(name)}: {status}')
+        print('A settled path exists and has the expected type. Check that it fits the project.')
     except LifecycleError as exc:
         print('environment check could not inspect the record: ' + encode_display(str(exc)))
 

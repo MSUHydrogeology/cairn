@@ -26,6 +26,7 @@ from install._scaffold.cli import main as scaffold_main
 
 from tests._repo_root import repository_root
 from tests._session_tree import install_session
+from tests._windows_programs import make_symlink
 
 ROOT = repository_root(Path(__file__))
 SESSION_PATH = ROOT / "dev" / "tools" / "session.py"
@@ -59,6 +60,101 @@ def _session_module(path: Path = SESSION_PATH):
 def _admin_binding(root: Path) -> Path:
     git_dir = Path(_git(root, "rev-parse", "--absolute-git-dir"))
     return git_dir / "cairn" / "local-env.json"
+
+
+@pytest.mark.parametrize("state", ["linked-folder", "record-folder", "subfolder", "invalid-json", "unknown-key"])
+def test_init_refuses_unsafe_record_changes(tmp_path, state):
+    root = _repo(tmp_path / "project")
+    binding = _admin_binding(root)
+    cwd = root
+    if state == "linked-folder":
+        outside = tmp_path / "outside"
+        outside.mkdir()
+        make_symlink(binding.parent, outside, target_is_directory=True)
+    elif state == "record-folder":
+        binding.mkdir(parents=True)
+    elif state == "subfolder":
+        cwd = root / "subfolder"
+        cwd.mkdir()
+    else:
+        binding.parent.mkdir()
+        content = '{' if state == 'invalid-json' else '{"interpreter": "unused", "unexpected": {}}'
+        binding.write_text(content, encoding="utf-8")
+
+    result = subprocess.run(
+        [sys.executable, str(SESSION_PATH), "environment", "init", "--replace", "--confirm"],
+        cwd=cwd, capture_output=True, text=True, timeout=30,
+    )
+    assert result.returncode == (3 if state == "subfolder" else 1), result.stdout + result.stderr
+    if state == "linked-folder":
+        assert not list(outside.iterdir())
+    elif state == "record-folder":
+        assert binding.is_dir()
+    elif state == "subfolder":
+        assert not binding.parent.exists()
+    else:
+        assert binding.name in result.stderr
+        assert binding.read_text(encoding="utf-8") == content
+
+
+@pytest.mark.parametrize("case", [
+    "tracked-parent-link", "outside-link-to-tracked", "venv-link", "broken-link",
+    "tracked-middle-link", "parent-alias", "tracked-venv-file",
+])
+def test_binding_tracks_program_links_and_environment_files(tmp_path, case):
+    root = _repo(tmp_path / "project").resolve()
+    binding = _admin_binding(root)
+    binding.parent.mkdir()
+    session = _session_module()
+    external = Path(sys.executable).resolve()
+    program = root / ("python.exe" if os.name == "nt" else "python")
+    tracked = None
+    if case == "tracked-parent-link":
+        alias = root / "alias"
+        make_symlink(alias, external.parent, target_is_directory=True)
+        program = alias / external.name
+        tracked = alias
+    elif case in ("outside-link-to-tracked", "parent-alias"):
+        program.write_text("tracked", encoding="utf-8")
+        program.chmod(0o700)
+        tracked = program
+        if case == "outside-link-to-tracked":
+            alias = root.parent / program.name
+            make_symlink(alias, program)
+            program = alias
+        else:
+            alias = root.parent / "alias"
+            make_symlink(alias, root, target_is_directory=True)
+            program = alias / program.name
+    elif case == "tracked-middle-link":
+        tracked = root / "middle"
+        make_symlink(tracked, external)
+        make_symlink(program, tracked)
+    elif case == "broken-link":
+        make_symlink(program, root.parent / "missing")
+    else:
+        env = root / ".venv"
+        program = env / "bin" / program.name
+        program.parent.mkdir(parents=True)
+        (env / "pyvenv.cfg").write_text("home = base\n", encoding="utf-8")
+        make_symlink(program, external)
+        if case == "tracked-venv-file":
+            tracked = env / "lib/x.pth"
+            tracked.parent.mkdir()
+            tracked.write_text("\n", encoding="utf-8")
+
+    binding.write_text(json.dumps({"interpreter": str(program)}), encoding="utf-8")
+    if case == "broken-link":
+        assert session.resolve_interpreter(root) == (sys.executable, "fallback-stale")
+        return
+    if case == "venv-link":
+        assert session.resolve_interpreter(root) == (str(program), "local-env.json")
+        tracked = program
+    _git(root, "add", "-f", "--", str(tracked.relative_to(root)))
+    assert session.resolve_interpreter(root) == (sys.executable, "fallback-untrusted")
+    if case == "parent-alias":
+        with pytest.raises(session.LifecycleError):
+            session.set_environment(root, "interpreters", "python", {"path": str(program), "version": "1"})
 
 
 def test_installer_writes_only_under_exact_worktree_git_admin(tmp_path):

@@ -6,11 +6,10 @@
 **This module is a trust root, and that is why it is separate.**
 `resolve_interpreter` reads a per-worktree Git-administration binding and the
 caller then *executes* the path it returns. It is a strict
-shape validator -- absoluteness, schema, symlink-freedom, the executable bit --
-and deliberately not an authenticator: it establishes nothing about Python
-identity or provenance. Git supplies the binding location through a scrubbed
-environment, and linked or reparse-point paths are refused. The named
-interpreter is still refused when git tracks it (see `_binding_untrusted`).
+shape validator for the record and executable path. It establishes nothing
+about Python identity or provenance. Git supplies the binding location through
+a scrubbed environment. Links or reparse points on the record path are refused.
+The interpreter path may follow links, subject to the tracked-program check.
 Changes to its schema,
 validation order, fallback disposition, warning visibility, or subprocess use
 take a Security Review.
@@ -27,6 +26,7 @@ Promises:
 
 from __future__ import annotations
 
+from collections import deque
 import json
 import os
 import stat
@@ -36,35 +36,13 @@ from pathlib import Path
 from typing import Optional, Tuple
 
 
-_REBIND_REMEDY = (
-    "To refresh it, delete local-env.json under this worktree's Git "
-    "administration, then re-run the Cairn scaffold install."
-)
-
-
-def _probe_interpreter(interp: Path) -> str:
-    """Classify a recorded path: "symlinked" / "absent" / "present".
-
-    Every inspection step lives here so the caller wraps the whole
-    classification in one ``except OSError``.  The symlink walk itself raises
-    on an unreadable parent, so guarding only the ``stat()`` probe would leave
-    that case an uncaught traceback.
-    """
-    if path_has_link(interp):        # may raise OSError or LifecycleError
-        return "symlinked"
-    try:
-        interp.stat()
-    except (FileNotFoundError, NotADirectoryError):
-        return "absent"
-    return "present"
+_REBIND_REMEDY = "Run python dev/tools/session.py environment init --replace to preview a new binding."
 
 
 _INTERPRETER_TRACKED = (
-    "the interpreter named by the Git administration binding is inside the project and "
-    "tracked by git, so a checkout can replace it.  It was not used: this run uses "
-    "the current interpreter.  To fix it: name an interpreter that git does not "
-    "track (then re-run the Cairn scaffold install "
-    "from the interpreter you want)."
+    "Git tracks the interpreter, a path it uses, or a file in its environment, "
+    "so a checkout can change what runs. This run uses the current interpreter. "
+    + _REBIND_REMEDY
 )
 _BINDING_UNVERIFIED = (
     "could not verify whether the project tracks the selected interpreter; "
@@ -88,18 +66,78 @@ def _canonical_caseless(text: str) -> str:
     return unicodedata.normalize("NFD", folded.casefold())
 
 
+def _program_locations(path: Path):
+    """Yield the locations traversed and the parent of each link or final file."""
+    current = Path(path.anchor)
+    pending = deque(path.parts[1:])
+    links = 0
+    while pending:
+        part = pending.popleft()
+        if part == "..":
+            current = current.parent
+            continue
+        location = current / part
+        try:
+            info = os.lstat(location)
+        except (FileNotFoundError, NotADirectoryError):
+            info = None
+        if info is None or not linked(info):
+            # Windows can spell an existing component with a short (8.3) name.
+            current = location.resolve(strict=True) if os.name == "nt" and info else location
+            yield current, not pending
+            continue
+        yield location, True
+        links += 1
+        if links > 40:
+            raise OSError("too many interpreter links")
+        target = os.readlink(location)
+        if os.name == "nt" and target.startswith("\\\\?\\"):
+            target = "\\\\" + target[8:] if target.startswith("\\\\?\\UNC\\") else target[4:]
+        target = Path(target)
+        if target.anchor:
+            anchored = current / target
+            if not anchored.is_absolute():
+                raise ValueError("relative Windows drive in interpreter link")
+            current = Path(anchored.anchor)
+            target = anchored.relative_to(current)
+        pending.extendleft(reversed(target.parts))
+
+
+def _program_environment(folder: Path) -> Optional[Path]:
+    """Find the nearest Python or Conda environment above this location."""
+    for candidate in (folder, *folder.parents):
+        for marker in ("pyvenv.cfg", "conda-meta"):
+            try:
+                os.lstat(candidate / marker)
+            except (FileNotFoundError, NotADirectoryError):
+                continue
+            return candidate
+    return None
+
+
 def _binding_untrusted(root: Path, cfg: Path,
                        interpreter: Optional[Path] = None) -> Optional[str]:
-    """Refuse a binding that names an executable tracked in the project."""
-    interpreter_target: Optional[str] = None
+    """Refuse a binding that depends on a path Git tracks in the project."""
+    paths = set()
+    environments = set()
     if interpreter is not None:
         try:
-            root_prefix = _canonical_caseless(root.resolve().as_posix()).rstrip("/") + "/"
-        except (OSError, ValueError):
-            root_prefix = None
-        folded_interpreter = _canonical_caseless(Path(interpreter).as_posix())
-        if root_prefix is not None and folded_interpreter.startswith(root_prefix):
-            interpreter_target = folded_interpreter[len(root_prefix):]
+            root_name = _canonical_caseless(root.resolve().as_posix()).rstrip("/")
+            root_prefix = root_name + "/"
+            for location, check_environment in _program_locations(Path(interpreter).absolute()):
+                name = _canonical_caseless(location.as_posix())
+                if name.startswith(root_prefix):
+                    paths.add(name[len(root_prefix):])
+                if check_environment:
+                    folder = _program_environment(location.parent)
+                    if folder is not None:
+                        env_name = _canonical_caseless(folder.as_posix()).rstrip("/")
+                        if env_name == root_name or root_name.startswith(env_name + "/"):
+                            environments.add("")
+                        elif env_name.startswith(root_prefix):
+                            environments.add(env_name[len(root_prefix):] + "/")
+        except (OSError, RuntimeError, ValueError):
+            return _BINDING_UNVERIFIED
     try:
         proc = _load_git_read_helper().run_git(
             str(root), ("ls-files", "-z", "--cached", "--stage"),
@@ -117,43 +155,24 @@ def _binding_untrusted(root: Path, cfg: Path,
             return _BINDING_UNVERIFIED
         entry = raw_path.decode("utf-8", "replace")
         folded = _canonical_caseless(entry)
-        gitlink = head.split(b" ", 1)[0] == b"160000"
-        if interpreter_target is not None and (
-                folded == interpreter_target
-                or (gitlink and interpreter_target.startswith(folded + "/"))):
+        if folded in paths or any(folded.startswith(prefix) for prefix in environments):
             interpreter_hit = True
     return _INTERPRETER_TRACKED if interpreter_hit else None
 
 
 
 def is_tracked_program(root: Path, path: Path) -> bool:
-    """Check whether Git tracks a program inside the worktree.
+    """Check whether a checkout can change a program or its environment.
 
     Promises:
-    - Return whether Git tracks the path, and refuse if Git cannot be checked.
+    - Check the program, every link traversed, and the nearest Python or Conda
+      environment for tracked paths, using one Git index read.
+    - Refuse if the path or index cannot be checked.
     """
     result = _binding_untrusted(root, root, path)
     if result == _BINDING_UNVERIFIED:
         raise LifecycleError(result)
     return result is not None
-
-
-def _identity(st: os.stat_result) -> Tuple[int, int]:
-    """What the disk calls one file: device and inode."""
-    return (st.st_dev, st.st_ino)
-
-
-def _has_identity(path: Path, identity: Tuple[int, int]) -> bool:
-    """True if *path* (not followed, if it is a link) is the file *identity*.
-
-    An inode of 0 is no answer (some disks report it for every file), so it never
-    matches: the names are then the only test."""
-    if identity[1] == 0:
-        return False
-    try:
-        return _identity(os.lstat(path)) == identity
-    except (OSError, ValueError):
-        return False
 
 
 _UNTRUSTED_WARNED = False
@@ -171,30 +190,43 @@ def _warn_untrusted_once(message: str) -> None:
 
 
 def _warn_missing_binding_once() -> None:
-    """Surface missing worktree bindings once, with the install remedy."""
+    """Surface missing worktree bindings once, with the preview command."""
     global _MISSING_BINDING_WARNED
     if _MISSING_BINDING_WARNED:
         return
     _MISSING_BINDING_WARNED = True
     _warn(
         "no per-worktree Git interpreter binding -- using the current "
-        "interpreter; initialize Git at the project root and rerun the "
-        "scaffold install to record this environment."
+        "interpreter. At the Git worktree root, run python dev/tools/session.py "
+        "environment init to preview the binding."
     )
 
 
 LOCAL_ENV_SECTIONS = frozenset({"interpreters", "compilers", "folders", "settings", "credentials"})
 
 
-def load_local_env(root: Path):
+class _OutsideWorktree(Exception):
+    def __init__(self, status: str, *, git_missing: bool = False):
+        super().__init__(status)
+        self.git_missing = git_missing
+
+
+def load_local_env(root: Path, *, inspect_only: bool = False):
     """Load the Git-admin record without warnings.
 
     Promises:
     - Return its path, state (missing, non-regular, or parsed), and parsed value.
     - Refuse linked, unreadable, or malformed records.
+    - With inspect_only, check the path without parsing, report a regular file
+      as present, and distinguish a worktree subfolder from no worktree.
     """
-    cfg = _git_binding_path(root)
-    if cfg is None:
+    try:
+        cfg = _git_binding_path(root)
+    except _OutsideWorktree as exc:
+        if inspect_only:
+            return root / ".git" / "cairn" / "local-env.json", str(exc), None
+        if exc.git_missing:
+            raise LifecycleError("git interpreter discovery failed") from exc
         return None, "missing", None
     if path_has_link(cfg):
         raise LifecycleError("Git interpreter binding path contains a link or reparse point; refusing to run a sub-tool")
@@ -206,13 +238,16 @@ def load_local_env(root: Path):
         raise LifecycleError(f"Git interpreter binding could not be inspected: {encode_display(str(exc))}") from exc
     if not stat.S_ISREG(cfg_stat.st_mode):
         return cfg, "non-regular", None
+    if inspect_only:
+        return cfg, "present", None
     shown_cfg = encode_display_path(cfg)
     try:
         data = json.loads(cfg.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
         raise LifecycleError(
             f"{shown_cfg} is not readable JSON: {encode_display(str(exc))}.  It must be "
-            '{{"interpreter": "/abs/path/to/python"}}.'
+            '{"interpreter": "/abs/path/to/python"}. To start a new record, delete '
+            f'{shown_cfg}, then run python dev/tools/session.py environment init.'
         ) from exc
     return cfg, "parsed", data
 
@@ -229,60 +264,13 @@ def validate_local_env_keys(data, shown_cfg: str) -> None:
         raise LifecycleError(f"{shown_cfg} has an unknown section; update Cairn to read it.")
 
 
-def resolve_interpreter(root: Path) -> Tuple[str, str]:
-    """Resolve the project interpreter the routines invoke sub-tools with.
-
-    Resolve-don't-bake: the interpreter binding lives under this exact
-    worktree's Git administration directory, outside checkout content.
-
-    **The trust-root contract, corrected on the record.**
-    The per-worktree ``cairn/local-env.json`` is an **operationally trusted
-    executable binding**. It is mutable and not authenticated, so it carries no
-    provenance or integrity signal. ``resolve_interpreter`` is a strict
-    **shape validator, not an authenticator**: it enforces absoluteness, a
-    known top-level keys, control-char rejection, no parent-traversal (``..``)
-    segment, symlink-freedom, existence, and the executable bit -- but it
-    checks **neither Python identity nor binary provenance**.  Any absolute,
-    present, non-symlinked, executable regular file is accepted and
-    executed.
-
-    Git discovery uses a scrubbed environment and requires the supplied root
-    to match the exact worktree root. Links and reparse points in `.git` or the
-    binding path refuse. `_binding_untrusted` also refuses an executable inside
-    the project if git tracks it. A copied Git administration directory or a
-    delivered regular `.git` pointer can supply a binding; those origins remain
-    trusted inputs (`bootstrap/SAFETY.md`).
-
-    A structurally-valid-but-absent path **degrades** with a warning
-    (``"fallback-stale"``, below).  Every other violation **refuses before
-    running anything** (a `LifecycleError`) at every call site **except**
-    ``_intent_whoami``'s optional-tool fallback, which surfaces the refusal
-    as a warning and continues under the current interpreter (the intent
-    tool is optional and repository-controlled).
-
-    Returns ``(interpreter_path, source)`` where source is ``"local-env.json"``
-    or ``"fallback"``. When the binding is absent or this is not the exact
-    worktree root, the **runtime resolver
-    fallback** is the interpreter currently running this CLI -- safe because
-    *this* tool is standard-library only, a rationale scoped to this tool's
-    own execution and not to whatever sub-tool the resolved interpreter is
-    later used to run -- and the caller surfaces install guidance so the
-    hidden binding is never silently assumed.
+def check_interpreter_path(value, shown_cfg: str) -> str:
+    """Check the shape and availability of the named interpreter path.
 
     Promises:
-    - Refuses malformed or linked binding inputs before sub-tool execution and
-      warns on the documented runtime-fallback paths.
-    - Does not claim Python identity or binary provenance.
+    - Follow links and return present for an executable regular file or absent
+      for a missing target. Refuse malformed or uninspectable paths.
     """
-    cfg, state, data = load_local_env(root)
-    if state == "missing":
-        _warn_missing_binding_once()
-        return sys.executable, "fallback"
-    if state == "non-regular":
-        raise LifecycleError("Git interpreter binding is not a regular file; refusing to run a sub-tool")
-    shown_cfg = encode_display_path(cfg)
-    validate_local_env_keys(data, shown_cfg)
-    value = data["interpreter"]
     if not isinstance(value, str) or not value.strip():
         raise LifecycleError(f'{shown_cfg}: "interpreter" must be a non-empty string.')
     # Reject NUL / control characters only.  We invoke as an explicit argv list
@@ -308,42 +296,64 @@ def resolve_interpreter(root: Path) -> Tuple[str, str]:
             f"(..) segment: {shown_interp}.  {_REBIND_REMEDY}"
         )
     try:
-        shape = _probe_interpreter(interp)
-    except (OSError, ValueError, LifecycleError) as exc:       # EACCES / ELOOP / ENAMETOOLONG / a
-        # string that cannot be a path (a lone surrogate)
+        mode = interp.stat().st_mode
+    except (FileNotFoundError, NotADirectoryError):
+        return "absent"
+    except (OSError, ValueError) as exc:
         raise LifecycleError(
             f'{shown_cfg}: "interpreter" could not be inspected '
             f'({encode_display(str(exc))}): {shown_interp}.  '
             f"Refusing rather than guessing.  {_REBIND_REMEDY}"
         ) from exc
-    if shape == "symlinked":
-        raise LifecycleError(
-            f'{shown_cfg}: "interpreter" must not be reached through a symlink '
-            f"(leaf or parent).  {_REBIND_REMEDY}"
-        )
-    if shape == "absent":
-        _warn_stale_once(
-            f'{shown_cfg}: recorded interpreter "{shown_interp}" no longer exists -- your '
-            f"environment was likely rebuilt.  Using the current interpreter "
-            f"({encode_display_path(sys.executable)}) for this run.  {_REBIND_REMEDY}"
-        )
-        return sys.executable, "fallback-stale"
-    if not interp.is_file() or not os.access(interp, os.X_OK):
+    if not stat.S_ISREG(mode) or not os.access(interp, os.X_OK):
         raise LifecycleError(
             f'{shown_cfg}: "interpreter" is not an executable file: {shown_interp}.  '
             f"{_REBIND_REMEDY}"
         )
-    untrusted = _binding_untrusted(root, cfg, interp)
-    if untrusted == _BINDING_UNVERIFIED:
-        raise LifecycleError(untrusted)
-    if untrusted is not None:
-        _warn_untrusted_once(untrusted)
+    return "present"
+
+
+def resolve_interpreter(root: Path) -> Tuple[str, str]:
+    """Resolve the project interpreter the routines invoke sub-tools with.
+
+    This worktree's Git administration contains the executable binding in
+    ``cairn/local-env.json``. The binding is mutable and unauthenticated. A
+    copied Git administration directory or a delivered regular ``.git`` pointer
+    can supply a binding (`bootstrap/SAFETY.md`). Git discovery uses a scrubbed
+    environment, and links or reparse points on the record path are refused.
+
+    Promises:
+    - Refuse malformed bindings and bindings that cannot be verified before
+      sub-tool execution. Warn and return the current interpreter when a binding
+      is missing, its target is stale, or a checkout can replace its program.
+    - Return an accepted interpreter by its recorded path so its environment
+      remains active. Establish only path shape and checkout tracking, without
+      authenticating the binding or checking Python identity or provenance.
+    """
+    cfg, state, data = load_local_env(root)
+    if state == "missing":
+        _warn_missing_binding_once()
+        return sys.executable, "fallback"
+    if state == "non-regular":
+        raise LifecycleError("Git interpreter binding is not a regular file; refusing to run a sub-tool")
+    shown_cfg = encode_display_path(cfg)
+    validate_local_env_keys(data, shown_cfg)
+    value = data["interpreter"]
+    if check_interpreter_path(value, shown_cfg) == "absent":
+        _warn_stale_once(
+            f'{shown_cfg}: recorded interpreter "{encode_display_path(value)}" no longer exists -- your '
+            f"environment was likely rebuilt.  Using the current interpreter "
+            f"({encode_display_path(sys.executable)}) for this run.  {_REBIND_REMEDY}"
+        )
+        return sys.executable, "fallback-stale"
+    if is_tracked_program(root, Path(value)):
+        _warn_untrusted_once(_INTERPRETER_TRACKED)
         return sys.executable, "fallback-untrusted"
-    return str(interp), "local-env.json"
+    return value, "local-env.json"
 
 
-def _git_binding_path(root: Path) -> Optional[Path]:
-    """Return this exact worktree's Git-admin binding, or None outside its root."""
+def _git_binding_path(root: Path) -> Path:
+    """Return this worktree's Git-admin binding, with a separate outside status."""
     root = root.resolve()
     dotgit = root / ".git"
     pointer_admin: Optional[Path] = None
@@ -361,14 +371,17 @@ def _git_binding_path(root: Path) -> Optional[Path]:
             raise LifecycleError(".git is not a directory or regular Git pointer file")
     git_read = _load_git_read_helper()
     version = git_read.read_version(str(root))
+    if version.state == "absent" and not (dotgit.exists() or dotgit.is_symlink()) \
+            and not git_read.worktree_exclusions(str(root)):
+        raise _OutsideWorktree("skipped-no-worktree", git_missing=True)
     if version.state != "completed" or version.returncode != 0:
         raise LifecycleError("git interpreter discovery failed")
     top = git_read.run_git(str(root), ("rev-parse", "--show-toplevel"),
                            timeout=_BINDING_GIT_TIMEOUT_SECONDS)
     if top.state != "completed" or top.returncode != 0:
-        if not git_read.worktree_exclusions(str(root)) \
+        if top.state == "completed" and not git_read.worktree_exclusions(str(root)) \
                 and not (dotgit.exists() or dotgit.is_symlink()):
-            return None
+            raise _OutsideWorktree("skipped-no-worktree")
         raise LifecycleError("git could not resolve the worktree root")
     gitdir = git_read.run_git(str(root), ("rev-parse", "--absolute-git-dir"),
                               timeout=_BINDING_GIT_TIMEOUT_SECONDS)
@@ -380,7 +393,7 @@ def _git_binding_path(root: Path) -> Optional[Path]:
     except (UnicodeError, OSError, ValueError) as exc:
         raise LifecycleError("git returned an unreadable interpreter location") from exc
     if top_path != root:
-        return None
+        raise _OutsideWorktree("skipped-not-root")
     if pointer_admin is not None:
         try:
             if pointer_admin.resolve(strict=True) != admin.resolve(strict=True):
@@ -417,7 +430,7 @@ def _read_git_pointer(root: Path, dotgit: Path) -> Path:
 
 # Names from components that import this one are bound last, so a cycle of
 # calls between components resolves once every definition exists.
-from .contained import path_has_link  # noqa: E402
+from .contained import linked, path_has_link  # noqa: E402
 from .encoder import encode_display, encode_display_path  # noqa: E402
 from .shared import (  # noqa: E402
     LifecycleError,
