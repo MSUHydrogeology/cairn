@@ -484,6 +484,7 @@ def complete_snapshot(code, modules, inputs, config):
 
     Promises:
     - Use only the supplied source snapshot and leave unsupported references unavailable.
+    - Return False for the partial flag.
     """
     import posixpath
 
@@ -644,5 +645,5 @@ def complete_snapshot(code, modules, inputs, config):
                             and re.search(prefix + re.escape(short) + r'\s*(?:\(|;)', text)):
                         unavailable = True
                         break
-        result[path] = (links, (), unavailable)
+        result[path] = (links, (), unavailable, False)
     return result

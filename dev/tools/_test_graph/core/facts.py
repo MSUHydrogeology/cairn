@@ -53,9 +53,12 @@ needed for its links. The graph indexes only those supplied sources; their tree 
 
 An enabled reader may provide ``snapshot_inputs(paths, config)`` to request exact metadata paths and
 ``complete_snapshot(code, modules, inputs, config)`` to finish cross-file links. Inputs map each requested path to its
-snapshot blob ID and bounded bytes, with None for absent or unreadable values. Completion returns each affected test's
-additional ``allImports`` tuples, metadata dependency paths and an unavailable flag. The graph reads the inputs and
-retains their IDs; the reader interprets only the supplied bytes. Completion must not mutate the supplied summaries.
+snapshot blob ID and bounded bytes, with None for absent or unreadable values. Completion returns a four-part answer
+per affected test: additional ``allImports`` tuples, metadata dependency paths, an unavailable flag and a partial flag.
+Unavailable means a required input could not be read, so the graph cannot reuse a saved pass. Partial means the reader
+linked the references it can settle and others remain unknown. The graph can reuse a saved pass for a partial answer.
+An inheritance link ``('', path, ClassName)`` reaches a class and all its methods without binding a name. The graph reads
+the inputs and retains their IDs. The reader interprets only the supplied bytes and never changes the supplied summaries.
 
 An enabled reader may provide ``complete_owners(code, modules, inputs, config)`` to add qualified definitions and
 public names to a source owner using the supplied snapshot, plus an incomplete flag. The graph adds these facts to a

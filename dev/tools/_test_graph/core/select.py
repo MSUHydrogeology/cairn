@@ -1084,7 +1084,7 @@ def _test_import_entities(index, summary):
         if entity is None:
             continue
         yield entity
-        if entity[0] == 'module':
+        if entity[0] == 'module' and bound:
             aliases[bound] = entity
     for chain in summary['chains']:
         entity = aliases.get(chain[0])
@@ -1108,6 +1108,7 @@ def build_index(codeTree, config, needles=(), *, removedImports=None, summaries=
     - Parse source only; no project code is imported or run. A module that cannot be read is listed as opaque.
     - With ``infer`` false, skip the map of what each test reaches.
     - Let enabled readers complete links from the supplied snapshot without changing cached per-file summaries.
+    - Record unavailable and partial reader answers separately, and index inheritance links by their class.
     - Add reader-completed owner facts to copies before resolving links, preserving cached per-file summaries.
     - Index only reader-requested root-file sources, without changing their tree values or Git IDs.
     """
@@ -1115,7 +1116,8 @@ def build_index(codeTree, config, needles=(), *, removedImports=None, summaries=
         'modules': {}, 'opaque': {}, 'packages': set(),
         'tests': {}, 'importers': {}, 'promised': {}, 'conftests': {}, 'plugins': {}, 'added': set(),
         'config': config, 'removedImports': removedImports or {}, 'setupRoots': {}, 'guardImports': {},
-        'readerDependencies': {}, 'readerUnavailable': set(), 'guardMemo': {},
+        'readerDependencies': {}, 'readerUnavailable': set(), 'readerPartial': set(),
+        'classInheritors': {}, 'guardMemo': {},
     }
     for dotted in index['removedImports']:
         parts = dotted.split('.')
@@ -1181,21 +1183,30 @@ def build_index(codeTree, config, needles=(), *, removedImports=None, summaries=
         complete = getattr(reader, 'complete_snapshot', None)
         if complete is None:
             continue
-        for path, (links, dependencies, unavailable) in complete(sourceTree, index['modules'], inputs, config).items():
-            summary = index['tests'].get(path)
-            if summary is None or code_reader(path, config) is not reader:
+        for path, (links, dependencies, unavailable, partial) in complete(
+                sourceTree, index['modules'], inputs, config).items():
+            if path not in codeTree or code_reader(path, config) is not reader or not is_test_file(path, config):
                 continue
+            index['readerDependencies'][path] = set(dependencies)
+            if unavailable:
+                index['readerUnavailable'].add(path)
+            summary = index['tests'].get(path)
+            if summary is None:
+                continue
+            if partial and not unavailable:
+                index['readerPartial'].add(path)
             updated = dict(summary)
             updated['allImports'] = [*summary['allImports'], *links]
-            updated['imports'] = {**summary['imports'], **{bound: (target, member) for bound, target, member in links}}
+            updated['imports'] = {**summary['imports'], **{bound: (target, member)
+                                                          for bound, target, member in links if bound}}
+            for bound, target, member in links:
+                if not bound and member is not None:
+                    index['classInheritors'].setdefault((target, member), set()).add(path)
             targets = {target for _, target, _ in links}
             updated['rawModules'] = summary['rawModules'] | targets
             updated['imported'] = summary['imported'] | targets
             index['tests'][path] = updated
             index['modules'][_dotted_name(path, config)] = updated
-            index['readerDependencies'][path] = set(dependencies)
-            if unavailable:
-                index['readerUnavailable'].add(path)
     # Plugin modules: files a conftest registers in ``pytest_plugins`` (read by
     # parsing, never by importing), each with the conftest that registered it.
     # A conftest that cannot be parsed may register any module beside it.
@@ -1308,7 +1319,8 @@ def _guards(index, path, qualName, promises=True):
     A function or class is guarded by the tests that reach it by an exact
     import; a method by the tests that reach its class and name the method (a
     special method such as ``__init__`` by every test that reaches the class);
-    and any definition by the tests whose ``Guards:`` list names it (unless
+    a class and its methods by the tests that inherit it; and any definition
+    by the tests whose ``Guards:`` list names it (unless
     ``promises`` is False: a name that is only an import in its file is no
     definition for a promise to name). A bare guard with one directly imported
     binding uses that precise owner.
@@ -1320,9 +1332,12 @@ def _guards(index, path, qualName, promises=True):
         return set(cached)
     top = qualName.split('.')[0]
     tests = set(index['importers'].get((path, top), ()))
-    last = qualName.rsplit('.', 1)[-1]
-    if '.' in qualName and not code_reader(path, index['config']).is_special(last):
+    owner, dot, last = qualName.rpartition('.')
+    if dot and not code_reader(path, index['config']).is_special(last):
         tests = {name for name in tests if last in index['tests'][name]['names']}
+    tests.update(index['classInheritors'].get((path, qualName), ()))
+    if dot:
+        tests.update(index['classInheritors'].get((path, owner), ()))
     tests |= _command_guards(index, path, qualName)
     if promises and path not in index['added']:  # a file new in the newer tree was promised by no test
         tests |= _member_guards(index).get((path, qualName), set())
@@ -1503,6 +1518,8 @@ def _users(index, path, name):
             direct = {}
             aliases = {}
             for bound, target, member in summary['allImports']:
+                if not bound:
+                    continue
                 if member is None:
                     entity = ('module', target) if target in index['packages'] else None
                 elif target in index['packages']:
@@ -1567,7 +1584,8 @@ def _reaches_name(found, packages, exported):
     for bound, target, member in found['allImports']:
         if member is not None and member == exported and target in packages:
             return True
-        modules[bound] = target if member is None else target + '.' + member
+        if bound:
+            modules[bound] = target if member is None else target + '.' + member
     for chain in found['chains']:
         dotted = modules.get(chain[0])
         for part in chain[1:]:
@@ -2457,7 +2475,7 @@ def _add_plugin_keys(keys, tree, ids, config, calls, unreadable, guards, edges):
 
 
 @languages.reuse_source_analysis()
-def result_keys(tree, ids, config):
+def result_keys(tree, ids, config, *, partial_tests=None):
     """Return ``{test path: {entry: value}}``: what each test file's saved result rests on.
 
     ``tree`` and ``ids`` are as ``read_worktree`` and ``read_revision`` return them.
@@ -2467,6 +2485,7 @@ def result_keys(tree, ids, config):
     - Comparable input hashes come from the source or Git blob IDs. They do
       not depend on Python's syntax tree dump format.
     - Include reader-requested metadata dependencies; absent or unreadable inputs cannot reuse saved results.
+    - Keep partial reader answers eligible for saved results. If supplied, add their test paths to ``partial_tests``.
     - Bind tracked prebuilt compiler inputs to the languages that can read them.
     - Require fresh compiler results when a project enables strict input checks.
     - Bind a checkout-relative Python interpreter to Python tests by its committed bytes.
@@ -2652,6 +2671,8 @@ def result_keys(tree, ids, config):
             keys[test]['plugin:file:' + path] = value
     for test in index['readerUnavailable']:
         keys[test]['plugin:reader:' + test] = 'unverified:' + _blob_of(test, ids)
+    if partial_tests is not None:
+        partial_tests.update(index['readerPartial'])
     return keys
 
 

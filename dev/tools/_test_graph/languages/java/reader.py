@@ -46,6 +46,7 @@ def complete_snapshot(code, modules, inputs, config):
     Promises:
     - Return exact member links for supported unambiguous explicit imports and same-package type uses.
     - Mark ambiguous or unsupported uses as unavailable; do not open files or execute project code.
+    - Return False for the partial flag.
     """
     sources = {}
     for path, raw in code.items():
@@ -120,5 +121,5 @@ def complete_snapshot(code, modules, inputs, config):
                 unavailable = True
             elif owners and owners[0] != path and (target_package == package or name in visibility[owners[0]]):
                 links.append((name, owners[0], name))
-        result[path] = (sorted(set(links)), (), unavailable)
+        result[path] = (sorted(set(links)), (), unavailable, False)
     return result

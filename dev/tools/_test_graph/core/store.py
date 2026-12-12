@@ -1256,6 +1256,9 @@ def board_report(board, tree, ids, *, config, cache=None):
 
     The keys of today's tree are made once. The selector runs once per commit a flag or the unguarded list needs.
 
+    Promises:
+    - Return each listed file's current state and whether its reader's answer is partial.
+
     Parameters
     ----------
     board : dict
@@ -1267,7 +1270,7 @@ def board_report(board, tree, ids, *, config, cache=None):
     -------
     dict
         ``files``: ``{path: {'state', 'reason', 'skipped', 'seconds', 'worktree', 'flag',
-        'record'}}`` with ``state`` one of ``green``, ``skipped``, ``stale``, ``failed``, and
+        'record', 'reader_partial'}}`` with ``state`` one of ``green``, ``skipped``, ``stale``, ``failed``, and
         ``record`` the live record that makes the file so (a pass, a skip or a failure; else None);
         ``unguarded``: the ``(path, name)`` pairs the changes since the newest recorded commit leave unguarded;
         ``keys``: ``{test path: key}`` of today's tree; ``since``: callable giving the selector's answer for
@@ -1279,7 +1282,9 @@ def board_report(board, tree, ids, *, config, cache=None):
 
     def today():
         if 'keys' not in cache:
-            cache['keys'] = select.result_keys(tree, ids, config)
+            partial_tests = set()
+            cache['keys'] = select.result_keys(tree, ids, config, partial_tests=partial_tests)
+            cache['readerPartial'] = frozenset(partial_tests)
         return cache['keys']
 
     def since(commit):
@@ -1289,6 +1294,7 @@ def board_report(board, tree, ids, *, config, cache=None):
         return cache['since', commit]
 
     keys = today()
+    partial_tests = cache.get('readerPartial', ())
     files, stamps = {}, {}
     for path in sorted(path for path in tree if _is_listed(path, config=config)):
         entry = board['files'].get(path, {})
@@ -1314,7 +1320,7 @@ def board_report(board, tree, ids, *, config, cache=None):
         failed = state['record'] if state['state'] == 'failed' else None
         info = {
             'state': 'green', 'reason': '', 'skipped': 0, 'seconds': 0.0, 'worktree': '', 'flag': False,
-            'record': None}
+            'record': None, 'reader_partial': path in partial_tests}
         if failed is not None:
             info.update(
                 state='failed', reason='failed', seconds=failed['seconds'], worktree=failed['worktree'],
@@ -3545,6 +3551,9 @@ def certify_command(root, board, pathStore, out, err, *, config):
     an empty graph. An accepted entry for a file that is green or not in the tree is a warning only. The
     accepted file never makes a file green, and ``run`` and ``status`` never read it. Every string from the
     tree or the accepted file is printed through ``_safe``.
+
+    Promises:
+    - Report the number of partial tests included on this host without changing the verdict.
     """
     try:
         accepted = read_accepted(root, config=config, err=err)
@@ -3591,6 +3600,7 @@ def certify_command(root, board, pathStore, out, err, *, config):
         rows.append(f'  {select._safe(path)}  {state}{detail}  {shown}')
     print(f'certify: {len(files)} test file(s): ' + ', '.join(f'{name} {count}' for name, count in counts.items()),
           file=out)
+    print(f"partial tests: {sum(info['reader_partial'] for info in files.values())}", file=out)
     skipped = config['skip_folder'] and config['testsPrefix'] + config['skip_folder'] + '/'
     listed = sum(_is_listed(path, config=config) for path in tree)
     left = sum(bool(skipped) and select.is_test_file(path, config) and path.startswith(skipped) for path in tree)
@@ -3692,6 +3702,7 @@ def _release_verdict(candidate, board, out, err, config, *, fingerprint=None):
         print("no install lock; the certifier's files were not compared", file=out)
     green = sum(files.get(path, {}).get('state') == 'green' for path in candidate.files)
     print(f'release files: {len(candidate.files)} required; {green} green; {len(gaps)} gaps', file=out)
+    print(f"partial tests: {sum(files[path]['reader_partial'] for path in candidate.files & files.keys())}", file=out)
     for path in projection['rows']:
         info = files[path]
         if path in candidate.protected or path in candidate.mac_required:  # never admitted by graph_accepted.txt

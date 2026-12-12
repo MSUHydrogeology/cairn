@@ -212,6 +212,7 @@ def complete_snapshot(code, modules, inputs, config):
     - Link supported named, grouped and qualified uses, including source-proven enum variants, to their owner.
     - Register the manifest as a test dependency even when its input is absent or invalid.
     - Mark unavailable input or a missing library as unavailable; open no files and execute no code.
+    - Return False for the partial flag.
     """
     manifest = posixpath.join(posixpath.dirname(config['plugins'][PLUGIN]['setup']), 'Cargo.toml')
     blob, raw = inputs.get(manifest, (None, None))
@@ -343,5 +344,5 @@ def complete_snapshot(code, modules, inputs, config):
                 for first, second in re.findall(r'\b' + re.escape(alias) + r'::\s*([A-Za-z_]\w*)\s*::\s*([A-Za-z_]\w*)', text):
                     if (alias, first, second) not in known_nested:
                         unavailable = True
-        result[path] = (links, dependencies, unavailable)
+        result[path] = (links, dependencies, unavailable, False)
     return result

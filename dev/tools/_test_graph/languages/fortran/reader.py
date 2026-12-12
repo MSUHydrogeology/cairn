@@ -193,6 +193,7 @@ def complete_snapshot(code, modules, inputs, config):
     Promises:
     - Resolve known module uses and submodule ancestry against the supplied source without opening files.
     - Mark project-module forms that cannot be resolved safely as unavailable.
+    - Return False for the partial flag.
     """
     owners = {}
     for summary in modules.values():
@@ -257,7 +258,7 @@ def complete_snapshot(code, modules, inputs, config):
             continue
         parsed = _base_parse(code[path])
         if parsed is None:
-            result[path] = ([], set(), True)
+            result[path] = ([], set(), True, False)
             continue
         lines = list(_statements(parsed))
         links, dependencies, unavailable = [], set(), False
@@ -342,5 +343,5 @@ def complete_snapshot(code, modules, inputs, config):
                 elif bound in parsed.names:
                     source, member = redirects.get((target, member), (target, member))
                     links.append((bound, source, member))
-        result[path] = (links, dependencies, unavailable)
+        result[path] = (links, dependencies, unavailable, False)
     return result

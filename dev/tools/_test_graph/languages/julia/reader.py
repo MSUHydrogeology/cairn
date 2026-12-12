@@ -274,6 +274,7 @@ def complete_snapshot(code, modules, inputs, config):
     Promises:
     - Link unambiguous local modules, supported named imports and literal includes to their source.
     - Mark ambiguous modules, dynamic includes and unresolved local forms unavailable; open no files.
+    - Return False for the partial flag.
     """
     manifest = next(iter(snapshot_inputs((), config)))
     blob, manifest_raw = inputs.get(manifest, (None, None))
@@ -305,7 +306,7 @@ def complete_snapshot(code, modules, inputs, config):
             continue
         parsed = _parse(code[path]) if isinstance(code.get(path), bytes) and len(code[path]) <= scan.SIZE_LIMIT_BYTES else None
         if parsed is None:
-            result[path] = ([], (), True)
+            result[path] = ([], (), True, False)
             continue
         text = '\n'.join(line for line in parsed.code if line)
         masked = _masked(text)
@@ -359,6 +360,6 @@ def complete_snapshot(code, modules, inputs, config):
                             unavailable = True
                 if re.search(r'\b' + re.escape(bound) + r'\s*\.\s*(?:@|[A-Za-z_]\w*!?\s*\.)', masked):
                     unavailable = True
-        return_value = (links, deps, unavailable)
+        return_value = (links, deps, unavailable, False)
         result[path] = return_value
     return result

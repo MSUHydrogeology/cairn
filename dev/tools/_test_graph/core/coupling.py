@@ -76,8 +76,9 @@ def _unreadable_imports(index, summary):
     for name, target, member in summary['allImports']:
         if target not in index['packages']:
             continue
-        entity = ('module', target) if member is None else select.resolve_member(index, target, member, set())
-        bound[name] = record(entity)
+        entity = record(('module', target) if member is None else select.resolve_member(index, target, member, set()))
+        if name:
+            bound[name] = entity
     for chain in summary['chains']:
         entity = bound.get(chain[0])
         for part in chain[1:]:
@@ -112,7 +113,7 @@ def _reach(index, summary, byPath, testsPrefix, byNames=False):
         else:
             count(index['modules'].get(target), member)
             entity = select.resolve_member(index, target, member, set())
-        if entity is not None and entity[0] in ('module', 'def'):
+        if name and entity is not None and entity[0] in ('module', 'def'):
             bound[name] = entity
     for chain in sorted(summary['chains']):
         entity = bound.get(chain[0])
@@ -139,6 +140,7 @@ def scan(root, config):
     Promises:
     - Give one row per readable test file with its language, ``private_reach`` (None when unchecked or incomplete)
       and ``missing_promises``; name each refused or unreadable test or imported source file in the failures.
+    - Give a partial test a null private reach and a ``partial:<path>`` scan failure.
     - Start no test and write nothing.
     """
     refusals = StringIO()
@@ -157,9 +159,15 @@ def scan(root, config):
         counted = _checks_reach(path, config)
         opaque = _unreadable_imports(index, summary)
         failures.extend('unreadable:' + target for target in opaque)
-        if path in index['readerUnavailable']:
+        unavailable = path in index['readerUnavailable']
+        partial = path in index['readerPartial']
+        if unavailable:
             failures.append('unavailable:' + path)
-        reach = len(_reach(index, summary, byPath, config['testsPrefix'], _by_names(path, config))) if counted and not opaque and path not in index['readerUnavailable'] else None
+        elif partial:
+            failures.append('partial:' + path)
+        reach = None
+        if counted and not (opaque or unavailable or partial):
+            reach = len(_reach(index, summary, byPath, config['testsPrefix'], _by_names(path, config)))
         rows.append({'language': language, 'path': path, 'private_reach': reach,
                      'missing_promises': not (summary['promises'] or summary['fileGuards'])})
     failures.extend('unreadable:' + path for path in index['opaque'].values() if select.is_test_file(path, config) and not _in_separate_tree(root, path))

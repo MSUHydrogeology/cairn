@@ -956,6 +956,8 @@ def test_named_runs_reuse_passes_and_leave_uncertified_gaps(graph_root):
     assert not (root / "neighbor-ran").exists()
     assert not (root / "target-ran").exists()
     cert = _test_graph(root, "certify", status=1).stdout
+    partial = [int(line.partition(":")[2]) for line in cert.splitlines() if line.startswith("partial tests:")]
+    assert partial == [0]
     assert any(FAILURE in line and "failed" in line for line in cert.splitlines())
     assert any(NEIGHBOR in line and "no record" in line for line in cert.splitlines())
     assert TARGET not in cert
