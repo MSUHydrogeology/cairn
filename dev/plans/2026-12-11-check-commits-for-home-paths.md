@@ -173,3 +173,24 @@ Every finding of both reviews is accepted; the body above carries each. Status i
 - Smaller notes: the policy-file mismatch on a partial stage is already accepted; the time limit is added.
 
 The Maintainer declined a re-run of the Security Review on a higher tier ("No").
+
+## Code review -- Claude (Reviewer, Sonnet 5.5) -- 2026-12-12
+
+Read at `5bb93440b` (commits `d0d3a104b`, `b9b5ee222`, `5bb93440b`), in a clean export of that commit. **Verdict: accept, with four low notes.** Steps A, B and D are in; C needed nothing.
+
+**Measured.**
+- `cmp` is clean on all three twin pairs (`content_scan.py`, `conflict.py`, `archive.py`).
+- `test_content_scan`, `test_archive`, `test_check_cairn_content` and `test_intents` together: 301 passed, 2 skipped (Python 3, macOS, 206 s).
+- Direct probes of `check_commit_text`: hits for the slash, bare, upper-case and hyphenated forms, and for UTF-16 (both byte orders), Latin-1 and CR-separated text; no hit for a longer name (`<home>2`), a `.bak` suffix, a word-prefixed hyphen form, or `~`. A marker clears a `.md` hit by line only: an open/close pair no longer clears later lines, and a marker in `.txt` or a `.MD` name behaves as planned (`.txt` still flags; `.MD` clears, because the check lowers the case).
+- Hook probe: `_staged_content_refusal` on a staged file whose name holds a non-ASCII and a bidi character refused it and printed the path as ASCII escapes, then `line 1: home-path`. No line text, no folder name.
+- Cleanup (B): I did not re-run the commit's own checks. The commit body lists them with counts, and `git grep` finds no home folder in the export.
+
+**Matches the plan.** The loader uses `tool_startup.load_source(..., register=True)` with a fixed note for any failure; the staged list is read with `-z`; the unreadable-list return prints the note; notes are fixed sentences; hits are escaped and capped; the home-path scan runs first, per file and per check.
+
+**Notes** (none blocks; each is cheap to take or to leave)
+1. `archive._content_refusal` scans the batch under its pre-move paths. The audit excludes `/archive/` folders, so a plan or proposal is held to the instruction checks on the way in that it would not meet once moved. The same bytes already passed the hook, so this only bites an unmarked residual; say so in a promise line or pass the target paths.
+2. `archive._load_content_scan` uses `spec_from_file_location`, which reads and writes bytecode caches; the hook's loader does not. The Security Review's finding 1 named the hook only, so this is within the plan. Using `tool_startup.load_source` there would make the two loaders agree.
+3. `check_cairn._check_home_paths` maps a named file outside the root to `path.name`, which can read a different file under the root. It cannot hide a hit in a tracked file; it can report one in the wrong file.
+4. The pattern does not see a path with escaped slashes (JSON `\/`) or percent-encoding other than `file:///`. Inside the proposal's accepted scope (the committer's own folder, plain spellings); named so it is not mistaken for coverage.
+
+**Not checked.** `check_cairn.py` on the whole tree (the export has no `.git`), Windows, Linux, the Security Review's three questions (none was asked at code stage), `verify_integrity.py`. The plan's "Progress" line still says D remains; the implementer updates it at archive.
