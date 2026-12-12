@@ -1,0 +1,98 @@
+# Plan: Meter reads Antigravity cache reads by default and repairs held unknown counts
+
+**Source proposal**: [dev/proposals/archive/2026-12-11-claude-meter-antigravity-cache-reads.md](../proposals/archive/2026-12-11-claude-meter-antigravity-cache-reads.md), accepted at standard tier as written (Maintainer, 2026-12-11)
+**Status**: awaiting-plan-review
+**Plan review**: required(Internal)
+**Opened**: 2026-12-11
+**Rules that apply**: `dev/rules/protected-surfaces.md` (the Meter is a shipped Python template, copied byte-for-byte to `dev/tools/_meter/`); `dev/rules/testing.md`; `dev/agent_collaboration.md` > "Plans", "Working tree and commits", "Verification" and "Cairn Plain Language"
+
+## Build summary
+
+Default the Antigravity cache-read field to `cache_read_tokens`, and let every refresh fill in a held reply's unknown cache-read count from an exact match in its own transcript, at most once per field setting.
+
+Two commits: the default first, then the repair. Every accepted outcome is kept. Wording of messages, docstrings and README sentences is the implementer's, within the proposal.
+
+Terms used below:
+- A **held reply** is one the ledger still keeps one by one (not yet folded into a daily total).
+- A **target** is a held Antigravity reply whose cache-read count is unknown, whose fresh input and output are known, and which carries no tried marker for the current field.
+- The **tried marker** is the event reason `cache_read_reread_<h>`, where `<h>` is the first 8 hex digits of the SHA-256 of the field name.
+- The **saved position** is the cursor's `offset` and `line`: the end of the complete lines the Meter has read.
+
+## What exists
+
+Read at `8591465f4`. Paths are under `templates/skills/_lib/_meter/`; each has a byte-identical twin under `dev/tools/_meter/`, and both are in `dev/.cairn/cairn-lock.yml`.
+
+- `config.py` `_validate_reader_settings` (line 208) sets `"cache_read_field": None` at line 212.
+- `readers.py` `read_records`, Antigravity branch (lines 783-880): `_antigravity_usage` fills `cache_read` only when the field is named and present. The reply key is `_digest(tool, conversation, instant, fresh_input, output)` (line 840). `session_key` is `_digest("antigravity", conversation)` (`_event_record`, line 364). A reply is read only when `attribution` holds a `(alias, None)` or `(None, reason)` pair for its conversation (`_antigravity_attribution`, line 310).
+- `scan.py` `_scan_approved_sources` (line 638): the `replay` admission (lines 703-710) needs `--recover-recent`, a held anchor and an unchanged file. The Antigravity read (lines 822-880) reads one piece, from the saved position or, for a replay, from byte zero to the end. A replay batch is checked against the old cursor (lines 898-906) and never counted (`incoming`, line 984).
+- `ledger.py` `_recover_retained` (line 1652) reconciles replay batches for attribution only; `_merge_retained_event` (line 813) turns any count difference into `conflicting_usage`.
+- Event reasons are read only by name (`conflicting_binding`, the `_recover_retained` blocking set); the report's warnings come from ledger coverage reasons (`ledger.py` line 1425), not event reasons.
+- Tests: `tests/test_meter.py` has `Setup`, `antigravity_transcript`, `antigravity_log` and `run_meter` (from `tests/meter_support.py`), and Antigravity refresh tests from line 818. `tests/test_meter_config.py` line 31 asserts the `None` default.
+
+**Measured** (metadata and counts only, 2026-12-12 03:01 UTC): the Maintainer's Antigravity source holds 77 transcripts, 67 MB in all, the largest 27 MB. Seven changed in the last 4 days (29 MB in all). A full repair read fits well under the 1 GiB run read limit (`MAX_RUN_READ_BYTES`).
+
+### Planned symbols
+
+No new public symbol.
+
+| Symbol | Job |
+|---|---|
+| `config.py::_cache_read_marker` | New: the tried-marker reason for a field name; used by the reader and by scan. |
+| `config.py::_validate_reader_settings` | Modify: default `cache_read_tokens`; explicit `null` still `None`. |
+| `readers.py::read_records` | Modify (Antigravity branch): when a field is named and absent on the record, add the tried marker to the reply. |
+| `scan.py::_read_antigravity_piece` | New: one Antigravity read (stream, attribution, `read_records`), extracted from the branch so the repair read and the ordinary read share it. |
+| `scan.py::_cache_read_targets` | New: the session keys of conversations that hold targets. |
+| `scan.py::_scan_approved_sources` | Modify: count-repair admission and the bounded re-read; returns the repair batches. |
+| `scan.py::_refresh_ledger` | Modify: compute targets before the scan, apply the fill before `_new_ledger`. |
+| `ledger.py::_fill_unknown_cache_reads` | New, beside `_recover_retained`: fill targets from exact matches and mark the rest tried. |
+
+## The work
+
+### Commit 1: the default
+
+- **`config.py`.** Default `cache_read_field` to `cache_read_tokens`. Add `_cache_read_marker(field)`.
+- **`readers.py`.** In the Antigravity branch, a reply read with a named field that its record lacks gets the tried marker. This stops a growing conversation whose records lack the field from being re-read at every refresh.
+- **`tests/test_meter_config.py`.** The default assertion becomes `cache_read_tokens`; add that an explicit `null` gives `None`.
+- **Docs.** `dev/measurement/README.md` line 211 and `templates/core/dev/measurement/README.md` line 132: the field is `cache_read_tokens` unless the consent file names another or `null`.
+
+### Commit 2: the repair
+
+- **Admission (`scan.py`).** `_refresh_ledger` computes the targets from the prior ledger when the settings name a field, and passes their session keys to the scan. An Antigravity file is admitted for repair when the session key of its conversation (from its path, `brain/<id>/.system_generated/logs/<log_filename>`) is in that set and its saved position is past byte zero. The `--recover-recent` admission is unchanged.
+- **The re-read (`scan.py`).** An admitted file is read from byte zero up to its saved position, never past it, by `_read_antigravity_piece`. The read is complete when it ends at the saved offset and line with the saved digest and the same file identity (`dev`, `ino`). For a file admitted for repair alone, the attribution passed is `(None, "cache_read_repair")`, so no folder search runs; a file also admitted by `--recover-recent` uses the searched attribution as today. The repair batch never enters `incoming`, never changes a cursor, and counts against the run read limit. Then the ordinary path runs as today: an unchanged file keeps its cursor; a grown file is read on from its saved position.
+- **Budget.** A repair read that does not fit the run's remaining bytes adds `catching_up` and is retried next refresh; its targets are not marked.
+- **The fill (`ledger.py` `_fill_unknown_cache_reads`).** For each target whose conversation had a complete re-read:
+  - a re-read reply with the same key, time, fresh input and output, a known cache-read count and no `conflicting_usage` fills that one count;
+  - otherwise the target gets the tried marker and stays unknown.
+  A re-read that was not complete (identity or digest differs) marks its targets tried and fills nothing. Nothing else on a held reply changes. The fill never adds a reply, never passes through `_merge_retained_event`, and leaves folded days alone.
+- **Module promise (`scan.py` docstring).** Add: "Fill a held reply's unknown cache-read count only from an exact match in its own re-read transcript, at most once per field setting; never change a known count or add a reply."
+- **Docs.** Both measurement READMEs: one sentence that a refresh fills in a held Antigravity reply's unknown cache-read count once per field setting, before the day folds. In `dev/measurement/README.md` line 108, keep "`rebuild` does not back-fill" and add that exception.
+
+**Both commits.** `cmp` the twins, run the scoped `install/scaffold.py upgrade --target . --finalize` on the changed installed files after checking `intent.py list` for a claim on the lockfile, and commit by path. Changelog and board change at archive. Doctrine surface: none. Unchanged: the ledger schema (`cairn-meter-ledger/9`), `READER_VERSION`, `pricing.py`, `report.py`, `stages.py`, `docs/`.
+
+## Scope check
+
+As the proposal accepted it. Two corrections: the transcript path is `brain/<id>/.system_generated/logs/<log_filename>` (`linereader.py` line 86), not `brain/<id>/transcript.jsonl`; and the reader marks a reply whose record lacks the field at its first read as well as at a re-read, so a growing conversation is not re-read every refresh (the proposal's third "signal" names that case).
+
+## Shown working
+
+Permanent tests in `tests/test_meter.py`, through `meter.py refresh` on a synthetic home:
+- One test: a transcript with one reply before the start bookmark and one after; first refresh with `cache_read_field: null` leaves the counted reply unknown. The consent file then drops the setting (default applies) and one reply is appended. The next refresh fills the held reply, counts the appended one once with its count, keeps the pre-bookmark reply out, and gives known weighted tokens; no reply gains `conflicting_usage`. A further refresh leaves the ledger's events unchanged.
+- One parameterized refusal test, one case per promised refusal: a held known count stays when the re-read shows another value under a newly named field; two replies sharing a key with different cache-read counts fill nothing and are marked; a transcript replaced by a different file of the same length fills nothing.
+
+In `tests/test_meter_config.py`: the default and the `null` case.
+
+One direct check, recorded at closeout: refresh Cairn's own ledger with `python dev/tools/meter.py refresh --report --json`, then count held Antigravity replies by state (filled, tried and still unknown, untried). Expect 0 untried. Before then the count was 582 unknown (2026-12-12 01:06 UTC). The 2026-12-09 day folds no later than about 2026-12-23, sooner past 50,000 held replies (44,948 at 02:53 UTC), so this plan should run early in v0.11.1.
+
+Also: `cmp` silent for twins, `python install/verify_integrity.py --target .` passes, and `test_graph.py run -n 2 --files` on what `select HEAD` picks after each commit.
+
+<!-- cairn:slot verification-commands -->
+Run applicable standing prose gates (`claim_check.py`, `link_check.py`, `tests/check_cairn.py`) on the plan, docs and board, and `test_graph.py run -n 2 --files ...` on committed code and test changes.
+<!-- cairn:end verification-commands -->
+
+## Plan costs
+
+<!-- The archive command fills this table from saved measurements. -->
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
