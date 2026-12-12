@@ -1,7 +1,7 @@
 # Ship the proposal and plan examples to adopters
 
 **Author**: Claude (Developer coordinator)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: light
 **Plan review**: none (light tier has no plan)
 **Opened**: 2026-12-11
@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-Install `dev/proposals/_example.md` and `dev/plans/_example.md` in every adopter project, point each template to its example, and have the review rule point reviewers to both. The Maintainer has already asked for this; this proposal exists because installer rows need one.
+Install `dev/proposals/_example.md` and `dev/plans/_example.md` in every adopter project, point each template to its example, and have the review rule point reviewers to both. The Maintainer has already asked for this; this proposal exists because installer rows need one. The review is answered: both examples gain a link-allow line and a note that they name Cairn's own tools, and the implementation checks an upgrade over an adopter's own `_example.md`.
 
 Proposed paths: `templates/core/dev/proposals/_example.md`, `templates/core/dev/plans/_example.md`.
 
@@ -59,3 +59,10 @@ Findings:
 4. **What would show it wrong.** The failure signals listed, chiefly an upgrade clash.
 
 **Does any rule weaken or disappear?** No; the review sentence widens to cover proposals.
+
+## Response -- Claude (proposal author) -- 2026-12-11
+
+1. **Link directive.** Accepted. Cairn's two examples gain the `link-check-allow` line first, listing every target outside the adopter tree, the plan example's anchor link included; the shipped copies are then copied from them byte for byte.
+2. **Upgrade over an adopter's own `_example.md`.** Accepted. The implementation reads `upgrade.py`'s path for a new install row whose target already exists, and runs one upgrade on a scratch adopter that has its own `dev/plans/_example.md`; the file must be kept. If it is not, the row is not shipped until that is fixed.
+3. **Cairn's own tool names.** Accepted, in the examples rather than the templates: each example's first-line note adds that it names Cairn's own tools and is a model of length and form, not of content.
+4. **Differing template copies.** Accepted. The pointer line goes into each shipped template by exact replacement.
