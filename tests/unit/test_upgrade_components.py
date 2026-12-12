@@ -13,6 +13,8 @@ Guards:
 - install._scaffold.upgrade._apply_upgrade
 - install._scaffold.upgrade._cmd_finalize_lockfile
 - install._scaffold.upgrade._render_review_inventory
+- install._scaffold.upgrade._print_upgrade_report
+- install._scaffold.upgrade._release_span_note
 - install._scaffold.install._render_module_inventory
 - templates/core/AGENTS.md
 
@@ -1082,3 +1084,160 @@ def test_init_lock_warns_on_unresolvable_wrapper(
     lock = read_lockfile(target)
     assert lock is not None
     assert {record["dst"] for record in lock["files"]} == {"AGENTS.md"}
+
+
+@pytest.fixture
+def plan_project(prelock_project: tuple[Path, Path]) -> tuple[Path, Path]:
+    target, publisher = prelock_project
+    templates = publisher / "templates"
+    documents = (
+        "AGENTS.md", "OPERATOR.md", "NOTICE.md", "dev/README.md",
+        "dev/proposals/README.md", "dev/plans/README.md", "dev/rules/README.md",
+    )
+    for name in documents:
+        upstream, installed = templates / "core" / name, target / name
+        upstream.parent.mkdir(parents=True, exist_ok=True)
+        installed.parent.mkdir(parents=True, exist_ok=True)
+        upstream.write_bytes(b"# {{project_name}}\n\nOld prose.\n\nFooter.\n")
+        installed.write_bytes(b"# Demo\n\nOld prose.\n\nFooter.\n")
+    _put_profile(target)
+    (publisher / "CITATION.cff").write_bytes(b"version: 0.11.0\n")
+    assert write_install_lockfile(
+        target, publisher, templates,
+        tokens={"project_name": "Demo", "test_command": "pytest"},
+        modules=[], optional=[], profile={"axes": _AXES},
+    ) is not None
+    for name in documents:
+        (templates / "core" / name).write_bytes(b"# {{project_name}}\n\nNew prose.\n\nFooter.\n")
+    _put_publisher_inventory(publisher)
+    return prelock_project
+
+
+def test_plan_reports_clean_untouched_after_upstream_advance(
+    plan_project: tuple[Path, Path], capsys: pytest.CaptureFixture[str],
+) -> None:
+    target, _ = plan_project
+    assert b"Old prose." in (target / "NOTICE.md").read_bytes()
+    capsys.readouterr()
+
+    assert _upgrade_project(plan_project, "--plan") == 0
+    output = capsys.readouterr().out
+    assert any("clean (untouched)" in line and "NOTICE.md" in line for line in output.splitlines()), output
+
+
+def test_plan_summary_shows_distinct_labels(
+    plan_project: tuple[Path, Path], capsys: pytest.CaptureFixture[str],
+) -> None:
+    target, _ = plan_project
+    guide = target / "AGENTS.md"
+    guide.write_bytes(guide.read_bytes() + b"\nProject's own note.\n")
+    capsys.readouterr()
+
+    assert _upgrade_project(plan_project, "--plan") == 0
+    output = capsys.readouterr().out
+    assert any("clean (existing differences; may include installer-filled content)" in line
+               and "AGENTS.md" in line for line in output.splitlines()), output
+    assert "clean-locally-modified " not in output
+
+
+def test_to_ref_requires_git_source(plan_project: tuple[Path, Path]) -> None:
+    assert _upgrade_project(plan_project, "--plan", "--to", "v0.1.0") == 1
+
+
+def test_structural_new_modules(
+    plan_project: tuple[Path, Path], capsys: pytest.CaptureFixture[str],
+) -> None:
+    capsys.readouterr()
+    _upgrade_project(plan_project, "--plan")
+    assert "new modules available" in capsys.readouterr().out
+
+
+def test_full_list_prints_every_name(
+    plan_project: tuple[Path, Path], capsys: pytest.CaptureFixture[str],
+) -> None:
+    capsys.readouterr()
+    assert _upgrade_project(plan_project, "--plan") == 0
+    default = capsys.readouterr().out
+    assert _upgrade_project(plan_project, "--plan", "--full-list") == 0
+    full = capsys.readouterr().out
+    default_line = next(line for line in default.splitlines() if line.startswith("  clean (untouched)"))
+    full_line = next(line for line in full.splitlines() if line.startswith("  clean (untouched)"))
+    assert default_line.endswith("...")
+    assert not full_line.endswith("...")
+    assert full_line.count(",") > default_line.count(",")
+
+
+def test_full_list_is_refused_with_apply(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as exit_info:
+        cmd_upgrade(["--target", str(tmp_path), "--apply", "--full-list"])
+    assert exit_info.value.code == 2
+    captured = capsys.readouterr()
+    assert "--full-list is accepted by --plan and --stage only" in captured.out + captured.err
+
+
+def _set_saved_version(target: Path, version: str) -> None:
+    lock = read_lockfile(target)
+    assert lock is not None
+    lock["cairn_version"] = version
+    (target / _LOCK_PATH).write_bytes(json.dumps(lock).encode("utf-8"))
+
+
+@pytest.mark.parametrize(("saved", "noted"), [
+    ("0.8.0", True), ("0.8", True), ("0.9.0", False), ("0.10.0", False),
+    ("0.11.0", False), ("0.12.0", False), ("1.8.0", False),
+])
+def test_span_note_follows_the_two_minor_band_on_plan_and_stage(
+    plan_project: tuple[Path, Path], capsys: pytest.CaptureFixture[str], saved: str, noted: bool,
+) -> None:
+    target, _ = plan_project
+    _set_saved_version(target, saved)
+    capsys.readouterr()
+    for flag in ("--plan", "--stage"):
+        _upgrade_project(plan_project, flag)
+        captured = capsys.readouterr()
+        report = captured.out + captured.err
+        assert "Traceback" not in report
+        assert ("beyond the direct span" in report) is noted, flag
+        if noted:
+            assert "this Cairn is 0.11" in report
+
+
+def test_apply_output_has_no_span_note(
+    plan_project: tuple[Path, Path], capsys: pytest.CaptureFixture[str],
+) -> None:
+    target, _ = plan_project
+    _set_saved_version(target, "0.6.0")
+    capsys.readouterr()
+    _upgrade_project(plan_project, "--apply")
+    captured = capsys.readouterr()
+    report = captured.out + captured.err
+    assert "Traceback" not in report
+    assert "beyond the direct span" not in report
+
+
+def test_span_note_compares_with_the_running_cairn_under_to(
+    historical_inventory_project: tuple[Path, Path], capsys: pytest.CaptureFixture[str],
+) -> None:
+    target, publisher = historical_inventory_project
+    version = publisher / "CITATION.cff"
+    version.write_bytes(b"version: 0.9.0\n")
+    _commit_fixture(publisher)
+    version.write_bytes(b"version: 0.11.0\n")
+    _set_saved_version(target, "0.6.0")
+    capsys.readouterr()
+
+    _upgrade_project(historical_inventory_project, "--plan", "--to", "HEAD")
+    captured = capsys.readouterr()
+    report = captured.out + captured.err
+    assert "Traceback" not in report
+    assert "this Cairn is 0.11" in report and "beyond the direct span" in report
+
+
+def test_the_removed_documentation_plan_flag_names_the_bridge_tag(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert cmd_upgrade(["--target", str(tmp_path), "--documentation-plan-moved"]) == 2
+    error = capsys.readouterr().err
+    assert "removed in this release" in error
+    assert "v0.10.1" in error
+    assert "Moving the documentation plan into dev/" in error
