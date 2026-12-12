@@ -263,7 +263,7 @@
     },
     {
       "dst": "dev/plans/_template.md",
-      "hash": "sha256:cb7781fbf0390fb9314bacafba6fdf408d66be44cfc18efea0ad7e66cf336e5a",
+      "hash": "sha256:354b962088c253206639c2dbcd59d921b40becb87dd402d439725935d6a52f39",
       "src": "core/dev/plans/_template.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -277,7 +277,7 @@
     },
     {
       "dst": "dev/proposals/_template.md",
-      "hash": "sha256:1e3d283ca397c56d55993862895c77de2cb58ff190bf2a6d276608b6f2839376",
+      "hash": "sha256:e39aac21cd702c660331cf3f53e2c1333e2ac1ac92e497551f1e3b2e0828c973",
       "src": "core/dev/proposals/_template.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -457,8 +457,9 @@
       "verbatim": true
     },
     {
+      "base_hash": "sha256:1e1f5f5f76789a412fdcc813c040d311c5ff4a8f46797ca825d970ffa56d40c7",
       "dst": "dev/tools/_session/git_state.py",
-      "hash": "sha256:1e1f5f5f76789a412fdcc813c040d311c5ff4a8f46797ca825d970ffa56d40c7",
+      "hash": "sha256:ca6fc3e9bb93cd265d6e714794896934ff3e637be3cab5c7c76bf6a895d09ec7",
       "src": "skills/_lib/_session/git_state.py",
       "verbatim": true
     },

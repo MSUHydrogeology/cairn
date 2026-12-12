@@ -138,7 +138,7 @@ def _in_flight_items(root: Path) -> List[Tuple[str, str, str]]:
         if not base.is_dir():
             continue
         for path in sorted(base.glob("*.md")):
-            if path.name != "_template.md" and path.name.lower() != "readme.md":
+            if not path.name.startswith("_") and path.name.lower() != "readme.md":
                 items.append((kind, path.name, _status_of(path)))
     return items
 

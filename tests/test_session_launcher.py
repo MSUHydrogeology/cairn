@@ -188,6 +188,9 @@ def test_session_start_surfaces_in_flight_threads(repo, monkeypatch, capsys):
         "# Thing\n\n**Status**: proposed\n", encoding="utf-8"
     )
     (proposals / "_template.md").write_text("# template\n", encoding="utf-8")
+    (proposals / "_example.md").write_text(
+        "# Example\n\n**Status**: accepted\n", encoding="utf-8"
+    )
     monkeypatch.chdir(repo)
 
     lifecycle.main(["session-start"])
@@ -195,6 +198,7 @@ def test_session_start_surfaces_in_flight_threads(repo, monkeypatch, capsys):
     out = capsys.readouterr().out
     assert "2026-06-01-x-thing.md -- proposed" in out
     assert "_template.md" not in out  # the template is not an in-flight thread
+    assert "_example.md" not in out  # nor is the worked example
 
 
 def test_session_start_skips_absent_intent_tool(repo, monkeypatch, capsys):
