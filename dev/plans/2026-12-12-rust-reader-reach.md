@@ -104,14 +104,22 @@ The disposable selector probe linked both readable conditional root files. Editi
 
 I ran `test_graph.py run -n 4 --files tests/test_test_graph_git_reads.py` on macOS with Python 3.13.13. All 27 tests passed in 19.44 seconds and the named file is green. `coverage 9abf18cba 2711b76bca` and `select 9abf18cba 2711b76bca` exited 0. The complete selections matched before and after at all three reference revisions. The first and last selected all five test files, and `3d48da114` selected zero. No fixture path was unverified. I ran no Cargo, whole-graph refresh, certification or second-host check.
 
-## Code review -- <reviewer> -- <YYYY-MM-DD>
+## Code review -- GPT-6.2 Sol (Reviewer) -- 2026-12-12
 
-One review of the code, in the same form. Does every new or changed public function carry a `Promises:` block, and is any function or method called from outside its module, file or class (not counting tests) still named private?
+Required Rust inputs can be absent from the saved-result key, and a nested import can report zero private reach even though the reader cannot settle it. I reviewed `7abf5809af` and the recorded graph run and three replays. Both shipped twins match. I used a disposable Git project on macOS Python 3.13.13 to check the cases below. I ran no Cargo, named graph run or replay.
 
-Compare the symbols actually added with the planned symbols list. For each
-unplanned symbol, make the same comparison using shared words and, where the
-architecture-review module is installed, code-shape leads from `--recommend`.
-Record "planned symbols checked:" followed by the entries found, or "none".
+**Foundations**
+
+1. `snapshot_sources` and `complete_snapshot` carry `Promises:`. All new private helpers stay in the reader. The shared scanner, path join and existing enum check remain in use.
+2. I compared `_bounded_parse`, `_member_facts`, `_module_links` and `_nested_partial` with the nearby readers and the Code Map leads. The Rust visibility and path rules are distinct. `_bounded_parse` repeats the type and size checks in `scan.decode`; `_parse` already uses those checks on supplied snapshot inputs.
+3. The revised fixture preserves lawful visibility and strict-report checks. `Thing::new()` now counts as partial and keeps the selection and key link. The recorded optional-path probe and manifest-swap fixture cover their planned cases.
+
+planned symbols checked: `rust.reader.complete_snapshot`, `rust.reader._module_paths`.
+
+**Findings**
+
+1. `dev/tools/_test_graph/languages/rust/reader.py:351` and `dev/tools/_test_graph/languages/rust/reader.py:368` omit `plugin:file:src/lib.rs` when the selected library is unreadable and `plugin:file:tests/absent.rs` for a missing unconditional literal path. Both cases report unavailable and fail key self-comparison. The early library exit also drops the link to `helper` in the fixture's readable `local.rs`. Retain the exact required paths and continue resolving local declarations when the test source is readable.
+2. `dev/tools/_test_graph/languages/rust/reader.py:292` and `dev/tools/_test_graph/languages/rust/reader.py:309` skip the `{` in `use demo::widget::{shown};`. The probe kept the public `widget` owner and a comparable key. `coupling` printed `private_reach: 0`. Recognize the unsettled group, keep the owner and comparable key, and report partial with null private reach.
 
 ## Implementation closeout -- <agent> -- <YYYY-MM-DD>
 
