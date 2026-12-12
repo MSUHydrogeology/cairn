@@ -1338,3 +1338,37 @@ def test_codex_delegation_refusals(tmp_path, monkeypatch, capsys, case):
     assert export["by_plan_step"] == []
     assert report["session_named"] is False and report["session_by_tool"] == []
 
+
+def test_codex_child_first_header_read_respects_small_reread_limit(tmp_path, monkeypatch, capsys):
+    setup = Setup(tmp_path)
+    _config_with_maps(setup, [MAP])
+    setup.stage(run_key("codex", "thread", CODEX_THREAD), "C1")
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json", now=START)
+    assert code == 0, out
+
+    _delegation_logs(setup, LABEL, LABEL)
+    parent_log = setup.roots["codex"] / "parent.jsonl"
+    child_log = setup.roots["codex"] / "child.jsonl"
+    saved_parent = parent_log.read_bytes()
+    parent_log.unlink()
+
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
+    assert code == 0, out
+    child_size = child_log.stat().st_size
+    assert child_size + 64 < 65536
+
+    parent_log.write_bytes(saved_parent)
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json",
+                          limits={"MAX_REREAD_BYTES": child_size + 64})
+    assert code == 0, out
+    receipt = json.loads(out)
+    assert receipt["status"] == "ok" and receipt["reason"] == "none"
+
+    events = saved_meter_state(setup)["events"]
+    assert len(events) == 1 and events[0]["delegation"] is not None
+    export = read_export(setup)
+    report = runpy.run_path(str(METER), run_name="meter_codex_report_test")["build_report"](export)
+    assert [(g["plan"], g["replies"]) for g in report["day_by_plan"]] == [("sample-plan", 1)]
+    assert sum(g["replies"] for g in report["session_by_tool"]) == 1
+    assert [(r["step"], r["events"]) for r in export["by_plan_step"] if r["events"]] == [("C1", 1)]
+

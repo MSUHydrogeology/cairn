@@ -656,11 +656,13 @@ def _read_delegation_context(source, config, files, previous, source_batches,
     """Read missing parent or child-header context when half the delegation arrives."""
     located = {_digest("cursor", source["alias"], relative): (relative, enumerated)
                for relative, enumerated in files}
+    source_contexts = [batch for batch in existing_contexts
+                       if batch.get("source_alias") == source["alias"]]
     read_keys = (
         {batch["file_key"] for batch in source_batches if not batch.get("incremental")}
-        | {batch["file_key"] for batch in existing_contexts if "file_key" in batch}
+        | {batch["file_key"] for batch in source_contexts if "file_key" in batch}
     )
-    all_seen = source_batches + existing_contexts
+    all_seen = source_batches + source_contexts
     retained_scopes = {
         row["run_scope"] for row in retained
         if row.get("run_scope") is not None and source["alias"] in row["source_aliases"]
@@ -747,12 +749,12 @@ def _read_delegation_context(source, config, files, previous, source_batches,
                 left = MAX_RUN_READ_BYTES - spent - used
                 if enumerated["size"] > min(MAX_REREAD_BYTES, MAX_RUN_READ_BYTES):
                     continue
-                need = min(MAX_LINE + 1, enumerated["size"])
+                need = min(MAX_LINE + 1, MAX_REREAD_BYTES, enumerated["size"])
                 if left <= 0 or need > left:
                     short = True
                     continue
                 stream = _iter_approved_lines(
-                    source["root"], relative, min(MAX_LINE + 1, left),
+                    source["root"], relative, min(MAX_LINE + 1, MAX_REREAD_BYTES, left),
                     piece=True, max_lines=1)
                 child = read_records(
                     "codex", stream, config=config,  # vendor-ok: source adapter
