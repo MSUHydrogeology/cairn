@@ -2,7 +2,6 @@
 
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-test-selection-audit.md](../proposals/archive/2026-12-11-claude-test-selection-audit.md)
 **Status**: ready-to-implement
-**Waiting on Maintainer**: whether to add missing guards
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/certifying-runs.md`
@@ -82,7 +81,7 @@ S: recorded at step 1.
 - The protected set above.
 - The narrowing rule, the reference walk with no exclusions on protected tests, the drop evidence and the fences in steps 3 and 4.
 - The named `tool_startup.py` case.
-- Open with the Maintainer: the Security Review's observation that the audit has no route to add a missing guard.
+- Missing guards: when a protected test reads a file it does not guard, the batch adds that guard, with the reading line as evidence (the Maintainer, below).
 
 ## Scope check
 
@@ -192,6 +191,12 @@ All three findings are accepted and folded into the plan above. The observation 
 3. **No exclusions on protected tests.** Step 3 now lists every in-file definition reached on a protected test, or keeps the guard whole. The walk follows `self.`/`cls.` methods, values, module tables, decorators and base classes, as well as calls. The judgment exclusion remains only on unprotected tests.
 
 **Observation (open).** The audit's fences have no route to add a guard the review finds missing, such as `_session/*.py`, `intent.py` and `_intent/` for `test_git_read_routes.py`. That question is with the Maintainer. This plan adds no guard until they answer.
+
+## Maintainer addition -- 2026-12-11
+
+Claude asked: "Should the test-selection audit add the missing guards it finds on security tests?" The Maintainer wrote:
+
+> "Yes, add the missing guards"
 
 ## Plan costs
 
