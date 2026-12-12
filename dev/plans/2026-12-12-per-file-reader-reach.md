@@ -4,6 +4,7 @@
 **Status**: awaiting-plan-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
+**Proposal costs**: omit
 **Rules that apply**: [Testing](../rules/testing.md), [protected surfaces](../rules/protected-surfaces.md), and [review and verification](../agent_collaboration.md#verification)
 
 ## Build summary

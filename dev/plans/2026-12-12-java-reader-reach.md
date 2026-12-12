@@ -4,6 +4,7 @@
 **Status**: awaiting-plan-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
+**Proposal costs**: omit
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), and [Agent collaboration](../agent_collaboration.md) under Review rules, Verification and Cairn Plain Language.
 
 ## Build summary
