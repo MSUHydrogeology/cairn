@@ -987,8 +987,8 @@ def _rarity_leads(item: dict[str, Any], targets: list[dict[str, Any]],
         for position, weight in code_index.get(word, ()):
             scores[position] += weight * 0.5
     own_digest = digests.get(item["path"])
-    ordered = sorted((position for position, score in scores.items()
-                      if score > 0 and targets[position]["path"] != item["path"]
+    ordered = sorted((position for position in scores
+                      if targets[position]["path"] != item["path"]
                       and (own_digest is None or digests.get(targets[position]["path"]) != own_digest)),
                      key=lambda pos: (-scores[pos], targets[pos]["path"], targets[pos]["line"]))
     return [{"score": scores[pos], **targets[pos]} for pos in ordered[:20]]
