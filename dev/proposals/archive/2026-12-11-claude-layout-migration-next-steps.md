@@ -43,7 +43,7 @@ Each refusal is correct, but none says what comes next. That cost both adopters 
 
 ## Alternatives considered
 
-- **Let the apply step accept a lockfile change it wrote itself**, as the issue suggests. Rejected: the dirty-tree guard is what lets Git restore the state before the move. The [0.9.1 upgrade-path proposal](archive/2026-12-01-claude-v091-upgrade-path-fixes.md) kept the same refusal for the same reason.
+- **Let the apply step accept a lockfile change it wrote itself**, as the issue suggests. Rejected: the dirty-tree guard is what lets Git restore the state before the move. The [0.9.1 upgrade-path proposal](2026-12-01-claude-v091-upgrade-path-fixes.md) kept the same refusal for the same reason.
 - **Let `--stage` reconcile against the lock's `cairn_commit` automatically.** Rejected: it would change what the stage step accepts, making this heavy work. Choosing a comparison revision stays a deliberate step.
 - **Suggest a tag whose template matches `base_hash`**, here v0.8.1. For a copied file, the move gives the same result either way. It would need a search through tags, which the lock's own revision does not.
 - **Document `python -B` in `PROVENANCE.md`.** Rejected: it fixes the problem only for readers who follow the instruction exactly, while fix 4 fixes it for everyone.
