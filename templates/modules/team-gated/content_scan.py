@@ -1059,6 +1059,7 @@ class AuditError(Exception):
 
 _ROOTS_SENTINEL = "# content-scan-roots v1"
 _ROOTS_SENTINEL_RE = re.compile(r"^#\s*content-scan-roots\s+v(\d+)\s*$")
+_REQUIRED_ROOT_GAP = "no tracked .md or .txt files to the audited set"
 _REQUIRED_ROOT_ADVICE = (
     "If one exists but Git does not track it, review it and then add it with "
     "`git add` (do not force-add an ignored file). Otherwise, restore it or "
@@ -1272,11 +1273,11 @@ def audited_text_files(repo_root: Path | None = None,
         if not any(r == req or r.startswith(prefix) for r in root_rels):
             missing_roots.append(req)
     if missing_roots:
-        noun = "root" if len(missing_roots) == 1 else "roots"
+        noun, verb = ("root", "adds") if len(missing_roots) == 1 else ("roots", "add")
         names = ", ".join(repr(root) for root in missing_roots)
         raise AuditError(
-            f"Required {noun} without a .md or .txt file that Git tracks "
-            f"({names}). {_REQUIRED_ROOT_ADVICE}",
+            f"The required {noun} ({names}) {verb} {_REQUIRED_ROOT_GAP}. "
+            f"{_REQUIRED_ROOT_ADVICE}",
             roots=tuple(missing_roots))
 
     if not root_rels:
@@ -1637,16 +1638,16 @@ def _degraded_details(code: int, error: AuditError | None) -> str:
     """Report the stage using only known exit codes and bounded root names."""
     if error is not None and error.roots:
         count = len(error.roots)
-        noun = "root" if count == 1 else "roots"
+        noun, verb = ("root", "adds") if count == 1 else ("roots", "add")
         names = [repr(root) for root in error.roots
                  if _PLAIN_ROOT_NAME.fullmatch(root)][:5]
-        examples = ""
         if names:
             others = " and others" if len(names) < count else ""
-            examples = f" ({', '.join(names)}{others})"
-        reason = (f"The content tripwire found {count} required {noun} without "
-                  f"a .md or .txt file that Git tracks{examples}. "
-                  f"{_REQUIRED_ROOT_ADVICE}")
+            name_summary = f" ({', '.join(names)}{others})."
+        else:
+            name_summary = ". The names are withheld from this summary."
+        reason = (f"The content tripwire found {count} required {noun} that {verb} "
+                  f"{_REQUIRED_ROOT_GAP}{name_summary} {_REQUIRED_ROOT_ADVICE}")
     elif error is not None or code == 0:
         reason = "The content tripwire could not build its audited file list."
     elif code == 3:
@@ -1702,8 +1703,8 @@ def main(argv: list[str] | None = None) -> int:
       all other output to stderr.
     - DEGRADED dispatcher details name the failed stage and give the ``--audit``
       command. For missing required roots, include their count and up to five
-      plain root names in manifest order, each at most 80 characters. Include
-      no absolute path or operating-system error.
+      plain root names in manifest order, each at most 80 characters. Say when
+      all names are withheld. Include no absolute path or operating-system error.
     """
     if argv is None:
         argv = sys.argv[1:]
