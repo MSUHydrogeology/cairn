@@ -1,7 +1,7 @@
 # Plan: Print the day's Meter usage at handoff and count verified subagents in any refresh order
 
-**Source proposal**: [dev/proposals/archive/2026-12-10-codex-meter-handoff-and-coverage.md](../proposals/archive/2026-12-10-codex-meter-handoff-and-coverage.md), accepted at heavy tier (Maintainer, 2026-12-10); hold lifted (Maintainer, 2026-12-11)
-**Status**: ready-to-archive
+**Source proposal**: [dev/proposals/archive/2026-12-10-codex-meter-handoff-and-coverage.md](../../proposals/archive/2026-12-10-codex-meter-handoff-and-coverage.md), accepted at heavy tier (Maintainer, 2026-12-10); hold lifted (Maintainer, 2026-12-11)
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/protected-surfaces.md`; `dev/rules/custom_session_routines.md`; `dev/rules/testing.md`
@@ -196,6 +196,21 @@ All three findings accepted; the plan is revised in place. I ran no tests.
 
 <!-- The archive command fills this table from saved measurements. -->
 
-| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
-|---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+Overall coverage is unknown. Recent attribution recovery was partial. 19846 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
+|---|---|---|---:|---:|---:|---:|---:|
+| archive | gemini-4-hydrogen-high | low | 1 | 25899.6 | none | unknown | none |
+| implement | gemini-4-hydrogen-high | low | 103 | 3923274.075 | 215.6 s | unknown | 14 |
+| code review | gemini-4-hydrogen-high | low | 55 | 2247860.7 | none | unknown | none |
+| code review | gemini-4-neon-high | medium | 5 | 391383.15 | none | unknown | none |
+| implement | gemini-4-neon-high | medium | 17 | 2850416.1 | 215.6 s | unknown | 14 |
+| Security Review | claude-opus-5-5 | high | 188 | 12762777.6 | none | unknown | none |
+| Security Review | claude-sonnet-5-5 | medium | 28 | 787305 | none | unknown | none |
+| plan-review-response | claude-opus-5-5 | high | 9 | 612262.8 | none | unknown | none |
+| plan | claude-opus-5-5 | high | 65 | 4495703.6 | none | unknown | none |
+| plan-security-review | claude-opus-5-5 | high | 25 | 1183410 | none | unknown | none |
+| plan review | claude-opus-5-5 | high | 2 | 176363.6 | none | unknown | none |
+| plan-review | claude-sonnet-5-5 | medium | 3 | 69563.8 | none | unknown | none |
+
+Commits: 15 before the archive commit (changed the plan or name it).
