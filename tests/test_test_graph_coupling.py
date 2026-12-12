@@ -322,13 +322,23 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
             nested.add(path)
     if language == "julia":
         files["tests/julia/test_import.jl"] = '# Guards:\n# - lib/lib.jl\ninclude("../../lib/lib.jl")\nusing .Lib: hidden\nhidden()\n'
-        files["lib/with_include.jl"] = 'module Other\nexport shown2\ninclude("parts.jl")\nend\n'
-        files["lib/parts.jl"] = 'shown2() = 1\nhidden2() = 2\n'
+        files["lib/with_include.jl"] = ('module Other\nexport shown2\ninclude("parts.jl")\nend\n'
+                                       'module Unsettled\nwhich = "parts.jl"\ninclude(which)\nend\n')
+        files["lib/parts.jl"] = 'include("child.jl")\n'
+        files["lib/child.jl"] = 'shown2() = 1\nhidden2() = 2\n'
         files["tests/julia/test_nested.jl"] = '# Guards:\n# - lib/with_include.jl\ninclude("../../lib/with_include.jl")\nusing .Other\nOther.shown2(); Other.hidden2()\n'
         files["Project.toml"] = 'name = "CairnProbe"\nuuid = "a26c9844-859a-4d18-b591-a68285e0166e"\nversion = "0.1.0"\n'
         files["src/CairnProbe.jl"] = 'module CairnProbe\nexport shown3\nshown3() = 1\nhidden3() = 2\nend\n'
+        files["lib/Decoy.jl"] = 'module CairnProbe\nunrelated() = 2\nend\n'
         files["tests/julia/test_project.jl"] = '# Guards:\n# - lib/lib.jl\nusing CairnProbe\nCairnProbe.shown3(); CairnProbe.hidden3()\n'
-        files["tests/julia/test_dynamic.jl"] = '# Guards:\n# - lib/lib.jl\nwhich = joinpath(@__DIR__, "..", "..", "lib", "lib.jl")\ninclude(which)\nusing .Lib\n@assert Lib.hidden() == 2\n'
+        files["tests/julia/test_dynamic.jl"] = ('# Guards:\n# - lib/lib.jl\ninclude("../../lib/lib.jl")\n'
+                                               'which = joinpath(@__DIR__, "computed.jl")\ninclude(which)\n'
+                                               'using .Lib\n@assert Lib.hidden() == 2\n')
+        for name in ('a', 'b'):
+            files[f'lib/{name}.jl'] = '# Promises:\n# - Choice has a value.\nmodule Choice\nvalue() = 1\nend\n'
+        files["tests/julia/test_choices.jl"] = ('# Guards:\n# - lib/lib.jl\ninclude("../../lib/a.jl")\n'
+                                               'include("../../lib/b.jl")\nusing .Choice\nChoice.value()\n')
+        files["tests/julia/test_include_peer.jl"] = '# Guards:\n# - lib/lib.jl\ninclude("test_lib.jl")\n'
     if language in ("c", "cpp"):
         header_test = test.replace("test_lib", "test_header")
         files["lib/lib.h"] = "int shown(void);\n"
@@ -347,27 +357,68 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
     if counted:
         assert row["private_reach"] == (0 if language == 'matlab' else 1)
         if language == "julia":
+            nested, package, dynamic, choices, peer = (f"tests/julia/test_{name}.jl" for name in (
+                "nested", "project", "dynamic", "choices", "include_peer"))
             assert rows["tests/julia/test_import.jl"]["private_reach"] == 1
-            assert rows["tests/julia/test_nested.jl"]["private_reach"] == 1
-            assert rows["tests/julia/test_project.jl"]["private_reach"] == 1
-            assert rows["tests/julia/test_dynamic.jl"]["private_reach"] is None
-            assert '"unavailable:tests/julia/test_dynamic.jl"' in text
-            (root / "lib/parts.jl").write_text('public hidden2\nshown2() = 1\nhidden2() = 2\n')
-            assert _run(root)[1]["tests/julia/test_nested.jl"]["private_reach"] == 0
+            assert rows[nested]["private_reach"] == rows[package]["private_reach"] == 1
+            for path in (dynamic, choices):
+                assert rows[path]["private_reach"] is None
+                assert f"partial:{path}" in text
+            config = select.load_config(root)
+            tree, ids = select.read_worktree(root, config)
+            index = select.build_index(tree, config, infer=False, snapshot=tree)
+            assert index["readerPartial"] == {dynamic, choices}
+            links = {path: set(index["tests"][path]["allImports"]) for path in (dynamic, package, choices)}
+            assert ("Lib", "lib/lib.jl", "Lib") in links[dynamic]
+            assert links[package] == {("CairnProbe", "src/CairnProbe.jl", "CairnProbe")}
+            assert {link for link in links[choices] if link[2] == "Choice"} == {
+                ("Choice", "lib/a.jl", "Choice"), ("Choice", "lib/b.jl", "Choice")}
+            keys = select.result_keys(tree, ids, config)
+            for path in (nested, package, dynamic, choices):
+                assert not select.key_mismatch(keys[path], keys[path])
+            for source in ("lib/a.jl", "lib/b.jl"):
+                edited = {**tree, source: tree[source].replace(b"has a value", b"has one value")}
+                assert choices in select.select_tests(tree, edited, config)["selected"]
+
+            child = root / "lib/child.jl"
+            child.write_text('public hidden2\nshown2() = 1\nhidden2() = 2\n', encoding="utf-8")
+            assert _run(root)[1][nested]["private_reach"] == 0
             coverage_out, coverage_err = io.StringIO(), io.StringIO()
-            assert cli.main(["coverage", "--current"], coverage_out, coverage_err, root) == 2
-            assert "tests/julia/test_dynamic.jl" in coverage_err.getvalue()
+            assert cli.main(["coverage", "--current"], coverage_out, coverage_err, root) == 0, coverage_err.getvalue()
             assert "lib/with_include.jl:Other.hidden2" in coverage_out.getvalue()
             out, err = io.StringIO(), io.StringIO()
             assert cli.main(["select", "HEAD"], out, err, root) == 0, err.getvalue()
-            assert "tests/julia/test_nested.jl" in out.getvalue()
-            (root / "Project.toml").write_text('name = "Other"\n')
+            assert nested in out.getvalue()
+            child.unlink()
+            changed_tree, changed_ids = select.read_worktree(root, config)
+            keys = select.result_keys(changed_tree, changed_ids, config)
+            assert "plugin:file:lib/child.jl" in select.key_mismatch(keys[nested], keys[nested])
+            assert not select.key_mismatch(keys[package], keys[package])
+            child.write_text(files["lib/child.jl"], encoding="utf-8")
+
+            (root / test).write_bytes(b"\xff")
+            changed_tree, changed_ids = select.read_worktree(root, config)
+            keys = select.result_keys(changed_tree, changed_ids, config)
+            assert all(select.key_mismatch(keys[path], keys[path]) for path in (test, peer))
+            assert not select.key_mismatch(keys[nested], keys[nested])
+            (root / test).write_text(files[test], encoding="utf-8")
+
+            manifest = root / "Project.toml"
+            manifest.write_text('name = "Other"\n', encoding="utf-8")
             status, changed, changed_text, _ = _run(root)
-            assert status == 0 and changed["tests/julia/test_project.jl"]["private_reach"] is None
-            assert '"unavailable:tests/julia/test_project.jl"' in changed_text
+            assert status == 0 and changed[package]["private_reach"] is None
+            assert f"partial:{package}" in changed_text
+            changed_tree, changed_ids = select.read_worktree(root, config)
+            key = select.result_keys(changed_tree, changed_ids, config)[package]
+            assert "plugin:file:Project.toml" in key and not select.key_mismatch(key, key)
             out, err = io.StringIO(), io.StringIO()
             assert cli.main(["select", "HEAD"], out, err, root) == 0, err.getvalue()
-            assert "tests/julia/test_project.jl" in out.getvalue()
+            assert package in out.getvalue()
+            manifest.write_text('[package\n', encoding="utf-8")
+            assert f"unavailable:{package}" in _run(root)[2]
+            changed_tree, changed_ids = select.read_worktree(root, config)
+            key = select.result_keys(changed_tree, changed_ids, config)[package]
+            assert "plugin:file:Project.toml" in select.key_mismatch(key, key)
         if language == "fortran":
             assert rows["tests/fortran/test_local.f90"]["private_reach"] is None
             assert rows["tests/fortran/test_external.f90"]["private_reach"] == 0

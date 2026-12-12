@@ -212,31 +212,43 @@ def _included(path, body, code, tests_prefix, seen):
     lines, top = scan.source_lines(body, TABLE)
     all_text = '\n'.join(line or '' for line in lines)
     top_text = '\n'.join((line or '') if top[n] else '' for n, line in enumerate(lines))
-    all_targets, unknown = _includes(path, all_text)
+    all_targets, partial = _includes(path, all_text)
     targets, top_unknown = _includes(path, top_text)
-    unknown |= top_unknown or all_targets != targets
+    partial |= top_unknown or all_targets != targets
     definitions, visible, dependencies = [], set(), set()
+    unavailable = False
     for target in targets:
-        if target is None or target in seen or target.startswith(tests_prefix) or target not in code:
-            unknown = True
+        if target is None:
+            unavailable = True
+            continue
+        if target in seen:
+            partial = True
+            continue
+        raw = code.get(target)
+        parsed = _parse(raw)
+        nested = _module_facts(raw) if parsed is not None else None
+        if parsed is None or nested is None:
+            unavailable = True
+            dependencies.add(target)
+            continue
+        if target.startswith(tests_prefix):
+            partial = True
             continue
         dependencies.add(target)
-        raw = code[target]
-        parsed = _parse(raw) if isinstance(raw, bytes) and len(raw) <= scan.SIZE_LIMIT_BYTES else None
-        nested = _module_facts(raw) if parsed is not None else None
-        if parsed is None or nested is None or nested:
-            unknown = True
+        if nested:
+            partial = True
             continue
         text = '\n'.join(line or '' for line in parsed.code)
         declared, incomplete = _visibility(text, parsed)
         incomplete |= _unsupported_definitions(text)
-        children, child_visible, child_deps, child_incomplete = _included(
+        children, child_visible, child_deps, child_unavailable, child_partial = _included(
             target, text, code, tests_prefix, seen | {target})
         definitions.extend([*parsed.definitions, *children])
         visible.update(declared | child_visible)
         dependencies.update(child_deps)
-        unknown |= incomplete or child_incomplete
-    return definitions, visible, dependencies, unknown
+        unavailable |= child_unavailable
+        partial |= incomplete or child_partial
+    return definitions, visible, dependencies, unavailable, partial
 
 
 def complete_owners(code, modules, inputs, config):
@@ -244,7 +256,7 @@ def complete_owners(code, modules, inputs, config):
 
     Promises:
     - Return qualified included members and public names without mutating supplied summaries or opening files.
-    - Mark missing, dynamic, cyclic and unsupported includes incomplete.
+    - Mark owner facts incomplete for an unreadable input or an unsettled source reference.
     """
     result = {}
     for summary in modules.values():
@@ -254,29 +266,33 @@ def complete_owners(code, modules, inputs, config):
         facts = _module_facts(code[path])
         if not facts:
             continue
-        kinds, public, unavailable = {}, set(), False
+        kinds, public, incomplete_owner = {}, set(), False
         for module, (direct, visible, incomplete, body) in facts.items():
-            included, more_visible, _, unknown = _included(path, body, code, config['testsPrefix'], {path})
+            included, more_visible, _, unavailable, partial = _included(path, body, code, config['testsPrefix'], {path})
             all_visible = visible | more_visible
             for item in [*direct, *included]:
                 qualified = module + '.' + item.name
                 kinds[qualified] = item.kind
                 if item.name in all_visible:
                     public.add(qualified)
-            unavailable |= incomplete or unknown
-        result[path] = (kinds, public, unavailable)
+            incomplete_owner |= incomplete or unavailable or partial
+        result[path] = (kinds, public, incomplete_owner)
     return result
 
 
+_MODULE_REQUEST = re.compile(r'(?P<relative>\.?)(?P<name>[A-Za-z_]\w*)(?P<suffix>(?:\.[A-Za-z_]\w*)*)')
+_IMPORT_NAME = re.compile(r'[A-Za-z_]\w*!?')
+
+
 def complete_snapshot(code, modules, inputs, config):
-    """Resolve supported test imports and local includes from supplied source facts.
+    """Resolve Julia imports and includes from the supplied snapshot.
 
     Promises:
-    - Link unambiguous local modules, supported named imports and literal includes to their source.
-    - Mark ambiguous modules, dynamic includes and unresolved local forms unavailable; open no files.
-    - Return False for the partial flag.
+    - Keep module and include links for every eligible owner and preserve supported named links.
+    - Return partial for unsettled references and unavailable for unreadable required source or metadata.
+    - Track the dependency paths for those inputs without opening files or running Julia.
     """
-    manifest = next(iter(snapshot_inputs((), config)))
+    manifest, = snapshot_inputs((), config)
     blob, manifest_raw = inputs.get(manifest, (None, None))
     try:
         project = tomllib.loads(manifest_raw.decode('utf-8')) if manifest_raw is not None else {}
@@ -285,81 +301,104 @@ def complete_snapshot(code, modules, inputs, config):
             project_name = None
     except (UnicodeDecodeError, ValueError, RecursionError, MemoryError):
         project_name = None
-    summaries_by_path = {item['path']: item for item in modules.values()}
-    owners, opaque = {}, False
-    for path, raw in code.items():
-        if not path.endswith('.jl'):
-            continue
-        facts = _module_facts(raw)
+    summaries = {item['path']: item for item in modules.values()}
+    tests_prefix = config['testsPrefix']
+    roots = config['rootFiles']
+    owners, readable = {}, set()
+    paths = {path for path in code if path.endswith('.jl')}
+    for path in sorted(paths):
+        facts = _module_facts(code[path]) if path in summaries else None
         if facts is None:
-            opaque = True
             continue
-        summary = summaries_by_path.get(path, {})
-        reader_incomplete = summary.get('readerIncomplete', False)
+        readable.add(path)
         for name, (_, _, incomplete, body) in facts.items():
-            _, _, dependencies, unknown = _included(path, body, code, config['testsPrefix'], {path})
-            owners.setdefault(name, []).append((path, incomplete or unknown or reader_incomplete, dependencies))
+            _, _, dependencies, unavailable, partial = _included(path, body, code, tests_prefix, {path})
+            owners.setdefault(name, []).append((path, dependencies, unavailable, incomplete or partial))
     result = {}
-    for summary in modules.values():
-        path = summary['path']
-        if not path.endswith('.jl') or 'fileGuards' not in summary:
-            continue
-        parsed = _parse(code[path]) if isinstance(code.get(path), bytes) and len(code[path]) <= scan.SIZE_LIMIT_BYTES else None
-        if parsed is None:
+    for path in sorted(paths):
+        if path not in readable:
             result[path] = ([], (), True, False)
             continue
+        summary = summaries[path]
+        if 'fileGuards' not in summary:
+            continue
+        parsed = _parse(code[path])
         text = '\n'.join(line for line in parsed.code if line)
         masked = _masked(text)
-        targets, unavailable = _includes(path, text)
-        links, deps = [], set()
-        unavailable |= opaque
+        targets, partial = _includes(path, text)
+        links, deps, included = [], set(), {path}
+        guards = {guard.partition('::')[0] for guard in summary['fileGuards']}
+        unavailable = any(guard in code and guard not in summaries for guard in guards)
         for target in targets:
-            if target not in code:
+            if target == path:
+                partial = True
+            elif target is None:
                 unavailable = True
-                continue
-            if target in config['rootFiles']:
+            elif target not in readable:
                 deps.add(target)
-            links.append(('', target, None))
-        included = set(targets)
+                unavailable = True
+            else:
+                included.add(target)
+                if target in roots:
+                    deps.add(target)
+                links.append(('', target, None))
         for match in re.finditer(r'(?m)^\s*(?:using|import)\s+([^\n;]+)', masked):
-            clause = match[1].strip()
-            head, separator, members = clause.partition(':')
+            head, separator, members = match[1].strip().partition(':')
             requests = [head.strip()] if separator else [part.strip() for part in head.split(',')]
             for request in requests:
                 parts = re.split(r'\s+as\s+', request)
-                if len(parts) > 2 or not re.fullmatch(r'\.?[A-Za-z_]\w*', parts[0]) or (
+                requested = _MODULE_REQUEST.fullmatch(parts[0])
+                if requested is None or len(parts) > 2 or (
                         len(parts) == 2 and not re.fullmatch(r'[A-Za-z_]\w*', parts[1])):
-                    unavailable = True
+                    partial = True
                     continue
-                requested, bound = parts[0], parts[-1].lstrip('.')
-                module = requested.lstrip('.')
-                candidates = owners.get(module, [])
-                if len(candidates) != 1:
-                    unavailable |= bool(candidates) or requested.startswith('.')
-                    continue
-                target, incomplete, dependencies = candidates[0]
-                if requested.startswith('.'):
-                    if target not in included and target != path:
-                        unavailable = True
-                        continue
+                module = requested['name']
+                suffix = requested['suffix']
+                qualified = module + suffix
+                bound = parts[1] if len(parts) == 2 else qualified.rsplit('.', 1)[-1]
+                all_candidates = owners.get(module, ())
+                if requested['relative']:
+                    candidates = [owner for owner in all_candidates if owner[0] in included]
+                    partial |= len(candidates) != 1
                 else:
-                    deps.add(manifest)
                     expected = posixpath.join(posixpath.dirname(manifest), 'src', module + '.jl')
-                    if blob is None or project_name is None or project_name != module or target != expected:
+                    if expected not in code and project_name != module:
+                        partial |= bool(all_candidates)
+                        continue
+                    deps.add(manifest)
+                    if blob is None or project_name is None:
                         unavailable = True
                         continue
-                unavailable |= incomplete
-                deps.update(dependencies)
-                links.append((bound, target, module))
-                if separator:
-                    for item in members.split(','):
-                        names = re.split(r'\s+as\s+', item.strip())
-                        if len(names) <= 2 and all(re.fullmatch(r'[A-Za-z_]\w*!?', part) for part in names):
-                            links.append((names[-1], target, module + '.' + names[0]))
-                        else:
-                            unavailable = True
-                if re.search(r'\b' + re.escape(bound) + r'\s*\.\s*(?:@|[A-Za-z_]\w*!?\s*\.)', masked):
-                    unavailable = True
-        return_value = (links, deps, unavailable, False)
-        result[path] = return_value
+                    if project_name != module:
+                        partial = True
+                        continue
+                    if expected not in readable:
+                        deps.add(expected)
+                        unavailable = True
+                        continue
+                    candidates = [owner for owner in all_candidates if owner[0] == expected]
+                    partial |= not candidates
+                for target, dependencies, owner_unavailable, owner_partial in candidates:
+                    unavailable |= owner_unavailable
+                    partial |= owner_partial
+                    deps.update(dependencies)
+                    kinds = summaries[target]['kinds']
+                    links.append((bound, target, module))
+                    if suffix:
+                        if qualified in kinds:
+                            links.append((bound, target, qualified))
+                        partial |= qualified not in kinds or not separator
+                    if separator:
+                        for item in members.split(','):
+                            names = re.split(r'\s+as\s+', item.strip())
+                            member = qualified + '.' + names[0]
+                            if (len(names) <= 2 and all(_IMPORT_NAME.fullmatch(name) for name in names)
+                                    and member in kinds):
+                                links.append((names[-1], target, member))
+                            else:
+                                partial = True
+                    partial |= any(qualified + '.' + '.'.join(chain[1:]) not in kinds
+                                   for chain in summary['chains'] if len(chain) > 2 and chain[0] == bound)
+                    partial |= bool(re.search(r'\b' + re.escape(bound) + r'\s*\.\s*@', masked))
+        result[path] = (sorted(set(links)), deps, unavailable, partial)
     return result
