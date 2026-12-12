@@ -1,7 +1,7 @@
 # Plan: Check commits for home paths and hidden instructions
 
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-check-commits-for-home-paths.md](../proposals/archive/2026-12-11-claude-check-commits-for-home-paths.md)
-**Status**: ready-to-implement
+**Status**: revising-code
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/protected-surfaces.md` (shipped Python templates; the content scanner is a Security Review trigger); `dev/rules/testing.md`; `dev/agent_collaboration.md` > "Review rules", "Working tree and commits" and "Verification"
@@ -41,7 +41,7 @@ Read at `25552ffe5`. Each tool has a byte-identical shipped twin: `templates/mod
 
 Four commits, in the proposal's order. Check `intent.py list` before each; another writer may hold `dev/.cairn/cairn-lock.yml` or `content_scan.py`. The [content-check plan](archive/2026-12-11-content-check-names-the-gap.md) also edits `content_scan.py` (`main`, the dispatcher, `AuditError`): whichever lands second reads the other's commit first. Never write the literal home path in a record of this work; write `~` or `<user>`.
 
-**Progress, 2026-12-12.** A is done at `d0d3a104b` and B at `b9b5ee222` (no home-folder path is left in a tracked file). C has nothing to do: the content-check plan was archived at `72c9fac01`. D remains.
+**Progress, 2026-12-12.** A is done at `d0d3a104b`, B at `b9b5ee222` (no home-folder path is left in a tracked file) and D at `5bb93440b`. C has nothing to do: the content-check plan was archived at `72c9fac01`.
 
 **A. Scanner.** `content_scan.py` gains the symbols above, a `home-path` entry in the module's flag list, and one module promise line; `main`'s promise gains `--home-path`. The `home-path` message names no folder. Dev copy by `cmp`; lock row by `python install/scaffold.py upgrade --target . --finalize dev/tools/content_scan.py`.
 
@@ -194,3 +194,10 @@ Read at `5bb93440b` (commits `d0d3a104b`, `b9b5ee222`, `5bb93440b`), in a clean 
 4. The pattern does not see a path with escaped slashes (JSON `\/`) or percent-encoding other than `file:///`. Inside the proposal's accepted scope (the committer's own folder, plain spellings); named so it is not mistaken for coverage.
 
 **Not checked.** `check_cairn.py` on the whole tree (the export has no `.git`), Windows, Linux, the Security Review's three questions (none was asked at code stage), `verify_integrity.py`. The plan's "Progress" line still says D remains; the implementer updates it at archive.
+
+## Response to the code review -- Claude Opus 5.5 (coordinator) -- 2026-12-12
+
+1. **Archive scans files under their pre-move paths.** No change. The check runs before a file becomes an archive record, so applying the live-file rules there is the intended, stricter reading of D2: nothing enters the archive with a hit. The release check still scans archives for home paths.
+2. **`archive._load_content_scan` uses a bytecode-caching loader.** Accepted. It changes to `tool_startup.load_source` with `register=True`, the loader the hook uses, found the same way; `tool_startup.py` installs beside `archive.py`.
+3. **`check_cairn._check_home_paths` reports a named file outside the root by its bare name.** Accepted. A named file outside the root is reported by the path as given.
+4. **JSON-escaped slashes and other percent-encodings are missed.** No change. The proposal's Decision accepted a check for this user's folder in its plain forms; the reviewer places this inside that accepted scope.
