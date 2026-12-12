@@ -5,7 +5,7 @@
 **Proposed tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-11
-**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md) (shipped Python templates), [Conventions](../rules/conventions.md)
+**Rules that apply**: [Testing](../../rules/testing.md), [Protected surfaces](../../rules/protected-surfaces.md) (shipped Python templates), [Conventions](../../rules/conventions.md)
 
 ## Decision summary
 
@@ -20,13 +20,13 @@ Proposed paths: `dev/plans/2026-12-11-code-map-ranking-and-display.md`.
 
 ## Context
 
-**Ranking.** On an archive of `35abd704e`, `--recommend` put the known home in a top-five lead for 1 of the 7 jobs of the [shared-helpers proposal](archive/2026-12-08-claude-one-set-of-shared-helpers.md) ([replay record](../plans/archive/2026-12-09-architecture-outline-and-comparison.md#maintainer-decision-on-the-replay--2026-12-09)). The Maintainer kept the feature on 2026-12-10: "I also don't want to throw it away."
+**Ranking.** On an archive of `35abd704e`, `--recommend` put the known home in a top-five lead for 1 of the 7 jobs of the [shared-helpers proposal](2026-12-08-claude-one-set-of-shared-helpers.md) ([replay record](../../plans/archive/2026-12-09-architecture-outline-and-comparison.md#maintainer-decision-on-the-replay--2026-12-09)). The Maintainer kept the feature on 2026-12-10: "I also don't want to throw it away."
 
 `_recommendations` compares each private function with the targets: public outline entries and private names another file uses. The **word lead** counts the words the function's name and docstring share with a target's name and summary line, every word equal. The **shape lead** compares syntax-node counts on a sample sized to 1,000,000 comparisons.
 
 Common words decide the count. In my probe, the graph's `select._safe` (escape text for a terminal) got five leads from its own file, each sharing only "path", "return" and "that". "return" is in 171 of 875 target lines. The home, `encode_display`, ranked 186th.
 
-**Display.** Security Review residual R3 of the Code Map plan ([Shown working](../plans/archive/2026-12-09-architecture-outline-and-comparison.md#shown-working)): `scan_worker` escapes the result only under `if outline_mode:`. The plain map, `--changed` and `--release` emit docstring summaries as ASCII JSON alone, which a decoding reader turns back into bidirectional controls and invisible tag characters.
+**Display.** Security Review residual R3 of the Code Map plan ([Shown working](../../plans/archive/2026-12-09-architecture-outline-and-comparison.md#shown-working)): `scan_worker` escapes the result only under `if outline_mode:`. The plain map, `--changed` and `--release` emit docstring summaries as ASCII JSON alone, which a decoding reader turns back into bidirectional controls and invisible tag characters.
 
 ## Proposal
 

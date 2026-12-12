@@ -1,0 +1,73 @@
+# Plan: Code Map ranking and display escaping
+
+**Source proposal**: dev/proposals/archive/2026-12-11-claude-code-map-ranking-and-display.md
+**Status**: awaiting-plan-review
+**Plan review**: required(Internal)
+**Opened**: 2026-12-11
+**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md) (shipped Python templates), [Conventions](../rules/conventions.md)
+
+## Build summary
+
+Code Map's `--recommend` ranks reuse leads by rare shared words and the code's own words, and every Code Map mode escapes its output for display.
+
+Standard tier, as the Decision fixed it (the Maintainer, 2026-12-11: "Yes, I accept the Code Map proposal"). This one plan carries the proposal's costs.
+
+## What exists
+
+Read at `e10e1e66a`; nothing was run for this plan beyond the proposal's measurements.
+
+- `dev/tools/code_map.py` and its byte-identical twin `templates/modules/team-gated/code_map.py`, installed by the lock row for `modules/team-gated/code_map.py`.
+- `_recommendations` builds targets from the outline and `shared_but_private`. It counts shared words through `_lead_words`, samples targets to fit `MAX_COMPARISONS`, and calls `_neighbors` for the shape lead. Each symbol row already carries `names`, the identifier words from its body.
+- `_word_lead` also serves `--planned`; it stays as it is.
+- `scan_worker` passes the result through `_escape_field` (which calls `encode_display` after a 200-character cut) only under `if outline_mode:`.
+- Tests: `tests/test_code_map_outline.py` (`test_outline_planned_and_recommend`, `test_outline_escapes_controls_after_cut`) and `tests/security/test_code_map.py` (line 149 asserts the JSON form `\u007f`).
+- `test_outline_planned_and_recommend` puts the copy `_read_copy` in the same file as its expected lead `read_data`, and makes `twin.py` a byte-identical twin. Once the copy's own file is skipped, that lead disappears. The fixture must move the copy to another file; that is the intended behavior, not a weakened check.
+- Before measurements are in the proposal's Response: at `7097786ba` under load average 13 to 14, `--outline` took 32.4 s and `--recommend` 47.7 s, and both ended `incomplete` at the parser budget.
+
+**Planned symbols.**
+
+| Symbol | Job |
+|---|---|
+| `_rarity_index` | Index each target's text words and code words, each with its rarity weight. |
+| `_rarity_leads` | Rank the targets for one private function by rarity-weighted shared words, skipping its own file and its twins. |
+
+Both are new private helpers in `code_map.py`, called only from `_recommendations`. Reuse: `_lead_words` supplies text words, the symbols' `names` supply code words, `_neighbors` supplies the shape lead unchanged, and the scan's per-file `digest` identifies twins. `_word_lead` scores a plain count over one list and has no index, so it is not extended. I ran `code_map.py --planned` on this table, on an archive of `7097786ba` with Cairn Python 3.13.13 (28.6 s, `complete`). Its leads, such as `coupling.scan` and `exact_replace.atomic_replace`, share only words like "each" and "file"; none indexes or weights words.
+
+## The work
+
+One commit per step, by exact replacement. Each code step refreshes the twin by copy and the lock row with `python install/scaffold.py upgrade --target . --finalize dev/tools/code_map.py`, after checking `intent.py list` for a claim on the lockfile. Doctrine surface: `docs/code-map.md` (descriptive) and `templates/modules/team-gated/architecture-review.md` (shipped module prose); none in `AGENTS.md`, `docs/methodology/` or the install table.
+
+1. **Before.** On a `git archive` of `35abd704e`, run the current tool's `--recommend` through an uncommitted scratch copy that also writes each copy's top five word and shape leads, as the 2026-12-09 `replay_debug` patch did. Record, for the 7 replay jobs and the 12 held-out copies named in the proposal, each home's rank and its row in its folder group (`word` and `shape` counts and position). On a `git archive` of the step's commit, run `--outline` then `--recommend` back to back with `/usr/bin/time -p` and Cairn Python 3.13.13, and record the load average. The difference is the ranking's time. Save outputs to the scratchpad. No shipped file changes.
+2. **Escape every mode.** In `scan_worker`, remove the `if outline_mode:` condition so the existing escape walk runs on every result. Update the line 149 assertion in `tests/security/test_code_map.py` to the encoder's visible form; keep its check that no raw control byte appears. Run `test_outline_escapes_controls_after_cut` for `--changed api.py` as well as `--outline`, reading the summary from `files[].public[]` in the older mode.
+3. **Rank by rarity.** Add `_rarity_index` and `_rarity_leads` and rewrite the scoring in `_recommendations`:
+   - Weight each word by `log((N + 1) / (df + 1))` over the N targets. A target's text words come from its name and summary, as today; its code words come from the matching symbol's `names`. Non-Python targets have text words only.
+   - Score a private function's text words at full weight and its code words at half weight. Reach every target through the index; no sampling.
+   - Skip targets whose path is the function's own path or has the same `digest`. `scan_worker` passes a path-to-digest map from its sources.
+   - The top five by word score are the word leads. `_neighbors` runs on the top 20 word candidates for the shape leads.
+   - `comparisons` counts the shape comparisons made. `sampling` describes the method in one line. The output keeps its folder groups, its `word` and `shape` counts, and its private-function count.
+   In `tests/test_code_map_outline.py`, move `_read_copy` out of `api.py`, and add one public-command case with filler functions that make "return" and "path" common. A plain count must pick a decoy and the weighted rank must pick the home.
+4. **After and settings.** Repeat step 1 with the new tool. Then fix the settings:
+   - If the ranking's time (recommend minus outline) exceeds today's 15 s, drop code words found in more than 5% of targets and measure again.
+   - Measure the shape step alone by running once with it removed. Keep it only if it adds 3 s or less.
+   - Record the figures in this plan.
+5. **Prose and record.** Update the replay sentences in `docs/code-map.md` (line 55) and `templates/modules/team-gated/architecture-review.md` (line 43) with the measured result. In `docs/code-map.md`, add one sentence saying that strings over 200 characters, paths included, are cut, and one describing the ranking. Add a `Fixed` line under `## Unreleased` in `CHANGELOG.md`.
+
+## Scope check
+
+The same as the proposal. `--planned`, the CLI options, the limits, the reader boundary and the private-functions-never-listed rule do not change. The parser budget that already ends tip runs `incomplete` is outside this plan. It is recorded at closeout as a `Remaining:` line unless the board has a row for it by then.
+
+**Stop rules from the proposal.**
+- Fewer than 4 of 7 replay jobs with the home in the word lead's top five.
+- A held-out count below the step 1 count.
+- A ranking diagnostic of its own, or a ranking time that pushes `--recommend` past 60 s.
+Any of these stops the plan and goes to the Maintainer.
+
+## Shown working
+
+- Steps 1 and 4: the replay figures for both sets, each home's folder row, and the before and after timings with commit, interpreter and load average.
+- `tests/test_code_map_outline.py`: the new rarity case, the moved `_read_copy` fixture and the escape case for both modes.
+- `tests/security/test_code_map.py`: the changed escape assertion. The other cases run unchanged.
+- Run both files through the test graph on the Mac: `python dev/tools/test_graph.py run --files tests/test_code_map_outline.py tests/security/test_code_map.py`. The twins must match (`cmp`).
+- Prose gates: `python tests/check_cairn.py`, `python dev/tools/link_check.py` and `python dev/tools/claim_check.py` on the changed Markdown.
+
+Not run by this plan's author: anything; Windows and Linux are not run. The change is not host-specific: it adds no file access, and the escape walk already runs on Windows in the outline modes.
