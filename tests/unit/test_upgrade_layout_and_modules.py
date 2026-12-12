@@ -942,9 +942,15 @@ def _minimal_discovery_project(target: Path, *, files=(), modules=(), tokens=Non
 
 @pytest.fixture(scope="module")
 def empty_adoption_seed(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    project = tmp_path_factory.mktemp("empty-adoption")
-    _minimal_discovery_project(project)
-    return project
+    """Install the empty module roster once for independent matrix copies."""
+    target = tmp_path_factory.mktemp("empty-adoption").resolve()
+    cfg = target / "profile.yml"
+    cfg.write_text(
+        "project_name: AdoptionDiscovery\ntest_command: pytest\n"
+        "python_package: src\nmodules: []\n", encoding="utf-8")
+    assert s.main(["--config", str(cfg), "--target", str(target),
+                   "--cairn-root", str(CAIRN_ROOT), "--allow-dev"]) == 0
+    return target
 
 
 @requires_intent_package
@@ -974,15 +980,15 @@ def test_each_first_adoption_appends_its_task_after_original_board(
 ) -> None:
     assert set(_ADOPTION_MODULES) == set(_MODULE_MAPPINGS)
     target = tmp_path.resolve()
-    shutil.copytree(empty_adoption_seed, target, dirs_exist_ok=True)
+    shutil.copytree(empty_adoption_seed, target, symlinks=True, dirs_exist_ok=True)
     lock = s.read_lockfile(target)
     assert lock is not None and module not in lock["modules"]
     planning = target / "dev/PLANNING.md"
     original = (b"\xef\xbb\xbf" + planning.read_bytes().replace(b"\n", b"\r\n")
                 .rstrip(b"\r\n") + b"\r\nHuman work kept exactly")
     planning.write_bytes(original)
-    assert upgrade.cmd_upgrade(["--target", str(target), "--cairn-root",
-                                str(CAIRN_ROOT), "--adopt-module", module]) == 0
+    assert s.main(["upgrade", "--target", str(target), "--cairn-root",
+                   str(CAIRN_ROOT), "--adopt-module", module]) == 0
     result = planning.read_bytes()
     assert result.startswith(original)
     suffix = result[len(original):]
