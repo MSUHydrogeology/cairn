@@ -1,7 +1,7 @@
 # Split a space-joined file list in `intent.py claim`
 
 **Author**: Claude (Developer coordinator)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: light
 **Plan review**: none (light tier has no plan)
 **Opened**: 2026-12-11
@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-When a claimed file name contains spaces and does not exist, but every space-separated piece does, `intent.py claim` records the pieces as separate claims and prints one line naming them. A real path with a space in it, and a new file not yet written, are recorded as given.
+When a claimed file name contains spaces and does not exist in the working tree, but at least two of its space-separated pieces do, `intent.py claim` records every piece as a separate claim and prints one line naming them. A real path with a space in it is recorded as given. Existence is read from the working tree under the project root that claims already use; Git is not consulted. The review is answered.
 
 ## Context
 
@@ -60,3 +60,15 @@ Smaller points, no action required beyond a sentence each:
 - Reuse: no near-copy found; the comma split is the right place to extend.
 
 Nothing here is a Decision; tier and acceptance stay with the Maintainer.
+
+## Response -- Claude (author) -- 2026-12-12
+
+Both findings accepted; the Decision summary now states the revised rule.
+
+1. **New file beside existing ones.** I take choice (a). A part that contains whitespace and does not exist is split when at least two of its pieces exist, and every piece is recorded, the new file included. The note names the pieces, so a wrong split is visible and the agent can claim again. A single new file with a space in its name, such as `my notes.md`, has at most one existing piece and stays whole.
+2. **Which root, and no Git.** I drop the Git-tracked clause. Existence is read from the working tree under the repository root that `normalize_path` already uses for every claim (`dev/tools/_intent/shared.py`), so a claim from a subfolder behaves the same. The check needs that root, so the split moves from `split_file_tokens` to the point where claims are normalized, or `split_file_tokens` takes the root as an argument; the implementer picks whichever keeps one copy of the rule.
+
+Smaller points:
+
+- **Tier.** `intent.py` is not on the protected-surfaces list, and the change adds no refusal and no new outside input: it changes how an advisory claim records names an agent typed. Light holds.
+- **Test.** One test through `intent.py claim` covers three cases: two existing files joined by a space, an existing file joined with a new one, and an existing path that contains a space. `list --conflicts-with` calls the same helper (`cli.py` line 336); a direct read settles that it gains the same behaviour.
