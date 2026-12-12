@@ -1,0 +1,84 @@
+# Plan: Link known targets from the five per-file readers (#133)
+
+**Source proposal**: [#133, accepted with the amended Decision](../proposals/archive/2026-12-11-claude-matlab-reader-reach.md)
+**Status**: awaiting-plan-review
+**Plan review**: required(Internal)
+**Opened**: 2026-12-12
+**Rules that apply**: [Testing](../rules/testing.md), [protected surfaces](../rules/protected-surfaces.md), and [review and verification](../agent_collaboration.md#verification)
+
+## Build summary
+
+Python, C, C++, JavaScript and R will link the project targets their readers can name, report unsettled reach as partial, and withhold passes when the graph cannot read a required input.
+
+## What exists
+
+[Plan 1](2026-12-11-matlab-reader-reach.md) landed the four-part completion answer at `3bf98a01e`. Partial tests can use saved passes. Coupling reports unknown reach and `certify` counts partial tests. The five readers here already supply facts one file at a time. Python walks its syntax tree. C, C++, JavaScript and R use the shared scanner. `build_index` resolves their imports. Its opaque-file branch skips a refused test before any completion answer, and `result_keys` can give that test two `opaque:` entries that compare equal to themselves.
+
+In a temporary committed fixture at `ff17c2fc1` on macOS with Python 3.13.13, all five NUL-byte tests were reported unreadable and had self-matching keys. An opaque imported file left each test's reach unknown and its key self-matching. An exact `path::member` guard made the key nonmatching in all five. A whole-file guard did so for the four native readers, but the Python guard still self-matched. The probes ran no tests in the five languages.
+
+**Planned symbols.** No new public callable. Extend these existing entries.
+
+| Symbol | Job |
+|---|---|
+| `scan.Reader.summarize` and Python's `summarize` | Publish known links and whether the file contains a recognizable reference the reader cannot settle. Keep alternatives for each project reference together. |
+| `select.build_index` | Combine per-file and completion answers using the supplied snapshot. A required input the reader could not read makes the test unavailable. |
+| `select.result_keys` | Bind known whole-file inputs by snapshot ID and keep a partial answer eligible for reuse. |
+| `store._unverified_inputs` | Rename and extend `_unverified_native_inputs` to withhold a pass for an explicit reader refusal on any backend. Keep the other native checks. |
+
+## The work
+
+Edit [the reader contract](../tools/_test_graph/core/facts.py), [scanner](../tools/_test_graph/languages/scan.py) and [selector](../tools/_test_graph/core/select.py) together. Readers describe a project reference and its candidate owners, files or members. Where search order settles it, the reader supplies the order. Otherwise link every eligible owner in the known set. One absent alternative does not make a resolved reference partial. When the reader recognizes a project reference and cannot settle it, keep the links it found and report partial. Leave ordinary external imports outside this check. The shared code looks up supplied facts and paths. Each plugin owns its language syntax and lookup rules.
+
+Read the facts in `build_index`'s existing test walk after owner completion, with status available when `infer=False`. Reuse the per-file parse and snapshot indexes without a second snapshot read or a `complete_snapshot` hook for each reader. Mark refused tests in the existing opaque branch. Use already indexed refusal facts for exact required inputs, including an explicit whole-file source guard and a literal path the reader has established as required. Unavailable takes precedence over partial. An optional candidate alone does not make the test unavailable. Preserve the existing setup, exact guard and metadata checks.
+
+Use the snapshot's path and ID for a known header or other whole-file input. Feed that inferred path into `_data_guards` and result keys without giving it explicit coverage credit. [`coverage.report`](../tools/_test_graph/core/coverage.py) currently turns `readerDependencies` into guard edges, so keep inferred paths out of that conversion. Keep the direct-source versus header distinction for private reach in the reader's facts.
+
+| Reader | Changes and examples |
+|---|---|
+| [Python](../tools/_test_graph/languages/python/reader.py) | Keep both reachable owners when different conditional imports bind the same alias. Carry the set through `_test_import_entities`, `_reaches_name` and coupling's attribute lookup. Resolve a literal project name passed to `import_module`. Mark a computed target or a missing locally rooted import partial when its target cannot be established. |
+| [C](../tools/_test_graph/languages/c/reader.py) | Use the compiler wrapper's known include roots. A quoted include settles at a valid source-directory match before later roots. With that match absent, find a present `helper.c` in the configured include root. Keep actual headers as inputs and flag unsettled macro includes. |
+| [C++](../tools/_test_graph/languages/cpp/reader.py) | Use the same include handling. A tracked `thing.hpp` in a configured include root is an input for `<thing.hpp>`. Retain existing implementation links where eligible. A system header with no project match contributes no partial finding. |
+| [JavaScript](../tools/_test_graph/languages/javascript/reader.py) | Recognize a literal side-effect import and preserve loader precedence when it settles extensionless CommonJS lookup. A computed relative `require` stays partial while its known imports remain linked. |
+| [R](../tools/_test_graph/languages/r/reader.py) | Recognize both positional `source` and `source(file = ...)`. Keep test-relative and checkout-relative candidates where the working directory remains unsettled. A computed path stays partial. |
+
+In [the store](../tools/_test_graph/core/store.py), adapt `_unverified_native_inputs`, used by both `_save_run` and `run_command`. Check the explicit `plugin:reader:<test>` entry for every backend before the native-only gate, including in a pytest-only project. Leave other pytest key mismatches under their current policy. `coupling.scan` and `certify` consume the shared status and need no new output format.
+
+Refresh the corresponding `templates/modules/default-on/_test_graph/` copies and lock rows. Update both [test graph guide](../modules/test-graph.md) copies with supported forms and when a test needs an explicit `Guards:` entry. No doctrine surface.
+
+<!-- cairn:slot documentation-tier-home -->
+Follow the [documentation plan](../DOCUMENTATION_PLAN.md) for the test graph guide.
+<!-- cairn:end documentation-tier-home -->
+
+## Scope check
+
+This is the per-file-reader plan under the amended all-language Decision. The shared handling for unreadable inputs applies to all ten readers. The [MATLAB and interface plan](2026-12-11-matlab-reader-reach.md) and the individual completion-reader plans own their grammar. A partial pass can miss a change reached only through an unsettled reference. Coupling reports that gap and the existing certification count includes it.
+
+## Shown working
+
+- Extend [the coupling fixture](../../tests/test_test_graph_coupling.py) with one case per reader, adding the positive known reference, an unsettled project reference and an external or settled lookup control where applicable. Through coupling, `select_tests` and `result_keys`, show that a known target still selects the partial test, coupling leaves reach unknown and the partial key self-matches. Use a promise edit for a product-code owner and a content edit for a header. Reuse the fixture to verify that opaque tests and exact unreadable required inputs have nonmatching keys. Include one completion-reader row to show that the common classification does not depend on the parser route.
+- Add one focused publication case to [the port tests](../../tests/test_test_graph_port.py). Give a passing pytest test an unreadable source in its exact whole-file guard. Exercise the normal save path without configuring a native plugin and show that the pass is withheld.
+- Compare each twin pair, run the applicable prose gates, and record the focused graph files and `coverage BASE HEAD` with the series' grouped graph refresh. No language runtime is needed for the reader fixtures.
+
+<!-- cairn:slot acceptance-doc-tooling -->
+Use the claim, link, snippet and neutrality gates for the guide changes.
+<!-- cairn:end acceptance-doc-tooling -->
+
+<!-- cairn:slot verification-commands -->
+Record the named graph command, interpreter, results and limits in the implementation record.
+<!-- cairn:end verification-commands -->
+
+## Plan review -- <reviewer> -- <YYYY-MM-DD>
+
+## Code review -- <reviewer> -- <YYYY-MM-DD>
+
+Record the planned symbols checked and the evidence for selection and saved-key behavior.
+
+## Implementation closeout -- <agent> -- <YYYY-MM-DD>
+
+## Plan costs
+
+<!-- The archive command fills this table from saved measurements. -->
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---:|---:|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |

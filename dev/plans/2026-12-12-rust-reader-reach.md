@@ -1,0 +1,115 @@
+# Plan: Keep Rust test links when a source reference is unsettled
+
+**Source proposal**: [Reader reach (#133)](../proposals/archive/2026-12-11-claude-matlab-reader-reach.md)
+**Status**: awaiting-plan-review
+**Plan review**: required(Internal)
+**Opened**: 2026-12-12
+**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), [Verification](../agent_collaboration.md#verification)
+
+## Build summary
+
+Keep every known Rust test link when a source reference is unsettled, and require readable source and manifest inputs before a saved pass can count.
+
+## What exists
+
+I read the Rust reader and its two graph fixtures at `09f84233e`. The interface from `3bf98a01e` separates `unavailable` from `partial`. An unavailable input prevents reuse of a saved pass. A partial test has unknown private reach in `coupling` and its saved pass can still count. The core already counts partial tests at certification.
+
+The Rust reader uses `scan.table_parser`, `scan.join_relative`, `snapshot_inputs` and `snapshot_sources` to work from supplied bytes. `complete_snapshot` reads the package manifest, resolves named and grouped `use` imports and local `mod` files, and uses `_enum_variants` to prove paths like `Error::Balance`. It treats two matching module files, `#[cfg]` (conditional compilation), and `Thing::new()` as unavailable. It has enough information to keep some links in those cases. I checked a gap with a disposable snapshot on Python 3.13.13. A valid manifest selected an unparseable library, but `demo::shown()` yielded an empty self-mismatch from `result_keys`. The library path existed and its owner was unreadable. I ran no Cargo or recorded graph run. [Rust reader](../../dev/tools/_test_graph/languages/rust/reader.py), [shared facts](../../dev/tools/_test_graph/core/facts.py), [snapshot checks](../../tests/test_test_graph_git_reads.py).
+
+**Planned symbols.**
+
+| Symbol | Job |
+|---|---|
+| `rust.reader.complete_snapshot` | Extend the existing entry. Promises: link every callable owner named by the supplied Rust sources. Keep known links in a partial answer. Mark unreadable required inputs unavailable and retain their dependency paths. Open no files and run no code. |
+| `rust.reader._module_paths` | New private helper. Collect bounded candidate paths and aliases from the existing literal `#[path]` and `mod` forms for root-file requests and test links. Reuse `scan.join_relative`. |
+
+Reuse the existing scanner, visibility rules and `_enum_variants`. The scanner already supplies the comment-free text and item spans that conditional candidates need. A Cargo resolver or a Rust parser would add more policy than the reader needs.
+
+## The work
+
+1. **Keep callable owners.** In `dev/tools/_test_graph/languages/rust/reader.py` and its shipped twin, retain unrestricted `pub` for external crate use and the current source-proven access rules for modules included inside a test. Keep public enum variants. Exclude external access to `pub(crate)` and other restricted entries, and omit a project link for an external dependency with no project owner. A same-spelled local does not by itself give the test private reach into another file.
+2. **Keep every known candidate.** Resolve a named or grouped reference against each eligible local module candidate when test source names more than one path for an alias or both conventional module files exist. Keep the public or lawfully reachable member links for each readable candidate. Use an eligible type link for `Thing::new()` and keep unrelated links. Conditional attributes can leave the active definition unknown even when the candidate set is known. Keep those links and report partial when the reader cannot establish the binding or visibility. Apply the same rule to unsupported associated items, macros and nested paths. Continue using the current enum check for paths it settles.
+3. **Keep required inputs available for comparison.** Keep the manifest dependency on every Rust test, including tests the scanner refuses. A missing, refused, malformed or unsupported manifest, missing or refused selected library source, or unreadable explicitly required project source remains unavailable. Preserve dependency paths for requested root files so key comparison still detects changes. A source-only uncertainty, such as a conditional module reference for which the source cannot establish an active path, is partial. An unreadable required input takes precedence over a partial reference. Keep the existing snapshot path boundary.
+4. **Ship both copies.** Update the Rust reader paragraph in `dev/modules/test-graph.md` and its shipped twin with the new result meanings and `// Guards:` for a target a reader cannot name. Refresh only the changed install lock rows with `install/scaffold.py upgrade --finalize`. No doctrine surface changes.
+
+<!-- cairn:slot documentation-tier-home -->
+**Doc tier home rule** — route doc and doctrine changes by layer per
+[`dev/DOCUMENTATION_PLAN.md`](../DOCUMENTATION_PLAN.md):
+cross-cutting prescription → governing layer (`AGENTS.md`);
+deliberation about what to build → deliberation layer (`dev/`);
+description of the software as it is → descriptive layer (`docs/`). A
+plan's *Scope* must name the doctrine-surface touched (or an explicit
+"no doctrine surface").
+<!-- cairn:end documentation-tier-home -->
+
+## Scope check
+
+This is plan 2 of 5 in the accepted standard-tier series. The Maintainer widened the proposal with “All languages = equal.” The shared interface is already in `3bf98a01e`. Cargo lock and source-origin checks, host eligibility, release rules and dependency handling for unavailable inputs remain the existing contracts. Conditional compilation stays Cargo's job. [Accepted scope](../proposals/archive/2026-12-11-claude-matlab-reader-reach.md), [plan 1](2026-12-11-matlab-reader-reach.md).
+
+## Shown working
+
+- In `tests/test_test_graph_git_reads.py::test_rust_report_counts_only_lawful_private_module_reach`, keep the lawful reach, opaque root-file refusal and strict-report assertions. The existing `Thing::new()` case keeps its type link and gains `partial:` with null private reach. Show its saved key compares to itself and that it no longer makes coverage incomplete. Run `test_rust_manifest_uses_each_snapshot_and_invalidates_saved_evidence` unchanged for manifest swaps, historical isolation and malformed-input refusal.
+- Use one disposable variant of that project. Put two literal `#[path]` files under distinct `#[cfg]` branches of one alias. Both own a called member. Check both links and change each root-file input separately to show it selects the test. In the same probe set the selected library to unreadable bytes and reduce the test to `demo::shown()`. Require a non-empty self-mismatch and the unavailable report. This is the observed hole above.
+- Replay the Rust reference package before and after the reader change at `f79836c39`, `3d48da114` and `dfdf3bc47`. These are the initial source, public-check and Rust source edits I found in Git history. The prior Rust record has a manifest replay fixture without a per-commit reference result list. Compare each full selected and unverified set with parent package code and the replayed commit's other inputs. Name each difference. Any dropped known link is a defect. Distinguish loss of a known link from retirement of the old unconditional retry on a now-partial test. [Earlier Rust record](archive/2026-12-09-test-coupling-five-readers.md).
+- On Cairn's Python 3.13.13 environment run `python -B dev/tools/test_graph.py run --files tests/test_test_graph_git_reads.py` and the committed handoff `coverage BASE HEAD`. Use `select` for the affected-file batch. Compare the reader and guide twins, validate the changed lock, and run the prose gates. The fixture exercises the reader without invoking Cargo.
+
+<!-- cairn:slot acceptance-doc-tooling -->
+  Cairn's doc surface is mostly hand-authored Markdown read on GitHub;
+  the doc tooling is drift-prevention, not generation:
+  - **Snippet-sync** — `python dev/tools/sync_doc_snippets.py` pulls
+    fenced blocks from runnable example sources into docs; update the
+    source, then run the sync (never hand-edit a synced block).
+  - **Prose-integrity gate** — `python tests/check_cairn.py` resolves
+    every internal Markdown link / anchor and every claim-path; it is
+    the doc smoke for any Markdown change.
+  - **Link check** — `python dev/tools/link_check.py` for the broader
+    cross-reference sweep.
+  There is no schema-render generator; a plan that introduces one names
+  its source + render command here.
+  <!-- cairn:end acceptance-doc-tooling -->
+
+<!-- cairn:slot verification-commands -->
+Run applicable standing prose gates for prose. Keep canonical runtimes and standing project checks in their
+existing homes.
+
+
+<!-- cairn:end verification-commands -->
+
+## Plan review -- <reviewer> -- <YYYY-MM-DD>
+
+One review of the plan. Say what you did, what did not work, and what would fix
+it. The review is its findings and gives no verdict; the author answers each
+finding and moves the plan on. A review is about 300 words of the reviewer's own
+text.
+
+**Foundations** (one line each):
+
+1. **What already exists?** <check the planned symbols list against code that already does this, or part of it>
+2. **Is the arc complete?** <what else has to change for this to work end to end: callers, twins, shipped copies, documents>
+3. **Is there a simpler set of changes, including fewer tests?** <one that delivers the same thing>
+
+A plan review does not reopen whether the idea should happen.
+
+## Code review -- <reviewer> -- <YYYY-MM-DD>
+
+One review of the code, in the same form. Does every new or changed public function carry a `Promises:` block, and is any function or method called from outside its module, file or class (not counting tests) still named private?
+
+Compare the symbols actually added with the planned symbols list. For each
+unplanned symbol, make the same comparison using shared words and, where the
+architecture-review module is installed, code-shape leads from `--recommend`.
+Record "planned symbols checked:" followed by the entries found, or "none".
+
+## Implementation closeout -- <agent> -- <YYYY-MM-DD>
+
+Whether it works, what was not done, and where each leftover went. Write each
+leftover as `Remaining: <what>`, ending `Home: <issue, board row, proposal or
+the Maintainer's quoted word>`. What changed and the checks run go in the commit
+messages.
+
+## Plan costs
+
+<!-- The archive command fills this table from saved measurements. -->
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
