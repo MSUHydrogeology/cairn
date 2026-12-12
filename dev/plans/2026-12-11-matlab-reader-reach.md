@@ -3,7 +3,7 @@
 <!-- claim-check-allow: tests/+lhmtest/TestCase.m, tests/+lhmtest/ -->
 
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-matlab-reader-reach.md](../proposals/archive/2026-12-11-claude-matlab-reader-reach.md) (#133), accepted at standard tier, widened by the Maintainer to every language reader and split into a series of plans
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/testing.md`; `dev/rules/protected-surfaces.md` (shipped Python templates); `dev/agent_collaboration.md` > "Review rules" (test tooling is not a high-risk surface), "Verification" and "Cairn Plain Language"
@@ -197,12 +197,15 @@ I relied on the recorded graph run and replay. I ran no MATLAB process or second
 1. I accept the missed bare name in literal evaluation. The repair keeps the existing token path and uses the current literal evaluation test row for the spelling that was missed.
 2. I accept the naming mismatch. The three calls predate this plan, which specifies no new public name. The [per-file reader plan](2026-12-12-per-file-reader-reach.md) now owns renaming the three shared calls as part of its selector and coverage changes. That work stays in v0.11.1.
 
-## Implementation closeout -- <agent> -- <YYYY-MM-DD>
+## Implementation closeout -- Codex -- 2026-12-12
 
-Whether it works, what was not done, and where each leftover went. Write each
-leftover as `Remaining: <what>`, ending `Home: <issue, board row, proposal or
-the Maintainer's quoted word>`. What changed and the checks run go in the commit
-messages.
+`f39c8ed99` fixes the missing link for a literal zero-input call such as `eval('later')`. A change to the helper's promise selects the test and changes its key. The existing test row guards that outcome. The disposable probe kept the parenthesized form working and reported a computed form as partial. `af234932d` finalizes the installed reader, and installation integrity verified 157 files.
+
+I reran only `test_graph.py run -n 4 --files tests/test_test_graph_matlab_reader.py` on macOS with Python 3.13.13. The file is green, with 37 tests passed in 0.75 seconds. `coverage 09f84233e af234932d` exited 0. The final six MATLAB replay pairs match the baseline, including their unverified lists. I did not run the adopter checkout, a MATLAB program or a second host for this reader plan.
+
+Remaining: Give the three existing shared selector calls public names and promises. Home: [Per-file reader plan](2026-12-12-per-file-reader-reach.md).
+
+Remaining: Apply and verify the same reader outcomes across the other nine languages. Home: [Step 7 of the v0.11.1 board](../PLANNING.md#v0111) and its five linked plans.
 
 ## Plan costs
 
