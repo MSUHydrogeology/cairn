@@ -7,13 +7,54 @@ Guards:
 - install._scaffold.security._remove_unchanged_file
 - install._scaffold.security._assert_safe_write
 - templates/skills/_lib/git_read.py
+- install._scaffold.cli.main
+- install._scaffold.config._CORE_MAPPINGS
+- install._scaffold.config._MODULE_MAPPINGS
+- install._scaffold.config._RETIRED_INSTALLS
+- install._scaffold.config._SKILLS_MAPPINGS
+- install._scaffold.config.expand_preset
+- install._scaffold.install._install_one
+- install._scaffold.install.install_core
+- install._scaffold.install.install_manifest
+- install._scaffold.install.install_skills
+- install._scaffold.install.install_onboarding
+- install._scaffold.install.write_install_lockfile
+- install._scaffold.install.preflight_scientific_starter
+- install._scaffold.lockfile._emit_lock_yaml
+- install._scaffold.lockfile._sha256_hex
+- install._scaffold.lockfile.read_lockfile
+- install._scaffold.lockfile._KEPT_EXISTING_DSTS
+- install._scaffold.lockfile._LIVING_STATE_DSTS
+- install._scaffold.security._read_regular_bytes
+- install/_scaffold/upgrade.py
+- install/_scaffold/layout_migration.py
+- install/verify_integrity.py
+- templates/core/gitattributes.txt
+- templates/core/dev/PLANNING.md
+- templates/core/dev/agent_collaboration.md
+- templates/modules/team-gated/architecture_review_template.md
+- templates/modules/team-gated/issue-capture.md
+- templates/onboarding/solo-greenfield.md
+- templates/skills/_lib/board.py
 
 Whole-file guard reasons:
 templates/skills/_lib/git_read.py -- the retired-file evidence checks exercise the guarded Git read, its environment, its output and its time limits.
+install/_scaffold/upgrade.py — the focused protected cases exercise the public finalize, stage, apply, lock initialization and architecture recorder through this file.
+install/_scaffold/layout_migration.py — the layout move participates in the occupied-destination decision for the board tool.
+install/verify_integrity.py — the kept-file and attributes cases check actual integrity verdicts after on-disk edits.
+templates/core/gitattributes.txt — the lock and verifier use attributes installed from this template.
+templates/core/dev/PLANNING.md — the lock-refusal case checks that the planning file was still installed.
+templates/core/dev/agent_collaboration.md — the scientific starter case protects the installed guide when its saved base is damaged.
+templates/modules/team-gated/architecture_review_template.md — the installed rubric and its matching saved bytes form the recorder's write-set fixture.
+templates/modules/team-gated/issue-capture.md — the legacy-profile fixture carries the actual installed module page alongside the forge tools.
+templates/onboarding/solo-greenfield.md — its task list is the source of the pointer that must be suppressed when the lock write fails.
+templates/skills/_lib/board.py — these collision cases depend on the actual shipped content of the board tool at the occupied path.
 """
 
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 import shlex
 import shutil
@@ -27,10 +68,14 @@ import pytest
 
 from install._scaffold import security as SEC
 from install._scaffold import upgrade as U
+from install import scaffold as s
+from install import verify_integrity
+from install._scaffold import config as C
 from tests._repo_root import repository_root
 from tests._windows_programs import make_symlink
 
 ROOT = repository_root(Path(__file__))
+TEMPLATES_ROOT = ROOT / "templates"
 
 
 posix_only = pytest.mark.skipif(
@@ -872,3 +917,787 @@ def test_the_walk_runs_only_when_open_unlink_rmdir_and_stat_all_take_dir_fd(
         calls.clear()
         assert _removal(path, target, _after_walk=lambda: calls.append("walked")) == "removed"
     assert calls == []
+
+
+def _upgrade_project_state(target: Path, *flags: str) -> int:
+    return U.cmd_upgrade(["--target", str(target), "--cairn-root", str(ROOT), *flags])
+
+
+def _install_solo_project(target: Path) -> int:
+    config = target / "profile.yml"
+    config.write_text(
+        "project_name: Demo\ntest_command: pytest\npreset: solo-greenfield\n",
+        encoding="utf-8",
+    )
+    return s.main([
+        "--config", str(config), "--target", str(target),
+        "--cairn-root", str(ROOT), "--allow-dev",
+    ])
+
+
+# Finalize and integrity checks for an older living-state record
+
+
+LOCK_REL = "dev/.cairn/cairn-lock.yml"
+
+
+LEDGER = "dev/.cairn/cairn_foldback.md"
+
+
+ROWS = {row[1]: row for row in C._RETIRED_INSTALLS}
+
+
+SHIPPED_LEDGER = b"# Fold-back ledger\n"
+
+
+EDITED_LEDGER = SHIPPED_LEDGER + b"\n## Candidate\n\nAn entry the project wrote.\n"
+
+
+PROFILE = (
+    "project_name: FinalizeLivingStateTest\n"
+    "test_command: pytest\n"
+    "python_package: finalize_living_state_test\n"
+    "preset: solo-greenfield\n"
+)
+
+
+assert LEDGER in ROWS, "the ledger is no longer on the retired list; update this file"
+assert LEDGER not in s._LIVING_STATE_DSTS, "the ledger is living state again; the defect is gone"
+
+
+def _state_digest(data: bytes) -> str:
+    return "sha256:" + hashlib.sha256(data).hexdigest()
+
+
+def _ledger_git(project: Path, *args: str) -> None:
+    subprocess.run(
+        ["git", "-C", str(project), "-c", "user.name=t", "-c", "user.email=t@t",
+         "-c", "commit.gpgsign=false", *args],
+        capture_output=True, text=True, check=True)
+
+
+def _commit_all(project: Path) -> None:
+    _ledger_git(project, "add", "-A")
+    _ledger_git(project, "commit", "-q", "--allow-empty", "-m", "state")
+
+
+def _lock(project: Path) -> dict:
+    lock = s.read_lockfile(project)
+    assert lock is not None
+    return lock
+
+
+def _record(project: Path, dst: str) -> dict:
+    return next(r for r in _lock(project)["files"] if r["dst"] == dst)
+
+
+def _edit_records(project: Path, edit) -> None:
+    lock = _lock(project)
+    edit(lock["files"])
+    # LF, as the installer writes it: the project's `.gitattributes` asks for LF
+    # and the dirty-tree check hashes the bytes it finds.
+    (project / LOCK_REL).write_text(s._emit_lock_yaml(lock), encoding="utf-8", newline="\n")
+
+
+@pytest.fixture(scope="module")
+def pristine_ledger_install(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    base = tmp_path_factory.mktemp("pristine")
+    target = base / "project"
+    target.mkdir()
+    profile = base / "profile.yml"
+    profile.write_text(PROFILE, encoding="utf-8")
+    assert s.main(["--config", str(profile), "--target", str(target),
+                   "--cairn-root", str(ROOT), "--allow-dev"]) == 0
+    _ledger_git(target, "init", "-q", "-b", "main")
+    _commit_all(target)
+    return target
+
+
+@pytest.fixture
+def retired_ledger_project(pristine_ledger_install: Path, tmp_path: Path) -> Path:
+    """A project from v0.3.0: its lockfile records an edited fold-back ledger."""
+    copy = tmp_path / "project"
+    shutil.copytree(pristine_ledger_install, copy, symlinks=True)
+    (copy / LEDGER).write_bytes(EDITED_LEDGER)
+    _edit_records(copy, lambda files: files.append({
+        "dst": LEDGER, "src": ROWS[LEDGER][0], "verbatim": False,
+        "hash": _state_digest(SHIPPED_LEDGER), "base_hash": _state_digest(SHIPPED_LEDGER),
+        "living_state": True}))
+    _commit_all(copy)
+    return copy
+
+
+def _finalize(capsys: pytest.CaptureFixture[str], project: Path, *paths: str) -> int:
+    code = _upgrade_project_state(project, "--finalize", *paths)
+    capsys.readouterr()
+    return code
+
+
+def _integrity(capsys: pytest.CaptureFixture[str], project: Path) -> tuple[int, str]:
+    code = verify_integrity.verify(project)
+    captured = capsys.readouterr()
+    return code, captured.out + captured.err
+
+
+def test_a_bare_finalize_leaves_an_edited_retired_ledger_and_its_flag_alone(
+    retired_ledger_project: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    before = _record(retired_ledger_project, LEDGER)
+    assert _finalize(capsys, retired_ledger_project) == 0
+    assert _record(retired_ledger_project, LEDGER) == before
+    assert before["living_state"] is True
+
+
+def test_the_flag_stays_on_a_path_the_integrity_check_still_lists(
+    retired_ledger_project: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    allowed = "dev/PLANNING.md"
+    assert allowed in s._LIVING_STATE_DSTS
+    assert _finalize(capsys, retired_ledger_project, allowed) == 0
+    assert _record(retired_ledger_project, allowed)["living_state"] is True
+
+
+def test_a_stray_flag_on_a_file_that_is_not_retired_stays_and_still_fails_the_check(
+    retired_ledger_project: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    plain = "dev/README.md"
+    assert plain not in ROWS and plain not in s._LIVING_STATE_DSTS
+
+    def flag(files: list) -> None:
+        for record in files:
+            if record["dst"] == plain:
+                record["living_state"] = True
+
+    _edit_records(retired_ledger_project, flag)
+    assert _finalize(capsys, retired_ledger_project, plain) == 0
+    assert _record(retired_ledger_project, plain)["living_state"] is True
+    code, text = _integrity(capsys, retired_ledger_project)
+    assert code == 1
+    assert f"illegal living_state opt-out: {plain}" in text
+
+
+# Initial lock records for forge label tools
+
+
+_SRC = ROOT / "templates" / "modules" / "team-gated" / "issue-capture"
+
+
+_TOOLS = ("github", "gitlab")
+
+
+_FULL_PROFILE = (
+    'project_name: "Demo"\ntest_command: "pytest"\n{forge}'
+    "age: greenfield\nsize: small\ncomplexity: simple\nlanguage: single\n"
+    "human_team: solo\nagent_team: single\n"
+)
+
+
+def _tool(target: Path, forge: str) -> Path:
+    return target / "dev" / "tools" / f"bootstrap_{forge}_labels.py"
+
+
+def _on_disk(target: Path) -> list[str]:
+    return [f for f in _TOOLS if _tool(target, f).exists()]
+
+
+def _locked(target: Path) -> list[str]:
+    lock = s.read_lockfile(target)
+    assert lock is not None
+    return sorted(f for f in _TOOLS
+                  if any(r["dst"] == f"dev/tools/bootstrap_{f}_labels.py"
+                         for r in lock["files"]))
+
+
+def _set_profile(target: Path, forge: str | None) -> None:
+    path = target / "dev" / ".cairn" / "profile.yml"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(_FULL_PROFILE.format(
+        forge=f"forge: {forge}\n" if forge else ""), encoding="utf-8")
+
+
+@pytest.mark.parametrize("have", [["github"], ["gitlab"], ["github", "gitlab"], []])
+def test_init_lock_records_exactly_the_files_on_disk(
+        tmp_path: Path, have: list[str]) -> None:
+    # A legacy project has a profile and installed files but no lock yet.
+    # Keep the module itself present so this still exercises the tool roster
+    # for a project which already adopted issue capture.
+    module = tmp_path / "dev/modules/issue-capture.md"
+    module.parent.mkdir(parents=True)
+    shutil.copyfile(ROOT / "templates/modules/team-gated/issue-capture.md", module)
+    (tmp_path / "dev/tools").mkdir()
+    for forge in have:
+        shutil.copy(_SRC / f"bootstrap_{forge}_labels.py", _tool(tmp_path, forge))
+    _set_profile(tmp_path, None)
+    assert _upgrade_project_state(tmp_path, "--init-lock") == 0
+    assert _on_disk(tmp_path) == have == _locked(tmp_path)
+
+
+# Attributes-file ownership and integrity
+
+
+def test_no_other_differing_file_gets_the_exemption(tmp_path: Path) -> None:
+    target = tmp_path.resolve()
+    target.mkdir(parents=True, exist_ok=True)
+    (target / "dev" / "tools").mkdir(parents=True)
+    (target / "dev" / "tools" / "board.py").write_bytes(b"planted\n")
+    (target / "NOTICE.md").write_bytes(b"planted\n")
+    (target / ".gitattributes").write_bytes(b"# mine\n")
+    assert _install_solo_project(target) == 0
+    assert (target / "dev" / "tools" / "board.py").read_bytes() == b"planted\n"
+    assert (target / ".gitattributes").read_bytes() == b"# mine\n"
+    assert not (target / "dev" / ".cairn" / "cairn-lock.yml").exists()
+
+
+def test_verify_integrity_accepts_an_edited_copy(tmp_path: Path) -> None:
+    target = tmp_path.resolve()
+    assert _install_solo_project(target) == 0
+    attrs = target / ".gitattributes"
+    attrs.write_bytes(attrs.read_bytes() + b"*.csv -text\n")
+    assert verify_integrity.verify(target) == 0
+    board = target / "dev" / "tools" / "board.py"
+    board.write_bytes(board.read_bytes() + b"\n# changed\n")
+    assert verify_integrity.verify(target) != 0
+
+
+# Onboarding lock and retired helper records
+
+
+POINTER = (
+    "Your next tasks and decisions are in `dev/PLANNING.md` under Onboarding. "
+    "Ask your agent about invoking the session start skill to begin working "
+    "through them.")
+
+
+OLD_HELPER_DSTS = ("scripts/onboarding_activate.py",) + tuple(
+    f"scripts/_onboarding/{name}.py" for name in (
+        "__init__", "activation", "cli", "prompts", "security", "shared",
+        "slotparse", "triggers"))
+
+
+def _install_onboarding_fixture(target: Path, preset: str | None, agent_team: str | None = None,
+             extra: tuple[str, ...] = ()) -> int:
+    """Install through the real CLI; ``preset`` None is the no-profile path."""
+    target.mkdir(parents=True, exist_ok=True)
+    lines = ["project_name: InstallTimeOnboarding", "test_command: pytest"]
+    if preset is None:
+        lines += ["modules:", "  - reflections"]
+    else:
+        lines.append(f"preset: {preset}")
+    if agent_team is not None:
+        lines.append(f"agent_team: {agent_team}")
+    cfg = target.parent / f"{target.name}-profile.yml"
+    cfg.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return s.main(["--config", str(cfg), "--target", str(target),
+                   "--cairn-root", str(ROOT), *extra])
+
+
+def _old_helper_project(target: Path) -> dict[str, bytes]:
+    """An install plus the nine retired files and their lockfile records.
+
+    The installer can no longer write them, so they are synthesized. Each
+    record has the field set of a real verbatim record (control below); the
+    source path names a template that no longer exists, which is what makes
+    the planner read it as removed upstream.
+    """
+    assert _install_onboarding_fixture(target, "solo-greenfield") == 0
+    lock = s.read_lockfile(target)
+    assert lock is not None
+    template = next(r for r in lock["files"]
+                    if r["dst"] == "dev/tools/claim_check.py")
+    contents: dict[str, bytes] = {}
+    for dst in OLD_HELPER_DSTS:
+        data = f"# retired helper file {dst}\n".encode()
+        (target / dst).parent.mkdir(parents=True, exist_ok=True)
+        (target / dst).write_bytes(data)
+        src = ("modules/default-on/onboarding_activate.py"
+               if dst == OLD_HELPER_DSTS[0]
+               else "modules/default-on/_onboarding/" + dst.rsplit("/", 1)[1])
+        record = {"base_hash": _state_digest(data), "dst": dst, "hash": _state_digest(data),
+                  "src": src, "verbatim": True}
+        assert set(record) == set(template), "control: same field set as a real record"
+        lock["files"].append(record)
+        contents[dst] = data
+    (target / "dev/.cairn/cairn-lock.yml").write_text(
+        s._emit_lock_yaml(lock), encoding="utf-8")
+    return contents
+
+
+def test_it_is_absent_and_the_refusal_stands_when_the_lockfile_is_refused(
+        tmp_path: Path, capsys) -> None:
+    target = tmp_path / "t"
+    target.mkdir()
+    (target / "AGENTS.md").write_text("# my own agents file\n", encoding="utf-8")
+    assert _install_onboarding_fixture(target, "solo-greenfield") == 0
+    captured = capsys.readouterr()
+    assert "NOT written" in captured.err, "control: the lockfile was refused"
+    assert (target / "dev/PLANNING.md").is_file()
+    assert POINTER not in captured.out
+    assert "Wrote dev/.cairn/cairn-lock.yml" not in captured.out
+
+
+@pytest.mark.parametrize("force", ((), ("--force",)))
+def test_deleting_one_of_the_nine_is_cleared_by_finalize_and_names_it(
+        tmp_path: Path, capsys, force: tuple[str, ...]) -> None:
+    target = tmp_path / "project"
+    _old_helper_project(target)
+    (target / OLD_HELPER_DSTS[3]).unlink()
+    capsys.readouterr()
+    assert _upgrade_project_state(target, "--finalize", *force) == 0
+    assert OLD_HELPER_DSTS[3] in capsys.readouterr().out
+    kept = {r["dst"] for r in s.read_lockfile(target)["files"]}
+    assert OLD_HELPER_DSTS[3] not in kept
+    assert set(OLD_HELPER_DSTS) - {OLD_HELPER_DSTS[3]} <= kept
+
+
+def test_a_committed_edit_to_one_of_the_nine_is_named_and_exits_one(
+        tmp_path: Path, capsys) -> None:
+    target = tmp_path / "project"
+    _old_helper_project(target)
+    assert verify_integrity.main(["--target", str(target)]) == 0, "control"
+
+    def git(*args: str) -> None:
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t",
+                        "-c", "commit.gpgsign=false", *args],
+                       cwd=target, check=True, capture_output=True)
+
+    git("init", "-q")
+    git("add", "-A")
+    git("commit", "-q", "-m", "install")
+    edited = target / OLD_HELPER_DSTS[2]
+    edited.write_text("# edited after install\n", encoding="utf-8")
+    git("commit", "-q", "-am", "edit one retired file")
+    capsys.readouterr()
+    assert verify_integrity.main(["--target", str(target)]) == 1
+    captured = capsys.readouterr()
+    assert (f"modified (hash mismatch): {OLD_HELPER_DSTS[2]}"
+            in captured.out + captured.err)
+
+
+# Scientific starter preflight and promotion
+
+
+GUIDE = "dev/agent_collaboration.md"
+
+
+NOTEBOOK = json.dumps({
+    "nbformat": 4, "nbformat_minor": 5, "metadata": {},
+    "cells": [{"id": "reference", "cell_type": "code", "execution_count": 1, "metadata": {},
+               "source": "print(3 + 4)", "outputs": [
+                   {"name": "stdout", "output_type": "stream", "text": "7\n"},
+               ]}],
+}).encode()
+
+
+def _install_starter(project):
+    return s.main(["--config", str(ROOT / "install/profiles/scientific-starter.yml"),
+                          "--target", str(project), "--cairn-root", str(ROOT),
+                          "--allow-dev", "--non-interactive"])
+
+
+def _promotion_profile(project, preset):
+    (project / "dev/.cairn/profile.yml").write_text(
+        f"preset: {preset}\nproject_name: Scientific starter\n"
+        'test_command: "Use the project\'s recorded result check"\n', encoding="utf-8",
+    )
+
+
+def _starter_project(tmp_path):
+    project = tmp_path.resolve()
+    (project / "reference.ipynb").write_bytes(NOTEBOOK)
+    (project / "RULES.md").write_bytes(b"# My local rules\nUse millimetres.\n")
+    return project
+
+
+_requires_starter_source = pytest.mark.skipif(
+    not (ROOT / "install/scaffold.py").exists(), reason="Cairn scaffold sources are unavailable",
+)
+
+
+@_requires_starter_source
+def test_promotion_cannot_advance_past_a_damaged_guide_base(tmp_path):
+    project = _starter_project(tmp_path)
+    assert _install_starter(project) == 0
+    guide = (project / GUIDE).read_bytes()
+    lock_bytes = (project / LOCK_REL).read_bytes()
+    (project / "dev/.cairn/base" / GUIDE).write_bytes(b"An unverified merge base\n")
+    _promotion_profile(project, "solo-greenfield")
+    assert _upgrade_project_state(project, "--stage") == 0
+    metadata = json.loads((project / "dev/.cairn-upgrade/stage-metadata.json").read_bytes())
+    assert GUIDE in metadata["review_only"]
+    assert _upgrade_project_state(project, "--apply", "--ack-review-only") != 0
+    assert (project / GUIDE).read_bytes() == guide
+    assert (project / LOCK_REL).read_bytes() == lock_bytes
+
+
+@_requires_starter_source
+def test_starter_checks_late_destination_before_writing(tmp_path):
+    project = _starter_project(tmp_path)
+    collision = project / "dev/.cairn/base"
+    collision.mkdir(parents=True)
+    (collision / "owner.txt").write_bytes(b"keep me")
+    before = set(project.rglob("*"))
+    assert _install_starter(project) != 0
+    assert set(project.rglob("*")) == before
+    assert (collision / "owner.txt").read_bytes() == b"keep me"
+
+
+# Skill upgrade stage and write refusals
+
+
+SKILL_START = ".agents/skills/session-start/SKILL.md"
+
+
+METER = "dev/tools/meter.py"
+
+
+def _install_skills_fixture(target: Path) -> None:
+    cfg = target / "profile.yml"
+    cfg.write_text(
+        "project_name: Demo\ntest_command: pytest\nmodules: []\n",
+        encoding="utf-8",
+    )
+    assert s.main([
+        "--config", str(cfg), "--target", str(target),
+        "--cairn-root", str(ROOT), "--allow-dev",
+    ]) == 0
+
+
+SKILL_END = ".agents/skills/session-end/SKILL.md"
+
+
+LIFECYCLE = "dev/tools/session.py"
+
+
+_SKILL_DSTS = {SKILL_START, SKILL_END, LIFECYCLE, METER}
+
+
+def _make_pre_skills(target: Path) -> None:
+    """Mutate a freshly-installed tree to look like a **pre-skills adopter**:
+    drop the skills entries from the lockfile and delete the on-disk skill
+    files + their base caches, so the lockfile no longer knows the skills exist
+    (the state an adopter who bootstrapped before skills lands in)."""
+    import shutil
+
+    lock = s.read_lockfile(target)
+    lock["files"] = [r for r in lock["files"] if r["dst"] not in _SKILL_DSTS]
+    (target / "dev" / ".cairn").mkdir(parents=True, exist_ok=True)
+    (target / "dev" / ".cairn" / "cairn-lock.yml").write_text(
+        s._emit_lock_yaml(lock), encoding="utf-8")
+    for rel in (".agents", LIFECYCLE, METER, "dev/.cairn/base/.agents"):
+        p = target / rel
+        if p.is_dir():
+            shutil.rmtree(p)
+        elif p.exists():
+            p.unlink()
+
+
+_OUTSIDE_BYTES = b"# a file that belongs to someone else\nalias ll='ls -l'\n"
+
+
+_REMEDY = "replace the link with a regular file, then re-run"
+
+
+def _link_gitignore_outside(target: Path, outside: Path) -> None:
+    """Replace the installed ``.gitignore`` with a link to *outside*."""
+    outside.parent.mkdir(parents=True, exist_ok=True)
+    outside.write_bytes(_OUTSIDE_BYTES)
+    (target / ".gitignore").unlink()
+    make_symlink(target / ".gitignore", outside)
+
+
+_requires_skill_templates = pytest.mark.skipif(
+    not (ROOT / "templates/skills").exists(), reason="templates/skills not available",
+)
+
+
+@_requires_skill_templates
+def test_stage_metadata_new_entries_are_refs_only(tmp_path: Path):
+    """Plan-review rec 4b: stage-metadata carries only references for new-core
+    files (src / verbatim / base_cache), never file bodies."""
+    import json
+
+    target = tmp_path.resolve()
+    _install_skills_fixture(target)
+    _make_pre_skills(target)
+    assert s.main([
+        "upgrade", "--target", str(target),
+        "--cairn-root", str(ROOT), "--stage",
+    ]) == 0
+
+    meta = json.loads(
+        (target / "dev/.cairn-upgrade/stage-metadata.json").read_text())
+    new_entries = meta["new_entries"]
+    assert _SKILL_DSTS <= set(new_entries)
+    for info in new_entries.values():
+        assert set(info) <= {"src", "verbatim", "base_cache"}, info
+
+
+@_requires_skill_templates
+def test_stage_over_a_linked_gitignore_refuses_before_staging_anything(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str],
+):
+    """``--stage`` seeds the ignore entry for its review surface as its last
+    step. A linked ``.gitignore`` must stop it before the review surface is
+    written, not after: a stage that exists but could not be ignored invites a
+    broad ``git add`` to commit it."""
+    target = tmp_path.resolve()
+    _install_skills_fixture(target)
+    _make_pre_skills(target)
+    outside = tmp_path / "elsewhere" / "startup-file"
+    _link_gitignore_outside(target, outside)
+    lock_path = target / "dev" / ".cairn" / "cairn-lock.yml"
+    lock_before = lock_path.read_bytes()
+    capsys.readouterr()
+
+    rc = s.main(["upgrade", "--target", str(target),
+                 "--cairn-root", str(ROOT), "--stage"])
+
+    err = capsys.readouterr().err
+    assert rc == 2, err
+    assert ".gitignore seed refused (containment)" in err
+    assert "symlinked destination" in err
+    assert _REMEDY in err
+    assert not (target / "dev" / ".cairn-upgrade").exists()
+    assert lock_path.read_bytes() == lock_before
+    assert outside.read_bytes() == _OUTSIDE_BYTES
+
+
+@_requires_skill_templates
+def test_apply_over_a_linked_gitignore_refuses_before_applying_anything(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str],
+):
+    """An upgrade that adds skills seeds ``.gitignore`` after the files are
+    swapped in and the lockfile has advanced. A link planted after ``--stage``
+    must stop ``--apply`` before the first of those writes: a refusal that
+    arrives once the upgrade is applied reports a failure for work that
+    happened. The stage is left intact so the apply can be re-run once the
+    link is replaced."""
+    target = tmp_path.resolve()
+    _install_skills_fixture(target)
+    _make_pre_skills(target)
+    base = ["upgrade", "--target", str(target), "--cairn-root", str(ROOT)]
+    assert s.main(base + ["--stage"]) == 0
+    stage_meta = target / "dev" / ".cairn-upgrade" / "stage-metadata.json"
+    stage_before = stage_meta.read_bytes()
+    # The apply's first write is the profile self-heal, which materializes the
+    # committed config from a lockfile profile when the config is absent. Set
+    # that up so a refusal that came after it would show.
+    lock_path = target / "dev" / ".cairn" / "cairn-lock.yml"
+    lock = s.read_lockfile(target)
+    lock["profile"] = {"axes": {
+        "age": "greenfield", "size": "small", "complexity": "simple",
+        "language": "single", "human_team": "solo", "agent_team": "single"}}
+    lock_path.write_text(s._emit_lock_yaml(lock), encoding="utf-8")
+    profile_path = target / "dev" / ".cairn" / "profile.yml"
+    profile_path.unlink(missing_ok=True)
+    outside = tmp_path / "elsewhere" / "startup-file"
+    _link_gitignore_outside(target, outside)
+    lock_before = lock_path.read_bytes()
+    capsys.readouterr()
+
+    rc = s.main(base + ["--apply"])
+
+    err = capsys.readouterr().err
+    assert rc == 2, err
+    assert ".gitignore seed refused (containment)" in err
+    assert "symlinked destination" in err
+    assert _REMEDY in err
+    assert not (target / SKILL_START).exists(), "the staged skills were applied"
+    assert not (target / LIFECYCLE).exists(), "the staged skills were applied"
+    assert lock_path.read_bytes() == lock_before, "the lockfile advanced"
+    assert not profile_path.exists(), "the profile self-heal wrote before the refusal"
+    assert stage_meta.read_bytes() == stage_before, "the stage was consumed"
+    assert outside.read_bytes() == _OUTSIDE_BYTES
+
+
+@_requires_skill_templates
+def test_plan_over_a_linked_gitignore_stays_read_only_and_unaffected(
+    tmp_path: Path,
+):
+    """``--plan`` writes nothing, so a linked ``.gitignore`` is not its
+    business."""
+    target = tmp_path.resolve()
+    _install_skills_fixture(target)
+    _make_pre_skills(target)
+    outside = tmp_path / "elsewhere" / "startup-file"
+    _link_gitignore_outside(target, outside)
+    lock_path = target / "dev" / ".cairn" / "cairn-lock.yml"
+    lock_before = lock_path.read_bytes()
+
+    rc = s.main(["upgrade", "--target", str(target),
+                 "--cairn-root", str(ROOT), "--plan"])
+
+    assert rc == 0
+    assert not (target / "dev" / ".cairn-upgrade").exists()
+    assert lock_path.read_bytes() == lock_before
+    assert outside.read_bytes() == _OUTSIDE_BYTES
+
+
+# Architecture review record move
+
+
+ARCH_OLD = "dev/architecture_review.md"
+
+
+ARCH_NEW = "dev/measurement/architecture_review.md"
+
+
+ARCH_SOURCE = "modules/team-gated/architecture_review_template.md"
+
+
+ARCH_RECORD = ("--record-move", "architecture-review")
+
+
+def _install_architecture_fixture(
+    target: Path, *, modules: tuple[str, ...] = ("documentation-plan", "content-security"),
+) -> None:
+    """Install the module whose historical move the test exercises."""
+    cfg = target / "profile.yml"
+    cfg.write_text(
+        "project_name: Moved\ntest_command: pytest\nmodules:\n"
+        + "".join(f"  - {module}\n" for module in modules),
+        encoding="utf-8",
+    )
+    assert s.main(["--config", str(cfg), "--target", str(target),
+                          "--cairn-root", str(ROOT), "--non-interactive"]) == 0
+
+
+def _write_architecture_lock(target: Path, lock: dict) -> None:
+    # Bytes, not text: on Windows write_text would add CRLF, which the edit check
+    # then reads as an unsaved edit after a commit made from LF bytes.
+    (target / LOCK_REL).write_bytes(s._emit_lock_yaml(lock).encode("utf-8"))
+
+
+def _tree(root: Path) -> dict[str, bytes]:
+    """Every file, folder and link under root, by relative path."""
+    out: dict[str, bytes] = {}
+    for dirpath, dirnames, filenames in os.walk(root):
+        for name in dirnames + filenames:
+            path = Path(dirpath) / name
+            key = path.relative_to(root).as_posix()
+            if path.is_symlink():
+                out[key] = b"link:" + os.readlink(path).encode("utf-8")
+            elif path.is_dir():
+                out[key + "/"] = b"dir"
+            else:
+                out[key] = path.read_bytes()
+    return out
+
+
+def _architecture_record(lock: dict) -> dict:
+    record, = (row for row in lock["files"] if row["src"] == ARCH_SOURCE)
+    return record
+
+
+def _old_architecture_review(target: Path, *, recovered: bool = False) -> None:
+    _install_architecture_fixture(target, modules=("architecture-review",))
+    lock = _lock(target)
+    record = _architecture_record(lock)
+    os.replace(target / ARCH_NEW, target / ARCH_OLD)
+    original_cache = target / record["base_cache"]
+    if recovered:
+        cache = U._recovered_base_cache_path(ARCH_OLD, "1" * 32)
+    else:
+        cache = f"dev/.cairn/base/{ARCH_OLD}"
+    (target / cache).parent.mkdir(parents=True, exist_ok=True)
+    original_cache.replace(target / cache)
+    record.update(dst=ARCH_OLD, base_cache=cache)
+    _write_architecture_lock(target, lock)
+
+
+_requires_templates = pytest.mark.skipif(
+    not (ROOT / "templates").exists(), reason="Cairn templates not available",
+)
+
+
+@_requires_templates
+@pytest.mark.parametrize("condition", ["unrelated-cache", "occupied-cache", "same-cache",
+                                       "both-rubrics", "mixed-action", "explicit-ref"])
+def test_architecture_recorder_guards_the_move_and_its_ancestor(tmp_path, capsys, condition):
+    _old_architecture_review(tmp_path)
+    old, new = tmp_path / ARCH_OLD, tmp_path / ARCH_NEW
+    old.replace(new)
+    lock = _lock(tmp_path)
+    record = _architecture_record(lock)
+    old_cache = tmp_path / record["base_cache"]
+    new_cache = tmp_path / "dev/.cairn/base" / ARCH_NEW
+    extra = ()
+    if condition == "unrelated-cache":
+        unrelated = tmp_path / "private-notes.md"
+        unrelated.write_bytes(old_cache.read_bytes())
+        record["base_cache"] = unrelated.name
+        _write_architecture_lock(tmp_path, lock)
+    elif condition in {"occupied-cache", "same-cache"}:
+        new_cache.parent.mkdir(parents=True, exist_ok=True)
+        new_cache.write_bytes(old_cache.read_bytes() if condition == "same-cache" else b"keep these bytes")
+    elif condition == "both-rubrics":
+        old.write_bytes(b"keep this review")
+    elif condition == "mixed-action":
+        extra = ("--stage",)
+    elif condition == "explicit-ref":
+        extra = ("--to", "HEAD")
+
+    capsys.readouterr()
+    before = _tree(tmp_path)
+    rc = _upgrade_project_state(tmp_path, *ARCH_RECORD, *extra)
+    after = _tree(tmp_path)
+    if condition == "same-cache":
+        assert rc == 0
+        assert _architecture_record(_lock(tmp_path))["dst"] == ARCH_NEW
+        assert {path for path in before if before[path] != after[path]} == {LOCK_REL}
+    else:
+        assert rc != 0
+        assert after == before
+
+
+# Occupied destinations already locked to a different source
+
+
+_TARGET = "dev/tools/board.py"
+
+
+def _write_collision_lock(target: Path, lock: dict) -> None:
+    (target / "dev" / ".cairn").mkdir(parents=True, exist_ok=True)
+    (target / "dev" / ".cairn" / "cairn-lock.yml").write_text(
+        s._emit_lock_yaml(lock), encoding="utf-8")
+
+
+def _make_untracked(target: Path, *, keep_on_disk: bool = False) -> None:
+    """Mutate a freshly-installed tree so the lockfile no longer tracks the
+    target file: drop its lockfile entry and, unless `keep_on_disk`, delete the
+    file. Kept on disk it models an occupied-destination collision."""
+    lock = s.read_lockfile(target)
+    lock["files"] = [r for r in lock["files"] if r["dst"] != _TARGET]
+    _write_collision_lock(target, lock)
+    path = target / _TARGET
+    if not keep_on_disk and path.exists():
+        path.unlink()
+
+
+def _base(target: Path) -> list[str]:
+    return ["upgrade", "--target", str(target), "--cairn-root", str(ROOT)]
+
+
+def test_present_and_locked_under_another_source_is_a_distinct_conflict(tmp_path: Path):
+    # Dst tracked under ANOTHER lockfile source -> new-core-lockconflict, a
+    # provenance conflict adoption never clears (never adoptable).
+    target = tmp_path.resolve()
+    _install_solo_project(target)
+    _make_untracked(target, keep_on_disk=True)
+    (target / _TARGET).write_text("# adopter fork\n", encoding="utf-8")
+    lock = s.read_lockfile(target)
+    lock["files"].append({"src": "modules/bogus/elsewhere.py", "dst": _TARGET,
+                          "verbatim": True,
+                          "hash": "sha256:" + s._sha256_hex(b"x")})
+    _write_collision_lock(target, lock)
+
+    lock = s.read_lockfile(target)
+    plans = {p.dst: p for p in s._compute_upgrade(
+        target, ROOT, TEMPLATES_ROOT, lock, to_ref=None)[0]}
+    assert plans[_TARGET].kind == "new-core-lockconflict"
+    assert plans[_TARGET].kind not in s._ADVANCING_KINDS
+
+    # Authorizing it refuses (it is not in the live adoptable set).
+    obs = s._sha256_hex((target / _TARGET).read_bytes())
+    assert s.main(_base(target)
+                  + ["--adopt-collisions", f"{_TARGET}@{obs}@" + "0" * 64]) != 0
