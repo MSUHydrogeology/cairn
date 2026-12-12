@@ -331,7 +331,7 @@ def _cmd_stage(args) -> int:
         sys.stderr.write("intent: --plan is required with --step, --close-archive, and --end.\n")
         return 2
     try:
-        run_hash, provider, run_kind = stage_identity(
+        run_hash, provider, run_kind, unidentified = stage_identity(
             args.provider, args.run_kind, args.run, args.parent_session)
         if args.current:
             current, line = _current_stage(run_hash, log_path)
@@ -364,11 +364,10 @@ def _cmd_stage(args) -> int:
             f"intent: stage {action} (plan={record.plan!r}, "
             f"step={record.step!r}, run={record.run[:12]}...{kind_note}).\n"
         )
-    if (provider == "claude" and run_kind == "session"
-            and os.environ.get("CLAUDE_CODE_SESSION_ID", "").strip()
-            and not os.environ.get("CLAUDE_CODE_AGENT_ID", "").strip()):
-        sys.stderr.write("intent: a delegated agent cannot supply its own ID; its parent must "
-                         "have declared a step before launching it.\n")
+    if provider == "claude" and run_kind == "session" and unidentified:
+        sys.stderr.write(f"intent: this step was recorded against the session ({unidentified}). If the "
+                         "caller is a delegated agent, it may have replaced the parent's step; the "
+                         "parent should declare a step before launching it.\n")
     return 0
 
 

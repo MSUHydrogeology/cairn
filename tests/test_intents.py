@@ -273,7 +273,7 @@ def test_stage_reads_a_delegated_agent_log_only_with_meter_consent(repo):
     session_key = meter["_scoped_run_key"]("claude", "session", session)
 
     bare = repo.intent("stage", "--plan", "dev/plans/p.md", "--step", "C1", **env)
-    assert bare.returncode == 0 and "no agent log was read" in bare.stderr
+    assert bare.returncode == 0 and "no agent log was read" in bare.stderr and "recorded against the session" in bare.stderr
     assert repo.records()[-1]["run"] == session_key
 
     # Known positive: with consent the same log is read and the agent is recorded.
@@ -291,18 +291,46 @@ def test_stage_without_any_run_identity_is_refused_and_records_nothing(repo):
     assert not repo.log.exists() or repo.records() == []
 
 
-def test_stage_names_its_run_kind_and_warns_when_a_subagent_cannot_name_itself(repo):
+def test_stage_names_its_run_kind_and_warns_only_when_the_caller_is_unknown(repo):
     session = "claude-session-0003"
-    bare = repo.intent("stage", "--plan", "dev/plans/p.md", "--step", "C1",
-                       CLAUDE_CODE_SESSION_ID=session)
+    config = repo.root / "claude-config"
+    consent = repo.root / "empty-home/.cairn/meter.json"
+    consent.parent.mkdir()
+    consent.write_text('{"enabled": true}', encoding="utf-8")
+    env = {"CLAUDE_CODE_SESSION_ID": session, "CLAUDE_CONFIG_DIR": str(config)}
+    stage = ("stage", "--plan", "dev/plans/p.md", "--step", "C1")
+    # Known positive: no matching main transcript, so the caller is unknown and warns.
+    bare = repo.intent(*stage, **env)
     assert bare.returncode == 0, bare.stderr
-    assert "cannot supply its own ID" in bare.stderr
-    assert session not in bare.stderr
+    assert "recorded against the session" in bare.stderr and session not in bare.stderr
 
-    named = repo.intent("stage", "--plan", "dev/plans/p.md", "--step", "C1", "--provider", "claude",
-                        "--run-kind", "agent", "--run", "agent-native-2", "--parent-session", session)
+    transcript = config / "projects/folder" / f"{session}.jsonl"
+    transcript.parent.mkdir(parents=True)
+
+    def call(call_id, answered):
+        rows = [{"message": {"content": [{"type": "tool_use", "id": call_id, "input": {
+            "command": "python dev/tools/intent.py stage --plan dev/plans/p.md --step C1"}}]}}]
+        if answered:
+            rows.append({"message": {"content": [{"type": "tool_result", "tool_use_id": call_id}]}})
+        transcript.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+
+    # A declaration still running in the main transcript names the main session: no warning.
+    call("toolu_running", answered=False)
+    main = repo.intent(*stage, **env)
+    assert main.returncode == 0, main.stderr
+    assert "recorded against the session" not in main.stderr
+    assert repo.records()[-1]["run"] == repo.records()[-2]["run"]
+
+    # An identical declaration that already has its result is an earlier one: warn.
+    call("toolu_done", answered=True)
+    done = repo.intent(*stage, **env)
+    assert done.returncode == 0, done.stderr
+    assert "recorded against the session" in done.stderr
+
+    named = repo.intent(*stage, "--provider", "claude",
+                        "--run-kind", "agent", "--run", "agent-native-2", "--parent-session", session, **env)
     assert named.returncode == 0, named.stderr
-    assert "cannot supply its own ID" not in named.stderr
+    assert "recorded against the session" not in named.stderr
 
 
 def test_end_closes_the_current_step_and_current_reports_each_state(repo):

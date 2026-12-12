@@ -218,6 +218,39 @@ def _recent_claude_agents(session):
     return False
 
 
+def _tail_lines(path):
+    """Return the last 256 KB of a transcript as lines, or ``None`` if unreadable."""
+    try:
+        with path.open("rb") as handle:
+            handle.seek(0, os.SEEK_END)
+            handle.seek(max(0, handle.tell() - 262144))
+            return handle.read().decode("utf-8", "replace").splitlines()
+    except OSError:
+        return None
+
+
+def _latest_shell_calls(lines):
+    """Return ``(record, [(tool_use id, command), ...])`` for the newest shell call record."""
+    for line in reversed(lines):
+        if '"tool_use"' not in line or '"command"' not in line:
+            continue
+        try:
+            record = json.loads(line)
+        except ValueError:
+            continue
+        content = (record.get("message") or {}).get("content")
+        calls = [(item.get("id"), item.get("input", {}).get("command", "")) for item in content
+                 if isinstance(item, dict) and item.get("type") == "tool_use"
+                 ] if isinstance(content, list) else []
+        if calls:
+            return record, calls
+    return None, []
+
+
+def _is_declaration(text, argv):
+    return isinstance(text, str) and "intent.py" in text and all(arg in text for arg in argv)
+
+
 def _own_claude_agent_id(session, argv):
     """Find this delegated agent's native id from its own transcript.
 
@@ -234,29 +267,32 @@ def _own_claude_agent_id(session, argv):
         try:
             if path.stat().st_mtime < cutoff:
                 continue
-            with path.open("rb") as handle:
-                handle.seek(0, os.SEEK_END)
-                handle.seek(max(0, handle.tell() - 262144))
-                lines = handle.read().decode("utf-8", "replace").splitlines()
         except OSError:
             continue
-        for line in reversed(lines):
-            if '"tool_use"' not in line or '"command"' not in line:
-                continue
-            try:
-                record = json.loads(line)
-            except ValueError:
-                continue
-            content = (record.get("message") or {}).get("content")
-            commands = [item.get("input", {}).get("command", "") for item in content
-                        if isinstance(item, dict) and item.get("type") == "tool_use"
-                        ] if isinstance(content, list) else []
-            if commands:
-                if any(isinstance(text, str) and "intent.py" in text and all(arg in text for arg in argv)
-                       for text in commands) and isinstance(record.get("agentId"), str):
-                    found.add(record["agentId"])
-                break
+        lines = _tail_lines(path)
+        record, calls = _latest_shell_calls(lines or [])
+        if any(_is_declaration(text, argv) for _, text in calls) and isinstance(record.get("agentId"), str):
+            found.add(record["agentId"])
     return found.pop() if len(found) == 1 else None
+
+
+def _is_main_claude_session(session, argv):
+    """True when the main session's newest shell call is this command and is still running.
+
+    A call with a ``tool_result`` already written is an earlier, finished
+    declaration (a parent that declared and then launched a delegated agent),
+    so it does not count.
+    """
+    # Agent log folder layout read by the existing Meter adapter
+    root = Path(os.environ.get("CLAUDE_CONFIG_DIR") or "~/.claude").expanduser() / "projects"
+    for path in root.glob(f"*/{session}.jsonl"):
+        lines = _tail_lines(path)
+        _, calls = _latest_shell_calls(lines or [])
+        for call_id, text in calls:
+            if (_is_declaration(text, argv) and isinstance(call_id, str)
+                    and not any('"tool_result"' in line and json.dumps(call_id) in line for line in lines)):
+                return True
+    return False
 
 
 def stage_fingerprint(provider=None, kind=None, raw=None, parent=None):
@@ -265,10 +301,12 @@ def stage_fingerprint(provider=None, kind=None, raw=None, parent=None):
 
 
 def stage_identity(provider=None, kind=None, raw=None, parent=None):
-    """Return ``(fingerprint, provider, kind)`` for a stage.
+    """Return ``(fingerprint, provider, kind, unidentified)`` for a stage.
 
     This is the one place that decides the run kind. ``provider`` and ``kind``
     are ``None`` on the legacy fingerprint path, which names no provider.
+    ``unidentified`` is ``None`` unless a Claude step was recorded as the
+    session without positively identifying the caller; then it is the reason.
     """
     # vendor-ok: process environment names for the existing Meter adapters
     variables = {
@@ -282,8 +320,9 @@ def stage_identity(provider=None, kind=None, raw=None, parent=None):
         found = [name for name, kinds in variables.items() if len(kinds) == 1
                  and any(os.environ.get(variable, "").strip() for variable in kinds.values())]
         if len(found) != 1:
-            return run_fingerprint(raw), None, None
+            return run_fingerprint(raw), None, None, None
         provider = found[0]
+    unidentified = None
     if provider is None:
         found = [name for name, kinds in variables.items()
                  if any(os.environ.get(variable, "").strip() for variable in kinds.values())]
@@ -297,25 +336,25 @@ def stage_identity(provider=None, kind=None, raw=None, parent=None):
         if provider == "claude":
             kind = "agent" if os.environ.get(choices["agent"], "").strip() else "session"
             child = os.environ.get("CLAUDE_CODE_CHILD_SESSION", "").strip()
-            if kind == "session" and raw is None and child:
-                # The desktop app marks main sessions as child sessions too, so
-                # a missing agent transcript means "record as the session".
-                session_id = os.environ.get(choices["session"], "").strip()
+            session_id = os.environ.get(choices["session"], "").strip()
+            if kind == "session" and session_id:
+                unidentified = "the caller could not be identified"
+            if kind == "session" and raw is None and session_id:
                 own = None
                 if not _meter_enabled():
-                    print("intent: the meter is not enabled in ~/.cairn/meter.json, so no agent "
-                          "log was read; recorded as the session", file=sys.stderr)
+                    unidentified = "Meter consent is off, so no agent log was read"
                 else:
-                    for _ in range(10 if _recent_claude_agents(session_id) else 0):
+                    # The desktop app marks main sessions as child sessions too, so
+                    # a missing agent transcript means "check the main transcript".
+                    for _ in range(10 if child and _recent_claude_agents(session_id) else 0):
                         own = _own_claude_agent_id(session_id, sys.argv[1:])
                         if own is not None:
                             break
                         time.sleep(0.5)
-                    if own is None:
-                        print("intent: no delegated agent transcript matched; recorded as the session",
-                              file=sys.stderr)
-                if own is not None:
-                    kind, raw = "agent", own
+                    if own is not None:
+                        kind, raw, unidentified = "agent", own, None
+                    elif _is_main_claude_session(session_id, sys.argv[1:]):
+                        unidentified = None
         else:
             kind = next(iter(choices), None)
     if kind not in choices:
@@ -331,7 +370,7 @@ def stage_identity(provider=None, kind=None, raw=None, parent=None):
     elif parent is not None:
         raise ValueError("--parent-session is only valid for a delegated agent")
     payload = json.dumps(["run-v2", provider, kind, _clean_run_id(raw), parent], ensure_ascii=True).encode("utf-8")
-    return hashlib.sha256(payload).hexdigest(), provider, kind
+    return hashlib.sha256(payload).hexdigest(), provider, kind, unidentified
 
 
 def resolve_raw_harness_session_id(
