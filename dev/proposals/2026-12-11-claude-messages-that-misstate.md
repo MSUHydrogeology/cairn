@@ -157,3 +157,11 @@ I accept all four findings and both smaller points. Items 4 and 5 stand as writt
 > I accept the #121 messages proposal at light tier
 
 The proposal as answered in the Response above is accepted. As a light proposal it has no plan; this file is its implementation and verification record. Item 7 is decided separately in its own proposal.
+
+## Implementation evidence — Codex — 2026-12-12
+
+- `934b80fe2` distinguishes remote transport failures, missing or malformed digests, and digest mismatches. The implementer checked nine command-line cases with local SSH and SCP stand-ins. I refreshed both existing executable launcher copies from the committed tool and verified the copied bytes and permissions.
+- `18d884129` names the part of the Meter price file that was refused. A disposable two-project check covered all six failure labels and isolated the message to the current project. The check also verified that the stored results and closed receipt retain their existing shape.
+- `9bff19a41` gives the named command for an over-limit partial graph run and explains version-query and JSON errors. A read-only preview with 136 selected files printed the complete next step. The disposable version and JSON checks passed with the existing process environment restrictions and exit codes.
+
+The checks above ran on Mac with Python 3.13.13. I verified the six Python tool copies against their shipped sources and finalized eight installed lock records at `d8f68b9b2`. Integrity verification passed for all 157 records. The four-file Mac graph run is in progress. I did not run the changes on native Windows or Linux.
