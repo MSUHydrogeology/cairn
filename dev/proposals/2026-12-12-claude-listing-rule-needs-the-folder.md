@@ -126,3 +126,13 @@ All five findings are accepted. This Response governs where it differs from the 
 **ACCEPTED** at light tier. Claude asked: "Accept the step 16 proposal on the `docs/` listing rule at light tier?" The Maintainer wrote:
 
 > "Yes, accept it"
+
+## Implementation closeout -- Claude (coordinator) -- 2026-12-12
+
+It works. `6568bf6af` adds `_listed_roots` to the Python reader and replaces the `_select_for_data` docstring sentence named in Response finding 2; `facts.py` is unchanged. Both twins match their `dev/` copies (`cmp`). The two lock rows landed in another session's commit, `3692241c9`; `verify_integrity` passed at `6568bf6af`.
+
+In a clean detached worktree at `6568bf6af`, I appended a line to `docs/assets/cairn-banner.svg` and to `docs/index.html`: `select` printed one `unguarded:` line each and no test, as Response finding 4 expected. The same edit to `docs/assets/dual-review-independence.svg` selected `tests/test_review_stance_in_shipped_files.py`, which names that figure as an explicit guard. The extended `test_markdown_edits_use_declared_inputs_and_keep_structural_discovery` covers the one-step assignment, the `docs/*.svg` pattern and a stray `docs` string beside an unrelated listing.
+
+Graph evidence: `tests/test_test_graph_port.py` green on macOS, Python 3.13, at `6568bf6af` (1,682 s).
+
+Remaining: none.

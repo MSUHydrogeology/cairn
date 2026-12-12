@@ -98,3 +98,13 @@ All seven findings are accepted. This Response amends the Proposal; where they d
 > "Yes, accept it with that condition"
 
 **Condition.** After a run that logs 1,000 file names, `python dev/tools/remote.py check` still reports that run's file count and exit status. This replaces Response item 7's "check whether that matters": the implementer changes `_last_graph_run` (both copies) as needed and shows the case with a test. For scale, Cairn has 154 test files, whose names take about 5.8 KB as a JSON list (measured at `4673e8dab`); 1,000 names of similar length take about 37 KB, beyond the 16,384-byte window `_last_graph_run` reads today. Response item 6's "582 test files" is the sweep's count of edited files, not test files.
+
+## Implementation closeout -- Claude (coordinator) -- 2026-12-12
+
+It works. `de0fbf674` adds the run log's file names, the `Test files run` column and the larger `remote.py check` tail read. `93275e14b` advances the five lock rows it changed; `verify_integrity` reported the tree attested. The four shipped twins match their `dev/` copies byte for byte (`cmp`).
+
+The Decision's condition holds: a test in `tests/test_remote_tool.py` logs a 1,000-name run of over 40 KB and asserts that `remote.py check` still reports its count and exit status.
+
+Graph evidence on macOS, Python 3.13: `tests/test_archive.py` and `tests/test_remote_tool.py` green at `920d42624`; `tests/test_test_graph_port.py` green at `6568bf6af` (1,682 s), rerun after the listing-rule commit also changed it.
+
+Remaining: the other 22 test files `select de0fbf674~1 de0fbf674` lists are stale, not rerun; nine of them were the `docs/` listing false positive that `6568bf6af` removed. Home: the batch refresh under `dev/rules/testing.md` and release certification.
