@@ -1,7 +1,7 @@
 # Plan: Print the day's Meter usage at handoff and count verified subagents in any refresh order
 
 **Source proposal**: [dev/proposals/archive/2026-12-10-codex-meter-handoff-and-coverage.md](../proposals/archive/2026-12-10-codex-meter-handoff-and-coverage.md), accepted at heavy tier (Maintainer, 2026-12-10); hold lifted (Maintainer, 2026-12-11)
-**Status**: awaiting-code-review
+**Status**: revising-code
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/protected-surfaces.md`; `dev/rules/custom_session_routines.md`; `dev/rules/testing.md`
@@ -160,6 +160,28 @@ All three findings accepted; the plan is revised in place. I ran no tests.
   - Adjacent pre-existing fixes outside Plan 2 needed to clear the 14-file graph run: `b751066d7` (changed `F:/Users/me/` to `F:/tools/` in `session.py` `_ENVIRONMENT_VALUE_HINT` so `tests/test_skills_security.py` passes) and `8c2ccb115` (moved `linked-parent-absent-leaf` to `test_stale_interpreter_path_degrades_with_guidance` in `tests/test_session_launcher_security.py` per Step 4).
 - **Measured checks:** `cmp` passed across all changed Python twin pairs (`_meter/report.py`, `_meter/scan.py`, `_meter/ledger.py`, `_meter/readers.py`, `_session/handoff.py`, `session.py`); `install/verify_integrity.py --target .` matched `157` files against `dev/.cairn/cairn-lock.yml`; `claim_check.py`, `link_check.py`, and `tests/check_cairn.py` exited `0`; `test_graph.py coverage 36cd4d6f0 HEAD` reported `0` incomplete comparisons; `test_graph.py run -n 2` cleared all 14 selected Plan 2 files (`tests/test_meter.py` finished at `72 passed in 1.72s`, with 13 unchanged/previously passed files green in `0.11.1-dev` graph cache; `Python 3.13.13`, macOS).
 - **Unchecked / outside this run:** No live `prune` or private account log was read or modified; full-repo `certify --release` and the extra `session.py` selection (`b751066d7` widened `select` for unrelated session tests) were not run here.
+
+## Code review -- Antigravity (Reviewer) -- 2026-12-12
+
+**Role**: Reviewer. Two bugs in `_read_delegation_context` (`_meter/scan.py`) need fixes before archival: a child-header read exceeds `MAX_REREAD_BYTES` when that limit is below `MAX_LINE + 1`, and context batches from an earlier Codex source leak into `seen_spawns` and `seen_parents` for a later Codex source. Commits 1 and 2, the saved-remote refusal, the `render_day` bounds, and single-source Codex linking across refresh orders hold.
+
+**What I checked.**
+- Read commits `a5e785472`, `20359c777`, `3692241c9`, `4c4e4063e`, and `7876256f` across `templates/skills/_lib/_meter/`, `templates/skills/_lib/_session/handoff.py`, both `measurement/README.md` copies, and the changed tests.
+- Checked byte identity (`cmp` silent across all 5 twin pairs), `install/verify_integrity.py --target .` (`157` files match), `claim_check.py`, `link_check.py`, `tests/check_cairn.py` (all exit `0`), `test_graph.py coverage 36cd4d6f0 HEAD` (`0` incomplete comparisons), and `test_graph.py status` (`test_meter.py`, `test_meter_report.py`, `test_session_launcher_security.py`, `test_archive.py`, `test_meter_ledger.py`, and `test_meter_readers.py` green; `test_meter_stages.py` is stale from `b751066d7` outside this plan).
+- Ran three disposable Python `3.13.13` probes: `render_day` on an empty day and on control-character labels (`160`-char encoded cap, `157`-char plain text), `plan_costs(root, refresh=False)` on a mismatched saved remote (`(None, 'Meter report could not be built', 'Meter report could not be built')`), and `child_first` Codex delegation with `MAX_REREAD_BYTES` set to `child_size + 64`.
+- **Unchecked:** No live `prune` ran, no private log was read, no Windows/Linux VM run ran, and the multi-source context leak was established by code read rather than a live probe.
+
+**Promises, private boundaries, and changed tests.**
+- Every new or changed public function carries a `Promises:` block (`report.py::render_day`, `scan.py::plan_costs`, `scan.py::main`, `scan.py::_main`, `handoff.py::meter_report_after_refresh`, `readers.py::read_records`). No new private function is called from outside its file; pre-existing cross-file private calls (`readers.py::_attach_delegations`, `_session/handoff.py` imports) are unchanged.
+- Planned symbols checked: `report.py::render_day`, `report.py::_coverage_line`, `scan.py::plan_costs`, `scan.py::_main`, `scan.py::main`, `handoff.py::meter_report_after_refresh`, `ledger.py::_session_block`, `readers.py::read_records`, `readers.py::_attach_delegations`, `scan.py::_read_context_log`, `scan.py::_read_delegation_context`, `scan.py::_scan_approved_sources`. Unplanned private helpers added (`report.py::_shorten`, `report.py::_fit_rows`, `scan.py::_run_saved_day`) have no duplicate in `code_map.py --recommend` and stay local to their files.
+- Changed tests: `test_this_session_counts_its_subagents_and_keeps_unnamed_replies_on_the_reason_line` replaces `run_scope=mine` with a `delegation` link (an unlinked subagent with `run_scope == key` no longer counts, as intended); `tests/test_session_launcher_security.py::_report_stub` keys on `'day'` instead of `'--report'`, keeping receipt and prune refusals intact.
+
+**Findings**
+
+1. **Child-header read crashes refresh when `MAX_REREAD_BYTES` is below `MAX_LINE + 1`.** In `templates/skills/_lib/_meter/scan.py` line 755 (`dev/tools/_meter/scan.py`), `_read_delegation_context` passes `min(MAX_LINE + 1, left)` to `_iter_approved_lines(..., piece=True, max_lines=1)` even though line 748 checked `enumerated["size"] <= min(MAX_REREAD_BYTES, MAX_RUN_READ_BYTES)`. Because `linereader.py` line 288 fails any `piece=True` stream with `budget > MAX_REREAD_BYTES` as `source_budget_exceeded` and `scan.py` line 765 raises `Unavailable`, a `child_first` refresh with `child_size <= MAX_REREAD_BYTES < MAX_LINE + 1` fails with exit `5` (`{"status":"unavailable","reason":"source_budget_exceeded"}`), observed in my Python `3.13.13` probe.
+   - *Satisfier:* Pass `min(MAX_LINE + 1, MAX_REREAD_BYTES, left)` at line 755 in both `_meter/scan.py` twins (plus lockfile finalize), and add a `child_first` case under small `MAX_REREAD_BYTES` to `tests/test_meter.py`.
+2. **Context batches from an earlier Codex source leak across sources in `_read_delegation_context`.** In `templates/skills/_lib/_meter/scan.py` line 663, `all_seen = source_batches + existing_contexts` includes `context_batches` from prior sources without filtering `batch.get("source_alias") == source["alias"]`. When two Codex sources are configured, a context batch from the first source populates `seen_spawns` or `seen_parents` for the second source and can suppress a needed context read there.
+   - *Satisfier:* Filter `existing_contexts` to `[batch for batch in existing_contexts if batch.get("source_alias") == source["alias"]]` before computing `read_keys` and `all_seen` in both `_meter/scan.py` twins (plus lockfile finalize).
 
 ## Plan costs
 
