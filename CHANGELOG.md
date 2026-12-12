@@ -12,6 +12,11 @@ Notable changes to Cairn, newest first. The format follows
 
 ## Unreleased
 
+- **Added.** New projects receive a real example proposal and plan beside the templates, `dev/proposals/_example.md` and `dev/plans/_example.md`, and each template and the review rule point to them. An upgrade over a project that already has its own file of that name keeps it and asks for `upgrade --adopt-collisions`.
+- **Added.** The plan cost table has a `Test files run` column: the archive step counts the distinct test files each plan step ran, from the names the test graph now records with each run.
+- **Fixed.** `intent.py claim` splits a space-joined list of existing files into separate claims; before, it recorded one path that protected nothing. A real path that contains a space stays whole.
+- **Fixed.** Declaring a plan step from a main Claude session no longer prints the warning meant for a subagent that cannot name itself. The warning now prints only when the caller cannot be identified, and says what was recorded.
+- **Fixed.** The test graph no longer reruns unrelated tests for a non-Markdown edit under a listed folder such as `docs/` (a picture or `index.html`). A test now counts as listing that folder only when its listing call is built from the folder's name.
 - **Fixed ([#125](https://github.com/MSUHydrogeology/cairn/issues/125)).** A Consumer pass writes only in its own worktree. It records the main checkout's changed files at the start and, before handing back, lists every change that appeared there during the pass for the Maintainer to decide. It reverts nothing.
 - **Fixed.** Full session handoff now prints a bounded daily Meter summary (`meter.py day`, capped at 40 lines and 6 KiB without re-scanning logs) and validates the saved remote in `plan_costs` and `day`; Meter also counts linked subagent descendants transitively in `This session` and preserves and resolves verified Codex parent-child delegation links across refreshes regardless of log read order.
 - **Fixed.** Meter defaults the Antigravity `cache_read_field` setting to `cache_read_tokens` (while honoring explicit `null`), marks replies missing the configured field on first read, and fills a held Antigravity reply's unknown cache-read count once per field setting from an exact match in its re-read transcript before the day folds.
