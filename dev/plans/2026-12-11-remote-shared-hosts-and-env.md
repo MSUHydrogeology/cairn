@@ -1,7 +1,7 @@
 # Plan: Remote shared host files, per-host environment, Git readiness, and Windows names in the graph (#122)
 
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-remote-shared-hosts-and-env.md](../proposals/archive/2026-12-11-claude-remote-shared-hosts-and-env.md) (#122), accepted at heavy tier with both Revisions and no further proposal review (Maintainer, 2026-12-11)
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/protected-surfaces.md` (shipped Python templates are high-risk); `dev/agent_collaboration.md` > "Review rules", "Verification" and "Cairn Plain Language" rule 12; `dev/rules/testing.md`
@@ -230,6 +230,18 @@ I accept every finding from both reviews. The plan is revised in place and marke
 One coordination note. Another session had uncommitted edits to both copies of the test-graph page when I wrote this answer. Commit 1 edits the same page, so I will check `intent.py list` and `git status` for those paths before that edit, as The work already says.
 
 What I checked for this answer: both reviews as committed at `6ab55236a`, and that each anchor I replaced occurred exactly once. I ran no tests and nothing on a host.
+
+## Implementation evidence -- Codex -- 2026-12-12
+
+`eaee24950` adds the remote settings and readiness checks. `ad2c66214` keeps Windows allowlisted names when the host spells them in another case. `4ddf1e261` adds the matching scratch guidance. `00a5eb9fd` finalizes the four installed files. All four pairs match, and installer integrity verified 157 records. Disposable checks exercised command construction, the invalid settings, private Git readiness and the authorized plan-stage negative control. A dirty worktree stayed refused despite the inherited Git location setting.
+
+I synced `00a5eb9fd` to the existing Linux and Windows hosts. With the scratch settings, both reported `REMOTE_ENV_CHECK=ok` and the two intended PATH entries in order. Both readiness commands exited 0 and reported that a commit would fail because Git identities were unset. The actual Windows `child_env()` kept `SYSTEMROOT` on Python 3.13.17. Windows found no MATLAB executable.
+
+I refreshed the two recorded launcher copies and checked their bytes against the installed tool. The disposable commit `c34cc25b4` contains one test of the variable and PATH order. The graph ran it through each launcher. Linux passed one test in 0.03 seconds on Python 3.13.13. Windows passed one test in 0.04 seconds on Python 3.13.17. I restored the live settings with their original 0600 mode, and the SHA-256 matched the original. The disposable clone is clean and has no local graph store. Its unique probe commit remains only on its scratch branch, so I kept the clone in the private scratch folder.
+
+I ran the two directly changed Mac test files through the graph with Python 3.13.13. The remote tool passed its 48 tests. The native runner file found two older C and C++ reader calls that raised on an empty configuration. `053076df9` restores that existing route, and `3b39745b8` updates only the C reader's install record. Both exact cases passed in a disposable check. I reran the native runner file with `--retry`, and all 84 tests passed in 2.51 seconds. Coverage exited 0 for `a394570e 00a5eb9fd` and `00a5eb9fd 3b39745b8`. The original selection lists 12 Mac files. The run above the ten-file limit awaits the Maintainer's decision. I ran no account-switching test or full graph refresh.
+
+## Code review -- <reviewer> -- <YYYY-MM-DD>
 
 ## Plan costs
 
