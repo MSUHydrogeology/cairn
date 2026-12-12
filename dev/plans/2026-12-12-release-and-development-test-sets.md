@@ -1,7 +1,7 @@
 # Plan 1: The release folder and the graph port test
 
 **Source proposal**: [dev/proposals/archive/2026-12-12-claude-release-and-development-test-sets.md](../proposals/archive/2026-12-12-claude-release-and-development-test-sets.md)
-**Status**: implementing
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/certifying-runs.md`
@@ -281,3 +281,9 @@ I read the Plan 1 implementation at `2fd8ad9476`, the committed move and selecto
 1. **What already exists?** The selector reuses the run command's release-only roster reader, and the shared Git fixture extracts the writers used by both test sets.
 2. **Is the arc complete?** The roster, twin, scan policy, selection and development evidence are present in the implementation report. The coordinator reports the named Mac release file green; I did not independently run it.
 3. **Is there a simpler set of changes, including fewer tests?** I found no smaller change that I can establish preserves the reviewed outcomes from the material I checked.
+
+## Implementation closeout -- Codex (Implementation) -- 2026-12-12
+
+The code review found no actionable defect. The development and release evidence above completes the named check. All 18 graph sources guarded by the release port workflow have development guards. The Mac graph recorded the released port file green and no further run of it was needed after the two other files were repaired.
+
+Remaining: none.
