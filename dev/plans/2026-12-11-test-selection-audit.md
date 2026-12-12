@@ -376,6 +376,12 @@ The link exclusion test creates its own configuration or gets one by installing 
 
 The facade-loader, installed-document, installation-report and security tests now name their direct loaders, sources and policy inputs. A disposable edit to the copied intent-engine helper selected the facade test. The remaining whole-file declarations cover the documented command and file-value checks. The policy JSON stays unchanged and its existing reader owns the contract.
 
+### Batch 10
+
+The ledger-lock case calls the lock, renewal and release functions, the Meter kernel resolver and the refusal class. It also depends on the lease table, renewal interval, lock name and takeover interval. The guard now names those functions and values. A helper-only candidate failed to select the test when I changed the renewal interval. After adding the exact value guards, disposable edits to the lease table, renewal interval, release helper, kernel resolver and lock name all selected the test.
+
+The compiled-runner checks retain the build component guard because they exercise its report parsing, input discovery and language rows. The security audit threshold test now also names the startup helper it executes when loading the audit module. The remaining whole guards cover their existing install, launcher, native execution and full-file assertions.
+
 ## Security Review inputs
 
 - The protected set above.

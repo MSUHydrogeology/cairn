@@ -6,6 +6,11 @@ real-Bandit case runs only where Bandit is installed.
 
 Guards:
 - templates/modules/team-gated/security_audit.py
+- templates/skills/_lib/tool_startup.py
+
+Whole-file guard reasons:
+templates/modules/team-gated/security_audit.py — the tests exercise policy loading, the Bandit pass and its return statuses.
+templates/skills/_lib/tool_startup.py — the audit module runs this helper while the test loads it.
 """
 
 import importlib.util

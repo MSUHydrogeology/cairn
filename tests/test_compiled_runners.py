@@ -2,6 +2,9 @@
 
 Guards:
 - dev/tools/_test_graph/languages/build.py
+
+Whole-file guard reasons:
+dev/tools/_test_graph/languages/build.py — the test exercises report validation, compiler input and the language-build rows from this file.
 """
 from __future__ import annotations
 

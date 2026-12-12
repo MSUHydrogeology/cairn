@@ -5,13 +5,18 @@ A live holder keeps the lock busy, so a second refresh is refused rather than ta
 it over, and a long run renews its lease.
 
 Guards:
-- dev/tools/_meter/ledger.py
-- dev/tools/_meter/config.py
+- dev/tools/_meter/ledger.py::_take_lock
+- dev/tools/_meter/ledger.py::_beat
+- dev/tools/_meter/ledger.py::_release_lock
+- dev.tools._meter.ledger._LEASE
+- dev.tools._meter.ledger._LEASE_BEAT_SECONDS
+- dev/tools/_meter/config.py::_kernel
+- dev/tools/_meter/config.py::Unavailable
+- dev.tools._meter.config.LEDGER_LOCK_NAME
+- dev.tools._meter.config.LOCK_TAKEOVER_SECONDS
 - dev/tools/meter.py
 
 Whole-file guard reasons:
-dev/tools/_meter/ledger.py — the test takes, renews and releases the lock this file holds.
-dev/tools/_meter/config.py — the lock is taken through the kernel and the `Unavailable` refusal this file defines.
 dev/tools/meter.py — the test loads the launcher with `runpy` and calls the names it forwards.
 """
 
