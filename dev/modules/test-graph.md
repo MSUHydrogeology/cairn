@@ -275,6 +275,11 @@ requested file, each with its own scratch folder, so one file's global state can
 N of them at once, and each file is saved green as it finishes, only after its own report and checks pass. Rust and
 MATLAB keep one run for every file (cargo builds each crate once; MATLAB starts slowly) and save at the end.
 
+The Julia reader keeps links from literal includes and known module imports.
+A computed include can leave a test partial while its saved pass still applies.
+Use a `# Guards:` entry for a target reached by a computed path. An unreadable
+required include or package record prevents reuse for the tests that need it.
+
 The interpreted runners (JavaScript, Julia, R, Rust, MATLAB and Python) are rows of one table
 (`languages/interpreted.py`): each row names its program setting, default, version probe, fixed driver, refused files and
 limits, and keeps only the checks its language needs. Parity is the rule: a feature that one language has, every row has,
