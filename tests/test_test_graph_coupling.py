@@ -3,13 +3,19 @@
 Guards:
 - dev/tools/_test_graph/core/coupling.py
 - dev/tools/_test_graph/core/cli.py
+- dev/tools/_test_graph/core/coverage.py::report
 - dev/tools/_test_graph/core/select.py::build_index
+- dev/tools/_test_graph/core/select.py::read_revision
+- dev/tools/_test_graph/core/select.py::read_worktree
 - dev/tools/_test_graph/core/select.py::select_tests
 - dev/tools/_test_graph/core/select.py::result_keys
 - dev/tools/_test_graph/languages/python/reader.py
 - dev/tools/_test_graph/languages/matlab/reader.py
 - dev/tools/_test_graph/languages/c/reader.py
 - dev/tools/_test_graph/languages/cpp/reader.py
+- dev/tools/_test_graph/languages/javascript/reader.py
+- dev/tools/_test_graph/languages/r/reader.py
+- dev/tools/_test_graph/languages/rust/reader.py
 - dev/tools/_test_graph/languages/java/reader.py
 - dev/tools/_test_graph/languages/fortran/reader.py
 - dev/tools/_test_graph/languages/julia/reader.py
@@ -22,6 +28,9 @@ dev/tools/_test_graph/languages/python/reader.py -- the report counts names from
 dev/tools/_test_graph/languages/matlab/reader.py -- the not-checked case reads a MATLAB test through this reader.
 dev/tools/_test_graph/languages/c/reader.py -- the report distinguishes direct source includes from header links.
 dev/tools/_test_graph/languages/cpp/reader.py -- the report distinguishes direct source includes from header links.
+dev/tools/_test_graph/languages/javascript/reader.py -- selection and coupling use this reader's import order and visibility.
+dev/tools/_test_graph/languages/r/reader.py -- selection and coupling use this reader's source links and visibility.
+dev/tools/_test_graph/languages/rust/reader.py -- the partial Rust row uses its library and test reference facts.
 dev/tools/_test_graph/languages/java/reader.py -- the report uses both its visibility facts and completed type links.
 dev/tools/_test_graph/languages/fortran/reader.py -- the report uses its visibility facts and completed module links.
 dev/tools/_test_graph/languages/julia/reader.py -- the report reads module visibility and local links from this reader.
@@ -33,6 +42,7 @@ Promises:
 - A fixture or helper under the tests root, a test in a nested repository or virtual environment and a `test_*.py` tool outside the tests root are not reported.
 - For each language whose reader states what is public (python, c, cpp, java, javascript, julia, r), a test that reaches one private and one public name of a project file, and one name the file does not define, has a private reach of one.
 - A language whose reader does not say which names are private prints "private reach not checked" and no number, and the other languages still report.
+- Known links of a partial test still select it and its saved key remains comparable. An unreadable test or required input prevents reuse for that test.
 - The report starts no test and changes no file.
 """
 import io
@@ -117,6 +127,37 @@ def _run(root, *args):
     return status, rows, out.getvalue(), err.getvalue()
 
 
+def _assert_partial(root, rows, report, path, owners=(), *, settled=()):
+    assert rows[path]["private_reach"] is None and f"partial:{path}" in report
+    config = select.load_config(root)
+    tree, ids = select.read_worktree(root, config)
+    keys = select.result_keys(tree, ids, config)
+    assert not select.key_mismatch(keys[path], keys[path])
+    for owner in owners:
+        selected = _select_promise_edit(tree, config, owner)
+        assert path in selected
+        assert set(settled).isdisjoint(selected)
+
+
+def _select_promise_edit(tree, config, owner):
+    edited = {**tree, owner: tree[owner].replace(b"Version one.", b"Version two.")}
+    return select.select_tests(tree, edited, config)["selected"]
+
+
+def _assert_refusals(root, test, required):
+    config = select.load_config(root)
+    independent = "tests/unit/test_canary.py"
+    for refused in (test, required):
+        source = root / refused
+        original = source.read_bytes()
+        source.write_bytes(b"\0")
+        tree, ids = select.read_worktree(root, config)
+        keys = select.result_keys(tree, ids, config)
+        assert select.key_mismatch(keys[test], keys[test])
+        assert not select.key_mismatch(keys[independent], keys[independent])
+        source.write_bytes(original)
+
+
 def test_the_fixture_project_reports_the_written_counts_and_dunder_names_stay_public(tmp_path):
     root = _project(tmp_path, {"tests/test_reach.py": REACH, "tests/test_bare.py": "from lib import mod\nmod._hidden()\n"})
     status, rows, text, _ = _run(root)
@@ -156,6 +197,33 @@ def test_an_unreadable_import_is_incomplete_and_strict_fails(tmp_path):
     status, rows, text, _ = _run(root, "--strict")
     assert status == 1 and rows["tests/test_import.py"]["private_reach"] is None
     assert '"unreadable:lib/mod.py"' in text and _run(root)[0] == 0
+
+
+def test_python_keeps_conditional_reexports_and_literal_dynamic_imports(tmp_path):
+    partial = "tests/test_dynamic.py"
+    facade = "tests/test_facade.py"
+    settled = "tests/test_external.py"
+    first, second = "lib/first.py", "lib/second.py"
+    owner = '"""Promises:\n- Version one.\n"""\n\ndef shown():\n    return 1\n'
+    files = {
+        first: owner, second: owner,
+        "lib/facade.py": ("if condition:\n    from .first import shown as entry\n"
+                          "else:\n    from .second import shown as entry\n"),
+        "lib/required.py": "VALUE = 1\n",
+        partial: (GUARDED.replace("lib/mod.py", "lib/required.py") + "from importlib import import_module\n"
+                  "module = import_module('lib.first')\nmodule.shown()\nimport_module(computed_name)\n"),
+        facade: GUARDED + "from lib.facade import entry\nentry()\n",
+        settled: GUARDED + "import sys\n",
+    }
+    root = _project(tmp_path, files)
+    _, rows, report, _ = _run(root)
+    assert rows[settled]["private_reach"] == 0
+    _assert_partial(root, rows, report, partial, (first,), settled=(settled,))
+    config = select.load_config(root)
+    tree, _ = select.read_worktree(root, config)
+    for owner in (first, second):
+        assert facade in _select_promise_edit(tree, config, owner)
+    _assert_refusals(root, partial, "lib/required.py")
 
 
 def test_helpers_nested_trees_and_tools_outside_the_tests_root_are_not_reported(tmp_path):
@@ -266,6 +334,7 @@ def test_matlab_subclass_source_access(tmp_path):
     assert rows['tests/matlab/testShadow.m']['private_reach'] is None
     assert 'partial:tests/matlab/testPrivate.m' in text
     assert 'partial:tests/matlab/testShadow.m' in text
+    _assert_partial(root, rows, text, 'tests/matlab/testPrivate.m')
     assert rows['tests/matlab/testDeep.m']['private_reach'] == 1
     assert rows['tests/matlab/testBareClose.m']['private_reach'] == 0
     assert rows['tests/matlab/testOther.m']['private_reach'] == 0
@@ -278,6 +347,26 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
     table = (f'\n[tool.test_graph.plugins.{plugin}]\ntests = "tests/{plugin}"\nsetup = "{setup}"\n'
              f'canaries = ["{test}"]\n')
     files = {setup: setup_text, code: code_text, test: test_text}
+    if language == "javascript":
+        guard = "// Guards:\n// - lib/mod.py\n"
+        side, chosen, decoy = "lib/side.js", "lib/choice.js", "lib/choice/index.js"
+        files[side] = "// Promises:\n// - Version one.\ninitialize();\n"
+        for owner in (chosen, decoy):
+            files[owner] = "// Promises:\n// - Version one.\nexport function shown() { return 1; }\n"
+        partial, external = "tests/javascript/partial.test.js", "tests/javascript/external.test.js"
+        files[partial] = (guard + 'import "../../lib/side.js";\nconst choice = require("../../lib/choice");\n'
+                          'choice.shown();\nrequire("./" + computed);\n')
+        files[external] = guard + 'const fs = require("fs");\n'
+    if language == "r":
+        guard = "# Guards:\n# - lib/mod.py\n"
+        checkout, relative = "lib/shared.R", "tests/r/lib/shared.R"
+        for owner in (checkout, relative):
+            files[owner] = "# Promises:\n# - Version one.\nshown <- function() 1\n"
+        partial = "tests/r/test-partial.R"
+        files[partial] = guard + 'source(file = "lib/shared.R")\nsource(paste0("shared", ext))\nshown()\n'
+    if language == "rust":
+        files["Cargo.toml"] = '[package]\nname = "fixture"\n[lib]\npath = "lib/lib.rs"\n'
+        files[test] += "use fixture::unknown;\n"
     if language == "fortran":
         files["lib/other.f90"] = "module other\ncontains\nsubroutine other_call()\nend subroutine other_call\nend module other\n"
         files["tests/fortran/test_local.f90"] = ("! Guards:\n! - lib/lib.f90\nsubmodule (lib) test_local\ncontains\n"
@@ -360,9 +449,27 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
                                                      'using .ViaBridge\nViaBridge.shown()\n')
     if language in ("c", "cpp"):
         header_test = test.replace("test_lib", "test_header")
-        files["lib/lib.h"] = "int shown(void);\n"
-        files[header_test] = (test_text.replace(f'../../lib/lib.{language}', '../../lib/lib.h')
+        header = "lib/lib.h" if language == "c" else "lib/lib.hpp"
+        include = f'"../../{header}"' if language == "c" else '<lib.hpp>\n#include <vector>'
+        files[code] = code_text.replace("- x", "- Version one.")
+        files[header] = "int shown(void);\n"
+        files[header_test] = (test_text.replace(f"// - {code}", "// - lib/mod.py")
+                              .replace(f'"../../lib/lib.{language}"', include)
                               .replace("int main", "static int hidden(void) { return 3; }\nint main"))
+        guard = "// Guards:\n// - lib/mod.py\n"
+        helper = f"lib/helper.{language}"
+        local = f"tests/{language}/test_local_lookup.{language}"
+        partial = f"tests/{language}/other/test_partial.{language}"
+        files[helper] = code_text.replace("- x", "- Version one.")
+        files[f"tests/{language}/helper.{language}"] = code_text
+        direct = f'#include "helper.{language}"\n'
+        files[local] = guard + direct + "int main(void) { return shown(); }\n"
+        files[partial] = guard + direct + "#include COMPUTED_HEADER\nint main(void) { return shown(); }\n"
+        earlier = f"tests/{language}/shadow.h"
+        shadow = f"tests/{language}/test_shadow.{language}"
+        files[earlier] = "lib.h"
+        files["lib/shadow.h"] = "int other(void);\n"
+        files[shadow] = guard + '#include "shadow.h"\nint main(void) { return 0; }\n'
     root = _project(tmp_path, files)
     base = TABLE.replace('root_files = []', 'root_files = ["setup.jl"]').replace(
         '{path = "lib", kind = "code"}', '{path = "lib", kind = "code"}, {path = "src", kind = "code"}') if language == "julia" else TABLE
@@ -373,8 +480,21 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
     assert status == 0, err
     row = rows[test]
     assert row["language"] == language and row["missing_promises"] is False
+    _assert_refusals(root, test, code)
     if counted:
         assert row["private_reach"] == (0 if language == 'matlab' else 1)
+        if language == "javascript":
+            assert rows[external]["private_reach"] == 0
+            _assert_partial(root, rows, text, partial, (side, chosen), settled=(external,))
+            config = select.load_config(root)
+            tree, _ = select.read_worktree(root, config)
+            assert partial not in _select_promise_edit(tree, config, decoy)
+        if language == "r":
+            _assert_partial(root, rows, text, partial, (checkout,))
+            config = select.load_config(root)
+            tree, _ = select.read_worktree(root, config)
+            index = select.build_index(tree, config, infer=False, snapshot=tree)
+            assert {target for _, target, _ in index["tests"][partial]["allImports"]} == {checkout, relative}
         if language == "julia":
             nested, package, dynamic, choices, peer, bridged = (f"tests/julia/test_{name}.jl" for name in (
                 "nested", "project", "dynamic", "choices", "include_peer", "import_bridge"))
@@ -543,6 +663,35 @@ def test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot(tmp_p
             assert not select.key_mismatch(keys[qualified], keys[qualified])
         if language in ("c", "cpp"):
             assert rows[header_test]["private_reach"] == 0
+            assert rows[local]["private_reach"] == rows[shadow]["private_reach"] == 0
+            _assert_partial(root, rows, text, partial, (helper,), settled=(local,))
+            config = select.load_config(root)
+            tree, ids = select.read_worktree(root, config)
+            assert header_test in _select_promise_edit(tree, config, code)
+            keys = select.result_keys(tree, ids, config)
+            (root / header).write_text("int shown(void);\n#define HEADER_VERSION 2\n", encoding="utf-8")
+            changed, changed_ids = select.read_worktree(root, config)
+            assert header_test in select.select_tests(tree, changed, config)["selected"]
+            after = select.result_keys(changed, changed_ids, config)
+            assert select.key_mismatch(keys[header_test], after[header_test])
+            out, err = io.StringIO(), io.StringIO()
+            assert cli.main(["lookup", header], out, err, root) == 0, err.getvalue()
+            assert header_test not in out.getvalue()
+
+            # Keep the blob ID and change its Git type. The file on disk is the checkout form Git uses without links.
+            head = select.verify_revision(root, "HEAD")
+            before, before_ids = select.read_revision(root, head, config)
+            _git(root, "update-index", "--cacheinfo", f"120000,{before_ids[earlier]},{earlier}")
+            _git(root, "commit", "-qm", "Refuse the first header without changing its blob id")
+            head = select.verify_revision(root, "HEAD")
+            refused, refused_ids = select.read_revision(root, head, config)
+            assert shadow in select.select_tests(before, refused, config)["selected"]
+            assert f"unavailable:{shadow}" in _run(root)[2]
+            for snapshot, snapshot_ids in ((refused, refused_ids), select.read_worktree(root, config)):
+                rejected = select.result_keys(snapshot, snapshot_ids, config)
+                assert select.key_mismatch(rejected[shadow], rejected[shadow])
+                assert not select.key_mismatch(rejected[partial], rejected[partial])
     else:
         assert row["private_reach"] is None
+        _assert_partial(root, rows, text, test)
         assert f"{language}: 1 test file(s); private reach not checked" in text

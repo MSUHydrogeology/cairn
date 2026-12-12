@@ -2,46 +2,32 @@
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 """The C++ reader of the test graph: a table row for ``languages/scan.py``.
 
-It reads ``.cpp`` files only when the project's configuration holds the ``cpp`` plugin; a ``.h`` file has no owner and
+It reads ``.cpp`` files only when the project's configuration holds the ``cpp`` plugin; a header has no owner and
 is a plain file guarded by its blob id. A definition is a top-level function (a definition or a prototype, with
 ``Class::name`` kept whole), ``class``, ``struct``, ``enum``, ``union`` or ``namespace`` with a name, or ``#define``;
 a ``template <...>`` line belongs to the item below it, and a guard names a top-level item. Blocks are the braces.
-Comments, strings, directives and the header follow the C reader.
-A ``static`` definition is private; a test's quoted ``#include`` of a header (or of the ``.cpp`` file) links it to the
-``.cpp`` file of that name.
+Comments, strings, directives and the header follow the C reader. A ``static`` definition is private.
 
 Promises:
 - The reader gives the core the facts ``languages/scan.py`` describes; a refused file is opaque, never an error.
+- Follow the C reader's include search and link the chosen project header and its known implementation.
+- Report an unsettled macro include while keeping resolved links. An angle include without a project match adds no
+  uncertainty.
 """
 
 import re
 
 from .. import scan
+from ..c.reader import _external, _include_candidates, _links
 
 ROLE = 'code'
 PLUGIN = 'cpp'
 
-_INCLUDE = re.compile(r'^\s*#\s*include\s*"([^"]+)"', re.MULTILINE)
 _HEADERS = ('.h', '.hpp', '.hh', '.hxx')
 
 
-def _external(line, name, code):
-    """C++'s rule: a definition is public unless its declaration is ``static`` (visible in its own file only)."""
-    return not re.search(r'\bstatic\b', line.split('(')[0])
-
-
-def _links(code):
-    """Read quoted includes, retaining the reference so the report can distinguish a header from a source."""
-    return [(found[1], found[1], None) for found in _INCLUDE.finditer(code)]
-
-
-def _resolve(reference, path):
-    """Name the source files a quoted include may mean: the header's ``.cpp`` file, or the ``.cpp`` file itself."""
-    base = scan.join_relative(reference, path)
-    if base is None:
-        return []
-    stem, suffix = base.rsplit('.', 1) if '.' in base else (base, '')
-    return [stem + '.cpp'] if '.' + suffix in _HEADERS else [base] if base.endswith('.cpp') else []
+def _resolve(reference, path, config):
+    return _include_candidates(reference, path, config, PLUGIN, '.cpp', _HEADERS)
 
 TABLE = scan.Language(
     plugin=PLUGIN, suffix='.cpp', comment='//', block=('/*', '*/'), directive='#', directive_continuation='\\',
