@@ -1,7 +1,7 @@
 # Plan: Meter reads Antigravity cache reads by default and repairs held unknown counts
 
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-meter-antigravity-cache-reads.md](../proposals/archive/2026-12-11-claude-meter-antigravity-cache-reads.md), accepted at standard tier as written (Maintainer, 2026-12-11)
-**Status**: ready-to-implement
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/protected-surfaces.md` (the Meter is a shipped Python template, copied byte-for-byte to `dev/tools/_meter/`); `dev/rules/testing.md`; `dev/agent_collaboration.md` > "Plans", "Working tree and commits", "Verification" and "Cairn Plain Language"
@@ -122,6 +122,19 @@ All five findings answered; the plan is revised in place and marked `ready-to-im
 5. **Accepted.** The first test asserts `cache_read_reread_<h>` in the saved reasons of each reply filled from an absent field or left unfilled, with `<h>` computed in the test.
 
 **The coordinator's question: does `input_tokens` already include cache reads?** No. Over the Maintainer's 77 Antigravity transcripts (2026-12-12, counts only), 8,529 of 9,017 token records carrying both fields have `cache_read_tokens` greater than `input_tokens`, with a median ratio of 45. If `input_tokens` included cache reads, it could never be the smaller number. So the repair counts nothing twice. The finding is in "What exists" > Measured. It rests on this one account's transcripts; I did not check the provider's documentation.
+
+## Implementation closeout -- Antigravity -- 2026-12-12
+
+Commits on `0.11.1-dev`:
+- `6e285b252` (Commit 1): defaulted Antigravity `cache_read_field` to `cache_read_tokens` and added `_cache_read_marker` in `_meter/config.py`, marked absent reads on first read in `_meter/readers.py`, updated both measurement READMEs, and updated `tests/test_meter_config.py`.
+- `e34edf3c3` (Commit 2): added `_cache_read_targets`, `_read_antigravity_piece`, `_scan_approved_sources` bounded re-read admission and merge, and `_refresh_ledger` pre-recovery repair call in `_meter/scan.py`, added `_fill_unknown_cache_reads` in `_meter/ledger.py`, updated both measurement READMEs, and added permanent repair and refusal tests in `tests/test_meter.py`.
+- `eb8f69fb4` (pre-bookmark repair fix): `_start_bookmark` stores `cursor["line"] = 0` at `offset > 0`, so `old["line"]` excludes pre-bookmark lines; switched the bounded re-read from `max_lines=old["line"]` / `checkpoint_line != old["line"]` to `max_lines=MAX_REREAD_LINES` (still byte-capped by `budget=old["offset"]` and line-capped by `old["line"] <= MAX_REREAD_LINES`) and `checkpoint_line is None`, matching `_read_codex_log`, and updated the replaced-transcript refusal assertion in `tests/test_meter.py` to expect exit `5` (`catching_up`).
+- `708f4183`: matched string Decimal `"990"` for `reference_tokens["total"]` in `tests/test_meter.py`.
+
+Verification on macOS (`Python 3.13.13`):
+- **Twins, integrity, and prose gates:** `cmp` was silent across `config.py`, `readers.py`, `scan.py`, and `ledger.py` vs. their `dev/tools/_meter/` installs; `install/verify_integrity.py --target .` passed (`157` files matched); `claim_check.py`, `link_check.py`, and `tests/check_cairn.py` exited `0` with zero issues.
+- **Direct Meter test graph runs:** `tests/test_meter_config.py`, `tests/test_meter_split.py`, and `tests/test_meter.py` (`60 passed in 1.36s`) are green in the graph. The wider Step 9 graph refresh (`tests/test_meter_readers.py`, `tests/test_meter_stages.py`, and shared suites) is grouped at the end of Step 9 with the handoff-and-coverage plan per Maintainer direction.
+- **Direct Cairn ledger check (`dev/tools/meter.py refresh --report --json`, 2026-12-12):** `source waiting: False`, `78` listed Antigravity conversations, `853` held Antigravity replies: **`484` filled**, **`369` tried and still unknown**, and **`0` untried** (`0` untried missing or waiting, `0` untried listed).
 
 ## Plan costs
 
