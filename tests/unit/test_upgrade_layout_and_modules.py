@@ -5,6 +5,17 @@ Guards:
 - install._scaffold.security._assert_safe_write
 - install._scaffold.security._remove_unchanged_file
 - install._scaffold.security._write_by_replacing
+- install._scaffold.security._stage_exclusive
+- install._scaffold.install.write_install_lockfile
+- install._scaffold.install.install_core
+- install._scaffold.install.install_modules
+- install._scaffold.config.InstallSpec
+- install._scaffold.config._MODULE_MAPPINGS
+- install._scaffold.config._CORE_MAPPINGS
+- install._scaffold.lockfile.classify_verbatim
+- install._scaffold.merge.merge_file
+- install._scaffold.merge.parse_slots
+- install._scaffold.slotmerge.substitute_tokens
 - templates/skills/_lib/git_read.py
 - install._scaffold.lockfile.read_lockfile
 - install._scaffold.lockfile._emit_lock_yaml
@@ -33,6 +44,7 @@ import pytest
 
 from install import scaffold
 from install._scaffold import upgrade
+from install._scaffold.config import InstallSpec, _MODULE_MAPPINGS
 from tests._repo_root import repository_root
 from tests._windows_programs import make_symlink
 
@@ -436,3 +448,446 @@ def test_heal_layout_prints_no_token_name_from_the_lock_that_is_not_plain(layout
     lock = scaffold.read_lockfile(target)
     assert lock["tokens"]["claim_check_command"] == "python dev/tools/claim_check.py"
     assert lock["tokens"]["evil\x1b]0;x\x07"] == "python scripts/claim_check.py"
+
+
+s = scaffold
+CAIRN_ROOT = repository_root(Path(__file__))
+TEMPLATES_ROOT = CAIRN_ROOT / "templates"
+
+requires_intent_package = pytest.mark.skipif(
+    not (TEMPLATES_ROOT / "modules" / "team-gated" / "_intent").exists(),
+    reason="the _intent split package is not in templates",
+)
+
+_MODULE = "work-intents"
+_PKG_NAMES = ("__init__", "shared", "record_io", "identity", "conflict", "hooks", "cli")
+_PKG_DSTS = [f"dev/tools/_intent/{name}.py" for name in _PKG_NAMES]
+
+
+def _install(target: Path, *, include_report: bool = False) -> None:
+    cfg = target / "profile.yml"
+    cfg.write_text(
+        "project_name: Demo\ntest_command: pytest\npreset: solo-greenfield\n"
+        f"modules_add:\n  - {_MODULE}\n" + ("  - doc-drift-prevention\n" if include_report else ""),
+        encoding="utf-8",
+    )
+    assert s.main([
+        "--config", str(cfg), "--target", str(target),
+        "--cairn-root", str(CAIRN_ROOT), "--allow-dev",
+    ]) == 0
+
+
+def _write_lock(target: Path, lock: dict) -> None:
+    (target / "dev" / ".cairn").mkdir(parents=True, exist_ok=True)
+    (target / "dev" / ".cairn" / "cairn-lock.yml").write_text(
+        s._emit_lock_yaml(lock), encoding="utf-8")
+
+
+def _make_pre_split(target: Path, *, keep_on_disk: tuple[str, ...] = ()) -> None:
+    """Mutate a freshly-installed tree to look like a **pre-split adopter**: drop
+    the `_lifecycle_metrics/*` package entries from the lockfile and delete the
+    on-disk package files, so the lockfile no longer knows the package exists
+    (the state an adopter who bootstrapped before the split lands in). The facade
+    stays tracked. `keep_on_disk` leaves named dsts on disk (un-tracked) to model
+    an occupied-destination collision."""
+    lock = s.read_lockfile(target)
+    lock["files"] = [r for r in lock["files"] if r["dst"] not in _PKG_DSTS]
+    _write_lock(target, lock)
+    for dst in _PKG_DSTS:
+        if dst in keep_on_disk:
+            continue
+        p = target / dst
+        if p.exists():
+            p.unlink()
+
+
+@requires_intent_package
+class TestLockfileWritersWriteByReplacing:
+    def test_install_does_not_write_through_a_hardlink(self, tmp_path: Path):
+        target = tmp_path / "target"
+        target.mkdir()
+        lock = target / s._LOCKFILE_REL
+        lock.parent.mkdir(parents=True)
+        victim = tmp_path / "victim"
+        victim.write_bytes(b"junk")
+        os.link(victim, lock)
+        _install(target)
+        assert victim.read_bytes() == b"junk"
+        assert lock.stat().st_nlink == 1
+        assert s.read_lockfile(target) is not None
+
+    def test_init_lock_does_not_write_through_a_hardlink(self, tmp_path: Path):
+        target = tmp_path.resolve()
+        _install(target)
+        lock = target / s._LOCKFILE_REL
+        lock.unlink()
+        profile = target / "dev/.cairn/profile.yml"
+        profile.write_text(
+            "project_name: Demo\ntest_command: pytest\nage: greenfield\n"
+            "size: small\ncomplexity: simple\nlanguage: single\n"
+            "human_team: solo\nagent_team: single\n", encoding="utf-8"
+        )
+        victim = tmp_path / "victim-init"
+        victim.write_bytes(b"junk")
+        os.link(victim, lock)
+        assert s.main(["upgrade", "--target", str(target), "--init-lock",
+                       "--cairn-root", str(CAIRN_ROOT)]) == 0
+        assert victim.read_bytes() == b"junk"
+        assert lock.stat().st_nlink == 1
+
+    def test_finalize_does_not_write_through_a_hardlink(self, tmp_path: Path):
+        target = tmp_path.resolve()
+        _install(target)
+        lock = target / s._LOCKFILE_REL
+        victim = tmp_path / "victim-finalize"
+        victim.write_bytes(lock.read_bytes())
+        lock.unlink()
+        os.link(victim, lock)
+        before = victim.read_bytes()
+        assert s.main(["upgrade", "--target", str(target), "--finalize",
+                       "AGENTS.md", "--cairn-root", str(CAIRN_ROOT)]) == 0
+        assert victim.read_bytes() == before
+        assert lock.stat().st_nlink == 1
+
+    def test_apply_refuses_a_hardlinked_lock_before_writing(
+            self, tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+        target = tmp_path.resolve()
+        _install(target)
+        _make_pre_split(target)
+        base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
+        assert s.main(base + ["--stage"]) == 0
+        lock = target / s._LOCKFILE_REL
+        victim = tmp_path / "victim-apply"
+        victim.write_bytes(lock.read_bytes())
+        lock.unlink()
+        os.link(victim, lock)
+        before = victim.read_bytes()
+        capsys.readouterr()
+        assert s.main(base + ["--apply"]) == 2
+        assert "cairn-lock.yml has unexpected hard links" in capsys.readouterr().err
+        assert victim.read_bytes() == before
+        assert lock.read_bytes() == before
+        assert lock.samefile(victim)
+
+
+@requires_intent_package
+class TestLockCommitWritesThroughExclusiveTemporaries:
+    @pytest.mark.parametrize("plant", ["symlink", "hardlink"])
+    def test_finalize_never_writes_through_links_at_the_old_fixed_temporary_names(
+        self, tmp_path: Path, plant: str,
+    ):
+        target = tmp_path / "target"
+        target.mkdir()
+        target = target.resolve()
+        _install(target)
+        lock = target / s._LOCKFILE_REL
+        cache = target / "dev/.cairn/base/new-template.txt"
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        victim = tmp_path / "victim"
+        victim.write_bytes(b"outside")
+        old_names = [
+            lock.with_name(lock.name + ".tmp"),
+            cache.with_name(cache.name + ".tmp"),
+        ]
+        for name in old_names:
+            if plant == "symlink":
+                make_symlink(name, victim)
+            else:
+                os.link(victim, name)
+        assert s.main(["upgrade", "--target", str(target), "--finalize",
+                       "AGENTS.md", "--cairn-root", str(CAIRN_ROOT)]) == 0
+        assert victim.read_bytes() == b"outside"
+        assert all(name.read_bytes() == b"outside" for name in old_names)
+        assert s.read_lockfile(target) is not None
+
+
+@requires_intent_package
+def test_occupied_destination_is_hard_blocked_not_ack_bypassable(tmp_path: Path):
+    target = tmp_path.resolve()
+    _install(target)
+    # Drop the package from the lockfile but leave ONE package file on disk
+    # (unlocked) with adopter-local content -> a genuine new-upstream spec whose
+    # destination already exists outside the lockfile.
+    collide = _PKG_DSTS[1]   # tools/_lifecycle_metrics/config.py
+    _make_pre_split(target, keep_on_disk=(collide,))
+    (target / collide).write_text("# adopter-local content\n", encoding="utf-8")
+
+    lock = s.read_lockfile(target)
+    plans, _ = s._compute_upgrade(
+        target, CAIRN_ROOT, TEMPLATES_ROOT, lock, to_ref=None)
+    by_dst = {p.dst: p for p in plans}
+
+    # The collision is a DISTINCT hard-blocking kind (NOT ordinary review-only),
+    # so generic --ack-review-only cannot bypass it; the rest add as new-module.
+    assert by_dst[collide].kind == "new-module-blocked"
+    assert by_dst[collide].kind not in s._ADVANCING_KINDS
+    assert all(by_dst[d].kind == "new-module" for d in _PKG_DSTS if d != collide)
+
+    base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
+    assert s.main(base + ["--stage"]) == 0
+    # Neither plain --apply, NOR --ack-review-only, NOR --force may advance.
+    assert s.main(base + ["--apply"]) != 0
+    assert s.main(base + ["--apply", "--ack-review-only"]) != 0
+    assert s.main(base + ["--apply", "--ack-review-only", "--force"]) != 0
+    # The adopter-local content is untouched; the lock did NOT advance to record
+    # the collided file (it must never be left importable-but-unattested); and
+    # the sibling adds did not land either (the whole apply failed closed).
+    assert (target / collide).read_text() == "# adopter-local content\n"
+    lock_after = s.read_lockfile(target)
+    assert not any(r["dst"] == collide for r in lock_after["files"])
+    assert not (target / _PKG_DSTS[0]).exists()
+
+
+@requires_intent_package
+@pytest.mark.parametrize("force", [False, True])
+def test_destination_appearing_after_stage_blocks_apply(tmp_path: Path, force: bool):
+    target = tmp_path.resolve()
+    _install(target)
+    _make_pre_split(target)
+    base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
+    assert s.main(base + ["--stage"]) == 0
+
+    # Another process creates one staged (expected-absent) destination AFTER
+    # --stage, with its own content.
+    appeared = target / _PKG_DSTS[2]
+    appeared.parent.mkdir(parents=True, exist_ok=True)
+    appeared.write_text("# created after stage\n", encoding="utf-8")
+
+    apply = base + ["--apply"] + (["--force"] if force else [])
+    assert s.main(apply) != 0, "apply must fail closed on a reappeared dst"
+    # The content created since --stage is NOT overwritten.
+    assert appeared.read_text() == "# created after stage\n"
+
+
+@requires_intent_package
+def test_symlinked_destination_after_stage_blocks_apply(tmp_path: Path):
+    target = tmp_path.resolve()
+    _install(target)
+    _make_pre_split(target)
+    base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
+    assert s.main(base + ["--stage"]) == 0
+
+    # A symlink appears at a staged destination -> fail closed (broken symlinks
+    # do not satisfy exists(), so the guard checks is_symlink() too).
+    link = target / _PKG_DSTS[3]
+    link.parent.mkdir(parents=True, exist_ok=True)
+    make_symlink(link, target / "nonexistent-target")
+    assert s.main(base + ["--apply"]) != 0
+
+
+@requires_intent_package
+@pytest.mark.parametrize("changed", ["planning", "inventory"])
+def test_staged_module_discovery_refuses_changed_inputs(
+    tmp_path: Path, changed: str,
+) -> None:
+    """A staged apply refuses changed discovery bytes without partial writes."""
+    target = tmp_path.resolve()
+    _install(target)
+    base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
+    assert s.main(base + ["--stage"]) == 0
+    planning = target / "dev/PLANNING.md"
+    inventory = target / "dev/modules/README.md"
+    lock = target / s._LOCKFILE_REL
+    before = (planning.read_bytes(), inventory.read_bytes(), lock.read_bytes())
+    path = planning if changed == "planning" else inventory
+    path.write_bytes(path.read_bytes() + b"\nchanged after stage\n")
+    changed_bytes = path.read_bytes()
+    assert s.main(base + ["--apply"]) != 0
+    assert planning.read_bytes() == (changed_bytes if path == planning else before[0])
+    assert inventory.read_bytes() == (changed_bytes if path == inventory else before[1])
+    assert lock.read_bytes() == before[2]
+
+
+@requires_intent_package
+def test_module_additions_under_explicit_to_are_hard_blocked(tmp_path: Path):
+    target = tmp_path.resolve()
+    _install(target)
+    _make_pre_split(target)
+
+    lock = s.read_lockfile(target)
+    # Under an explicit --to, structural additions are enumerated from the
+    # running registry (which need not match the ref) -> NOT silently skipped,
+    # but a hard block, so a facade cannot advance without its package.
+    plans, _ = s._compute_upgrade(
+        target, CAIRN_ROOT, TEMPLATES_ROOT, lock, to_ref="HEAD")
+    assert [p for p in plans if p.kind == "new-module"] == []   # no silent add
+    blocked = [p for p in plans if p.kind == "new-module-blocked"]
+    assert len(blocked) == len(_PKG_DSTS), f"expected all blocked, got {len(blocked)}"
+    assert all(p.kind not in s._ADVANCING_KINDS for p in blocked)
+
+    # Public path: a --to upgrade with pending additions fails closed at apply
+    # (nothing advances), proving the facade cannot move without its package.
+    base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT),
+            "--to", "HEAD"]
+    assert s.main(base + ["--stage"]) == 0
+    assert s.main(base + ["--apply"]) != 0
+    assert s.main(base + ["--apply", "--ack-review-only", "--force"]) != 0
+
+
+# Declared exception (internal hook): Hook: UP._MODULE_MAPPINGS patched; registry is code, no public input.
+@requires_intent_package
+@pytest.mark.parametrize("case", ["duplicate", "core-collision", "absent-first-source"])
+def test_duplicate_destination_ownership_is_refused(
+    tmp_path: Path, monkeypatch, case: str,
+):
+    target = tmp_path.resolve()
+    _install(target)
+    if case == "duplicate":
+        _make_pre_split(target)
+
+    import install._scaffold.upgrade as UP  # noqa: PLC0415
+    lock = s.read_lockfile(target)
+    lifecycle = "default-on/_lifecycle_metrics/__init__.py"
+    if case == "duplicate":
+        # A second adopted-module spec claims an already-claimed NEW
+        # destination (the first package file).
+        extra = [InstallSpec(lifecycle, _PKG_DSTS[0], verbatim=True),
+                 InstallSpec(lifecycle, _PKG_DSTS[0], verbatim=True)]
+    elif case == "core-collision":
+        # A module spec claims an existing core destination.
+        extra = [InstallSpec(lifecycle, UP._CORE_MAPPINGS[0][1], verbatim=True)]
+    else:
+        # Two specs claim the same NEW dst; the FIRST points at a non-existent
+        # template. The source-state-blind preflight still refuses (a per-file
+        # check could skip the first on source absence and miss the duplicate).
+        dup_dst = "tools/_lifecycle_metrics/dup_target.py"
+        extra = [InstallSpec("default-on/_lifecycle_metrics/does_not_exist.py",
+                             dup_dst, verbatim=True),
+                 InstallSpec(lifecycle, dup_dst, verbatim=True)]
+    patched = dict(UP._MODULE_MAPPINGS)
+    adopted = next(m for m in lock.get("modules", []) if m in patched)
+    patched[adopted] = list(patched[adopted]) + extra
+    monkeypatch.setattr(UP, "_MODULE_MAPPINGS", patched)
+
+    with pytest.raises(ValueError, match="mapping ownership conflict"):
+        upgrade.cmd_upgrade(["--target", str(target), "--cairn-root", str(CAIRN_ROOT), "--plan"])
+
+
+# Declared exception (internal hook): Hook: UP._MODULE_MAPPINGS patched with traversing dst; registry is code, so no public input yields it. Asserts via public --stage.
+@requires_intent_package
+def test_malformed_module_destination_is_refused_at_stage(tmp_path: Path, monkeypatch):
+    target = tmp_path.resolve()
+    _install(target)
+    _make_pre_split(target)
+    escaped = tmp_path / "escaped.txt"   # OUTSIDE the adopter target
+    assert not escaped.exists()
+
+    # Inject a hypothetical malformed hard-coded InstallSpec.dst with traversal
+    # (a real src so the template resolves; the dst escapes the target).
+    import install._scaffold.upgrade as UP  # noqa: PLC0415
+    lock = s.read_lockfile(target)
+    patched = dict(UP._MODULE_MAPPINGS)
+    adopted = next(m for m in lock.get("modules", []) if m in patched)
+    patched[adopted] = list(patched[adopted]) + [
+        InstallSpec("team-gated/_intent/__init__.py",
+                    "../../../../escaped.txt", verbatim=True)]
+    monkeypatch.setattr(UP, "_MODULE_MAPPINGS", patched)
+
+    # --stage fails closed (ScaffoldSecurityError -> CLI exit 2) and writes
+    # NOTHING outside the target.
+    rc = s.main(["upgrade", "--target", str(target),
+                 "--cairn-root", str(CAIRN_ROOT), "--stage"])
+    assert rc != 0
+    assert not escaped.exists()
+
+
+@requires_intent_package
+def test_symlinked_dev_parent_does_not_escape_at_stage(tmp_path: Path):
+    # The stage ROOT mutation (rmtree/mkdir) must be containment-
+    # guarded BEFORE it runs -- a symlinked ``target/dev`` parent must not let
+    # --stage delete/recreate an EXTERNAL directory.
+    target = tmp_path.resolve()
+    _install(target)
+    _make_pre_split(target)
+    # Move dev/ outside the target, symlink target/dev -> it, and seed an
+    # external staging dir with a sentinel that must survive.
+    external_dev = tmp_path / "external_dev"
+    (target / "dev").rename(external_dev)
+    make_symlink(target / "dev", external_dev, target_is_directory=True)
+    ext_stage = external_dev / ".cairn-upgrade"
+    ext_stage.mkdir(parents=True, exist_ok=True)
+    sentinel = ext_stage / "sentinel.txt"
+    sentinel.write_text("survive me\n", encoding="utf-8")
+
+    rc = s.main(["upgrade", "--target", str(target),
+                 "--cairn-root", str(CAIRN_ROOT), "--stage"])
+    # Refuses (containment exit 2) AND the external staging dir is untouched.
+    assert rc != 0
+    assert ext_stage.exists(), "external stage dir was deleted (containment escape)"
+    assert sentinel.read_text() == "survive me\n"
+
+
+# Declared exception (internal hook): forces os.replace to fail inside internal _commit_lock_and_caches; no public way to fail the replace.
+@requires_intent_package
+@pytest.mark.parametrize("failing", ["first-replace", "lockfile-replace"])
+def test_commit_lock_and_caches_is_atomic_on_replace_failure(
+    tmp_path, monkeypatch, failing,
+):
+    # An interrupted multi-file commit leaves the prior authority coherent --
+    # the old lockfile is unchanged, no staged temporary is left behind, and
+    # when the very first replace fails no live cache was replaced.
+    import os  # noqa: PLC0415
+    import install._scaffold.upgrade as UP  # noqa: PLC0415
+    target = tmp_path.resolve()
+    _install(target)
+    lock = s.read_lockfile(target)
+    before = (target / s._LOCKFILE_REL).read_bytes()
+    real_replace = os.replace
+
+    if failing == "first-replace":
+        new_cache = target / "dev/.cairn/base/new-template.txt"
+        new_cache.parent.mkdir(parents=True, exist_ok=True)
+
+        def boom(*_args):
+            raise OSError("replace refused")
+        lock2 = lock
+    else:
+        new_cache = target / "dev/.cairn/base/tools/_fork/x.py"   # a NEW cache path
+
+        def boom(src, dst):
+            if str(dst) == str(target / s._LOCKFILE_REL):
+                raise OSError("injected lockfile replace failure")
+            return real_replace(src, dst)
+        lock2 = dict(lock)
+        lock2["files"] = list(lock["files"]) + [
+            {"src": "modules/x/x.py", "dst": "tools/_fork/x.py", "verbatim": False,
+             "hash": "sha256:" + s._sha256_hex(b"fork"), "base_hash": "sha256:00",
+             "base_cache": "dev/.cairn/base/tools/_fork/x.py"}]
+
+    monkeypatch.setattr(os, "replace", boom)
+    with pytest.raises(OSError):
+        UP._commit_lock_and_caches(target, lock2, [(new_cache, b"upstream")])
+    assert (target / s._LOCKFILE_REL).read_bytes() == before
+    assert list(target.rglob("*.tmp")) == []
+    if failing == "first-replace":
+        assert not new_cache.exists()
+
+
+def _printed_triple_for(out: str, collide: str) -> str | None:
+    for tok in out.split():
+        if tok.startswith(collide + "@"):
+            return tok
+    return None
+
+
+def _minimal_module_lock(target: Path, *, modules=(), files=(), tokens=None) -> None:
+    _write_lock(target, {
+        "schema": 1,
+        "profile": {"preset": None, "axes": {}},
+        "modules": list(modules),
+        "files": list(files),
+        "tokens": dict(tokens or {}),
+    })
+
+
+@requires_intent_package
+def test_plan_points_to_stage_without_a_live_digest(tmp_path: Path, capsys):
+    collide = _PKG_DSTS[1]
+    _put(tmp_path, collide, b"# adopter fork\n")
+    _minimal_module_lock(tmp_path, modules=[_MODULE])
+    assert upgrade.cmd_upgrade([
+        "--target", str(tmp_path), "--cairn-root", str(CAIRN_ROOT), "--plan",
+    ]) == 0
+    out = capsys.readouterr().out
+    assert "upgrade --stage" in out
+    assert _printed_triple_for(out, collide) is None
