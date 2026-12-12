@@ -24,7 +24,7 @@ Edit functional prose by exact replacement or patch; never regenerate it. Detail
 
 ## Review
 
-Use `dev/agent_collaboration.md` > "Review rules" and "The review loop"
+Use `dev/agent_collaboration.md` > "Review rules" and "Review and revise"
 for review limits, evidence, audience and Maintainer decisions.
 
 ## Roles

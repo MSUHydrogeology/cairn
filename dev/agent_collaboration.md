@@ -58,9 +58,9 @@ A routine human-run trust or release operation is not a completion prerequisite 
 
 ## Review
 
-### The review loop
+### Review and revise
 
-A fresh agent reviews, not the author. A review is a **dated, attributed section appended to the artifact and committed**. A review gives findings and no verdict; whether to accept is the Maintainer's Decision. **No agent writes or commits a review attributed to another agent** — the named reviewer commits their own findings, or the Maintainer does.
+A fresh agent reviews, not the author. A review is a **dated, attributed section appended to the artifact and committed**. A review gives findings and no verdict; whether to accept is the Maintainer's Decision. A review is about 300 words of the reviewer's own text. **No agent writes or commits a review attributed to another agent** — the named reviewer commits their own findings, or the Maintainer does.
 
 **Brief a reviewer or implementer in one line:** name the proposal, plan or strategy note and point it to `AGENTS.md` and its role. For example: "You are the Reviewer for dev/plans/<name>.md; read AGENTS.md, then append and commit your review." Add only a Maintainer order the repo does not hold yet. If agents need more every time, fix the rules, not the brief.
 
