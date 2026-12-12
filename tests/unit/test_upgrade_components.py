@@ -7,6 +7,7 @@ Guards:
 - install._scaffold.lockfile.classify_verbatim
 - install._scaffold.lockfile.read_lockfile
 - install._scaffold.install.write_install_lockfile
+- install._scaffold.cli.main
 - install._scaffold.upgrade.cmd_upgrade
 - install._scaffold.upgrade._cmd_init_lock
 - install._scaffold.upgrade._write_stage
@@ -15,6 +16,7 @@ Guards:
 - install._scaffold.upgrade._render_review_inventory
 - install._scaffold.upgrade._print_upgrade_report
 - install._scaffold.upgrade._release_span_note
+- install._scaffold.upgrade._old_tool_hook_notes
 - install._scaffold.install._render_module_inventory
 - templates/core/AGENTS.md
 
@@ -25,6 +27,7 @@ templates/core/AGENTS.md -- the upstream review copy preserves the entire shared
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import stat
@@ -36,6 +39,8 @@ import pytest
 
 from install._scaffold import merge as merge_module
 from install._scaffold import upgrade as upgrade_module
+from install._scaffold.cli import main as install_main
+from install._scaffold.config import PresetError
 from install._scaffold.install import _render_module_inventory, write_install_lockfile
 from install._scaffold.lockfile import classify_verbatim, read_lockfile
 from install._scaffold.merge import SlotError, merge_file, parse_slots
@@ -1241,3 +1246,173 @@ def test_the_removed_documentation_plan_flag_names_the_bridge_tag(
     assert "removed in this release" in error
     assert "v0.10.1" in error
     assert "Moving the documentation plan into dev/" in error
+
+
+def _install_with_no_modules(project: tuple[Path, Path]) -> int:
+    target, publisher = project
+    profile = target.parent / "install-profile.yml"
+    profile.write_bytes((_PROFILE_HEADER + "modules: []\n").encode("utf-8"))
+    return install_main([
+        "--config", str(profile), "--target", str(target), "--cairn-root", str(publisher),
+        "--allow-dev", "--non-interactive",
+    ])
+
+
+def test_fail_closed_on_divergence(prelock_project: tuple[Path, Path]) -> None:
+    target, _ = prelock_project
+    guide = target / "AGENTS.md"
+    guide.write_bytes(b"# Demo\nNew upstream prose.\n")
+    assert _install_with_no_modules(prelock_project) == 0
+    assert read_lockfile(target) is not None
+    (target / _LOCK_PATH).unlink()
+    guide.write_bytes(guide.read_bytes() + b"\n<!-- local -->\n")
+
+    assert _install_with_no_modules(prelock_project) == 0
+    assert not (target / _LOCK_PATH).exists()
+
+
+def test_public_writer_refuses_secret_tokens_without_writing_state(
+    finalizable_project: tuple[Path, Path],
+) -> None:
+    target, publisher = finalizable_project
+    lock_path = target / _LOCK_PATH
+    previous_lock = lock_path.read_bytes()
+    lock = read_lockfile(target)
+    assert lock is not None
+    cache = target / "dev" / ".cairn" / "base"
+
+    def saved_templates() -> dict[Path, bytes]:
+        return {path.relative_to(cache): path.read_bytes() for path in cache.rglob("*") if path.is_file()}
+
+    previous_templates = saved_templates()
+    for name in (
+        "api_token", "secret_key", "db_password", "apiKey", "secretToken",
+        "dbPassword", "mysecret", "accessKey", "passwdstr",
+    ):
+        with pytest.raises(PresetError):
+            write_install_lockfile(
+                target, publisher, publisher / "templates",
+                tokens={**lock["tokens"], name: "harmless-fake-value"},
+                modules=[], optional=[], profile=lock["profile"],
+            )
+        assert lock_path.read_bytes() == previous_lock
+        assert saved_templates() == previous_templates
+
+    assert write_install_lockfile(
+        target, publisher, publisher / "templates",
+        tokens={**lock["tokens"], "apiKey": "harmless-fake-value"},
+        modules=[], optional=[], profile=lock["profile"], allow_secret_tokens=("apiKey",),
+    ) is not None
+    recorded = read_lockfile(target)
+    assert recorded is not None and recorded["tokens"]["apiKey"] == "harmless-fake-value"
+
+
+def test_install_over_a_migrated_tree_points_at_upgrade_not_init_lock(
+    prelock_project: tuple[Path, Path], capsys: pytest.CaptureFixture[str],
+) -> None:
+    target, _ = prelock_project
+    _put_profile(target)
+    assert _upgrade_project(prelock_project, "--init-lock") == 0
+    lock_path = target / _LOCK_PATH
+    before = lock_path.read_bytes()
+    guide = target / "AGENTS.md"
+    guide.write_bytes(guide.read_bytes() + b"\nAn adopter's own line.\n")
+    capsys.readouterr()
+
+    assert _install_with_no_modules(prelock_project) == 0
+    warning = next(line for line in capsys.readouterr().err.splitlines() if "NOT written" in line)
+    assert "--init-lock" not in warning
+    assert "upgrade" in warning and "--plan" in warning
+    assert lock_path.read_bytes() == before
+
+
+def test_install_without_a_readable_lockfile_points_at_init_lock(
+    finalizable_project: tuple[Path, Path], capsys: pytest.CaptureFixture[str],
+) -> None:
+    target, _ = finalizable_project
+    guide = target / "AGENTS.md"
+    guide.write_bytes(guide.read_bytes() + b"\nAn adopter's own line.\n")
+    lock_path = target / _LOCK_PATH
+    lock_path.unlink()
+    for state in ("absent", "unparseable"):
+        if state == "unparseable":
+            lock_path.write_bytes(b"this is not a lockfile\n")
+        capsys.readouterr()
+
+        assert _install_with_no_modules(finalizable_project) == 0
+        warning = next(line for line in capsys.readouterr().err.splitlines() if "NOT written" in line)
+        assert "--init-lock" in warning, (state, warning)
+        assert "--plan" not in warning, (state, warning)
+
+
+@pytest.fixture
+def hook_plan_project(plan_project: tuple[Path, Path]) -> tuple[Path, Path]:
+    target, _ = plan_project
+    if shutil.which("git") is None:
+        pytest.skip("git not available")
+    subprocess.run(["git", "-C", str(target), "init", "-q"], check=True)
+    subprocess.run(["git", "-C", str(target), "config", "core.hooksPath", "custom-hooks"], check=True)
+    (target / "custom-hooks").mkdir()
+    return plan_project
+
+
+def test_plan_names_a_hook_calling_an_old_tool_path(
+    hook_plan_project: tuple[Path, Path], capsys: pytest.CaptureFixture[str],
+) -> None:
+    target, _ = hook_plan_project
+    hook = target / "custom-hooks" / "pre-commit"
+    hook.write_bytes(b"")
+    baseline = _upgrade_project(hook_plan_project, "--plan")
+    capsys.readouterr()
+    hook.write_bytes(b"#!/bin/sh\npython3 tools/intent.py _precommit_check\n")
+
+    assert _upgrade_project(hook_plan_project, "--plan") == baseline
+    captured = capsys.readouterr()
+    report = captured.out + captured.err
+    assert "pre-commit calls a tool path that 0.9.1 moved" in report
+    assert "--refresh" in report
+    assert "_precommit_check" not in report
+
+
+def test_a_linked_hook_is_named_as_unchecked(
+    hook_plan_project: tuple[Path, Path], capsys: pytest.CaptureFixture[str],
+) -> None:
+    target, _ = hook_plan_project
+    elsewhere = target.parent / "elsewhere.sh"
+    elsewhere.write_bytes(b"python3 tools/intent.py _precommit_check\n")
+    os.symlink(elsewhere, target / "custom-hooks" / "pre-commit")
+
+    _upgrade_project(hook_plan_project, "--plan")
+    captured = capsys.readouterr()
+    report = captured.out + captured.err
+    assert "could not check pre-commit; check it by hand" in report
+    assert "calls a tool path that 0.9.1 moved" not in report
+
+
+def test_a_hook_with_escape_bytes_prints_no_text(
+    hook_plan_project: tuple[Path, Path], capsys: pytest.CaptureFixture[str],
+) -> None:
+    target, _ = hook_plan_project
+    (target / "custom-hooks" / "pre-commit").write_bytes(
+        b"\x1b[31mpython3 tools/intent.py \xff _precommit_check\n",
+    )
+
+    _upgrade_project(hook_plan_project, "--plan")
+    captured = capsys.readouterr()
+    report = captured.out + captured.err
+    assert "pre-commit calls a tool path that 0.9.1 moved" in report
+    assert "\x1b" not in report
+    assert "_precommit_check" not in report
+
+
+def test_a_hook_calling_the_new_path_is_not_reported(
+    hook_plan_project: tuple[Path, Path], capsys: pytest.CaptureFixture[str],
+) -> None:
+    target, _ = hook_plan_project
+    (target / "custom-hooks" / "pre-commit").write_bytes(
+        b"#!/bin/sh\npython3 dev/tools/intent.py _precommit_check\n",
+    )
+
+    _upgrade_project(hook_plan_project, "--plan")
+    captured = capsys.readouterr()
+    assert "calls a tool path that 0.9.1 moved" not in captured.out + captured.err
