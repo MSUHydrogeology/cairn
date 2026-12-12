@@ -48,6 +48,7 @@ A bugfix release: defects and repairs of existing capabilities (Maintainer, 2026
 | 13 | Improve the ranking in Code Map’s existing `--recommend` command. | Compare against the v0.11 result: the known helper appeared in the top five for 1 of 7 historical jobs. | [Replay record](plans/archive/2026-12-09-architecture-outline-and-comparison.md#maintainer-decision-on-the-replay--2026-12-09) |
 | 13 | Use the existing display encoder for Code Map’s older `--changed` and `--release` summary outputs. | Fix in the same pass as step 13. | [Residual in the Code Map plan](plans/archive/2026-12-09-architecture-outline-and-comparison.md#shown-working) |
 | 14 | Records hold the Maintainer's home-folder path (169 places, 84 files). Add a home-path check that `archive.py` runs; clean today's records. | Proposal reviewed; awaiting your decision. | [Proposal](proposals/2026-12-11-claude-content-scan-home-paths.md) |
+| 14 | Ship the proposal and plan examples to adopters, and point the review rule at them. | Light proposal awaiting review. | [Proposal](proposals/2026-12-11-claude-ship-the-examples.md) |
 
 ## v0.12
 
