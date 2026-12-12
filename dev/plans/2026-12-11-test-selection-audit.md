@@ -402,6 +402,12 @@ I reviewed 27 whole-file declarations. Three named paths had no working route. T
 
 The release-cut fixture now names the templates, lock and tooling it actually reads or runs. The Code Map fixtures now name the copied helper and session files they run. I corrected three reasons that said a test called the integrity verifier or patched the Git reader when the current tests never do.
 
+### Batch 14
+
+I kept 45 existing whole-file declarations after tracing the release fixtures to their command, profile, policy and template inputs. The portable sweep tests now also name five inputs they use. The runner fixture copies and runs the startup and Git helpers. The twin checks compare the development runner and policy directly to their shipped copies. The lock check reads the recorded digest for each installed file.
+
+The release-membership test copies the security manifest as the checker's actual policy. The quickstart test extracts and runs the first three steps from the page. Both retain their broad declarations.
+
 ## Security Review inputs
 
 - The protected set above.

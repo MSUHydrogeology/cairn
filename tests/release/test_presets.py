@@ -35,11 +35,11 @@ Guards:
 
 Whole-file guard reasons:
 install/scaffold.py — the test also starts the public wrapper as a standalone command.
-install/profiles/solo-greenfield.yml — the shipped profile itself is an input to the install and summary checks.
-install/profiles/collaborative-team.yml — the shipped profile itself is an input to the install and summary checks.
-install/profiles/high-rigor-legacy.yml — the shipped profile itself is an input to the install and summary checks.
-install/profiles/scientific-project.yml — the shipped project profile is a public selection.
-install/profiles/scientific-team.yml — the shipped team profile is a public selection.
+install/profiles/solo-greenfield.yml — the preset test discovers this existing profile filename and uses its stem as a preset case.
+install/profiles/collaborative-team.yml — the preset test discovers this existing profile filename and uses its stem as a preset case.
+install/profiles/high-rigor-legacy.yml — the preset test discovers this existing profile filename and uses its stem as a preset case.
+install/profiles/scientific-project.yml — the preset test discovers this existing profile filename and uses its stem as a preset case.
+install/profiles/scientific-team.yml — the preset test discovers this existing profile filename and uses its stem as a preset case.
 docs/solo-legacy-recipe.md — the documented worked profile is parsed as an example input.
 
 Covers, per the executing plan (cairn-v0.2-p4-governance-presets):
