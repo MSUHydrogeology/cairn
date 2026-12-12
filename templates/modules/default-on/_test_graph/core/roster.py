@@ -39,7 +39,8 @@ security and system-independent files. ``check`` also refuses a
 ``release-only`` prints those files, one path per line, with the counts on
 standard error; ``--host`` keeps the files that host runs. ``check`` refuses a
 ``release_only`` pattern that places no file, a file two groups both place, a
-file that ``system_independent`` also lists, and a malformed group.
+file that ``system_independent`` also lists, a malformed group, and a test under
+``tests/release/`` that no ``release_only`` group places.
 
 It reads files and writes nothing. It reads ``pyproject.toml`` only through
 ``select.read_pyproject``, so the table is read by the same code that reads
@@ -49,6 +50,7 @@ Promises:
 - Refuses a tier that has no patterns, saying so plainly.
 - Fails the check on a test file that no pattern places.
 - Fails the check on a pattern that an earlier tier shadows.
+- Fails the check on a test under ``tests/release/`` with no ``release_only`` group.
 - Refuses a duplicate tier name.
 - Refuses a certification file list that names untracked paths.
 """
@@ -68,6 +70,7 @@ ROOT = _REPO_ROOT
 
 CONFIG = ROOT / "pyproject.toml"
 TEST_DIR = ROOT / "tests"
+_RELEASE_FOLDER = "release"
 _INVENTORY_SCHEMA = "cairn-test-inventory/1"
 _INVENTORY_COUNTING_METHOD = "recursive-test-files-utf8-replace-splitlines-v1"
 
@@ -323,12 +326,13 @@ def release_only_files(groups: list[dict], files: list[Path]
 
 
 def release_only_problems(groups: list[dict], files: list[Path],
-                          independent: list[str]) -> list[str]:
+                          independent: list[str], *, test_dir: Path = TEST_DIR) -> list[str]:
     """Plain messages for each ``release_only`` fault ``check`` refuses.
 
     Whether a file really is release machinery is a judgment this cannot make;
     it keeps the lists consistent: every pattern places a file, no file has two
-    owners or sits on ``system_independent`` too."""
+    owners or sits on ``system_independent`` too, and every test under
+    ``tests/release/`` has a group."""
     problems = []
     for group in groups:
         for pattern in group["patterns"]:
@@ -339,6 +343,10 @@ def release_only_problems(groups: list[dict], files: list[Path],
     for name in doubled:
         problems.append(f"release_only groups both place {name}; list a file "
                         "in one group only")
+    release_folder = test_dir / _RELEASE_FOLDER
+    for path in files:
+        if path not in placed and path.is_relative_to(release_folder):
+            problems.append(f"{_repo_path(path, test_dir)} needs a release_only group")
     if independent:
         owner, _unplaced, _unused = classify(
             files, [{"name": "system_independent", "patterns": independent}])
@@ -387,7 +395,7 @@ def certification_files(files: list[Path], *, host: str = "linux",
         hosts = load_hosts(config)
         problems = host_problems(hosts, files, owner)
         release = load_release_only(config)
-        problems += release_only_problems(release, files, hosts)
+        problems += release_only_problems(release, files, hosts, test_dir=test_dir)
         if problems:
             raise ValueError("invalid certification roster membership: " + "; ".join(problems))
     else:
@@ -541,7 +549,7 @@ def main(argv: list[str] | None = None, *, config: Path = CONFIG,
         for name, pattern in unused:
             print(f"UNUSED   {name}: pattern {pattern!r} places no test file (matches none, or an earlier tier owns them)", file=err)
         problems = host_problems(hosts, files, owner)
-        problems += release_only_problems(release, files, hosts)
+        problems += release_only_problems(release, files, hosts, test_dir=test_dir)
         for problem in problems:
             print(f"HOSTS    {problem}", file=err)
         if unplaced or unused or problems:

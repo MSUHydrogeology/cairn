@@ -327,6 +327,20 @@ def test_a_consistent_release_only_list_passes_the_check(tmp_path):
     assert _check(config, folder) == (0, "")
 
 
+def test_a_release_folder_test_needs_a_release_only_group(tmp_path):
+    folder = _tests(tmp_path)
+    release_folder = folder / "release" / "nested"
+    release_folder.mkdir(parents=True)
+    (release_folder / "test_cut.py").write_text("", encoding="utf-8")
+
+    code, err = _check(_release_config(tmp_path, []), folder)
+    assert code == 1
+    assert "tests/release/nested/test_cut.py" in err and "release_only" in err
+
+    config = _release_config(tmp_path, [_group(["test_cut"])])
+    assert _check(config, folder) == (0, "")
+
+
 @pytest.mark.parametrize("groups, message", [
     pytest.param({"hosts": ["mac"]}, "'release_only' must be a list", id="not-a-list"),
     pytest.param(["test_cut"], "group 1 must be an object", id="not-an-object"),
