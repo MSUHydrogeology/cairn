@@ -2,8 +2,8 @@
 
 <!-- claim-check-allow: templates/core/RULES.md -->
 
-**Source proposal**: [dev/proposals/archive/2026-12-11-claude-retire-rules-md.md](../proposals/archive/2026-12-11-claude-retire-rules-md.md)
-**Status**: ready-to-archive
+**Source proposal**: [dev/proposals/archive/2026-12-11-claude-retire-rules-md.md](../../proposals/archive/2026-12-11-claude-retire-rules-md.md)
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/protected-surfaces.md`; `dev/rules/testing.md`; `dev/rules/conventions.md`; `dev/agent_collaboration.md` > "Working tree and commits"
@@ -194,7 +194,7 @@ Commit `ed067266a` stops installing the root rules file, adds the two slots, and
 
 I finalized the eight recorded installed paths at `39b5b54c`. The verbatim content scan manifest's prior hash became its upgrade base. The first check flagged the slot wording in the two Operator promise comments. Commit `f19faefe1` rephrased the comments, and `bcc7437c` refreshed the installed Operator hash. Integrity verification passed for all 157 records. The Cairn and shipped entry pages were each under 2,000 words.
 
-After the fixes, the whole checkout check and content audit each reported only the three existing literal control characters in the [Step 7 content-check plan](2026-12-11-content-check-names-the-gap.md). The Step 6 changes produced no flags. The checkout check also printed its advisory review ID and unused link exception. Claim, link, snippet and neutrality gates on the changed guidance passed.
+After the fixes, the whole checkout check and content audit each reported only the three existing literal control characters in the [Step 7 content-check plan](../2026-12-11-content-check-names-the-gap.md). The Step 6 changes produced no flags. The checkout check also printed its advisory review ID and unused link exception. Claim, link, snippet and neutrality gates on the changed guidance passed.
 
 The Mac preview selected all 12 named files. Asked about that exact Mac list, the Maintainer approved it on 2026-12-11: “Go ahead and do the tests you need here and in other plans”.
 The named Mac graph run used Python 3.13.13 and four workers. It saved 11 files green and one failed after 748 passes and one failure in 873.95 seconds. The failed check required the Roles citation in the shipped rule index. The first coverage comparison also reported two new self-hosted guards to add. The review below records the repairs.
@@ -266,12 +266,25 @@ Commit `ad51130d9` restored the role citation, added the two self-hosted guards 
 
 The Mac graph at `f1d3efeb2` ran nine affected files under Python 3.13.13 with four workers. All 447 cases passed in 420.24 seconds. The final preview found zero stale files in the named list of 12. The coverage comparison from `8f9136e85` to `f1d3efeb2` exited 0. The final repair's three-file prose check passed. The only shipped references to the old rules file are the two approved content-scan references.
 
-Remaining: the whole-checkout prose check and content audit still report three literal controls from a separate review. Home: the [Step 7 content-check plan](2026-12-11-content-check-names-the-gap.md).
+Remaining: the whole-checkout prose check and content audit still report three literal controls from a separate review. Home: the [Step 7 content-check plan](../2026-12-11-content-check-names-the-gap.md).
 
 ## Plan costs
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Overall coverage is unknown. Recent attribution recovery was partial. 19260 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| archive | gpt-6.2-sol | high | 1 | 76384 | none | unknown |
+| closeout | gpt-6.2-sol | high | 3 | 239425.2 | none | unknown |
+| revise-code | gpt-6.2-sol | high | 26 | 2047017.6 | 466.5 s | unknown |
+| code-review | gpt-6.2-sol | high | 56 | 4183137.8 | none | unknown |
+| implement | gpt-6.2-sol | high | 68 | 4191712.4 | 896.4 s | unknown |
+| plan revision | claude-opus-5-5 | high | 2 | 146099.4 | none | unknown |
+| security review | claude-opus-5-5 | high | 2 | 152550 | none | unknown |
+| plan review | claude-opus-5-5 | high | 4 | 305801.4 | none | unknown |
+| plan authoring | claude-opus-5-5 | high | 2 | 148875.4 | none | unknown |
+| dev&#47;proposals&#47;2026-12-11-claude-retire-rules-md.md&#58; proposal | claude-opus-5-5 | high | 33 | 2197573.6 | none | unknown |
+
+Commits: 20 before the archive commit (changed the plan or name it).

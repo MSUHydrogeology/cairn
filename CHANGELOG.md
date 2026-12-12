@@ -12,6 +12,7 @@ Notable changes to Cairn, newest first. The format follows
 
 ## Unreleased
 
+- **Changed ([#124](https://github.com/MSUHydrogeology/cairn/issues/124)).** The installer retires the separate `RULES.md` file. Put rules for every turn in `AGENTS.md`, rules for running the software in `OPERATOR.md`, and the list of longer rules in `dev/rules/README.md`. Upgrades point out a leftover `RULES.md` so you can move its contents. The retirement command can remove an unchanged copy.
 - **Fixed ([#119](https://github.com/MSUHydrogeology/cairn/issues/119)).** Upgrades refresh unedited module inventory entries and remove retired entries that match a shipped copy. The upgrade lists references to moved or retired Cairn files and names each Onboarding item it added.
 - **Fixed ([#120](https://github.com/MSUHydrogeology/cairn/issues/120), [#123](https://github.com/MSUHydrogeology/cairn/issues/123), [#128](https://github.com/MSUHydrogeology/cairn/issues/128)).** Adopters can create a missing environment record with `session.py environment init` and record folders on Windows drives. The graph uses the project's recorded Python for MATLAB and can reuse green results from a clean linked release checkout.
 - **Fixed ([#118](https://github.com/MSUHydrogeology/cairn/issues/118)): layout migration explains how to reconcile an old copy and resume a verified staged move.** After reconciliation, the installer says to commit the lockfile and stage again. The installer and its integrity check leave no Python bytecode in the Cairn checkout.
