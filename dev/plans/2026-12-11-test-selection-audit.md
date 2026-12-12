@@ -2,6 +2,7 @@
 
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-test-selection-audit.md](../proposals/archive/2026-12-11-claude-test-selection-audit.md)
 **Status**: implementing
+**Waiting on Maintainer**: Session fixture and licensing scope
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md`, `dev/rules/certifying-runs.md`
@@ -503,6 +504,91 @@ The other route in A12 and B11 is the dynamic import of the integrity verifier i
 The fourth entry was for the new reference CLI guard on its build engine outside the selector's roots. A disposable change to that input changed the saved result key `guard:reference-model/build_engine.py`. The coverage report flags the unresolved edge. The changed input still makes the saved test result stale.
 
 I compared the parsed bodies of the 71 changed Python files at S and F. With docstrings removed, they match, including the 62 test modules. The claim, link, snippet and full prose checks passed. The prose check reported 231 Markdown files, an existing review-ID warning and an unused link exception.
+
+## Named Mac verification
+
+On Cairn Python 3.13.13, the named 63-file run at `40a72a606` took 1,553.43 seconds with two pytest workers. The graph recorded 60 files green and three red. Pytest reported 2,263 passing cases, 31 skips, three failed cases and one collection error.
+
+- The lockfile provenance test imported an old module path removed by Step 11. Commit `533eb4a3` moves the same two helpers into the existing shared test support file. The release workflow and the development provenance test now call that shared implementation. Their assertions and guards are unchanged.
+- The selector test rejected eight obsolete exceptions. The files have the required promise blocks now, and `702acfdc9` removed those eight entries. The inventory check found that the remaining nine exceptions still match.
+- The two session kernel cases stop before the guard exercise because their fixture still locates the Git call in the old function. The same call is now in `_binding_index_hit` in both copies. Step 4 excludes fixture changes. I asked the Maintainer to approve updating that one fixture reference and rerunning the file.
+
+The three-file Mac rerun at `533eb4a3` recorded `tests/test_lockfile_provenance.py`, `tests/release/test_upgrade.py` and `tests/unit/test_test_graph_select.py` green. All 115 cases passed in 349.07 seconds. A preview limited to the original files and the additional release workflow found one other file to refresh after the helper move, `tests/unit/test_upgrade_layout_and_modules.py`. That one-file run recorded all 156 cases green in 153.04 seconds. The final preview of the same 64 named paths showed zero files to refresh and one standing failure, the two cases in the session kernel file. I ran this batch on Mac. The plan leaves Linux and Windows refresh to release certification.
+
+The shared helper module was the only path touched by the two corrections that appears in S's covered file set. A supplemental probe at `533eb4a3` selected the same single test for edit A. Edit B selected the provenance test in addition to the earlier test. The full measurement above describes F, the commit containing the guard changes.
+
+The existing licensing inventory checks SPDX headers and compares installed tools with their shipped copies. Its 215 inspected paths still use their documented exception. I asked whether to keep that exception. Adding 215 declarations would bring routine edits into the inventory test, while Python comment-only edits would still leave the graph's code hash unchanged.
+
+<details>
+<summary>Original 63 named Mac paths</summary>
+
+```text
+tests/contract/test_cairn_prefix_links.py
+tests/integration/test_link_check_exclusions.py
+tests/release/test_check_release_publication.py
+tests/release/test_first_session_report.py
+tests/release/test_forge_label_tool.py
+tests/release/test_gitattributes_install.py
+tests/release/test_portable_security_sweeps.py
+tests/release/test_quality_gate_neutrality.py
+tests/release/test_scaffold.py
+tests/release/test_scaffold_substrate.py
+tests/release/test_scientific_starter.py
+tests/release/test_security_check.py
+tests/release/test_test_graph_port.py
+tests/release/test_upgrade_lists_old_paths.py
+tests/release/test_upgrade_removes_retired_files.py
+tests/security/test_code_map.py
+tests/security/test_git_interpreter_binding_portable.py
+tests/security/test_git_read.py
+tests/security/test_git_read_routes.py
+tests/security/test_prose_tools.py
+tests/test_api_access_security.py
+tests/test_broad_run_guard.py
+tests/test_claim_check_module.py
+tests/test_code_map_outline.py
+tests/test_content_scan.py
+tests/test_documentation_plan_module.py
+tests/test_facade_loader_cleanup.py
+tests/test_generated_output_scan.py
+tests/test_install_report_slots.py
+tests/test_installer_advisory_checks.py
+tests/test_lockfile_provenance.py
+tests/test_meter_ledger.py
+tests/test_meter_readers.py
+tests/test_meter_split.py
+tests/test_module_roster.py
+tests/test_native_marks_collection.py
+tests/test_reference_cli.py
+tests/test_reference_scripts.py
+tests/test_review_stance_in_shipped_files.py
+tests/test_scaffold_loader_checks.py
+tests/test_security_audit_threshold.py
+tests/test_security_finding_confidentiality.py
+tests/test_security_leaf.py
+tests/test_security_lint.py
+tests/test_security_net.py
+tests/test_security_stack.py
+tests/test_security_verification.py
+tests/test_session_contained.py
+tests/test_session_first_session.py
+tests/test_session_handoff.py
+tests/test_session_kernel.py
+tests/test_session_launcher_security.py
+tests/test_session_lock.py
+tests/test_session_skill_copies.py
+tests/test_skills_security.py
+tests/test_test_graph_project_trust.py
+tests/test_test_graph_store.py
+tests/test_upgrade_lockfile_path_containment.py
+tests/test_verify_counts.py
+tests/test_web_hosting_security.py
+tests/unit/test_install_components.py
+tests/unit/test_test_graph_select.py
+tests/unit/test_upgrade_layout_and_modules.py
+```
+
+</details>
 
 ## Security Review inputs
 
