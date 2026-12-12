@@ -2,8 +2,8 @@
 
 <!-- claim-check-allow: dev/tools/run_security_verification.py, dev/collaboration_agreement.md, dev/tools/pulse.py -->
 
-**Source proposal**: [dev/proposals/archive/2026-12-11-claude-upgrade-leftovers.md](../proposals/archive/2026-12-11-claude-upgrade-leftovers.md)
-**Status**: ready-to-archive
+**Source proposal**: [dev/proposals/archive/2026-12-11-claude-upgrade-leftovers.md](../../proposals/archive/2026-12-11-claude-upgrade-leftovers.md)
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/protected-surfaces.md`; `dev/rules/testing.md`; `dev/agent_collaboration.md`
@@ -326,6 +326,15 @@ On the shared branch at `6a692407b`, the Mac graph recorded 244 passes, zero ski
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Overall coverage is unknown. Refresh reported partial coverage (catching_up). Recent attribution recovery was partial. 19010 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| implement | gpt-6.2-sol | high | 33 | 394607.6 | 932.9 s | unknown |
+| plan revision | claude-opus-5-5 | high | 6 | 504564.2 | none | unknown |
+| security review | claude-opus-5-5 | high | 36 | 4866906.6 | none | unknown |
+| plan review | claude-opus-5-5 | high | 5 | 378577 | none | unknown |
+| plan authoring | claude-opus-5-5 | high | 103 | 6888219.8 | none | unknown |
+| dev&#47;proposals&#47;2026-12-11-claude-upgrade-leftovers.md&#58; proposal | claude-opus-5-5 | high | 45 | 3260891.4 | none | unknown |
+
+Commits: 17 before the archive commit (changed the plan or name it).
