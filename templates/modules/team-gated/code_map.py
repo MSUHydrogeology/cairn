@@ -1296,16 +1296,15 @@ def _walk(root_fd: int, root_name: str, args: dict[str, Any],
             symbol_rows, focal, args["release"])
         result["budgets"]["comparisons"] = result["sampling"]["compared"]
     result["status"] = "incomplete" if any(d["code"] != "planned-symbols-missing" for d in result["diagnostics"]) else "complete"
-    if outline_mode:
-        def escape(value):
-            if isinstance(value, str):
-                return _escape_field(value)
-            if isinstance(value, list):
-                return [escape(item) for item in value]
-            if isinstance(value, dict):
-                return {key: escape(item) for key, item in value.items()}
-            return value
-        result = escape(result)
+    def escape(value):
+        if isinstance(value, str):
+            return _escape_field(value)
+        if isinstance(value, list):
+            return [escape(item) for item in value]
+        if isinstance(value, dict):
+            return {key: escape(item) for key, item in value.items()}
+        return value
+    result = escape(result)
     return result
 
 

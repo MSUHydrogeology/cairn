@@ -155,7 +155,7 @@ def test_real_cli_does_not_execute_inspected_python_and_escapes_controls(
     assert completed.returncode == 0
     assert not marker.exists()
     assert b"\x7f" not in completed.stdout
-    assert "\\u007f" in completed.stdout.decode("ascii")
+    assert "\\\\x7f" in completed.stdout.decode("ascii")
     assert result["status"] == "complete"
 
 

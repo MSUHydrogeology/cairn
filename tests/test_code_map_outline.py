@@ -83,14 +83,17 @@ def test_outline_planned_and_recommend(tmp_path, run_map):
     assert any(x["name"] == "read_data" for group in result["recommendations"]["folders"] for x in group["leads"])
 
 
-def test_outline_escapes_controls_after_cut(tmp_path, run_map):
+@pytest.mark.parametrize("mode", ["--outline", "--changed"])
+def test_outline_escapes_controls_after_cut(tmp_path, run_map, mode):
     (tmp_path / "api.py").write_text(
         'def public():\n    """' + 'x' * 195 + '\u202e\U000e0041\x1b' + 'z' * 10 + '"""\n    pass\n',
         encoding="utf-8",
     )
-    process, result = run_map(tmp_path, "--outline")
+    args = (mode, "api.py") if mode == "--changed" else (mode,)
+    process, result = run_map(tmp_path, *args)
     assert process.returncode == 0
-    summary = result["outline"][0]["summary"]
+    summary = (result["files"][0]["public"][0]["summary"] if mode == "--changed"
+               else result["outline"][0]["summary"])
     assert '\\u202e' in summary and '\\U000e0041' in summary and '\\x1b' in summary
     assert summary.endswith('zz')
 
