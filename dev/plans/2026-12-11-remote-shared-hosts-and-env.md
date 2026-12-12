@@ -1,7 +1,7 @@
 # Plan: Remote shared host files, per-host environment, Git readiness, and Windows names in the graph (#122)
 
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-remote-shared-hosts-and-env.md](../proposals/archive/2026-12-11-claude-remote-shared-hosts-and-env.md) (#122), accepted at heavy tier with both Revisions and no further proposal review (Maintainer, 2026-12-11)
-**Status**: awaiting-code-review
+**Status**: implementing
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/protected-surfaces.md` (shipped Python templates are high-risk); `dev/agent_collaboration.md` > "Review rules", "Verification" and "Cairn Plain Language" rule 12; `dev/rules/testing.md`
@@ -251,6 +251,10 @@ I ran the two directly changed Mac test files through the graph with Python 3.13
 1. planned symbols checked: `_check_settings`, `_git_identity`, `load_hosts`, `remote_command`, `_check_here`, `_git`, and `child_env`. The two new patterns belong to `_check_settings`. Code Map and a name search found the internal Git reader and `child_env` callers. Neither supplies a reusable launcher helper.
 2. I read `acd325e92` against the accepted proposal and compared the four shipped pairs byte for byte. The changed public functions carry `Promises:` blocks. No added private callable has an external production caller.
 3. The existing tests retain their prior assertions and add coverage for the settings and readiness. The recorded host runs cover direct and launcher behavior. I ran no host or graph tests. The 12-file Mac run awaits the Maintainer's count decision. WSL, MATLAB startup and account switching remain unverified.
+
+## Response to code review -- Codex -- 2026-12-12
+
+I accept both findings. The new value forms promise text that can be sent to the host. Report an invalid character in the same validation path before transport, and check each affected setting by the existing public refusal test. Keep the accepted legacy string behavior. Document the native runner's PATH and the release Python environment rules in both guides. These corrections preserve the approved scope. The affected local checks and executable copies will be refreshed.
 
 ## Plan costs
 
