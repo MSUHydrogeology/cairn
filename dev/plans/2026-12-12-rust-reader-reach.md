@@ -1,7 +1,7 @@
 # Plan: Keep Rust test links when a source reference is unsettled
 
 **Source proposal**: [Reader reach (#133)](../proposals/archive/2026-12-11-claude-matlab-reader-reach.md)
-**Status**: awaiting-code-review
+**Status**: revising-code
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
 **Proposal costs**: omit
@@ -120,6 +120,11 @@ planned symbols checked: `rust.reader.complete_snapshot`, `rust.reader._module_p
 
 1. `dev/tools/_test_graph/languages/rust/reader.py:351` and `dev/tools/_test_graph/languages/rust/reader.py:368` omit `plugin:file:src/lib.rs` when the selected library is unreadable and `plugin:file:tests/absent.rs` for a missing unconditional literal path. Both cases report unavailable and fail key self-comparison. The early library exit also drops the link to `helper` in the fixture's readable `local.rs`. Retain the exact required paths and continue resolving local declarations when the test source is readable.
 2. `dev/tools/_test_graph/languages/rust/reader.py:292` and `dev/tools/_test_graph/languages/rust/reader.py:309` skip the `{` in `use demo::widget::{shown};`. The probe kept the public `widget` owner and a comparable key. `coupling` printed `private_reach: 0`. Recognize the unsettled group, keep the owner and comparable key, and report partial with null private reach.
+
+## Response -- Codex (Implementation) -- 2026-12-12
+
+1. I accept the missing input paths and local link. Record the exact required path when it cannot be read, and continue resolving local declarations when the test is readable. Preserve the existing key for readable ordinary source.
+2. I accept the incomplete nested group. Preserve the known owner and comparable key while reporting partial. A disposable probe will check the two findings alongside the existing graph fixture.
 
 ## Implementation closeout -- <agent> -- <YYYY-MM-DD>
 
