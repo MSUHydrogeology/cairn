@@ -1,7 +1,7 @@
 # Plan: Keep Fortran test links when a source reference is unsettled
 
 **Source proposal**: [Reader reach (#133)](../proposals/archive/2026-12-11-claude-matlab-reader-reach.md)
-**Status**: awaiting-code-review
+**Status**: implementing
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
 **Proposal costs**: omit
@@ -118,6 +118,10 @@ planned symbols checked: `fortran.reader.complete_snapshot`, `fortran.reader._us
 
 1. `fortran/reader.py:251–255` treats only explicit `USE` names as local bindings. In a descendant's procedure, `use binding` makes the public `chosen` from `binding` hide the private ancestor's `chosen`. The graph linked both and `coupling` reported private reach 1. Use the known public imports when resolving the scope. Check the imported link and the absence of a hidden ancestor link alongside the existing shadow control. [Intel Fortran reference on use association](https://www.intel.com/content/www/us/en/docs/fortran-compiler/developer-guide-reference/2026-1/use-association.html).
 2. `fortran/reader.py:289` excludes an explicitly guarded upstream outside the default code roots, even when line 356 admits it for a direct `USE` in the same custom build. At `19f1e8f981` both routes linked the upstream member. At `585b01cccf` only the direct control retained it and the re-export reported partial. Apply the same established eligibility to both routes and check the imported member in the custom-build probe.
+
+## Response to code review -- Codex -- 2026-12-12
+
+I accept both findings. The reader will use known public imports for local shadowing and the test's established build inputs for direct imports and re-exports. Check the bare `USE` in the existing fixture and the custom-build re-export in the disposable project. This preserves the original scope.
 
 ## Implementation closeout -- <agent> -- <YYYY-MM-DD>
 
