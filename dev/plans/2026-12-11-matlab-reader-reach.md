@@ -173,14 +173,24 @@ I ran `test_graph.py run -n 4 --files tests/test_test_graph_matlab_reader.py tes
 
 The six historical MATLAB reference snapshots gave the same full selection lists before and after. Four selected `testBenchmark.m`, `testPublic.m`, `testSteady.m`, `testTransient.m` and `testValidation.m`. Snapshot `a19d3cce1` selected `testPublic.m`, and `3d48da114` selected zero. There were no unverified paths. The disposable reader probe checked that an unreadable test or guard cannot reuse a pass, a readable cross-language guard keeps its key, duplicate ancestor candidates are linked, and computed calls retain their known links. A separate disposable check confirmed that a positive partial count in ordinary certification uses the existing index and leaves its verdict unchanged. I did not run a MATLAB program or test on another host for this reader change.
 
-## Code review -- <reviewer> -- <YYYY-MM-DD>
+## Code review -- GPT-6.2 Sol (Reviewer) -- 2026-12-12
 
-One review of the code, in the same form. Does every new or changed public function carry a `Promises:` block, and is any function or method called from outside its module, file or class (not counting tests) still named private?
+A MATLAB test can keep a stale pass after a promise edit to a helper it calls through `eval('later')`. I reviewed `0826be61c`, including `ff17c2fc1..09f84233e`, and read the committed Mac graph and replay evidence. I compared all ten changed installed pairs byte for byte.
 
-Compare the symbols actually added with the planned symbols list. For each
-unplanned symbol, make the same comparison using shared words and, where the
-architecture-review module is installed, code-shape leads from `--recommend`.
-Record "planned symbols checked:" followed by the entries found, or "none".
+**Foundations**
+
+1. The MATLAB helpers reuse the tokenizer and extend `scan.Parsed`. I compared the added helpers and fields with the plan and nearby readers by shared words and read the `code_map.py --planned` and `--recommend` leads. The existing module-name lookup identifies files. The new owner lookup supplies MATLAB package spellings. No suitable existing replacement surfaced.
+2. All changed public functions carry `Promises:`. A promise edit to an inherited setup method selects subclass tests even when they never name it. The case under the tests root checks a body edit. The result-key path keeps unreadable tests unverified. The store report supplies the partial count to both certification forms without changing their verdicts.
+3. The coupling assertions keep reach unknown for private ancestor calls and reassigned receivers. They cover the new answers for deep inheritance and private functions outside the test's folder. The selection test covers duplicate owners and the accepted stale-pass trade for computed calls.
+
+planned symbols checked: `matlab.reader.complete_snapshot`, `matlab.reader._parents`, `matlab.reader._indirect`, `select.build_index`, `select._guards`, `coupling.scan`. `_calls` handles `@name`, and `_indirect` handles literal and computed arguments.
+
+**Findings**
+
+1. The call scanner in `dev/tools/_test_graph/languages/matlab/reader.py:586` skips a bare name followed by the end-of-line token. In a disposable export on macOS Python 3.13.13, editing the promise in `src/later.m` selected the test with `v = eval('later()')` and changed its key. For `v = eval('later')`, the same edit selected nothing and left the key unchanged. The reader also reported no partial answer for that test. MATLAB allows zero-input calls without parentheses. Link the bare call and use that spelling in the existing `testEval` row to check selection and key mismatch. [MATLAB call syntax](https://www.mathworks.com/matlabcentral/answers/646553-calling-a-function-with-no-arguments#answer_1495456)
+2. `dev/tools/_test_graph/core/coverage.py:244` calls three changed functions with existing private names, `_guards`, `_test_import_entities` and `_users`. Route those calls through a public interface, or give the shared functions public names and `Promises:` in both copies.
+
+I relied on the recorded graph run and replay. I ran no MATLAB process or second host.
 
 ## Implementation closeout -- <agent> -- <YYYY-MM-DD>
 
