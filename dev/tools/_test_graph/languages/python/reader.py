@@ -395,7 +395,7 @@ _LISTING_CALLS = ('glob', 'rglob', 'iterdir', 'listdir', 'walk', 'scandir')
 def _dotted_name(path, config):
     """Return the dotted module name of a ``.py`` path; the package folder is named by its import name."""
     parts = path[:-3].split('/')
-    if config['packagePrefix'] and path.startswith(config['packagePrefix']):
+    if config.get('packagePrefix') and path.startswith(config['packagePrefix']):
         parts[0] = config['packageName']
     for entry in config.get('pythonpath', ()):
         if path.startswith(entry + '/'):
@@ -432,6 +432,14 @@ def _walk_statements(body):
             )
 
 
+def _relative_module(name, level, package):
+    """Resolve an import's leading dots against its package name."""
+    if level > len(package):
+        return None
+    parts = package[:len(package) - level + 1]
+    return '.'.join(parts + ([name] if name else [])) or None
+
+
 def _import_bindings(nodes, listPackage):
     """Return ``[(bound name, dotted module, member or None)]`` for import statements.
 
@@ -447,19 +455,86 @@ def _import_bindings(nodes, listPackage):
                     head = alias.name.split('.')[0]
                     found.append((head, head, None))
         elif isinstance(node, ast.ImportFrom):
-            if node.level == 0:
-                base = node.module
-            elif node.level - 1 > len(listPackage):
-                continue  # a relative import that climbs out of the package
-            else:
-                parts = listPackage[:len(listPackage) - (node.level - 1)]
-                base = '.'.join(parts + (node.module.split('.') if node.module else [])) or None
+            base = _relative_module(node.module, node.level, listPackage) if node.level else node.module
             if base is None:
                 continue
             for alias in node.names:
                 if alias.name != '*':
                     found.append((alias.asname or alias.name, base, alias.name))
     return found
+
+
+def _top_imports(statements, body, package):
+    """Keep conditional bindings that can survive the last unconditional import of a name."""
+    unconditional = set(body)
+    candidates = {}
+    for node in reversed(statements):
+        for bound, target, member in _import_bindings((node,), package):
+            if node in unconditional:
+                candidates[bound] = []
+            candidates.setdefault(bound, []).append((target, member))
+    bindings = {bound: tuple(dict.fromkeys(found)) for bound, found in candidates.items()}
+    return ({bound: found[0] for bound, found in bindings.items()},
+            {bound: found for bound, found in bindings.items() if len(found) > 1})
+
+
+def _module_references(nodes, package, config):
+    """Find exact dotted imports and importlib calls without importing project code."""
+    local_roots = {config.get('packageName')} | {
+        prefix.split('/', 1)[0] for prefix, kind in config.get('kinds', {}).items() if kind != 'listed'
+    }
+    references, partial = [], False
+    importlib_aliases, import_functions = set(), set()
+    assigned = {}
+    for node in nodes:
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                head = alias.name.split('.')[0]
+                bound = alias.asname or head
+                references.append((bound, (alias.name,), None, True, head in local_roots))
+                if alias.name == 'importlib':
+                    importlib_aliases.add(bound)
+        elif isinstance(node, ast.ImportFrom):
+            target = _relative_module(node.module, node.level, package) if node.level else node.module
+            partial |= bool(node.level and not target)
+            if target is not None:
+                local = bool(node.level or target.split('.')[0] in local_roots)
+                for alias in node.names:
+                    bound = alias.asname or alias.name
+                    references.append((bound, (target,), None if alias.name == '*' else alias.name, True, local))
+                    if not node.level and node.module == 'importlib' and alias.name == 'import_module':
+                        import_functions.add(bound)
+        elif isinstance(node, (ast.Assign, ast.AnnAssign)) and isinstance(node.value, ast.Call):
+            targets = node.targets if isinstance(node, ast.Assign) else (node.target,)
+            assigned[node.value] = tuple(target.id for target in targets if isinstance(target, ast.Name))
+    for node in nodes:
+        if not isinstance(node, ast.Call):
+            continue
+        called = node.func
+        if not (isinstance(called, ast.Name) and called.id in import_functions
+                or isinstance(called, ast.Attribute) and called.attr == 'import_module'
+                and isinstance(called.value, ast.Name) and called.value.id in importlib_aliases):
+            continue
+        keywords = {item.arg: item.value for item in node.keywords}
+        name = node.args[0] if node.args else keywords.get('name')
+        if not isinstance(name, ast.Constant) or not isinstance(name.value, str):
+            partial = True
+            continue
+        target = name.value
+        relative = target.startswith('.')
+        if relative:
+            anchor = node.args[1] if len(node.args) > 1 else keywords.get('package')
+            parts = package if isinstance(anchor, ast.Name) and anchor.id == '__package__' else []
+            if isinstance(anchor, ast.Constant) and isinstance(anchor.value, str) and re.fullmatch(_GUARD_NAME, anchor.value):
+                parts = anchor.value.split('.')
+            name = target.lstrip('.')
+            target = _relative_module(name, len(target) - len(name), parts)
+        if not target or not re.fullmatch(_GUARD_NAME, target):
+            partial = True
+            continue
+        local = relative or target.split('.')[0] in local_roots
+        references.extend((bound, (target,), None, True, local) for bound in ('', *assigned.get(node, ())))
+    return tuple(dict.fromkeys(references)), partial
 
 
 def _refs(node):
@@ -623,7 +698,9 @@ def _summarize(path, rawBytes, config, needles=(), *, declarations=False, isTest
     ``isTest`` is True when the core reads the path as a test file."""
     if len(rawBytes) > _SIZE_LIMIT_BYTES:
         return None
-    listPackage = path.rsplit('/', 1)[0].split('/') if '/' in path else []
+    dotted = _dotted_name(path, config)
+    package_name = dotted if path.endswith('/__init__.py') else dotted.rpartition('.')[0]
+    package = package_name.split('.') if package_name else []
     try:
         with warnings.catch_warnings():
             warnings.simplefilter('ignore')
@@ -640,10 +717,7 @@ def _summarize(path, rawBytes, config, needles=(), *, declarations=False, isTest
             if declarations:
                 summary['declarations'] = _promise_texts(tree, definitions) if not isTest else {}
             statements = list(_walk_statements(tree.body))
-            summary['imports'] = {
-                bound: (target, member)
-                for bound, target, member in _import_bindings(statements, listPackage)
-            }
+            summary['imports'], summary['importAlternatives'] = _top_imports(statements, tree.body, package)
             summary['exports'] = {
                 entry.value for node in statements
                 if isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign))
@@ -657,7 +731,7 @@ def _summarize(path, rawBytes, config, needles=(), *, declarations=False, isTest
                 for name in _assigned(node)
             }
             nodes = list(ast.walk(tree))  # one walk; every pass below reads this list
-            allImports = _import_bindings(nodes, listPackage)
+            allImports = _import_bindings(nodes, package)
             summary['allImports'] = allImports
             summary['chains'] = _attribute_chains(nodes)
             summary['dataNames'] = _data_names(nodes, needles) if needles else set()
@@ -667,6 +741,7 @@ def _summarize(path, rawBytes, config, needles=(), *, declarations=False, isTest
             if is_support(path, config):
                 summary['plugins'] = _plugin_names(tree)
             if isTest:
+                summary['moduleReferences'], summary['readerPartial'] = _module_references(nodes, package, config)
                 fixtureNames = set()
                 names = set()
                 rawModules = set()
@@ -873,7 +948,12 @@ def plugin_candidates(folder, name):
 
 
 def summarize(path, raw, config, needles=(), *, declarations=False, isTest=False):
-    """Return the facts of one source file (see ``core/facts.py``), or None if it is opaque."""
+    """Return the facts of one source file, or None if it is opaque.
+
+    Promises:
+    - Keep possible module aliases and expose exact local and importlib references for snapshot lookup.
+    - Mark a recognizable computed import partial. Parse only the supplied source and run no code.
+    """
     return _summarize(path, raw, config, needles, declarations=declarations, isTest=isTest)
 
 

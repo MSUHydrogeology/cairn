@@ -6,8 +6,8 @@ It reads ``.R`` files only when the project's configuration holds the ``r`` plug
 ``name <- function``, ``name = function`` or ``name <- \\(x)`` (a backtick name counts); a guard names a top-level
 function, and top-level statements after it belong to it. Blocks are the braces. Comments are ``#``; strings are
 ``"`` and ``'`` (which may span lines), raw strings ``r"(...)"`` and backtick names. A file whose strings, comments
-or brackets do not balance is refused. The header is the first ``#`` comment block, after a shebang. A name that starts with a dot is private; a test's ``source("file")`` is its link to that file, and
-a test's names also hold the dotted ones.
+or brackets do not balance is refused. The header is the first ``#`` comment block, after a shebang. A name that
+starts with a dot is private. A test's literal ``source`` paths are its links, and its names include dotted ones.
 
 Promises:
 - The reader gives the core the facts ``languages/scan.py`` describes; a refused file is opaque, never an error.
@@ -21,7 +21,11 @@ from .. import scan
 ROLE = 'code'
 PLUGIN = 'r'
 
-_SOURCE = re.compile(r"""\b(?:sys\.)?source\(\s*["']([^"']+)["']""")
+_SOURCE = re.compile(
+    r"""(?<![\w.:$@])(?:base\s*::\s*)?(?:sys\.)?source\s*\(\s*(?:file\s*=\s*)?"""
+    r"""(?:(?P<quote>["'])(?P<path>[^"'\\\r\n]+)(?P=quote)(?=\s*[,)])|(?P<computed>))|"""
+    r"""[rR](?P<raw_quote>["'])(?P<dashes>-*)(?:\([\s\S]*?\)|\{[\s\S]*?\}|\[[\s\S]*?\])(?P=dashes)(?P=raw_quote)|"""
+    r"""'(?:\\[\s\S]|[^'\\])*'|"(?:\\[\s\S]|[^"\\])*"|`(?:\\[\s\S]|[^`\\])*`""")
 
 
 def _visible(line, name, code):
@@ -30,14 +34,17 @@ def _visible(line, name, code):
 
 
 def _links(code):
-    """Read the ``source("file")`` calls of a file: ``[('', reference, None)]`` (a whole file, no member)."""
-    return [('', found[1], None) for found in _SOURCE.finditer(code)]
+    """Read literal and computed paths in positional or named source calls."""
+    return [('', match['path'], None) for match in _SOURCE.finditer(code)
+            if match['computed'] is not None or (match['path'] is not None and '://' not in match['path'])]
 
 
-def _resolve(reference, path):
-    """Name the files a ``source`` call may mean: relative to the test's folder, or to the repository top."""
+def _resolve(reference, path, config):
+    """Keep both test-relative and checkout-relative paths when the working directory is unknown."""
     found = [scan.join_relative(reference, path), posixpath.normpath(reference)]
-    return [name for name in dict.fromkeys(found) if name is not None and not name.startswith(('..', '/'))]
+    candidates = tuple((name, name if name.endswith('.R') else None, name.endswith('.R')) for name in dict.fromkeys(found)
+                       if name is not None and not name.startswith(('..', '/')))
+    return candidates, False, 'partial'
 
 _RAW_PAREN = re.compile(r'(["\'])(-*)([(\[{])')
 _RAW_CLOSE = {'(': ')', '[': ']', '{': '}'}
