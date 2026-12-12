@@ -130,7 +130,7 @@ def _selector_command(args, out, err, start):
         print(f'refused: {error}', file=err)
         return 2
     root = config['root']
-    with store.persisted_facts(root, writable=args.verb != 'coupling'):
+    with store.persisted_facts(root, writable=args.verb not in ('coupling', 'coverage', 'lookup')):
         if args.verb == 'coupling':
             try:
                 return coupling.report(root, config, out, strict=args.strict)

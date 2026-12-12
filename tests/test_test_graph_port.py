@@ -3119,6 +3119,7 @@ def test_facts_cache_hits_for_every_summarize_reader(tmp_path, monkeypatch):
     "changed_interpreter",
     "changed_needles",
     "corrupt_json",
+    "changed_cached_value",
     "wrong_format",
     "symlink_facts_file",
 ])
@@ -3182,6 +3183,7 @@ def test_facts_cache_invalidates_and_fails_closed(graph_root, tmp_path, monkeypa
     # Warm cache on committed tree first.
     (root / "dev/component.py").write_text("def result():\n    return 2\n", encoding="utf-8")
     assert run_cmd("coverage", "--current")[0] == 0
+    assert not facts_path.exists()
     assert run_cmd("select", "HEAD")[0] == 0
     assert facts_path.is_file()
 
@@ -3197,6 +3199,12 @@ def test_facts_cache_invalidates_and_fails_closed(graph_root, tmp_path, monkeypa
         monkeypatch.setattr(languages, "interpreter_version", lambda: "3.99.0.final.0")
     elif case == "corrupt_json":
         facts_path.write_text("{not valid json", encoding="utf-8")
+    elif case == "changed_cached_value":
+        data = json.loads(facts_path.read_text(encoding="utf-8"))
+        assert data["entries"]
+        for row in data["entries"].values():
+            row["v"] = 0
+        facts_path.write_text(json.dumps(data), encoding="utf-8")
     elif case == "wrong_format":
         facts_path.write_text(json.dumps({"format": 999, "code": languages.graph_code_digest(), "entries": {}}),
                               encoding="utf-8")
@@ -3206,8 +3214,10 @@ def test_facts_cache_invalidates_and_fails_closed(graph_root, tmp_path, monkeypa
         facts_path.unlink()
         facts_path.symlink_to(outside)
 
-    rc_sel, sel_out, err_sel = run_cmd("select", "HEAD")
+    before_coverage = facts_path.read_bytes()
     rc_cov, cov_out, err_cov = run_cmd("coverage", "--current")
+    assert facts_path.read_bytes() == before_coverage
+    rc_sel, sel_out, err_sel = run_cmd("select", "HEAD")
     assert rc_sel == 0 and rc_cov == 0, err_sel + err_cov
     expected_sel, expected_keys = nocache_selection_and_keys()
     assert sel_out.splitlines() == expected_sel["selected"]

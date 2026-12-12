@@ -898,40 +898,48 @@ def persisted_facts(root, *, writable=True):
     - Reuse ``find_store(..., create=False)``, ``read_json``, ``_store_is_plain``, and ``write_replacing`` without creating ``.git/test-graph/``.
     - Ignore missing, corrupt, oversized, mismatched, or linked ``facts.json`` files and never fail a command on cache read or write errors.
     """
-    data = None
-    pathStore = find_store(root, create=False)
-    if pathStore is not None and pathStore.is_dir() and _store_is_plain(pathStore):
-        try:
+    cache = None
+    try:
+        data = None
+        pathStore = find_store(root, create=False)
+        if pathStore is not None and pathStore.is_dir() and _store_is_plain(pathStore):
             data = read_json(pathStore / _FACTS_NAME, languages.FACTS_LIMIT)
-        except _StoredBoardError:
-            data = None
-    cache = languages.FactCache.from_data(
-        data,
-        code_digest=languages.graph_code_digest(),
-        python_version=languages.interpreter_version(),
-    )
+        cache = languages.FactCache.from_data(
+            data,
+            code_digest=languages.graph_code_digest(),
+            python_version=languages.interpreter_version(),
+        )
+    except (OSError, ValueError, RuntimeError, TypeError, MemoryError):
+        pass  # the command still has its in-memory analysis
     languages.attach_fact_cache(cache)
     try:
         yield cache
     finally:
-        if writable and cache.dirty:
-            targetStore = find_store(root, create=False)
-            if targetStore is not None and targetStore.is_dir() and _store_is_plain(targetStore):
-                raw = cache.to_bytes()
-                if raw is not None:
-                    pathFacts = targetStore / _FACTS_NAME
-                    kernel = select.session_kernel()
-                    if not (os.path.islink(pathFacts) or os.path.isdir(pathFacts) or not _is_plain(pathFacts, targetStore)):
-                        def before_replace():
-                            if not _store_is_plain(targetStore):
-                                raise _PublishRefused('the store folder is not plain any more')
-                            if os.path.islink(pathFacts) or os.path.isdir(pathFacts) or not _is_plain(pathFacts, targetStore):
-                                raise _PublishRefused('facts file is linked or a folder')
+        if writable and cache is not None and cache.dirty:
+            try:
+                _save_facts(root, cache)
+            except (OSError, ValueError, RuntimeError, TypeError, _PublishRefused, MemoryError):
+                pass  # a cache write cannot replace a command's result or error
 
-                        try:
-                            kernel.write_replacing(pathFacts, raw, mode=0o600, before_replace=before_replace)
-                        except (OSError, ValueError, _PublishRefused, kernel.LifecycleError):
-                            pass
+
+def _save_facts(root, cache):
+    """Write the cache only inside the existing plain store."""
+    pathStore = find_store(root, create=False)
+    if pathStore is None or not pathStore.is_dir() or not _store_is_plain(pathStore):
+        return
+    raw = cache.to_bytes()
+    if raw is None:
+        return
+    pathFacts = pathStore / _FACTS_NAME
+
+    def before_replace():
+        if not _store_is_plain(pathStore):
+            raise _PublishRefused('the store folder is not plain any more')
+        if not _is_plain(pathFacts, pathStore) or pathFacts.is_dir():
+            raise _PublishRefused('facts file is linked or a folder')
+
+    before_replace()
+    select.session_kernel().write_replacing(pathFacts, raw, mode=0o600, before_replace=before_replace)
 
 
 def _board_file_reason(pathStore, *, config):

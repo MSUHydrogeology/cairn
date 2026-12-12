@@ -123,7 +123,7 @@ def source_fact(function):
 
 
 _READER_CONFIG_KEYS = ('hash', 'testsPrefix', 'rootFiles', 'kinds', 'packagePrefix', 'packageName', 'pythonpath', 'plugins')
-FACTS_FORMAT = 1
+FACTS_FORMAT = 2
 FACTS_LIMIT = 32 * 1024 * 1024
 FACTS_MAX_ENTRIES = 20_000
 _TAG = '__t'
@@ -182,7 +182,7 @@ def _reader_config_key(config):
 
 
 def _sort_encoded(item):
-    """Return a deterministic sort key for an encoded JSON value."""
+    """Return canonical JSON for an encoded fact or collection of facts."""
     return json.dumps(item, sort_keys=True, allow_nan=False, separators=(',', ':'))
 
 
@@ -249,11 +249,16 @@ def _settings_digest(config):
     return hashlib.sha256(payload.encode('utf-8')).hexdigest()
 
 
+def _entries_digest(entries):
+    """Detect a changed cache entry even when its bytes still parse as JSON."""
+    return hashlib.sha256(_sort_encoded(entries).encode('utf-8')).hexdigest()
+
+
 class FactCache:
     """Persisted per-file fact cache backed by ``facts.json``.
 
     Promises:
-    - Fail closed to an empty cache on format, code-digest, or shape mismatches.
+    - Fail closed to an empty cache on format, code-digest, checksum, or shape mismatches.
     - Drop entries from other graph-code digests and trim oldest LRU entries under ``FACTS_MAX_ENTRIES`` and ``FACTS_LIMIT``.
     """
 
@@ -270,14 +275,23 @@ class FactCache:
     @classmethod
     def from_data(cls, data, *, code_digest, python_version):
         """Construct a ``FactCache`` from parsed ``facts.json`` data, failing closed on mismatch."""
+        empty = cls(code_digest=code_digest, python_version=python_version)
         if (not isinstance(data, dict) or type(data.get('format')) is not int or data['format'] != FACTS_FORMAT
                 or data.get('code') != code_digest or not isinstance(data.get('entries'), dict)):
-            return cls(code_digest=code_digest, python_version=python_version)
+            return empty
+        rows = data['entries']
+        if len(rows) > FACTS_MAX_ENTRIES:
+            return empty
+        try:
+            if data.get('checksum') != _entries_digest(rows):
+                return empty
+        except (TypeError, ValueError, RecursionError, MemoryError):
+            return empty
         gen = data.get('gen', 0)
         if type(gen) is not int or gen < 0:
             gen = 0
         entries = {}
-        for key, row in data['entries'].items():
+        for key, row in rows.items():
             if (isinstance(key, str) and isinstance(row, dict)
                     and type(row.get('g')) is int and row['g'] >= 0 and 'v' in row):
                 foreign_code = row.get('c')
@@ -344,11 +358,13 @@ class FactCache:
             key=lambda item: (-item[1]['g'], item[0]),
         )[:FACTS_MAX_ENTRIES]
         while True:
+            entries = dict(ordered)
             payload = {
                 'format': FACTS_FORMAT,
                 'code': self.code_digest,
                 'gen': next_gen,
-                'entries': dict(ordered),
+                'entries': entries,
+                'checksum': _entries_digest(entries),
             }
             raw = json.dumps(payload, sort_keys=True, allow_nan=False, separators=(',', ':')).encode('utf-8')
             if len(raw) <= FACTS_LIMIT:
@@ -384,14 +400,20 @@ def _cached_call(reader, call, path, raw, config, mem_args, disk_args, compute):
     disk = analysis.get('disk')
     disk_key = None
     if disk is not None:
-        disk_key = disk.entry_key(call, reader_name, path, raw, config, disk_args)
-        hit, value = disk.lookup(disk_key)
-        if hit:
-            bucket[mem_key] = value
-            return value
+        try:
+            disk_key = disk.entry_key(call, reader_name, path, raw, config, disk_args)
+            hit, value = disk.lookup(disk_key)
+            if hit:
+                bucket[mem_key] = value
+                return value
+        except (TypeError, ValueError, RecursionError, MemoryError):
+            disk_key = None
     value = compute()
-    if disk is not None:
-        disk.store(disk_key, value)
+    if disk_key is not None:
+        try:
+            disk.store(disk_key, value)
+        except (TypeError, ValueError, RecursionError, MemoryError):
+            pass  # a fact the cache cannot encode is still a valid reader result
     bucket[mem_key] = value
     return value
 
