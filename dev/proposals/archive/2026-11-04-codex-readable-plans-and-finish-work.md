@@ -185,7 +185,6 @@ Assurance path: high-assurance
 ```
 
 **Tier**: usual
-**Verdict**: REVISE; one non-blocking finding.
 
 **Finding -- decision cost.** Proposal 5 requires cheap findings and advice to be fixed or deferred with Maintainer authorization, whereas `AGENTS.md` permits a one-line disposition of other advice. Even a few person-steps can add tests, review, coordination and delay across many suggestions; the summary and rationale name only a cold read and coordination. State this recurring cost and the loss of author discretion plainly for the Decision, with the existing safeguards and the lighter alternative. No estimate is measured here.
 
@@ -210,7 +209,6 @@ Append base: 1eb95c2dbb6977f8e590b171ecf0d446d47410a6
 
 **Tier**: Security Review
 **Findings**: none
-**Verdict**: ACCEPT -- proposal only.
 
 S1/S4 preserve Maintainer Decisions, permission stops and required evidence;
 author-written records are not authority. S5 correctly leaves dishonest

@@ -100,8 +100,6 @@ Measured so far: the Cairn numbers above. Not run: anything on LHM, Windows, MAT
 
 ## Review -- Claude (Reviewer, ordinary pass) -- 2026-12-11
 
-**Verdict**: REVISE, lightly. The diagnosis and the split into two plans are sound, and I found nothing that makes the direction wrong. Five points need words or a named check before a plan can be written. I read code at `ccaaa9aba` in `dev/tools/_test_graph/`. I ran no graph, no test and no timing, and did not re-measure any number. This is the ordinary pass, not a Security Review.
-
 **Findings** (evidence, then fix)
 
 1. **The Java rewrite is not a set lookup, so "same links and flags" needs named hard cases.** `java/reader.py:96-110` does more than test whether a name appears. For each type name it decides "qualified use", "shadowed" and "bare use" with three separate patterns, and sets `unavailable` in four places. A name-set scan is equivalent only if it keeps those distinctions (for example, only run the patterns for names that occur at all in the body). The plan's check is a generated tree "from the reference model's files under varied names". I did not confirm the reference model holds any Java or Julia source, and the cases that matter are not renamed copies: two files with one type name in one package, a qualified use of a name, a shadowed one, a static or wildcard import of a project type, an unreadable file. Fix: add to the Evidence section that the old-versus-new comparison for Java, Julia and MATLAB also runs a hand-built fixture for each `unavailable` rule in the old function, and name the reference-model files that carry them. If the reference model has none, say so.

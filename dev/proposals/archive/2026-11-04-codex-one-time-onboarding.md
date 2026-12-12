@@ -204,7 +204,6 @@ Reviewed commit: 8c5aabcada29ee5963ee5bb58ba45880d5948b2a
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 
 **Blocking -- Name the superseded guarantees.** The accepted October 29 proposal requires no duplicate tasks and no tasks for absent modules. An unconditional append on first lock adoption can duplicate a manually present task; project-owned tasks may remain after module removal. The new proposal clearly specifies no board parsing or deletion, but says scope is preserved without naming those consequences. The Maintainer cannot weigh that loss from the scope record. Close by explicitly identifying these superseded guarantees and their user-visible costs, and presenting the change for the Maintainer's Decision; do not silently promise both contracts.
 
@@ -227,7 +226,6 @@ Ordinary review read: 988621c8.
 
 **Tier**: Security Review
 **Findings**: no additional Security findings; ordinary blocking finding remains open.
-**Verdict**: ACCEPT -- Security design only, not a Decision.
 
 Both adoption branches currently call `_prepare_module_discovery`; repeat
 handling must stop board writes without disabling independent inventory checks.

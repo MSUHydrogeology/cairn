@@ -73,7 +73,6 @@ Assurance path: high-assurance
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: ACCEPT
 **Elapsed**: 3 minutes (estimated)
 **Tokens**: unknown
 
@@ -98,7 +97,6 @@ Assurance path: high-assurance
 
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: ACCEPT
 **Elapsed**: 6 minutes (estimated)
 **Tokens**: unknown
 

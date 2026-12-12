@@ -544,7 +544,6 @@ Both new-test homes are existing files; no new test module.
 ## Review -- Gemini Flash (External, Security Review) -- 2026-08-03
 
 **Model**: Gemini 3.6 Flash (External, different-agent-type)
-**Verdict**: SHIP (recommend ACCEPT; reproduced all 12 claimed divergence cases, verified `--help` example 5-file discrepancy, took position on warn vs refuse)
 
 ### Steelman
 

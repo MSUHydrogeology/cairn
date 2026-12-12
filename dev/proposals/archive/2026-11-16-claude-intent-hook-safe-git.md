@@ -96,7 +96,6 @@ Reviewed commit: dae317c8e839ce14cf97b36b7039c68ea314ac79
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 
 **Elapsed**: about 5 minutes (11:54:15 to 11:59:03, `date`)
 **Tokens**: unknown
@@ -127,7 +126,6 @@ Reviewed commit: 04921fc918bfe27535c8d2aecb1c6e6f39645ae0
 
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: ACCEPT
 
 **Elapsed**: about 6 minutes (about 11:58 to 12:04, `date`)
 **Tokens**: unknown

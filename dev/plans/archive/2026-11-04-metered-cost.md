@@ -377,8 +377,6 @@ Reviewed commit: 16191ca1c89690b6bd1dd67af1381f8f916486a5
 2. **Best alternative.** Reuse the existing gauge and concise verification record for comparisons; dedicated trial commands need justification, not automatic rejection -- `tools/gauge.py`; plan C4.
 3. **What would show it wrong?** Synthetic source records that double-count a child or admit a stale reading, or a handoff that prunes after failed refresh, would falsify the result -- source Tests required; plan C2-C3.
 
-**Verdict**: REVISE.
-
 1. **Blocking -- reader and observation contracts are missing.** C1-C4 name no actual tool record shapes, per-tool cache inclusion, test-command classification, or source of account-bound plan percentage and its observation time. The source requires real tool accounting and a fresh stop; low-tier execution would have to invent those decisions. Specify supported inputs, extraction and unknown/failure behavior from non-private evidence, with synthetic examples; unresolved source access stays open, not guessed.
 
 2. **Blocking -- shipped handoff has no collector delivery contract.** C2 requires refresh before pruning, but scope changes the shipped session kernel without saying how its meter is installed or what happens when absent or disabled. The existing `tools/session.py` invokes optional `intent.py` at handoff; its shipped twin may run without a meter. Specify delivery and absent/disabled/failure behavior that preserves claims without silently losing the accepted refresh.
@@ -405,8 +403,6 @@ Ordinary review read: e09a37a2; operative text reviewed independently.
 1. **Should this happen as framed?** Private observation and cooperative stopping deliver the Decision, but three contracts need revision before low-tier execution -- source Proposal 1/3, Response/Decision; C1-C3; MSP1-MSP3.
 2. **Best alternative.** Adapt existing file/display primitives and handoff ordering, without another service or stronger quota claim -- `tools/session.py:618-677`, `_do_full_handoff`; C3 residuals.
 3. **What would show it wrong?** A boolean reading admitting work, retained credentials, or pruning without durable mappings would falsify the contract -- C1-C3; numeric primitive below.
-
-**Verdict**: REVISE.
 
 1. **MSP1 -- Blocking: define observation versus policy.** C3/S1 require a Maintainer-controlled limit and source/account/window/observation-time match, but supported record shapes and extraction remain unspecified (ordinary finding 1). Close with non-private source contracts and synthetic examples; logs must never supply policy or opt-in. Specify numeric types, excluding booleans/strings. Python 3.12.9 primitive: JSON `true` and `false` both pass `isfinite(v) and 0 <= v < 100`; NaN/infinities fail. This is not a meter exploit.
 

@@ -130,7 +130,6 @@ Assurance path: high-assurance
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 
 **Foundations**
 
@@ -157,7 +156,6 @@ Assurance path: high-assurance
 
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: REVISE
 
 **Foundations**
 
@@ -260,7 +258,6 @@ Assurance path: high-assurance
 
 **Tier**: Security Review
 **Findings**: none
-**Verdict**: ACCEPT
 
 **Foundations**
 

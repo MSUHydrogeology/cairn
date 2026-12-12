@@ -128,7 +128,6 @@ Assurance path: high-assurance
 
 **Tier**: usual  
 **Findings**: raised  
-**Verdict**: ACCEPT  
 **Elapsed**: approximately 3 minutes  
 **Tokens**: unknown
 
@@ -146,7 +145,6 @@ Assurance path: high-assurance
 
 **Tier**: Security Review  
 **Reviewed commit**: 024e7e65a660a7df85e06d94cfc5f8112c76a114  
-**Verdict**: ACCEPT; no security findings  
 **Elapsed**: approximately 4 minutes  
 **Tokens**: unknown
 
@@ -191,7 +189,6 @@ and is submitted for review of the widened scope, not presented as accepted.
 
 **Tier**: usual  
 **Reviewed commit**: b256cc62  
-**Verdict**: ACCEPT; no blocking findings  
 **Elapsed**: approximately 4 minutes  
 **Tokens**: unknown
 
@@ -209,7 +206,6 @@ and is submitted for review of the widened scope, not presented as accepted.
 
 **Tier**: Security Review
 **Reviewed commit**: b256cc62
-**Verdict**: ACCEPT; no security findings
 **Elapsed**: approximately 4 minutes
 **Tokens**: unknown
 

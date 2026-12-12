@@ -75,7 +75,6 @@ Reviewed commit: `8ad8ff97`
 
 **Tier**: standard (proposed); I agree, with the conditions in finding 4
 **Findings**: raised
-**Verdict**: REVISE (small, no redesign; findings 1 and 2 need the author's answer before the Maintainer decides)
 **Tokens**: unknown
 
 **Conclusion first.** Both changes are worth doing and small. Row 9's warn-not-refuse choice holds. Two things must change before a Decision. The board's wording and the proposal's number disagree, and the proposal does not say so. The row 8 mechanism is described as needing "no new parameter", yet the report function cannot see what it is asked to test.

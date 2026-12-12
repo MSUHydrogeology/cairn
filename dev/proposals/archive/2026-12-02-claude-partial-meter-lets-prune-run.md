@@ -71,7 +71,6 @@ Reviewed commit: `9355f9f8`
 
 **Tier**: usual (light proposed)
 **Findings**: raised
-**Verdict**: REVISE (small, no redesign)
 **Tokens**: unknown
 
 **Foundations**

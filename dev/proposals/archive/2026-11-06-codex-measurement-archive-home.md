@@ -90,7 +90,6 @@ N/A: no scientific assumption or result touched.
 **Reviewed commit**: `efbb403e`
 **Obligation**: Internal Security Review
 **Tier**: Security Review
-**Verdict**: PROCEED; no blocking findings.
 **Elapsed**: approximately 4 minutes. **Tokens**: unknown.
 
 **Foundations**:

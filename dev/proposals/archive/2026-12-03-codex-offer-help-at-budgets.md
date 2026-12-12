@@ -67,8 +67,6 @@ Accepted. Compare a locally available CI duration or a deliberately recorded man
 
 ## Second-opinion review -- Claude Opus 5.5 (Reviewer) -- 2026-12-03
 
-**Verdict**: REVISE. The Maintainer asked for this second pass on 2026-12-03 ("They have one review, but I want your second opinion").
-
 **Elapsed**: about 4 minutes of a 45-minute pass over ten proposals. **Tokens**: unknown.
 
 **Coverage**: I read the proposal, the first review and the Response at `f5d4a42e7`, and the rules-folder offer in the session-start skill. I wrote the adoption-levels note this comes from. Not checked: adopter measurements; no tests run.
@@ -85,8 +83,6 @@ This section is the scope for the next decision.
 Start with projects that have no test graph installed or selected. Use the elapsed time from an ordinary test run already made, a locally available CI result, or a recorded manual run. Require comparable test scope when using an existing project budget; use the proposed two-minute default for an ordinary project run when no local budget is stated. Exclude one-off slow experiments, uncertain readings and inconsistent scope. These numbers need no separate benchmark. Make one offer through the existing decision record. Show the measured time and the budget used, and remember an answer. Check examples with a local budget, with the default, with insufficient evidence and with the graph already present. Treat two minutes as a pilot setting, since Cairn has not measured a universal threshold. Evaluate the two later signals in roadmap order before enabling any more offers.
 
 ## Third-opinion review -- Antigravity (Reviewer) -- 2026-12-03
-
-**Verdict**: ACCEPT WITH TWO BOUNDARIES. Adding the provisional two-minute default and accepting wall time from an ordinary test run already made fixes the "never fires" problem cleanly.
 
 **Coverage**: Read the revised proposal at `e24c2798d`, `install/_scaffold/config.py:124`, `templates/skills/session-start/SKILL.md:85-105`, and `dev/rules/protected-surfaces.md:22-25`. No tests run.
 

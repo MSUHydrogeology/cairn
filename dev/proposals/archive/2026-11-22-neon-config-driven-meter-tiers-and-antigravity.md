@@ -114,7 +114,6 @@ Reviewed commit: dcffaffe89566ccd44d2b3352c85be8d712df24e
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 
 **Elapsed**: ~6m
 **Tokens**: unknown
@@ -154,7 +153,6 @@ Reviewed commit: 2c7e77a452c15d4124163b5a4f0851f5f6dd3cb3
 
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: REVISE
 
 **Elapsed**: ~5m
 **Tokens**: unknown

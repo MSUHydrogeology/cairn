@@ -94,8 +94,6 @@ Measured: nothing on Windows. The Windows defect is shown by reading `_path` and
 
 ## Review -- Claude (Reviewer, ordinary pass) -- 2026-12-11
 
-**Verdict**: REVISE. The defect is real and the direction is right: on `853d9dbe2`, `_path` refuses any folder value when `':' in value or ':' in str(root)` (`templates/skills/_lib/_session/environment.py:56`), and the existing test says so (`tests/test_session_environment.py:36`). Four points need an answer before a Decision: how `host_folder` reaches the rule, the test that pins the Windows refusal, drive letters that point at a network share, and the description table's claims. I read code and ran no test. This is the ordinary pass, not the Security Review the heavy tier adds.
-
 **Findings** (evidence, then fix)
 
 1. **`host_folder` cannot call "the same rule" as written.** `host_folder` (`languages/native.py:315`) reads an environment variable and raises `ValueError`. `_path` is private, takes `(value, root, section, name)` and raises `LifecycleError` through `_refuse`. Nothing public in the session kernel exposes the rule. Fix: name the public function that `environment.py` adds (value and root in, a refusal reason out) and say that `host_folder` turns its refusal into `ValueError`. Also say that sharing the rule tightens `host_folder`: today it does not refuse the filesystem root or the home folder (`native.py:326-334`), and `_path` does (`environment.py:66`). That is fine, but it changes what the graph accepts, so the Security Review should see it.

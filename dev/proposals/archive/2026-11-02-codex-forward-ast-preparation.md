@@ -174,7 +174,6 @@ Assurance path: high-assurance
 
 **Tier**: Security Review  
 **Findings**: none  
-**Verdict**: ACCEPT as framed; recommendation, not correction authority.  
 **Elapsed**: approximately 5 minutes. **Tokens**: unknown.
 
 **Foundations**

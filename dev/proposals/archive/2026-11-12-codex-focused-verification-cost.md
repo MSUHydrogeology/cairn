@@ -74,7 +74,6 @@ Reviewers cannot tell which changed promise was checked; previously required ref
 
 **Tier**: Security Review
 **Reviewed commit**: `02f051cd`
-**Verdict**: REVISE
 
 The proposal's strongest case is that plan-specific public-output checks can finish each plan, while one later run tests the combined arc. It keeps named security, scientific and release obligations; I found two gaps in how those obligations reach completion.
 

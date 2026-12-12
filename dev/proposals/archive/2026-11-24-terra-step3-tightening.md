@@ -95,7 +95,6 @@ Reviewed commit: `31e7046db8c578af2a356b7c764f97c8a06e8452`
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: about 3 minutes
 **Tokens**: unknown
 
@@ -116,7 +115,6 @@ Reviewed commit: `31e7046db8c578af2a356b7c764f97c8a06e8452`
 **Reviewed commit**: `31e7046db8c578af2a356b7c764f97c8a06e8452`
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: unknown
 **Tokens**: unknown
 

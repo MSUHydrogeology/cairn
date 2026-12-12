@@ -305,7 +305,6 @@ receipts and fill the remaining named gaps after the selector is in place.
 **Reviewed commit**: `33a13b12`
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: about 3 minutes
 **Tokens**: unknown
 
@@ -360,7 +359,6 @@ roster case or security property was assessed. Security Review is separate.
 **Obligation**: Internal Security Review
 **Tier**: Internal Security Review
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: about 8 minutes
 **Tokens**: unknown
 
@@ -431,7 +429,6 @@ The re-anchor pointer passed the single-file prose gates. Its commit is held for
 **Reviewed commit**: `908cd9cfa26155974bb22f1d326decd986d69acd`
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: unknown
 **Tokens**: unknown
 
@@ -478,7 +475,6 @@ both the workflow obstruction and the evidence needed to close it.
 **Obligation**: Internal Security Review
 **Tier**: Internal Security Review
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: unknown
 **Tokens**: unknown
 
@@ -596,7 +592,6 @@ or audit of every skip, dependency or fixture ran in this pass.
 **Reviewed commit**: `035e35aa`
 **Tier**: usual
 **Findings**: none
-**Verdict**: APPROVE
 **Elapsed**: about 3 minutes
 **Tokens**: unknown
 
@@ -630,7 +625,6 @@ the same graph rule, and allow the one authorized first roster build per host.
 **Replacement commit**: `d4ed4320a3a94a0bbe72583055c047014e05d972`
 **Affected cells and dependencies**: Scope, Sequence, Acceptance criteria, Verification, C2, C3
 **Obligation**: Internal Security Review
-**Verdict**: ACCEPT
 **Elapsed**: about 5 minutes of review
 **Tokens**: unknown
 
@@ -674,7 +668,6 @@ implementation review, test execution, native run or release ceremony.
 **Replacement commit**: `d4ed4320a3a94a0bbe72583055c047014e05d972`
 **Affected cells and dependencies**: Scope, Sequence, Acceptance criteria, Verification, C2, C3
 **Obligation**: Internal
-**Verdict**: ACCEPT
 **Elapsed**: about 1 minute
 **Tokens**: unknown
 
@@ -708,7 +701,6 @@ The release view now uses the development selector and canary. It checks newer f
 
 **Reviewed commit**: `59a92b4d25def100aed189bdc1d6d1eb72541811`
 **Obligation**: Internal
-**Verdict**: ACCEPT
 **Elapsed**: about 2 minutes
 **Tokens**: unknown
 
@@ -730,7 +722,6 @@ review was performed.
 
 **Reviewed commit**: `59a92b4d25def100aed189bdc1d6d1eb72541811`
 **Obligation**: Internal Security Review
-**Verdict**: REVISE
 **Elapsed**: unknown
 **Tokens**: unknown
 
@@ -833,7 +824,6 @@ The unsigned transition packet and independent reader inputs were prepared on `d
 **Reviewed commit**: `dfa37b704e6b45b6c0bca4d5f5d4a43d2cdb706c`
 **Obligation**: Internal Security Review
 **Findings**: none
-**Verdict**: ACCEPT
 **Elapsed**: unknown
 **Tokens**: unknown
 
@@ -864,7 +854,6 @@ The Maintainer accepted the pin preparation work, and its disposable handoff pas
 **Implementation**: `b12a9b36b134841d4f44ee825ab337d563ce200f`
 **Obligation**: Internal Security Review
 **Findings**: none
-**Verdict**: ACCEPT
 **Elapsed**: unknown
 **Tokens**: unknown
 
@@ -894,7 +883,6 @@ certification, review of the fixture repair, or broader review.
 **Implementation**: `6142ee78a2c18b797a618df919f9b1b5867fdfc5`
 **Obligation**: Internal Security Review
 **Findings**: none
-**Verdict**: ACCEPT
 **Elapsed**: unknown
 **Tokens**: unknown
 
@@ -919,7 +907,6 @@ native certification, or broader review.
 **Implementation**: `23f61ab4714883af6708cce506d290db49a4991b`
 **Obligation**: Internal Security Review
 **Findings**: none
-**Verdict**: ACCEPT
 **Elapsed**: unknown
 **Tokens**: unknown
 
@@ -961,7 +948,6 @@ Mac retained 22 of 143 files on `a8f99107` after the eight-snapshot limit evicte
 **Replacement commit**: `10874da9e901412ba8fd5d608aaa80a0a6ff2ac4`
 **Affected cells and dependencies**: Scope, Acceptance criteria, Verification, C2, C3
 **Obligation**: Internal
-**Verdict**: ACCEPT
 **Elapsed**: about 3 minutes
 **Tokens**: unknown
 
@@ -979,7 +965,6 @@ Mac retained 22 of 143 files on `a8f99107` after the eight-snapshot limit evicte
 **Replacement commit**: `10874da9e901412ba8fd5d608aaa80a0a6ff2ac4`
 **Affected cells and dependencies**: Scope, Acceptance criteria, Verification, C2, C3
 **Obligation**: Internal Security Review
-**Verdict**: REVISE
 **Elapsed**: unknown
 **Tokens**: unknown
 
@@ -1023,7 +1008,6 @@ snapshot matches. This review did not repeat that measurement or run tests.
 **Replacement commit**: `383e20a20055c8f8d2d870ec3a32ac2c5f98d377`
 **Affected cells and dependencies**: Scope, Acceptance criteria, Verification, C2, C3
 **Obligation**: Internal
-**Verdict**: REVISE
 **Elapsed**: about 2 minutes
 **Tokens**: unknown
 
@@ -1043,7 +1027,6 @@ snapshot matches. This review did not repeat that measurement or run tests.
 **Replacement commit**: `383e20a20055c8f8d2d870ec3a32ac2c5f98d377`
 **Affected cells and dependencies**: Scope, Acceptance criteria, Verification, C2, C3
 **Obligation**: Internal Security Review
-**Verdict**: ACCEPT
 **Elapsed**: unknown
 **Tokens**: unknown
 
@@ -1074,7 +1057,6 @@ implementation, or review of the separate common-tool direction.
 **Replacement commit**: `b79773717077ed70d32b21470d3d1dd404658da1`
 **Affected cells and dependencies**: Scope, Acceptance criteria, Verification, C2, C3
 **Obligation**: Internal
-**Verdict**: ACCEPT
 **Elapsed**: about 2 minutes
 **Tokens**: unknown
 
@@ -1094,7 +1076,6 @@ The shared-core wording and cross-project check close my finding on `383e20a2`.
 **Replacement commit**: `b79773717077ed70d32b21470d3d1dd404658da1`
 **Affected cells and dependencies**: Scope, Acceptance criteria, Verification, C2, C3
 **Obligation**: Internal Security Review
-**Verdict**: REVISE
 **Elapsed**: unknown
 **Tokens**: unknown
 
@@ -1130,7 +1111,6 @@ host runs, or re-review of the closed raw Git finding.
 **Replacement commit**: `39bf82d08864f13b38c9a980c4273561766a9312`
 **Affected cells and dependencies**: Scope, Acceptance criteria, Verification, C2, C3
 **Obligation**: Internal
-**Verdict**: ACCEPT
 **Elapsed**: about 2 minutes
 **Tokens**: unknown
 
@@ -1148,7 +1128,6 @@ host runs, or re-review of the closed raw Git finding.
 **Replacement commit**: `39bf82d08864f13b38c9a980c4273561766a9312`
 **Affected cells and dependencies**: Scope, Acceptance criteria, Verification, C2, C3
 **Obligation**: Internal Security Review
-**Verdict**: ACCEPT
 **Elapsed**: unknown
 **Tokens**: unknown
 
@@ -1189,7 +1168,6 @@ tokens unknown.
 
 **Reviewed commit**: `16114fd2e7ed7ef408215c219db8344b4181281c`
 **Obligation**: Internal
-**Verdict**: REVISE
 **Elapsed**: about 4 minutes
 **Tokens**: unknown
 
@@ -1208,7 +1186,6 @@ tokens unknown.
 **Reviewed commit**: `16114fd2e7ed7ef408215c219db8344b4181281c`
 **Implementation**: `76e9219ce259399f22c91a1154e1b7692f4a8d8c`
 **Obligation**: Internal Security Review
-**Verdict**: REVISE
 **Elapsed**: unknown
 **Tokens**: unknown
 
@@ -1258,7 +1235,6 @@ native checks limited to named gaps. Elapsed and tokens unknown.
 
 **Reviewed commit**: `43b3057e0f5bcc6693ddece9d896168465ff81bc`
 **Obligation**: Internal Security Review
-**Verdict**: ACCEPT
 **Elapsed**: unknown
 **Tokens**: unknown
 
@@ -1284,7 +1260,6 @@ new tests, host runs, or broader review.
 **Replacement commit**: `2c6b9d8e4c96f76d8cda30657c7fe1b6a9884801`
 **Affected cells and dependencies**: Scope, Acceptance criteria, Verification, C2, C3
 **Obligation**: Internal
-**Verdict**: ACCEPT
 **Elapsed**: about 2 minutes
 **Tokens**: unknown
 
@@ -1300,7 +1275,6 @@ new tests, host runs, or broader review.
 
 **Reviewed commit**: `2c6b9d8e4c96f76d8cda30657c7fe1b6a9884801`
 **Obligation**: Internal Security Review
-**Verdict**: REVISE
 **Elapsed**: unknown
 **Tokens**: unknown
 
@@ -1370,7 +1344,6 @@ tokens unknown.
 
 **Reviewed commit**: `d8e4436a7aba5f586ac3a01ccded925016934b4a`
 **Obligation**: Internal Security Review
-**Verdict**: ACCEPT
 **Elapsed**: unknown
 **Tokens**: unknown
 
@@ -1394,7 +1367,6 @@ read-only comparison with the saved Windows run. No new tests or probes.
 
 **Reviewed commit**: `c7ce2454aaca72518079b2222081b56a5a02d795`
 **Obligation**: Internal
-**Verdict**: REVISE
 **Elapsed**: about 4 minutes
 **Tokens**: unknown
 
@@ -1412,7 +1384,6 @@ read-only comparison with the saved Windows run. No new tests or probes.
 
 **Reviewed commit**: `c7ce2454aaca72518079b2222081b56a5a02d795`
 **Obligation**: Internal Security Review
-**Verdict**: REVISE
 **Elapsed**: unknown
 **Tokens**: unknown
 
@@ -1437,7 +1408,6 @@ writer locking. No tests, host runs or additional rolling graph review.
 
 **Reviewed commit**: `5f778ace84be0b9b197328485109b1fc04675aeb`
 **Obligation**: Internal
-**Verdict**: ACCEPT
 **Elapsed**: about 2 minutes
 **Tokens**: unknown
 
@@ -1453,7 +1423,6 @@ writer locking. No tests, host runs or additional rolling graph review.
 
 **Reviewed commit**: `5f778ace84be0b9b197328485109b1fc04675aeb`
 **Obligation**: Internal Security Review
-**Verdict**: ACCEPT
 **Elapsed**: unknown
 **Tokens**: unknown
 
@@ -1486,7 +1455,6 @@ tokens otherwise unknown.
 
 **Reviewed commits**: `2719871c4e800fdcbe86e6f3a0468b78651bcd86`, `a682770c87176728c6035e5f8f60e5307a45bfad`
 **Obligation**: Internal
-**Verdict**: ACCEPT
 **Elapsed**: about 2 minutes
 **Tokens**: unknown
 
@@ -1503,7 +1471,6 @@ tokens otherwise unknown.
 **Reviewed code**: `2719871c4e800fdcbe86e6f3a0468b78651bcd86`
 **Reviewed fixture**: `a682770c87176728c6035e5f8f60e5307a45bfad`
 **Obligation**: Internal Security Review
-**Verdict**: ACCEPT
 **Elapsed**: unknown
 **Tokens**: unknown
 
@@ -1522,7 +1489,6 @@ admission and carry paths. No tests, host runs or additional review.
 
 **Reviewed commit**: `a13f6cc0af6cf5eea37af410caccc0d51d1d31d0`
 **Obligation**: Internal
-**Verdict**: ACCEPT
 **Elapsed**: about 2 minutes
 **Tokens**: unknown
 
@@ -1538,7 +1504,6 @@ admission and carry paths. No tests, host runs or additional review.
 
 **Reviewed commit**: `a13f6cc0af6cf5eea37af410caccc0d51d1d31d0`
 **Obligation**: Internal Security Review
-**Verdict**: ACCEPT
 **Elapsed**: unknown
 **Tokens**: unknown
 
@@ -1588,7 +1553,6 @@ Elapsed and tokens: unknown.
 ## Amendment review -- Codex (ordinary Reviewer) -- 2026-11-26
 
 **Reviewed commit**: 8ed9249366667e9b2684bb8457784d05c3e84008
-**Verdict**: ACCEPT
 
 **Foundations**
 
@@ -1605,7 +1569,6 @@ Reviewed commit: 8ed9249366667e9b2684bb8457784d05c3e84008
 **Obligation**: Internal Security Review
 **Tier**: Internal Security Review
 **Findings**: none
-**Verdict**: ACCEPT
 
 **Foundations**
 
@@ -1636,7 +1599,6 @@ Elapsed and tokens: unknown.
 
 **Reviewed commit**: ebc61e91b6a80f85eecff9a4fbfe2e6aedaa14eb
 **Verification record**: bb80a000191d60398dc69153efcb2d716fe2c1ad
-**Verdict**: ACCEPT
 
 **Foundations**
 
@@ -1655,7 +1617,6 @@ Verification record: bb80a000191d60398dc69153efcb2d716fe2c1ad
 **Obligation**: Internal Security Review
 **Tier**: Internal Security Review
 **Findings**: none
-**Verdict**: ACCEPT
 
 **Foundations**
 
@@ -1692,7 +1653,6 @@ certification-store write ran in this check. Elapsed and tokens unknown.
 
 **Reviewed commit**: 892cf8fed7099801c4e228ba4215ee0f036f3063
 **Verification record**: 5f0167e5c3dc99268692227492096c575e495952
-**Verdict**: ACCEPT
 
 **Foundations**
 
@@ -1711,7 +1671,6 @@ Verification record: 5f0167e5c3dc99268692227492096c575e495952
 **Obligation**: Internal Security Review
 **Tier**: Internal Security Review
 **Findings**: none
-**Verdict**: ACCEPT
 
 **Foundations**
 
@@ -1764,7 +1723,6 @@ Maintainer, chat, 2026-11-26:
 ## Amendment review -- Codex Terra (ordinary Reviewer, template selection) -- 2026-11-26
 
 **Reviewed commit**: 834c59aa1613d286999d645a17e947b49551207a
-**Verdict**: ACCEPT
 
 **Foundations**
 
@@ -1780,7 +1738,6 @@ Maintainer, chat, 2026-11-26:
 **Affected cells and dependencies**: Scope, Acceptance criteria, Verification, C2, C3
 **Obligation**: Internal Security Review
 **Tier**: Internal Security Review
-**Verdict**: REVISE
 
 **Foundations**
 
@@ -1797,7 +1754,6 @@ Maintainer, chat, 2026-11-26:
 ## Amendment review -- Codex Terra (ordinary Reviewer, template inputs) -- 2026-11-26
 
 **Reviewed commit**: bb6a6a204a2d2084c01aa3ead2f3b5140a9a6c2d
-**Verdict**: ACCEPT
 
 **Foundations**
 
@@ -1813,7 +1769,6 @@ Maintainer, chat, 2026-11-26:
 **Affected cells and dependencies**: Scope, Acceptance criteria, Verification, C2, C3
 **Obligation**: Internal Security Review
 **Tier**: Internal Security Review
-**Verdict**: ACCEPT
 
 **Foundations**
 
@@ -1833,7 +1788,6 @@ Maintainer, chat, 2026-11-26:
 **Replacement commit**: `bb6a6a204a2d2084c01aa3ead2f3b5140a9a6c2d`
 **Affected cells and dependencies**: Scope, Acceptance criteria, Verification, C2, C3
 **Obligation**: Internal Security Review
-**Verdict**: ACCEPT
 **Review record**: Shipped-template guard migration Security Review at `4d0b11c0`.
 
 ## Plan amendment response -- Codex -- 2026-11-26
@@ -1861,7 +1815,6 @@ or certification-store write ran. Elapsed and tokens unknown.
 ## Template selection code review -- GPT-6.1 Terra -- 2026-11-26
 
 **Reviewed commit**: `a39e323c01a03276aec1372a64df0c78d0a93ce1`
-**Verdict**: ACCEPT
 
 **Foundations**
 
@@ -1880,7 +1833,6 @@ or certification-store write ran. Elapsed and tokens unknown.
 **Amendment**: `bb6a6a204a2d2084c01aa3ead2f3b5140a9a6c2d`
 **Obligation**: Internal Security Review
 **Tier**: Internal Security Review
-**Verdict**: REVISE
 
 **Foundations**
 
@@ -1916,7 +1868,6 @@ Maintainer, chat, 2026-11-26:
 **Prior reviewed commit**: `bb6a6a204a2d2084c01aa3ead2f3b5140a9a6c2d`
 **Replacement commit**: `fe4c15804540a61beee77d47ccc499f802fa9bcc`
 **Affected cells and dependencies**: Scope, Acceptance criteria, Verification, C2, C3
-**Verdict**: REVISE
 
 **Foundations**
 
@@ -1935,7 +1886,6 @@ Maintainer, chat, 2026-11-26:
 **Affected cells and dependencies**: Scope, Acceptance criteria, Verification, C2, C3
 **Obligation**: Internal Security Review
 **Tier**: Internal Security Review
-**Verdict**: ACCEPT
 
 **Foundations**
 
@@ -1961,7 +1911,6 @@ Maintainer, chat, 2026-11-26:
 **Prior reviewed commit**: `fe4c15804540a61beee77d47ccc499f802fa9bcc`
 **Replacement commit**: `0133dba365223b0688714c13ca8e1c23d81fe9c6`
 **Affected cells and dependencies**: Scope, Acceptance criteria, Verification, C2, C3
-**Verdict**: ACCEPT
 
 The clarification closes my prior finding: tests name the owning guide in `Guards:`, and the Markdown selector check must show a changed guide promise selecting that guard while a data-only edit does not. I checked only this clarification and did not run tests. Elapsed and tokens: unknown.
 
@@ -1972,7 +1921,6 @@ The clarification closes my prior finding: tests name the owning guide in `Guard
 **Affected cells and dependencies**: Scope, Acceptance criteria, Verification, C2, C3
 **Obligation**: Internal Security Review
 **Tier**: Internal Security Review
-**Verdict**: ACCEPT
 
 **Foundations.** Yes, name the owning Markdown guide in the existing `Guards:` list. The direct path uses the established guard and requires no inferred association with the described data. The public selector check would disprove this design if a changed guide promise missed its guard or the data edit alone selected it.
 
@@ -2007,7 +1955,6 @@ Temporary transfer files and checkouts were removed. Elapsed and tokens unknown.
 ## Promise-only template code review -- GPT-6.1 Terra -- 2026-11-26
 
 **Reviewed commit**: `45bbe4859340e8ab4cda384906501f92a7a55c06`
-**Verdict**: ACCEPT
 
 **Foundations**
 
@@ -2026,7 +1973,6 @@ Temporary transfer files and checkouts were removed. Elapsed and tokens unknown.
 **Amendment**: `0133dba365223b0688714c13ca8e1c23d81fe9c6`
 **Obligation**: Internal Security Review
 **Tier**: Internal Security Review
-**Verdict**: REVISE
 
 **Foundations**
 

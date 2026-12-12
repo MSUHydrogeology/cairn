@@ -95,7 +95,6 @@ Reviewed commit: 8b5ed6400c4d963790506e31b7ee24113bbbb10c
 
 **Tier**: usual
 **Findings**: raised (one blocking)
-**Verdict**: REVISE
 
 **Elapsed**: about 12 minutes
 **Tokens**: unknown
@@ -125,7 +124,6 @@ Reviewed commit: 4eaf26f62d6c6d50e7c52b8efca02f5a33a029de
 
 **Tier**: Security Review
 **Findings**: raised (two blocking)
-**Verdict**: REVISE
 
 **Elapsed**: about 25 minutes
 **Tokens**: unknown

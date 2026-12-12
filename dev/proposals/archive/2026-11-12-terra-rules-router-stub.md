@@ -76,7 +76,6 @@ Reviewed commit: f8b02eea
 
 **Tier**: usual
 **Findings**: non-blocking advice
-**Verdict**: ACCEPT
 **Elapsed**: approximately four minutes. **Tokens**: unknown.
 
 **Foundations**
@@ -117,7 +116,6 @@ Reviewed commit: 8188e7e5c7ad3eb5431aedb099dda6bc5fa5e408
 
 **Tier**: Security Review
 **Findings**: none
-**Verdict**: ACCEPT
 **Elapsed**: approximately three minutes. **Tokens**: unknown.
 
 **Foundations**

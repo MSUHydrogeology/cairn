@@ -84,8 +84,6 @@ Accepted. The first local board is one chunk. The Dashboard plan also retains th
 
 ## Second-opinion review -- Claude Opus 5.5 (Reviewer) -- 2026-12-03
 
-**Verdict**: REVISE. The Maintainer asked for this second pass on 2026-12-03 ("They have one review, but I want your second opinion").
-
 **Elapsed**: about 5 minutes of a 45-minute pass over ten proposals. **Tokens**: unknown.
 
 **Coverage**: I read the proposal, the first review and the Response at `f5d4a42e7`, the C3 postponement in `dev/plans/archive/2026-11-05-architecture-and-reuse.md`, the "Where C3's text lives" section of `dev/strategy/archive/2026-11-10-claude-local-oversight-website.md`, and v0.10 step 3 in `dev/PLANNING.md`. No tests run.
@@ -106,8 +104,6 @@ This section is the scope for the next decision.
 The Step 3 comparison of the four architecture tools may use findings already available from the visual pilot. The two questions have independent completion checks. [Retained pilot criteria](../../strategy/archive/2026-11-10-claude-local-oversight-website.md#where-c3s-text-lives)
 
 ## Third-opinion review -- Antigravity (Reviewer) -- 2026-12-03
-
-**Verdict**: REVISE (security boundary on HTML generation and missing `code_map.py` JSON input). Splitting Chunk 1 (usable local release board) ahead of Chunk 2 (retained C3 visual pilot) and giving the Dashboard sole ownership of C3 resolves the scheduling and duplication issues. Two technical gaps remain before Decision.
 
 **Coverage**: Read the revised proposal at `e24c2798d`, `dev/strategy/archive/2026-11-10-claude-local-oversight-website.md:28-35`, `dev/strategy/archive/2026-11-10-claude-local-oversight-website.md:51`, `dev/strategy/archive/2026-11-10-claude-local-oversight-website.md:57-59`, and `dev/rules/protected-surfaces.md:22-25`. No tests run.
 

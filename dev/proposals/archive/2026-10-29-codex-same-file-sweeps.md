@@ -121,7 +121,6 @@ Assurance path: standard (declared; disputed below)
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 
 **Foundations**:
 
@@ -186,7 +185,6 @@ Assurance path: standard (declared; incorrect for the proposed doctrine edit)
 
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: REVISE
 
 **Foundations**:
 
@@ -353,7 +351,6 @@ Assurance path: high-assurance
 
 **Tier**: Security Review
 **Findings**: none remaining
-**Verdict**: ACCEPT
 
 **Foundations**:
 

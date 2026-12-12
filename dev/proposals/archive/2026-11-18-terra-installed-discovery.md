@@ -73,7 +73,6 @@ Reviewed commit: cebffc71e4afc6251a76d5b3efefc797ec26560a
 
 **Tier**: usual
 **Findings**: none
-**Verdict**: ACCEPT
 **Elapsed**: unknown
 **Tokens**: unknown
 

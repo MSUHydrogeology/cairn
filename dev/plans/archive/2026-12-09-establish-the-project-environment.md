@@ -194,7 +194,6 @@ Reviewed commit: `0e2806954` (plan text as committed at `4f5d54191`)
 **Obligation**: Internal Security Review
 **Tier**: Internal Security Review
 **Findings**: 5
-**Verdict**: REVISE
 
 The plan keeps the record where an attacker needs the Git administration folder to change it, and that folder is already trusted (`install/SAFETY.md`, "Git administration and the pointer to it are trusted inputs"). Whoever can write it can already run code through Git hooks and Git settings, so the new sections give that person nothing new. The new risks are elsewhere: a credential check that lets common token forms through, a record that can be created without the `interpreter` key, recorded programs run at every session start, and an agent command that makes one misled decision last across sessions. Findings 1 to 3 need plan text before work starts; 4 and 5 settle the questions the ordinary review passed to this one.
 
@@ -265,7 +264,6 @@ The joint fixture initially refused to save a named Python run because the priva
 ## Code review -- Codex (independent Reviewer) -- 2026-12-10
 
 **Reviewed commit**: `4c5f5ae5`, including caller binding repair `68c5c4a29`.
-**Verdict**: REVISE. I found two departures from the accepted plan.
 
 1. **The independent version check does not cover a retargeted link.** “Shown working” requires a recorded Python version checked against `python --version`, with the expected string in the test, and “a path that resolves through a link to a different version is reported as drift.” The public command is `python dev/tools/session.py environment check --versions`. `tests/test_session_environment.py::test_check_and_start_only_run_programs_when_versions_requested` uses a synthetic script and changes that same file; `test_program_links_check_both_path_and_target` checks link acceptance and refusal, not version drift. Commit `4a26dc0b6` reports a temporary worktree check of Python 3.13.13, but does not establish the required link case or an expected string in a test. Satisfier: run the accepted independent check, including a link retargeted to a different version and the expected string written in the test, or obtain the Maintainer's explicit decision on the missing check.
 2. **New private functions lack the plan's required promise blocks.** “The work” requires every new function, including private ones, to have a `Promises:` docstring. `dev/tools/_session/environment.py` has none on `_refuse`, `_credential_text`, `_path` and `_validate`; `_version` has a docstring without the block. Satisfier: add the required blocks to both shipped twins, or obtain the Maintainer's explicit decision to change that requirement.

@@ -289,7 +289,6 @@ Assurance path: high-assurance
 
 **Tier**: External
 **Findings**: raised (3 blocking, 4 non-blocking)
-**Verdict**: REVISE
 
 ### Verdict in brief
 

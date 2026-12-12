@@ -851,7 +851,6 @@ Writer inventory corrected to five, classified (R3a):
 ## Review -- Gemini (External, different-agent-type) -- 2026-07-22
 
 **Model**: Gemini 3.6 Flash / Antigravity
-**Verdict**: SHIP (conditional on Maintainer resolution of open questions 1–4 and AST baseline re-anchoring)
 
 ### Steelman
 This proposal adds declared machine-readable install traceability (`source_repository` and `licenses` read from `CITATION.cff`) without risking install-contract instability. By keeping `_LOCK_SCHEMA = 1` and codifying the additive-optional-key compatibility rule, it avoids manufacturing artificial breaking changes for existing adopters. The revised proposal thoroughly addresses the Internal panel's findings: it corrects the `--apply` metadata plumbing (`_write_stage` -> `stage-metadata.json` -> `_apply_upgrade`), enumerates all five lockfile writers, provides an exact falsifiable gate target (CHANGED stays 133/node), isolates tests into a new `FROZEN-NEW` file to avoid gate-manifest HOLDs, and elevates the plan-review tier to `required(External cross-type)`.

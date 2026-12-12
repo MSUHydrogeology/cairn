@@ -110,7 +110,6 @@ Reviewed commit: 02f92d370067ce5ba2d9d1b5ad62d554abeaccda
 **Obligation**: Internal
 **Tier**: Internal
 **Findings**: raised
-**Verdict**: REVISE
 
 The plan turns five upgrade defects into small, tested engine changes. The design holds: the three layout keys are dropped where written, `adopter_deleted` is the smallest way to keep a retired wrapper from being re-added (`upgrade.py:1054`), and each added command earns its place. Four gaps would make a low-tier implementer invent or stall.
 
@@ -156,7 +155,6 @@ Reviewed commit: d087d2fc9346aabc83561292ba7e80f5039ab3e0
 **Obligation**: Internal Security Review (heavy tier, plan stage)
 **Tier**: Internal Security Review
 **Findings**: raised
-**Verdict**: REVISE
 
 The plan repairs upgrades without widening the dispatcher: its record-key list stays as it is (`run_security_verification.py:136`), so the heal removes keys and adds none. One opt-out trusts the lock it should judge.
 

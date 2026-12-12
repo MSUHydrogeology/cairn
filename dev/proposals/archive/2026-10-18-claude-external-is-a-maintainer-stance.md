@@ -508,7 +508,6 @@ Assurance path: high-assurance
 
 **Tier**: Internal
 **Findings**: raised
-**Verdict**: REVISE
 
 This pass answers the three foundational questions this proposal sets for proposal
 review, each with its evidence, and names what it did not cover.
@@ -1231,7 +1230,6 @@ Assurance path: high-assurance
 
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: ACCEPT
 
 **The Security Review obligation on this proposal is cleared.** Nothing blocks. The six
 findings below are all non-blocking. Each one names a sentence or a sequence that the plan

@@ -52,7 +52,6 @@ None. Tier proposed light: the change appends text to a project-owned file the u
 Reviewed commit: `de195039`
 
 **Tier**: usual
-**Verdict**: REVISE (light tier can stand; five fixes before acceptance)
 
 The direction is right and matches the Maintainer's words: a feature that only exists in code is not delivered, and the board is the place an adopter and their agent meet it. Items 3 to 6 are sound. Items 1 and 2 rest on a claim about how an upgrade treats modules that the code does not support, and the "no new refusal" claim is wrong as written.
 

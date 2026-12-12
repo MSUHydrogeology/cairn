@@ -278,7 +278,6 @@ Design unchanged; five corrections and one bounded scope addition. Five parts, s
 ## Review -- Gemini (External, different-agent-type) -- 2026-07-22
 
 **Model**: Gemini 3.6 Flash / Antigravity
-**Verdict**: SHIP (conditional on Maintainer decision on Part 3 separability)
 
 ### Steelman
 This proposal constructs a verified, zero-engine-risk adoption path (`docs/solo-legacy-recipe.md`) for the solo scientist working with one agent on an existing, legacy codebase. By composing `preset: solo-greenfield` with `age: legacy` and explicit `modules_add: [legacy-agent, testing-discipline]`, the recipe avoids the silent under-installation of the naive axis override while preserving standard-library-only execution. Splitting `security-review` and `model-selection` into conditional pre-pass recommendations respects Cairn's sizing discipline. Testing literal YAML round-tripping against `_minimal_yaml_parse` (Part 4) ensures PyYAML-independent copy-pasteability.

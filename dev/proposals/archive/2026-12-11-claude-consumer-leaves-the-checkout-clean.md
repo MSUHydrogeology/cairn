@@ -87,8 +87,6 @@ The first real test is the v0.12 Consumer run: its hand-back should name an empt
 
 ## Review -- Claude (Reviewer, light tier) -- 2026-12-11
 
-**Verdict**: REVISE. The problem is real and the three edits fit the module's anchors. But the hand-back check as written has three holes: it can miss a second edit to an already-changed file, it cannot say which differences the pass made, and it asks the pass to revert something step 2 deletes for good. All three are fixable in the same three sentences. I read the module at `2c273e6b0`, `dev/tools/remote.py` (`clean`), `dev/measurement/consumer.md` and `.gitignore`, and checked the `2cb3f90e4` timestamp (2026-12-09 18:22, as stated). I ran no test, no `claim_check`, no link check and no Consumer pass. I did not read issue #125.
-
 **Findings** (evidence, then fix)
 
 1. **Paths alone miss the most likely repeat of the incident.** Edit 1 records `git status --porcelain` "paths only". In modflow_tools the project already had in-flight work in its main checkout. If `docs/developer/testing.md` had been listed as modified at the start, a 35-line addition during the pass would give the same path at hand-back and no difference. Fix: record with each path a digest of its content (for example `git diff HEAD` per listed path, or `git hash-object` on the file), and compare path and digest. State that a path in both lists with a changed digest is a difference.

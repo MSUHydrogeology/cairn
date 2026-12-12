@@ -524,8 +524,6 @@ committed concurrently; `e249424`, `be73851`, `137e48a` are excluded).
 **Reviewed proposal blob**: `b76ec7cfd4741d6141cda0941f25ce13ea897ff8`
 **Interpreter**: `~/conda_envs/lhm/bin/python3.13` (Python 3.13.x).
 
-**Verdict**: Accept-with-followups
-
 The clause is right, the six surfaces are faithfully delivered, and the fence
 *text* says what the Decision accepted. What is weaker than it reads is the
 **guard**: it catches deletion on every surface and catches nothing else, while

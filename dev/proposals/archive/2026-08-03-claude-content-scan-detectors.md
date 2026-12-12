@@ -520,7 +520,6 @@ sequencing note for the plan, not a blocker.
 ## Review -- Gemini Flash (External, Security Review) -- 2026-08-03
 
 **Model**: Gemini 3.6 Flash (External, different-agent-type)
-**Verdict**: SHIP (recommend ACCEPT; reproduced both Defect (a) and Defect (b) verbatim, verified detection trade-off metrics, confirmed zero regression on Cairn codebase)
 
 ### Steelman
 

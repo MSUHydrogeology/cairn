@@ -277,7 +277,6 @@ Assurance path: high-assurance
 
 **Tier**: External
 **Findings**: raised (4 blocking, 1 non-blocking)
-**Verdict**: REVISE
 
 Distance: a fresh session of the author's agent type, not a different type.
 This pass discharges the External obligation only; the Security Review the
@@ -971,7 +970,6 @@ Assurance path: high-assurance
 
 **Tier**: Security Review
 **Findings**: raised (3 blocking, 4 non-blocking)
-**Verdict**: REVISE
 
 Distance: a fresh session of the author's agent type, not a different type.
 This is the Security Review the header declares. It does not clear the
@@ -1885,7 +1883,6 @@ Assurance path: high-assurance
 
 **Tier**: Security Review
 **Findings**: raised (1 blocking, 6 non-blocking)
-**Verdict**: REVISE
 
 Distance: a fresh session of the author's agent type, not a different type. I
 wrote neither the proposal nor an earlier review of it. This is the second
@@ -2518,7 +2515,6 @@ Assurance path: high-assurance
 
 **Tier**: Security Review
 **Findings**: raised (1 blocking, 1 non-blocking)
-**Verdict**: REVISE
 
 Distance: a fresh session of the author's agent type, not a different type. I
 wrote neither the proposal nor an earlier review of it. This pass reads SR8's
@@ -2817,7 +2813,6 @@ Assurance path: high-assurance
 
 **Tier**: Security Review
 **Findings**: raised (2 non-blocking)
-**Verdict**: ACCEPT
 
 Distance: a fresh session of the author's agent type, not a different type. I
 wrote neither the proposal nor an earlier review of it. This pass reads SR15's

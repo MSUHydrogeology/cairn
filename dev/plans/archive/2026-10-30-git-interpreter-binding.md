@@ -520,7 +520,6 @@ not a passing result. No full certification run occurred.
 
 **Reviewed commit**: `a57baaa0` (implementation through `a2f7bbf9`)
 **Obligation**: Internal usual code review
-**Verdict**: no blocking findings; **Bounding**: ACCEPTED under the recorded Maintainer Windows follow-up allowance.
 
 **Foundations**
 

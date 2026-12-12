@@ -145,7 +145,6 @@ Assurance path: high-assurance (as declared)
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 
 **Foundations**:
 
@@ -177,7 +176,6 @@ Assurance path: high-assurance
 
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: REVISE
 
 **Foundations**:
 
@@ -265,7 +263,6 @@ Assurance path: high-assurance
 
 **Tier**: usual
 **Findings**: none
-**Verdict**: ADVANCE after the separate Security Review and author response.
 
 **Foundations**:
 
@@ -290,7 +287,6 @@ Assurance path: high-assurance
 
 **Tier**: Security Review
 **Findings**: none
-**Verdict**: ACCEPT
 **Elapsed**: approximately 2 minutes
 **Tokens**: unknown
 

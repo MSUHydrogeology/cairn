@@ -151,7 +151,6 @@ Reviewed commit: c2b9fbc8
 
 **Tier**: usual
 **Findings**: none
-**Verdict**: ACCEPT
 **Elapsed**: approximately five minutes. **Tokens**: unknown.
 
 **Foundations**
@@ -168,7 +167,6 @@ Reviewed commit: 6601ed7e
 
 **Tier**: Security Review
 **Findings**: none
-**Verdict**: ACCEPT
 **Elapsed**: approximately eight minutes. **Tokens**: unknown.
 
 **Foundations**

@@ -590,7 +590,6 @@ to produce it — the extension was simulated in a scratch script that imports t
 ## Review -- Gemini Flash (External, Security Review) -- 2026-08-03
 
 **Model**: Gemini 3.6 Flash (External, different-agent-type)
-**Verdict**: SHIP (recommend ACCEPT; verified monotonicity, verified claim accuracy, 0 blocking findings)
 
 ### Steelman
 

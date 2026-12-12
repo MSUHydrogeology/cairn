@@ -94,7 +94,6 @@ Reviewed commit: 65fe366de7597d2ffd091af86d290adf7d51b9d7
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: ACCEPT
 **Elapsed**: about 3 minutes
 **Tokens**: unknown
 
@@ -120,7 +119,6 @@ Reviewed commit: 65fe366de7597d2ffd091af86d290adf7d51b9d7
 
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: about 4 minutes
 **Tokens**: unknown
 
@@ -168,7 +166,6 @@ Reviewed range: db1c8652e49db3bc18096f0f04a3516e9c0a128e..e7b2ae949463a7a57146e1
 
 **Tier**: usual
 **Findings**: none
-**Verdict**: ACCEPT
 **Elapsed**: about 1 minute
 **Tokens**: unknown
 
@@ -193,7 +190,6 @@ Reviewed range: db1c8652e49db3bc18096f0f04a3516e9c0a128e..e7b2ae949463a7a57146e1
 
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: about 2 minutes
 **Tokens**: unknown
 

@@ -206,7 +206,6 @@ Reviewed commit: bcafe539d40839f2ef1d72b86888be60f4ba737b
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: unknown
 **Tokens**: unknown
 
@@ -287,7 +286,6 @@ Reviewed commit: 5fa0e5357590c164b3cdff10c2870a15bdf99267
 
 **Tier**: usual
 **Findings**: none
-**Verdict**: ACCEPT
 **Elapsed**: unknown
 **Tokens**: unknown
 

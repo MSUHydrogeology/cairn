@@ -225,7 +225,6 @@ Reviewed commit: a92969cf53dee7302d51d01cfe9c25f3c126ca2f
 despite the matching display name.
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: unknown
 **Tokens**: unknown
 
@@ -250,7 +249,6 @@ Reviewed commit: a92969cf53dee7302d51d01cfe9c25f3c126ca2f
 **Model**: gpt-6.1-sol (High)
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: unknown
 **Tokens**: unknown
 
@@ -329,7 +327,6 @@ Reviewed commit: 3b023fd3244c857ede0cb0c64140828030f76a79
 **Model**: Codex Terra (Medium); fresh ordinary reviewer, not the author.
 **Tier**: usual
 **Findings**: none
-**Verdict**: SHIP
 **Elapsed**: unknown
 **Tokens**: unknown
 

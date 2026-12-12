@@ -80,7 +80,6 @@ Reviewed commit: 6f74b660ed25b4cbacf67391b4cab6a05f8904ec
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: unknown
 **Tokens**: unknown
 
@@ -98,7 +97,6 @@ Reviewed commit: 6f74b660ed25b4cbacf67391b4cab6a05f8904ec
 
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: unknown
 **Tokens**: unknown
 

@@ -79,7 +79,6 @@ Reviewed commit: 401de278d48c72c490ecc0ae9d7b0b6aa33697dd
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: ACCEPT
 
 **Elapsed**: ~1m
 **Tokens**: unknown
@@ -106,7 +105,6 @@ Reviewed commit: 5de2a0662fb988b28710e15c4945d9a0811e428b
 
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: ACCEPT
 
 **Elapsed**: ~4m
 **Tokens**: unknown
@@ -163,7 +161,6 @@ Reviewed commit: 255f902f
 
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: about 5 minutes (15:16 to 15:21 EST)
 **Tokens**: unknown
 

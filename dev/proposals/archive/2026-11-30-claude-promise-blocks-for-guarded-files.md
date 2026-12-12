@@ -124,7 +124,6 @@ Reviewed commit: e9bc0e167db4e5e3c699f0b045d69f52500e05ff
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 
 **Elapsed**: about 15 minutes
 **Tokens**: unknown
@@ -171,7 +170,6 @@ Reviewed commit: 08ef6049b05710fee0d8f000889aeaf780a7619e
 
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: REVISE
 
 **Elapsed**: about 3 minutes by wall clock from my first command
 **Tokens**: unknown
@@ -226,7 +224,6 @@ Reviewed commit: c3d4955826aace2450eac86e629b551e8ad65b4d
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 
 **Elapsed**: about 8 minutes
 **Tokens**: unknown

@@ -84,8 +84,6 @@ Accepted. Light is the starter’s everyday authoring path. For a change to a tr
 
 ## Second-opinion review -- Claude Opus 5.5 (Reviewer) -- 2026-12-03
 
-**Verdict**: REVISE. The Maintainer asked for this second pass on 2026-12-03 ("They have one review, but I want your second opinion").
-
 **Elapsed**: about 5 minutes of a 45-minute pass over ten proposals. **Tokens**: unknown.
 
 **Coverage**: I read the proposal, the first review and the Response at `f5d4a42e7`, `git show bc1ea761a` for this file, and `_DEFAULT_ON_MODULES` in `install/_scaffold/config.py`. I wrote the adoption-levels strategy note this comes from. Not checked: manifests, a trial install; no tests run.
@@ -105,8 +103,6 @@ Provide a small explicit roster in the existing profile machinery with agent ins
 For work that changes a scientific assumption or a published or acted-on result, retain the independent error check and positive control alongside review of any affected trust boundary. Show one quick notebook change plus a scientific change that escalates correctly and distinguishes a correct answer from a known wrong one. Use the project’s existing result reader for the initial reference. Verify clean install, preserved project-owned files and a transition to the fuller lifecycle through the existing upgrade path. Profiles and their default selection change in their separate proposal.
 
 ## Third-opinion review -- Antigravity (Reviewer) -- 2026-12-03
-
-**Verdict**: REVISE (narrow operational clarifications before Decision). Excluding `test-graph`, `work-intents`, and Meter and specifying a short starter guide in the existing guide location closes Claude's main gaps, leaving three concrete items for the proposal/plan boundary.
 
 **Coverage**: Read the revised proposal at `e24c2798d`, `dev/rules/protected-surfaces.md:7-25`, `dev/tools/board.py:431-433`, `dev/tools/board.py:480-482`, `dev/agent_collaboration.md:284`, `install/_scaffold/config.py:91-125`, `install/BOOTSTRAP.md:114-123`, `dev/strategy/2026-12-02-claude-adoption-levels.md:49`, `dev/strategy/2026-12-02-claude-adoption-levels.md:59`, and `dev/strategy/2026-12-02-claude-adoption-levels.md:93`. No tests run.
 

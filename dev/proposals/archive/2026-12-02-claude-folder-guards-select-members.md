@@ -78,7 +78,6 @@ Reviewed commit: `ba1f65986`
 
 **Tier**: usual (light proposed)
 **Findings**: raised
-**Verdict**: REVISE (small, no redesign)
 **Tokens**: unknown
 
 The diagnosis is right and the fix is small. As written, the fix leaves `coverage` still disagreeing with `select`, and one lookup the proposal relies on is not in its list. Light tier fits.

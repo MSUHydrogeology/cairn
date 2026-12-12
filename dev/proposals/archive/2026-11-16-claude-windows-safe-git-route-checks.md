@@ -172,7 +172,6 @@ Reviewed commit: dae317c8e839ce14cf97b36b7039c68ea314ac79
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 
 **Elapsed**: about 5 minutes (11:54 to 11:59 EST)
 **Tokens**: unknown

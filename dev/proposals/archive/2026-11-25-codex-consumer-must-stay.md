@@ -82,7 +82,6 @@ Usual and Security Review. Implement the approved list with outcome D, then veri
 ## Review -- Codex (ordinary Reviewer) -- 2026-11-25
 
 **Reviewed commit**: 624eaca486645be605647c7d49f428359823a361
-**Verdict**: ACCEPT
 
 **Foundations**
 
@@ -100,7 +99,6 @@ Reviewed commit: 624eaca486645be605647c7d49f428359823a361
 
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: REVISE
 
 **Elapsed**: unknown
 **Tokens**: unknown
@@ -126,7 +124,6 @@ The ordinary review accepted the three obligations. The Decision summary and Pro
 ## Additional Security Review -- GPT-6.2 Astra -- 2026-11-26
 
 **Reviewed commit**: 765792fbdb446d609c54f6e626c4138f7dc09deb
-**Verdict**: REVISE entry 1. The three obligations and four safeguards otherwise fit the post-tag pass.
 
 1. **Should this happen as framed?** Yes, with the correction below. A short list protects who decides, when an Operator must stop, and how the team handles secrets. The earlier review settled who may change the page. The remaining question is whether the page preserves who alone may act.
 2. **Best alternative.** Keep the three obligations and existing protected-test reviews. The release procedure checks passing public coverage, dangling guard references, recorded removals against Git, and whether retained tests catch the same seeded faults. An extra list of test names or exact phrases would need upkeep without addressing the authority gap.
@@ -164,7 +161,6 @@ Maintainer Decision.
 ## Review -- GPT-6.1 Terra (ordinary Reviewer) -- 2026-11-26
 
 **Reviewed commit**: cc10bc1fe3e0aca82056e895ae072741a3095b06
-**Verdict**: REVISE
 
 **Foundations**
 
@@ -187,7 +183,6 @@ Replace the example's final sentence with: “The reviewer judges whether an eli
 **Reviewed commit**: cc10bc1fe3e0aca82056e895ae072741a3095b06
 **Tier**: Security Review
 **Findings**: no additional blocking finding
-**Verdict**: ACCEPT the anchor protection design. The ordinary review's clarification stays open.
 **Elapsed**: unknown
 **Tokens**: unknown
 

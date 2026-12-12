@@ -132,8 +132,6 @@ None at opening.
 
 ## Review -- Claude (Reviewer, ordinary pass) -- 2026-12-11
 
-**Verdict**: ACCEPT with three small fixes to the plan's checks and wording. The diagnosis matches the code, and no item lets a failing test record as a pass. I read the code at `62863d7ed` (`dev/tools/_test_graph/`; the proposal says the template copies match). I ran no test, no graph, no MATLAB and nothing on Windows or Linux, and I did not re-measure the fixture table or LHM's figures.
-
 **What I checked and found true**
 
 - `complete_snapshot` (`languages/matlab/reader.py` lines 542 to 647) sets `unavailable` for each of the six causes. The `else: unavailable = True` branches at lines 597 and 608 to 645 are the multi-owner, variable-name and method-name cases.

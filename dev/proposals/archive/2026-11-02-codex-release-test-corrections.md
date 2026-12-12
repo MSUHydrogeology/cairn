@@ -156,7 +156,6 @@ Assurance path: high-assurance
 
 **Tier**: usual
 **Findings**: none
-**Verdict**: ACCEPT
 **Elapsed**: approximately 3 minutes. **Tokens**: unknown.
 
 **Foundations**
@@ -178,7 +177,6 @@ Assurance path: high-assurance
 
 **Tier**: Security Review  
 **Findings**: none  
-**Verdict**: ACCEPT as framed; recommendation, not a Maintainer Decision.  
 **Elapsed**: approximately 4 minutes. **Tokens**: unknown.
 
 **Foundations**
@@ -221,7 +219,6 @@ Assurance path: high-assurance
 
 **Tier**: Security Review  
 **Findings**: none  
-**Verdict**: ACCEPT as framed; recommendation, not a Maintainer Decision.  
 **Elapsed**: approximately 4 minutes. **Tokens**: unknown.
 
 **Foundations**

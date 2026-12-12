@@ -547,7 +547,6 @@ Assurance path: high-assurance
 
 **Tier**: usual (pass 1 of 2). The Security Review is a separate later pass. I neither perform nor clear it.
 **Findings**: raised (2 blocking, 12 non-blocking)
-**Verdict**: REVISE
 
 **Conclusion first.** The change should happen, and its shape is sound. A local note in `dev/reflections/` is the right place, and the author's measurements of history and install behaviour held up when I redid them. Two things must change before the Maintainer decides. First, the only instruction to read the note sits in a manual, single-tool skill, not in `AGENTS.md`, so a cold agent may never open it (F1). Second, the cost list is short by one frozen test and one skill pair, and it misses the one test the onboarding proposal names as the collision point (F2). The rest is wording, a better way to treat `verify_stems.py`, and two alternatives to weigh. I am fairly sure of the verdict. I measured the counts and the install behaviour. I judged the handoff question (F1) from the text of the skill and `AGENTS.md`, not from watching a cold agent.
 
@@ -832,7 +831,6 @@ Assurance path: high-assurance
 **Tier**: Security Review (pass 2 of 2, single round)
 **Obligation**: show that deleting the table row changes the install contract only by that one row; that nothing writes the new note through a link or outside `dev/reflections/`; that no check passes without checking; and that the note cannot carry more authority than a hint, whoever wrote it.
 **Findings**: raised (3 conditions, 2 non-blocking)
-**Verdict**: REVISE -- clears on conditions
 
 **Verdict in plain words.** The engine change is safe: it removes one line from the published install list and nothing else, and no existing project loses a file. The risks are in the instructions to agents. The note becomes a route for text that git never shows, so the read clause must say the note is data, not instructions (SR1). An agent writing the note will follow a link (a file that points elsewhere) planted at that path, so the routine must refuse a link or a tracked file there (SR2). The `verify_stems.py` skip is safe only if built one specific way (SR3). Each is wording in the contract; once the Response carries it as written below, the Security Review clears. I am confident of the measurements; how an agent treats a note is my reasoning, not something I watched.
 

@@ -92,7 +92,6 @@ The "Restore if" column. Add: any restore in the next window for items 2, 3, 5 o
 Reviewed commit: `36e56425a`
 
 **Tier**: light
-**Verdict**: REVISE (accept 12 of 16 rows; hold 10, 12 and 15; reword 1)
 
 I read each source line and each named home in the tree at `36e56425a`, and the template mirror lines for rows 2, 8, 9, 10, 12, 13 and 15. I ran no tests or tools (prose only).
 

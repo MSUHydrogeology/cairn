@@ -78,7 +78,6 @@ Heavy. The proposal changes installed security defaults, release policy selectio
 ## Review -- Codex (ordinary Reviewer) -- 2026-11-25
 
 **Reviewed commit**: 0d2127158a6fa8a98a8933b57a4900fd36d4cf89
-**Verdict**: ACCEPT
 
 **Foundations**
 
@@ -97,7 +96,6 @@ Reviewed commit: 0d2127158a6fa8a98a8933b57a4900fd36d4cf89
 
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: REVISE
 
 **Elapsed**: unknown
 **Tokens**: unknown

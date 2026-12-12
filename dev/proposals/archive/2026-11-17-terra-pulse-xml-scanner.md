@@ -163,7 +163,6 @@ Reviewed commit: 679927e46ffa4006146367f4267f961eea56d4f4
 
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: ACCEPT
 
 **Elapsed**: approximately 2 minutes
 **Tokens**: unknown
@@ -196,7 +195,6 @@ Reviewed commit: da4e057fd296ea65f38691a9d9df6276ef872bbf
 
 **Tier**: Security Review
 **Findings**: none
-**Verdict**: ACCEPT
 **Elapsed**: under 1 minute
 **Tokens**: unknown
 

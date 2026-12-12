@@ -2582,7 +2582,6 @@ Assurance path: standard
 **Tier**: Internal
 **Model**: Gemini 3.7 Flash
 **Findings**: none
-**Verdict**: PASS
 
 ### Verification & Falsification Ledger
 

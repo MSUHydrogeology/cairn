@@ -55,8 +55,6 @@ A 0.7 lock with an unlisted or mismatched module still plans clean; the new hook
 
 ## Review -- Claude (Reviewer, ordinary pass) -- 2026-12-01
 
-**Verdict**: REVISE. The direction (fix the reported upgrade breaks) is taken as given. Items 1, 5, 6 and 7 are sound. Items 2, 3 and 4 each leave a gap that would send the plan back, and the review header is wrong. I read the code at `adf0e8ca` and ran nothing: no test, no graph. Not checked: whether a real v0.7.0 lock passes item 1's source and hash checks (see finding 1).
-
 **Findings** (evidence, then fix)
 
 1. **Item 1 names one check; the code has two reads of the roster, and one write.** `_layout_plan` reads `modules` at `upgrade.py:4662`. It uses it at `:4673` (skip a row whose module is not listed), at `:4695` (block with "lockfile does not match the selected installer owner"), and writes `[*modules, *restore]` into the lock at `:4799`. Fix: map once at `:4662` (`succeed_retired_modules`), and say whether `:4799` then writes the successor names into the lock (this is what `config.py:1631` says upgrade does) or keeps the old ones. Also say that the `:4673` change turns a skipped row into a possible "unlisted copy requires reconciliation" block for a 0.7 install; that is intended, but the test should show it.

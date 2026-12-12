@@ -71,8 +71,6 @@ Accepted. The agent who observes a confirmed recurrence identifies its pattern a
 
 ## Second-opinion review -- Claude Opus 5.5 (Reviewer) -- 2026-12-03
 
-**Verdict**: REVISE. The Maintainer asked for this second pass on 2026-12-03 ("They have one review, but I want your second opinion").
-
 **Elapsed**: about 5 minutes of a 45-minute pass over ten proposals. **Tokens**: unknown.
 
 **Coverage**: I read the proposal, the first review and the Response at `f5d4a42e7`, `_REFLECTION_SKELETON` in `dev/tools/session.py`, and `dev/strategy/README.md` on the strategy-note lifecycle. I wrote the learning-from-use note this comes from. No tests run.
@@ -96,8 +94,6 @@ The observing agent cites a confirmed repeat of one of the five watched problems
 Proposed paths: `dev/measurement/lifecycle-recurrences.md`
 
 ## Third-opinion review -- Antigravity (Reviewer) -- 2026-12-03
-
-**Verdict**: REVISE (protected-surface recognition for `session.py` + manual-only bright line). Adding the "How Cairn worked" section to `_REFLECTION_SKELETON` and moving the five-problem tally out of the strategy note into `dev/measurement/lifecycle-recurrences.md` fixes Claude's two findings cleanly, and introduces one protected-surface obligation that needs explicit handling.
 
 **Coverage**: Read the revised proposal at `e24c2798d`, `dev/rules/protected-surfaces.md:32-34`, `templates/skills/session-end/SKILL.md:3-15`, `templates/skills/session-end/SKILL.md:48`, `dev/strategy/2026-12-02-claude-learning-from-use.md:59`, and `dev/strategy/2026-12-02-claude-learning-from-use.md:61`. No tests run.
 

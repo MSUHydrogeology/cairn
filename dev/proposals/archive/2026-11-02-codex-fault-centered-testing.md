@@ -174,8 +174,6 @@ are one coordinated outcome.
    obligations -- Proposal 1-4; `examples/scientific-minimal/test_water_budget.py`,
    `TestMassBalanceInvariant`.
 
-**Verdict**: ACCEPT. **Findings**: one non-blocking improvement; no blockers.
-
 1. **FT-1 -- Replace the existing overclaim explicitly.** The testing module
    says passing conservation/convergence shows equations are solved correctly;
    passing selected checks cannot establish that general conclusion.
@@ -219,8 +217,6 @@ This pass does not discharge Security Review.
 3. **What would show it wrong?** Candidate-derived expectations count as
    independent evidence, or expectation changes bypass accepted scope --
    Examples / smoke checks; `dev/plans/_template.md:231-243`.
-
-**Verdict**: ACCEPT. **Findings**: none; no numbered findings require closure.
 
 The proposal distinguishes established behavior from physical validity,
 requires an independent basis for changed expectations, and treats surviving

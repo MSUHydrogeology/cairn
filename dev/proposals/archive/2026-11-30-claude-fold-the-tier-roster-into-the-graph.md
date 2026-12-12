@@ -110,7 +110,6 @@ Reviewed commit: e1010c2e
 
 **Tier**: heavy (ordinary pass only; Security Review separate)
 **Findings**: raised
-**Verdict**: REVISE
 
 **Elapsed**: unknown
 **Tokens**: unknown
@@ -161,7 +160,6 @@ Reviewed commit: af075acb
 
 **Tier**: heavy (Security Review pass)
 **Findings**: raised
-**Verdict**: ACCEPT
 
 **Elapsed**: unknown
 **Tokens**: unknown

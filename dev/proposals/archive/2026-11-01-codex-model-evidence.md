@@ -68,7 +68,6 @@ None; opening scope.
 
 **Tier**: Security Review  
 **Reviewed commit**: 1b33ccf2  
-**Verdict**: Support; no blocking security findings.  
 **Elapsed**: approximately 3 minutes. **Tokens**: unknown.
 
 **Foundations**
@@ -90,7 +89,6 @@ Assurance path: high-assurance
 
 **Tier**: usual  
 **Findings**: raised  
-**Verdict**: ACCEPT  
 **Elapsed**: approximately 3 minutes  
 **Tokens**: unknown
 

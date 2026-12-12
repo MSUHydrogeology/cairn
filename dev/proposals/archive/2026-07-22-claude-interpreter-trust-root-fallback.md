@@ -503,7 +503,6 @@ Both questions go to the Security Review and the Maintainer, unchanged: **is the
 ## Review -- Gemini (External, different-agent-type) -- 2026-07-22
 
 **Model**: Gemini 3.6 Flash / Antigravity
-**Verdict**: SHIP (conditional on parallel Security Review sign-off for C1 and Maintainer resolution of risk acceptance)
 
 ### Steelman
 This proposal resolves a critical day-one failure mode where conda or pyenv environment rebuilds delete the recorded interpreter binary, leaving `session-start` and goodnight handoffs refusing to run with a confusing schema-violation message. The posture ("absent degrades, present-but-wrong refuses") allows daily workflows to survive routine environment rebuilds while preserving strict fail-closed refusal for present-but-unexecutable or tampered files on disk. The revised proposal fixes the Internal panel's findings: it corrects the remedy guidance string (`_REBIND_REMEDY` instructs adopters to delete `local-env.json` first so `write_local_env` writes a fresh binding without `--force`), adds a process-level sentinel (`_warn_stale_once`) to prevent stderr warning quadrupling during handoffs, wraps `_has_symlink_component` and the probe in a unified `try...except OSError` block, and updates the test plan to relocate absent-path cases while pinning parametrize IDs.

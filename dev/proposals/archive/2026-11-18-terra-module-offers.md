@@ -72,7 +72,6 @@ Reviewed commit: `73c2a6c5723c6d6b1b50767ec97b54417b67e04e`
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: unknown
 **Tokens**: unknown
 

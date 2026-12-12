@@ -192,7 +192,6 @@ no ceremony, test suite or implementation check run for this opening draft.
 **Reviewed commit**: `b7a0b987`
 **Obligation**: Internal Security Review
 **Tier**: Security Review
-**Verdict**: PROCEED; no blocking findings.
 **Elapsed**: approximately 3 minutes. **Tokens**: unknown.
 
 **Foundations**:

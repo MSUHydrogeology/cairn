@@ -73,7 +73,6 @@ Assurance path: high-assurance
 
 **Tier**: usual  
 **Findings**: raised  
-**Verdict**: ACCEPT  
 **Elapsed**: approximately 4 minutes  
 **Tokens**: unknown
 
@@ -91,7 +90,6 @@ Coverage: Read the committed proposal, review template and cited collaboration g
 
 **Tier**: Security Review  
 **Reviewed commit**: aa1784b7  
-**Verdict**: Support; no blocking security findings.  
 **Elapsed**: approximately 3 minutes. **Tokens**: unknown.
 
 **Foundations**

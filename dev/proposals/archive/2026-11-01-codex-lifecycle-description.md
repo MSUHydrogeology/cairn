@@ -68,8 +68,6 @@ The revised descriptions disagree with the operative rules, obscure an existing 
 
 ## Proposal review -- Codex (GPT-6) -- 2026-11-01
 
-**Verdict**: Accept as framed; no blocking findings.
-
 **Foundations**:
 
 1. **Should it happen?** Yes. The README and release process describe a plan for the deliberate lane, while `AGENTS.md` says light proposals have no plan; the published lifecycle itself distinguishes light at its tier rules. The accepted cut-the-apparatus Decision makes light the default and leaves the outer trivial lane untouched (cut 2 and Decision, 2026-10-30).
@@ -89,7 +87,6 @@ Assurance path: high-assurance
 
 **Tier**: Security Review  
 **Findings**: none  
-**Verdict**: ACCEPT as framed; recommendation only, not a Maintainer Decision.  
 **Elapsed**: approximately 3 minutes. **Tokens**: unknown.
 
 **Foundations**

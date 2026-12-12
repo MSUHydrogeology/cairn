@@ -75,7 +75,6 @@ Reviewed commit: f7ae7539688e00410c64841bbef7d7a84c288f2c
 **Obligation**: Internal
 **Tier**: Internal
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: unknown. **Tokens**: unknown.
 
 **Foundations**
@@ -152,7 +151,6 @@ within their original approved boundary. Elapsed and tokens: unknown.
 ## Amendment review -- Codex (ordinary Reviewer) -- 2026-11-26
 
 **Reviewed commit**: 77d926b418a1209dd5a8c1ca17fa365fdac33c74
-**Verdict**: REVISE
 
 **Foundations**
 
@@ -212,7 +210,6 @@ Reviewed commit: 0918da43a
 
 **Obligation**: Internal
 **Findings**: raised
-**Verdict**: REVISE (small: two record corrections and one board edit; no rerun of the pair)
 **Elapsed**: unknown. **Tokens**: unknown.
 
 **Foundations**

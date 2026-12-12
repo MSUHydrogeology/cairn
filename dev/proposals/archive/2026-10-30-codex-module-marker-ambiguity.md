@@ -74,7 +74,6 @@ A valid checked task is reset or duplicated, unrelated prose is removed, a malfo
 
 **Tier**: usual
 
-**Verdict**: SUPPORT, with one non-blocking clarification.
 **Elapsed**: about 6 minutes; **tokens**: unknown.
 
 **Foundations**:
@@ -95,7 +94,6 @@ A valid checked task is reset or duplicated, unrelated prose is removed, a malfo
 **Assurance path**: high-assurance  
 **Tier**: Security Review  
 **Findings**: raised  
-**Verdict**: REVISE  
 **Elapsed**: approximately 3 minutes  
 **Tokens**: unknown
 

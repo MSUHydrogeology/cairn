@@ -76,7 +76,6 @@ Reviewed commit: 5b614a6cf7b280e1db1288067bd000bb007349f0
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: unknown
 **Tokens**: unknown
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/planning-board.md
@@ -104,7 +103,6 @@ Reviewed commit: 5b614a6cf7b280e1db1288067bd000bb007349f0
 
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: REVISE
 
 **Elapsed**: unknown
 **Tokens**: unknown

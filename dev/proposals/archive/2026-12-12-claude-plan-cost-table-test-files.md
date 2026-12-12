@@ -61,8 +61,6 @@ None. Nothing the board row opened with is dropped.
 
 ## Review -- Claude (Reviewer, light tier) -- 2026-12-12
 
-**Verdict**: REVISE. The need is real and recording names is a small way to get distinct files. But the archive step has a hard-coded column position that the new column breaks, and the file list undercounts what is touched. Both are fixable in the Proposal text. I read the tree at `1295a6ab8`. I ran no tests, no `claim_check`, and no archive on a scratch plan.
-
 **Findings** (evidence, then what closes it)
 
 1. **Inserting a column after `Test time` shifts the turnaround write.** In `dev/tools/archive.py` the turnaround loop writes `rows.setdefault(...)[3] = elapsed` (about line 451), and the usage loop writes `cells[:2]` and `cells[2]` by position. `COST_COLUMNS` is `("Replies", "Weighted tokens", "Test time", "Agent turnaround")`, so index 3 is Agent turnaround today. With `Test files` placed after `Test time`, index 3 becomes the new column and turnaround would be written into it, and turnaround would land nowhere. The separator line `|---|---|---|---:|---:|---:|---:|` and the `Plan total` row (four `unknown` cells) are also fixed-width. Close it: say the proposal sets the new column's index, replaces the `[3]` with a lookup by column name (or moves `Test files` last), and widens the separator and `Plan total` row from `len(COST_COLUMNS)`. Add to the test: a plan with both turnaround and test files lands each in its own column.

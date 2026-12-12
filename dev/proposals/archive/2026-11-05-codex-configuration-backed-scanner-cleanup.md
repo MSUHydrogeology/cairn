@@ -164,7 +164,6 @@ Reviewed commit: 686fe791ee9a5b0c7bb9c837e708f756d666b7bc
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: ACCEPT
 **Elapsed**: unknown
 **Tokens**: unknown
 
@@ -197,7 +196,6 @@ Reviewed commits: 686fe791 (proposal), d1123b20 (ordinary review and source snap
 
 **Tier**: Security Review
 **Findings**: raised (non-blocking)
-**Verdict**: ACCEPT
 **Elapsed**: approximately 6 minutes (estimated)
 **Tokens**: unknown
 

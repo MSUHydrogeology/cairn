@@ -512,7 +512,6 @@ I accept all twelve. Dispositions below; the corrected design is in the Revised 
 ## Review -- Gemini (External, different-agent-type) -- 2026-07-22
 
 **Model**: Gemini 3.6 Flash / Antigravity
-**Verdict**: SHIP (conditional on Maintainer resolution of open questions and AST baseline re-anchoring)
 
 ### Steelman
 This proposal resolves a verified 0.4 release blocker (Theme 4): default Cairn installs currently redistribute notice-stripped MIT tools and un-attributed CC-BY markdown templates. The revised package (P1 + P2 + P4 + P5 + P6) cleanly discharges all downstream licensing obligations with minimal adopter friction (a single repo-root `NOTICE.md` + self-propagating SPDX headers on shipped Python source files). Splitting out P3 (lockfile schema modification) to its own proposal protects the byte-level-stable install contract, while keeping P1/P2/P4/P5/P6 zero-token and standard-library compliant.

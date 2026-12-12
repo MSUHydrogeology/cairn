@@ -367,7 +367,6 @@ effect only with the Maintainer's allowance.
 **Reviewed commit**: `e3f4716a9721b640203803df24242070c1189e33`
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: approximately 6 minutes
 **Tokens**: unknown
 
@@ -438,7 +437,6 @@ Review follows that pass.
 **Reviewed commit**: `e8790690e0237194e3b6b12c89bbb5f2ccccd2d2`
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: approximately 8 minutes
 **Tokens**: unknown
 
@@ -496,7 +494,6 @@ Reviewed commit: 69704865b8174722100cd3675707a1b12e91b8f0
 
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: REVISE
 
 **Elapsed**: about 25 minutes
 **Tokens**: about 70,000 (estimated)

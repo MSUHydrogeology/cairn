@@ -129,7 +129,6 @@ Reviewed commit: f4ef968f5a640d50eb0c4fe24914e980f0d9f1bc
 
 **Tier**: usual
 **Findings**: raised (2 blocking, 4 non-blocking)
-**Verdict**: REVISE
 
 **Elapsed**: about 12 minutes
 **Tokens**: unknown
@@ -179,7 +178,6 @@ Reviewed commit: a9f1f482
 
 **Tier**: Security Review
 **Findings**: raised (3 blocking, 3 non-blocking)
-**Verdict**: REVISE
 
 **Elapsed**: about 4 minutes of wall-clock time (measured with `date` from first read to append)
 **Tokens**: unknown

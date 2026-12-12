@@ -96,7 +96,6 @@ Reviewed commit: e81f9c19ec00c535f738b9452bba4d3e74c18c81
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: about 6 minutes of clock time (13:21 to 13:27 EST, by `date`)
 **Tokens**: unknown
 
@@ -125,7 +124,6 @@ Reviewed commit: dc68e2efd270243babc35d4776a1db32a0cacb74
 
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: about 3 minutes of clock time (13:28 to 13:31 EST, by `date`)
 **Tokens**: unknown
 

@@ -83,7 +83,6 @@ Reviewed commit: 401de278d48c72c490ecc0ae9d7b0b6aa33697dd
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: ACCEPT
 
 **Elapsed**: ~2m
 **Tokens**: unknown
@@ -120,7 +119,6 @@ Reviewed commit: 401de278d48c72c490ecc0ae9d7b0b6aa33697dd
 **Reviewed commit**: 5de2a066 (operative text only)
 **Tier**: usual
 **Findings**: 1 Blocking, 5 Non-blocking
-**Verdict**: REVISE
 **Elapsed**: about 3 minutes (15:16 to 15:20 EST)
 **Tokens**: unknown
 

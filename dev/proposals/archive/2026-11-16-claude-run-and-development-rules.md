@@ -90,7 +90,6 @@ Evidence is one adopter. I ran no tests, installs or upgrades; the word counts a
 **Reviewed commit**: `19b2d666` (branch master, tree clean at start)
 **Tier**: usual
 **Findings**: 2 blocking, 6 non-blocking
-**Verdict**: REVISE
 **Elapsed**: about 5 minutes (15:30 to 15:35 EST by `date`)
 **Tokens**: unknown
 
@@ -120,7 +119,6 @@ Evidence is one adopter. I ran no tests, installs or upgrades; the word counts a
 **Reviewed commit**: `dca1973a` (branch master; at the start, one unrelated plan file was modified)
 **Tier**: Security Review
 **Findings**: 4 blocking, 3 non-blocking
-**Verdict**: REVISE
 **Elapsed**: about 3 minutes (15:32 to 15:35 EST by `date`)
 **Tokens**: unknown
 **Obligation**: Security Review (the `usual + Security Review` line). It builds on, and does not repeat, the ordinary review's findings 1 and 2.

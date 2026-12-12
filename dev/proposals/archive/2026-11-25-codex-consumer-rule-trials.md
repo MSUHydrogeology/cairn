@@ -128,7 +128,6 @@ Reviewed commit: 609e17b2d889b60da32be484fb5d8ea2fc94fba4
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: about 2 minutes
 **Tokens**: unknown
 

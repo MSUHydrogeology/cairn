@@ -145,7 +145,6 @@ independent security or signing check.
 ## Ordinary review — 2026-11-28
 
 **Reviewer**: Codex (ordinary review)
-**Verdict**: Pass with one non-blocking finding.
 
 The proposal replaces four fresh full-selection runs and a separate join with
 one required, reproducible five-file Mac shuffle. It retains three-platform
@@ -174,7 +173,6 @@ did not independently audit every retained security caller.
 
 **Reviewed commit**: `005f11f41018360ff9e64849551e14dbfbbbe06f`
 **Tier**: Security Review
-**Verdict**: Revise
 
 **Should this happen as framed?** Yes with the corrections below. A bounded,
 reproducible check can find order-dependent failures while the three-platform
@@ -224,7 +222,6 @@ used to establish and what the retained history sweep covers.
 ## Added-scope ordinary review — 2026-11-28
 
 **Reviewer**: Codex (ordinary review)
-**Verdict**: Pass; no findings.
 
 The added scope checks ten percent of each host's green release roster,
 rounded up, in one serial batch per host. It broadens regular order evidence
@@ -244,7 +241,6 @@ tests.
 
 **Reviewed commit**: `5c8eefe1565bab5f312b00d35f18cd2798fde77d`
 **Tier**: Security Review
-**Verdict**: Revise
 
 **Should this happen as framed?** Yes with a check that all three results
 are present before the cut. The added scope draws from each host's own

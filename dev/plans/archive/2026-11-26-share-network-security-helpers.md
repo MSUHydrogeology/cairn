@@ -79,7 +79,6 @@ Security Code Reviews. No release sweep or broader integration run.
 ## Plan review -- Codex (ordinary Reviewer) -- 2026-11-26
 
 **Reviewed commit**: dc694031e86c9066cf1cb72e661d8c02a4fab0bd
-**Verdict**: ACCEPT
 
 **Foundations**
 
@@ -98,7 +97,6 @@ Reviewed commit: dc694031e86c9066cf1cb72e661d8c02a4fab0bd
 **Obligation**: Internal Security Review
 **Tier**: Internal Security Review
 **Findings**: none
-**Verdict**: ACCEPT
 
 **Foundations**
 
@@ -129,7 +127,6 @@ the two report formats diverge.
 
 **Reviewed commit**: aa07257d8702be6d5ace9b6113c8fc94ce48a6fc
 **Verification record**: 76facebca6f7f43349d0141de2528a1895113075
-**Verdict**: ACCEPT
 
 **Foundations**
 
@@ -150,7 +147,6 @@ Verification record: 76facebca6f7f43349d0141de2528a1895113075
 **Obligation**: Internal Security Review
 **Tier**: Internal Security Review
 **Findings**: none
-**Verdict**: ACCEPT
 
 **Foundations**
 

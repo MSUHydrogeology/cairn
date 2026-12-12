@@ -74,8 +74,6 @@ The review accepts the catalog approach. It asks the plan to state the compatibi
 
 ## Second-opinion review -- Claude Opus 5.5 (Reviewer) -- 2026-12-03
 
-**Verdict**: REVISE. The Maintainer asked for this second pass on 2026-12-03 ("They have one review, but I want your second opinion").
-
 **Elapsed**: about 5 minutes of a 45-minute pass over ten proposals. **Tokens**: unknown.
 
 **Coverage**: I read the proposal, the first review and the Response at `f5d4a42e7`, and checked the default-on list in `install/_scaffold/config.py` (`_DEFAULT_ON_MODULES`). I wrote the adoption-levels strategy note this proposal comes from, so this read is not independent of that note. Not checked: preset resolution, manifest or upgrade code paths; no tests run.
@@ -94,8 +92,6 @@ After the starter is ready, use the existing profile catalog as the source of ea
 Preserve explicit module lists, previously supported profile names and their meanings, and the recorded modules and edits of existing adopters. Map or retain every supported alias before changing the catalog and exercise those routes in upgrade checks. Show the requested roster before writing it. Publish the list through the existing manifest route and use it in the adopter guide when stable. Verify a plain start, explicit Level 3, the test-graph offer, a legacy profile, a small project with a trust boundary and an existing upgrade that retains its installed graph and choices.
 
 ## Third-opinion review -- Antigravity (Reviewer) -- 2026-12-03
-
-**Verdict**: REVISE (small). Naming Level 1 as the plain-install default, moving `test-graph` off `_DEFAULT_ON_MODULES`, and preserving existing adopters' installed choices resolve Claude's major gaps. Two protected-surface details remain.
 
 **Coverage**: Read the revised proposal at `e24c2798d`, `dev/rules/protected-surfaces.md:7-25`, `dev/tools/board.py:431-433`, `dev/tools/board.py:480-482`, `dev/agent_collaboration.md:284`, `install/_scaffold/config.py:91-125`, `install/_scaffold/config.py:1830-1837`, and `install/profiles/solo-greenfield.yml` (existence). No tests run.
 

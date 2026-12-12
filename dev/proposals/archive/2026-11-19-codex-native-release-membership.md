@@ -116,7 +116,6 @@ Reviewed commit: 1ea3ba830fc4e361ccb811f100793bf7ed7a852c
 
 **Tier**: Security Review
 **Findings**: raised (non-blocking only)
-**Verdict**: ACCEPT
 
 **Elapsed**: about 4 minutes (11:30:10 to 11:34 EST, from `date`)
 **Tokens**: unknown

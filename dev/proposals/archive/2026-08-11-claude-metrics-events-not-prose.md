@@ -202,7 +202,6 @@ Owed at implementation, belonging to the plan:
    - Decouples immediate column retirement (Parts 1 & 2) from event-emission refactoring (Part 3), allowing cheap high-confidence changes to land without being blocked.
 
 ### Summary Verdict
-**Verdict**: **ACCEPT** (Proposal approved; 0 blocking, 0 substantive, 0 minor findings). Ready for Maintainer disposition.
 
 ## Review -- Codex (External) -- 2026-08-11
 
@@ -515,7 +514,6 @@ and homed at the moment it is made.
 
 **Model**: GPT-5.6-Codex
 **Tier**: External, different agent type from the author (Claude Opus 5)
-**Verdict**: **REVISE**
 
 Restoring Part 3 is the right scope decision. This review does **not** recommend
 cutting it again. E1, E3, and E4 from my first review are closed: Round 1 gives

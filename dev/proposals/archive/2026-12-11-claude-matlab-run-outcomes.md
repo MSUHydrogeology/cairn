@@ -87,8 +87,6 @@ Measured: the flag table and the package results above (R2026a, macOS). LHM repo
 
 ## Review -- Claude (Reviewer, ordinary pass) -- 2026-12-11
 
-**Verdict**: ACCEPT with two small wording fixes. The diagnosis matches the code and no item lets a failing case record as a pass. I read the code at `0a61413b9` (template copies under `templates/modules/default-on/_test_graph/`). I ran no test, no graph and no MATLAB, and nothing on Windows or R2025a. I did not re-measure the flag table.
-
 **Findings** (evidence, then fix)
 
 1. **The live-progress writer also turns a skipped case into a failed one.** `languages/interpreted.py::_note` (line 273) writes `'passed' if result['passed'] else 'failed'` for every case, and `progress_pass` then runs `classify_file` on those lines. Item 4 changes only `native.py::fold`. For the runners that save per file (everything except MATLAB and Rust, which set `one_child=True`), a file with a pass and a skip is therefore classed `fail` in the progress line and is not saved when a run is interrupted. The final fold still records it, so nothing becomes a pass, but the two paths disagree. Fix: list `_note` in "What it touches" and write `skipped` for an incomplete-only case there, with a line in the item 4 test that checks a progress line for a pass plus a skip. Or state that the interrupted-run save is left conservative on purpose.

@@ -109,8 +109,6 @@ Measured: the counts above, by `grep` at `899ecb68a`. Not run: any upgrade, any 
 
 ## Review -- Claude (Reviewer, ordinary pass) -- 2026-12-11
 
-**Verdict**: REVISE. The direction matches the accepted 2026-11-25 text, and your counts of files under `templates/` (18) and of engine special cases hold. But three things would make the move unsafe or incomplete as written. Developers lose the file's third job, with no new home named. `OPERATOR.md` is not a safe place for project text under the current integrity rules. The "remove an untouched starter" path may not work for the copies most adopters have. I read code and templates at `0503a1b68` (macOS). I ran no test, no upgrade and no probe. This is the ordinary pass, not the Security Review.
-
 **Findings** (evidence, then fix)
 
 1. **A third job of `RULES.md` has no home.** The starter holds "Always applicable" rules, and `doc-governance.md` (lines 143-171) says `RULES.md` carries "the project's bright-line rules" read every turn, by every role. The proposal names two jobs (index, run rules). Development bright lines (naming, environment, commit limits) have no destination: `OPERATOR.md` run rules "do not cite `dev/`" and are written for Operators, and `dev/rules/README.md` is an index read for applicable files, not a load-every-turn page. The upgrade note (item 6) also names only "run rules" and "index rows", so an adopter with development bright lines is told nothing. Fix: name the home (the `project-conventions` slot in `AGENTS.md`, or a named `dev/rules/` file the Developer entry always reads) and add it to the note and the guide.

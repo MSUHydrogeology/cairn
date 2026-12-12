@@ -322,7 +322,6 @@ Reviewed commit: 8ba061aef241b06decdcc3257ad2c5a0f312b430
 **Model**: Codex Terra (Medium)
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: approximately 5 minutes
 **Tokens**: unknown
 
@@ -347,7 +346,6 @@ Reviewed commit: 8ba061aef241b06decdcc3257ad2c5a0f312b430
 **Model**: gpt-6.1-sol (High)
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: unknown
 **Tokens**: unknown
 

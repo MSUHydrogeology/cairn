@@ -78,7 +78,6 @@ Heavy tier: one usual proposal review and a separate Security Review, followed b
 Reviewed commit: 3f6a270389b559021e35cf5d5d5c82e62fe3f5c4
 
 **Model**: gpt-6.1-terra (Medium). **Tier**: Internal.
-**Verdict**: ACCEPT with non-blocking advice. **Findings**: none blocking.
 **Elapsed**: approximately 3 minutes. **Tokens**: unknown.
 
 **Foundations**
@@ -98,7 +97,6 @@ The audit should explicitly preserve domain-local governing procedures and techn
 Reviewed commit: 55a04e54
 
 **Model**: gpt-6.1-sol (High). **Tier**: Security Review.
-**Verdict**: ACCEPT with non-blocking advice. **Findings**: none blocking.
 **Elapsed**: approximately 3 minutes. **Tokens**: unknown.
 
 **Foundations**

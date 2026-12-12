@@ -91,7 +91,6 @@ Assurance path: high-assurance
 
 **Tier**: Security Review  
 **Findings**: none  
-**Verdict**: ACCEPT as framed; recommendation, not a Maintainer Decision.  
 **Elapsed**: approximately 3 minutes. **Tokens**: unknown.
 
 **Foundations**

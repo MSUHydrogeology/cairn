@@ -159,7 +159,6 @@ Assurance path: high-assurance
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 
 I authored the competing proposal; this is not a neutral design preference. This usual pass does not discharge the separate Security Review.
 
@@ -232,7 +231,6 @@ Assurance path: high-assurance
 
 **Tier**: Security Review
 **Findings**: none (advisory guidance for Decision recorded)
-**Verdict**: ACCEPT
 
 **Foundations**:
 
@@ -265,7 +263,6 @@ Assurance path: high-assurance
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 
 I authored one parent and suggested parts of this merge; this is not an independent
 validation of my inherited text. Gemini's Security Review stands as its own pass, not

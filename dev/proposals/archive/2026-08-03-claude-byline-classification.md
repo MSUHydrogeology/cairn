@@ -695,7 +695,6 @@ live record's conformance unchanged; `cmp` of the twin pair;
 ## Review -- Gemini Flash (External, Security Review) -- 2026-08-03
 
 **Model**: Gemini 3.6 Flash (External, different-agent-type)
-**Verdict**: SHIP (recommend ACCEPT; verified all 3 defects, verified proposed fix robustness against non-decomposing characters and ASCII confusables)
 
 ### Steelman
 

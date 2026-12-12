@@ -215,7 +215,6 @@ assessment or adopter trial was performed in this authoring pass.
 **Tier**: usual
 **Reviewed commit**: ce2b4ffa
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: unknown
 **Tokens**: unknown
 
@@ -237,7 +236,6 @@ Coverage: Read the committed proposal, template, board row, tracked project envi
 **Tier**: Security Review
 **Reviewed commit**: ce2b4ffa (ordinary review read at f0cdb07e)
 **Findings**: raised
-**Verdict**: REVISE -- SR1 blocks; SR2-SR3 are advice
 **Elapsed**: unknown
 **Tokens**: unknown
 

@@ -126,7 +126,6 @@ Reviewed commit: e1010c2e (proposal file unchanged since)
 
 **Tier**: standard as proposed (ordinary pass only; Security Review separate)
 **Findings**: raised
-**Verdict**: REVISE
 
 **Elapsed**: unknown
 **Tokens**: unknown
@@ -177,7 +176,6 @@ Reviewed commit: 3cf73fea (proposal file unchanged since 01e3f98e)
 
 **Tier**: heavy (Security Review pass)
 **Findings**: raised
-**Verdict**: REVISE
 
 **Elapsed**: unknown
 **Tokens**: unknown

@@ -185,7 +185,6 @@ Reviewed commit: `df8faf54`
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: ACCEPT
 **Elapsed**: unknown
 **Tokens**: unknown
 

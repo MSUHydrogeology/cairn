@@ -51,7 +51,6 @@ None.
 Reviewed commit: `d2e47e7b`
 
 **Tier**: usual
-**Verdict**: REVISE (light tier stands; four fixes to the wording before acceptance)
 
 The idea is right: a feature that no instruction points to is not delivered. The two seed tasks and the guide section are sound. The upgrade-report rule is not yet specified well enough to build, and it would nag.
 

@@ -79,7 +79,6 @@ input or change in signing authority.
 
 **Reviewer**: Codex (ordinary review)
 **Reviewed commit**: 2d1dd602034a01b83669370891815bf1c586c90b
-**Verdict**: Pass; no findings.
 
 The proposal keeps one shuffled check on each host as quality control,
 requires repair and rerun on failure, and uses green graphs for test

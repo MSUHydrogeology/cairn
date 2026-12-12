@@ -167,7 +167,6 @@ Assurance path: high-assurance
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: ACCEPT
 **Elapsed**: approximately 5 minutes
 **Tokens**: unknown
 
@@ -206,7 +205,6 @@ Assurance path: high-assurance
 
 **Tier**: Security Review
 **Findings**: raised, all non-blocking
-**Verdict**: ACCEPT
 **Elapsed**: approximately 6 minutes active work
 **Tokens**: unknown
 

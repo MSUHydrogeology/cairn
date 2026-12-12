@@ -60,8 +60,6 @@ A lost-worker file recorded green that later fails; a comment-only edit that hid
 
 **Tier**: usual
 
-**Verdict**: REVISE. The aim is sound: stop the graph throwing away good evidence and say why it refuses. Items 3 and 7 are fine as framed. Items 1, 2, 4, 5 and 6 each rest on a claim the code at `f75b8da4` does not support, or leave out a step the plan would then have to invent. Item 5 is the largest: half of it describes a key that does not exist. I read the proposal, the promise-graph note and the code, and ran nothing: no test, no graph, no pytest. Not checked: the #107 and #106 numbers (I did not read the issues), and which `test_git_read.py` tests failed on time.
-
 **Findings** (evidence, then what closes it)
 
 1. **Item 5 names "body-edit keys of code files"; no such key exists.** `_test_hash` has one caller, `test_graph.py:2743`, for test files. Code files are keyed by promise-block digests (`:2760-2775`) or, when opaque or guarded whole, by the git blob id (`:2753`, `ids[path]`). The promise note says the same: body edits "leave saved results current" today (note, "Where the code differs"; concept item 6 is not built). So either the proposal builds new body-edit keys (a design change, not a small fix) or the phrase is wrong. The real source of comment-triggered reruns, Cairn's 112 whole-file guarded Python files, uses the blob id and is not touched by a `_test_hash` change. The "Alternatives" line ("leaves code-file comment edits triggering reruns") has the same flaw. Close by: delete "and for body-edit keys of code files" and the matching alternative, or state the new key scheme for blob-keyed files and its cost.

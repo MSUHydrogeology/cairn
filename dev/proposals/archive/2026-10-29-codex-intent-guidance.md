@@ -104,7 +104,6 @@ Assurance path: standard (challenged below)
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 
 **Foundations**
 
@@ -158,7 +157,6 @@ Assurance path: standard (insufficient for the proposed doctrine scope)
 
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: REVISE
 
 **Foundations**
 
@@ -317,7 +315,6 @@ Assurance path: high-assurance
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 
 **Foundations**
 
@@ -362,7 +359,6 @@ Assurance path: high-assurance
 
 **Tier**: Security Review
 **Findings**: raised (non-blocking precision notes below)
-**Verdict**: ACCEPT
 
 **Foundations**
 

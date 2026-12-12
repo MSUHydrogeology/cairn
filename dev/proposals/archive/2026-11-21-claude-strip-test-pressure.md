@@ -110,7 +110,6 @@ Reviewed commit: 65115c65
 
 **Tier**: usual
 **Findings**: raised (3 blocking, 3 non-blocking)
-**Verdict**: REVISE
 
 **Elapsed**: unknown
 **Tokens**: unknown
@@ -150,7 +149,6 @@ Reviewed commit: bbf6dcf9
 
 **Tier**: Security Review
 **Findings**: raised (3 blocking, 2 non-blocking)
-**Verdict**: REVISE
 
 **Elapsed**: unknown
 **Tokens**: unknown
@@ -246,8 +244,6 @@ Reviewed commit: 38f5ba2b
 
 **Range read**: `git diff 328325bb..HEAD`, 31 files of prose plus the appendix; every removed line read.
 
-**Verdict**: ACCEPT. No blocking finding; two small wording mismatches, below.
-
 **What I checked, by the brief's nine points**
 
 1. **Kept list.** Every honesty sentence, the review rules on declining a blocking finding and sending it to the Maintainer, "unsupported assertion", known-positive controls, the claim check and Security Review sentences are still there. The only removed honesty lines ("a missing smoke is unavailable, not passed") belonged to the goodnight smoke run, which the proposal removes.
@@ -279,8 +275,6 @@ Reviewed commit: f3bf60c8
 ```
 
 **Range read**: `git diff 328325bb..f3bf60c8`, every removed and added line of `AGENTS.md`, `RULES.md`, `dev/agent_collaboration.md`, both templates, both session skills, their shipped twins, and `docs/methodology/` `dual-review.md`, `plans.md`, `lifecycle.md`, `proposals.md`.
-
-**Verdict**: REVISE. Two blocking findings, each a few words; three non-blocking.
 
 **The six points**
 

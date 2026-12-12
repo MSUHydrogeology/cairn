@@ -443,7 +443,6 @@ Design unchanged in shape (three type-appropriate record-of-fact corrections + o
 ## Review -- Gemini (External, different-agent-type) -- 2026-07-22
 
 **Model**: Gemini 3.6 Flash / Antigravity
-**Verdict**: SHIP (conditional on Maintainer resolution of open questions OQ1–OQ4)
 
 ### Steelman
 This proposal repairs three verified record-of-fact defects in Cairn's historical logs. C1 documents the v0.3.0 release gate attestation discrepancy as an `## Unreleased` erratum in `CHANGELOG.md` with explicit, reproducible replay commands. C2 reconstructs the missing adoption-decision record as `dev/strategy/2026-07-11-claude-cairn-adoption-record.md`, clearly dated and guarded against false historical backdating. C3 adds an accurate gating-function caveat to `dev/strategy/2026-05-20-claude-team-productivity-metrics.md`, citing Cairn's first superseded proposal (`automated-review-committer`) without mislabeling supersessions as hard rejections. Deferring the cut-transcript requirement to a recurrence-gated follow-up respects the adaptive-doctrine rate-limit gate.

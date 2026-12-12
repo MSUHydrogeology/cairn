@@ -163,7 +163,6 @@ Reviewed commit: d55fe688659839bc49c4af060d216aff22aecf46
 **Obligation**: Internal
 **Tier**: Internal
 **Findings**: raised
-**Verdict**: Revise before implementation.
 
 **Foundations**
 
@@ -186,7 +185,6 @@ Reviewed commit: a589416435e7f2d66b2e1e503a54c3bdc1a8a164
 **Obligation**: Internal Security Review
 **Tier**: Internal Security Review
 **Findings**: raised
-**Verdict**: Revise before implementation.
 
 **Foundations**
 

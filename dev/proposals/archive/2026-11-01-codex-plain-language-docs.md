@@ -104,7 +104,6 @@ None.
 **Reviewed**: `86a7e58c`; committed board and proposal-summary plan at `01856bc6`.
 **Obligation**: Internal Security Review (proposal)
 **Tier**: Internal Security Review
-**Verdict**: Proceed with one non-blocking improvement.
 **Elapsed**: approximately 4 minutes; **Tokens**: unknown
 
 **Finding:** Distinguish editable explanation from versioned rule text in the plan's group boundaries. The shipped collaboration document contains Plain Language 1.0 itself; its introduction requires a new version and changelog line for reworded rules. The proposal already forbids changed policy, but an apparently equivalent rewrite could still violate that publication contract. Close by explicitly retaining versioned rules unless separately authorized; this needs no new review stage or ledger.

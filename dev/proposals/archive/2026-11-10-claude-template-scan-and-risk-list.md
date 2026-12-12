@@ -107,7 +107,6 @@ Reviewed commit: be015399831b62898f10696191cd60b1b325a6c1
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: unknown
 **Tokens**: unknown
 
@@ -135,7 +134,6 @@ Reviewed commit: be015399831b62898f10696191cd60b1b325a6c1
 
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: unknown
 **Tokens**: unknown
 **Model basis**: coordinator's explicit Sol High assignment.

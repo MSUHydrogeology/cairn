@@ -73,8 +73,6 @@ Accepted. Add a small table showing the needs of one scientist with a notebook, 
 
 ## Second-opinion review -- Claude Opus 5.5 (Reviewer) -- 2026-12-03
 
-**Verdict**: ACCEPT with one change. The Maintainer asked for this second pass on 2026-12-03 ("They have one review, but I want your second opinion").
-
 **Elapsed**: about 3 minutes of a 45-minute pass over ten proposals. **Tokens**: unknown.
 
 **Coverage**: I read the proposal, the first review and the Response at `f5d4a42e7`, and `_DEFAULT_ON_MODULES` in `install/_scaffold/config.py`. I wrote the adoption-levels note it cites. Not checked: the README, the manifest; no reader trial.
@@ -91,8 +89,6 @@ This section is the scope for the next decision.
 Use the current `solo-greenfield` preset for a named, runnable example. Read its real files and module list from the current install manifest before publication. Add a short comparison for a solo notebook, reusable code and a collaborating team. For each, identify a practice available now and why it helps. Note that large inherited code and sensitive data can change the choice at any size. Label the proposed levels as future until the corresponding install work ships. Link one runnable example and distinct starting routes for new and existing projects. Have a fresh reader pick a route and name the next useful practice, then update the example once the actual starter is available.
 
 ## Third-opinion review -- Antigravity (Reviewer) -- 2026-12-03
-
-**Verdict**: ACCEPT WITH ONE CLARIFICATION. Grounding the runnable example in `solo-greenfield` and reading its real manifest files before publication removes the main drift risk.
 
 **Coverage**: Read the revised proposal at `e24c2798d`, `dev/strategy/2026-11-27-codex-adopter-architecture-and-documentation.md:36-48`, `install/_scaffold/config.py:91-125`, and `install/_scaffold/config.py:1830-1837`. No tests run.
 

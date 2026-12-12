@@ -96,8 +96,6 @@ Measured: the two replays above. Not run: Windows, a full upgrade, and the third
 
 ## Review -- Claude (Reviewer, ordinary pass) -- 2026-12-11
 
-**Verdict**: REVISE. The problem is real and your measurements of items 2 to 4 match the code. But the scan in item 1 as written would flag correct references to current files, the digest check in item 2 would fire after the release tag is signed, and the item 3 title would be false for some upgrades. All are fixable in the text. I read code at `dada75ed9` and ran one probe over `_LAYOUT_MOVES`, `_RETIRED_INSTALLS` and `LAYOUT_INSTALLS` (macOS). I ran no test, no upgrade and no replay. This is the ordinary pass, not the Security Review.
-
 **Findings** (evidence, then fix)
 
 1. **Matching an old full path also matches the new path.** Item 1 matches the "old full path" of each row. In 34 of the 69 `_LAYOUT_MOVES` rows the old path is a substring of the new one (`tools/board.py` sits inside `dev/tools/board.py`; all of `tools/_intent/*` likewise). Every correct, already-updated reference would be listed as stale. Separately, 4 of the 61 retired destinations are current paths again (`dev/tools/evolution_infer.py`, `dev/modules/incident-trackers.md`, `dev/modules/incident_log_template.md`, `dev/measurement/archive/.gitkeep`), and `tools/evolution_infer.py` is a substring of a current path. Fix: say a match needs a path boundary on the left (start of text or a character that cannot be part of a path), and that a row whose old path is a current destination is not matched. Add a test case: a file naming `dev/tools/board.py` is not listed.

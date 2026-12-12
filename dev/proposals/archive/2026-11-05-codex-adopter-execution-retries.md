@@ -161,7 +161,6 @@ Reviewed commit: 5091888d7e5a75cc5b848480c2bcef60482035d6
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: ACCEPT
 **Elapsed**: approximately 2 minutes
 **Tokens**: unknown
 

@@ -82,8 +82,6 @@ Run applicable standing prose gates (`claim_check.py`, `link_check.py`, `tests/c
 
 ## Plan review -- Neon (Reviewer, medium tier) -- 2026-12-11
 
-**Verdict**: REVISE. The architecture, reuse of store/session primitives, key fields, and test coverage match the accepted proposal (`dev/proposals/archive/2026-12-11-claude-graph-link-speed.md`, including Findings 2 and 5). Five concrete gaps in call-site naming, `None`/size edge cases, `graph_code_digest` pruning, read-only docstring alignment, and `Planned symbols` format need exact wording in the plan before implementation starts.
-
 I read `dev/plans/archive/2026-12-11-graph-persisted-facts-cache.md` (committed at `d80d3b1ae`), the accepted source proposal, `dev/tools/_test_graph/languages/__init__.py`, `dev/tools/_test_graph/languages/scan.py`, `dev/tools/_test_graph/languages/python/reader.py`, `dev/tools/_test_graph/core/{select.py,store.py,cli.py,coupling.py,coverage.py,facts.py}`, `dev/tools/_session/contained.py`, `tests/test_test_graph_port.py`, and `tests/test_test_graph_coupling.py`. I ran `diff -u` across the five twin pairs and `python dev/tools/claim_check.py dev/plans/archive/2026-12-11-graph-persisted-facts-cache.md`. I ran no test suite, benchmark, or `code_map.py`.
 
 **Foundations** (one line each):

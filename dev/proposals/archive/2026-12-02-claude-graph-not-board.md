@@ -82,7 +82,6 @@ Reviewed commit: `d774e085`
 
 **Tier**: usual (the proposal's standard tier; test tooling is not a high-risk surface under "Review rules")
 **Findings**: raised
-**Verdict**: REVISE
 
 Conclusion first: the rename is wanted, cheap and mostly well counted, but the results-file part has two gaps in how the tools read the old and new names, and the older-tool risk it names can be closed more cheaply than "accept it". I read the tree and ran no graph and no pytest (Maintainer order). The only commands run were read-only: `git show`, `grep`, and `ast` counting.
 

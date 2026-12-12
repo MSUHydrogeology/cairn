@@ -648,7 +648,6 @@ measured (collection only, to avoid writing into a tree with concurrent work).
 ## Review -- Gemini Flash (External, Security Review) -- 2026-08-03
 
 **Model**: Gemini 3.6 Flash (External, different-agent-type)
-**Verdict**: SHIP (recommend ACCEPT; verified both defects, verified escaping adequacy against channel forgery, explicitly scoped residual limits)
 
 ### Steelman
 

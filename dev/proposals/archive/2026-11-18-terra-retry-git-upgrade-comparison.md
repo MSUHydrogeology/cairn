@@ -85,7 +85,6 @@ Reviewed commit: f9a6211c17157e2621c2b20aad2cf0af64f3fbc5
 
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: unknown
 **Tokens**: unknown
 
@@ -106,7 +105,6 @@ Reviewed commit: f9a6211c17157e2621c2b20aad2cf0af64f3fbc5
 **Reviewed commit**: f9a6211c17157e2621c2b20aad2cf0af64f3fbc5
 **Tier**: usual
 **Findings**: none
-**Verdict**: ACCEPT
 **Elapsed**: unknown
 **Tokens**: unknown
 
@@ -139,7 +137,6 @@ the original confinement outcomes, stop conditions and comparison remain.
 **Reviewed commit**: ef494b3befb1fb7479dd6a2fad4b7f3e204dad30
 **Tier**: usual
 **Findings**: none
-**Verdict**: ACCEPT
 **Elapsed**: unknown
 **Tokens**: unknown
 
@@ -157,7 +154,6 @@ Reviewed commit: ef494b3befb1fb7479dd6a2fad4b7f3e204dad30
 
 **Tier**: Security Review
 **Findings**: none
-**Verdict**: ACCEPT
 **Elapsed**: unknown.
 **Tokens**: unknown.
 

@@ -99,8 +99,6 @@ Replaces board step 18 (the port test), which is in the release set here.
 
 ## Review -- Claude (Reviewer) -- 2026-12-12
 
-**Verdict**: REVISE, with five findings to fix before acceptance. The split is sound and the direction matches the Maintainer's words. Checked at `934265e66`: `pyproject.toml` lines 39 to 300, `dev/tools/_test_graph/core/roster.py` (`classify`, `release_only_files`, `release_only_problems`, `find_test_files`), `.git/test-graph/graph-darwin.json`, `tests/README.md` line 54, `dev/release/portable_security_policy.json`. I ran a read-only script over the roster and the store. I ran no test and no `select`, and I did not read the 795 tests.
-
 **Checked and holding**
 - The 22 workflow files and their 31.7 minutes are right (script over `classify`). The nine `release_only` files are 6.9 minutes. Together with `test_test_graph_port.py` that is 32 files and 74.3 minutes. The 53-minute figure for the port test and `test_upgrade.py` is right (2,140 s plus 1,032 s).
 - A file under `tests/` in a subfolder is already found and classified by stem (`find_test_files` uses `rglob`; `tests/security/` and `tests/contract/` exist), and `repository_root` walks up from `__file__`, so a move to `tests/release/` breaks no path lookup that I could find.

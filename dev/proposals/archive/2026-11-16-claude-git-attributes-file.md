@@ -102,7 +102,6 @@ N/A: opening draft.
 **Reviewed commit**: `19b2d666` (Release the two follow-on drafts for ordinary and Security review), branch `master`
 **Tier**: usual
 **Findings**: 1 blocking, 6 non-blocking
-**Verdict**: REVISE
 **Elapsed**: about 8 minutes (15:30 to 15:38 EST)
 **Tokens**: unknown
 
@@ -134,7 +133,6 @@ Reviewed commit: 556275b4
 
 **Tier**: Security Review
 **Findings**: 1 blocking, 4 non-blocking
-**Verdict**: REVISE
 **Elapsed**: about 4 minutes (15:31 to 15:35 EST)
 **Tokens**: unknown
 

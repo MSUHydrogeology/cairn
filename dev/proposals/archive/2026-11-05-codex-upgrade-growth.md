@@ -172,7 +172,6 @@ Reviewed commit: 07366b969a2c0cd90cfedb611a800c30cbe74ab2
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: ACCEPT
 
 **Elapsed**: approximately 4 minutes
 **Tokens**: unknown
@@ -207,7 +206,6 @@ Reviewed commit: b6a5e2467b4314f5db4a6c3bae32d07f6bd75a08
 
 **Tier**: Security Review
 **Findings**: none
-**Verdict**: ACCEPT
 
 **Elapsed**: approximately 6 minutes
 **Tokens**: unknown

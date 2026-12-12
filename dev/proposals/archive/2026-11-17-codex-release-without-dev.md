@@ -88,7 +88,6 @@ Reviewed commit: faa0a07528352101c97c16a9ac4a8f82affc8898
 **Tier**: usual
 **Model basis**: GPT-6.1 Terra, Medium
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: unknown. **Tokens**: unknown.
 
 The release boundary is useful, but the exception for the retained entry file conflicts with an accepted outcome.
@@ -112,7 +111,6 @@ Reviewed commit: faa0a07528352101c97c16a9ac4a8f82affc8898
 **Tier**: Security Review
 **Model basis**: GPT-6.2 Sol, High
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: unknown. **Tokens**: unknown.
 
 **Foundations**

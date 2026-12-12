@@ -104,7 +104,6 @@ Reviewed commit: 58cc571e
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 
 **Elapsed**: about 6 minutes
 **Tokens**: unknown
@@ -149,7 +148,6 @@ Reviewed commit: 9d6a1138
 
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: REVISE
 
 **Elapsed**: about 2 minutes (measured from my first command)
 **Tokens**: unknown
@@ -206,7 +204,6 @@ Reviewed commit: 4fc07d1c
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 
 **Elapsed**: about 5 minutes
 **Tokens**: unknown
@@ -245,7 +242,6 @@ Reviewed commit: 9245bc0b
 
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: REVISE
 
 **Elapsed**: about 1 minute (measured from my first command)
 **Tokens**: unknown
@@ -301,7 +297,6 @@ Reviewed commits: 22d02abe, fc30bead
 
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: ACCEPT
 
 **Elapsed**: about 2 minutes (measured from my first command)
 **Tokens**: unknown

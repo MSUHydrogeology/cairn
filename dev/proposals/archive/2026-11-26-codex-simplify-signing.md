@@ -139,7 +139,6 @@ the record trusted by the signing procedure.
 ## Review -- Codex (ordinary Reviewer) -- 2026-11-26
 
 **Reviewed commit**: d2f7d6914918af15ce36e0f418dfcf2ae3bfd117
-**Verdict**: ACCEPT
 
 **Foundations**
 
@@ -157,7 +156,6 @@ Reviewed commit: d2f7d6914918af15ce36e0f418dfcf2ae3bfd117
 
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: REVISE
 
 **Foundations**
 

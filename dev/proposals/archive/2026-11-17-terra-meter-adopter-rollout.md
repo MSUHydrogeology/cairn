@@ -84,7 +84,6 @@ Reviewed commit: 43f0d9e7beb894a4637cdebe310cdffbe2c05829
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: about 4 minutes
 **Tokens**: unknown
 
@@ -110,7 +109,6 @@ Reviewed commit: 60050f8f
 
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: source inspection approximately 8 minutes; recording/checks unknown.
 **Tokens**: unknown.
 
@@ -154,7 +152,6 @@ Reviewed commit: 18e7707db8ebb493962cf530d46a4497897a103a
 
 **Tier**: usual
 **Findings**: none
-**Verdict**: ACCEPT
 **Elapsed**: about 3 minutes
 **Tokens**: unknown
 
@@ -176,7 +173,6 @@ Reviewed commit: 18e7707db8ebb493962cf530d46a4497897a103a
 
 **Tier**: Security Review
 **Findings**: none blocking
-**Verdict**: ACCEPT
 **Elapsed**: source inspection approximately 5 minutes; recording/checks unknown.
 **Tokens**: unknown.
 

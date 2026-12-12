@@ -114,7 +114,6 @@ provenance, response interpretation and bounded execution.
 
 **Reviewer**: Codex (ordinary review)
 **Reviewed commit**: 27fc62b0126689206110dbad3758377c035f6644
-**Verdict**: Pass; no findings.
 
 The proposal extends the optional audit to installed public conda-forge
 artifacts, with separate consent and visible coverage gaps. The decision
@@ -137,7 +136,6 @@ contract and practical runtime remain to be verified as the proposal says.
 
 **Reviewed commit**: `27fc62b0126689206110dbad3758377c035f6644`
 **Tier**: Security Review
-**Verdict**: Revise
 
 **Should this happen as framed?** Yes once the transport and provenance
 rules below are explicit. The proposal separates consent for the two

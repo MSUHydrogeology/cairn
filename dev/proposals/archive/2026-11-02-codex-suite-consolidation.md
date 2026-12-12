@@ -173,8 +173,6 @@ and shared growth reporting remain outcomes.
    Proposal 2-5; `bootstrap/tests/test_gate_manifest.py`,
    `test_verify_holds_on_dropped_node`.
 
-**Verdict**: SHIP. **Findings**: one non-blocking improvement; no blockers.
-
 1. **SC-1 -- Make order isolation an explicit experiment.** Tests required
    names membership and fault controls, but no alternate-order control for
    shared preparation. The prior audit found fixture lifetime mattered under
@@ -214,8 +212,6 @@ were read only. This pass does not discharge Security Review.
 3. **What would show it wrong?** A retained check misses an old fault, shared
    state changes outcomes, or protection changes silently -- Evidence;
    `bootstrap/tests/test_gate_manifest.py:158-242`.
-
-**Verdict**: ACCEPT. **Findings**: one non-blocking improvement; no blockers.
 
 1. **SC-S1 -- Make collection-time execution explicit.** The collection-only
    comparison uses machinery that imports candidate code

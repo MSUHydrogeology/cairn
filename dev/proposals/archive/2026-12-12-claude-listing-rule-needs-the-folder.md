@@ -86,8 +86,6 @@ None. This repairs the selection rule. It does not touch guards, the ten-file li
 
 ## Review -- Claude (Reviewer, light tier) -- 2026-12-12
 
-**Verdict**: ACCEPT, with two small wording fixes. The cause is real and the narrower rule fits it. I read the reader (`reader.py` lines 750 to 785), `_data_guards` and `_select_for_data` in `select.py` at `e966c31fc`, the existing test at `tests/test_test_graph_port.py` line 1121, and ran an `ast` search of `tests/`. I ran no test, no sweep, no `select` against the fixed code, and I did not re-read all nine tests or re-time anything from the graph store.
-
 **Checked and holding**
 - The current rule is as described: one file-wide flag from any call named in `_LISTING_CALLS` (line 770), intersected with every string constant of 100 characters or fewer and every argument name (lines 757 to 762, 779 to 781). A fixture's `docs` text and an unrelated `glob` match each other.
 - My own `ast` search of every listing call in `tests/` whose unparsed text holds `docs` found none outside `tests/test_claim_check_module.py` line 1148 (`(target / "dev" / "modules").glob("*.md")`, no `docs` in the path, so it is not a hit) and fixture text in `test_test_graph_port.py` at lines 1136 and 2371. Those two sit inside string literals, not calls, so the new rule would not see them in that file. This agrees with "no current test loses a route".

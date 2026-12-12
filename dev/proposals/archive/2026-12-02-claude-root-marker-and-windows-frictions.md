@@ -68,7 +68,6 @@ None remain open on the evidence. The `.gitattributes` and execute-bit items are
 ## Review -- Claude (Internal, fresh agent) -- 2026-12-02
 
 **Model**: Claude Sonnet 5.5
-**Verdict**: REVISE (small to medium). The triage is sound. The tier and two scope claims are not.
 
 **Conclusion first.** Items 1 and 3 of the proposal can go ahead. Item 4 (symlink routing) cannot go ahead as written, because it touches security-family tests and changes behaviour for directory links. Item 1's helper changes the install set, which the proposal does not admit, so the tier needs the Maintainer's call.
 

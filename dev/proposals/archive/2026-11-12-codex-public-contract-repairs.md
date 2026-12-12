@@ -135,7 +135,6 @@ Reviewed commit: dc4a7fa73eb239886925c765f0f40c9fd032730e
 
 **Tier**: Security Review
 **Findings**: none
-**Verdict**: ACCEPT
 **Elapsed**: approximately five minutes. **Tokens**: unknown.
 
 **Foundations**
@@ -176,7 +175,6 @@ Reviewed commit: dc4a7fa7
 
 **Tier**: usual
 **Findings**: none
-**Verdict**: ACCEPT
 **Elapsed**: approximately four minutes. **Tokens**: unknown.
 
 The proposal repairs damaged-input refusals and the comparison allowance while

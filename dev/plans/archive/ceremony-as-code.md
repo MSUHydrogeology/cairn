@@ -1699,7 +1699,6 @@ conformance scan above is the cheapest way to falsify it.
 **Tier**: Internal
 **Model**: Gemini 3.7 Flash
 **Findings**: none
-**Verdict**: PASS
 
 ### Boundary C Falsification Ledger
 
@@ -1863,7 +1862,6 @@ sequence table, which is the state most likely to lose them.
 **Tier**: External Security Review
 **Reviewed commit**: `682f8e4d9c6f27003e30140b3a05fae6bdecf7b8`
 **Findings**: one blocking
-**Verdict**: **REVISE — M2 does not clear.**
 
 I did not implement this plan. I reviewed the exact bytes independently and
 produced **no authorization packet and no operative launcher**. Under M2, a
@@ -1966,7 +1964,6 @@ Target: the exact M2 authority closure and operative launcher-template bytes
 Prior findings: none
 Assurance path: high-assurance
 **Findings**: raised
-**Verdict**: **REVISE.**
 
 This is the lifecycle-status projection of the immediately preceding M2
 exact-byte External Security Review, not a second review. Finding M2-X1 is
@@ -1979,7 +1976,6 @@ replacement Boundary B record, independent code review, and a fresh M2 pass.
 **Tier**: External Security Review
 **Reviewed commit**: `67651a5a1c29de6c8025e00f548941c68c655136`
 **Findings**: none
-**Verdict**: **CLEAR — M2 passes. Authority pair composed and delivered out of band.**
 
 I did not implement this plan. I conducted an independent, exact-byte External Security Review of the authority closure, launcher template, and preflight checker at the reviewed commit.
 
@@ -2042,7 +2038,6 @@ f8f94efa73eea79d6b366f280024d2bace4d13b4b111f12c65d9ae0f85c9d2c4  bootstrap/test
 **Prior findings**: M2-X1 in the Codex External Security review at `682f8e4d9c6f27003e30140b3a05fae6bdecf7b8`
 **Assurance path**: high-assurance
 **Findings**: none
-**Verdict**: **PASS.**
 
 This is the lifecycle-status projection of the immediately preceding M2 exact-byte External Security Review. Finding M2-X1 is closed, the authority closure and operative launcher template are verified, and the authority packet and instantiated launcher have been composed and verified.
 
@@ -2147,7 +2142,6 @@ this review and its pair; a candidate-OID advance alone does not.
 **Prior findings**: M2-X1 in the Codex External Security review at `a31b786`
 **Assurance path**: high-assurance
 **Findings**: none
-**Verdict**: **PASS.**
 
 This is the lifecycle-status projection of the immediately preceding M2
 exact-byte External Security Review, not a separate review. M2-X1 is closed on

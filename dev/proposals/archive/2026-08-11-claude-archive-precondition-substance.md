@@ -844,7 +844,6 @@ this proposal was opened to end.
    - Routes the identity-normalizer self-pass collision (E6/R1-6) to `[REC]` / `code-review-blindness` rather than altering identity policy ad-hoc.
 
 ### Summary Verdict
-**Verdict**: **ACCEPT** (Proposal Revision 1 approved; 0 blocking, 0 substantive, 0 minor findings). The proposal is decision-ready for Maintainer disposition.
 
 ## Decision -- Anthony Kendall (Maintainer) -- 2026-08-11
 

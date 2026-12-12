@@ -100,7 +100,6 @@ Reviewed commit: 033cc5ca
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: unknown
 **Tokens**: unknown
 
@@ -114,7 +113,6 @@ Reviewed commit: 734de816d82af50c1d5b70a892886f4a516e47bd
 
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: unknown
 **Tokens**: unknown
 

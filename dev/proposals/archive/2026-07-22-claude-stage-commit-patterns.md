@@ -1078,7 +1078,6 @@ Additions and corrections to the frozen list in
 ## Review -- Gemini (External, different-agent-type) -- 2026-07-22
 
 **Model**: Gemini 3.6 Flash / Antigravity
-**Verdict**: SHIP (conditional on Maintainer resolution of Open Question 1 and plan execution of ablation verification)
 
 ### Steelman
 This proposal repairs a silent, critical defect in Cairn's default-on `_lifecycle_metrics` module: `_STAGE_COMMIT_PATTERNS` matches 0 of 76 real proposal commit subjects, causing all timing metrics (`hours_open_to_reviewed`, `hours_reviewed_to_revised`, `hours_revised_to_decision`) to remain empty and `stage_timestamp_reliability` to return `Best-effort` across 100% of proposal rows. The author's Response and Revised proposal make a decisive, honest correction: by gating stage keywords behind a `dev/proposals:` scope prefix or positional ` -- ` stage phrase, the revised design completely eliminates the Internal panel's blocking hazard R1 (mislabeling ordinary adopter commits as lifecycle transitions). Executed on the canonical interpreter (`~/conda_envs/lhm/bin/python`, Python 3.13.13), the revised classifier resolves 10 `Exact` / 2 `Good` / 0 `Best-effort` across the proposal corpus with 0% over-matching on non-lifecycle commits.

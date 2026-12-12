@@ -119,8 +119,6 @@ protected surface or a new boundary, stop for reassessment.
 
 ## Proposal review -- Codex GPT-6.1 -- 2026-11-01
 
-**Verdict**: Revise the assurance rationale; the narrowing itself is worth pursuing.
-
 1. **Should it happen as framed?** Yes: the selector treats every occurrence of a Python stem as a match, and the collision record shows 51 selected files without claiming all are incidental. The proposal preserves ambiguous consumers and stops if a small rule cannot distinguish them. That is a useful, testable limit, not a claim of complete dependency discovery.
 2. **Best alternative.** Keep the existing selector and inspect its real selections before changing only matching. The actual upgrade tests include both `from bootstrap._scaffold import upgrade` and dotted imports, while the collision plan names public-command and hostile-data tests; these examples make a path-only rule inadequate. Avoid a permanent mapping or new reporting machinery.
 3. **What would show it wrong?** A real import or identified public-command consumer disappears, a representative incidental match remains, or the rule needs enough exceptions to erase its savings. Compare the real entry point on the recorded inputs and preserve the named consumers with regressions.
@@ -140,8 +138,6 @@ Target: consumer preservation. Prior findings: none. Assurance path: high-assura
 1. **Should this happen as framed?** Yes. The current selector adds bare Python stems and uses substring membership (`tools/test_tiers.py`, `tests_for_paths`); the proposal explicitly retains ambiguous consumers and requires reassessment when reliable exclusion fails.
 2. **Best alternative.** Keep current matching until inspected examples support a smaller rule. Import/path-only matching is insufficient: `bootstrap/tests/test_upgrade.py` exercises the public `s.main` command, and `bootstrap/_scaffold/cli.py` dispatches the upgrade command to `cmd_upgrade`. This is a real indirect dependency, not incidental prose.
 3. **What would show it wrong?** A known indirect command consumer disappears from real-entry-point selection, or import/path regressions fail. The proposed regressions and committed comparisons address this; counts alone cannot establish safety.
-
-**Verdict**: ACCEPT; no blocking security finding.
 
 **Finding S1, advisory -- tier rationale**: Potentially omitting checks is a credible failure mode, but alone does not demonstrate a mandatory heavy trigger. `AGENTS.md` names protected control machinery without expressly naming this selector; the proposed change adds no trust boundary or governing-rule change. Recommend light with the same consumer safeguards unless the Maintainer identifies a concrete protected-surface classification. This removes later review stages, preserving functional outcomes and checks. Close by explaining the classification or recording the Maintainer's tier choice; the author's heavy tier stands until Decision.
 

@@ -165,7 +165,6 @@ Reviewed commit: f952aa6996bb88f2df5cc6bf1a62ca319f6d2d52
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: unknown
 **Tokens**: unknown
 
@@ -189,7 +188,6 @@ Reviewed commit: f952aa6996bb88f2df5cc6bf1a62ca319f6d2d52
 
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: REVISE
 
 **Elapsed**: unknown
 **Tokens**: unknown
@@ -263,7 +261,6 @@ Reviewed commit: d09061e1559a5ca935ff21fc3203db28867ea69c
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: unknown
 **Tokens**: unknown
 
@@ -283,7 +280,6 @@ Reviewed commit: d09061e1559a5ca935ff21fc3203db28867ea69c
 
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: unknown
 **Tokens**: unknown
 

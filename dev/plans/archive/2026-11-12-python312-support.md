@@ -153,7 +153,6 @@ Reviewed commit: bb02856d
 **Obligation**: Internal
 **Tier**: Internal
 **Findings**: blocking
-**Verdict**: REVISE
 **Elapsed**: approximately four minutes. **Tokens**: unknown.
 
 **Foundations**
@@ -200,7 +199,6 @@ Reviewed commit: 9f3ead3d1286b2f0a1ffec053626a7c5be94029a
 **Obligation**: Internal Security Review
 **Tier**: Internal Security Review
 **Findings**: none
-**Verdict**: ACCEPT
 **Elapsed**: approximately eight minutes. **Tokens**: unknown.
 
 **Foundations**
@@ -253,7 +251,6 @@ Reviewed commit: 20ece27eda291fb0c8e834b8737a6a779634ff90
 **Obligation**: Internal
 **Tier**: Internal
 **Findings**: none in the core candidate
-**Verdict**: ACCEPT for the reviewed core; plan completion remains open.
 **Elapsed**: approximately five minutes. **Tokens**: unknown.
 
 **Foundations**
@@ -273,7 +270,6 @@ Reviewed commit: 20ece27eda291fb0c8e834b8737a6a779634ff90
 **Obligation**: Internal Security Review
 **Tier**: Internal Security Review
 **Findings**: none
-**Verdict**: ACCEPT for the reviewed core; plan completion remains open.
 
 **Foundations**
 
@@ -317,7 +313,6 @@ The plan's scanner-fixture row now describes its synthetic override sentence ins
 **Obligation**: Internal Security Review
 **Tier**: Internal Security Review
 **Findings**: one blocking existing trust-pin drift discovered by the mapped C2 workflow.
-**Verdict**: REVISE C2 completion; the new fixture and guidance approach is otherwise sound.
 
 **Foundations**
 

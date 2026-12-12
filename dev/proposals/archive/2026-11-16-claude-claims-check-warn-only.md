@@ -81,7 +81,6 @@ Reviewed commit: dae317c8e839ce14cf97b36b7039c68ea314ac79
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: about 4 minutes (11:54 to 11:58 EST, 2026-11-16)
 **Tokens**: unknown
 

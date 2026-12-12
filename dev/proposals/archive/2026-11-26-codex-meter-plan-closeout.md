@@ -137,7 +137,6 @@ destination or records a zero when Meter coverage is unavailable.
 ## Review -- Codex (ordinary Reviewer) -- 2026-11-26
 
 **Reviewed commit**: 39e37cdf3a82514c9ed50569add8dad56eb89947
-**Verdict**: ACCEPT
 
 **Foundations**
 
@@ -155,7 +154,6 @@ Reviewed commit: 39e37cdf3a82514c9ed50569add8dad56eb89947
 
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: REVISE
 
 **Foundations**
 
@@ -187,7 +185,6 @@ Elapsed and tokens: unknown.
 ## Added-scope review -- Codex (ordinary Reviewer) -- 2026-11-26
 
 **Reviewed commit**: d81ce3c7b772063db3239bf0be295a6c279cba50
-**Verdict**: ACCEPT
 
 **Foundations**
 
@@ -203,7 +200,6 @@ Reviewed commit: d81ce3c7b772063db3239bf0be295a6c279cba50
 
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: REVISE
 
 **Foundations**
 

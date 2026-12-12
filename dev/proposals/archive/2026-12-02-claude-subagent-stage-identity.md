@@ -78,7 +78,6 @@ Reviewed commit: `ee05cd29`
 
 **Tier**: usual (light proposed)
 **Findings**: raised
-**Verdict**: REVISE (small, no redesign)
 **Tokens**: unknown
 
 The proposal wants a subagent's replies to land on the plan step instead of on the parent's model. Its account of the meter is right. The fix it picks, the parent staging each subagent, probably does less than it claims, and a cheaper rule does the work.

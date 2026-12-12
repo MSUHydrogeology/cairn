@@ -44,7 +44,6 @@ Boundary C: independent ordinary code and Security Reviews read the committed im
 
 **Reviewed commit**: 38b19294
 **Obligation**: Internal (plan)
-**Verdict**: PROCEED
 **Elapsed**: approximately 2 minutes
 **Tokens**: unknown
 
@@ -69,7 +68,6 @@ Boundary C: independent ordinary code and Security Reviews read the committed im
 
 **Reviewed commit**: 38b19294
 **Obligation**: Internal Security Review (plan)
-**Verdict**: PROCEED
 **Elapsed**: approximately 4 minutes
 **Tokens**: unknown
 
@@ -87,7 +85,6 @@ Ordinary review found no findings. Accepted Security Review advice: Scope and C1
 ## Code review -- Codex GPT-6 -- 2026-10-30
 
 **Reviewed commit**: 4d96b627
-**Verdict**: CHANGES REQUIRED
 **Elapsed**: approximately 3 minutes
 **Tokens**: unknown
 
@@ -133,7 +130,6 @@ Ordinary review found no findings. Accepted Security Review advice: Scope and C1
 
 **Reviewed commits**: implementation `4d96b627`, iteration/response `a061fa6d`.
 **Obligation**: Internal Security Review (code)
-**Verdict**: PROCEED; no blocking findings.
 **Elapsed**: approximately 7 minutes. **Tokens**: unknown.
 
 **Foundations**:
@@ -152,7 +148,6 @@ Ordinary review found no findings. Accepted Security Review advice: Scope and C1
 
 **Reviewed commits**: loader replacement `2ccfc076`, metadata correction `1e849d4a`.
 **Obligation**: Internal Security Review (code, changed loader only)
-**Verdict**: PROCEED; no new findings.
 **Elapsed**: approximately 2 minutes. **Tokens**: unknown.
 
 **Foundations**:

@@ -119,7 +119,6 @@ Reviewed commit: 76347908193838c31861e1b71cb06d2630d8435a
 
 **Tier**: usual
 **Findings**: raised (non-blocking only)
-**Verdict**: ACCEPT
 
 **Elapsed**: about 10 minutes
 **Tokens**: unknown
@@ -150,7 +149,6 @@ Reviewed commit: 6b53be20f51a6ad80efa4e7b42d46c094b4c091a
 
 **Tier**: Security Review
 **Findings**: raised (two blocking)
-**Verdict**: REVISE
 
 **Elapsed**: about 15 minutes
 **Tokens**: unknown

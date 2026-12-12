@@ -185,7 +185,6 @@ Assurance path: high-assurance
 
 **Tier**: usual (pass 1 of 2; the Security Review is a separate pass by another reviewer and is not cleared, ruled on or pre-empted here)
 **Findings**: raised (2 blocking, 6 non-blocking)
-**Verdict**: REVISE
 
 **Foundations**
 
@@ -247,7 +246,6 @@ Assurance path: high-assurance
 **Tier**: Security Review (pass 2 of 2)
 **Obligation**: Show that this design gives nobody who controls a project file (lockfile, base cache, adopter file, profile) or the upgrade's template source any power they lack today: no new file read, write or path; no new route for control characters or unbounded text to the operator's terminal; no printed name that the proposal's stated inputs do not account for; the install contract byte-stable; and an AST accounting the gate can actually enforce.
 **Findings**: raised (3 blocking, 3 non-blocking)
-**Verdict**: REVISE. The Security Review **clears on conditions**: SR1, SR2 and SR3, below.
 
 **Interpreter and method.** Every probe ran under Python 3.13.13 (`~/conda_envs/lhm/bin/python3.13 -I`), against `git archive` extractions of df9b05e5 in fresh scratch folders outside the repository, removed afterwards. No full suite, no network, nothing written to this checkout but this section.
 

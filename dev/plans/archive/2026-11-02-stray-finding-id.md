@@ -53,7 +53,6 @@ Assurance path: high-assurance
 **Obligation**: Internal Security Review  
 **Tier**: Internal Security Review  
 **Findings**: none  
-**Verdict**: ACCEPT  
 **Elapsed**: approximately 3 minutes. **Tokens**: unknown.
 
 **Foundations**
@@ -69,7 +68,6 @@ Coverage: read committed plan, accepted proposal/Decision, current plan template
 ## Plan review -- Codex (GPT-6), Reviewer -- 2026-11-02
 
 **Obligation**: Internal  
-**Verdict**: proceed as framed; no findings.
 
 **Foundations.** (1) Yes: C1 limits the edit to the space and `(R5)` in the named bullet. The committed inventory's following lines describe the occupied-destination split, which the byte-equality criterion preserves. A live consumer or pin requiring the marker stops the edit. (2) The least involved credible alternative is to leave the marker; that saves the edit and its checks but leaves the obsolete reference. For removal, the existing byte comparison and mapped checks are sufficient without adding a scanner. (3) Another changed byte, a consumer requiring the marker, or a comparison that accepts an extra changed byte would show the plan wrong. C1 and the known-positive reader search explicitly test those cases.
 
@@ -107,7 +105,6 @@ Reviewed commit: 34fdba186a1b8e972e617d554625fab075de457d
 Target: inventory deletion and C1 evidence; ordinary review `d1660b3b`  
 Prior findings: none  
 **Tier**: Security Review  
-**Verdict**: ACCEPT; no findings.  
 **Elapsed**: approximately 3 minutes. **Tokens**: unknown.
 
 **Foundations**

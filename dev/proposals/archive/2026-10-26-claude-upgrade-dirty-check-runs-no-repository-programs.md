@@ -139,7 +139,6 @@ Assurance path: high-assurance
 **Tier**: Internal
 **Model**: Sonnet 5.5, fresh session
 **Findings**: raised (2 blocking, 6 non-blocking)
-**Verdict**: REVISE. The change should happen and the design is sound for git 2.45 and later. Two things need an answer first: the dropped version floor is unsafe in one case I measured, and the set of names bare `--finalize` asks about is not pinned down.
 
 **Foundations**
 1. *Should it exist as framed?* Yes. Both faults reproduce on the current tree, and doing nothing leaves a live program run and a silent overwrite. The names-only check is a better design than a sterile `git status`. -- scratch repository: `core.fsmonitor` and a clean filter wrote markers under `_dirty_tracked_paths` (`bootstrap/_scaffold/upgrade.py:2365`); `_writeset_dirty_collisions(proj, ["AGENTS.md"])` returned `[]` for an edited file in a subfolder project.

@@ -126,7 +126,6 @@ Reviewed commit: 2883024af3893c2dbfae3bfbb03fcbba6da44355
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 
 **Elapsed**: unknown
 **Tokens**: unknown
@@ -157,7 +156,6 @@ Reviewed commit: cd503a53bf6063522960d995337632063606491c
 
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: REVISE
 
 **Elapsed**: about 8 minutes
 **Tokens**: unknown

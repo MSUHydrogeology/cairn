@@ -196,7 +196,6 @@ Assurance path: high-assurance (as declared)
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 
 **Foundations**:
 
@@ -608,7 +607,6 @@ Assurance path: high-assurance (as declared)
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 
 **Foundations**:
 

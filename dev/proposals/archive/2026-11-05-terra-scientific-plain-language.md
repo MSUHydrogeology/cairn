@@ -149,7 +149,6 @@ or requires a new enforcement mechanism to work in practice.
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: ACCEPT
 
 **Elapsed**: unknown
 **Tokens**: unknown

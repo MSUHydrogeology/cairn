@@ -155,7 +155,6 @@ Assurance path: high-assurance
 
 **Tier**: usual
 **Findings**: raised (none blocking)
-**Verdict**: REVISE
 
 **Elapsed**: about 12 minutes
 **Tokens**: about 90,000 (estimate)
@@ -188,7 +187,6 @@ Assurance path: high-assurance
 
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: REVISE
 
 **Elapsed**: about 15 minutes
 **Tokens**: about 90,000 (estimated)

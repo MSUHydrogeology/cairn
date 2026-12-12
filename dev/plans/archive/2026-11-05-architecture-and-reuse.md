@@ -163,7 +163,6 @@ Reviewed commit: f6fdf95a2d6070078ab390c92d07f5f744882d00
 **Obligation**: Internal
 **Tier**: Internal
 **Findings**: none
-**Verdict**: SHIP
 
 The measured scale is a starting point, not evidence of benefit or hostile-input safety. C1 requires real-command limits and visible incompleteness; C3 gates Git-backed work on the separately reviewed safe helper, keeps independent answers and comparator costs, and does not turn symbols into capability claims. C2 preserves adopter edits and meaningful release assessment; C4 retains the grouped retirement assignment rather than declaring unfinished strategies complete.
 
@@ -185,7 +184,6 @@ Ordinary review read: a50da78b; path released directly by its reviewer.
 **Obligation**: Internal Security Review
 **Tier**: Internal Security Review
 **Findings**: none
-**Verdict**: ACCEPT -- plan only.
 
 Finite entry/read/source/AST/symbol/comparison limits, interruptible parser work
 and 5/30/60-second deadlines make resource claims falsifiable. Truncated

@@ -154,7 +154,6 @@ Assurance path: high-assurance
 
 **Tier**: Security Review
 **Findings**: none
-**Verdict**: ACCEPT
 **Elapsed**: approximately 5 minutes
 **Tokens**: unknown
 

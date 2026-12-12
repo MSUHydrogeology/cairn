@@ -99,7 +99,6 @@ Reviewed commit: 401de278d48c72c490ecc0ae9d7b0b6aa33697dd
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: ACCEPT
 
 **Elapsed**: ~1m
 **Tokens**: unknown
@@ -126,7 +125,6 @@ Reviewed commit: 8722c7d53911ef4117f7e9b30cc67a02066b2e15
 
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: ACCEPT
 
 **Elapsed**: ~4m
 **Tokens**: unknown
@@ -182,7 +180,6 @@ Reviewed commit: 276dec24
 
 **Tier**: Security Review
 **Findings**: raised (2 Blocking, 3 Non-blocking)
-**Verdict**: REVISE
 **Elapsed**: about 3 minutes (15:08 to 15:11, measured with `date`)
 **Tokens**: unknown
 

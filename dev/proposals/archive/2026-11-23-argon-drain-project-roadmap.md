@@ -92,7 +92,6 @@ Reviewed commit: 8bfbd4f4e33b727f0593ffe2f4b9b572cdd92fa1
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 
 **Elapsed**: 2m 15s
 **Tokens**: unknown
@@ -127,7 +126,6 @@ Reviewed commit: e9a72d354d93120cc6a4c415c722b2d4fa142f55
 
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: REVISE
 
 **Elapsed**: 5m 00s
 **Tokens**: unknown

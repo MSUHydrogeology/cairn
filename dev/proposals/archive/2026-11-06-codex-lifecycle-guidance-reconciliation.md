@@ -217,7 +217,6 @@ inspection only; no tests, ceremonies or private inputs used.
 **Reviewed commit**: `ed8b0932`
 **Obligation**: Internal Security Review
 **Tier**: Security Review
-**Verdict**: REVISE.
 **Elapsed**: approximately 3 minutes. **Tokens**: unknown.
 
 **Foundations**:

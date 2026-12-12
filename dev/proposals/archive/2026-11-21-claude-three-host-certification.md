@@ -103,7 +103,6 @@ Reviewed commit: 2e7c920bebb9735c826f3a48815b79fefa11585f
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 
 **Elapsed**: unknown
 **Tokens**: unknown
@@ -149,7 +148,6 @@ Reviewed commit: 49e1315b06b16164f4f1b1018631072057ed3796
 
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: REVISE
 
 **Elapsed**: unknown
 **Tokens**: unknown
@@ -261,7 +259,6 @@ Reviewed range: 0.9-dev...0dcbe01e (dev/rules/certifying-runs.md, release/RELEAS
 ```
 
 **Tier**: Security Review
-**Verdict**: REVISE
 
 **Elapsed**: unknown
 **Tokens**: unknown

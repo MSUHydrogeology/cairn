@@ -194,7 +194,6 @@ Reviewed commit: 59e01102b500d2429af72b500f7539c0147847dd
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: unknown
 **Tokens**: unknown
 
@@ -228,7 +227,6 @@ Reviewed commit: 59e01102b500d2429af72b500f7539c0147847dd
 **Tier**: Security Review
 **Model basis**: Sol High, explicitly assigned by the Maintainer through the coordinator.
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: read/probes unknown; recording/checks unknown.
 **Tokens**: unknown
 

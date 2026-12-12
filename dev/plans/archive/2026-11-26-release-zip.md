@@ -121,7 +121,6 @@ Reviewed commit: 5e4bf1383d4fcdfb40f515407c9b5b82cde07d5e
 **Obligation**: Internal
 **Tier**: Internal
 **Findings**: raised
-**Verdict**: REVISE
 
 The strongest case is an installable release whose selected contents and uploaded bytes are tied to the accepted tag.
 
@@ -144,7 +143,6 @@ Reviewed commit: 5e4bf1383d4fcdfb40f515407c9b5b82cde07d5e
 **Obligation**: Internal Security Review
 **Tier**: Internal Security Review
 **Findings**: raised
-**Verdict**: REVISE
 
 1. **Should this happen as framed?** Yes, once the plan makes both acceptance rules below explicit. The local tag and independently supplied commit establish the approved source, and a single validated ZIP snapshot supplies the digest checked by the isolated API worker.
 2. **What is the best alternative?** Read selected Git blobs directly into the ZIP. This avoids Git archive filtering and still requires verification against the same complete file list and committed blob bytes.
@@ -187,7 +185,6 @@ Reviewed commit: 704a01f615320d59d8e0d86f6d81157ebd2901a2
 **Obligation**: Internal
 **Tier**: Internal
 **Findings**: none
-**Verdict**: PASS
 
 The strongest case is a useful installer ZIP tied to the release tag, with
 its uploaded bytes checked separately from the signature on the source.
@@ -219,7 +216,6 @@ Reviewed commit: 704a01f615320d59d8e0d86f6d81157ebd2901a2
 **Obligation**: Internal Security Review
 **Tier**: Internal Security Review
 **Findings**: raised
-**Verdict**: REVISE
 
 1. **Should this happen as framed?** Yes, once the local tag lookup, ZIP
    record checks and keep-list restrictions match the ready plan. The

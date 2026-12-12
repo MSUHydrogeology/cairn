@@ -403,7 +403,6 @@ Reviewed commit: c1be9fbb75c8865307fbff34ba1b6f5c38cab80a
 **Model**: Codex Terra (medium)
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: unknown
 **Tokens**: unknown
 
@@ -426,7 +425,6 @@ Reviewed commit: c1be9fbb75c8865307fbff34ba1b6f5c38cab80a
 **Model**: Codex Sol (high)
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: approximately 10 minutes
 **Tokens**: unknown
 

@@ -60,8 +60,6 @@ plan's *Scope* must name the doctrine-surface touched (or an explicit
 
 Read at `21d31fd33`. I read the plan, both template twins, the module page, `dev/measurement/architecture_review.md`, `RELEASE_PROCESS.md` and plan 1's step list; I ran `claim_check` on the plan (clean). I ran no other check.
 
-**Verdict**: REVISE. The arc is sound and prose-only; four small gaps below would otherwise surface at implementation.
-
 **Foundations**
 
 1. **What already exists?** The plan's own search is right. One miss: `dev/measurement/architecture_review.md` already has a `## Release Assessment` section (line 65) holding dated assessments, and sweep G already links to it as `#release-assessment`. Step 4 says "add the section the sweep writes into", which would duplicate it (finding 1).

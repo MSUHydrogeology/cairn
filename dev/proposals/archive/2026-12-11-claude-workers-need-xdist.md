@@ -113,8 +113,6 @@ A bug in the early check hides little: the run still reaches the plug-in's new m
 
 ## Review -- Claude (Reviewer, ordinary pass) -- 2026-12-11
 
-**Verdict**: REVISE, lightly. The diagnosis, the light tier and the two-part split are sound. Three points need words or a named check. I read code at `11aac8db3` in `templates/modules/default-on/_test_graph/`. I ran no graph, no test and no pytest, and nothing on Windows.
-
 **Findings** (evidence, then fix)
 
 1. **"Before the analysis" is false when the project configures plug-ins.** `store.py:2502-2504` (`_prepare_run`) calls `select.read_worktree` first whenever `config.get('plugins')` is set, and the probe runs later at `:2521`. The proposal says both probe and measurement "happen before `select.read_worktree`"; that holds only for the no-plug-in path (the second `read_worktree`, `:2538`). For a plug-in project the early check would fire after one tree read. Fix: say so in Proposal 1 and the Decision summary, and either name what the "analysis" cost is (the tree read, or `board_report` at `:2542`, which only the later line precedes) or move the xdist check to a cheap place before `:2502` for the tools' Python (`find_spec` needs no probe). The project-Python case needs the probe, so state that it keeps its place.

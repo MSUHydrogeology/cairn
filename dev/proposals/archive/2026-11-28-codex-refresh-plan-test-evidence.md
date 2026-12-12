@@ -78,7 +78,6 @@ existing tests. It changes no graph code, install contract or security gate.
 
 **Reviewer**: Codex (ordinary review)
 **Reviewed commit**: 3256e922aa722c30501280ef500b7d51fe95b41a
-**Verdict**: Pass; no findings.
 
 The proposal puts refresh of plan-caused stale results before archive while
 reusing valid passes and leaving inherited or unrelated gaps with their

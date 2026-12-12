@@ -127,7 +127,6 @@ Assurance path: high-assurance
 
 **Tier**: usual
 **Findings**: none
-**Verdict**: PROCEED
 
 **Elapsed**: unknown
 **Tokens**: unknown
@@ -144,7 +143,6 @@ Assurance path: high-assurance
 
 **Reviewed commit**: 169c8806; ordinary review: 3aa87d26
 **Obligation**: Internal Security Review (proposal)
-**Verdict**: PROCEED
 **Elapsed**: approximately 3 minutes
 **Tokens**: unknown
 

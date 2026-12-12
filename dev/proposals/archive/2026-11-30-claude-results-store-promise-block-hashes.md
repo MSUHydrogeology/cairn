@@ -131,7 +131,6 @@ Reviewed commit: 8f42c0fbd2fc9b019fb429803a5e6d85fe0ee218
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 
 **Steelman.** A saved pass should say what it depends on, so "why is this stale" has a named answer and an unrelated document commit stops costing a run. Keys do that, and they follow the Maintainer's 2026-11-30 decision.
 
@@ -161,7 +160,6 @@ Reviewed commit: bf3bd4b63d765ea1d116b366d026479e5acc91e9
 
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: REVISE
 
 **Steelman.** A result that names the hashes it rests on can be judged in a second and explained by name, as the strategy note's item 4 decides. The risk is a key narrower than the selector, which is a false green.
 

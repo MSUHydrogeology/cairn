@@ -193,7 +193,6 @@ Reviewed commit: be015399831b62898f10696191cd60b1b325a6c1
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: unknown
 **Tokens**: unknown
 
@@ -226,7 +225,6 @@ Reviewed commit: be015399831b62898f10696191cd60b1b325a6c1
 **Tier**: Security Review
 **Model basis**: Sol High, explicitly assigned by the Maintainer through the coordinator.
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: initial read/probes approximately 7 minutes; recording/checks unknown.
 **Tokens**: unknown
 

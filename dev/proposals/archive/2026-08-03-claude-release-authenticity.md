@@ -1123,7 +1123,6 @@ commit" there.
 ## Review -- Gemini Flash (External, Security Review) -- 2026-08-03
 
 **Model**: Gemini 3.6 Flash (External, different-agent-type)
-**Verdict**: SHIP (recommend ACCEPT; verified existing `verify-ref.sh` flaw, verified attack neutralization via bare fetch + external trusted roster, confirmed explicit roster requirement)
 
 ### Steelman
 

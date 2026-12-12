@@ -98,7 +98,6 @@ Reviewed commit: 1122369eabd6a40e9831ac16fec2753270657672
 
 **Tier**: usual
 **Findings**: none
-**Verdict**: ACCEPT
 **Elapsed**: unknown
 **Tokens**: unknown
 
@@ -120,7 +119,6 @@ Reviewed commit: 73c2a6c5723c6d6b1b50767ec97b54417b67e04e
 
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: unknown
 **Tokens**: unknown
 
@@ -157,7 +155,6 @@ Reviewed commit: 1a760b4732bb7af7d55bc7b3dae91d9185c27b0c
 
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: unknown
 **Tokens**: unknown
 

@@ -179,8 +179,6 @@ multiplying collectors, checklists and strategy notes.
    capability claims, or no understanding gain against manual practice --
    Proposal 2/5; source visual strategy, Open questions and falsification.
 
-**Verdict**: REVISE. **Findings**: two non-blocking improvements; no blockers.
-
 1. **AR-1 -- Give the pilot known answers.** Proposal 5 records understanding,
    false alarms and misses, but names no independent cases. The visual
    strategy specifies prepared duplication, drift and capability overclaims.
@@ -222,8 +220,6 @@ Review; benefit/annotation cost remains unmeasured.
 3. **What would show it wrong?** Inspection executes target code, escapes its
    root, renders active content or silently truncates evidence -- Tests
    required; Security preflight.
-
-**Verdict**: ACCEPT. **Findings**: two non-blocking improvements; no blockers.
 
 1. **AR-S1 -- Specify executable trust.** Reuse candidates cross executable
    boundaries: `scripts/measurements.py:160-179` imports `_scaffold` from its

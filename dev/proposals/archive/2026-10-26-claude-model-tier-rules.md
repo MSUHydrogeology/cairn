@@ -260,7 +260,6 @@ Assurance path: high-assurance
 
 **Tier**: usual (pass 1 of 1; no Security Review is declared and none is raised here)
 **Findings**: raised (2 blocking, 9 non-blocking)
-**Verdict**: REVISE
 
 **Conclusion first.** The proposal should exist, and its aim is right. Two things must change before the Maintainer decides. The rule text in R1 and R2 contradicts a pinned exception (F1). It also raises the writing floor on every named high-risk surface without saying so (F2). The rest is wording, wrong figures, and one cheap widening. I am a medium-tier reviewer on a stage whose floor is high; see F5.
 

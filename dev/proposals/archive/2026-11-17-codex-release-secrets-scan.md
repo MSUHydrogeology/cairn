@@ -85,7 +85,6 @@ Reviewed commit: f8fe39d8aa87379c0349106a6ac3aac52f8307f0
 
 **Tier**: usual
 **Findings**: none
-**Verdict**: ACCEPT
 **Elapsed**: unknown
 **Tokens**: unknown
 
@@ -106,7 +105,6 @@ Reviewed commit: f8fe39d8aa87379c0349106a6ac3aac52f8307f0
 **Tier**: Security Review
 **Model basis**: GPT-6.2 Sol, High
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: reading approximately one minute; recording and checks unknown.
 **Tokens**: unknown.
 

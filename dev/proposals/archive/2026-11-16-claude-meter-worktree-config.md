@@ -54,7 +54,6 @@ Reviewed commit: 5debf8d21369129229a59e071397a8b64e4bc828
 
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: ACCEPT
 
 **Elapsed**: about 1 minute (17:26:40 to 17:27:20 EST)
 **Tokens**: unknown
@@ -83,7 +82,6 @@ Reviewed commit: 5debf8d21369129229a59e071397a8b64e4bc828
 
 **Tier**: usual
 **Findings**: raised (3, all non-blocking)
-**Verdict**: ACCEPT
 
 **Elapsed**: about 3 minutes (17:26:40 to Nov 16 17:28:05 EST 2026, 2026-11-16, quick pass)
 **Tokens**: unknown

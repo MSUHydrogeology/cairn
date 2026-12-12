@@ -97,7 +97,6 @@ Reviewed commit: `98baa07016a4c9a92df70e042252533eee2cbab2`
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: unknown
 **Tokens**: unknown
 
@@ -123,7 +122,6 @@ Reviewed commit: `98baa07016a4c9a92df70e042252533eee2cbab2`
 
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: unknown
 **Tokens**: unknown
 

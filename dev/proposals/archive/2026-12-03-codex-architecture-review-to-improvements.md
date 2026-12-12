@@ -75,8 +75,6 @@ Accepted. Prepare the fourth view as a small, clearly labeled Cairn layout-page 
 
 ## Second-opinion review -- Claude Opus 5.5 (Reviewer) -- 2026-12-03
 
-**Verdict**: ACCEPT with two changes. The Maintainer asked for this second pass on 2026-12-03 ("They have one review, but I want your second opinion").
-
 **Elapsed**: about 4 minutes of a 45-minute pass over ten proposals. **Tokens**: unknown.
 
 **Coverage**: I read the proposal, the first review and the Response at `f5d4a42e7`, v0.10 step 3 in `dev/PLANNING.md`, and the C3 text in `dev/strategy/2026-11-10-claude-local-oversight-website.md`. No tests run.
@@ -95,8 +93,6 @@ Compare the architecture review, code-evolution map, layout page and source prom
 Try a small action card on inherited code and a new design. Describe the observation, credible options including leaving the design alone, affected promises and a focused before-and-after check. Use the existing proposal route for any action the trial justifies. The separate Dashboard pilot compares four views of code change. This work may reuse its evidence if already available. The architecture comparison can run on its own and stays separate from the parked adopter layout trial.
 
 ## Third-opinion review -- Antigravity (Reviewer) -- 2026-12-03
-
-**Verdict**: ACCEPT. Renaming this comparison to the "four architecture tools" and keeping it separate from the Dashboard's C3 visual comparison closes the main ambiguity.
 
 **Coverage**: Read the revised proposal at `e24c2798d` and `dev/strategy/2026-11-27-codex-adopter-architecture-and-documentation.md`. No tests run.
 

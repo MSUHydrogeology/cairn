@@ -567,7 +567,6 @@ recommendation is on the record above.
 ## Review -- Gemini (External, different-agent-type) -- 2026-07-09
 
 **Model**: Gemini Pro 1.5 / Antigravity
-**Verdict**: SHIP (conditional on plan ratification of the specific test/heuristic details)
 
 ### Steelman
 The revised proposal (Part A + Part B) addresses critical gaps in how the repository represents review independence and historical record accuracy. Specifically, Part A eliminates the false claim in the solo-greenfield preset that same-vendor fresh-session review fulfills the External tier, bringing the templates into alignment with `doctrine/dual-review.md`. Part B retroactively documents the showcase-arc review deviations of 2026-06-12 without altering the closed proposal file itself, maintaining the integrity of the archived log. The separation of the transition-lint tool (Part C) into a follow-up proposal is well-reasoned and prevents high-risk doctrine changes from being bundled with routine template/record updates.

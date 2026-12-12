@@ -180,7 +180,6 @@ Reviewed commit: f5adce2e9de0d39b41842ec84766b9e5ec7cd39f
 **Obligation**: Internal
 **Tier**: Internal
 **Findings**: none
-**Verdict**: SHIP
 
 The current reader skips malformed lines and treats a missing log as empty; the planned strict mode must change that for NEXT without changing existing callers. A claim is not authority, and an unverifiable foreign root stops. The trial measures typed continuations rather than assuming benefit. D remains conditional, with no inferred consent or automatic scope concession.
 
@@ -202,7 +201,6 @@ Ordinary review read: 72ad37e4.
 **Obligation**: Internal Security Review
 **Tier**: Internal Security Review
 **Findings**: one blocking contract gap, 8B-1
-**Verdict**: REVISE
 
 **8B-1 -- Default light work has no continuation path.** C1 permits an
 accepted proposal only to open a standard/heavy plan; otherwise it stops.
@@ -490,8 +488,6 @@ Reviewed source: `04afb65525c622afb58fe87f5dab97853e3030f6`; follow-up tests:
 1. **Should this happen as framed?** Not yet: the advisory selector can name work despite contradictory or missing authority and a reached fence; C1 requires a stop -- `tools/board.py::_next_decision`, `_next_for_artifact`.
 2. **Best alternative.** Keep the existing advisory design, but refuse ambiguous Decisions, missing source reviews and unresolved fences, with real-entry regression tests -- plan C1 and Verification.
 3. **What would show it wrong?** Re-run the three counterexamples below through installed and no-coordination entry points; each must stop, while valid controls still route -- `bootstrap/tests/test_board_json_contract.py`.
-
-**Verdict**: REVISE. **Findings**: blocking; accepted criteria remain unmet.
 
 - **CR1 Decision conflict.** `_next_decision` accepts any occurrence of `ACCEPTED`, including `NOT ACCEPTED` and `ACCEPTED but REJECTED`; both selected a low implementer in a real `--next --json` no-coordination copy. Require unambiguous acceptance and test contradictory Decisions.
 - **CR2 Source review evidence.** A plan joined to an archived heavy proposal with no proposal reviews selected an implementer: the plan branch checks the source status and Decision but never its required reviews. Validate the source obligation and records, including the separate Security Review, before routing; test the real entry point.
@@ -830,8 +826,6 @@ continuation source through `c225a807` and ordinary follow-up `d95b05c7`.
 1. **Should this happen as framed?** Advisory A-C preserve the accepted boundaries, but heavy authority can route without required Security evidence -- `tools/board.py::_required_reviews`, `_next_for_artifact`; SR-C1 below.
 2. **Best alternative.** Keep the selector and require review declarations to agree with the heavy Decision before routing -- this plan C1; `AGENTS.md`, Review.
 3. **What would show it wrong?** Through real `--next --json`, heavy items with weakened proposal or plan obligations must stop, while a fully reviewed heavy control still routes -- the six probes below.
-
-**Verdict**: REVISE. **Findings**: one blocking authority inconsistency.
 
 **SR-C1 -- Heavy review requirements can be weakened by a header.** In separate
 staged copies of both committed board twins, canonical Python 3.13.13 ran the

@@ -89,7 +89,6 @@ Usual and Security proposal review, a heavy plan with Internal and Internal Secu
 **Reviewed commit**: cad52724f43cb26e7c12066caf0ec2e18c5929b2
 **Tier**: usual
 **Findings**: none
-**Verdict**: ACCEPT
 **Elapsed**: unknown
 **Tokens**: unknown
 
@@ -107,7 +106,6 @@ Reviewed commit: cad52724f43cb26e7c12066caf0ec2e18c5929b2
 
 **Tier**: Security Review
 **Findings**: none
-**Verdict**: ACCEPT
 **Elapsed**: unknown
 **Tokens**: unknown
 

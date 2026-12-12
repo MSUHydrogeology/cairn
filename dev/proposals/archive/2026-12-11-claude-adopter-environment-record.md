@@ -79,8 +79,6 @@ Measured above: the two reproduced messages at `ec567b59e`. Not run: Windows, WS
 
 ## Review -- Claude (Reviewer, ordinary pass) -- 2026-12-11
 
-**Verdict**: REVISE. The direction and the heavy tier are right, and the message inventory checks out against `1b103e871` (`environment.py:145` and `:160`, `interpreter.py:41`, `:66` and `:182`, `remote.py:234`, `remote.md:26`, `UPGRADE.md:668`). Four points need an answer before a Decision: the interpreter a virtual environment records, what `--confirm` actually guarantees, how the writer creates the folder safely, and what `sync` returns. I read code and ran two small probes; I ran no tests. This is the ordinary pass, not the Security Review the heavy tier adds.
-
 **Findings** (evidence, then fix)
 
 1. **In a virtual environment, `init` records the base Python, not the environment.** The proposal records "this Python, fully resolved". I measured it: in a fresh `python3 -m venv`, `sys.executable` is `.../v1/bin/python` and `Path(sys.executable).resolve()` is the base `python3.12` (`sys.prefix` still names the venv). The resolver refuses links (`resolve_interpreter` docstring), so resolving is forced, and the installer's `write_local_env` does the same today. But an adopter such as modflow_tools or LHM probably runs from an environment, and the sub-tools would then run under a Python without the project's packages. Fix: the preview names both the running path and the resolved path and says plainly when they differ ("this is a virtual environment; the record will name its base interpreter"), and the proposal states the limit instead of leaving it for adopters to find. If the Maintainer wants more (a `--interpreter <path>` option), that is new scope with its own check; do not add it here.

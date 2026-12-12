@@ -82,7 +82,6 @@ Assurance path: high-assurance
 
 **Tier**: Security Review
 **Findings**: none
-**Verdict**: ACCEPT (security design)
 **Elapsed**: approximately 4 minutes, including serialization wait
 **Tokens**: unknown
 

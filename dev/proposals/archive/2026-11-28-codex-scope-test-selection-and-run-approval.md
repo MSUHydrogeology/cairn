@@ -130,7 +130,6 @@ of required coverage, existing failures and independent release controls.
 
 **Reviewer**: Codex (ordinary review)
 **Reviewed commit**: ea76126b7be65a72556da6a319e7aba0cf36a3bf
-**Verdict**: Revise; one blocking finding.
 
 The proposal pairs more precise promise selection with approval before a
 broad run, so the archive rule can remain without making a plan run clearly
@@ -159,7 +158,6 @@ no tests and did not audit the selector or approval implementation.
 
 **Reviewed commit**: `ea76126b7be65a72556da6a319e7aba0cf36a3bf`
 **Tier**: Security Review
-**Verdict**: Revise
 
 **Should this happen as framed?** Yes once the migration and launch
 boundaries below are explicit. Narrowing incidental selections preserves
@@ -230,7 +228,6 @@ protected guard declarations retain coverage.
 
 **Reviewer**: Codex (ordinary review)
 **Reviewed commit**: df2f4b3f967bf0d6f62fb21f1ba2345b20053eb3
-**Verdict**: Pass; no findings.
 
 The expanded audit inventories whole-file guards in tracked tests across
 Cairn and traces each to the behavior or input it checks. It narrows known
@@ -254,7 +251,6 @@ approval cap is outside this added-scope review.
 
 **Reviewed commit**: `df2f4b3f967bf0d6f62fb21f1ba2345b20053eb3`
 **Tier**: Security Review
-**Verdict**: Accept
 
 **Should this happen as framed?** Yes. Items 1 and 2 keep actual file
 inputs and module or artifact contracts at file scope, and require an

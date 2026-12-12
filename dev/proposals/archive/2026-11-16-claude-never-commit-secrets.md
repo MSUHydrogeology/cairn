@@ -110,8 +110,6 @@ Not run: the Security Review of this commit, which follows; Windows.
 
 Reviewed commit: c3f5c1d4
 
-**Verdict**: ACCEPT
-
 **Elapsed**: about 3 minutes (finished 16:39 EST). **Tokens**: unknown
 
 1. **No rule weakened (no finding).** The `templates/core/VENDOR.md` comment (lines 12-16 after the commit) dropped only the list of what the import delivers. Its two instructions survive: "Adjust this one line to your tool" and "do not copy AGENTS.md's content down here." `AGENTS.md` and `RULES.md` only gain text.

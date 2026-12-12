@@ -83,7 +83,6 @@ A cut loses a safeguard or a previously detected fault, or the new measurements 
 **Reviewed commit**: `f247a3a64b239322f8cb48c62871201f32fea783`
 **Tier**: usual
 **Findings**: none blocking
-**Verdict**: CLEAR
 **Elapsed**: unknown
 **Tokens**: unknown
 
@@ -107,7 +106,6 @@ Reviewed commit: f247a3a64b239322f8cb48c62871201f32fea783
 
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: REVISE
 **Elapsed**: unknown
 **Tokens**: unknown
 

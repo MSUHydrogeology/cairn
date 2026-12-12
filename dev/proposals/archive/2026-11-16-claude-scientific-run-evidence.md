@@ -98,7 +98,6 @@ Reviewed commit: 401de278d48c72c490ecc0ae9d7b0b6aa33697dd
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: ACCEPT
 
 **Elapsed**: ~45s
 **Tokens**: unknown
@@ -135,7 +134,6 @@ No Decision added; the questions for the Maintainer stand as written.
 **Reviewed commit**: c990d256 (operative text only)
 **Tier**: usual
 **Findings**: 0 blocking, 4 non-blocking
-**Verdict**: ACCEPT
 **Elapsed**: 15:16 to 15:16 EST (about 6 min)
 **Tokens**: unknown
 

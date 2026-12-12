@@ -265,7 +265,6 @@ Assurance path: high-assurance
 
 **Tier**: usual
 **Findings**: raised (2 blocking, 6 non-blocking)
-**Verdict**: REVISE
 
 **Verdict in plain words.** The direction is right and I would not do nothing: a list inside the engine is the right fence, and your measurements of the problem reproduce. Two things stop me from accepting it as written. First, the proof that a copy is "untouched" (`base_hash`) is sometimes not Cairn's bytes, and then the step deletes an edited file. Second, the list of 11 is not the list of files Cairn stopped shipping: a genuine 0.3.0 install carries 20 such records, not 1. Both fixes are small. I ran no test and no suite. Scratch work: `git archive` of `9b15397b` plus genuine `v0.3.0` and `v0.4.0` extractions, under `scratchpad/rev-retired-usual/` (Python 3.13.13). Neither adopter repository was read.
 
@@ -481,7 +480,6 @@ Assurance path: high-assurance
 **Tier**: Security Review
 **Obligation**: Show that `--remove-retired`, `--plan` and the changed `--finalize` can delete, or stop attesting, only an untouched copy of a file on Cairn's own list, inside the project, that git can give back; that nothing the project supplies (lockfile values, git settings, links, folders) can widen that set or make Cairn run a program; and that every failure, crash or race ends in "keep".
 **Findings**: raised (5 conditions, 2 recommendations)
-**Verdict**: clears on conditions -- SR1 to SR5 answered in the Response as written below; no second Security Review round.
 
 **In plain words.** The design is sound: Cairn alone decides which paths may go (its list) and proves the bytes are its own (its fingerprints, the SHA-256 digests); the project can only cause a "keep". I found no way to delete a file off the list. I found two holes in how the proposal says to build it, both cheap to close. The git check, as named, runs `git status`, and I measured `git status` running a program that a project's git settings name. And a delete made by path can land outside the project if a folder is swapped for a link at the wrong instant; a standard technique closes that. Three smaller conditions fix where the cache path comes from, what "already deleted" means, and when a record may be cleared. Answered in the Response as written, this clears; the plan's Internal Security Review checks that they were built.
 

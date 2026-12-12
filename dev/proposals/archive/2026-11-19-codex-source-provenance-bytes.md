@@ -81,7 +81,6 @@ Reviewed commit: 19d1f674736b92127503a76b20c5ac5377c4df12
 
 **Tier**: Security Review
 **Findings**: none
-**Verdict**: ACCEPT
 
 **Foundations**
 

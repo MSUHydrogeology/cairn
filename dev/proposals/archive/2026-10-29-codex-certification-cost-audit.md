@@ -116,7 +116,6 @@ Assurance path: standard (declared)
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 
 **Foundations**
 
@@ -205,7 +204,6 @@ Assurance path: standard (declared)
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 
 **Foundations**
 
@@ -365,7 +363,6 @@ Assurance path: standard (declared)
 
 **Tier**: usual
 **Findings**: none
-**Verdict**: ACCEPT
 
 **Foundations**
 

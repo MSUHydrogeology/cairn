@@ -80,7 +80,6 @@ Reviewed commit: `e060cf90` (guard text re-checked at `a01e1b79`)
 
 **Tier**: usual (light proposed)
 **Findings**: raised
-**Verdict**: REVISE (small, no redesign)
 **Tokens**: unknown
 
 The Maintainer's worry that 41 of 42 allowed is too lenient is mostly wrong: I sampled 21 allowed cases and 18 hold up. Three do not. The proposal under-counts by one test (`tests/test_gitattributes_install.py`), mis-explains one dead script, and leaves one fixture-seal pin unexamined. I would move 2 of the 41 to remove-or-replace and put 1 more on a watch list, which makes 3 of 42 non-allowed in total, counting the key-digest line.

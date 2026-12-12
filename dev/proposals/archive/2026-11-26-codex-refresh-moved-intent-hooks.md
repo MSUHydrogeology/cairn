@@ -141,7 +141,6 @@ to release a claim from the committing session.
 ## Review -- Codex (ordinary Reviewer) -- 2026-11-26
 
 **Reviewed commit**: e707031cbebf23d60aa2be891ca77900083c7edd
-**Verdict**: ACCEPT
 
 **Foundations**
 
@@ -159,7 +158,6 @@ Reviewed commit: e707031cbebf23d60aa2be891ca77900083c7edd
 
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: REVISE
 
 **Foundations**
 

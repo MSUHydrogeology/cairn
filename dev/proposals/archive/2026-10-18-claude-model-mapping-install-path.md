@@ -282,7 +282,6 @@ Assurance path: high-assurance
 
 **Tier**: Internal
 **Findings**: raised (3 blocking, 4 non-blocking)
-**Verdict**: REVISE
 
 ### Verdict in brief
 
@@ -878,7 +877,6 @@ Assurance path: high-assurance
 
 **Tier**: Security Review
 **Findings**: raised (2 blocking, 6 non-blocking)
-**Verdict**: REVISE
 
 **The Security Review obligation is not cleared yet.** Two findings block, and both are
 small. The other six are owed to the plan, where its `required(Internal + Internal Security
@@ -1474,7 +1472,6 @@ Assurance path: high-assurance
 
 **Tier**: Security Review
 **Findings**: raised (0 blocking, 4 non-blocking, all owed to the plan)
-**Verdict**: ACCEPT
 
 **The Security Review obligation is cleared.** SEC-1 and SEC-2, the two blocking findings,
 are closed. SEC-3 to SEC-8 are carried into the plan as requirements. The plan's

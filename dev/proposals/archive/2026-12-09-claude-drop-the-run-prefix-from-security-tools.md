@@ -78,8 +78,6 @@ Foundations:
 3. **Best alternative.** Do it as framed, after the two plans in item 4, with R1-R3 added to the checklist.
 4. **What would show it wrong.** `security_check.py` or the dispatcher cannot find a tool by its new name, or an upgraded 0.10.1 tree keeps the old copy.
 
-**Verdict**: ACCEPT at light, with R1-R3 folded into the replacement list and the grep check.
-
 ## Decision -- Anthony Kendall (Maintainer) -- 2026-12-09
 
 **Tier**: light

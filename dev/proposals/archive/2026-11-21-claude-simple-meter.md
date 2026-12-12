@@ -104,7 +104,6 @@ Reviewed commit: e04c889e295d2ecf8ff0af7d5c2c46a4acc7f268
 
 **Tier**: usual
 **Findings**: raised (4 blocking, 6 non-blocking)
-**Verdict**: REVISE
 
 **Elapsed**: unknown
 **Tokens**: unknown
@@ -143,7 +142,6 @@ Reviewed commit: 228fca76
 
 **Tier**: Security Review
 **Findings**: raised (1 blocking, 2 non-blocking)
-**Verdict**: REVISE
 
 **Elapsed**: unknown
 **Tokens**: unknown

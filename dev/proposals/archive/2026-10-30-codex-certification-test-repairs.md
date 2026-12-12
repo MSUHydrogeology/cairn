@@ -77,7 +77,6 @@ Assurance path: high-assurance
 
 **Tier**: usual
 **Findings**: none
-**Verdict**: ACCEPT
 
 **Foundations**:
 
@@ -128,7 +127,6 @@ Assurance path: high-assurance
 
 **Tier**: Security Review
 **Findings**: none
-**Verdict**: ACCEPT
 
 **Foundations**:
 

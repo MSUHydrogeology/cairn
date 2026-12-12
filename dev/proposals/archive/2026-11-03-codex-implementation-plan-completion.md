@@ -161,7 +161,6 @@ Assurance path: high-assurance
 
 **Tier**: usual
 **Findings**: none
-**Verdict**: ACCEPT
 
 The split preserves every code goal and applicable check. An unpassed trust
 result remains unpassed; archive grants no release authority. Live doctrine
@@ -196,7 +195,6 @@ Assurance path: high-assurance
 
 **Tier**: Security Review
 **Findings**: none
-**Verdict**: ACCEPT -- proposal only.
 
 The split preserves permission, checks and outstanding obligations.
 
@@ -242,7 +240,6 @@ Assurance path: high-assurance
 > Go ahead and send that new proposal to a Terra reviewer in the 0.7-dev branch.
 
 **Findings**: one non-blocking recommendation
-**Verdict**: ACCEPT
 
 Clarify in implementation guidance that a failed check is not transferable merely because it concerns trust: identify the pending human operation and its evidence, retain the failure as unpassed, and keep independently agent-owned checks and defects open. The v061 amendment distinguishes two stale-baseline failures from final wide Boundary B; S4 and Alternatives intend that distinction but do not spell out the classification. An explicit example would close this ambiguity.
 

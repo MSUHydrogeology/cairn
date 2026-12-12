@@ -65,7 +65,6 @@ Reviewed commit: 1470ff82eb0bd837bd47436f21ac7fa0a8ed829f
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 
 **Elapsed**: unknown
 **Tokens**: unknown
@@ -90,7 +89,6 @@ Reviewed commit: 1470ff82eb0bd837bd47436f21ac7fa0a8ed829f
 
 **Tier**: Security Review
 **Findings**: raised
-**Verdict**: REVISE
 
 **Elapsed**: unknown
 **Tokens**: unknown

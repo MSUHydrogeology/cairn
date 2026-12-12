@@ -107,7 +107,6 @@ Assurance path: high-assurance (as declared)
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 
 **Foundations**:
 
@@ -305,7 +304,6 @@ Assurance path: standard (as now declared)
 
 **Tier**: usual
 **Findings**: raised (all Low, none blocking)
-**Verdict**: PROCEED to Decision
 
 **Foundations**:
 
@@ -378,7 +376,6 @@ Interpreter: ~/conda_envs/lhm/bin/python3.13 (Python 3.13.13)
 
 **Tier**: usual (code review by a fresh reviewer who did not write the work; no External call)
 **Findings**: raised (one Medium, two Low)
-**Verdict**: REVISE -- the change does what it claims for a deleted file and a dangling symlink, but it turns one loud failure into a quiet wrong answer (CR1). Fix CR1, then proceed to archive.
 **Bounding**: FULL RUN REQUIRED
 
 **Foundations**:

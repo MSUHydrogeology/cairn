@@ -172,7 +172,6 @@ Assurance path: high-assurance
 
 **Tier**: usual
 **Findings**: raised (4 blocking, 4 non-blocking)
-**Verdict**: REVISE
 
 **Foundations**
 

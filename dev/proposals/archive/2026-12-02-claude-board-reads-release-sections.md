@@ -74,8 +74,6 @@ A drain run takes a move from a row whose Next cell was not meant to name that a
 
 ## Review -- Claude (Reviewer, ordinary pass) -- 2026-12-02
 
-**Verdict**: REVISE. The defect fix is real and the plan is small, but two things need an answer before acceptance: the tier (the Next-cell rule changes what the unattended drain accepts) and three places where the text contradicts itself or the code. I read the proposal at `d76d34bf`, `templates/skills/_lib/board.py` lines 785-982 (the `dev/tools` copy is byte-identical), `dev/PLANNING.md` rows 1-8 and the `session-start` skill. I ran `board.py --roadmap` once. I ran no test and no graph.
-
 **Tier question: the drain boundary.** Proposed: standard. My reading: heavy for the Next-cell rule, standard would hold for `--release` alone.
 - Why: `board.py` is a Python template, so a high-risk surface (`dev/rules/protected-surfaces.md`). Heavy applies when a change "alters what a high-risk surface does or accepts". Reading the Next cell does that: today row text chooses an artifact only from the Record cell; after the change, free prose in the Next cell chooses it, and that choice feeds an unattended `--drain roadmap` run.
 - The proposal's own safety argument holds in part. The move still comes from the artifact's header, so a row cannot name a role or an action; two links stop as `ambiguous`. But one wrong link does not stop. A Next cell such as "after [plan A](...) lands" holds a dependency, not the row's work. The tool would pick plan A and, if A is accepted and unclaimed, offer its move. That is an authorized artifact, so the harm is bounded (work out of order), but "the same kind of text" understates it: a Record cell is a pointer by convention, a Next cell is prose.

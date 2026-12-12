@@ -261,7 +261,6 @@ Assurance path: high-assurance
 
 **Tier**: usual (pass 1 of 2; the Security Review is a separate pass by another reviewer and is not cleared, ruled on or pre-empted here)
 **Findings**: raised (3 blocking, 8 non-blocking)
-**Verdict**: REVISE
 
 **Foundations**
 
@@ -337,7 +336,6 @@ Assurance path: high-assurance
 
 **Tier**: Security Review (pass 2 of 2)
 **Findings**: raised (4 blocking, 4 non-blocking)
-**Verdict**: REVISE. The Security Review does not clear at `d65f4e6b`; it clears on the conditions at the end of this section.
 
 **In plain terms.** `repin` can be made safe for the AST baseline, because that path only reads source files and never runs them. It should not write the gate manifest: making a manifest means running setup code from the tree being pinned, and the key ceremony already does that job in an isolated copy and then signs the result. The open question in S1, where the "what is protected" rule comes from, has a cheap answer: use the tree's copy of the rule only if its bytes equal what the last anchor pinned, and refuse otherwise. Nothing earlier pins `repin` itself, so its first real write should wait until a key ceremony has pinned it. Two things I measured lie outside this proposal but you should know them: the commit the gate anchor names today (`6f29519d`) carries no signature, and a pre-compiled Python file committed into the tree can replace reviewed source without any gate noticing.
 
@@ -944,7 +942,6 @@ Assurance path: high-assurance
 
 **Tier**: Security Review (second round, scope widened by the Maintainer)
 **Findings**: raised (5 blocking, 1 non-blocking)
-**Verdict**: REVISE. This Security Review does not clear at `6bf381c8`. It clears on conditions: the five blocking fixes below, each a few sentences of contract text and one or two tests. Nothing here asks for a redesign.
 
 **In plain terms.** The signing route works as the author measured: with the key out of the ssh agent, the signer asks once for the passphrase, and with no answer nothing is signed. But the terminal is not what protects you. Any program that knows the passphrase can sign with no terminal at all, or with a fake one. So the passphrase is the only control, and it holds only while four things are true: the key is in no agent, the passphrase is stored nowhere, the key file is encrypted, and the program asking you for it is the reviewed one. You answered the second ("No, I type it every time"). The script can check the first and third, and should refuse rather than warn. The fourth no script can check on its own machine; the text must say so. Separately, the script trusts the anchor before checking its signature, and the anchor today is unsigned, 397 commits after the last signed one. The script should check the signature, and say plainly that the first ceremony starts from an unsigned base.
 

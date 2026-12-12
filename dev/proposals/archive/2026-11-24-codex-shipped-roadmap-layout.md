@@ -57,7 +57,6 @@ Reviewed commit: 16c1f0d3ac626912fc110a4eb229c1482f9a99dd
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 
 **Elapsed**: unknown
 **Tokens**: unknown
@@ -93,7 +92,6 @@ Reviewed commit: 3565f8b07ff44b7f93984004883e8876a5b86a46
 
 **Tier**: usual, added scope only
 **Findings**: none
-**Verdict**: ACCEPT
 
 **Elapsed**: unknown
 **Tokens**: unknown

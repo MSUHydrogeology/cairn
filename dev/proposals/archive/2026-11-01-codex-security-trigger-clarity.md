@@ -77,7 +77,6 @@ Assurance path: heavy
 
 **Tier**: usual  
 **Findings**: raised  
-**Verdict**: ACCEPT  
 **Elapsed**: approximately 3 minutes  
 **Tokens**: unknown
 
@@ -109,7 +108,6 @@ Assurance path: heavy
 
 **Tier**: Security Review  
 **Findings**: none blocking; one recommendation  
-**Verdict**: ACCEPT  
 **Elapsed**: approximately 5 minutes  
 **Tokens**: unknown
 

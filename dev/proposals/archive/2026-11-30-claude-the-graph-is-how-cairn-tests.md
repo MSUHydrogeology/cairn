@@ -96,8 +96,6 @@ Reviewed commit: f670eca01413a3e2ab41aec1f28dbb0e052d99d4
 4. **Non-blocking. The cause is one explanation, not shown.** Measured: `board-darwin.json` has 28 `files` records, modified 2026-11-25 08:31, and 141 `certification` rows. Of 101 plans archived since 11-25, none mention `test_graph_run`, and most are prose or rule plans that run no test file, which would also leave the store unwritten. Say "consistent with" rather than "because".
 5. **Non-blocking. Choice 2's line is soft.** Define "developmental" as "a test deleted before archive"; "iterating on any test" is open-ended. Only the code reviewer can enforce the closing run; the existing "Refresh graph evidence before archive" already asks for it, so say what changes.
 
-**Verdict**: REVISE (findings 1 and 2).
-
 **Foundations.** (1) Yes, as framed: the old selector and "five files" rule compete with the graph (`testing.md`, `agent_collaboration.md:419`). (2) Best alternative: A, B and D now; C after the signing (choice 1b), because C touches a pinned tool, a security test and a pin. (3) Wrong if a plan still passes review with an unwritten store, or if removing `for` leaves `git_read` dead under a live pin.
 
 **Checked myself**: items 1-6 above by reading and `git grep`; `check`, `cert-files` and `release-only` do not call `for`'s functions, and neither `RELEASE_PROCESS.md` nor `certifying-runs.md` names `tier_inventory`. `tests/gauge.py` and `tests/test_security_stack.py` do not call `for`; the latter lists the file in its binding set. Gate manifest: `frozen_files` pins the tool, and the 26 `for` test IDs sit in `collection`.
@@ -120,8 +118,6 @@ Reviewed commit: 87547b03b9b4ab20499828207d76571b29cce0b8
 2. **Blocking. One release check would be lost, not moved.** `test_release_exclusions_select_each_file_from_its_subject` (`tests/test_security_marker.py:193`, release-required) is the only check that each `RELEASE_EXCLUDED_TESTS` row's test file is about its stated subject; `release_excluded_files()` checks shape only. Closing words: "The test keeps its ID and asserts that each excluded file's source names each subject's repository path, with no selector."
 3. **Non-blocking. Keep the override sentence.** `dev/agent_collaboration.md:419` ends with the list that the protected-surfaces rule and security runs rely on ("It does not override the security modules, the protected-surfaces rule, ..."). Closing words: "B replaces only 'the tests written for it, and at most five test files that can see it', by exact replacement."
 4. **Non-blocking. Choice 2 does not weaken certification, but the runner carve-out needs a record.** A plan that skips its closing graph run leaves a gap, not a false pass; `dev/rules/certifying-runs.md` treats a missing receipt as unpassed. Closing words: "A plan that changes `dev/tools/test_graph*.py` records its plain `pytest` command and result in the plan; the runner's test files still need release graph verdicts."
-
-**Verdict**: REVISE (findings 1 and 2).
 
 **Foundations.** (1) Yes: one checking method, and less executed code in a release reader. (2) Best alternative: choice 1b, removing `for` after the signing, if the Maintainer wants a smaller signing. (3) Wrong if `security_check.py` fails at the cut on a stale entry, or an exclusion row's subject drifts unchecked.
 

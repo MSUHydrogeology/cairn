@@ -132,7 +132,6 @@ Assurance path: standard (declared)
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 
 **Foundations**
 

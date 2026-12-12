@@ -160,7 +160,6 @@ Assurance path: high-assurance
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 
 **Foundations**
 
@@ -215,7 +214,6 @@ Assurance path: high-assurance
 **Tier**: Security Review
 **Obligation**: local usage-log ingestion and unattended-run control
 **Findings**: raised
-**Verdict**: REVISE
 
 **Foundations**
 

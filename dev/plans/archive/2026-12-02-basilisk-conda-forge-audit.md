@@ -77,7 +77,6 @@ Reviewed at: 18f23bb2
 
 **Tier**: standard (no Security Review, per the Decision of 2026-12-01)
 **Findings**: raised
-**Verdict**: REVISE
 
 Conclusion first: the shape is right (separate option, fixed address, allowlisted body, "not checked" instead of clean, stop rule). Two things would let it ship wrong: the transport test cannot test the transport, and the plan is silent on printing text that came from the service. Four smaller gaps are about drift and unmeasurable numbers. All are edits to the plan. I read the plan, the accepted proposal with its Decision, and the code at `18f23bb2` (the plan file is unchanged since that commit); I ran no test, no graph, no pytest and made no network call.
 
@@ -157,7 +156,6 @@ Reviewed at: f29c73a5
 
 **Tier**: heavy (Maintainer, 2026-12-02); this is the one plan-stage Security Review
 **Findings**: raised
-**Verdict**: REVISE
 
 Conclusion first: the credential route is sound in shape (one file, read only under the new option, shape-checked, never in the environment or the command line, one header, redirects refused, errors by class name). Two gaps would let the key leak in practice: the `.gitignore` text check passes for a key that is already tracked or re-included, and the plan treats an ambient trust store as harmless when the request now carries a secret. The other findings are cheap hardening, a wrong premise about the secret sweep, and drift. All close by plan edits; none reopens the idea. I read the plan, the archived proposal with its reviews and Decision, `install/_scaffold/config.py`, `install/_scaffold/cli.py`, `install/_scaffold/upgrade.py`, the audit script, `dev/tools/run_portable_security_sweeps.py`, `dev/tools/content_scan_runner.py`, `templates/modules/team-gated/api_access_security.py` and `tests/security_manifest.py`, all at f29c73a5. I made no network call, read no real key file, and ran no test or graph.
 

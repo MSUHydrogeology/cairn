@@ -248,7 +248,6 @@ The important judgment: **none of the findings kills a design.** F1 (drop the ph
 ## Review -- Gemini (External, different-agent-type) -- 2026-07-22
 
 **Model**: Gemini 3.6 Flash / Antigravity
-**Verdict**: SHIP (conditional on Security-Review sign-off for F2 and Maintainer decision structuring)
 
 ### Steelman
 This proposal addresses four verified day-one adoption breakers that hit solo scientists in conda/pyenv environments. Removing the phantom `/good-morning` command invitation (F1) and correcting `session-start`'s self-description (F4) eliminate baseline user confusion. Gating seed tasks by the resolved roster via `strip_conditional_regions` (F3) stops `PLANNING.md` from commanding unstaffed tools. Degrading on absent interpreter paths while keeping tampered/malformed paths fatal (F2) allows the daily loop to survive routine environment rebuilds without compromising security.

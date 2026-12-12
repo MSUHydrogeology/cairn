@@ -215,7 +215,6 @@ safety margin.
 ## Review -- Gemini (Internal) -- 2026-07-22
 
 **Model**: Gemini 3.6 Flash / Antigravity
-**Verdict**: ACCEPT (recommend ACCEPT without needing a second Internal pass)
 
 ### Steelman
 This proposal addresses a critical friction point in scaffold engine maintenance: the guarded `update_symbol` tool (`bootstrap/tests/_ast_attest.py`) currently refuses all surgical registry-mapping updates because accumulated `Import:*` and legitimate named-symbol additions cause a strict `known_new` violation. Part 1 re-pins legitimate named symbols in `scaffold_ast_known_new.json`, while Part 2 exempts `Import:*` entries from the strict `known_new` check in `update_symbol`. This aligns `update_symbol` with `_classify()`'s existing import-exemption policy (`_ast_attest.py:163-171`), preventing routine import additions from breaking the guarded symbol update path while maintaining 100% strict enforcement over `FunctionDef`, `ClassDef`, and `Assign` symbols.

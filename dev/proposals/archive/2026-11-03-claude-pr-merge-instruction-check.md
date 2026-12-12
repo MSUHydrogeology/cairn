@@ -179,7 +179,6 @@ Assurance path: high-assurance
 
 **Tier**: usual
 **Findings**: raised
-**Verdict**: REVISE
 
 **Elapsed**: about 12 minutes
 **Tokens**: about 90,000 (estimated)
