@@ -1,11 +1,11 @@
 # Plan: Keep known Julia test targets when module resolution is partial (#133, plan 4 of 5)
 
-**Source proposal**: [Julia reader scope in the amended #133 decision](../proposals/archive/2026-12-11-claude-matlab-reader-reach.md)
-**Status**: ready-to-archive
+**Source proposal**: [Julia reader scope in the amended #133 decision](../../proposals/archive/2026-12-11-claude-matlab-reader-reach.md)
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
 **Proposal costs**: omit
-**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), and [Agent collaboration](../agent_collaboration.md) under Review rules, Verification and Cairn Plain Language.
+**Rules that apply**: [Testing](../../rules/testing.md), [Protected surfaces](../../rules/protected-surfaces.md), and [Agent collaboration](../../agent_collaboration.md) under Review rules, Verification and Cairn Plain Language.
 
 ## Build summary
 
@@ -15,7 +15,7 @@ The Julia reader keeps links to known module owners and allows saved passes to r
 
 I read the Julia reader and its shipped copy at `09f84233e` and compared their committed bytes. `_module_facts`, `_visibility` and `summarize` keep a module as one scanner owner and attach qualified member names. `_masked` and `_includes` recognize literal paths and supported `joinpath(@__DIR__, ...)` expressions. `snapshot_sources` requests configured root-file targets and `snapshot_inputs` requests the setup folder's `Project.toml`. The recursive `_included` supplies visible names, definitions and dependency paths, but merges dynamic, cyclic, unsupported, missing and unreadable cases into one flag. `complete_snapshot` also uses that flag for competing owners, unsupported import clauses and nested chains.
 
-[Plan 1](archive/2026-12-11-matlab-reader-reach.md) shipped the four-part completion answer in `3bf98a01e`. The core already handles partial keys, null reach and the certification count. The existing Julia reader returns false for the partial flag.
+[Plan 1](2026-12-11-matlab-reader-reach.md) shipped the four-part completion answer in `3bf98a01e`. The core already handles partial keys, null reach and the certification count. The existing Julia reader returns false for the partial flag.
 
 **Planned symbols.**
 
@@ -27,25 +27,25 @@ I read the Julia reader and its shipped copy at `09f84233e` and compared their c
 
 ## The work
 
-1. **Filter owners.** In [the Julia reader](../../dev/tools/_test_graph/languages/julia/reader.py) and [its shipped twin](../../templates/modules/default-on/_test_graph/languages/julia/reader.py), reuse `_module_facts`, `_visibility`, and the existing `_includes` parser. Apply eligibility before counting candidates. Relative imports use the current file or a literal include in scope. A project package import uses the supplied `Project.toml` identity and the expected `src/Name.jl`. Check the expected path when those inputs establish a project import, including when there is no readable owner. Keep the current reader grammar, the module as the owner unit, and its export and public rules.
+1. **Filter owners.** In [the Julia reader](../../tools/_test_graph/languages/julia/reader.py) and [its shipped twin](../../../templates/modules/default-on/_test_graph/languages/julia/reader.py), reuse `_module_facts`, `_visibility`, and the existing `_includes` parser. Apply eligibility before counting candidates. Relative imports use the current file or a literal include in scope. A project package import uses the supplied `Project.toml` identity and the expected `src/Name.jl`. Check the expected path when those inputs establish a project import, including when there is no readable owner. Keep the current reader grammar, the module as the owner unit, and its export and public rules.
 2. **Link known candidates.** Collect every eligible owner from the existing module and include tables and keep its current whole-module and supported named links. Preserve included dependency paths and members even when another reference in the same test is unsettled. For `Lib.Sub.member`, keep the proved owner link for `Lib` and use only qualified facts the reader already supplies. Leave a nested member partial when the facts stop before it. No nested owner units or digest formats are added.
 3. **Separate uncertainty and inputs.** Thread the two flags through `_included` and `complete_snapshot` and use the include facts of each reached module for test status. Keep `complete_owners` on its existing three-part answer with the combined incomplete bit for its current callers. A sibling module's unknown include does not affect a test that reaches only a clean module. Dynamic, cyclic or unsupported source in readable files is partial. A readable package record naming a different project, or a local name whose owner is still unsettled, is partial and retains its metadata dependency where one is used. A refused test is unavailable even when it has no readable summary. An absent or refused required literal include, or absent, unreadable or malformed metadata needed to identify a project package, makes the affected test unavailable. An unreadable independent test leaves other keys comparable. The graph still hashes authorized source and metadata paths by their existing blob IDs. A computed include supplies no dependency path. Open no files or runtimes and keep the current scope limits for requested paths.
 
-Update the Julia paragraph in [the module page](../modules/test-graph.md) and [its shipped twin](../../templates/modules/default-on/test-graph.md) by exact replacement. Explain that a partial pass may miss edits reached only by a computed name and that a `# Guards:` entry can name that target. Refresh the installed reader and module-page lock rows through the scoped finalizer. This is descriptive documentation. There is no doctrine change. Record the delivery in the roadmap and changelog at closeout.
+Update the Julia paragraph in [the module page](../../modules/test-graph.md) and [its shipped twin](../../../templates/modules/default-on/test-graph.md) by exact replacement. Explain that a partial pass may miss edits reached only by a computed name and that a `# Guards:` entry can name that target. Refresh the installed reader and module-page lock rows through the scoped finalizer. This is descriptive documentation. There is no doctrine change. Record the delivery in the roadmap and changelog at closeout.
 
 <!-- cairn:slot documentation-tier-home -->
-Follow the [documentation plan](../DOCUMENTATION_PLAN.md) for the descriptive module-page change.
+Follow the [documentation plan](../../DOCUMENTATION_PLAN.md) for the descriptive module-page change.
 <!-- cairn:end documentation-tier-home -->
 
 ## Scope check
 
-This is the Julia portion of the amended standard-tier decision, after the [Java reader step](archive/2026-12-12-java-reader-reach.md). It delivers all three agreed outcomes through the existing shared interface. Keep Julia runtime and depot rules, the tracked metadata boundary, and the owner and saved-key shapes.
+This is the Julia portion of the amended standard-tier decision, after the [Java reader step](2026-12-12-java-reader-reach.md). It delivers all three agreed outcomes through the existing shared interface. Keep Julia runtime and depot rules, the tracked metadata boundary, and the owner and saved-key shapes.
 
 ## Shown working
 
-- Extend only the Julia row of `test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot` in [the coupling tests](../../tests/test_test_graph_coupling.py). A readable dynamic include keeps its known literal module route, reports partial with null reach and has a comparable key. In the two-owner case check the module links directly as well as selection, because a literal include can select on its own. Confirm the configured package still links when another file declares the same module out of scope. Keep the metadata-only selection and show a readable name mismatch as partial and refused required metadata as unavailable. In the recursive fixture check an absent required child and an independent refused test. The test requiring that literal input fails key self-comparison, and the independent test remains comparable. A test that imports only a clean module stays comparable and complete when its sibling module has a computed include. Keep the public/private, coverage and absent-member controls.
+- Extend only the Julia row of `test_each_language_counts_a_private_name_it_can_read_or_says_it_cannot` in [the coupling tests](../../../tests/test_test_graph_coupling.py). A readable dynamic include keeps its known literal module route, reports partial with null reach and has a comparable key. In the two-owner case check the module links directly as well as selection, because a literal include can select on its own. Confirm the configured package still links when another file declares the same module out of scope. Keep the metadata-only selection and show a readable name mismatch as partial and refused required metadata as unavailable. In the recursive fixture check an absent required child and an independent refused test. The test requiring that literal input fails key self-comparison, and the independent test remains comparable. A test that imports only a clean module stays comparable and complete when its sibling module has a computed include. Keep the public/private, coverage and absent-member controls.
 - Record the named graph result for `tests/test_test_graph_coupling.py` on the Cairn interpreter. The existing Julia scanner cases in `tests/test_native_runners.py` and the environment-gated Julia run in `tests/test_reference_model_graph.py` exercise unchanged surfaces. The synthetic source and read-only replay require no Julia depot or native run.
-- Repeat the [four-commit Julia selection comparison](archive/2026-12-09-test-coupling-five-readers.md#julia-implementation-evidence----codex----2026-12-09) at `bf8258ba5`, `3d48da114`, `a72757523`, and `496cc04ee`. Use identical parent-code and replayed-commit inputs before and after. Record every selected path per commit, including unchanged test files. Name every new selection and investigate a dropped path as a defect.
+- Repeat the [four-commit Julia selection comparison](2026-12-09-test-coupling-five-readers.md#julia-implementation-evidence----codex----2026-12-09) at `bf8258ba5`, `3d48da114`, `a72757523`, and `496cc04ee`. Use identical parent-code and replayed-commit inputs before and after. Record every selected path per commit, including unchanged test files. Name every new selection and investigate a dropped path as a defect.
 - Compare the committed change with `test_graph.py coverage BASE HEAD`. Run the applicable prose gates and verify both twin pairs.
 
 <!-- cairn:slot acceptance-doc-tooling -->
@@ -110,6 +110,17 @@ I reran `test_graph.py run -n 4 --files tests/test_test_graph_coupling.py` on ma
 
 ## Plan costs
 
+Overall coverage is unknown. Recent attribution recovery was partial. 19619 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| closeout | gpt-6.2-sol | high | 1 | 96868.6 | none | unknown |
+| revise-code | gpt-6.2-sol | high | 17 | 1520567.6 | 53.6 s | unknown |
+| Repair Julia importer literal include chains | gpt-6.2-sol | high | 11 | 1022988.4 | none | unknown |
+| Classify Julia include and package reach | gpt-6.2-sol | high | 22 | 2172861 | none | unknown |
+| code-review | gpt-6.2-sol | high | 45 | 2623886.4 | none | unknown |
+| implement | gpt-6.2-sol | high | 30 | 2602859.8 | 51.3 s | unknown |
+| revise-plan | gpt-6.2-sol | high | 1 | 90053.6 | none | unknown |
+| plan-review | gpt-6.2-sol | high | 32 | 1343777.4 | none | unknown |
+
+Commits: 16 before the archive commit (changed the plan or name it).
