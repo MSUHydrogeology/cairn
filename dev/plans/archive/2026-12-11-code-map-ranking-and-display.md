@@ -1,10 +1,10 @@
 # Plan: Code Map ranking and display escaping
 
 **Source proposal**: dev/proposals/archive/2026-12-11-claude-code-map-ranking-and-display.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-11
-**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md) (shipped Python templates), [Conventions](../rules/conventions.md)
+**Rules that apply**: [Testing](../../rules/testing.md), [Protected surfaces](../../rules/protected-surfaces.md) (shipped Python templates), [Conventions](../../rules/conventions.md)
 
 ## Build summary
 
@@ -210,4 +210,21 @@ The implementer reports 4 of 7 replay and 6 of 12 held-out word matches, versus 
 
 The independent review found no remaining issue in the accepted changes. The corrected replay met both ranking thresholds, and the graph saved all four named Mac test files green. The installer check verified the shipped copy and lock row. The user guide and changelog record the measured ranking and the display bounds on processed scan results.
 
-Remaining: The prior busy-Mac parser-budget interruption did not recur in the measured comparisons. The separate parser report stays on the board. Home: [Step 14 parser-budget row](../PLANNING.md#v0111).
+Remaining: The prior busy-Mac parser-budget interruption did not recur in the measured comparisons. The separate parser report stays on the board. Home: [Step 14 parser-budget row](../../PLANNING.md#v0111).
+
+## Plan costs
+
+Overall coverage is unknown. Recent attribution recovery was partial. 22227 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
+|---|---|---|---:|---:|---:|---:|---:|
+| closeout | gpt-6.2-sol | high | 2 | 203688.2 | none | unknown | none |
+| code-review | gpt-6.2-sol | high | 6 | 571107.2 | none | unknown | none |
+| verification | gpt-6.2-sol | high | 2 | 191016.6 | none | unknown | none |
+| 4 | gpt-6.2-sol | high | 35 | 4797122.2 | 126.4 s | unknown | 4 |
+| 3 | gpt-6.2-sol | high | 18 | 1620020 | none | unknown | none |
+| 5 | gpt-6.2-sol | high | 14 | 1257685.2 | 132.3 s | unknown | 4 |
+| 2 | gpt-6.2-sol | high | 5 | 448498.4 | none | unknown | none |
+| 1 | gpt-6.2-sol | high | 18 | 1519909.6 | none | unknown | none |
+
+Commits: 10 before the archive commit (changed the plan or name it).
