@@ -12,6 +12,7 @@ Notable changes to Cairn, newest first. The format follows
 
 ## Unreleased
 
+- **Fixed ([#125](https://github.com/MSUHydrogeology/cairn/issues/125)).** A Consumer pass writes only in its own worktree. It records the main checkout's changed files at the start and, before handing back, lists every change that appeared there during the pass for the Maintainer to decide. It reverts nothing.
 - **Fixed.** Full session handoff now prints a bounded daily Meter summary (`meter.py day`, capped at 40 lines and 6 KiB without re-scanning logs) and validates the saved remote in `plan_costs` and `day`; Meter also counts linked subagent descendants transitively in `This session` and preserves and resolves verified Codex parent-child delegation links across refreshes regardless of log read order.
 - **Fixed.** Meter defaults the Antigravity `cache_read_field` setting to `cache_read_tokens` (while honoring explicit `null`), marks replies missing the configured field on first read, and fills a held Antigravity reply's unknown cache-read count once per field setting from an exact match in its re-read transcript before the day folds.
 - **Fixed ([#122](https://github.com/MSUHydrogeology/cairn/issues/122)).** Shared host files in `remote.py` support per-host `env` variables and `path_prefix` lists validated as UTF-8 before transport, and `remote.py check` reports whether Git can commit on the host. The test graph preserves `SystemRoot` in `child_env` on Windows.

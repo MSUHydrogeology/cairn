@@ -17,7 +17,7 @@ Add a few sentences to the Consumer module so that a pass cannot leave unexplain
 
 The review (REVISE, 6 findings) is answered in the Response below, which amends the three edits.
 
-The issue's second suggestion, rules for guidance a pass writes, is not taken: the module already says the Consumer never adds anything. Stale tool names in tracked files are the [#119 proposal](archive/2026-12-11-claude-upgrade-leftovers.md)'s job. The change is a few sentences in a Cairn-only module, outside its Safeguards, so I propose the light tier. The board wants this before the v0.12 Consumer run. Accepted by the Maintainer on 2026-12-11 at light tier (see the Decision below).
+The issue's second suggestion, rules for guidance a pass writes, is not taken: the module already says the Consumer never adds anything. Stale tool names in tracked files are the [#119 proposal](2026-12-11-claude-upgrade-leftovers.md)'s job. The change is a few sentences in a Cairn-only module, outside its Safeguards, so I propose the light tier. The board wants this before the v0.12 Consumer run. Accepted by the Maintainer on 2026-12-11 at light tier (see the Decision below).
 
 ## Context
 
@@ -35,7 +35,7 @@ modflow_tools has since committed both edits, with the section rewritten for 0.1
 What I found by reading `dev/modules/consumer.md` at `7de4e03ba`:
 
 - **Start (step 1)** says to "work on a pass branch in a `git worktree` of the main checkout". The opening line says to run "on a clean committed tree". Nothing says what the main checkout looks like at the start, or that the pass must not write there.
-- **The purpose paragraph** says "The Consumer never adds anything and never recommends adding anything". It allows restoring a cut, stopping for the Maintainer, and "reporting a problem found during the pass". A new guidance section is an addition. The record ([`dev/measurement/consumer.md`](../measurement/consumer.md), "Adopter pass on modflow_tools") says the pass used "the module as it stood". The never-adds sentence was committed at `2cb3f90e4`, at 18:22 on 2026-12-09, the same day. I cannot tell from Cairn's records whether the pass had it, or which of the three sessions made the edits: the runner, the reviewer or the coordinator.
+- **The purpose paragraph** says "The Consumer never adds anything and never recommends adding anything". It allows restoring a cut, stopping for the Maintainer, and "reporting a problem found during the pass". A new guidance section is an addition. The record ([`dev/measurement/consumer.md`](../../measurement/consumer.md), "Adopter pass on modflow_tools") says the pass used "the module as it stood". The never-adds sentence was committed at `2cb3f90e4`, at 18:22 on 2026-12-09, the same day. I cannot tell from Cairn's records whether the pass had it, or which of the three sessions made the edits: the runner, the reviewer or the coordinator.
 - **Hand back (step 7)** writes into the main checkout on purpose: it copies evidence files into ignored `dev/measurement/`. It also says "Remove the worktree only when it holds nothing else". It never looks at the main checkout itself or at a test host's checkout.
 - **Step 2** already handles untracked files in the main checkout carefully. It lists them, never opens them, and deletes only what the Maintainer names yes to. The new check follows the same pattern.
 
