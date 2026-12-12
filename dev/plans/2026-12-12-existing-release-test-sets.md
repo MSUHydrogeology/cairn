@@ -11,9 +11,6 @@
 
 Move the nine existing release files into the release folder, keep focused checks in development, and finish the roster rule.
 
-Proposed paths:
-- `tests/release/`
-
 ## What exists
 
 The release roster already matches these nine stems. Their original files have 218 test definitions before parametrization. Most run only on the Mac. The strict security check also runs on Windows, and the portable sweep runs on all three hosts. The reference verifier runs its existing full workflow on the Mac with local runtime conditions for optional translations.
@@ -74,6 +71,50 @@ The Maintainer wrote, "You may run those 12 tests, and I have modified the goal 
 - `tests/unit/test_install_components.py`
 - `tests/unit/test_test_graph_select.py`
 - `tests/unit/test_upgrade_components.py`
+- `tests/unit/test_upgrade_layout_and_modules.py`
+
+The Mac graph recorded all 16 files green at `11f7e4e060`. Python 3.13.13 reported 916 passed and one skipped in 762.64 seconds. The release files moved after that result.
+
+## Mac release-set verification
+
+The final named batch uses the same Maintainer authorization and interpreter. It contains all 32 Mac release files, the roster and security membership checks, and three development files the path changes made stale. The preview selected the 37 files below and no environment check. The Linux and Windows roster checks confirmed 19 and 20 applicable release paths respectively. This run covers the named Mac files.
+
+- `tests/contract/test_test_graph_roster.py`
+- `tests/release/test_check_release_publication.py`
+- `tests/release/test_finalize_retired_living_state.py`
+- `tests/release/test_first_session_report.py`
+- `tests/release/test_forge_label_tool.py`
+- `tests/release/test_gitattributes_install.py`
+- `tests/release/test_install_time_onboarding.py`
+- `tests/release/test_portable_security_sweeps.py`
+- `tests/release/test_presets.py`
+- `tests/release/test_profiles_smoke.py`
+- `tests/release/test_quality_gate_cli.py`
+- `tests/release/test_quality_gate_neutrality.py`
+- `tests/release/test_quality_gate_order_independence.py`
+- `tests/release/test_quality_gate_redundancy.py`
+- `tests/release/test_quickstart_sequence.py`
+- `tests/release/test_reference_model_graph.py`
+- `tests/release/test_release_members_contract.py`
+- `tests/release/test_retire_wrapper.py`
+- `tests/release/test_scaffold.py`
+- `tests/release/test_scaffold_substrate.py`
+- `tests/release/test_scientific_starter.py`
+- `tests/release/test_security_check.py`
+- `tests/release/test_skills_upgrade.py`
+- `tests/release/test_test_graph_port.py`
+- `tests/release/test_upgrade.py`
+- `tests/release/test_upgrade_added_slots.py`
+- `tests/release/test_upgrade_inventory_digests.py`
+- `tests/release/test_upgrade_layout_migration.py`
+- `tests/release/test_upgrade_lists_old_paths.py`
+- `tests/release/test_upgrade_module_additions.py`
+- `tests/release/test_upgrade_record_move_architecture.py`
+- `tests/release/test_upgrade_removes_retired_files.py`
+- `tests/release/test_upgrade_side_door_parity.py`
+- `tests/test_release_members_components.py`
+- `tests/test_security_marker.py`
+- `tests/test_test_graph_git_reads.py`
 - `tests/unit/test_upgrade_layout_and_modules.py`
 
 ## Plan costs
