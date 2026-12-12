@@ -634,6 +634,9 @@ def test_intent_commands_refuse_a_git_inside_the_repository(
     assert not (hooks / "post-commit").exists() and not (hooks / "pre-commit").exists()
     staged = run("_precommit_check", hostile=True)
     assert staged.returncode == 0 and "staged path discovery is unavailable" in staged.stderr
+    claimed = run("claim", "--files", "dev/keep.md",
+                  "--action", "exercise auto-release Git discovery", hostile=False)
+    assert claimed.returncode == 0, claimed.stdout + claimed.stderr
     released = run("_auto_release", hostile=True)
     assert released.returncode == 0
     assert "committed path discovery is unavailable" in released.stderr
