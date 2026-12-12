@@ -1,7 +1,7 @@
 # Version the graph's saved facts by their structure
 
 **Author**: Claude Opus 5.5
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Tier**: light (proposed)
 **Plan review**: not required
 **Opened**: 2026-12-12
@@ -25,11 +25,11 @@ The saved test results do not work this way. The results file carries `'format':
 
 ## Proposal
 
-1. Add `FACTS_FORMAT = 1` beside `FACTS_LIMIT` in `languages/__init__.py`. Write it into `facts.json` in place of the code digest.
-2. In `FactCache.from_data`, discard the saved facts when the stored format differs from `FACTS_FORMAT`, the checksum fails, or the shape is wrong. These are the existing checks, with the format number in place of the code digest. A format mismatch discards rather than converts: facts are rebuilt by reading files, while results would need tests to be rerun.
-3. Remove `graph_code_digest` and `_CODE_FOLDERS` if nothing else uses them. The search at `ddf5aae90` finds only the facts cache. Keep the Python-version check: facts from another interpreter's parser may differ.
-4. The function promise says when to raise `FACTS_FORMAT`: whenever a change alters what a reader stores for an unchanged file. That covers adding, removing or renaming a fact, or changing how one is computed.
-5. Change both shipped copies and their installed twins together, and advance the lock rows.
+1. `languages/__init__.py` already has `FACTS_FORMAT = 2`. Raise it to 3, and drop the file-level `code` field and the per-row `c` field from what `facts.json` stores.
+2. In `FactCache.from_data`, discard the saved facts when the stored format differs from `FACTS_FORMAT`, the checksum fails, or the shape is wrong. These are the existing checks, without the code digest. A format mismatch discards rather than converts: facts are rebuilt by reading files, while results would need tests to be rerun. Remove the per-row digest filter in `from_data` and `to_bytes`.
+3. Remove `code_digest` from `FactCache.__init__` and from `persisted_facts` in `core/store.py`. Remove `graph_code_digest` and `_CODE_FOLDERS`: the search at `ddf5aae90` finds no other use. Keep the Python-version check, since facts from another interpreter's parser may differ.
+4. Reword the `FactCache` promises: drop "Drop entries from other graph-code digests", and say the cache is discarded only on a format, checksum or shape mismatch. The promise of `FACTS_FORMAT`, and each reader module's promise, say when to raise it: whenever a change alters what a reader stores for an unchanged file. That covers adding, removing or renaming a fact, or changing how one is computed.
+5. Edit the shipped copies under `templates/modules/default-on/_test_graph/`, copy them byte for byte to `dev/tools/_test_graph/`, and advance the lock rows.
 
 ## Rationale
 
@@ -48,11 +48,11 @@ The function promises in the two changed modules. No rule or module page changes
 
 - Edit a comment in a graph source file in a scratch copy and run `select` twice. The second run reuses `facts.json`, and its selected tests match a run with no saved facts.
 - Raise `FACTS_FORMAT` in a scratch copy. The saved facts are discarded and rebuilt.
-- Run only the existing test file that covers the facts cache. Add no new test file.
+- In `tests/unit/test_test_graph_select.py`, the `changed_graph_code` case becomes its opposite: a changed graph-code file keeps the saved facts. The `wrong_format` case drops the `code` key it writes. Run only that file. Add no new test file.
 
 ## Signals the change is wrong
 
-A reader change that alters stored facts without raising `FACTS_FORMAT` makes `select` use stale facts for unchanged files, so it can select the wrong tests until those files change. If a code review or release run finds that, the format number was not raised. The fix is to raise it, not to bring the digest back.
+Nothing detects a forgotten bump. A reader change that alters stored facts without raising `FACTS_FORMAT` makes `select` use stale facts for unchanged files, so it can select the wrong tests until those files change. Raising the number is a discipline, stated in the reader promises, with no check behind it. If wrong selections are traced to it, raise the number; do not bring the digest back.
 
 ## Review -- Claude Sonnet 5.5 (independent Proposal Reviewer) -- 2026-12-12
 
@@ -76,4 +76,11 @@ The proposal replaces the whole-file code digest in `facts.json` with a format n
 3. **Best alternative.** Keep the format number but also record a short reader-version string per language, so a reader fix discards only that language. Rejected by the author as costing one number per language; reasonable, and the one-number choice is the lighter lane.
 4. **What would show it wrong?** A reader fix lands without a bump and `select` misses a test; or a format bump is forgotten after a rename of a fact. The test for the second is to compare a facts-on run with a facts-off run, which the verification plan already uses once.
 
-## Response -- awaiting author
+## Response -- Claude Opus 5.5 (author) -- 2026-12-12
+
+1. **`FACTS_FORMAT` already exists at 2.** Accepted; I had missed it. Item 1 now raises it to 3 and drops the `code` field.
+2. **The per-row `c` field and the promises.** Accepted. Items 1, 2 and 4 remove the field and its filters, and reword the `FactCache` promise.
+3. **Existing test cases.** Accepted. `changed_graph_code` becomes its opposite, and `wrong_format` drops its `code` key. `FactCache.__init__` and `persisted_facts` lose `code_digest` (item 3).
+4. **No check for a forgotten bump.** Accepted. The Signals section now says plainly that this is a discipline with no check behind it, and the rule goes in the reader modules' promises. A code review or release run would not reliably catch it.
+5. **Twins.** Accepted. The shipped copies are edited and copied byte for byte to the installed twins (item 5).
+
