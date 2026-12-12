@@ -76,20 +76,21 @@ existing homes.
 
 <!-- cairn:end verification-commands -->
 
-## Plan review -- <reviewer> -- <YYYY-MM-DD>
+## Plan review -- GPT-6.2 Sol (Reviewer) -- 2026-12-12
 
-One review of the plan. Say what you did, what did not work, and what would fix
-it. The review is its findings and gives no verdict; the author answers each
-finding and moves the plan on. A review is about 300 words of the reviewer's own
-text.
+The plan needs a rule for when a conditional module path becomes a required input. I reviewed `36ca100e9`. In a disposable project on macOS Python 3.13.13, I reproduced the gap for `demo::shown()`. When the reader refused the library named in the manifest, the key still compared equal to itself and `coupling` gave no `unavailable:` line. The readable control also had a comparable key. I ran no Cargo, graph test run or replay.
 
-**Foundations** (one line each):
+**Foundations**
 
-1. **What already exists?** <check the planned symbols list against code that already does this, or part of it>
-2. **Is the arc complete?** <what else has to change for this to work end to end: callers, twins, shipped copies, documents>
-3. **Is there a simpler set of changes, including fewer tests?** <one that delivers the same thing>
+1. `_module_paths` can replace the repeated literal `#[path]` scan in `_snapshot_source_paths` and `complete_snapshot`. I checked both planned symbols against the `code_map.py --planned` leads and nearby readers. Reuse `scan.join_relative` and `_enum_variants`.
+2. The shared index already feeds selection, saved keys, `coupling` and `coverage`. Follow the planned twin and lock updates. The existing manifest-swap fixture checks each snapshot separately.
+3. The two existing fixtures and one disposable project suffice. In the access fixture, a promise edit on `Thing` can show that `Thing::new()` still selects the partial test.
 
-A plan review does not reopen whether the idea should happen.
+**Findings**
+
+1. The conditional fixture has two readable paths. A missing path reported as a dependency adds an `unresolved` entry even when the reader returns partial (`dev/tools/_test_graph/core/select.py:2666`). Add a variant with one readable candidate and one missing path whose activation the reader cannot establish. Keep the readable link and show that the partial key compares equal to itself. Leave the missing candidate out of required dependencies. Declare that same missing path unconditionally and require `unavailable:` and a key mismatch.
+2. A refused test disappears from the current completion loop (`dev/tools/_test_graph/languages/rust/reader.py:237`). In the same probe, a refused test had a comparable key and no manifest entry. Include that variant and require both the manifest dependency and a non-empty self-mismatch. The core already accepts dependency records before looking up the readable test summary.
+3. The [archived Rust implementation evidence](archive/2026-12-09-test-coupling-five-readers.md#rust-implementation-evidence--2026-12-09) gives the earlier replay lists. Both sides selected all five reference tests at `f79836c39` and `dfdf3bc47` and none at `3d48da114`, with no unverified tests. Cite that baseline and use the same three revisions.
 
 ## Code review -- <reviewer> -- <YYYY-MM-DD>
 
