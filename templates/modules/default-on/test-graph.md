@@ -197,6 +197,12 @@ path, or `path/File.m::name` for one function, local function or method
 example, a test that reads one case can guard `src/groundwater_solve.m::groundwater_solve`
 and `cases/verification/series.json`.
 
+Keep test files outside package folders (`+pkg/`) and class folders (`@Class/`).
+The graph reads files in those folders as support code. A listed test file
+with no test cases counts as failed. MATLAB errors count as failed, and
+unmet assumptions count as skipped. A file is green when at least one case
+passes and none fails.
+
 Record the installed launcher with `session.py environment set interpreters matlab`.
 Use the actual launcher at `<matlabroot>/bin/matlab` or
 `<matlabroot>\bin\matlab.exe` on Windows. The graph refuses a link.
@@ -253,8 +259,9 @@ downloads anything. Julia reads the setup folder's `Project.toml` and committed 
 non-standard package needs a tree hash, a `path` entry must stay inside the checkout, and a
 `JuliaProject.toml`, `JuliaManifest.toml`, versioned manifest or preferences file in that folder refuses the run.
 Julia does not re-hash a package tree when it loads it, so the depot's packages are trusted the way the MATLAB
-installation is; Pkg checks tree hashes at install. Skipped, todo and broken tests count as incomplete, never
-passed, and a requested file with no result counts as failed. JavaScript, Julia and R start one child process per
+installation is; Pkg checks tree hashes at install. Skipped, todo and broken cases count as skipped.
+A file is green when at least one case passes and none fails. A requested file with no result counts
+as failed. JavaScript, Julia and R start one child process per
 requested file, each with its own scratch folder, so one file's global state cannot reach another's; `-n N` runs up to
 N of them at once, and each file is saved green as it finishes, only after its own report and checks pass. Rust and
 MATLAB keep one run for every file (cargo builds each crate once; MATLAB starts slowly) and save at the end.
@@ -342,7 +349,8 @@ Extra compiler inputs the runner observes appear in the graph's local `runs.json
 to refuse an unexpected input or a project build with no usable compiler dependency record. Tracked `.mod`,
 `.smod`, `.gch` and `.pch` files can be used as build inputs. Tracked links do not count as source or headers.
 The Java runner expects class-path projects and refuses `module-info.java` in its test inputs.
-Skipped and aborted tests count as incomplete, and a crash fails every case it did not report.
+Skipped and aborted cases count as skipped. A file is green when at least one case passes and none
+fails. A crash fails every case it did not report.
 
 Compiled tests and the JVM run with your rights and can read files and use the network. The compiler record shows
 the inputs the runner observed. Their results name no skipped case, so a skip in a no-skip tier of the release
