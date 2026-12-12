@@ -116,6 +116,28 @@ I read the plan against `6cc9ea60f`'s code (no change to the touched paths since
 
 A plan review does not reopen whether the idea should happen.
 
+## Security Review -- Claude (Security Reviewer) -- 2026-12-11
+
+Two findings need a plan change before the binding stops refusing links; five are smaller. I read the plan at `712861b0f` (no change to `templates`, `install`, `dev/tools` or `tests` since `6cc9ea60f`) and ran two probes on the Mac (Python 3.12.9, Git 2.53.0), discarded.
+
+1. **The tracked check misses a tracked file named through a link.** Measured: `_binding_untrusted` (`interpreter.py:97-102`) compares the path as given with the resolved root. In a repository under `/private/tmp` with `.venv/bin/python` force-added, `is_tracked_program` returned True for the `/private/tmp/...` spelling and False for `/tmp/...` (on macOS `/tmp` is a link). Today the "symlinked" refusal runs first; the plan removes it, and `_path` and `project_program` (whose `_named_in_folder`, `native.py:207`, does see the file as inside) would accept it. Windows short names and junctions are the same kind (not run). Satisfier: `_binding_untrusted` compares only resolved locations: walk the chain from the filesystem anchor, following each link as the Plan review's finding 1 asks, and match the file as `parent.resolve() / name`. Planted case: that tracked file named through `/tmp`, refused by the resolver, `environment set interpreters python` and `project_program`.
+2. **The Maintainer's comparison holds for the session binding, not for the graph.** Measured: with `.venv` ignored, `git checkout` of a branch that force-adds `.venv/lib/x.pth` replaced the local file silently (exit 0), and `.venv/bin/python` stayed untracked, so the planned checks accept it. Python runs a `.pth` file's `import` lines at start-up, `-I` included. Session binding: the person already runs that branch's tracked `session.py` and sub-tools, and nothing checks their bytes against anything outside the branch (`tool_startup.load_source`), so the branch gains nothing. Graph: results are credited to the acquired commit while a checkout of another commit can change the venv's packages; the fingerprint holds only the interpreter and `pyvenv.cfg`, and part 4 certifies releases under it. The accepted package limit covers packages a person installs, not files a checkout writes. Satisfier: `is_tracked_program` is also true when Git tracks any path under the nearest folder above the program that holds `pyvenv.cfg` (one prefix test on the same `ls-files` output); planted case: tracked `.venv/lib/x.pth`, untracked `.venv/bin/python`, refused. Or the Maintainer accepts it as a residual risk, stated on the module page.
+3. **Lock order.** `set_environment` re-reads and checks the entry under its lock (`environment.py:158-166`). `_write_record(cfg, data)` takes data read before the lock, and `write_binding` step 3 checks existence before step 6, so `init --confirm` can overwrite a record created in between. Satisfier: `_write_record` locks, re-reads with `load_local_env` and applies the caller's change; step 3 repeats under the lock.
+4. **Checks belong on the writer.** Only `init_environment` "refuses where the resolver would"; the installer calls `write_binding`. Satisfier: `write_binding` runs `check_interpreter_path` and the tracked check before step 4.
+5. **The `--confirm` line names the shown Python.** A line starting `python` can record a different interpreter. Satisfier: the shown path, shell-quoted, is the line's program.
+6. **`host_folder` order.** It calls `is_dir()` (`native.py:329`) after its colon check, which today stops every Windows value. Satisfier: `folder_refusal` runs before any file call there, and the `//example.invalid/share/x` case also runs through `host_folder` with `os.stat` and `Path.resolve` made to raise.
+7. **Minor.** `sync` tells not-root from other refusals by `init`'s exit status, not its text; name the codes. The trust-root text in `interpreter.py` (module docstring, `resolve_interpreter`) still says "symlink-freedom"; Commit 1 edits it.
+
+**Read and found sound:** the refusal map covers each refusal at `interpreter.py:277-342`; once links are followed a broken link is stale and a loop uninspectable. `sync --confirm` runs the host's tracked `session.py` after the fast-forward, as today's import of the host's installer does (`remote.py:231-235`). An unknown pytest option fails closed. `CAIRN_PYTHON` is a path, set after the re-check, outside `child_env`. `host_folder`'s tightening refuses more.
+
+**Foundations**
+
+1. **What already exists?** `_named_in_folder` compares by file identity; the tracked check should match it.
+2. **Is the arc complete?** No: findings 1 and 2.
+3. **Is there a simpler set of changes, including fewer tests?** Both fixes sit inside `_binding_untrusted` and its one `ls-files` call.
+
+Not run: any test or graph, Windows, WSL, Linux, the remote path, MATLAB.
+
 ## Code review -- <reviewer> -- <YYYY-MM-DD>
 
 One review of the code, in the same form. Does every new or changed public function carry a `Promises:` block, and is any function or method called from outside its module, file or class (not counting tests) still named private?
