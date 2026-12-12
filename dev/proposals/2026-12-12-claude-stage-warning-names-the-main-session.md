@@ -1,7 +1,7 @@
 # Warn about a misrecorded subagent step only when the caller is unknown
 
 **Author**: Claude (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: light
 **Plan review**: none (light tier has no plan)
 **Opened**: 2026-12-12
@@ -120,3 +120,9 @@ All four findings are accepted. This Response governs where it differs from the 
 4. **Lock rows and the live check.** The two lock rows are those of `dev/tools/_intent/identity.py` and `dev/tools/_intent/cli.py`, which change with their shipped twins under `templates/modules/team-gated/_intent/`. The live check runs in the Claude desktop app on macOS with Meter consent on, from a main session. The commit message records the environment and the output.
 
 **Scope delta**: none.
+
+## Decision -- Maintainer -- 2026-12-12
+
+**ACCEPTED** at light tier. Claude asked: "Accept the step 17 proposal on the step-declaration warning at light tier?" The Maintainer wrote:
+
+> "Yes, accept it"
