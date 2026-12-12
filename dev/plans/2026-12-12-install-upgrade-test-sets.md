@@ -1,7 +1,7 @@
 # Plan 2: Install and upgrade tests for development and release
 
 **Source proposal**: [2026-12-12 release and development test sets](../proposals/archive/2026-12-12-claude-release-and-development-test-sets.md)
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal)
 **Proposal costs**: omit
 **Opened**: 2026-12-12
@@ -19,6 +19,7 @@ Proposed paths:
 - `tests/test_scaffold_loader_checks.py`
 - `tests/test_installer_advisory_checks.py`
 - `tests/test_installer_state_checks.py`
+- `tests/test_installer_macos_checks.py`
 - `tests/_upgrade_fixture.py`
 
 ## What exists
@@ -36,7 +37,7 @@ Expand the all-host release-only group from Plan 1 to cover both products, and a
 
 **Reusable setup.** Keep `tests/_repo_root.py` for lookup from either directory, `tests/_release_tags.py` for tagged inventory data, and `tests/_windows_programs.py` for portable link setup. `tests/test_upgrade_lockfile_path_containment.py` already shares its isolated project and lock helpers with `tests/test_upgrade_refuses_hostile_project_data.py`. Reuse that setup where the protection needs a complete staged tree. For focused non-security cases build only the lock records, template files, profile or Git state the entry needs. `tests/unit/test_merge_module.py`, `tests/test_profile_grammar.py` and `tests/test_verify_integrity.py` are existing homes for the relevant parser, merge and verification checks.
 
-Put remaining focused install and upgrade checks in `tests/unit/test_install_components.py` and `tests/unit/test_upgrade_components.py`. Keep tagged inventory in `tests/test_inventory_digest_contract.py` and the isolated loader checks in `tests/test_scaffold_loader_checks.py`. Group the other protected single-step checks by subject in `tests/test_installer_advisory_checks.py` and `tests/test_installer_state_checks.py`.
+Put remaining focused install and upgrade checks in `tests/unit/test_install_components.py` and `tests/unit/test_upgrade_components.py`. Keep tagged inventory in `tests/test_inventory_digest_contract.py` and the isolated loader checks in `tests/test_scaffold_loader_checks.py`. Group the other protected single-step checks by subject in `tests/test_installer_advisory_checks.py` and `tests/test_installer_state_checks.py`. Keep focused first-session, preset and retired-wrapper checks on the Mac in `tests/test_installer_macos_checks.py`.
 
 **Planned symbols.** No new product symbol or entry point.
 
@@ -87,3 +88,7 @@ I read plan commit `b5595862d80078344b1d5075cb0bc3078da51774`, the accepted prop
 1. **What exists?** The containment and merge tests supply reusable fixtures and checks; the current roster assigns different hosts to some potential homes.
 2. **Is the arc complete?** The plan records each source case, preserves security triggers, checks development guards, and measures the grouped development and release runs. The case-by-case equivalence still needs implementation evidence.
 3. **Is there a simpler set of changes, including fewer tests?** Reuse existing homes where their host coverage permits, and retain only shared helpers needed by multiple files, as the plan directs.
+
+## Response -- Codex (Implementation) -- 2026-12-12
+
+The review found no actionable gap. I confirmed the existing merge test's Mac-only placement and kept the proposed all-host merge checks in their own development file. I named one Mac-only location for the focused first-session, preset and retired-wrapper checks. The grouped development run and case-by-case comparison will supply the evidence the reviewer identified.
