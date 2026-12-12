@@ -18,6 +18,7 @@ Promises:
 - Compare staged paths with active claims and apply the configured pre-commit mode.
 - Treat stale claims as advisory and block only overlaps with a proven different live session.
 - Warn, and never block, when a staged lock-tracked file has no matching staged lock row.
+- Split a claimed name that is a space-joined list of at least two existing paths into one claim per piece, and say so; keep a real path with a space whole.
 """
 from __future__ import annotations
 
@@ -159,12 +160,31 @@ def split_file_tokens(files: Sequence[str]) -> List[str]:
     commas (dropping empties / whitespace) makes space-separated,
     comma-separated, and mixed forms all yield a flat path list.
     Idempotent on already-split input.
+
+    A part with spaces that is not an existing path, and whose
+    whitespace-separated pieces include at least two existing paths (read
+    from the working tree under the repository root), is a space-joined list
+    (a shell variable that was not split). Every piece is recorded, and one
+    line on stderr names them. A real path with a space, or a single new
+    file with a space in its name, stays one path.
     """
+    root = _REPO_ROOT
     out: List[str] = []
     for token in files:
         for part in str(token).split(","):
             part = part.strip()
-            if part:
+            if not part:
+                continue
+            pieces = part.split()
+            if (len(pieces) >= 2 and not os.path.lexists(root / part)
+                    and sum(os.path.lexists(root / p) for p in pieces) >= 2):
+                sys.stderr.write(
+                    f"intent: {part!r} is not a path; recorded as "
+                    f"{len(pieces)} claims: {', '.join(pieces)}. Quote the "
+                    "name and claim again if it is one file.\n"
+                )
+                out.extend(pieces)
+            else:
                 out.append(part)
     return out
 

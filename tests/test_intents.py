@@ -455,6 +455,21 @@ def test_the_commit_hook_stays_quiet_when_the_session_holds_the_claim(repo):
     assert claim_id not in commit.stderr and "no active claim" not in commit.stderr
 
 
+def test_a_space_joined_claim_is_split_and_a_real_spaced_path_is_kept(repo):
+    repo.write("dev/a.md")
+    repo.write("dev/b.md")
+    repo.write("dev/with space.md")
+    joined = repo.intent("claim", "--files", "dev/a.md dev/b.md", "--action", "joined")
+    assert joined.returncode == 0 and "recorded as 2 claims" in joined.stderr
+    assert repo.records()[0]["files"] == ["dev/a.md", "dev/b.md"]
+    mixed = repo.intent("claim", "--files", "dev/a.md dev/new.md dev/b.md", "--action", "mixed")
+    assert mixed.returncode == 0 and "recorded as 3 claims" in mixed.stderr
+    assert repo.records()[1]["files"] == ["dev/a.md", "dev/new.md", "dev/b.md"]
+    spaced = repo.intent("claim", "--files", "dev/with space.md", "--action", "spaced")
+    assert spaced.returncode == 0 and "recorded as" not in spaced.stderr
+    assert repo.records()[2]["files"] == ["dev/with space.md"]
+
+
 def test_a_folder_claim_covers_its_files_and_not_a_sibling_with_a_longer_name(repo):
     assert repo.intent("install-precommit").returncode == 0
     repo.env = {**repo.env, "CLAUDE_CODE_SESSION_ID": "sess-own"}
