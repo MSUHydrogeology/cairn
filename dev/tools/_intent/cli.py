@@ -231,8 +231,14 @@ def _archive_commit(root: Path, source: str) -> tuple[str, int]:
 
 def _run_declarations(run: str, log_path: Path):
     """Return ``[(when, row)]`` stage declarations for ``run`` via strict read."""
+    try:
+        rows = read_log(log_path=log_path, strict=True)
+    except OSError as exc:
+        if isinstance(exc.__cause__, FileNotFoundError):
+            return []
+        raise
     declarations = []
-    for row in read_log(log_path=log_path, strict=True):
+    for row in rows:
         if row["event"] == "stage" and row["run"] == run:
             when = datetime.fromisoformat(row["ts"].replace("Z", "+00:00"))
             if when.tzinfo is None:
