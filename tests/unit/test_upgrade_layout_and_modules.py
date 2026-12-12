@@ -2,6 +2,10 @@
 
 Guards:
 - install._scaffold.cli.main
+- install._scaffold.security._assert_safe_write
+- install._scaffold.security._remove_unchanged_file
+- install._scaffold.security._write_by_replacing
+- templates/skills/_lib/git_read.py
 - install._scaffold.lockfile.read_lockfile
 - install._scaffold.lockfile._emit_lock_yaml
 - install/_scaffold/upgrade.py
@@ -9,6 +13,7 @@ Guards:
 - install/_scaffold/layout_catalog.py
 
 Whole-file guard reasons:
+templates/skills/_lib/git_read.py — distinguish the exact shipped reader bytes from changed or unavailable bytes.
 install/_scaffold/upgrade.py — public upgrade actions drive the layout and module cases, including their refusal paths.
 install/_scaffold/layout_migration.py — layout planning and healing depend on the migration logic and its guarded writes.
 install/_scaffold/layout_catalog.py — layout recovery uses the shipped inventory of known moves.
@@ -28,6 +33,8 @@ import pytest
 
 from install import scaffold
 from install._scaffold import upgrade
+from tests._repo_root import repository_root
+from tests._windows_programs import make_symlink
 
 
 LOCK = "dev/.cairn/cairn-lock.yml"
@@ -285,3 +292,147 @@ def test_heal_layout_leaves_a_custom_token_value_alone(layout, capsys):
     assert "Nothing to heal." in capsys.readouterr().out
     assert (target / LOCK).read_bytes() == before
     assert (target / CHECK_DST).read_bytes() == CHECK_OLD
+
+
+GIT_READ_CRLF = (
+    "Cairn's copy of templates/skills/_lib/git_read.py has Windows line endings, "
+    "so the installer cannot trust it. Git did this when it cloned Cairn with "
+    "core.autocrlf=true. In the Cairn checkout run `git config core.autocrlf "
+    "false`, delete that file, and run `git checkout -- "
+    "templates/skills/_lib/git_read.py`. Then run this command again. A new clone "
+    "made with `git clone -c core.autocrlf=false` also works."
+)
+GIT_READ_OTHER = (
+    "Cairn's copy of templates/skills/_lib/git_read.py could not be loaded "
+    "(it was edited, is a link, or is damaged). Restore it from the Cairn "
+    "release you are installing from, then run this command again."
+)
+
+
+def test_unbound_git_reader_names_its_cause(layout, capsys, monkeypatch, tmp_path):
+    helper = repository_root(Path(__file__)) / "templates/skills/_lib/git_read.py"
+    raw = helper.read_bytes().replace(b"\n", b"\r\n")
+    copy = tmp_path / "git_read.py"
+    copy.write_bytes(raw)
+
+    def unbound():
+        raise RuntimeError("Git read helper binding failed")
+
+    monkeypatch.setattr(upgrade, "_git_read_helper", unbound)
+    monkeypatch.setattr(upgrade, "_git_read_helper_path", lambda: str(copy))
+    assert _upgrade(layout, "--plan") == 2
+    error = capsys.readouterr().err
+    assert GIT_READ_CRLF in error
+
+
+def test_exact_copy_is_not_called_line_endings(layout, capsys, monkeypatch, tmp_path):
+    helper = repository_root(Path(__file__)) / "templates/skills/_lib/git_read.py"
+    copy = tmp_path / "git_read.py"
+    copy.write_bytes(helper.read_bytes())
+
+    def unbound():
+        raise RuntimeError("Git read helper binding failed")
+
+    monkeypatch.setattr(upgrade, "_git_read_helper", unbound)
+    monkeypatch.setattr(upgrade, "_git_read_helper_path", lambda: str(copy))
+    assert _upgrade(layout, "--plan") == 2
+    error = capsys.readouterr().err
+    assert GIT_READ_CRLF not in error
+    assert GIT_READ_OTHER in error
+
+
+@pytest.mark.parametrize("case", ("oversize", "missing", "linked"))
+def test_a_helper_that_cannot_be_read_safely_is_not_called_line_endings(
+        layout, capsys, monkeypatch, tmp_path, case):
+    helper = repository_root(Path(__file__)) / "templates/skills/_lib/git_read.py"
+    crlf = helper.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+    copy = tmp_path / "git_read.py"
+    if case == "oversize":
+        copy.write_bytes(crlf + b"#" * (upgrade._GIT_READ_MAX_BYTES + 1))
+    elif case == "linked":
+        real = tmp_path / "real.py"
+        real.write_bytes(crlf)
+        try:
+            make_symlink(copy, real)
+        except OSError:
+            pytest.skip("links cannot be made on this host")
+
+    def unbound():
+        raise RuntimeError("Git read helper binding failed")
+
+    monkeypatch.setattr(upgrade, "_git_read_helper", unbound)
+    monkeypatch.setattr(upgrade, "_git_read_helper_path", lambda: str(copy))
+    assert _upgrade(layout, "--plan") == 2
+    error = capsys.readouterr().err
+    assert GIT_READ_CRLF not in error
+    assert GIT_READ_OTHER in error
+
+
+def test_unbound_git_reader_names_its_cause_for_a_to_upgrade(layout, capsys, monkeypatch, tmp_path):
+    helper = repository_root(Path(__file__)) / "templates/skills/_lib/git_read.py"
+    copy = tmp_path / "git_read.py"
+    copy.write_bytes(helper.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+
+    def unbound():
+        raise RuntimeError("Git read helper binding failed")
+
+    monkeypatch.setattr(upgrade, "_git_read_helper", unbound)
+    monkeypatch.setattr(upgrade, "_git_read_helper_path", lambda: str(copy))
+    code = _upgrade(layout, "--plan", "--to", "HEAD")
+    error = capsys.readouterr().err
+    assert GIT_READ_CRLF in error
+    assert code == 1, (code, error)
+
+
+def test_apply_refusal_prints_no_terminal_escape_from_the_error_text(layout, capsys, monkeypatch):
+    def refuse(*_args, **_kwargs):
+        raise upgrade.ScaffoldSecurityError("path\x1b[31m\nforged")
+
+    monkeypatch.setattr(upgrade, "_layout_command", refuse)
+    assert _upgrade(layout, "--apply") == 2
+    err = capsys.readouterr().err
+    assert "\x1b" not in err and "forged" in err
+    assert len(err.splitlines()) == 1
+
+
+
+def test_containment_refusal_prints_no_terminal_escape_from_the_error_text(layout, capsys, monkeypatch):
+    def refuse(*_args, **_kwargs):
+        raise upgrade.ScaffoldSecurityError("path\x1b[31m\nforged")
+
+    monkeypatch.setattr(upgrade, "_check_lockfile_paths", refuse)
+    assert _upgrade(layout, "--apply") == 2
+    err = capsys.readouterr().err
+    assert "\x1b" not in err and "forged" in err
+    assert len(err.splitlines()) == 1
+
+
+
+def test_profile_read_warning_prints_no_terminal_escape_from_the_error_text(layout, capsys, monkeypatch):
+    _, target, _ = layout
+    _put(target, "dev/.cairn/profile.yml", b"profile: x\n")
+
+    def refuse(*_args, **_kwargs):
+        raise ValueError("bad\x1b[31m\nforged")
+
+    monkeypatch.setattr(upgrade, "load_config", refuse)
+    upgrade._resolve_current_profile(target, scaffold.read_lockfile(target))
+    err = capsys.readouterr().err
+    assert "\x1b" not in err and "forged" in err and "could not read" in err
+    assert not any(line.startswith("forged") for line in err.splitlines())
+
+
+
+def test_heal_layout_prints_no_token_name_from_the_lock_that_is_not_plain(layout, capsys):
+    _, target, _ = layout
+    _claim_check_tree(layout)
+    lock = scaffold.read_lockfile(target)
+    lock["tokens"]["evil\x1b]0;x\x07"] = "python scripts/claim_check.py"
+    _put(target, LOCK, json.dumps(lock).encode("utf-8"))
+    _commit(target, "a token name holding a terminal escape")
+
+    assert _upgrade(layout, "--heal-layout") == 0
+    assert "\x1b" not in capsys.readouterr().out
+    lock = scaffold.read_lockfile(target)
+    assert lock["tokens"]["claim_check_command"] == "python dev/tools/claim_check.py"
+    assert lock["tokens"]["evil\x1b]0;x\x07"] == "python scripts/claim_check.py"
