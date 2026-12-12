@@ -15,6 +15,8 @@ Guards:
 - install._scaffold.config.InstallSpec
 - install._scaffold.config._MODULE_MAPPINGS
 - install._scaffold.config._CORE_MAPPINGS
+- install._scaffold.config._MODULE_REQUIRED_TOKENS
+- install._scaffold.lockfile._refuse_secret_tokens
 - install._scaffold.lockfile.classify_verbatim
 - install._scaffold.merge.merge_file
 - install._scaffold.merge.parse_slots
@@ -918,13 +920,14 @@ _ADOPTION_MODULES = (
 )
 
 
-def _minimal_discovery_project(target: Path, *, files=()) -> None:
-    tokens = {"project_name": "AdoptionDiscovery", "test_command": "pytest", "python_package": "src"}
+def _minimal_discovery_project(target: Path, *, files=(), modules=(), tokens=None) -> None:
+    if tokens is None:
+        tokens = {"project_name": "AdoptionDiscovery", "test_command": "pytest", "python_package": "src"}
     for relative in ("dev/PLANNING.md", "dev/modules/README.md"):
         template = TEMPLATES_ROOT / "core" / relative
         data = s.substitute_tokens(template.read_text(encoding="utf-8"), tokens)
         _put(target, relative, data.encode("utf-8"))
-    _minimal_module_lock(target, files=files, tokens=tokens)
+    _minimal_module_lock(target, modules=modules, files=files, tokens=tokens)
 
 
 @pytest.fixture(scope="module")
@@ -1493,3 +1496,344 @@ def test_adopt_collisions_refuses_to_ref(tmp_path: Path):
         "--target", str(tmp_path), "--cairn-root", str(CAIRN_ROOT),
         "--adopt-collisions", _DUMMY_AUTH, "--to", "HEAD",
     ]) == 2
+
+
+requires_shipped_templates = pytest.mark.skipif(
+    not TEMPLATES_ROOT.exists(), reason="Cairn templates not available",
+)
+
+
+def _prepare_adoption_project(target: Path, *, modules=(), write_profile=True) -> None:
+    _minimal_discovery_project(target, modules=modules, tokens={"project_name": "Demo", "test_command": "pytest"})
+    if write_profile:
+        _put(target, "profile.yml", b"project_name: Demo\ntest_command: pytest\npreset: solo-greenfield\n")
+
+
+@requires_shipped_templates
+class TestAdoptModule:
+    """`upgrade --adopt-module <name>` (#49): record an already-on-disk opt-in
+    module into the lockfile so it 3-way-merges on later upgrades."""
+
+    NAME = "architecture-review"  # team-gated, opt-in; not in solo-greenfield
+
+    def test_adopt_records_on_disk_content_not_template(self, tmp_path: Path) -> None:
+        # The LHM scenario: the module's files are already on disk + customized.
+        target = tmp_path.resolve()
+        _prepare_adoption_project(target)
+        victim = min(spec.dst for spec in s._MODULE_MAPPINGS[self.NAME])
+        original = b"ADOPTER-FILLED\n"
+        _put(target, victim, original)
+
+        rc = s.main(["upgrade", "--target", str(target),
+                     "--cairn-root", str(CAIRN_ROOT), "--adopt-module", self.NAME])
+        assert rc == 0
+        rec = next(r for r in s.read_lockfile(target)["files"]
+                   if r["dst"] == victim)
+        assert (target / victim).read_bytes() == original
+        on_disk = "sha256:" + s._sha256_hex((target / victim).read_bytes())
+        assert rec["hash"] == on_disk             # records the on-disk (filled) content
+        # base cache is the RAW upstream template -- distinct from the fill, so a
+        # 3-way merge later treats the fill as a local modification, not a fork.
+        assert (target / rec["base_cache"]).read_text() != "ADOPTER-FILLED\n"
+
+    def test_adopt_idempotent(self, tmp_path: Path) -> None:
+        target = tmp_path.resolve()
+        _prepare_adoption_project(target)
+        for _ in range(2):
+            rc = s.main(["upgrade", "--target", str(target),
+                         "--cairn-root", str(CAIRN_ROOT),
+                         "--adopt-module", self.NAME])
+            assert rc == 0  # second run: already-recorded no-op
+        assert s.read_lockfile(target)["modules"].count(self.NAME) == 1
+
+    def test_adopt_unknown_module_fails_closed(self, tmp_path: Path) -> None:
+        target = tmp_path.resolve()
+        _prepare_adoption_project(target)
+        rc = s.main(["upgrade", "--target", str(target), "--cairn-root",
+                     str(CAIRN_ROOT), "--adopt-module", "no-such-module"])
+        assert rc == 1
+
+    # -- D1: required-token resolution (profile seed + lockfile authority,
+    # the strict placeholder predicate, the secret-token guard) --------------
+
+    #: `python-security` (not `architecture-review`): the one module with a
+    #: declared required token (`_MODULE_REQUIRED_TOKENS`), so it is the
+    #: right fixture for D1's token-resolution + refusal edge cases.
+    TOKEN_NAME = "python-security"
+
+    def test_adopt_required_token_absent_entirely_refuses_closed(
+        self, tmp_path: Path,
+    ) -> None:
+        """No dev/.cairn/profile.yml AND no lockfile value: the required
+        token resolves from nowhere -- refuse before any write or lockfile
+        mutation (edge cases: no profile.yml; token absent)."""
+        target = tmp_path.resolve()
+        _prepare_adoption_project(target)
+        before = s.read_lockfile(target)
+        rc = s.main(["upgrade", "--target", str(target), "--cairn-root",
+                     str(CAIRN_ROOT), "--adopt-module", self.TOKEN_NAME])
+        assert rc == 2
+        assert not (target / "scripts" / "security_audit.py").exists()
+        assert not (target / "dev" / "modules" / "python-security.md").exists()
+        assert s.read_lockfile(target) == before  # lockfile byte-for-byte unchanged
+
+    @pytest.mark.parametrize(
+        "value", ["", " ", "\t", "{{python_package}}", "<my package>"])
+    def test_adopt_required_token_blank_refuses_closed(
+        self, tmp_path: Path, value: str,
+    ) -> None:
+        target = tmp_path.resolve()
+        _prepare_adoption_project(target)
+        lock = s.read_lockfile(target)
+        lock["tokens"]["python_package"] = value
+        lock_path = target / "dev/.cairn/cairn-lock.yml"
+        lock_path.write_text(s._emit_lock_yaml(lock), encoding="utf-8")
+        before = lock_path.read_bytes()
+        rc = s.main(["upgrade", "--target", str(target), "--cairn-root",
+                     str(CAIRN_ROOT), "--adopt-module", self.TOKEN_NAME])
+        assert rc == 2
+        assert not (target / "dev/tools/security_audit.py").exists()
+        assert lock_path.read_bytes() == before
+
+    def test_adopt_refusal_names_a_remedy_that_works(
+        self, tmp_path: Path, capsys
+    ) -> None:
+        """The refusal must point at something that fills the token.  Adopting
+        needs a lockfile, and --init-lock answers "already exists" once there
+        is one, so naming it sends the adopter nowhere.  Following the
+        message's own advice -- the install profile, with the value added, at
+        the committed install-config path -- must make the retry succeed."""
+        target = tmp_path.resolve()
+        _prepare_adoption_project(target)
+        capsys.readouterr()
+        rc = s.main(["upgrade", "--target", str(target), "--cairn-root",
+                     str(CAIRN_ROOT), "--adopt-module", self.TOKEN_NAME])
+        assert rc == 2
+        err = capsys.readouterr().err
+        assert "init-lock" not in err
+        assert "dev/.cairn/profile.yml" in err and "python_package" in err
+        config = target / "dev" / ".cairn" / "profile.yml"
+        config.write_text((target / "profile.yml").read_text(encoding="utf-8")
+                          + "python_package: mypkg\n", encoding="utf-8")
+        rc = s.main(["upgrade", "--target", str(target), "--cairn-root",
+                     str(CAIRN_ROOT), "--adopt-module", self.TOKEN_NAME])
+        assert rc == 0
+        assert self.TOKEN_NAME in s.read_lockfile(target)["modules"]
+
+    def test_adopt_refusal_says_what_a_complete_profile_is(
+        self, tmp_path: Path, capsys
+    ) -> None:
+        """dev/.cairn/profile.yml seeds a token only when it is a complete
+        profile -- a preset, or every axis.  An install from a literal
+        `modules:` list has neither, so copying that profile there, as told,
+        is refused again, by a warning that points at --init-lock, which a
+        tree with a lockfile answers "already exists".  The refusal has to
+        say what complete means, and following it must succeed."""
+        target = tmp_path.resolve()
+        cfg = target / "profile.yml"
+        cfg.write_text("project_name: Demo\ntest_command: pytest\n"
+                       "modules:\n  - claim-check\n", encoding="utf-8")
+        _prepare_adoption_project(target, modules=["claim-check"], write_profile=False)
+        capsys.readouterr()
+        rc = s.main(["upgrade", "--target", str(target), "--cairn-root",
+                     str(CAIRN_ROOT), "--adopt-module", self.TOKEN_NAME])
+        assert rc == 2
+        err = capsys.readouterr().err
+        assert "preset:" in err
+        assert "age, size, complexity, language, human_team, agent_team" in err
+        config = target / "dev" / ".cairn" / "profile.yml"
+        config.parent.mkdir(parents=True, exist_ok=True)
+        config.write_text(
+            cfg.read_text(encoding="utf-8")
+            + "age: greenfield\nsize: small\ncomplexity: simple\n"
+            "language: single\nhuman_team: solo\nagent_team: single\n"
+            "python_package: mypkg\n", encoding="utf-8")
+        rc = s.main(["upgrade", "--target", str(target), "--cairn-root",
+                     str(CAIRN_ROOT), "--adopt-module", self.TOKEN_NAME])
+        assert rc == 0
+        assert self.TOKEN_NAME in s.read_lockfile(target)["modules"]
+
+    def test_adopt_required_token_seeded_from_profile(
+        self, tmp_path: Path,
+    ) -> None:
+        """D1: a required token absent from the lockfile resolves from the
+        committed `dev/.cairn/profile.yml` and is PERSISTED into the
+        lockfile by the adopt itself -- the profile is a seed, and after
+        adoption the lockfile is the single authority, as before."""
+        target = tmp_path.resolve()
+        _prepare_adoption_project(target)
+        assert "python_package" not in s.read_lockfile(target)["tokens"]
+        (target / "dev" / ".cairn").mkdir(parents=True, exist_ok=True)
+        (target / "dev" / ".cairn" / "profile.yml").write_text(
+            "project_name: Demo\ntest_command: pytest\n"
+            "age: greenfield\nsize: small\ncomplexity: simple\n"
+            "language: single\nhuman_team: solo\nagent_team: single\n"
+            "python_package: mypkg\n",
+            encoding="utf-8",
+        )
+        rc = s.main(["upgrade", "--target", str(target), "--cairn-root",
+                     str(CAIRN_ROOT), "--adopt-module", self.TOKEN_NAME])
+        assert rc == 0
+        lock = s.read_lockfile(target)
+        assert self.TOKEN_NAME in lock["modules"]
+        assert lock["tokens"]["python_package"] == "mypkg"
+        # a previously-tracked token this profile read doesn't mention
+        # survives -- merged into the lockfile map, never assigned over it.
+        assert lock["tokens"]["project_name"] == "Demo"
+
+    def test_adopt_required_token_lockfile_wins_over_profile(
+        self, tmp_path: Path,
+    ) -> None:
+        """Token in both sources, disagreeing: the lockfile value wins
+        (the lockfile is the single post-adoption authority; the profile is
+        only ever a seed for a gap)."""
+        target = tmp_path.resolve()
+        _prepare_adoption_project(target)
+        lock = s.read_lockfile(target)
+        lock["tokens"]["python_package"] = "from_lockfile"
+        (target / "dev" / ".cairn" / "cairn-lock.yml").write_text(
+            s._emit_lock_yaml(lock), encoding="utf-8")
+        (target / "dev" / ".cairn" / "profile.yml").write_text(
+            "project_name: Demo\ntest_command: pytest\n"
+            "age: greenfield\nsize: small\ncomplexity: simple\n"
+            "language: single\nhuman_team: solo\nagent_team: single\n"
+            "python_package: from_profile\n",
+            encoding="utf-8",
+        )
+        rc = s.main(["upgrade", "--target", str(target), "--cairn-root",
+                     str(CAIRN_ROOT), "--adopt-module", self.TOKEN_NAME])
+        assert rc == 0
+        assert s.read_lockfile(target)["tokens"]["python_package"] == "from_lockfile"
+
+    def test_adopt_secret_shaped_required_token_refuses_closed(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """The secret-token guard now runs on `--adopt-module`, before any
+        write. No real `KNOWN_TOKENS` name is secret-shaped today, so this
+        ARRANGES its own known required token (per the plan's S2) rather
+        than deriving an expectation from the live registry -- a test that
+        reads its expectation from the thing it checks cannot fail."""
+        from install._scaffold import upgrade as UP  # noqa: PLC0415
+
+        target = tmp_path.resolve()
+        _prepare_adoption_project(target)
+        monkeypatch.setitem(
+            UP._MODULE_REQUIRED_TOKENS, self.NAME, ("api_secret_key",))
+        lock = s.read_lockfile(target)
+        lock["tokens"]["api_secret_key"] = "sk-not-a-real-secret"
+        (target / "dev" / ".cairn" / "cairn-lock.yml").write_text(
+            s._emit_lock_yaml(lock), encoding="utf-8")
+        before = s.read_lockfile(target)
+
+        rc = s.main(["upgrade", "--target", str(target), "--cairn-root",
+                     str(CAIRN_ROOT), "--adopt-module", self.NAME])
+        assert rc == 2
+        # no destination written (the no-destination-written assertion the
+        # plan's S2 table names for this exact mutation's regression)
+        assert not (target / "dev" / "architecture_review.md").exists()
+        assert not (target / "dev" / "modules" / "architecture-review.md").exists()
+        assert s.read_lockfile(target) == before
+
+    # -- D2: advisory on both quiet branches ----------------------------------
+
+    def test_adopt_advisory_fires_when_kept_file_differs(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """A kept (already-on-disk) destination that differs from what this
+        spec would install gets an advisory -- never blocks, never
+        overwrites. `dev/measurement/architecture_review.md` is ALSO a declared
+        superseded surface for this same module (`config.py:1144-1145` vs.
+        `:1209`), so this also pins the D2/`_superseded_surface_note`
+        must-not-both-fire edge case: only the more precise D2 advisory
+        fires, not the coarser 'reconcile or retire' note."""
+        target = tmp_path.resolve()
+        _prepare_adoption_project(target)
+        dst = target / "dev" / "measurement" / "architecture_review.md"
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_text("ADOPTER-CUSTOM-CONTENT\n", encoding="utf-8")
+
+        capsys.readouterr()
+        rc = s.main(["upgrade", "--target", str(target), "--cairn-root",
+                     str(CAIRN_ROOT), "--adopt-module", self.NAME])
+        assert rc == 0
+        err = capsys.readouterr().err
+        assert "dev/measurement/architecture_review.md" in err
+        assert "differs from what module" in err
+        assert "reconcile or retire" not in err  # D2 covers it; the note must not also fire
+        # advisory only: the customized content survives untouched
+        assert dst.read_text() == "ADOPTER-CUSTOM-CONTENT\n"
+
+    def test_adopt_advisory_silent_when_kept_file_matches(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """The paired case: a kept destination byte-identical to what this
+        spec would install gets NO advisory -- without this pair, the byte
+        comparison could always-fire and still pass the differs-case alone."""
+        target = tmp_path.resolve()
+        _prepare_adoption_project(target)
+        assert s.main(["upgrade", "--target", str(target), "--cairn-root",
+                       str(CAIRN_ROOT), "--adopt-module", self.NAME]) == 0
+        # Strip the module back out of the lockfile; the files stay on disk,
+        # UNTOUCHED -- still byte-identical to what adoption would install.
+        lock = s.read_lockfile(target)
+        dsts = {sp.dst for sp in s._MODULE_MAPPINGS[self.NAME]}
+        lock["modules"] = [m for m in lock["modules"] if m != self.NAME]
+        lock["files"] = [r for r in lock["files"] if r["dst"] not in dsts]
+        (target / "dev" / ".cairn" / "cairn-lock.yml").write_text(
+            s._emit_lock_yaml(lock), encoding="utf-8")
+
+        capsys.readouterr()
+        rc = s.main(["upgrade", "--target", str(target), "--cairn-root",
+                     str(CAIRN_ROOT), "--adopt-module", self.NAME])
+        assert rc == 0
+        err = capsys.readouterr().err
+        assert "differs from what module" not in err
+
+    def test_adopt_advisory_and_count_when_destination_already_tracked(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """The OTHER quiet branch (`continue`, not `else`): a destination
+        already tracked under another roster entry is skipped, but now
+        advises instead of producing no output whatsoever -- and the
+        `recorded N file(s)` line is reconciled to say what happened rather
+        than silently under-counting."""
+        target = tmp_path.resolve()
+        _prepare_adoption_project(target)
+        lock = s.read_lockfile(target)
+        base_cache = "dev/.cairn/base/dev/modules/architecture-review.md"
+        base_bytes = b"previous upstream\n"
+        cache_path = target / base_cache
+        cache_path.parent.mkdir(parents=True, exist_ok=True)
+        cache_path.write_bytes(base_bytes)
+        lock["files"].append({
+            "src": "modules/other/placeholder.md",
+            "dst": "dev/modules/architecture-review.md",
+            "verbatim": False,
+            "hash": "sha256:" + s._sha256_hex(b"pre-existing\n"),
+            "base_hash": "sha256:" + s._sha256_hex(base_bytes),
+            "base_cache": base_cache,
+        })
+        (target / "dev" / "modules").mkdir(parents=True, exist_ok=True)
+        (target / "dev" / "modules" / "architecture-review.md").write_text(
+            "pre-existing\n", encoding="utf-8")
+        (target / "dev" / ".cairn" / "cairn-lock.yml").write_text(
+            s._emit_lock_yaml(lock), encoding="utf-8")
+
+        capsys.readouterr()
+        rc = s.main(["upgrade", "--target", str(target), "--cairn-root",
+                     str(CAIRN_ROOT), "--adopt-module", self.NAME])
+        assert rc == 0
+        out = capsys.readouterr()
+        assert "dev/modules/architecture-review.md" in out.err
+        assert "already tracked under another roster entry" in out.err
+        assert "recorded 2 file(s)" in out.out
+        assert "1 already tracked under another roster entry" in out.out
+        lock2 = s.read_lockfile(target)
+        assert "dev/measurement/architecture_review.md" in {r["dst"] for r in lock2["files"]}
+        assert "dev/tools/code_map.py" in {r["dst"] for r in lock2["files"]}
+        assert (target / "dev/tools/code_map.py").read_bytes() == (
+            CAIRN_ROOT / "templates/modules/team-gated/code_map.py").read_bytes()
+        # the pre-existing record for the skipped destination is untouched
+        pre = next(r for r in lock2["files"]
+                   if r["dst"] == "dev/modules/architecture-review.md")
+        assert pre["src"] == "modules/other/placeholder.md"
