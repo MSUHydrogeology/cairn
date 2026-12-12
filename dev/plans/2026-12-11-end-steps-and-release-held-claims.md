@@ -1,7 +1,7 @@
 # Plan: End a declared step, and release held claims at any archive (#127, #129)
 
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-end-a-declared-step.md](../proposals/archive/2026-12-11-claude-end-a-declared-step.md) (#127) and [dev/proposals/archive/2026-12-11-claude-release-held-claims-at-any-archive.md](../proposals/archive/2026-12-11-claude-release-held-claims-at-any-archive.md) (#129), accepted at standard tier and planned together (Maintainer, 2026-12-11)
-**Status**: ready-to-implement
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/protected-surfaces.md` (shipped Python templates, including the work-intent tool and the Meter, are high-risk); `dev/rules/planning-board.md` > "Claims"; `dev/agent_collaboration.md` > "Plans", "Working tree and commits", "Verification" and "Cairn Plain Language"; `dev/rules/testing.md`
@@ -139,6 +139,19 @@ All four findings answered; the plan is revised in place and marked `ready-to-im
 4. **Noted, no change.** `--end` and `--current` inherit `stage_identity`'s transcript wait (up to about 5 s for a child session with the Meter enabled), as `--step` does today.
 
 What I checked for this answer: the review text at `55e6ccf52`, the warning output of my own `stage` call above, and the closeout steps in `dev/measurement/README.md` lines 10 to 16. I ran no tests.
+
+## Implementation closeout -- Antigravity -- 2026-12-12
+
+Commits on `0.11.1-dev`:
+- `3f941d73b` (`#127`): added `_run_declarations`, `_end_stage`, `_current_stage`, `--end`, and `--current` to `_intent/cli.py`, separated loaded-enabled from unavailable in `_meter/scan.py` `_main`, updated `work-intents.md`, both measurement READMEs, both collaboration guides, `tests/test_intents.py`, and `tests/test_meter.py`.
+- `613bb5994` (`#129`): removed the `agent` filter from `_archived_holds`, reordered `_cmd_auto_release`, added `_held_release_notes` and the promise line in `_intent/cli.py`, updated `work-intents.md`, and added any-session archive release and identity-warning tests in `tests/test_intents.py`.
+- `8a5eb6be1` (`#127` fix): updated `_run_declarations` in `_intent/cli.py` to return an empty list when `read_log(..., strict=True)` fails only because the unlinked ledger file does not exist (`FileNotFoundError`), keeping refusal for links and unreadable ledgers.
+
+Verification run on macOS with Python 3.13.13:
+- **Twins and integrity:** `cmp` was silent across `_intent/cli.py`, `_meter/scan.py`, and `work-intents.md` vs. their `dev/` installs; `install/verify_integrity.py --target .` passed (`157` files matched).
+- **Direct Meter stage check:** drove `intent.py stage` through declare `S1`, `--end`, and declare `S2`, then read the log with `dev/tools/_meter/stages.py`: `('tied', 'dev/plans/sample.md', 'S1')`, `('untied', None, None)`, and `('tied', 'dev/plans/sample.md', 'S2')`.
+- **Test graph:** ran the two directly changed test files through `test_graph.py run -n 2`: `tests/test_meter.py` passed (`56` collected cases in `1m33s` paired run, green in graph) and `tests/test_intents.py` passed (`55 passed in 63.37s`, green in graph). `test_graph.py coverage 2f14b50ca 8a5eb6be1` exited `0` (no incomplete comparisons). Under `dev/agent_collaboration.md` ("no wide run because a large file was touched") and `dev/rules/testing.md`, the remaining 19 indirect files returned by `test_graph.py select 2f14b50ca 8a5eb6be1` (triggered by edits to `dev/agent_collaboration.md`, `dev/.cairn/cairn-lock.yml`, and whole-file `_intent/cli.py` guards) are deferred to the batched graph refresh rather than run per commit.
+- **Prose checks:** `claim_check.py`, `link_check.py`, and `tests/check_cairn.py` exited `0` with zero issues.
 
 ## Plan costs
 
