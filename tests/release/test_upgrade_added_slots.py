@@ -28,9 +28,7 @@ What the tests hold the code to:
   unparseable adopter file into a clean merge.
 
 The tests run the real command line (`install/scaffold.py upgrade`) over a real
-install, with a second copy of `templates/` as the new Cairn release.  Two cases
-cannot reach the code that way and call it directly: the merge function's own
-result, and the review-only line, whose text is fixed in a real run.
+install, with a second copy of `templates/` as the new Cairn release.
 
 Guards:
 - install._scaffold.merge._capped_names
@@ -49,7 +47,7 @@ Guards:
 - install/scaffold.py
 
 Whole-file guard reasons:
-install/scaffold.py — every case runs this file by path as a subprocess (`run_scaffold`), so its loader decides each case's output.
+install/scaffold.py — each surviving test runs this file by path as a subprocess to exercise the plan and stage commands.
 
 Run from the cairn repo root:
     python -B dev/tools/test_graph.py run --files tests/release/test_upgrade_added_slots.py

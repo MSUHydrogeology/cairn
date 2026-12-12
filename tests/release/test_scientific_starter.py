@@ -1,6 +1,7 @@
 """Check the scientific starter's roster, ownership and supported promotion.
 
 Guards:
+- install/profiles/scientific-starter.yml
 - install._scaffold.cli.main
 - install._scaffold.config.expand_preset
 - install._scaffold.install.install_manifest
@@ -12,6 +13,7 @@ Guards:
 - templates/onboarding/scientific-starter.md
 
 Whole-file guard reasons:
+install/profiles/scientific-starter.yml — the tests pass this profile to each initial install and assert its roster and promotion.
 templates/core/AGENTS.md — the entry must route the starter to the available process.
 templates/core/dev/agent_collaboration.md — both rendered profiles and owner text are used.
 templates/core/dev/rules/testing.md — the projected rules must work without the graph.

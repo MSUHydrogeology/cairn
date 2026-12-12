@@ -414,6 +414,14 @@ The graph release tests require failed, stale, inadmissible and missing results 
 
 The admitted-artifact test compares the release ledger against the shipped artifact list. The ledger now records that promise in a Markdown comment. The three shipped measurement tools now state the results their existing installer tests check. They have no identical tracked copies or installed lock rows here. The token estimator prints its module docstring, so its promise is in `main`.
 
+### Batch 15
+
+I audited 84 whole-file declarations in ten release tests. Two names belonged to tests that moved out of the scaffold substrate file. Its one remaining case runs the public installer from another directory. Neither fixture imports or copies the integrity verifier or release security command, so I removed those guards. The scaffold's original reason for guarding the Code Map template described a byte comparison that moved. I kept the existing guard because the remaining test installs and plans from the template tree, and I could not rule out a read through that route.
+
+The graph port still reads all its core and language sources to identify the persisted facts cache. I corrected the reasons for its shared runner declarations. I also updated the skill upgrade and slot-upgrade descriptions to match the cases they still execute.
+
+The scientific starter test passes the real profile to each initial install. I added its file guard. A disposable profile edit changed the saved-pass data and file keys only with that declaration. Three release upgrade tests already respond to edits in their shared fixture through the saved support keys. I checked edits to `_apply_layout_migration`, `_commit` and `_make_pre_split`. All three keys changed with the original declarations, so I left the fixture guards as they were.
+
 ## Security Review inputs
 
 - The protected set above.

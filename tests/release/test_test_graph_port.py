@@ -32,8 +32,8 @@ dev/tools/_test_graph/languages/matlab/reader.py — the fixture copies the MATL
 dev/tools/_test_graph/core/store.py — the fixture copies the store and runner and calls them directly.
 dev/tools/_test_graph/languages/python/plugin.py — the fixture loads the plugin for launch and worker evidence.
 dev/tools/_test_graph/languages/python/runner.py — the fixture starts pytest through the runner and folds its results.
-dev/tools/_test_graph/languages/interpreted.py — the table every native runner's report check and the fixture's MATLAB run come through.
-dev/tools/_test_graph/core/runner.py — the runner interface the fixture's two runners follow.
+dev/tools/_test_graph/languages/interpreted.py — the copied shared runner layer participates in the graph commands and its source is included in the persisted-facts cache identity digest.
+dev/tools/_test_graph/core/runner.py — graph commands read this source as part of the persisted-facts cache identity digest.
 dev/tools/_test_graph/core/coverage.py — the fixture copies the coverage report implementation.
 dev/tools/_test_graph/languages/python/environment.py — the fixture copies the environment admission code.
 dev/tools/_test_graph/core/certify.py — the fixture copies the shared verdict code.

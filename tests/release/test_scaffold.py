@@ -35,12 +35,12 @@ Guards:
 - templates/modules/team-gated/code_map.py
 
 Whole-file guard reasons:
-templates/core/OPERATOR.md — complete installed copy, run-rules slot and entry-page word budget.
-templates/core/AGENTS.md — the test checks the installed copy's slots and a customized block across the whole file.
-templates/core/VENDOR.md — the test checks the wrapper installs by default as a whole file.
+templates/core/OPERATOR.md — the real core install renders this file and the starter install records the destination.
+templates/core/AGENTS.md — the test edits the installed file, checks a normal rerun preserves it and checks force replaces that edit.
+templates/core/VENDOR.md — the real core install renders this file and the starter install records the destination.
 templates/core/CHANGELOG.md — the test reads the installed heading with the project name substituted.
-templates/core/dev/README.md — the test reads the installed copy for the substituted project name.
-templates/modules/team-gated/code_map.py — the test compares the installed copy byte for byte with this file.
+templates/core/dev/README.md — the real core install renders this file and the starter install records the destination.
+templates/modules/team-gated/code_map.py — the test installs and plans from the source template tree. The guard stays because I could not rule out the source read.
 
 Run from the cairn repo root:
     python -B dev/tools/test_graph.py run --files tests/release/test_scaffold.py

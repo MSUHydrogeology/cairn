@@ -33,7 +33,7 @@ Guards:
 - templates/skills/_lib/meter.py
 
 Whole-file guard reasons:
-install/_scaffold/upgrade.py — the stage and apply refusals over a linked .gitignore, the skill-copy refresh and the stale-hash heal run through this file (protected: refusal path stays whole).
+install/_scaffold/upgrade.py — real stage and apply operations add and refresh skill copies, preserve adopter edits, and heal a stale recorded hash.
 templates/skills/_lib/_session/skill_copies.py — the receipt rules that decide refresh, preserve and refuse run in this whole file (protected: refusal path stays whole).
 templates/skills/_data/vendor_targets.yml — the upgrade makes copies per this whole target list.
 templates/skills/session-start/SKILL.md — the upgrade merges and records this whole file and the test checks the result.
@@ -47,7 +47,6 @@ Checks:
 - An upgrade that adds the skills records them in the lockfile and installs them into the vendor read-path. (bootstrap/UPGRADE.md:513-530)
 - The stage metadata for a new file holds only references to it, never its contents. (bootstrap/UPGRADE.md:530)
 - The skills ignore entry is written once, even when ``--apply`` seeds it again. (bootstrap/UPGRADE.md:513-520)
-- ``--stage`` and ``--apply`` refuse, and write nothing, when ``.gitignore`` is a link; ``--plan`` still writes nothing. (bootstrap/UPGRADE.md:513-520)
 - A verbatim file that matches upstream but records a stale hash is healed on apply. (bootstrap/UPGRADE.md:513-520)
 
 Run from the cairn repo root:
