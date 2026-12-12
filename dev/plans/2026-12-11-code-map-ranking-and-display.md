@@ -1,7 +1,7 @@
 # Plan: Code Map ranking and display escaping
 
 **Source proposal**: dev/proposals/archive/2026-12-11-claude-code-map-ranking-and-display.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-11
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md) (shipped Python templates), [Conventions](../rules/conventions.md)
@@ -205,3 +205,9 @@ The implementer reports 4 of 7 replay and 6 of 12 held-out word matches, versus 
 1. **What already exists?** The change reuses the existing text tokenizer, shape comparison and display encoder. The input walk and reader boundary are unchanged.
 2. **Is the arc complete?** The recorded replay, timings, installed-copy checks and documentation cover the plan. The early-error display boundary remains as stated above.
 3. **Is there a simpler set of changes?** The two private helpers isolate the posting index and one-query scoring. The measured shape step remains within the plan's three-second limit.
+
+## Implementation closeout -- Codex (Implementation) -- 2026-12-12
+
+The independent review found no remaining issue in the accepted changes. The corrected replay met both ranking thresholds, and the graph saved all four named Mac test files green. The installer check verified the shipped copy and lock row. The user guide and changelog record the measured ranking and the display bounds on processed scan results.
+
+Remaining: The prior busy-Mac parser-budget interruption did not recur in the measured comparisons. The separate parser report stays on the board. Home: [Step 14 parser-budget row](../PLANNING.md#v0111).
