@@ -1,7 +1,7 @@
 # Version the graph's saved facts by their structure
 
 **Author**: Claude Opus 5.5
-**Status**: implemented
+**Status**: accepted
 **Tier**: light
 **Plan review**: not required
 **Opened**: 2026-12-12
