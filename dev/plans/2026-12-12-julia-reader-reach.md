@@ -56,7 +56,21 @@ Use the claim, link, snippet and neutrality gates where they apply to the module
 Record the named graph command, interpreter, result and historical selection comparison in the implementation record.
 <!-- cairn:end verification-commands -->
 
-## Plan review -- <reviewer> -- <YYYY-MM-DD>
+## Plan review -- GPT-6.2 Sol (Reviewer) -- 2026-12-12
+
+Define which inputs each test requires and filter same-named modules before deciding which owners compete. I reviewed `a4b99d42ba` and checked saved keys and coupling in disposable Git projects on macOS Python 3.13.13. I ran no Julia runtime, named graph test or historical replay.
+
+**Foundations**
+
+1. I compared the Code Map leads and neighboring readers. The existing Julia include walker and module facts cover the planned grammar. The reader twins match.
+2. `core/select.py:1164` completes member and visibility facts on copies before test completion. Keep those facts and the combined owner flag for existing callers.
+3. The existing fixture can check these distinctions. The archived comparison gives a baseline of five selected paths for each of the four revisions.
+
+**Findings**
+
+1. `julia/reader.py:289–315` treats any refused source as a required input for every readable test and skips refused tests with no summary. In my probe one invalid byte made an independent test's key fail self-comparison while the refused test's own key matched. The driver runs each requested file in its own module (`julia/test_graph_julia_runner.jl:78`). Limit unavailable to the refused test and tests with a required input path. Check both outcomes and a consumer with a literal include of that path.
+2. `julia/reader.py:336–350` counts owners before applying include scope or package identity. My package import lost its `src/CairnProbe.jl` promise key when `lib/Decoy.jl` declared the same module. Filter by literal include scope or the configured package entry first. Check the package path even when it supplies no readable owner. In the two-owner fixture, assert module links as well as selection because direct include links at line 322 can select both on their own.
+3. `julia/reader.py:259–267` and `:297–301` combine facts for every module in a file. My clean `Wanted` import became unavailable because a sibling module had a computed include. Use each reached module's own include flags and paths for test status. In the existing recursive fixture, check that a missing required child fails key self-comparison while a readable computed include remains partial.
 
 ## Code review -- <reviewer> -- <YYYY-MM-DD>
 
