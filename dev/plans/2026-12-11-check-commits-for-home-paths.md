@@ -104,3 +104,36 @@ Read at `f69879800`. I re-measured the counts (166 slash-form and 5 hyphen-form 
 3. **Simpler?** Not found; the three parameterized test files are already minimal.
 
 **Not checked:** the planned code and tests, Windows, Linux, `verify_integrity.py`.
+
+## Security Review -- Claude Sonnet 5.5 (Security Reviewer, plan stage) -- 2026-12-11
+
+```
+Reviewed at: c4185de1b
+```
+
+**Findings**: raised (4 to fix in the plan, 2 for a Maintainer disposition)
+**Tier flag**: the Security Review floor is high (`dev/agent_collaboration.md` > "Model tier"; `dev/.cairn/model-selection-mapping.yml` lists Sonnet as medium). This review ran on Sonnet 5.5, below that floor. Treat it as a second read and re-run it at high if the Maintainer wants the floor met.
+
+Conclusion first: the refusals are fail-closed where the plan says, and the home path never reaches output by design. Four details let the check be skipped or let text through, and two risks are accepted by omission and should be named.
+
+**What I did.** I read the plan and the Internal review, then `conflict.py` (`_git_read`, `precommit_check_impl`, `_staged_blob_ids`), `content_scan.py` (`_root_api`, `scan_text`, `_parse_suppressions`, `load_audit_roots`, `AuditError`), and `tool_startup.py` (`load_source`, `_place_of`). I ran no code: none of the plan's code exists. Not checked: the planned tests, Windows, Linux, `verify_integrity.py`.
+
+**Answers to "For the Security Review"**
+
+1. **Mostly enough, with one change.** `content_scan.py` and `tool_startup.py` sit in the same tools folder as `git_read.py`, and anyone who can edit them can already edit `conflict.py`, so no new trust boundary opens. But the plan copies the weaker loader. `_git_read` uses `spec_from_file_location`, which reads and writes `__pycache__` bytecode. `content_scan._load_verified_git_read` uses `tool_startup.load_source`, which runs the file's bytes and never touches a bytecode cache. Use `load_source(..., register=True)`. That also fixes the Internal review's finding 1 (the `@dataclass` crash) and keeps the "never wedge a commit" promise.
+2. **No, one more path leaks (finding 1).**
+3. **Both are wider than intended in three places (findings 2, 3, 4).**
+
+**Findings** (each names what closes it)
+
+1. **Notes can carry the home path (answers 2).** Attacker: none needed; this is accidental leakage into the agent-read channel the plan protects. `AuditError` text includes the absolute manifest path (`load_audit_roots`: "manifest is missing: {manifest_path}"), `OSError` text names files, and "no pattern and the reason" could name the folder. The plan limits hits to path, line and id but is silent on the "check could not run" note. Satisfier: every note is a fixed sentence chosen from a short list; never exception text, never a `reason` built from the folder. Hit output also needs an escape rule for staged paths (control, bidi and non-ASCII shown as escapes, as `repr` does) and a cap on printed hits with a count of the rest. Staged filenames are attacker-chosen text read by agents.
+2. **One decoy can switch the whole check off.** The plan fails open on any exception. If that is one `try` around `check_commit_text`, a staged file that makes any detector raise skips the home-path check on every staged file. A file with NUL anywhere is also skipped for home-path, so appending one NUL byte hides a path. Satisfier: run the home-path scan first, per file, on the raw bytes (decode as UTF-8 with replacement, and also search the UTF-16 form), including files with NUL; isolate exceptions per file and per detector; report a failed instruction check as a note without dropping the home-path result. An over-limit blob gets the note the Internal review asked for, and is the same padding bypass; say so in the plan.
+3. **A marker can clear a whole file.** `_parse_suppressions` extends a `cairn-accept` to every line up to a `cairn-accept-end`, so one open and one close pair clears every home path in a Markdown file, in a comment no reader sees. The refusal text also tells an agent to add a marker, which makes that the easy way out. Satisfier: for `home-path`, honor line scope only (the marker's line and the next) and ignore block scope; in the refusal, name `~` first and the marker second ("only for a path that must stay"). Keep the existing behavior for the other ids.
+4. **The check is skipped when the staged list cannot be read.** D1 runs "right after the staged set is known", but `precommit_check_impl` returns 0 earlier when discovery fails (`staged is None`, for example Git below 2.45, which `git_read` refuses). The plan's own note covers a missing scanner; this silent-but-warned skip does not appear. Satisfier: one sentence in D1 saying so, and the same one-line note.
+
+**Residual risks for the Maintainer's disposition**
+
+- **Only the committer's own folder is known.** The hook cannot see another person's or another machine's home path (a different agent host, a contributor). It also misses other private text: emails, host names, tokens. A generic `/Users/<name>/` and `/home/<name>/` pattern would catch more but will refuse prose and examples with no way to clear them outside Markdown. The plan should say which it accepts.
+- **`git commit --no-verify` and a deleted hook bypass the hook.** The release check and `archive.py` are the backstop, as the plan has them. Say so in the module page bullet so no one reads the hook as the only gate.
+
+Two smaller notes. The policy files (roots, residual list, allowlist) are read from the working tree, while the content scanned is staged; a partial stage can disagree, which the plan already accepts. A scanner run time bound is absent (the audit has one, 120 s); a long staged line could stall a commit, so reuse `_MAX_WALL_SECONDS` and fail open with a note, after the home-path scan has run (finding 2).
