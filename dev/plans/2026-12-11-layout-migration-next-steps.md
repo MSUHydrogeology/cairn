@@ -1,7 +1,7 @@
 # Plan: Name the next step at each layout-migration refusal
 
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-layout-migration-next-steps.md](../proposals/archive/2026-12-11-claude-layout-migration-next-steps.md)
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/protected-surfaces.md` (the scaffold engine is high-risk); `dev/agent_collaboration.md` > "Review rules", "Working tree and commits" (functional prose by exact replacement), "Verification" and "Cairn Plain Language" rule 12; `dev/rules/testing.md`
@@ -26,6 +26,7 @@ I read the code at `765f934f4`.
 |---|---|
 | `layout_migration.pending` | Extended: returns the live receipt's SHA-256, or `None`. The `Promises:` block is rewritten and keeps the raise on unsafe state. |
 | `layout_migration.Transaction.check_receipt` | New public method, taken out of `apply`: refuse a receipt that differs from this plan's. |
+| `layout_migration.Transaction.check_ready` | New public method. Promises: check the receipt, staged payloads and live files without writing. Return whether the lock has been published. Resume and apply share this check. |
 | `upgrade._layout_replan` | New: the receipt block (choose the source, refuse a moved checkout, replan, raise on blocks), then `check_receipt`. Resume and `--apply` share it. |
 | `upgrade._layout_resume_lines` | New: the pending-transaction message. On any unexpected `Exception` it prints today's message. |
 | `upgrade._layout_reconcile_hint` | New: a read-only trial reconcile; it suggests a command only after a clean trial. |
@@ -208,7 +209,7 @@ I accept every finding from both reviews. The plan above is revised in place.
 
 - `f363fa383` stops the two installer entry points from writing bytecode. In a fresh clone, `scaffold.py --manifest` and `verify_integrity.py --target .` each exited 0 without `-B` or the bytecode environment variable. Git status stayed empty even with ignored paths shown.
 - `174dab7f6` prints the verified resume command and next step. `7c357b862` adds the reconcile suggestion and guide. `6c653871` keeps the same refusal in resume and apply when the source cannot supply a migration. A disposable public command probe checked both exit codes, the matching refusal and successful application of a printed `--to` command after the source advanced.
-- On macOS, Cairn Python 3.13.13 recorded 34 passes in 139.93 seconds in `tests/test_upgrade_layout_migration.py` at `7c357b862`. The same one-file graph run on the follow-up commit is in progress. Windows and the whole suite were not run.
+- On macOS, Cairn Python 3.13.13 recorded 34 passes in `tests/test_upgrade_layout_migration.py` at `7c357b862` in 139.93 seconds and at `6c653871` in 142.82 seconds. Windows and the whole suite were not run.
 - The macOS replay used a disposable copy of modflow_tools at `71d66b79` and Cairn at `7c357b862`. After the first stage, each action followed the printed instructions. The final migration exited 0, retired the receipt and preserved the moved file byte for byte. The clone containing the scratch reconciliation commit and migration output was retained.
 - On `69bf901b0..7c357b862`, coverage exited 0 and selection named 67 affected files, including the layout test file. The wider refresh belongs to the affected release test batches. Claim, link, snippet and neutrality checks on the implementation record passed.
 
@@ -225,12 +226,20 @@ planned symbols checked: `pending`, `Transaction.check_receipt`, `_layout_replan
 
 The new and changed public functions have `Promises:` blocks. The new helpers stay within their files. The output code reuses the existing cross-module `_display_name` helper. The only unplanned declarations are the pending workflow test and its command parser. The parser needs the optional `--to` that the existing `_receipt` digest matcher omits. `code_map.py --recommend` surfaced no reuse lead for either test declaration.
 
-## Implementation closeout -- <agent> -- <YYYY-MM-DD>
+## Response to code review — Codex — 2026-12-11
 
-Whether it works, what was not done, and where each leftover went. Write each
-leftover as `Remaining: <what>`, ending `Home: <issue, board row, proposal or
-the Maintainer's quoted word>`. What changed and the checks run go in the commit
-messages.
+1. **Fixed in `a9ba0261`.** A trial reconcile runs the existing read-only stage check on `.gitignore` before it prints the command. The disposable check showed that a directory there suppresses the suggestion and gives the same reason as direct stage. The suggested command staged successfully after removing the fixture directory.
+2. **Fixed in the same commit.** Resume and apply share the receipt, payload and live-file checks. Resume also checks for unsaved edits and gives the same recovery step as apply when applicable. A disposable check confirmed that a committed edit after stage leaves the receipt and edited file intact, names the same refusal as direct apply and prints no apply command.
+
+The fixes reuse existing validation without adding tests to the retained suite. Both probes and installer integrity passed on Mac with Cairn Python 3.13.13.
+
+## Implementation closeout — Codex — 2026-12-11
+
+The final `test_graph.py run --files tests/test_upgrade_layout_migration.py` at `a9ba0261` exited 0 and recorded 34 passes in 143.67 seconds, zero skips and zero failures. Python 3.13.13 on macOS. The coverage comparison `6c6538719..a9ba0261` exited 0. The adopter replay completed on the implementation before the review fixes. The two disposable checks covered the extra refusals on the final code. No Windows or whole-graph run was made.
+
+Remaining: the existing layout apply error path prints some exception text without escaping it. Home: the Step 7 layout apply output row on the [v0.11.1 board](../PLANNING.md).
+
+Remaining: the broader graph refresh. The one-file run reported 92 stale files outside its scope. Home: [release verification](../release/RELEASE_PROCESS.md).
 
 ## Plan costs
 
