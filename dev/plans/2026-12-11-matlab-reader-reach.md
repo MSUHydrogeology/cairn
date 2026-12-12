@@ -129,20 +129,23 @@ existing homes.
 
 <!-- cairn:end verification-commands -->
 
-## Plan review -- <reviewer> -- <YYYY-MM-DD>
+## Plan review -- Claude Sonnet 5.5 (Reviewer) -- 2026-12-11
 
-One review of the plan. Say what you did, what did not work, and what would fix
-it. The review is its findings and gives no verdict; the author answers each
-finding and moves the plan on. A review is about 300 words of the reviewer's own
-text.
+Read at `a8afb5fe9`. I checked the plan's claims against the tree and ran no code. Every twin pair I compared (`select.py`, `coupling.py`, `facts.py`, `matlab/reader.py`) is byte-identical (`cmp`). The line numbers match: `build_index` unpack near 1185, `result_keys` 2651 to 2653, `coupling.scan` 160 to 162, `coverage.py` 458, `complete_snapshot` from 482. The six return lines are real: Rust 346, Java 123, Fortran 260 and 345, Julia 308 and 363. I did not rerun the plan's two selection probes, so "a link selects only through a promise edit" rests on the author's word.
 
-**Foundations** (one line each):
+**Foundations**:
 
-1. **What already exists?** <check the planned symbols list against code that already does this, or part of it>
-2. **Is the arc complete?** <what else has to change for this to work end to end: callers, twins, shipped copies, documents>
-3. **Is there a simpler set of changes, including fewer tests?** <one that delivers the same thing>
+1. **What already exists?** The reuse is sound. `is_special` already gives class-wide guards in Python, and the plan reuses the idea through a separate link, not a new reader method. No near-copy found.
+2. **Is the arc complete?** Mostly. Consumers of `allImports` at `select.py` 1080, 1226, 1505 and 1567 take every tuple. The plan keeps the empty bound name out of `imports` only, so those four see `''`. I read them and none looks harmed, but the plan does not say so (finding 1). Commit 2 is also blocked on another proposal (finding 2).
+3. **Simpler set?** No. One parameterized case plus the coupling test is already few.
 
-A plan review does not reopen whether the idea should happen.
+**Findings**
+
+1. **Empty bound name in `allImports`.** `_reaches_name` (1567) keys a dict by bound name, so several inheritance links collide on `''`. This is harmless today. Satisfier: add one sentence to commit 1 saying `''` links are skipped wherever a bound name is looked up, and one cycle-fixture row (`A < B`, `B < A`) already covers `_guards`.
+2. **Commit 2 waits on #134, which has no plan.** The run-outcomes proposal is accepted, but no plan, owner or date is named. The `testPkg` row cannot go green until `tests/+lhmtest/TestCase.m` stops counting as a test. Satisfier: name the plan that carries #134 in "Order", and state that commit 2's other rows do not wait.
+3. **Partial widens what a saved pass can accept.** Before, `eval(x)` made the test unavailable and its pass was never accepted. After, it is accepted and can go stale after an edit to a computed target. That is the accepted Decision. The plan documents it (commit 3), but no check shows it. Satisfier: one row in the permanent case where a partial test stays selected by an edit to its literal targets and `key_mismatch` is empty, so the intent is pinned.
+4. **Open question, my recommendation: yes, print the count.** Partial passes are the only silent channel for a stale pass, and one summary line costs little. Wrong if declined: nobody notices the share growing. Satisfier: the Maintainer's answer; if yes, add the line and one assertion in commit 1.
+5. **Size claim.** "150 to 250 changed lines, not measured" covers two copies of about eleven files. Satisfier: drop the figure or restate it per copy.
 
 ## Code review -- <reviewer> -- <YYYY-MM-DD>
 
