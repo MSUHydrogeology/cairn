@@ -4,7 +4,7 @@ The skills widen Cairn's agent-instruction supply chain (an executable CLI + a
 trusted activation `description`), so security is a first-class acceptance gate:
 
 * **content-scan** over every agent-ingested artifact -- the canonical
-  ``SKILL.md`` sources *and* the rendered/installed copies *and* the CLI --
+  skill Markdown sources *and* the rendered/installed copies *and* the CLI --
   using the shipped ``content_scan`` tripwire (credential / exfiltration /
   prompt-injection patterns); a flag fails the build.
 * **no-network / bounded surface** -- the CLI opens no in-process socket, and
@@ -61,7 +61,7 @@ from install.scaffold import main, read_lockfile  # noqa: E402
 TEMPLATES_ROOT = CAIRN_ROOT / "templates"
 LIFECYCLE_SRC = TEMPLATES_ROOT / "skills" / "_lib" / "session.py"
 CONTENT_SCAN_SRC = TEMPLATES_ROOT / "modules" / "team-gated" / "content_scan.py"
-SKILL_SOURCES = sorted((TEMPLATES_ROOT / "skills").glob("*/SKILL.md"))
+SKILL_SOURCES = sorted((TEMPLATES_ROOT / "skills").glob("*/*.md"))
 
 pytestmark = pytest.mark.skipif(
     not LIFECYCLE_SRC.exists(), reason="templates/skills not available",
@@ -97,6 +97,7 @@ def test_installed_artifacts_pass_content_scan(tmp_path: Path):
     target = _scaffold(tmp_path)
     for rel in (
         ".agents/skills/session-start/SKILL.md",
+        ".agents/skills/session-start/drain.md",
         ".agents/skills/session-end/SKILL.md",
         "dev/tools/session.py",
     ):

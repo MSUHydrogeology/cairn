@@ -31,7 +31,7 @@ templates/modules/team-gated/content_scan.py — the test's flags are the scanne
 templates/core/ — the scan reads every line of each Markdown file installed from this tree.
 templates/modules/default-on/ — the scan reads every line of the claim-check, reflections and reflections-README documents installed from here (a folder, since a module document has no promise block).
 templates/skills/session-end/ — the scan reads every line of the installed `SKILL.md` from here.
-templates/skills/session-start/ — the scan reads every line of the installed `SKILL.md` from here.
+templates/skills/session-start/ — the scan reads every line of the installed `SKILL.md` and `drain.md` from here.
 """
 
 from __future__ import annotations

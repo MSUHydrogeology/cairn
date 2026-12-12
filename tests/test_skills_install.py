@@ -22,6 +22,7 @@ Guards:
 - install/_scaffold/install.py
 - templates/skills/_data/vendor_targets.yml
 - templates/skills/session-start/SKILL.md
+- templates/skills/session-start/drain.md
 - templates/skills/session-end/SKILL.md
 - templates/skills/_lib/session.py
 - templates/skills/_lib/git_read.py
@@ -33,6 +34,7 @@ Whole-file guard reasons:
 install/_scaffold/install.py — the binding writer and the link and denied-access refusals the test asserts run in this file (protected: refusal path stays whole).
 templates/skills/_data/vendor_targets.yml — the install makes copies per this whole target list.
 templates/skills/session-start/SKILL.md — the test compares the installed copy and its lock record's cache with this whole file.
+templates/skills/session-start/drain.md — the test checks the installed copy and its lock record's cache.
 templates/skills/session-end/SKILL.md — the test compares the installed copy and its lock record's cache with this whole file.
 templates/skills/_lib/session.py — the test checks the installed copy is verbatim and runs it read-only.
 templates/skills/_lib/git_read.py — the test checks the installed copy is verbatim.
@@ -81,6 +83,7 @@ pytestmark = pytest.mark.skipif(
 )
 
 SKILL_START = ".agents/skills/session-start/SKILL.md"
+DRAIN = ".agents/skills/session-start/drain.md"
 SKILL_END = ".agents/skills/session-end/SKILL.md"
 CLI = "dev/tools/session.py"
 METER = "dev/tools/meter.py"
@@ -105,7 +108,7 @@ def scaffolded(tmp_path: Path) -> Path:
 
 
 def test_skills_install_to_canonical_paths(scaffolded: Path):
-    for rel in (SKILL_START, SKILL_END, CLI, METER, GIT_READ):
+    for rel in (SKILL_START, DRAIN, SKILL_END, CLI, METER, GIT_READ):
         assert (scaffolded / rel).is_file(), f"missing installed artifact: {rel}"
     assert (scaffolded / METER).read_bytes() == (
         TEMPLATES_ROOT / "skills/_lib/meter.py").read_bytes()
@@ -130,7 +133,7 @@ def test_lockfile_records_skills_with_correct_cache_policy(scaffolded: Path):
 
     # The SKILL.md sources are substituted: base cache + base hash -> they ride
     # the same 3-way-merge upgrade path as core docs.
-    for rel in (SKILL_START, SKILL_END):
+    for rel in (SKILL_START, DRAIN, SKILL_END):
         rec = by_dst[rel]
         assert rec["verbatim"] is False
         assert "base_cache" in rec and "base_hash" in rec

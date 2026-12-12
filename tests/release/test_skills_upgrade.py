@@ -27,6 +27,7 @@ Guards:
 - templates/skills/_lib/_session/skill_copies.py
 - templates/skills/_data/vendor_targets.yml
 - templates/skills/session-start/SKILL.md
+- templates/skills/session-start/drain.md
 - templates/skills/session-end/SKILL.md
 - templates/skills/_lib/session.py
 - templates/skills/_lib/meter.py
@@ -36,6 +37,7 @@ install/_scaffold/upgrade.py — the stage and apply refusals over a linked .git
 templates/skills/_lib/_session/skill_copies.py — the receipt rules that decide refresh, preserve and refuse run in this whole file (protected: refusal path stays whole).
 templates/skills/_data/vendor_targets.yml — the upgrade makes copies per this whole target list.
 templates/skills/session-start/SKILL.md — the upgrade merges and records this whole file and the test checks the result.
+templates/skills/session-start/drain.md — the upgrade adds, copies and records this whole file.
 templates/skills/session-end/SKILL.md — the upgrade merges and records this whole file and the test checks the result.
 templates/skills/_lib/session.py — the test checks the verbatim hash policy and the stale-hash heal on this whole file.
 templates/skills/_lib/meter.py — the test checks the upgrade adds and records this whole verbatim file.
@@ -75,6 +77,7 @@ pytestmark = pytest.mark.skipif(
 )
 
 SKILL_START = ".agents/skills/session-start/SKILL.md"
+DRAIN = ".agents/skills/session-start/drain.md"
 METER = "dev/tools/meter.py"
 
 
@@ -101,7 +104,7 @@ def _install(target: Path) -> None:
 
 SKILL_END = ".agents/skills/session-end/SKILL.md"
 LIFECYCLE = "dev/tools/session.py"
-_SKILL_DSTS = {SKILL_START, SKILL_END, LIFECYCLE, METER}
+_SKILL_DSTS = {SKILL_START, DRAIN, SKILL_END, LIFECYCLE, METER}
 
 
 def _make_pre_skills(target: Path) -> None:
@@ -142,12 +145,17 @@ def test_pre_skills_apply_records_skills_in_lockfile_and_copies_them(tmp_path: P
     copied = target / ".claude/skills/session-start/SKILL.md"
     assert copied.is_file() and not copied.is_symlink()
     assert copied.read_bytes() == (target / SKILL_START).read_bytes()
+    drain_copy = target / ".claude/skills/session-start/drain.md"
+    assert (target / DRAIN).is_file()
+    assert drain_copy.is_file() and not drain_copy.is_symlink()
+    assert drain_copy.read_bytes() == (target / DRAIN).read_bytes()
     # Recorded in the lockfile (the whole point of #47).
     lock = s.read_lockfile(target)
     dsts = {r["dst"] for r in lock["files"]}
     assert _SKILL_DSTS <= dsts, f"missing from lock: {_SKILL_DSTS - dsts}"
     # Mergeable SKILL.md re-seeded its base cache; verbatim CLI did not.
     assert (target / "dev/.cairn/base" / SKILL_START).exists()
+    assert (target / "dev/.cairn/base" / DRAIN).exists()
     cli_rec = next(r for r in lock["files"] if r["dst"] == LIFECYCLE)
     assert cli_rec["verbatim"] is True and "base_cache" not in cli_rec
     assert (target / METER).read_bytes() == (
