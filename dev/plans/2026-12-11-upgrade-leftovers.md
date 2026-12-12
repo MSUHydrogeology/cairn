@@ -3,7 +3,7 @@
 <!-- claim-check-allow: dev/tools/run_security_verification.py, dev/collaboration_agreement.md, dev/tools/pulse.py -->
 
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-upgrade-leftovers.md](../proposals/archive/2026-12-11-claude-upgrade-leftovers.md)
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/protected-surfaces.md`; `dev/rules/testing.md`; `dev/agent_collaboration.md`
@@ -130,11 +130,6 @@ No test asserts the measured counts.
 
 Temporary checks: the modflow_tools replay at `771fcf08^`, a fresh-install scan and an LHM scan. Then the prose gates.
 
-Proposed paths:
-- `tests/test_upgrade_inventory_digests.py`
-- `tests/test_upgrade_lists_old_paths.py`
-- `tests/_release_tags.py`
-
 ## Plan review -- Claude Sonnet 5.5 (Reviewer) -- 2026-12-11
 
 I read the plan at `da02403e3` against the tree. I ran no test and no upgrade. Read-only checks I did run: the 61 `_RETIRED_INSTALLS` rows, all 15 distinct `replaced_by` targets exist in `install_manifest()` (205 paths), the `_RETIRED_INSTALLS` readers (only `upgrade.py:857`, `upgrade.py:4154` and the monkeypatch at `tests/test_upgrade_removes_retired_files.py:1229` unpack by position; other tests index by `row[1]`), `tests/` is an importable package, and the cited call sites and helpers exist (`_git_in_project` 3987, `_SPAN_VERSION` 1528, `--full-list` check 5802).
@@ -253,6 +248,18 @@ All findings in both reviews are accepted. The plan body above carries each disp
 - **Smaller points.** Accepted: names are decoded with `os.fsdecode`; a tracked file missing from the working tree (`None` from the safe read) is skipped silently.
 
 **Status.** No finding needs a Maintainer decision, and no accepted outcome is removed, so the plan moves to ready-to-implement.
+
+## Implementation evidence — Codex — 2026-12-11
+
+Commit `f0200893e` uses the shipped inventory digests. The first Mac graph run passed 207 tests and failed the new v0.10.1 integration case. That case tried to check inventory before applying the layout migration. Commit `d59e54ce6` fixed the fixture, and the corrected case passed in the next graph run.
+
+The new digest file passed all three cases with no skips on Mac and Linux under Python 3.13.13 and on Windows ARM64 under Python 3.13.17. Each host had the release tags. The Linux and Windows runs used clean disposable copies at `2f0e4c3c9`, each with its normal environment check. Commit `05753de49` classified the file as system-independent. The roster check passed and the file remains required on Mac.
+
+Commit `7d8fc959b` adds the old-path report. On Mac with Python 3.13.13, the graph recorded `tests/test_upgrade.py`, `tests/test_upgrade_lists_old_paths.py` and `tests/test_upgrade_removes_retired_files.py` green after 313 passes in 307.81 seconds. It reused the green digest file.
+
+Three disposable public `--plan --full-list` checks used the report from Part B. A fresh solo-greenfield install listed no references. The modflow_tools copy at `771fcf08^1` listed 36 file rows, including both expected references. The LHM copy started at `6a25b1bc`. It needed four old files from its own index and the installer’s printed ancestry reconciliation. I committed only the updated lock in the disposable copy at `51c56555b`. The reconciled scan listed 19 file rows, including all four expected references. The adopter copies omitted files outside the replay fixture, including archives and measurement data. I did not change either adopter's source checkout.
+
+Commit `03f54ba75` reports the Onboarding items actually added. On Mac with Python 3.13.13, the graph recorded `tests/test_upgrade.py`, `tests/test_module_board_offers.py` and `tests/test_onboarding_seed_roster.py` green after 247 passes in 291.36 seconds. It reused the green digest file. The coverage comparison `f0200893e^ 03f54ba75` exited 0. I ran no whole-graph update.
 
 ## Code review -- <reviewer> -- <YYYY-MM-DD>
 
