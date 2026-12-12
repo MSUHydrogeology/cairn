@@ -1288,18 +1288,24 @@ def _main():
             print(f"meter {receipt['status']}: {receipt['reason']}")
         return code
 
+    enabled_notice = False
     try:
         home = _fixed_user_home()
         config = load_config(home / ".cairn" / "meter.json")
     except Unavailable:
         status, code = "unavailable", 5
     else:
-        status = "disabled" if config is None or not config["enabled"] else "unavailable"
-        code = 0 if status == "disabled" else 5
+        if config is None or not config["enabled"]:
+            status, code = "disabled", 0
+        else:
+            status, code, enabled_notice = "unavailable", 5, True
     result = {"schema": "cairn-meter-foundation/1", "collection": status,
               "usage": {tool: "unknown" for tool in TOOLS}}
     if args.json:
         print(json.dumps(result, sort_keys=True))
+    elif enabled_notice:
+        print("meter: enabled; this command reads only the settings and collects nothing, so usage is unknown here. "
+              "Run `meter.py refresh --report` to collect and show it.")
     else:
         print(f"meter: {status}; usage remains unknown for all supported tools")
     return code

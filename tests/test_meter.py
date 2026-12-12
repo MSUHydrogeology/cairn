@@ -311,6 +311,27 @@ def test_a_disabled_consent_file_reads_nothing_and_reports_disabled(tmp_path, mo
     assert not (setup.home / ".cairn/meter").exists()
 
 
+def test_bare_status_reports_enabled_separately_from_unavailable(tmp_path, monkeypatch, capsys):
+    enabled = Setup(tmp_path / "enabled")
+    code_text, out_text = run_meter(enabled, monkeypatch, capsys)
+    assert code_text == 5
+    assert ("meter: enabled; this command reads only the settings and collects nothing, so usage is unknown here. "
+            "Run `meter.py refresh --report` to collect and show it.") in out_text
+
+    code_json, out_json = run_meter(enabled, monkeypatch, capsys, "--json")
+    assert code_json == 5
+    payload = json.loads(out_json)
+    assert payload["schema"] == "cairn-meter-foundation/1"
+    assert payload["collection"] == "unavailable"
+    assert payload["usage"] and set(payload["usage"].values()) == {"unknown"}
+
+    broken = Setup(tmp_path / "broken")
+    broken.write_private(broken.home / ".cairn/meter.json", b"{not valid json")
+    code_broken, out_broken = run_meter(broken, monkeypatch, capsys)
+    assert code_broken == 5
+    assert "meter: unavailable; usage remains unknown for all supported tools" in out_broken
+
+
 def _ratio(setup, monkeypatch, capsys):
     setup.stage(run_key("claude", "session", CLAUDE_SESSION), "C2")
     return refresh_after_work(setup, monkeypatch, capsys, "claude")

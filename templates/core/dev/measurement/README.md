@@ -63,7 +63,10 @@ them.
   selected logs and are unmeasured. `python dev/tools/meter.py refresh --report`
   prints the usage report (add `--json` for the same record as JSON) and joins
   only the current configured project from that successful refresh. Partial or failed runs return a closed
-  status and reason; an older report is never used as fallback. Full
+  status and reason; an older report is never used as fallback. `meter.py` with no
+  command exits 5 whenever the Meter is not disabled, including when it is
+  enabled and working, because this command collects nothing; use `refresh` to
+  check collection. Full
   handoff retains its separate locked pre-prune refresh.
   Add `--recover-recent` to recheck attribution of retained replies.
   That report can include verified totals alongside a partial-recovery label.
@@ -74,7 +77,7 @@ them.
   a one-way SHA-256 `run` fingerprint). Let the agent running the step use
   its native session identity. When the runtime does not supply it, use
   `--provider`, `--run-kind` and `--run` with the provider's native ID.
-  A delegated sub-agent also needs `--parent-session`. Where a runtime's sub-agent cannot supply its own ID, its parent declares its step before launching it and keeps that step until the sub-agent returns; the Meter then ties the sub-agent's replies to that step. If the parent moves to another step while the sub-agent runs, that sub-agent's later replies stay untied, because the Meter refuses to guess. A background sub-agent's Agent call returns its `agentId` at launch, so the parent may instead stage it with `--provider claude --run-kind agent --run <agentId> --parent-session <parent session>`; a foreground call returns the ID only when the sub-agent ends, so it cannot be staged in time. A sub-agent on a different plan replies to the parent's plan until it is staged, so start such a sub-agent in the background and stage it at once. Each summary (`cairn-meter-project/4`)
+  A delegated sub-agent also needs `--parent-session`. Where a runtime's sub-agent cannot supply its own ID, its parent declares its step before launching it and keeps that step until the sub-agent returns; the Meter then ties the sub-agent's replies to that step. If the parent moves to another step while the sub-agent runs, that sub-agent's later replies stay untied, because the Meter refuses to guess. A background sub-agent's Agent call returns its `agentId` at launch, so the parent may instead stage it with `--provider claude --run-kind agent --run <agentId> --parent-session <parent session>`; a foreground call returns the ID only when the sub-agent ends, so it cannot be staged in time. A sub-agent on a different plan replies to the parent's plan until it is staged, so start such a sub-agent in the background and stage it at once. When a step's work is done and the session goes on to other work, run `python dev/tools/intent.py stage --plan <plan> --end` after any sub-agent launched under that step returns (replies after `--end` are untied, including a running sub-agent's); a delegated sub-agent without its own ID must not run `--end`. For work outside any plan, declare a plain name such as `--plan maintenance --step upgrade`, and use `stage --current` to check this run's active or ended step. Each summary (`cairn-meter-project/4`)
   replaces `artifact` with `plan`, `step`, and `tie_status` (`"tied"`,
   `"untied"`, or `"before_run_tracking"`), adds `by_plan_step` (capped at 200
   entries plus an `other` overflow rollup), `by_plan`, `untied`,

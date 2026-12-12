@@ -228,6 +228,18 @@ def _archive_commit(root: Path, source: str) -> tuple[str, int]:
     return head, int(stamp.stdout.strip())
 
 
+def _run_declarations(run: str, log_path: Path):
+    """Return ``[(when, row)]`` stage declarations for ``run`` via strict read."""
+    declarations = []
+    for row in read_log(log_path=log_path, strict=True):
+        if row["event"] == "stage" and row["run"] == run:
+            when = datetime.fromisoformat(row["ts"].replace("Z", "+00:00"))
+            if when.tzinfo is None:
+                raise ValueError("this run has a stage without a timezone")
+            declarations.append((when, row))
+    return declarations
+
+
 def _close_archived_stage(run, plan, log_path):
     """End the captured declaration after the matching archive commit."""
     line = sys.stdin.readline(4096)
@@ -243,13 +255,7 @@ def _close_archived_stage(run, plan, log_path):
     # Fix the marker time before reading the stage log. A declaration made
     # while this operation finishes will sort after the marker.
     closed_at = datetime.now(timezone.utc)
-    declarations = []
-    for row in read_log(log_path=log_path, strict=True):
-        if row["event"] == "stage" and row["run"] == run:
-            when = datetime.fromisoformat(row["ts"].replace("Z", "+00:00"))
-            if when.tzinfo is None:
-                raise ValueError("this run has a stage without a timezone")
-            declarations.append((when, row))
+    declarations = _run_declarations(run, log_path)
     latest = max((when for when, _row in declarations), default=None)
     latest_rows = [row for when, row in declarations if when == latest]
     if latest_rows != [captured]:
@@ -261,20 +267,83 @@ def _close_archived_stage(run, plan, log_path):
     return write_stage(run=run, plan=plan, step=ARCHIVE_STAGE_END, ts=closed_at, log_path=log_path)
 
 
+def _end_stage(run: str, plan: str, log_path: Path):
+    """End this run's active step on ``plan``, or refuse without writing."""
+    safe_plan = validate_stage_name(plan, field="plan")
+    ended_at = datetime.now(timezone.utc)
+    declarations = _run_declarations(run, log_path)
+    if not declarations:
+        raise ValueError("this run has no step declared; nothing ended")
+    latest = max(when for when, _row in declarations)
+    latest_rows = [row for when, row in declarations if when == latest]
+    if len(latest_rows) != 1:
+        raise ValueError("this run has competing stage declarations at its latest time; nothing ended")
+    current = latest_rows[0]
+    if current["step"] == ARCHIVE_STAGE_END:
+        raise ValueError(f"this run's step on {current['plan']} has already ended; nothing ended")
+    if current["plan"] != safe_plan:
+        raise ValueError(
+            f"this run's current step is {current['plan']}, step {current['step']}; nothing ended"
+        )
+    if latest >= ended_at:
+        raise ValueError("the current declaration must precede the end marker; nothing ended")
+    return write_stage(run=run, plan=safe_plan, step=ARCHIVE_STAGE_END, ts=ended_at, log_path=log_path)
+
+
+def _current_stage(run: str, log_path: Path):
+    """Return ``(latest_row_or_None, status_line)`` describing ``run``'s latest declaration."""
+    declarations = _run_declarations(run, log_path)
+    if not declarations:
+        return None, "intent: no step declared for this run.\n"
+    latest = max(when for when, _row in declarations)
+    latest_rows = [row for when, row in declarations if when == latest]
+    if len(latest_rows) != 1:
+        raise ValueError("this run has competing stage declarations at its latest time")
+    current = latest_rows[0]
+    if current["step"] == ARCHIVE_STAGE_END:
+        return current, (
+            f"intent: step on {current['plan']} ended at {current['ts']} "
+            f"(run={current['run'][:12]}...).\n"
+        )
+    return current, (
+        f"intent: current step is {current['plan']}, step {current['step']}, "
+        f"declared at {current['ts']} (run={current['run'][:12]}...).\n"
+    )
+
+
 def _cmd_stage(args) -> int:
-    """``intent stage`` -- declare or end a stage for the current run."""
+    """``intent stage`` -- declare, inspect, or end a stage for the current run."""
     log_path = (
         Path(args.log_path) if args.log_path is not None else INTENTS_LOG_PATH
     )
+    if args.current:
+        if args.plan is not None:
+            sys.stderr.write("intent: --current takes no --plan.\n")
+            return 2
+    elif args.plan is None:
+        sys.stderr.write("intent: --plan is required with --step, --close-archive, and --end.\n")
+        return 2
     try:
         run_hash, provider, run_kind = stage_identity(
             args.provider, args.run_kind, args.run, args.parent_session)
+        if args.current:
+            current, line = _current_stage(run_hash, log_path)
+            if getattr(args, "json", False):
+                sys.stdout.write(json.dumps(current, ensure_ascii=True, sort_keys=True) + "\n")
+            else:
+                sys.stdout.write(line)
+            return 0
         if args.close_archive:
             record = _close_archived_stage(run_hash, args.plan, log_path)
+            action = "closed"
+        elif args.end:
+            record = _end_stage(run_hash, args.plan, log_path)
+            action = "ended"
         else:
             if args.step == ARCHIVE_STAGE_END:
                 raise ValueError("the archive end step is reserved")
             record = write_stage(run=run_hash, plan=args.plan, step=args.step, log_path=log_path)
+            action = "recorded"
     except (ValueError, OSError, RuntimeError) as exc:
         sys.stderr.write(f"intent: {exc}\n")
         return 2
@@ -284,7 +353,6 @@ def _cmd_stage(args) -> int:
         )
     else:
         kind_note = f", kind={run_kind}" if run_kind is not None else ""
-        action = "closed" if args.close_archive else "recorded"
         sys.stderr.write(
             f"intent: stage {action} (plan={record.plan!r}, "
             f"step={record.step!r}, run={record.run[:12]}...{kind_note}).\n"
@@ -775,11 +843,11 @@ def _build_parser():
 
     p_stage = sub.add_parser(
         "stage",
-        help="Record an active plan/step stage declaration for the current run.",
+        help="Record, inspect, or end the active plan/step stage declaration for the current run.",
     )
     p_stage.add_argument(
-        "--plan", required=True,
-        help="Relative forward-slash plan path or identifier.",
+        "--plan", default=None,
+        help="Relative forward-slash plan path or identifier (required with --step, --close-archive, or --end).",
     )
     stage_action = p_stage.add_mutually_exclusive_group(required=True)
     stage_action.add_argument(
@@ -789,6 +857,14 @@ def _build_parser():
     stage_action.add_argument(
         "--close-archive", action="store_true",
         help="Close the stage captured on stdin after its document's archive commit.",
+    )
+    stage_action.add_argument(
+        "--end", action="store_true",
+        help="End this run's active step on --plan so later work stays untied.",
+    )
+    stage_action.add_argument(
+        "--current", action="store_true",
+        help="Print this run's active or ended step without writing to the log.",
     )
     p_stage.add_argument(
         "--run", default=None,

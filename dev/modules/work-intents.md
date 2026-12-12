@@ -33,6 +33,16 @@ local and screen any shared summary for private or unrelated text.
 - `python dev/tools/intent.py release <id>` closes a claim by hand.
 - `python dev/tools/intent.py stage --plan <plan> --step <step>` declares the
   plan step a run is working on, so the meter can put its cost on that plan.
+  Run `python dev/tools/intent.py stage --plan <plan> --end` when that step's
+  work is done and the session moves on to other work; replies after `--end`
+  are untied, including those of a subagent still running under that step, so
+  end the step after it returns. A delegated agent that cannot supply its own
+  ID does not run `--end`, because it would end its parent's step. The
+  archive closeout's `stage --close-archive` already ends the archive step, so
+  run `--end` only for a step that close did not end. Unplanned work may use
+  a plain name such as `--plan maintenance --step upgrade`. Run
+  `python dev/tools/intent.py stage --current` to see this run's active step,
+  or when it ended.
   A delegated agent's own log is read to find its run only when the
   meter's consent file `~/.cairn/meter.json` is enabled; otherwise the step is
   recorded for the parent session, and the tool says so.

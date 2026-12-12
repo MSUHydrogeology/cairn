@@ -295,7 +295,7 @@ A proposal's header and Decision summary are rewritten to stay current and every
 
 A non-trivial accepted standard or heavy proposal gets a plan. A light proposal gets none, however wide the work. Split a large proposal into several plans, each one change a reviewer can hold in one read, such as shipping a tool apart from retiring a module. A plan is revised in place.
 
-Each agent working on a plan step declares it first, so its cost lands in the plan's cost table: `python dev/tools/intent.py stage --plan <plan> --step <step>` (see the [Meter instructions](measurement/README.md) if the runtime does not supply its ID). Where a runtime's subagent cannot supply its own ID, its parent declares its step before launching it and keeps that step until the subagent returns.
+Each agent working on a plan step declares it first, so its cost lands in the plan's cost table: `python dev/tools/intent.py stage --plan <plan> --step <step>` (see the [Meter instructions](measurement/README.md) if the runtime does not supply its ID), and ends it with `--end` when the session moves on to other work. Where a runtime's subagent cannot supply its own ID, its parent declares its step before launching it and keeps that step until the subagent returns.
 
 Archive a finished plan using the [measurement closeout steps](measurement/README.md#what-belongs-here). For a finished proposal or strategy note, run `python dev/tools/archive.py <files>` from the checkout root. The tool checks each document's status, moves it with `git mv`, and repoints tracked files that cite or link to it. Commit the result with its paths.
 

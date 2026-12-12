@@ -131,14 +131,14 @@
     },
     {
       "dst": "dev/agent_collaboration.md",
-      "hash": "sha256:fd0d54ef66caa74e7e86ae45a5abeb8f395bd751fadfa23814d32e0aed2d16a0",
+      "hash": "sha256:abb3220def6cdc51dea21d7b2c21e3b45042501244724b37deb25afa555ef5c8",
       "src": "core/dev/agent_collaboration.md",
       "unrecoverable_base": true,
       "verbatim": false
     },
     {
       "dst": "dev/measurement/README.md",
-      "hash": "sha256:ba645b76a23a833ca77a16e557b5ce36fc4a92d79551f0583701007f7210a9f9",
+      "hash": "sha256:fe3f3567ed6cdbdf0a4e7d97ceebcae43da9916963774681010082ec93577701",
       "src": "core/dev/measurement/README.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -257,7 +257,7 @@
     },
     {
       "dst": "dev/modules/work-intents.md",
-      "hash": "sha256:3cc968c6531225035225af6fac3f407851c3e7c4e3fa9d5883cf785f81d2ecac",
+      "hash": "sha256:2dff0bb24bae75156625c39cc4431aba6f6bc1ec9eff354dda7dc3b17f1a4262",
       "src": "modules/default-on/work-intents.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -338,8 +338,9 @@
       "verbatim": true
     },
     {
+      "base_hash": "sha256:b1c62b305b89cb0b540bde7599dd3217a3cbebc0e5e5258d30bd234bb30ae113",
       "dst": "dev/tools/_intent/cli.py",
-      "hash": "sha256:b1c62b305b89cb0b540bde7599dd3217a3cbebc0e5e5258d30bd234bb30ae113",
+      "hash": "sha256:02ed6def90efa8539431318cef5dcc9703cf0ae7685a0512ca6b7e43c7ff1cba",
       "src": "modules/team-gated/_intent/cli.py",
       "verbatim": true
     },
@@ -419,7 +420,7 @@
     {
       "base_hash": "sha256:d89ef1f1fd462a4034541beafae74a14b9eede39af5904d9c02e858909063423",
       "dst": "dev/tools/_meter/scan.py",
-      "hash": "sha256:cb75799240ac1b1a255a5cb9cbd8886cb1b6a35f0d7bcfc389e23986f97c054f",
+      "hash": "sha256:7b7c5c883b4923e4c37d1a04059db8139c601ae710e0af184777fd603e34001b",
       "src": "skills/_lib/_meter/scan.py",
       "verbatim": true
     },

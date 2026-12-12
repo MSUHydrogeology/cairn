@@ -209,6 +209,7 @@ def test_archive_close_ends_only_the_captured_run_after_the_exact_commit(repo):
                            input_text=captured, CODEX_THREAD_ID=thread)
 
     original = declare("archiving-thread")
+    assert repo.intent("stage", "--plan", plan, "--end", CODEX_THREAD_ID="archiving-thread").returncode == 0
     other = declare("other-thread", step="review")
     (repo.root / archived).parent.mkdir()
     repo.git("mv", "--", plan, archived)
@@ -302,6 +303,81 @@ def test_stage_names_its_run_kind_and_warns_when_a_subagent_cannot_name_itself(r
                         "--run-kind", "agent", "--run", "agent-native-2", "--parent-session", session)
     assert named.returncode == 0, named.stderr
     assert "cannot supply its own ID" not in named.stderr
+
+
+def test_end_closes_the_current_step_and_current_reports_each_state(repo):
+    env = {"CODEX_THREAD_ID": "codex-stage-end-test"}
+    empty_text = repo.intent("stage", "--current", **env)
+    assert empty_text.returncode == 0 and "no step declared" in empty_text.stdout
+    empty_json = repo.intent("stage", "--current", "--json", **env)
+    assert empty_json.returncode == 0 and json.loads(empty_json.stdout) is None
+
+    declared = repo.intent("stage", "--plan", "dev/plans/p.md", "--step", "S1", "--json", **env)
+    assert declared.returncode == 0, declared.stderr
+    decl_row = json.loads(declared.stdout)
+
+    cur_declared = repo.intent("stage", "--current", **env)
+    assert cur_declared.returncode == 0
+    assert "dev/plans/p.md" in cur_declared.stdout and "S1" in cur_declared.stdout and "declared at" in cur_declared.stdout
+    cur_json = repo.intent("stage", "--current", "--json", **env)
+    assert cur_json.returncode == 0 and json.loads(cur_json.stdout) == decl_row
+
+    ended = repo.intent("stage", "--plan", "dev/plans/p.md", "--end", "--json", **env)
+    assert ended.returncode == 0, ended.stderr
+    end_row = json.loads(ended.stdout)
+    assert (end_row["event"], end_row["run"], end_row["plan"], end_row["step"]) == (
+        "stage", decl_row["run"], "dev/plans/p.md", "cairn-internal/archive-stage-end"
+    )
+    assert datetime.datetime.fromisoformat(end_row["ts"]) > datetime.datetime.fromisoformat(decl_row["ts"])
+
+    cur_ended = repo.intent("stage", "--current", **env)
+    assert cur_ended.returncode == 0 and "ended at" in cur_ended.stdout
+    cur_ended_json = repo.intent("stage", "--current", "--json", **env)
+    assert cur_ended_json.returncode == 0 and json.loads(cur_ended_json.stdout) == end_row
+
+
+@pytest.mark.parametrize("case", [
+    "no-step",
+    "another-plan",
+    "already-ended",
+    "future-declaration",
+    "missing-plan",
+    "plan-with-current",
+])
+def test_end_and_current_stage_refusals(repo, case):
+    env = {"CODEX_THREAD_ID": "codex-stage-refusal-test"}
+    if case == "no-step":
+        args = ("stage", "--plan", "dev/plans/p.md", "--end")
+    elif case == "another-plan":
+        assert repo.intent("stage", "--plan", "plan-A", "--step", "S1", **env).returncode == 0
+        assert repo.intent("stage", "--plan", "plan-B", "--step", "S2", **env).returncode == 0
+        args = ("stage", "--plan", "plan-A", "--end")
+    elif case == "already-ended":
+        assert repo.intent("stage", "--plan", "dev/plans/p.md", "--step", "S1", **env).returncode == 0
+        assert repo.intent("stage", "--plan", "dev/plans/p.md", "--end", **env).returncode == 0
+        args = ("stage", "--plan", "dev/plans/p.md", "--end")
+    elif case == "future-declaration":
+        seed = json.loads(repo.intent("stage", "--plan", "dev/plans/p.md", "--step", "S1", "--json", **env).stdout)
+        future_row = {**seed, "ts": _iso(days_ago=0, hours_ago=-1), "step": "S2"}
+        with repo.log.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(future_row) + "\n")
+        args = ("stage", "--plan", "dev/plans/p.md", "--end")
+    elif case == "missing-plan":
+        assert repo.intent("stage", "--plan", "dev/plans/p.md", "--step", "S1", **env).returncode == 0
+        args = ("stage", "--end")
+    else:
+        assert repo.intent("stage", "--plan", "dev/plans/p.md", "--step", "S1", **env).returncode == 0
+        args = ("stage", "--plan", "dev/plans/p.md", "--current")
+
+    before = repo.log.read_bytes() if repo.log.exists() else b""
+    refused = repo.intent(*args, **env)
+    assert refused.returncode == 2
+    after = repo.log.read_bytes() if repo.log.exists() else b""
+    assert after == before
+    if case == "another-plan":
+        assert "plan-B" in refused.stderr and "S2" in refused.stderr
+    elif case == "already-ended":
+        assert "already ended" in refused.stderr
 
 
 def test_the_commit_hook_warns_about_an_unclaimed_file_and_never_blocks(repo):
