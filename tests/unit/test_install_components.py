@@ -21,27 +21,81 @@ Guards:
 - install._scaffold.cli.build_arg_parser
 - install._scaffold.cli.main
 - install._scaffold.security._assert_safe_write
+- install._scaffold.config.spec_applies
+- install._scaffold.config.duplicate_destinations
+- install._scaffold.config._SKILLS_MAPPINGS
+- install._scaffold.config.installed_skills
+- install._scaffold.config.expand_preset
+- install._scaffold.config.strip_conditional_regions
+- install._scaffold.config.prose_axes
+- install._scaffold.install.install_manifest
+- install._scaffold.install.resolve_forge
+- install._scaffold.install.trusted_upstream
+- install._scaffold.install.install_onboarding
+- install._scaffold.install._extract_seed_tasks
+- install._scaffold.install._render_onboarding_slot
+- install._scaffold.install._rendered_onboarding_overlay
+- install._scaffold.install._substitute_slot
+- install._scaffold.install._render_module_task_overlay
+- install._scaffold.install._module_task_blocks
+- install._scaffold.install.install_board_tokens
+- install._scaffold.install.write_install_lockfile
+- install._scaffold.lockfile.read_lockfile
+- install._scaffold.lockfile._emit_lock_yaml
+- install._scaffold.lockfile._LIVING_STATE_DSTS
+- install/profiles/solo-greenfield.yml
+- install/profiles/collaborative-team.yml
+- install/profiles/high-rigor-legacy.yml
 - templates/core/AGENTS.md
 - templates/core/OPERATOR.md
 - templates/core/VENDOR.md
 - templates/core/dev/README.md
+- templates/core/dev/PLANNING.md
 - templates/modules/team-gated/code_map.py
+- templates/onboarding/solo-greenfield.md
+- templates/onboarding/collaborative-team.md
+- templates/onboarding/high-rigor-legacy.md
 
 Whole-file guard reasons:
+install/profiles/solo-greenfield.yml — use the shipped profile to resolve the solo roster and onboarding axes.
+install/profiles/collaborative-team.yml — use the shipped profile to resolve the collaborative roster and onboarding axes.
+install/profiles/high-rigor-legacy.yml — use the shipped profile to resolve the legacy roster and onboarding axes.
 templates/core/AGENTS.md — every section contributes to the installed entry-page budget.
 templates/core/OPERATOR.md — compare the complete installed copy and check the run-rules slot.
 templates/core/VENDOR.md — the installed wrapper contributes to the entry-page budget.
 templates/core/dev/README.md — the installed document renders the supplied project name.
+templates/core/dev/PLANNING.md — the installed board carries the slot whose seeded tasks are counted.
 templates/modules/team-gated/code_map.py — compare the installed twin byte for byte.
+templates/onboarding/solo-greenfield.md — count all the tasks seeded by this preset.
+templates/onboarding/collaborative-team.md — count all the tasks seeded by this preset.
+templates/onboarding/high-rigor-legacy.md — count all the tasks seeded by this preset.
 """
 
 from __future__ import annotations
 
+import re
+import shutil
 import textwrap
 from pathlib import Path
 
 import pytest
 
+from install._scaffold.config import (
+    ANY_FORGE,
+    InstallSpec,
+    expand_preset,
+    prose_axes,
+    spec_applies,
+    strip_conditional_regions,
+)
+from install._scaffold.install import (
+    install_board_tokens,
+    install_manifest,
+    install_onboarding,
+    resolve_forge,
+    trusted_upstream,
+    write_install_lockfile,
+)
 from install.scaffold import (
     _DEFAULT_ON_MODULES,
     create_dev_tree,
@@ -52,6 +106,7 @@ from install.scaffold import (
     install_modules,
     install_optional,
     load_config,
+    read_lockfile,
     select_optional_templates,
     substitute_tokens,
 )
@@ -576,3 +631,146 @@ class TestCLI:
             assert main(["--config", str(cfg), *route]) != 0
             assert "unknown module(s): no-such-module" in capsys.readouterr().err
         assert list(tmp_path.iterdir()) == [cfg]
+
+
+FORGES = ("github", "gitlab")
+
+
+def test_spec_applies_rules() -> None:
+    plain = InstallSpec("a", "b")
+    gh = InstallSpec("a", "b", forge="github")
+    assert spec_applies(plain, None) and spec_applies(plain, "gitlab")
+    assert spec_applies(gh, "github")
+    assert not spec_applies(gh, "gitlab") and not spec_applies(gh, None)
+    assert spec_applies(gh, ANY_FORGE)
+
+
+@pytest.mark.parametrize("value, expected", [
+    ("github", "github"), (" GitLab ", "gitlab"), (None, None), ("", None),
+    ("github/../x", None), ("bitbucket", None), (True, None),
+])
+def test_resolve_forge_returns_only_the_two_literals(value, expected) -> None:
+    assert resolve_forge(value, warn=False) == expected
+
+
+def test_catalog_stays_whole() -> None:
+    dsts = {dst for _src, dst, _v in install_manifest(None)}
+    assert {f"dev/tools/bootstrap_{f}_labels.py" for f in FORGES} <= dsts
+    assert install_manifest(None, forge="github") == install_manifest(None)
+    mapped = trusted_upstream(TEMPLATES.parent).src_for_dst
+    assert {f"dev/tools/bootstrap_{f}_labels.py" for f in FORGES} <= set(mapped)
+
+
+@pytest.mark.parametrize("forge, expected", [
+    ("github", ["github"]), ("gitlab", ["gitlab"]), (None, []),
+    (ANY_FORGE, ["github", "gitlab"]),
+])
+def test_manifest_with_a_module_list_filters(forge, expected) -> None:
+    rows = install_manifest(["issue-capture"], forge=forge)
+    got = [f for f in FORGES
+           if any(d == f"dev/tools/bootstrap_{f}_labels.py" for _s, d, _v in rows)]
+    assert got == expected
+
+
+def test_the_published_manifest_lists_no_activation_helper() -> None:
+    rows = install_manifest(modules=None)
+    assert not [r for r in rows
+                if "onboarding_activate" in r[1] or "_onboarding/" in r[1]
+                or "onboarding_activate" in r[0] or "_onboarding/" in r[0]]
+    assert rows, "control: the manifest is not empty"
+
+
+# Declared exception (internal hook): Hook: config._SKILLS_MAPPINGS monkeypatched to add a second row for one destination; shipped tables have no duplicate and no public call builds one.
+def test_install_manifest_refuses_a_duplicate_destination(monkeypatch):
+    # The published manifest -- and the lockfile
+    # derived from it -- must refuse two rows for one destination.
+    import install._scaffold.config as config  # noqa: PLC0415
+    import install._scaffold.install as inst  # noqa: PLC0415
+    dup = config._SKILLS_MAPPINGS + (
+        ("skills/_lib/session.py", "dev/tools/board.py", True),)
+    monkeypatch.setattr(config, "_SKILLS_MAPPINGS", dup)
+    with pytest.raises(ValueError, match="destination-ownership conflict"):
+        inst.install_manifest()
+
+
+ONBOARDING_TASK_COUNTS = {"solo-greenfield": 10, "collaborative-team": 14,
+                          "high-rigor-legacy": 15}
+BOARD_SOURCE = "core/dev/PLANNING.md"
+BOARD_TOOL_SOURCE = "skills/_lib/board.py"
+BOARD_TOOL_DESTINATION = "dev/tools/board.py"
+
+
+def _onboarding_profile(preset: str | None):
+    if preset is None:
+        return {"project_name": "InstallTimeOnboarding", "test_command": "pytest"}, ["reflections"], {}
+    profile = load_config(TEMPLATES.parent / "install" / "profiles" / f"{preset}.yml")
+    modules, summary = expand_preset(profile)
+    tokens = {name: profile[name] for name in ("project_name", "test_command")}
+    return tokens, modules, summary["axes"]
+
+
+def _seed_board(target, preset, tokens, modules, axes):
+    create_dev_tree(target)
+    raw = (TEMPLATES / BOARD_SOURCE).read_text(encoding="utf-8")
+    content = strip_conditional_regions(substitute_tokens(raw, tokens), prose_axes(preset, axes))
+    board = target / "dev" / "PLANNING.md"
+    board.write_text(content, encoding="utf-8", newline="\n")
+    results = install_onboarding(TEMPLATES, target, preset, modules=modules, axes=axes, seed_tasks=True)
+    assert any(path == board and status == "installed" for path, _, _, status in results)
+    return board
+
+
+@pytest.mark.parametrize("preset", ONBOARDING_TASK_COUNTS)
+def test_onboarding_seeds_the_pinned_number_of_tasks(tmp_path: Path, preset: str) -> None:
+    tokens, modules, axes = _onboarding_profile(preset)
+    planning = _seed_board(tmp_path, preset, tokens, modules, axes).read_text(encoding="utf-8")
+    start = planning.index("<!-- cairn:slot onboarding-tasks -->")
+    slot = planning[start:planning.index("<!-- cairn:end onboarding-tasks -->", start)]
+    tasks = re.findall(r"^\* \[ \]", slot, re.MULTILINE)
+    module_tasks = re.findall(r"^\* \[ \] \*\*[^*]+\*\* —", slot, re.MULTILINE)
+    assert len(tasks) - len(module_tasks) == ONBOARDING_TASK_COUNTS[preset]
+
+
+class TestInstallLockfileRecordsKeepTheirShape:
+    RECORD_KEYS = {"base_cache", "base_hash", "dst", "hash", "living_state",
+                   "src", "verbatim"}
+    TOP_KEYS = {"board_offers", "cairn_commit", "cairn_version", "files",
+                "modules", "optional_templates", "profile", "schema",
+                "source_licenses", "source_repository", "tokens"}
+
+    @pytest.mark.parametrize("preset", (*ONBOARDING_TASK_COUNTS, None))
+    def test_a_fresh_installs_lockfile_has_the_expected_key_sets(
+            self, tmp_path: Path, preset: str | None) -> None:
+        target = tmp_path / "project"
+        target.mkdir()
+        templates = tmp_path / "templates"
+        tokens, modules, axes = _onboarding_profile(preset)
+        _seed_board(target, preset, tokens, modules, axes)
+
+        # The real living board and one real verbatim tool supply both record types.
+        sources = [BOARD_SOURCE, BOARD_TOOL_SOURCE]
+        if preset:
+            sources.append(f"onboarding/{preset}.md")
+        optional = select_optional_templates(axes)
+        sources.extend(source for source, _ in optional)
+        for relative in sources:
+            dst = templates / relative
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(TEMPLATES / relative, dst)
+        tool = target / BOARD_TOOL_DESTINATION
+        tool.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(templates / BOARD_TOOL_SOURCE, tool)
+        install_optional(templates, target, tokens, optional)
+
+        assert write_install_lockfile(
+            target, TEMPLATES.parent, templates, tokens=tokens, modules=modules, optional=optional,
+            profile={"preset": preset, "axes": axes}, onboarding_preset=preset,
+            board_offers=install_board_tokens(modules, preset=preset),
+        ) is not None
+        lock = read_lockfile(target)
+        assert lock is not None
+        assert set(lock) == self.TOP_KEYS
+        keys: set[str] = set()
+        for record in lock["files"]:
+            keys |= set(record)
+        assert keys == self.RECORD_KEYS
