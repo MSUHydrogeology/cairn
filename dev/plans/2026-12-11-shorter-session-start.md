@@ -10,9 +10,6 @@
 
 Cut the session-start skill from about 3,745 to about 1,400 words by moving drain mode into `drain.md` beside it, and show its setup offers as one numbered list in the orientation summary, rules re-read first.
 
-Proposed paths:
-- `templates/skills/session-start/drain.md`
-
 ## What exists
 
 - **The skill** and its byte-identical twin under `.agents/skills/session-start/`. Drain, section 4, is 1,984 of its words (at `b8a79f5b4`).
