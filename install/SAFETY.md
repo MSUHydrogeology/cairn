@@ -287,19 +287,26 @@ itself through `_assert_safe_write` and `read_regular_bytes`; when git cannot be
 relied on to answer, it stops and names `--force` instead of guessing.
 
 **Residual risk: Git administration and the pointer to it are trusted inputs.**
-The scaffold stores `cairn/local-env.json` under the per-worktree path reported
-by `git rev-parse --absolute-git-dir`. Session routines use the selected
+The scaffold and `session.py environment init` share the writer that stores
+`cairn/local-env.json` under the per-worktree path reported by
+`git rev-parse --absolute-git-dir`. Session routines use the selected
 program at `session-start`, `session-end --handoff`, and when resolving an
 optional intent tool. They reject links and reparse points in the `.git` entry
-or binding path, malformed or unreadable state, and an interpreter tracked by
-the project. The binding remains an operational choice, not an authenticated
+or binding path and malformed or unreadable state. The interpreter path is
+kept as started, so a virtual environment's linked Python can find its packages.
+The check refuses an interpreter if Git tracks the executable, a link on the
+way to it, or any file in its virtual or Conda environment. The binding remains
+an operational choice, not an authenticated
 Python identity or provenance check: any absolute, present, executable regular
 file that passes the shape checks can run with the operator's permissions.
 Copying the Git administration directory can carry its binding and sections,
 and a regular `.git` pointer delivered with project files can direct Git to
 administration that contains the whole record. Treat either origin as trusted;
-after copying, remove the per-worktree `cairn/local-env.json` and rerun the
-scaffold install to rebind; this also clears the sections. Any agent can record
+after copying, remove the per-worktree `cairn/local-env.json` to clear its
+sections, then run `python dev/tools/session.py environment init` and use the
+confirmation command it prints. For a valid record, `environment init --replace`
+previews a change only to its interpreter. This is also how the installer's
+`--force` handles an existing record. Any agent can record
 a program that later sessions run; the only gate is the chat confirmation rule
 and the checks when the program is used. Credential-location checks catch common
 secret forms, not every secret.

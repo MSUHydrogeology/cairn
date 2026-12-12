@@ -4,7 +4,8 @@
 
 Every write/removal the scaffold engine performs **into an adopter's target
 tree** must route its destination through a containment guard before touching
-disk. The guards are the Stage-1 leaf `install/_scaffold/security.py`:
+disk. For writes into the checkout, the guards are in the Stage-1 leaf
+`install/_scaffold/security.py`:
 
 - **`_assert_safe_write(dst, target)`** — ordinary writes; refuses a symlinked
   destination, a symlinked parent, or a path resolving outside `target`.
@@ -29,14 +30,13 @@ Reads are guarded too, where the name being read comes from project data: see
 
 This inventory was taken **before** the Stage-1 motion and is **regression-pinned**
 by the `tests/test_security_leaf.py` regression
-`test_guarded_write_functions_still_call_a_containment_guard`, which AST-scans the
-engine package, and `reconcile_skill_copies` in `templates/skills/_lib/_session/skill_copies.py`, and fails if any listed function stops calling a guard — so an
-extraction stage cannot silently drop one.
+`test_guarded_write_functions_still_call_a_containment_guard`, which scans the
+engine and `templates/skills/_lib/_session/` packages and fails if any listed
+function stops calling a guard.
 
 ## Class A — guarded adopter-tree writes (the pinned set)
 
-Each function calls `_assert_safe_write` / `_assert_fanout_contained` on the
-destination before any `mkdir` / `write_*` / `shutil` write:
+Each function checks the destination through the listed guard before writing.
 
 | Function | Guard | Writes |
 |---|---|---|
@@ -44,7 +44,7 @@ destination before any `mkdir` / `write_*` / `shutil` write:
 | `_write_by_replacing` | `_stage_exclusive` plus a final-name check | replacement bytes staged beside the destination and renamed over it; `_cmd_init_lock` and `_cmd_finalize_lockfile` reach the guard through this helper |
 | `capture_model_selection_mapping` | `_assert_safe_write` before reading or prompting, then `_write_by_replacing` | a filled mapping; a hard-linked old mapping is replaced, never written through |
 | `_install_one` | `_assert_safe_write` | each installed template file |
-| `write_local_env` | `_assert_safe_write` | `dev/.cairn/local-env.json` |
+| `write_binding` | `path_has_link` | `cairn/local-env.json` in per-worktree Git administration. The installer and `session.py environment init` call this writer in `templates/skills/_lib/_session/environment.py`. |
 | `create_dev_tree` | `_assert_safe_write` | the empty `dev/` folder set. `mkdir(parents=True)` follows a link, so every destination is checked before the first `mkdir`: a linked `dev/`, or a linked folder below it, refuses with nothing created at either end |
 | `install_onboarding` | `_assert_safe_write` | the PLANNING `onboarding-tasks` slot and the two onboarding tour pages (written only when a profile is selected) |
 | `write_install_lockfile` | `_assert_safe_write` | base-template cache, `cairn-lock.yml` |

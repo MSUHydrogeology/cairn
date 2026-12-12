@@ -192,6 +192,9 @@ def sync(host: dict, branch: str) -> int:
 
     Promises:
     - Refuse branch names outside letters, digits, dot, underscore, slash and hyphen before copying.
+    - After fast-forwarding, run the host's environment init with its configured
+      Python and pass through the output. Exit successfully if the record is
+      written or kept, or if the checkout is not the worktree root.
     """
     if not re.fullmatch(r"[A-Za-z0-9._/-]+", branch):
         print("sync: branch must use only letters, digits, dot, underscore, slash or hyphen", file=sys.stderr)
@@ -228,11 +231,9 @@ def sync(host: dict, branch: str) -> int:
     prune = ("import sys; from pathlib import Path; keep = sys.argv[2]; "
              "[q.unlink() for q in Path(sys.argv[1]).glob('cairn-*.bundle') if q.name != keep]")
     _ssh(host, remote_command(host, ["{python}", "-c", prune, host["transfer"], name]))
-    binding = ("import sys; sys.path.insert(0, '.'); from pathlib import Path; "
-               "print('binding', __import__('install._scaffold.install', fromlist=['write_local_env'])"
-               ".write_local_env(Path('.').resolve())[-1]) if Path('install/_scaffold').is_dir() "
-               "else print('sync: rerun the installer on the host to bind its interpreter')")
-    return _ssh(host, remote_command(host, ["{python}", "-c", binding])).returncode
+    binding = ["{python}", "dev/tools/session.py", "environment", "init", "--confirm"]
+    status = _ssh(host, remote_command(host, binding)).returncode
+    return 0 if status in (0, 3) else status
 
 
 def clean(host: dict) -> int:

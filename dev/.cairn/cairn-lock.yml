@@ -228,7 +228,7 @@
     },
     {
       "dst": "dev/modules/remote.md",
-      "hash": "sha256:74c040d776f249d0fb92d105d36f1435871399b4a5fb0a645baa960e815a6165",
+      "hash": "sha256:13773913631585f28003a9964734fbe5394f04b6bebf413c072fb62d941077d8",
       "src": "modules/team-gated/remote.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -985,7 +985,7 @@
     },
     {
       "dst": "dev/tools/remote.py",
-      "hash": "sha256:b3ad2c9b0015a0c06ec6bec25850668709b3bfeef5b224db96f7516d9071297c",
+      "hash": "sha256:b12ecccbeb08a05244e333cad867029dce32c4e68baa9f7cb1033fef48779706",
       "src": "modules/team-gated/remote.py",
       "verbatim": true
     },

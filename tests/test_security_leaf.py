@@ -5,7 +5,7 @@ Two contracts:
 * **Guard-routing regression** — every guarded adopter-tree write function still routes its
   destination through a containment guard, so an extraction stage cannot silently
   drop a guard.  The pinned set is Class A of the engine's mutation
-  inventory, `bootstrap/_scaffold/SECURITY_MUTATIONS.md`.
+  inventory, `install/_scaffold/SECURITY_MUTATIONS.md`.
 * **Single identity** — `ScaffoldSecurityError` is defined exactly once
   (in the leaf) and every consumer (engine, facade) resolves to that one class;
   the two guards likewise resolve to the leaf functions.
@@ -15,9 +15,11 @@ Stdlib only.
 Guards:
 - install/_scaffold/security.py
 - install/_scaffold/install.py
+- templates/skills/_lib/_session/environment.py
 - templates/skills/_lib/_session/skill_copies.py
 
 Whole-file guard reasons:
+templates/skills/_lib/_session/environment.py — the guard-routing check inspects its write functions for containment calls.
 templates/skills/_lib/_session/skill_copies.py — the guard-routing check inspects its write functions for containment calls.
 
 Checks:
@@ -39,20 +41,22 @@ import pytest
 from tests._repo_root import repository_root
 from tests._windows_programs import make_symlink
 
-_PKG = repository_root(Path(__file__)) / "install" / "_scaffold"
+_ROOT = repository_root(Path(__file__))
+_PKG = _ROOT / "install" / "_scaffold"
+_SESSION_PKG = _ROOT / "templates" / "skills" / "_lib" / "_session"
 _GUARD_CALLS = {
-    "_assert_safe_write", "_assert_fanout_contained", "_assert_git_binding_path",
+    "_assert_safe_write", "_assert_fanout_contained", "path_has_link",
     "assert_path",  # Reconciler callback bound to the caller’s guarded path check.
 }
 
-#: Class A of `bootstrap/_scaffold/SECURITY_MUTATIONS.md`: functions that
+#: Class A of `install/_scaffold/SECURITY_MUTATIONS.md`: functions that
 #: perform GUARDED adopter-tree writes.
 #: Each must call a containment guard on its destination. Pinned so a later
 #: extraction that relocates one without its guard fails this test.
 _GUARDED_WRITE_FUNCS = {
     "_stage_exclusive",
     "_install_one",
-    "write_local_env",
+    "write_binding",
     "install_onboarding",
     "write_install_lockfile",
     "reconcile_skill_copies",
@@ -175,11 +179,9 @@ class TestWriteByReplacing:
 
 
 def _guard_calls_by_function() -> dict[str, set[str]]:
-    """Map ``{function_name: {guard names it calls}}`` across the engine package."""
+    """Map ``{function_name: {guard names it calls}}`` in both writer packages."""
     out: dict[str, set[str]] = {}
-    # The skill-copy reconciler now lives in the session package.
-    sources = [*sorted(_PKG.glob("*.py")),
-               repository_root(Path(__file__)) / "templates" / "skills" / "_lib" / "_session" / "skill_copies.py"]
+    sources = [*sorted(_PKG.glob("*.py")), *sorted(_SESSION_PKG.glob("*.py"))]
     for py in sources:
         tree = ast.parse(py.read_text(encoding="utf-8"), filename=str(py))
         for node in ast.walk(tree):
@@ -195,7 +197,7 @@ def _guard_calls_by_function() -> dict[str, set[str]]:
 def test_guarded_write_functions_still_call_a_containment_guard():
     found = _guard_calls_by_function()
     for fn in sorted(_GUARDED_WRITE_FUNCS):
-        assert fn in found, f"SR6: guarded-write function {fn!r} not found in the engine package or the skill-copy component"
+        assert fn in found, f"SR6: guarded-write function {fn!r} not found in the engine or session package"
         assert found[fn], (
             f"SR6 regression: {fn!r} no longer calls a containment guard "
             f"({sorted(_GUARD_CALLS)}) -- a guarded adopter-tree write lost its guard"

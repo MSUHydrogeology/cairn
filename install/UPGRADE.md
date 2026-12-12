@@ -321,6 +321,10 @@ it will not add them to the target. To install a newly mapped file for a
 module you already selected, run the upgrade from the current target Cairn
 tree without `--to`, then review and apply the staged result there.
 
+After upgrading, run `python dev/tools/session.py environment init` from each
+worktree root with the Python you want Cairn to use. Review the path it shows.
+To create a missing environment record, run the confirmation command it prints.
+
 ### Back out of an upgrade
 
 Before apply, the original project files and lockfile are still in place.
@@ -666,13 +670,18 @@ Use the existing conflict steps below before applying.
   scaffold writes `cairn/local-env.json` under the path reported by
   `git rev-parse --absolute-git-dir`; linked worktrees therefore keep separate
   bindings, and the path does not travel with ordinary checkout content.
-  Session routines validate the binding before using it, and refuse links,
-  reparse points, unreadable state, or a tracked interpreter. The legacy
+  Session routines refuse links and reparse points in the `.git` entry or
+  record path, along with unreadable state. The binding keeps the path used to
+  start Python, including a virtual environment's linked Python. The check
+  refuses a program if Git tracks the executable, a link it passes through,
+  or a file within its virtual or Conda environment. The legacy
   `.gitignore` entry for `dev/.cairn/local-env.json` remains for compatibility;
   that file is never read or migrated. Git administration can itself be copied,
   and a delivered regular `.git` pointer can direct Git to administration that
-  contains a binding. Treat that origin as trusted, or remove the local binding
-  and rerun the scaffold install to rebind it.
+  contains a binding. Treat that origin as trusted, or remove the local record
+  and run `python dev/tools/session.py environment init` to preview rebinding.
+  To change only the Python in a valid record, add `--replace` to the preview
+  command, then run the confirmation command it prints.
 * **The lifecycle skills participate exactly like `core/`.** The canonical
   `.agents/skills/*/SKILL.md` files ride the token-/slot-aware 3-way merge
   (base cache + provenance), and `dev/tools/session.py` follows the verbatim

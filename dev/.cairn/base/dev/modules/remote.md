@@ -22,6 +22,6 @@ For each named host, keep a real executable copy of `remote.py` outside the chec
 
 The installer does not configure launchers. The graph hashes only the local copy; the code run on the host is whatever the last `sync` put in its checkout. Run `sync` before the first launcher run and after every edit of the tool, as well as refreshing every local copy.
 
-After the fast-forward, `sync` binds the host checkout to its configured Python if `install/_scaffold` exists there. It runs the merged branch's own installer code when it does so. If that folder is absent, `sync` reports that you must rerun the installer on the host to set its interpreter binding.
+After the fast-forward, `sync` uses the host's configured Python to run `dev/tools/session.py environment init --confirm` from the merged branch. It creates a missing environment record or reports the existing record and its state. `sync` passes through the command's output and exits successfully when the configured folder is a worktree subfolder. Other refusals make `sync` fail.
 
 The private scratch folder is a default, not a restriction. A tool can ignore `TMPDIR`. Pytest can also use a different folder when `--basetemp` is passed as an argument, through `PYTEST_ADDOPTS`, or in a project's `addopts`; pytest empties that folder when it starts, including any files the user needs. `PYTEST_DEBUG_TEMPROOT` replaces the temporary root. The host's shell environment passes through to the command, so variables set in its shell profile apply to every run.

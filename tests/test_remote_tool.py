@@ -26,6 +26,7 @@ from pathlib import Path
 import pytest
 
 from dev.tools import remote
+from tests._session_tree import install_session
 
 POSIX = {"ssh": "linux-dev", "os": "posix", "checkout": "/home/cairn/Code/cairn",
          "transfer": "/home/cairn/Transfer", "python": "/home/cairn/env/bin/python3.13"}
@@ -107,42 +108,49 @@ def test_sync_refuses_hostile_branch_before_copy(monkeypatch, capsys):
     assert "branch must use" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("installer", [False, True])
-def test_sync_binds_only_when_installer_is_present(tmp_path, monkeypatch, capsys, installer):
-    checkout = tmp_path / "checkout"
-    checkout.mkdir()
-    if installer:
-        scaffold = checkout / "install" / "_scaffold"
-        scaffold.mkdir(parents=True)
-        (scaffold / "__init__.py").touch()
-        (scaffold / "install.py").write_text(
-            "def write_local_env(path):\n    (path / 'bound').write_text('yes')\n    return [None, 'installed']\n"
-        )
-    host = {**POSIX, "checkout": str(checkout), "python": sys.executable}
-    monkeypatch.setattr(remote, "_repo_root", lambda: tmp_path)
-    real_run = subprocess.run
-    def run(words, **kwargs):
-        if words[0] == "git":
-            if "bundle" in words:
-                Path(words[words.index("create") + 1]).write_bytes(b"bundle")
-            return subprocess.CompletedProcess(words, 0, "12345678\n", "")
-        return real_run(words, **kwargs)
-    monkeypatch.setattr(remote.subprocess, "run", run)
-    monkeypatch.setattr(remote, "_copy_bundle", lambda host, bundle: True)
+@pytest.mark.parametrize("state, status", [("missing", 0), ("subfolder", 0), ("directory", 1)])
+def test_sync_runs_environment_init_in_the_checkout(tmp_path, monkeypatch, capfd, state, status):
+    root = tmp_path / "checkout"
+    checkout = root / "nested" if state == "subfolder" else root
+    install_session(checkout)
+    git = ["git", "-C", str(root)]
+    subprocess.run([*git, "init", "-q", "-b", "main"], check=True)
+    subprocess.run([*git, "add", "."], check=True)
+    subprocess.run([*git, "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                    "-c", "commit.gpgsign=false", "commit", "-qm", "install session"], check=True)
+
+    record = root / ".git" / "cairn" / "local-env.json"
+    if state == "directory":
+        record.mkdir(parents=True)
+    transfer = tmp_path / "transfer"
+    transfer.mkdir()
+    host = {**POSIX, "checkout": str(checkout), "transfer": str(transfer), "python": sys.executable}
+    monkeypatch.setattr(remote, "_repo_root", lambda: root)
+
+    def copy_bundle(host, bundle):
+        shutil.copy2(bundle, transfer)
+        return True
+
     def ssh(host, command, *, capture=False):
-        words = shlex.split(command)
-        if "sha256sum" in words:
-            return subprocess.CompletedProcess(words, 0, hashlib.sha256(b"bundle").hexdigest(), "")
-        if "-c" in words and "write_local_env" in words[-1]:
-            result = real_run([sys.executable, "-c", words[-1]], cwd=checkout, text=True, capture_output=True)
-            print(result.stdout, end="")
-            return result
-        return subprocess.CompletedProcess(words, 0, "", "")
+        _, folder, _, *words = shlex.split(command)
+        if words[0] == "sha256sum":
+            digest = hashlib.sha256(Path(words[1]).read_bytes()).hexdigest()
+            return subprocess.CompletedProcess(words, 0, digest, "")
+        return subprocess.run(words, cwd=folder, text=True, capture_output=capture)
+
+    monkeypatch.setattr(remote, "_copy_bundle", copy_bundle)
     monkeypatch.setattr(remote, "_ssh", ssh)
-    assert remote.sync(host, "main") == 0
-    assert (checkout / "bound").exists() is installer
-    if not installer:
-        assert "rerun the installer" in capsys.readouterr().out
+    assert remote.sync(host, "main") == status
+    output = capfd.readouterr()
+    if state == "missing":
+        assert json.loads(record.read_text(encoding="utf-8"))["interpreter"] == os.path.abspath(sys.executable)
+        assert "local-env.json" in output.out
+    elif state == "directory":
+        assert record.is_dir()
+        assert "local-env.json" in output.err
+    else:
+        assert not record.exists()
+        assert output.err
 
 
 def test_wsl_launcher_copies_bundle_and_uses_exec(tmp_path, monkeypatch):

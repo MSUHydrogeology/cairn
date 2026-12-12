@@ -61,12 +61,12 @@ _SESSION_PACKAGE = None
 def _session_package():
     """Load the session tool's ``_session/`` package from the Cairn source, once.
 
-    The skill-copy receipt code lives in that package, so the installer, the
-    upgrader and ``session-start`` run one copy of it. The load keeps the
-    engine's import boundary: the folder and each file must be real files
-    inside the Cairn root, nothing already registered under the private name
-    is trusted unless this function put it there, and a failed load leaves no
-    partial entry behind.
+    The installer shares the environment writer with the session tool. The
+    installer, upgrader and session-start also share the skill-copy receipt
+    code. The load keeps the engine's import boundary: the folder and each
+    file must be real files inside the Cairn root, nothing already registered
+    under the private name is trusted unless this function put it there, and
+    a failed load leaves no partial entry behind.
     """
     global _SESSION_PACKAGE
     import importlib.util
@@ -82,12 +82,14 @@ def _session_package():
     if registered:
         raise refusal
     root = Path(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
-    folder = root / "templates" / "skills" / "_lib" / "_session"
+    tool_folder = root / "templates" / "skills" / "_lib"
+    folder = tool_folder / "_session"
     init = folder / "__init__.py"
     if folder.is_symlink() or not folder.is_dir() or init.is_symlink() or not init.is_file():
         raise refusal
     try:
         from ._guard import ScaffoldLoaderError, verify_within_root
+        verified_tool_folder = verify_within_root(tool_folder, root)
         for path in sorted(folder.glob("*.py")):
             if path.is_symlink():
                 raise refusal
@@ -100,6 +102,8 @@ def _session_package():
     if spec is None or spec.loader is None:
         raise refusal
     package = importlib.util.module_from_spec(spec)
+    package.__cairn_tool_dir__ = verified_tool_folder
+    package.__cairn_tool_rel__ = tool_folder.relative_to(root).as_posix()
     sys.modules[name] = package
     try:
         spec.loader.exec_module(package)
@@ -143,7 +147,6 @@ from .lockfile import (
     _cairn_provenance,
     _cairn_version,
     _git_read_helper,
-    _git_read_version,
     _emit_lock_yaml,
     _refuse_secret_tokens,
     _sha256_hex,
@@ -531,110 +534,30 @@ def install_skills(
 def write_local_env(
     target: Path, *, dry_run: bool = False, force: bool = False,
 ) -> InstallResult:
-    """Write the interpreter binding inside this worktree's Git administration.
+    """Record the installer's Python through the shipped session writer.
 
-    Resolve-don't-bake: record the bootstrap interpreter's
-    **fully-resolved** absolute path (``Path.resolve()`` dereferences every
-    symlink component. A worktree-specific Git path keeps the machine choice
-    out of project content and separate between linked worktrees. Non-clobber:
-    an existing binding is preserved unless ``force``. A target that is not
-    exactly a Git worktree root has no binding written.
+    Promises:
+    - Report the binding path and install status, skipping targets that are
+      outside a Git worktree or below its root.
+    - Record the Python as started. With force, replace only the interpreter
+      in a valid record. With dry_run, check without writing.
+    - Raise ScaffoldSecurityError if the shared writer refuses the binding.
     """
-    import json
+    from ._guard import ScaffoldLoaderError, verify_within_root
 
-    target = target.resolve()
-    dotgit = target / ".git"
-    pointer_admin = _read_git_pointer(target, dotgit)
+    package = _session_package()
     try:
-        git_read = _git_read_helper()
-        no_worktree = not (dotgit.exists() or dotgit.is_symlink()) \
-            and not git_read.worktree_exclusions(str(target))
-        version = _git_read_version(str(target), timeout=10)
-        if version.state == "absent" and no_worktree:
-            return (target / ".git" / "cairn" / "local-env.json", [], [],
-                    "skipped-no-worktree")
-        if version.state != "completed" or version.returncode != 0:
-            raise ScaffoldSecurityError("Git interpreter discovery failed")
-        top_proc = git_read.run_git(
-            str(target), ("rev-parse", "--show-toplevel"), timeout=30,
-            output_limit=1 << 20)
-        if top_proc.state != "completed" or top_proc.returncode != 0:
-            if top_proc.state == "completed" and no_worktree:
-                return (target / ".git" / "cairn" / "local-env.json", [], [],
-                        "skipped-no-worktree")
-            raise ScaffoldSecurityError("git could not resolve the worktree root")
-        git_proc = git_read.run_git(
-            str(target), ("rev-parse", "--absolute-git-dir"), timeout=30,
-            output_limit=1 << 20)
-        if git_proc.state != "completed" or git_proc.returncode != 0:
-            raise ScaffoldSecurityError("git could not resolve its worktree administration path")
-        top = top_proc.stdout.decode("utf-8", "strict").strip()
-        git_dir = git_proc.stdout.decode("utf-8", "strict").strip()
-    except ScaffoldSecurityError:
-        raise
-    except (OSError, RuntimeError, ValueError, UnicodeError) as exc:
-        raise ScaffoldSecurityError("Git interpreter discovery failed") from exc
-    if Path(top).resolve() != target:
-        return (target / ".git" / "cairn" / "local-env.json", [], [],
-                "skipped-not-root")
-    dotgit = target / ".git"
-    if _is_link_or_reparse(dotgit):
-        raise ScaffoldSecurityError("refusing a linked or reparse-point .git entry")
-    # Keep Git's spelling so a linked/reparse component is not normalized away.
-    admin = Path(git_dir).absolute()
-    if pointer_admin is not None:
-        try:
-            if pointer_admin.resolve(strict=True) != admin.resolve(strict=True):
-                raise ScaffoldSecurityError(".git pointer and Git administration path disagree")
-        except OSError as exc:
-            raise ScaffoldSecurityError(".git pointer target could not be verified") from exc
-    dst = admin / "cairn" / "local-env.json"
-    _assert_git_binding_path(dst, admin)
-    try:
-        mode = os.lstat(dst).st_mode
-    except FileNotFoundError:
-        mode = None
-    except OSError as exc:
-        raise ScaffoldSecurityError(
-            "Git interpreter binding could not be inspected") from exc
-    if mode is not None and not stat.S_ISREG(mode):
-        raise ScaffoldSecurityError("refusing an existing non-regular Git binding")
-    if mode is not None and not force:
-        return (dst, [], [], "skipped-exists")
-    _assert_binding_parent_writable(dst.parent, admin)
-    if dry_run:
-        return (dst, [], [], "dry-run")
-    interpreter = str(Path(sys.executable).resolve())
-    try:
-        dst.parent.mkdir(parents=True, exist_ok=True)
-    except OSError as exc:
-        raise ScaffoldSecurityError(
-            "Git interpreter binding directory could not be created") from exc
-    _assert_git_binding_path(dst, admin)
-    tmp = dst.with_name(".local-env-" + os.urandom(8).hex())
-    try:
-        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    except OSError as exc:
-        raise ScaffoldSecurityError(
-            "Git interpreter binding could not be written") from exc
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            json.dump({"interpreter": interpreter}, handle)
-            handle.write("\n")
-        try:
-            os.replace(tmp, dst)
-        except OSError as exc:
-            raise ScaffoldSecurityError(
-                "Git interpreter binding could not be installed") from exc
-    except OSError as exc:
-        raise ScaffoldSecurityError(
-            "Git interpreter binding could not be written") from exc
-    finally:
-        try:
-            tmp.unlink()
-        except FileNotFoundError:
-            pass
-    return (dst, [], [], "installed")
+        tool_folder = package.tool_folder()
+        for path in (tool_folder / "git_read.py", tool_folder / "tool_startup.py"):
+            if _is_link_or_reparse(path) or not path.is_file():
+                raise ScaffoldSecurityError(f"refusing a missing, linked or non-regular session tool: {path.name}")
+            verify_within_root(path, tool_folder)
+        record, status = package.write_binding(
+            target, os.path.abspath(sys.executable), replace=force, dry_run=dry_run,
+        )
+    except (OSError, ScaffoldLoaderError, package.LifecycleError) as exc:
+        raise ScaffoldSecurityError(str(exc)) from exc
+    return (record, [], [], status)
 
 
 def _is_link_or_reparse(path: Path) -> bool:
@@ -643,111 +566,6 @@ def _is_link_or_reparse(path: Path) -> bool:
         return True
     isjunction = getattr(os.path, "isjunction", None)
     return bool(isjunction and isjunction(path))
-
-
-def _read_git_pointer(target: Path, dotgit: Path) -> Path | None:
-    """Validate a regular `.git` pointer without following linked target components."""
-    if _is_link_or_reparse(dotgit):
-        raise ScaffoldSecurityError("refusing a linked or reparse-point .git entry")
-    try:
-        mode = os.lstat(dotgit).st_mode
-    except FileNotFoundError:
-        return None
-    except OSError as exc:
-        raise ScaffoldSecurityError(".git entry could not be inspected") from exc
-    if stat.S_ISDIR(mode):
-        return None
-    if not stat.S_ISREG(mode):
-        raise ScaffoldSecurityError(".git is not a directory or regular Git pointer file")
-    try:
-        lines = dotgit.read_text(encoding="utf-8").splitlines()
-    except (OSError, UnicodeError) as exc:
-        raise ScaffoldSecurityError(".git pointer could not be read") from exc
-    if len(lines) != 1 or not lines[0].startswith("gitdir: "):
-        raise ScaffoldSecurityError(".git is not a valid regular Git pointer file")
-    value = lines[0][len("gitdir: "):]
-    if not value:
-        raise ScaffoldSecurityError(".git pointer has no administration path")
-    pointer = Path(value)
-    if not pointer.is_absolute():
-        pointer = dotgit.parent / pointer
-    pointer = Path(os.path.abspath(pointer))
-    cur = Path(pointer.anchor)
-    for part in pointer.parts[1:]:
-        cur = cur / part
-        if _is_link_or_reparse(cur):
-            raise ScaffoldSecurityError(".git pointer target contains a link or reparse point")
-    try:
-        if not stat.S_ISDIR(os.stat(pointer).st_mode):
-            raise ScaffoldSecurityError(".git pointer target is not a directory")
-    except OSError as exc:
-        raise ScaffoldSecurityError(".git pointer target could not be inspected") from exc
-    return pointer
-
-
-def _assert_git_binding_path(dst: Path, git_dir: Path) -> None:
-    """Refuse linked/reparse components and escapes in Git's binding path."""
-    try:
-        rel = dst.relative_to(git_dir)
-    except ValueError as exc:
-        raise ScaffoldSecurityError(
-            "Git binding path escapes worktree administration"
-        ) from exc
-    cur = Path(dst.anchor)
-    for part in dst.parts[1:]:
-        cur = cur / part
-        try:
-            linked = _is_link_or_reparse(cur)
-        except OSError as exc:
-            raise ScaffoldSecurityError(
-                "Git interpreter binding path could not be inspected") from exc
-        if linked:
-            raise ScaffoldSecurityError(
-                "refusing a linked or reparse-point Git binding component"
-            )
-
-
-def _assert_binding_parent_writable(parent: Path, git_dir: Path) -> None:
-    """Refuse a statically unwritable binding location before install writes.
-
-    If Git's ``cairn`` directory does not exist yet, check the nearest existing
-    directory within Git administration. The real writer repeats the check and
-    retains its guarded filesystem operations; this is a preflight, not a race
-    guarantee.
-    """
-    candidate = parent
-    while True:
-        try:
-            mode = os.lstat(candidate).st_mode
-        except FileNotFoundError:
-            if candidate == git_dir:
-                raise ScaffoldSecurityError(
-                    "Git interpreter binding parent is unavailable")
-            candidate = candidate.parent
-            continue
-        except OSError as exc:
-            raise ScaffoldSecurityError(
-                "Git interpreter binding parent could not be inspected") from exc
-        if not stat.S_ISDIR(mode):
-            raise ScaffoldSecurityError(
-                "Git interpreter binding parent is not a directory")
-        break
-
-    flags = os.W_OK | os.X_OK
-    try:
-        if os.access in getattr(os, "supports_effective_ids", ()):
-            try:
-                accessible = os.access(candidate, flags, effective_ids=True)
-            except NotImplementedError:
-                accessible = os.access(candidate, flags)
-        else:
-            accessible = os.access(candidate, flags)
-    except OSError as exc:
-        raise ScaffoldSecurityError(
-            "Git interpreter binding parent access could not be checked") from exc
-    if not accessible:
-        raise ScaffoldSecurityError(
-            "Git interpreter binding parent is not writable and searchable")
 
 
 def _assert_ordinary_skill_path(path: Path, root: Path) -> None:

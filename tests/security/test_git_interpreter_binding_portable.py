@@ -165,7 +165,7 @@ def test_installer_writes_only_under_exact_worktree_git_admin(tmp_path):
     assert result[3] == "installed"
     assert result[0] == binding
     assert json.loads(binding.read_text(encoding="utf-8")) == {
-        "interpreter": str(Path(sys.executable).resolve())
+        "interpreter": os.path.abspath(sys.executable)
     }
     assert not (root / "dev" / ".cairn" / "local-env.json").exists()
 
@@ -253,7 +253,7 @@ def test_discovery_ignores_hostile_git_environment(tmp_path, monkeypatch):
     assert result[3] == "installed"
     assert not (decoy / ".git" / "cairn" / "local-env.json").exists()
     assert _session_module().resolve_interpreter(root) == (
-        str(Path(sys.executable).resolve()), "local-env.json"
+        os.path.abspath(sys.executable), "local-env.json"
     )
 
 
@@ -301,15 +301,16 @@ def test_safe_existing_binding_is_preserved_until_force(tmp_path):
     root = _repo(tmp_path / "project")
     binding = _admin_binding(root)
     binding.parent.mkdir(parents=True)
-    original = '{"interpreter": "/usr/bin/true"}\n'
+    folders = {"scratch": str(tmp_path)}
+    original = json.dumps({"interpreter": "/usr/bin/true", "folders": folders}) + "\n"
     binding.write_text(original, encoding="utf-8")
 
     assert install.write_local_env(root)[3] == "skipped-exists"
     assert binding.read_text(encoding="utf-8") == original
     assert install.write_local_env(root, force=True)[3] == "installed"
-    assert json.loads(binding.read_text(encoding="utf-8"))["interpreter"] == str(
-        Path(sys.executable).resolve()
-    )
+    assert json.loads(binding.read_text(encoding="utf-8")) == {
+        "interpreter": os.path.abspath(sys.executable), "folders": folders,
+    }
 
 
 def test_legacy_marker_control_and_mutant(tmp_path, monkeypatch):

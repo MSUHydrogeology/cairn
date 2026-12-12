@@ -27,7 +27,7 @@ surface. The module states their change authority.
 
 The installer uses a per-worktree binding in Git administration. The reader
 `templates/skills/_lib/session.py` and the files of `templates/skills/_lib/_session/` are copied byte-for-byte to `dev/tools/session.py` and `dev/tools/_session/`;
-the writer is in `install/_scaffold/install.py`. Rebind after copying a Git
+the writer is in `templates/skills/_lib/_session/environment.py`. Rebind after copying a Git
 administration directory. The portable sweep is also kept byte-identical
 between `dev/tools/` and `templates/modules/team-gated/`; it resolves and
 revalidates host executables immediately before invocation, treats absence as
