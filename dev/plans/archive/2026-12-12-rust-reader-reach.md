@@ -1,11 +1,11 @@
 # Plan: Keep Rust test links when a source reference is unsettled
 
-**Source proposal**: [Reader reach (#133)](../proposals/archive/2026-12-11-claude-matlab-reader-reach.md)
-**Status**: ready-to-archive
+**Source proposal**: [Reader reach (#133)](../../proposals/archive/2026-12-11-claude-matlab-reader-reach.md)
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
 **Proposal costs**: omit
-**Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md), [Verification](../agent_collaboration.md#verification)
+**Rules that apply**: [Testing](../../rules/testing.md), [Protected surfaces](../../rules/protected-surfaces.md), [Verification](../../agent_collaboration.md#verification)
 
 ## Build summary
 
@@ -15,7 +15,7 @@ Keep every known Rust test link when a source reference is unsettled, and requir
 
 I read the Rust reader and its two graph fixtures at `09f84233e`. The interface from `3bf98a01e` separates `unavailable` from `partial`. An unavailable input prevents reuse of a saved pass. A partial test has unknown private reach in `coupling` and its saved pass can still count. The core already counts partial tests at certification.
 
-The Rust reader uses `scan.table_parser`, `scan.join_relative`, `snapshot_inputs` and `snapshot_sources` to work from supplied bytes. `complete_snapshot` reads the package manifest, resolves named and grouped `use` imports and local `mod` files, and uses `_enum_variants` to prove paths like `Error::Balance`. It treats two matching module files, `#[cfg]` (conditional compilation), and `Thing::new()` as unavailable. It has enough information to keep some links in those cases. I checked a gap with a disposable snapshot on Python 3.13.13. A valid manifest selected an unparseable library, but `demo::shown()` yielded an empty self-mismatch from `result_keys`. The library path existed and its owner was unreadable. I ran no Cargo or recorded graph run. [Rust reader](../../dev/tools/_test_graph/languages/rust/reader.py), [shared facts](../../dev/tools/_test_graph/core/facts.py), [snapshot checks](../../tests/test_test_graph_git_reads.py).
+The Rust reader uses `scan.table_parser`, `scan.join_relative`, `snapshot_inputs` and `snapshot_sources` to work from supplied bytes. `complete_snapshot` reads the package manifest, resolves named and grouped `use` imports and local `mod` files, and uses `_enum_variants` to prove paths like `Error::Balance`. It treats two matching module files, `#[cfg]` (conditional compilation), and `Thing::new()` as unavailable. It has enough information to keep some links in those cases. I checked a gap with a disposable snapshot on Python 3.13.13. A valid manifest selected an unparseable library, but `demo::shown()` yielded an empty self-mismatch from `result_keys`. The library path existed and its owner was unreadable. I ran no Cargo or recorded graph run. [Rust reader](../../tools/_test_graph/languages/rust/reader.py), [shared facts](../../tools/_test_graph/core/facts.py), [snapshot checks](../../../tests/test_test_graph_git_reads.py).
 
 **Planned symbols.**
 
@@ -35,7 +35,7 @@ Reuse the existing scanner, visibility rules and `_enum_variants`. The scanner a
 
 <!-- cairn:slot documentation-tier-home -->
 **Doc tier home rule** — route doc and doctrine changes by layer per
-[`dev/DOCUMENTATION_PLAN.md`](../DOCUMENTATION_PLAN.md):
+[`dev/DOCUMENTATION_PLAN.md`](../../DOCUMENTATION_PLAN.md):
 cross-cutting prescription → governing layer (`AGENTS.md`);
 deliberation about what to build → deliberation layer (`dev/`);
 description of the software as it is → descriptive layer (`docs/`). A
@@ -45,13 +45,13 @@ plan's *Scope* must name the doctrine-surface touched (or an explicit
 
 ## Scope check
 
-This is plan 2 of 5 in the accepted standard-tier series. The Maintainer widened the proposal with “All languages = equal.” The shared interface is already in `3bf98a01e`. Cargo lock and source-origin checks, host eligibility, release rules and dependency handling for unavailable inputs remain the existing contracts. Conditional compilation stays Cargo's job. [Accepted scope](../proposals/archive/2026-12-11-claude-matlab-reader-reach.md), [plan 1](archive/2026-12-11-matlab-reader-reach.md).
+This is plan 2 of 5 in the accepted standard-tier series. The Maintainer widened the proposal with “All languages = equal.” The shared interface is already in `3bf98a01e`. Cargo lock and source-origin checks, host eligibility, release rules and dependency handling for unavailable inputs remain the existing contracts. Conditional compilation stays Cargo's job. [Accepted scope](../../proposals/archive/2026-12-11-claude-matlab-reader-reach.md), [plan 1](2026-12-11-matlab-reader-reach.md).
 
 ## Shown working
 
 - In `tests/test_test_graph_git_reads.py::test_rust_report_counts_only_lawful_private_module_reach`, keep the lawful reach, opaque root-file refusal and strict-report assertions. The existing `Thing::new()` case keeps its type link and gains `partial:` with null private reach. Show its saved key compares to itself and that it no longer makes coverage incomplete. Run `test_rust_manifest_uses_each_snapshot_and_invalidates_saved_evidence` unchanged for manifest swaps, historical isolation and malformed-input refusal.
 - Use one disposable project to check conditional and required inputs. Put two readable literal `#[path]` files under distinct `#[cfg]` branches of one alias. Both own a called member. Check both links and show each linked root-file edit selects the test. Remove one conditional path and check that the other stays linked and the partial key self-matches. Declare the same missing path unconditionally and check unavailable and a key mismatch. Restore the paths and refuse only the library named by the manifest. A test using `demo::shown()` must report unavailable and its key must fail to match itself. Refuse the test source too and check that its key still names the manifest and fails to match itself.
-- Replay the Rust reference package before and after the reader change at `f79836c39`, `3d48da114` and `dfdf3bc47`. The archived replay and the new baseline select all five tests on the first and last commits and none on `3d48da114`, with zero unverified paths. Compare each full selected and unverified set with parent package code and the replayed commit's other inputs. Name each difference and investigate any lost known link. [Earlier Rust replay](archive/2026-12-09-test-coupling-five-readers.md#rust-implementation-evidence--2026-12-09).
+- Replay the Rust reference package before and after the reader change at `f79836c39`, `3d48da114` and `dfdf3bc47`. The archived replay and the new baseline select all five tests on the first and last commits and none on `3d48da114`, with zero unverified paths. Compare each full selected and unverified set with parent package code and the replayed commit's other inputs. Name each difference and investigate any lost known link. [Earlier Rust replay](2026-12-09-test-coupling-five-readers.md#rust-implementation-evidence--2026-12-09).
 - On Cairn's Python 3.13.13 environment run `python -B dev/tools/test_graph.py run --files tests/test_test_graph_git_reads.py` and the committed handoff `coverage BASE HEAD`. Use `select` for the affected-file batch. Compare the reader and guide twins, validate the changed lock, and run the prose gates. The fixture exercises the reader without invoking Cargo.
 
 <!-- cairn:slot acceptance-doc-tooling -->
@@ -90,7 +90,7 @@ The plan needs a rule for when a conditional module path becomes a required inpu
 
 1. The conditional fixture has two readable paths. A missing path reported as a dependency adds an `unresolved` entry even when the reader returns partial (`dev/tools/_test_graph/core/select.py:2666`). Add a variant with one readable candidate and one missing path whose activation the reader cannot establish. Keep the readable link and show that the partial key compares equal to itself. Leave the missing candidate out of required dependencies. Declare that same missing path unconditionally and require `unavailable:` and a key mismatch.
 2. A refused test disappears from the current completion loop (`dev/tools/_test_graph/languages/rust/reader.py:237`). In the same probe, a refused test had a comparable key and no manifest entry. Include that variant and require both the manifest dependency and a non-empty self-mismatch. The core already accepts dependency records before looking up the readable test summary.
-3. The [archived Rust implementation evidence](archive/2026-12-09-test-coupling-five-readers.md#rust-implementation-evidence--2026-12-09) gives the earlier replay lists. Both sides selected all five reference tests at `f79836c39` and `dfdf3bc47` and none at `3d48da114`, with no unverified tests. Cite that baseline and use the same three revisions.
+3. The [archived Rust implementation evidence](2026-12-09-test-coupling-five-readers.md#rust-implementation-evidence--2026-12-09) gives the earlier replay lists. Both sides selected all five reference tests at `f79836c39` and `dfdf3bc47` and none at `3d48da114`, with no unverified tests. Cite that baseline and use the same three revisions.
 
 ## Response -- Codex (plan author) -- 2026-12-12
 
@@ -136,6 +136,17 @@ I reran `test_graph.py run -n 4 --files tests/test_test_graph_git_reads.py` with
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Overall coverage is unknown. Recent attribution recovery was partial. 19606 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| closeout | gpt-6.2-sol | high | 3 | 224923 | none | unknown |
+| revise-code | gpt-6.2-sol | high | 17 | 1222486.4 | 45.5 s | unknown |
+| Repair Rust required path and nested group evidence | gpt-6.2-sol | high | 10 | 687413 | none | unknown |
+| Implement Rust links and required input classification | gpt-6.2-sol | high | 22 | 1571312 | none | unknown |
+| code-review | gpt-6.2-sol | high | 32 | 1351312.2 | none | unknown |
+| implement | gpt-6.2-sol | high | 37 | 2655218.6 | 47.8 s | unknown |
+| revise-plan | gpt-6.2-sol | high | 3 | 218924 | none | unknown |
+| plan-review | gpt-6.2-sol | high | 25 | 1369215.8 | none | unknown |
+
+Commits: 15 before the archive commit (changed the plan or name it).
