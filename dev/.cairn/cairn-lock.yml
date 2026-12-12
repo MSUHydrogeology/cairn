@@ -250,7 +250,7 @@
     },
     {
       "dst": "dev/modules/test-graph.md",
-      "hash": "sha256:b53a33ae3b46e9f9b9bc67ac94461ca92b20231da905f56fc732a6236c7688fe",
+      "hash": "sha256:a0568670190c0de39a04d78a08dd6b8119d804faa1c40377ef87fb681399691b",
       "src": "modules/default-on/test-graph.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -716,7 +716,7 @@
     {
       "base_hash": "sha256:d03d265428005fe8085aeed2ec831530603ed90a99a4dbcc6b9756f984d17f29",
       "dst": "dev/tools/_test_graph/languages/java/reader.py",
-      "hash": "sha256:fbad67e0344cdd13e161bbfad96f59c24c200d0f42d6e9294bc43ebc25dbe5ae",
+      "hash": "sha256:d125ac5273460ecd8c5bd4b6e581c1709ab81a6fdece9a19a527aaa1be2b4107",
       "src": "modules/default-on/_test_graph/languages/java/reader.py",
       "verbatim": true
     },
