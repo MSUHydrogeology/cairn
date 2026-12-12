@@ -59,9 +59,13 @@ local and screen any shared summary for private or unrelated text.
 Both hooks are opt-in; the installer never adds them.
 
 - `python dev/tools/intent.py install-hook` adds a post-commit hook that
-  releases the committing session's claims on the paths the commit touched,
-  except a held claim (`--until-archived`), which it releases only at the commit
-  that archives its document.
+  releases the committing session's claims on the paths the commit touched.
+  A held claim (`--until-archived`) is released instead by the commit that
+  archives its document, whichever session makes that commit, even one with
+  no resolved identity. A claim already expired at 7 days is not active and
+  is left as it is. In `block` mode the pre-commit check can refuse the
+  archive commit first, when another live session holds a fresh claim on a
+  staged file.
 - `python dev/tools/intent.py install-precommit` adds a pre-commit check that
   warns about staged paths with no claim or a claim held by another session.
   Set `"enforce": "block"` in `dev/.cairn/intent-config.json` to refuse a commit

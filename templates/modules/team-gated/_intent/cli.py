@@ -11,6 +11,7 @@ install-precommit / hooks-status / precommit-check / auto-release dispatch, plus
 Promises:
 - Dispatch claim, release, stage, listing and hook commands to their owning operations.
 - Close only the captured current stage of the same run after its document's archive commit.
+- Release every claim held on a document at the commit that archives it, whichever session holds it.
 - Report command outcomes and conflicting claims through the CLI.
 - Report retired hook launchers and offer per-hook opt-in refresh.
 """
@@ -547,7 +548,7 @@ def _cmd_whoami(args) -> int:
     return 0
 
 
-def _archived_holds(root, agent, actives, committed_list) -> set:
+def _archived_holds(root, actives, committed_list) -> set:
     """The held documents this commit archives, proven by :func:`_archive_commit`.
 
     Only a held path the commit deletes is checked. Any failure of the check
@@ -557,7 +558,7 @@ def _archived_holds(root, agent, actives, committed_list) -> set:
     archived: set = set()
     for row in actives:
         hold = row.get("hold")
-        if (row.get("agent") != agent or not isinstance(hold, str)
+        if (not isinstance(hold, str)
                 or hold in archived or hold not in committed_list):
             continue
         try:
@@ -568,68 +569,46 @@ def _archived_holds(root, agent, actives, committed_list) -> set:
     return archived
 
 
+def _held_release_notes(released_by_doc: dict[str, set[str]]) -> list[str]:
+    """Format one stderr line per archived document naming other sessions' released holds."""
+    notes = []
+    for doc in sorted(released_by_doc):
+        agents = sorted(released_by_doc[doc])
+        if len(agents) > 3:
+            shown = ", ".join(agents[:3]) + f", and {len(agents) - 3} more"
+        else:
+            shown = ", ".join(agents)
+        notes.append(
+            f"intent: released held claims of {shown} at the commit that archives {doc}.\n"
+        )
+    return notes
+
+
 def _cmd_auto_release(args) -> int:
     """``intent _auto_release`` -- internal; called by the post-commit hook.
 
     Resolves identity (fail-soft), reads committed paths, and appends
-    release records for the resolved agent's claims whose files
-    intersect the commit.  Always exits 0 -- the commit has already
-    landed; the hook must never be a nuisance.
+    release records for the resolved agent's ordinary claims whose files
+    intersect the commit and any held claim whose document the commit
+    archives. Always exits 0 -- the commit has already landed; the hook must
+    never be a nuisance.
     """
     log_path = (
         Path(args.log_path) if args.log_path is not None else INTENTS_LOG_PATH
     )
     try:
-        # Read the log BEFORE resolving identity, so the unresolved-identity
-        # warning below can be suppressed when there is provably nothing to
-        # release.  A human committing from an ordinary terminal fails
-        # resolution *by construction* -- the harness session vars exist only
-        # inside an agent harness -- so warning them once per commit, and
-        # once per replayed commit through a rebase, is exactly the nuisance
-        # this command's contract forbids.  An absent log reads as []
-        # (``read_log``), so a fresh adopter is silent here too.
+        # 1. Read the log first: if nothing is active, return quietly without
+        # triggering path discovery or identity warnings.
         claims, released = _claim_state(read_log(log_path=log_path))
         actives = [row for cid, row in claims.items()
                    if cid not in released and not claim_has_expired(row)]
-
-        agent = resolve_agent_identity()
-        if agent is None:
-            # Retained for the case the warning was written for: live claims
-            # that cannot be released because the holder cannot be named.
-            if actives:
-                sys.stderr.write(
-                    "intent: agent identity not configured ($CAIRN_AGENT "
-                    "unset, no harness session var, and ~/.cairn/agent.json "
-                    "missing or unreadable); skipping auto-release for "
-                    f"commit {(args.commit or '')[:8]}.\n"
-                )
+        if not actives:
             return 0
 
-        # Override-shadow warning: a global CAIRN_AGENT export shadows the
-        # per-session derivation, collapsing concurrent same-tool sessions
-        # to one identity and risking cross-release of another session's
-        # claims.  Warn (don't block) when the override is set AND an
-        # effective harness session var is also present.
-        env_override = os.environ.get(AGENT_ENV_VAR)
-        if env_override and env_override.strip():
-            config = _load_config()
-            shadowed = None
-            for _tag, sv in effective_harness_vars(config):
-                if os.environ.get(sv):
-                    shadowed = sv
-                    break
-            if shadowed is not None:
-                sys.stderr.write(
-                    f"intent: WARNING -- {AGENT_ENV_VAR}="
-                    f"{env_override.strip()!r} is shadowing the per-session "
-                    f"identity that would derive from ${shadowed}. A global "
-                    f"{AGENT_ENV_VAR} export collapses concurrent same-tool "
-                    f"sessions to one identity and can cross-release other "
-                    f"sessions' claims; unset it to use per-session "
-                    f"derivation (it is an escape hatch, not a profile "
-                    f"setting).\n"
-                )
+        # 2. Resolve identity quietly before path discovery.
+        agent = resolve_agent_identity()
 
+        # 3. Discover committed paths via the verified Git route (or hand-supplied list).
         commit = args.commit
         archived_holds: set = set()
         if args.paths_from_file is None:
@@ -660,30 +639,60 @@ def _cmd_auto_release(args) -> int:
         if not committed_paths:
             return 0
 
+        # 4. Warn about CAIRN_AGENT shadowing only when an active claim exists
+        # and the commit has paths.
+        if agent is not None:
+            env_override = os.environ.get(AGENT_ENV_VAR)
+            if env_override and env_override.strip():
+                config = _load_config()
+                shadowed = None
+                for _tag, sv in effective_harness_vars(config):
+                    if os.environ.get(sv):
+                        shadowed = sv
+                        break
+                if shadowed is not None:
+                    sys.stderr.write(
+                        f"intent: WARNING -- {AGENT_ENV_VAR}="
+                        f"{env_override.strip()!r} is shadowing the per-session "
+                        f"identity that would derive from ${shadowed}. A global "
+                        f"{AGENT_ENV_VAR} export collapses concurrent same-tool "
+                        f"sessions to one identity and can cross-release other "
+                        f"sessions' claims; unset it to use per-session "
+                        f"derivation (it is an escape hatch, not a profile "
+                        f"setting).\n"
+                    )
+
+        # 5. Find archived holds on the verified Git route only.
         committed_list = [normalize_path(p) for p in committed_paths]
         if args.paths_from_file is None:
-            archived_holds = _archived_holds(top, agent, actives, committed_list)
+            archived_holds = _archived_holds(top, actives, committed_list)
+
+        # 6. Single release loop: ordinary claims require matching agent; held
+        # claims release at their archive commit whichever session holds them.
         released_count = 0
         seen = set()
+        released_by_doc: dict[str, set[str]] = {}
         for active in actives:
             claim_id = str(active["id"])
-            if active.get("agent") != agent or claim_id in seen:
+            if claim_id in seen:
+                continue
+            has_hold = "hold" in active
+            if not has_hold and (agent is None or active.get("agent") != agent):
                 continue
             group = _release_group(claim_id, claims)
             seen.update(row["id"] for row in group)
-            original_paths = [
-                str(f) for row in group
-                if isinstance(row.get("files"), list) for f in row["files"]
-            ]
-            if "hold" in active:
-                # A held claim ends only at the commit that archives its item;
-                # an ordinary commit on its files does not release it.
+            if has_hold:
                 hold = active.get("hold")
                 ends_now = isinstance(hold, str) and hold in archived_holds
             else:
+                original_paths = [
+                    str(f) for row in group
+                    if isinstance(row.get("files"), list) for f in row["files"]
+                ]
                 ends_now = any(claim_covers(e, c) for e in original_paths
                                for c in committed_list)
             if ends_now:
+                doc_released = 0
                 for member in group:
                     member_id = str(member["id"])
                     if member_id in released:
@@ -695,6 +704,8 @@ def _cmd_auto_release(args) -> int:
                             log_path=log_path,
                         )
                         released_count += 1
+                        doc_released += 1
+                        released.add(member_id)
                     except (OSError, ValueError) as inner:
                         sys.stderr.write(
                             f"intent: auto-release failed for claim "
@@ -702,11 +713,28 @@ def _cmd_auto_release(args) -> int:
                         )
                         if isinstance(inner, _ShortAppend):
                             return 0
+                if doc_released and has_hold and active.get("agent") != agent:
+                    released_by_doc.setdefault(hold, set()).add(
+                        str(active.get("agent") or "unknown-agent")
+                    )
+
+        # 7. Count line, then one line per archived document naming other sessions.
         if released_count > 0:
             sys.stderr.write(
                 f"intent: auto-released {released_count} "
                 f"{'claim' if released_count == 1 else 'claims'} on commit "
                 f"{(commit or '')[:8]}.\n"
+            )
+        for note in _held_release_notes(released_by_doc):
+            sys.stderr.write(note)
+
+        # 8. If identity is unresolved, warn only if unreleased active claims remain.
+        if agent is None and any(str(row["id"]) not in released for row in actives):
+            sys.stderr.write(
+                "intent: agent identity not configured ($CAIRN_AGENT "
+                "unset, no harness session var, and ~/.cairn/agent.json "
+                "missing or unreadable); skipping auto-release for "
+                f"commit {(commit or '')[:8]}.\n"
             )
     except Exception as exc:  # noqa: BLE001 -- never block commits
         sys.stderr.write(
@@ -813,8 +841,8 @@ def _build_parser():
             "active proposal, plan or strategy document, e.g. "
             "dev/proposals/2026-12-08-x.md). Only the implementer's claim, "
             "taken after acceptance, carries it. Released at that archive "
-            "commit, or after the 7-day claim expiry; an ordinary commit does "
-            "not release it."
+            "commit, whichever session makes that commit, or after the 7-day "
+            "claim expiry; an ordinary commit does not release it."
         ),
     )
     p_claim.add_argument(

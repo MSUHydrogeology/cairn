@@ -600,6 +600,100 @@ def test_the_archive_move_releases_a_held_claim(repo):
     assert "no active intents" in repo.intent("list").stdout
 
 
+def test_archiving_from_another_session_or_without_identity_releases_all_held_claims(repo):
+    assert repo.intent("install-hook").returncode == 0
+    repo.write(HELD, _proposal())
+    repo.git("commit", "-q", "-m", "proposal")
+    for holder in ("bob", "carol"):
+        c = repo.intent("claim", "--files", HELD, "--action", "implement", "--until-archived", HELD, CAIRN_AGENT=holder)
+        assert c.returncode == 0, c.stderr
+    (repo.root / HELD_ARCHIVED).parent.mkdir(parents=True, exist_ok=True)
+    repo.git("mv", HELD, HELD_ARCHIVED)
+    commit_alice = repo.git("commit", "-m", "archive by alice")
+    assert commit_alice.returncode == 0
+    assert "no active intents" in repo.intent("list").stdout
+    assert "auto-released 2 claims" in commit_alice.stderr
+    assert "bob, carol" in commit_alice.stderr and HELD in commit_alice.stderr
+
+    held2 = "dev/proposals/2026-12-08-held2.md"
+    held2_arch = "dev/proposals/archive/2026-12-08-held2.md"
+    repo.write(held2, _proposal())
+    repo.git("commit", "-q", "-m", "proposal 2")
+    for holder in ("bob", "carol"):
+        c = repo.intent("claim", "--files", held2, "--action", "implement", "--until-archived", held2, CAIRN_AGENT=holder)
+        assert c.returncode == 0, c.stderr
+    repo.git("mv", held2, held2_arch)
+    no_id_env = env_for(repo.root / "empty-home")
+    commit_noid = subprocess.run(["git", "commit", "-m", "archive without identity"],
+                                 cwd=repo.root, env=no_id_env, check=True, capture_output=True, text=True)
+    assert "no active intents" in repo.intent("list").stdout
+    assert "bob, carol" in commit_noid.stderr and held2 in commit_noid.stderr
+    assert "agent identity not configured" not in commit_noid.stderr
+
+
+def test_held_claim_of_other_session_survives_non_archive_routes(repo):
+    assert repo.intent("install-hook").returncode == 0
+    repo.write(HELD, _proposal())
+    held2 = "dev/proposals/2026-12-08-title-changed.md"
+    held2_arch = "dev/proposals/archive/2026-12-08-title-changed.md"
+    repo.write(held2, _proposal())
+    held3 = "dev/proposals/2026-12-08-paths-file.md"
+    held3_arch = "dev/proposals/archive/2026-12-08-paths-file.md"
+    repo.write(held3, _proposal())
+    repo.git("commit", "-q", "-m", "proposals")
+
+    for path in (HELD, held2, held3):
+        assert repo.intent("claim", "--files", path, "--action", "implement",
+                           "--until-archived", path, CAIRN_AGENT="bob").returncode == 0
+
+    repo.git("rm", "-q", HELD)
+    rm_commit = repo.git("commit", "-m", "delete without archive")
+    assert "intent:" not in rm_commit.stderr
+
+    (repo.root / held2_arch).parent.mkdir(parents=True, exist_ok=True)
+    repo.git("mv", held2, held2_arch)
+    repo.write(held2_arch, "# Different title\n\n**Status**: accepted\n\nBody.\n")
+    title_commit = repo.git("commit", "-m", "archive with changed title")
+    assert "intent:" not in title_commit.stderr
+
+    repo.git("mv", held3, held3_arch)
+    repo.git("commit", "-q", "-m", "archive held3")
+    # Even when HEAD archived held3, --paths-from-file never triggers archive release.
+    assert repo.intent("claim", "--files", held3, "--action", "implement",
+                       "--until-archived", held3, CAIRN_AGENT="carol").returncode == 0
+    paths_file = repo.root / "nul-paths.bin"
+    paths_file.write_bytes(f"{HELD}\0{held3}\0{held3_arch}\0".encode("utf-8"))
+    hook_res = repo.intent("_auto_release", "--paths-from-file", str(paths_file))
+    assert hook_res.returncode == 0 and hook_res.stderr == ""
+
+    listed = repo.intent("list").stdout
+    assert HELD in listed and held2 in listed and held3 in listed
+
+
+def test_ordinary_claim_and_identity_warning_rules_under_reordered_hook(repo):
+    assert repo.intent("install-hook").returncode == 0
+    repo.write("dev/bob.md")
+    repo.write("dev/other.md", "one\n")
+    repo.git("commit", "-q", "-m", "seed")
+    assert repo.intent("claim", "--files", "dev/bob.md", "--action", "edit", CAIRN_AGENT="bob").returncode == 0
+
+    repo.write("dev/bob.md", "edited by alice\n")
+    commit_alice = repo.git("commit", "-q", "-m", "alice edits bob file")
+    assert "dev/bob.md" in repo.intent("list").stdout
+
+    no_id_env = env_for(repo.root / "empty-home")
+    empty_commit = subprocess.run(["git", "commit", "--allow-empty", "-m", "empty"],
+                                  cwd=repo.root, env=no_id_env, check=True, capture_output=True, text=True)
+    assert "agent identity not configured" not in empty_commit.stderr
+
+    repo.write("dev/other.md", "two\n")
+    repo.git("add", "dev/other.md")
+    noid_commit = subprocess.run(["git", "commit", "-m", "non-empty without id"],
+                                 cwd=repo.root, env=no_id_env, check=True, capture_output=True, text=True)
+    assert "agent identity not configured" in noid_commit.stderr
+    assert "dev/bob.md" in repo.intent("list").stdout
+
+
 def test_deleting_a_held_document_without_archiving_it_keeps_the_claim_silently(repo):
     assert repo.intent("install-hook").returncode == 0
     repo.write(HELD, _proposal())

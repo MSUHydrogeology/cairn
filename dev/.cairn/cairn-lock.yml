@@ -257,7 +257,7 @@
     },
     {
       "dst": "dev/modules/work-intents.md",
-      "hash": "sha256:2dff0bb24bae75156625c39cc4431aba6f6bc1ec9eff354dda7dc3b17f1a4262",
+      "hash": "sha256:acf221efae4965205a5a7962170a6409c4399122b1849f780205240a9cdd3568",
       "src": "modules/default-on/work-intents.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -340,7 +340,7 @@
     {
       "base_hash": "sha256:b1c62b305b89cb0b540bde7599dd3217a3cbebc0e5e5258d30bd234bb30ae113",
       "dst": "dev/tools/_intent/cli.py",
-      "hash": "sha256:02ed6def90efa8539431318cef5dcc9703cf0ae7685a0512ca6b7e43c7ff1cba",
+      "hash": "sha256:5bdef2f4a1f4f8279e151e8f62cf20f1a4f39f641f39d883c024d067359c5217",
       "src": "modules/team-gated/_intent/cli.py",
       "verbatim": true
     },
