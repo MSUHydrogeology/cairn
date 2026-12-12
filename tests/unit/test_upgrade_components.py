@@ -11,13 +11,16 @@ Guards:
 - install._scaffold.upgrade._cmd_init_lock
 - install._scaffold.upgrade._write_stage
 - install._scaffold.upgrade._apply_upgrade
+- install._scaffold.upgrade._cmd_finalize_lockfile
 """
 
 from __future__ import annotations
 
 import json
 import re
+import shutil
 import stat
+import subprocess
 from hashlib import sha256
 from pathlib import Path
 
@@ -657,3 +660,102 @@ def test_apply_keeps_path_and_exact_set_refusals(
 
     assert _upgrade_project(staged_update, "--apply") != 0
     assert (guide.read_bytes(), lock.read_bytes()) == before
+
+
+@pytest.fixture
+def finalizable_project(prelock_project: tuple[Path, Path]) -> tuple[Path, Path]:
+    target, publisher = prelock_project
+    templates = publisher / "templates"
+    (target / "AGENTS.md").write_bytes(b"# Demo\nNew upstream prose.\n")
+    (templates / "core" / "VENDOR.md").write_bytes(b"@AGENTS.md\n")
+    (target / "VENDOR.md").write_bytes(b"@AGENTS.md\n")
+    source = templates / "skills" / "_lib" / "tool_startup.py"
+    source.parent.mkdir(parents=True)
+    source.write_bytes(b"# Installed tool\n")
+    tool = target / _VERBATIM_TOOL
+    tool.parent.mkdir(parents=True)
+    tool.write_bytes(source.read_bytes())
+    _put_profile(target)
+    assert write_install_lockfile(
+        target, publisher, templates,
+        tokens={"project_name": "Demo", "test_command": "pytest"},
+        modules=[], optional=[], profile={"axes": _AXES},
+    ) is not None
+    return prelock_project
+
+
+@pytest.fixture
+def committed_project(finalizable_project: tuple[Path, Path]) -> tuple[Path, Path]:
+    if shutil.which("git") is None:
+        pytest.skip("git not available")
+    target, _ = finalizable_project
+    for args in (
+        ("init", "-q"),
+        ("add", "-A"),
+        ("-c", "user.email=t@example.com", "-c", "user.name=Test", "-c", "commit.gpgsign=false",
+         "commit", "-q", "-m", "installed files"),
+    ):
+        subprocess.run(["git", "-C", str(target), *args], check=True, capture_output=True)
+    return finalizable_project
+
+
+def test_unscoped_finalize_refuses_on_dirty_tree(committed_project: tuple[Path, Path]) -> None:
+    target, _ = committed_project
+    guide = target / "AGENTS.md"
+    guide.write_bytes(guide.read_bytes() + b"\n<!-- concurrent WIP -->\n")
+    before = (target / _LOCK_PATH).read_bytes()
+
+    assert _upgrade_project(committed_project, "--finalize") == 1
+    assert (target / _LOCK_PATH).read_bytes() == before
+
+
+def test_force_overrides_finalize_dirty_tree_guard(committed_project: tuple[Path, Path]) -> None:
+    target, _ = committed_project
+    guide = target / "AGENTS.md"
+    guide.write_bytes(guide.read_bytes() + b"\n<!-- WIP -->\n")
+
+    assert _upgrade_project(committed_project, "--finalize", "--force") == 0
+
+
+def test_scoped_finalize_touches_only_named_records(committed_project: tuple[Path, Path]) -> None:
+    target, _ = committed_project
+    prior = read_lockfile(target)
+    assert prior is not None
+    tool_before = next(row["hash"] for row in prior["files"] if row["dst"] == _VERBATIM_TOOL)
+    guide, tool = target / "AGENTS.md", target / _VERBATIM_TOOL
+    guide.write_bytes(guide.read_bytes() + b"\n<!-- mine -->\n")
+    tool.write_bytes(tool.read_bytes() + b"\n# concurrent WIP\n")
+
+    assert _upgrade_project(committed_project, "--finalize", "AGENTS.md") == 0
+    after = read_lockfile(target)
+    assert after is not None
+    hashes = {row["dst"]: row["hash"] for row in after["files"]}
+    assert hashes["AGENTS.md"] == "sha256:" + sha256(guide.read_bytes()).hexdigest()
+    assert hashes[_VERBATIM_TOOL] == tool_before
+    assert hashes[_VERBATIM_TOOL] != "sha256:" + sha256(tool.read_bytes()).hexdigest()
+
+
+def test_scoped_finalize_unknown_path_fails_closed(
+    finalizable_project: tuple[Path, Path],
+) -> None:
+    assert _upgrade_project(finalizable_project, "--finalize", "does/not/exist.md") == 1
+
+
+def test_positional_path_without_finalize_rejected(tmp_path: Path) -> None:
+    assert cmd_upgrade(["--target", str(tmp_path), "AGENTS.md"]) == 2
+
+
+def test_scoped_finalize_renamed_wrapper_by_recorded_name(
+    finalizable_project: tuple[Path, Path],
+) -> None:
+    target, _ = finalizable_project
+    renamed = target / "CLAUDE.md"
+    (target / "VENDOR.md").rename(renamed)
+    renamed.write_bytes(renamed.read_bytes() + b"\n<!-- adopter edit -->\n")
+
+    assert _upgrade_project(finalizable_project, "--finalize", "VENDOR.md") == 0
+    lock = read_lockfile(target)
+    assert lock is not None
+    wrapper = next(row for row in lock["files"] if row["src"] == "core/VENDOR.md")
+    assert wrapper["dst"] == "CLAUDE.md"
+    assert wrapper["hash"] == "sha256:" + sha256(renamed.read_bytes()).hexdigest()
