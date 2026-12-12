@@ -67,10 +67,10 @@ becomes the right next step).
 When the project begins writing code, or when an existing project adopts
 Cairn, describe its actual practices in a human-facing style guide. Use your
 installed `dev/DOCUMENTATION_PLAN.md` to choose its descriptive home. Keep
-a short, actionable agent version in project-owned rules and route it from
-`RULES.md`; if that router is absent, use the project-conventions section of
-`AGENTS.md` until it exists. Record existing practice before inventing rules;
-a team should agree on conventions together.
+a short, actionable agent version. Put rules that apply every turn in the
+`project-conventions` slot of `AGENTS.md`. List longer rule files in
+`dev/rules/README.md`. Record existing practice before inventing rules.
+A team should agree on conventions together.
 
 Start the human guide with a note to keep the two versions aligned. Optional
 preferences can drift; report discrepancies and propose correction. Binding

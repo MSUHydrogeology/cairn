@@ -22,15 +22,15 @@ actions.
    Commit the list in the project; the example's file name is its home. Before
    approving the candidate, run
    `python dev/tools/link_check.py --release-boundary <list>` on it. The check
-   reports kept files that cite a `dev/` path. One exception: `AGENTS.md` is
-   kept and may cite `dev/` only to point at the development rules. Every
-   `dev/` path is development, and a keep entry under `dev/` is reported as an
-   overlap.
+   reports kept files that cite a `dev/` path. `AGENTS.md` is kept and may
+   cite `dev/` only to point at the development rules. Findings for Cairn's
+   development guidance in `OPERATOR.md` are expected. A keep entry under
+   `dev/` is reported as an overlap.
 3. In the kept README and the first user-guide page, give agents a direct
-   entry. For example, write “Agents: read `RULES.md`, then this guide.” In
-   `RULES.md`, identify the sections that contain the run rules users need.
-   Keep those sections usable from the archive by linking only to included
-   files or public documentation.
+   entry. For example, tell agents to read `AGENTS.md` and follow its route
+   to `OPERATOR.md` before using the guide. Keep `OPERATOR.md` whole, including
+   its “Project run rules” section. In your run rules, link only to included
+   files or public documentation so they work from the archive.
 4. Match the planned version and date in your existing citation metadata and
    release notes. Preserve the distinction between a collection identifier
    and an identifier for one version if you use both. Do not invent authors,

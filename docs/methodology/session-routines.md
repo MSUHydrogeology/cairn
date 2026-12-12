@@ -320,8 +320,8 @@ dev/rules/custom_session_routines.md
 with two headed sections, `## Session start` and `## Goodnight`. The two shipped
 skills carry a **generic pointer** to it — an identical string for every adopter,
 so it ships from Cairn cleanly while the file's *contents* stay the adopter's.
-The file is **Cairn-never-templated**, exactly like `RULES.md`: Cairn ships the
-pointer, never the content; an adopter creates and fills it (or doesn't).
+Cairn ships the pointer. An adopter who wants a custom routine creates and
+fills the file and lists applicable rule files in `dev/rules/README.md`.
 
 This is what lets an adopter **slim its always-loaded `AGENTS.md` routine
 section** to a pointer rather than carrying the full procedure in every-session
@@ -345,8 +345,8 @@ Three rules make the convention safe:
   generic pointer reads "if present" precisely so an adopter that never creates
   the file loses nothing.
 * **One file, two sections — with a documented fallback.** A single file with
-  two headed sections is the default (one project-owned surface, parallel to
-  `RULES.md`; the headers disambiguate start- vs end-specific steps). A project
+  two headed sections is the default. The headings tell each skill which
+  steps to read. A project
   whose start/end routines diverge enough to warrant it MAY instead split into
   `dev/rules/custom_session_start.md` / `dev/rules/custom_session_end.md`; the
   single-file form is the recommended starting point.
@@ -420,10 +420,10 @@ for duplicate checks, export safety and approval of the actual report and
 destination. It permits an agent to file an individually approved Cairn issue;
 the Human Maintainer submits a Cairn pull request by hand.
 
-### Project-owned RULES.md maintenance
+### Project rule maintenance
 
-Cairn does not prescribe a scheduled rewrite of a project's `RULES.md`.
-A project may configure its own maintenance in its custom session routine.
+A project may use its custom session routine to review its conventions in
+`AGENTS.md`, run rules in `OPERATOR.md`, and rule index in `dev/rules/README.md`.
 
 ### Adoption drift surfacing — when the upgrade tooling is installed
 

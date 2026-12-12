@@ -68,7 +68,7 @@ that matters moves into a proposal, a strategy note or the roadmap.
 | `PLANNING.md` | The roadmap board: queued and active work. |
 | `modules/` | One file per installed optional module. |
 | `upstream/` | Drafts for dependency reports and Cairn fold-back; its README explains the separate channels. |
-| `rules/` | Detail for your project's own agent rules, routed from `RULES.md`. |
+| `rules/` | Detail for your project's own agent rules, listed in `rules/README.md`. |
 
 The module inventory describes the modules selected for this project. When a
 later task exposes a need, follow `dev/agent_collaboration.md` > "Offering optional

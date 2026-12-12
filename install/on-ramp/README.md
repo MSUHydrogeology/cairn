@@ -47,7 +47,7 @@ is never required.
 
 The [disposable quickstart](../../docs/quickstart.md) uses the
 [`solo-greenfield` preset](../profiles/solo-greenfield.yml). Its install puts
-`AGENTS.md` and `RULES.md` in the project root, the work board and proposal
+`AGENTS.md` and `OPERATOR.md` in the project root, the work board and proposal
 template in `dev/`, and the session tool, work-intent tool and Python test graph
 in `dev/tools/`. Meter is available with consent. The preset selects
 reflections, claim check, the documentation plan, content

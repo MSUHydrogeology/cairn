@@ -141,11 +141,11 @@ required**: a required root that is absent or contributes no tracked text
 **fails the scan** (a missing required root silently shrinks coverage); an
 unmarked root is optional (scanned when present). The manifest is **itself in
 the audited set** — a hostile edit to it is scanned. It ships with the
-core-guaranteed surface required (`!AGENTS.md`, `!.agents/skills`, `!dev`) and
-`docs`, `RULES.md`, `CLAUDE.md`, and `VENDOR.md` optional, plus a section for
-your own extensions;
-**if you add agent-loaded instruction files outside those roots, add their root
-here** (mark it `!` if your repo guarantees it). The audit makes no
+core-guaranteed surface required (`!AGENTS.md`, `!OPERATOR.md`,
+`!.agents/skills`, `!dev`). The optional roots are `docs`, `CLAUDE.md`,
+`VENDOR.md`, and any `RULES.md` left over from Cairn v0.11.0 or earlier.
+Under project extensions, **add any other roots with agent-loaded instruction
+files** (mark a root `!` if your repo guarantees it). The audit makes no
 completeness claim — it scans exactly what the manifest names.
 
 ### Reviewed-residual baseline (`content_scan_residuals.txt`)

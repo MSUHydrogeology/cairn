@@ -65,6 +65,5 @@ For a release that omits `dev/`, keep project source, tests, examples, user and
 theory documentation, changelog and package metadata. In kept content identify
 development decisions by date and topic instead of `dev/` paths; development
 guides may cite the records. Preserve `AGENTS.md` and its development-checkout
-pointers and duties. If opting into root `RULES.md`, ship its run rules whole
-without a `dev/` dependency and remove its development-only pointer for that
-release. Do not rewrite project citations automatically.
+pointers and duties. Ship `OPERATOR.md` whole. Its project run rules must work
+without `dev/`. Do not rewrite project citations automatically.

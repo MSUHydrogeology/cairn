@@ -450,8 +450,8 @@ again.
 
 If you choose to remove a kept file, delete that file yourself and run
 `--remove-retired` or `--finalize <path>` to clear its record. If you keep
-your edit, record it with `--finalize <path>`. A bare finalize skips retired
-paths even with `--force`. If the old fold-back record triggers
+your edit, record it with `--finalize <path>`. A bare finalize skips modified
+retired files even with `--force`. If the old fold-back record triggers
 `illegal living_state opt-out`, run `--remove-retired` or pass the
 fold-back file's path to `--finalize` explicitly.
 
@@ -765,29 +765,39 @@ new `.ours` and `.theirs` copies, then use the newly displayed
 `--adopt-collisions` command. Its digest is bound to the staged bytes, so the
 earlier command is refused after an edit.
 
-### If `RULES.md` meets your project rules
+### If your project still has `RULES.md`
 
-The core install seeds a short project-owned `RULES.md` when the path is
-absent. Normal install preserves an existing file byte for byte; explicit
-`--force` overwrites it. Cairn tracks the file for upgrades and verifies its
-source and saved merge ancestor, while excluding the project's changing rules
-from the apparatus integrity hash. Ordinary upgrade merges preserve edits.
+Cairn has retired `RULES.md`. Move any project rules before you commit the
+upgrade so agents can still find them.
 
-When a new install mapping meets an existing regular `RULES.md`, stage the
-upgrade and review the `.ours` and `.theirs` copies. Use the displayed
-`--adopt-collisions` command to retain the existing file as a tracked fork;
-editing it invalidates that command, so stage and review again. Links,
-directories and other ineligible destinations require manual resolution. If a
-tracked `RULES.md` is deliberately deleted, upgrade shows it as review-only and
-does not restore it. Repeated stage and apply cycles keep it absent without
-replacement bytes or review-only acknowledgment; Cairn retains the tracking
-record and saved ancestor.
+1. Put short development rules that apply every turn in the
+   `project-conventions` slot of `AGENTS.md`.
+2. Put run rules in the `project-run-rules` slot under “Project run rules” in
+   `OPERATOR.md`. Keep those rules usable from a release without `dev/`.
+3. Put index entries for your rule files in the `project-rule-index` slot of
+   `dev/rules/README.md`. Longer development rules can live in files listed
+   there.
+4. Review and [record the edited files](#recording-an-edit-you-made). Pass
+   only the paths you changed to `upgrade --finalize`.
+5. Remove the old file using the instructions below. Keep its history in Git.
 
-To start fresh, first save the existing file at a safe, separate path, remove
-it from the project root, then run `upgrade --stage` and review the template
-before applying. Keep the saved history. A destination already tracked under a
-different source, a link, a folder or another ineligible path needs manual
-resolution; collision adoption does not cover those cases.
+Use `upgrade --remove-retired` to remove an unchanged copy when `--plan`
+lists it as `retired, untouched`. Delete an edited or unrecorded copy by hand
+after moving its rules. A copy with a migrated lock also needs manual deletion.
+Resolve a link or folder at that path by hand.
+
+After manual deletion, use `upgrade --remove-retired` to clear any remaining
+lockfile record and its cached template. A bare `upgrade --finalize` clears
+the record for an already deleted copy and leaves the cached template on disk.
+
+`OPERATOR.md` keeps the project run rules at the end of the file. The word
+budget warns if the entry pages together exceed 1,500 words.
+
+| Edit | `--verify` before recording | `--finalize OPERATOR.md` | Upgrade merge |
+|---|---|---|---|
+| Inside the slot | Reports `modified` and gives recording guidance when the slot has `<!-- cairn:customized -->` | Records the file | Keeps the slot text as written |
+| Outside the slot | Reports `modified` | Records the file | Merges the edits against the saved template. Nearby edits can conflict. |
+| Broken slot markers | Reports `modified` | Records the file | Merges as prose or reports a slot error |
 
 ### If your project already has an operator guide
 

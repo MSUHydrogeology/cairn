@@ -144,9 +144,9 @@ codebase and team earn* — and under the proposition that Cairn's
 front-loaded friction pays back in less rework and fewer
 unreviewed scientific changes.
 
-**12. Agentic context efficiency.** Cairn's own `AGENTS.md` and
-`RULES.md` are read into every agent session. That always-loaded
-surface has a correctness cost, not only a token cost:
+**12. Agentic context efficiency.** Every agent session loads `AGENTS.md`,
+including the project's `project-conventions` slot. The length of that
+always-loaded text affects accuracy as well as token use.
 *Context Length Alone Hurts LLM Performance Despite Perfect
 Retrieval* (EMNLP 2025; arXiv:2510.05381) found accuracy degrades
 as input length grows **even at 100% exact-match retrieval**. The
@@ -166,10 +166,9 @@ This anchor grounds three repository-structure choices:
   `AGENTS.md` stay thin (pointers, not prose) is a correctness
   property, not only a style preference: a bloated always-loaded
   prefix degrades the agent's accuracy.
-* **`RULES.md` as a lookup cache.** The bright-line rules file is
-  a compact router — load it always, load the full doctrine
-  on-demand. This is progressive disclosure, sized so the
-  always-loaded signal is sufficient to route reliably.
+* **Load applicable rules.** Keep every-turn project rules in `AGENTS.md`.
+  Put project run rules in `OPERATOR.md` and use `dev/rules/README.md`
+  to direct developers to applicable rule files.
 
 The scope of this anchor in Cairn is **repository-structure
 grounding only**. Cairn does not ship a context-compiler,

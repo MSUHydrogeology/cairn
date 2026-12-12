@@ -105,48 +105,24 @@ files are part of every Cairn adoption; this rule governs how their
 content is split from the first commit, so the duplication never has a
 chance to accrete.
 
-## Project-owned rules — the `RULES.md` convention
+## Project-owned rules
 
-Some project doctrine is genuinely *not* Cairn doctrine: a project's
-own bright-line rules — its development environment, its naming and
-domain conventions, the safety rails specific to its problem domain.
-Cairn's governing template (`AGENTS.md`) exposes a small budget of
-**slots** (`project-overview`, `project-conventions`) for the *stable
-identity* of such content, but a heavily-customized project's rule
-corpus can exceed what slots hold, and rules placed in the
-Cairn-tracked body *outside* a slot conflict on every upgrade that
-touches that region.
+Projects own rules about their development environment, naming and
+domain conventions, and safety limits. Give each rule one home. Put
+project-specific text in the labeled slots Cairn provides. Upgrades
+preserve slot contents. Edits outside a slot can conflict when Cairn
+changes the surrounding text. After editing an installed guide, read
+the whole file before recording it with `upgrade --finalize <path>`.
 
-`RULES.md` is the project-owned rules file seeded from Cairn's core
-template. Cairn tracks it for upgrades and records its source and saved
-merge ancestor, while treating its changing contents as living state
-outside the apparatus integrity hash. Only the authoritative policy may
-grant that exemption; a lockfile flag cannot exempt another path.
+| Home | Holds | Load |
+|------|-------|------|
+| `AGENTS.md`, `project-conventions` slot | Short project rules that apply every turn | Every role |
+| `OPERATOR.md`, `project-run-rules` slot | Project limits for running the software | Operators and developers |
+| `dev/rules/README.md`, `project-rule-index` slot | Index entries for project rule files | Developers use the index to find applicable rules |
 
-A fresh install adds the starter when the path is absent. Normal install
-preserves an existing file byte for byte; explicit `--force` overwrites
-it. When an upgrade first meets an existing regular file, it stages a
-collision for review and offers the digest-bound adoption flow, which
-keeps the project's bytes as a tracked fork. Links, directories and
-ineligible destinations require manual resolution. Once tracked, edits
-are preserved through normal merges. A deletion remains absent through
-repeated upgrades: Cairn keeps the tracking record and saved ancestor but
-does not stage replacement bytes. The adopter reviews the file in its own
-Git history and local quality gates.
-
-**One home per rule (the boundary).** Each rule lives in exactly one
-of three tiers, never duplicated verbatim across them:
-
-| Tier | Holds | Tracked by | Load |
-|------|-------|-----------|------|
-| Cairn `AGENTS.md` slots (`project-overview` / `project-conventions`) | stable project *identity* + one-line high-risk pointers | Cairn lockfile (upgradeable) | always-on |
-| `RULES.md` (project router) | the project's *bright-line rules* + a routing table | adopter-authored, tracked for upgrade by Cairn | always-on while present; deliberately small |
-| project `docs/` | bulky elaboration, domain references, incident logs | adopter repo | on-demand |
-
-`RULES.md` is a **router, not a doctrine dump**: it carries only the
-few rules that must apply every turn plus pointers to the on-demand
-docs; the bulk stays in `docs/`. Keeping it small is what makes it a
-token *win* rather than a relocation of the bloat.
+The project run rules may add limits to `AGENTS.md` and `OPERATOR.md`.
+Both pages remain binding. Ship `OPERATOR.md` whole and keep its project
+run rules usable without `dev/`.
 
 **Where the routed elaboration lives is the project's choice** — Cairn
 names the distinction, it does not legislate the location. Descriptive
@@ -154,11 +130,12 @@ detail (naming, domain references) belongs in the project's `docs/` per
 the descriptive-layer routing below; *project-owned agent-discipline*
 detail with no existing doc home may sit in a dedicated folder (e.g. a
 `dev/rules/`-style directory beside the coordination docs) so it does not
-clutter the top-level coordination space. Either way the rule has **one
-home** and `RULES.md` only points.
+clutter the top-level coordination space. List each such rule file in the
+index and keep the rule itself in that file.
 
-**When does a rule belong in `RULES.md`?** A rule earns an always-on
-slot only when **all** of these hold; otherwise it routes to a doc:
+**When does a rule belong in `AGENTS.md`?** Put a project rule in the
+`project-conventions` slot only when **all** of these hold. List files with
+other development rules in the index.
 
 * **Every-turn.** An agent could get a routine action wrong *without it
   loaded on every turn* — the environment to run in, a naming/domain
@@ -168,14 +145,13 @@ slot only when **all** of these hold; otherwise it routes to a doc:
   here. *A log of past instances never belongs in always-on context.*
 * **Project-owned, not Cairn doctrine.** If the rule generalizes beyond
   this project, it is a **fold-back candidate** (it belongs *up* in
-  Cairn), not a `RULES.md` entry.
+  Cairn).
 * **Bright-line, not bulky.** State the rule in a line or two and route
   the elaboration. If it needs a table or multiple paragraphs to land,
   the *elaboration* is on-demand; only the bright-line summary stays.
 
-A project can review its own `RULES.md` as needs change. Cairn does not
-prescribe a scheduled rewrite; any project-specific session step belongs in
-its own configured routine.
+A project can review its own rules as needs change. Put any project-specific
+maintenance step in the project's configured session routine.
 
 ## Descriptive-layer recognition — `docs/` and what lives in it
 

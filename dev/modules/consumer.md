@@ -60,7 +60,7 @@ A step that cuts nothing records the list it checked and the reason for each kep
 
 ## 5. Propose rule cuts {#start-and-make-cuts}
 
-Every rule line in scope gets the question in the purpose paragraph: a line stays if a reader would otherwise get something wrong and no other line tells them. On an adopter, only lines the project wrote are in scope, meaning lines that differ from the installer's copy under `dev/.cairn/base/`; report doubtful installed lines to Cairn as candidates for removal there. Remove or combine a rule in `AGENTS.md`, `RULES.md`, `dev/rules/`, `dev/agent_collaboration.md` or a shipped template only through a Maintainer-approved proposal. Add no rule. Write the rule-cuts proposal on the pass branch so its links, Decision and cuts merge together. The developer who scribes the Maintainer's Decision records it in the proposal on the pass branch before any rule cut. Until the pass branch merges, files on the development branch name the proposal in words, not by link. After the Decision, make the cuts there by exact replacement.
+Every rule line in scope gets the question in the purpose paragraph: a line stays if a reader would otherwise get something wrong and no other line tells them. On an adopter, only lines the project wrote are in scope, meaning lines that differ from the installer's copy under `dev/.cairn/base/`; report doubtful installed lines to Cairn as candidates for removal there. Remove or combine a rule in `AGENTS.md`, `dev/rules/`, `dev/agent_collaboration.md` or a shipped template only through a Maintainer-approved proposal. Add no rule. Write the rule-cuts proposal on the pass branch so its links, Decision and cuts merge together. The developer who scribes the Maintainer's Decision records it in the proposal on the pass branch before any rule cut. Until the pass branch merges, files on the development branch name the proposal in words, not by link. After the Decision, make the cuts there by exact replacement.
 
 In the same proposal, list for removal each entry of `dev/rules/agent_observations.md` that a rule, plan or issue has taken up, and each entry with no new date since the previous pass. Remove the listed entries after the Decision.
 
@@ -98,8 +98,8 @@ The checker runs only on Cairn. The record stays in the project, and only counts
 Use one summary row per pass in the release record, with starting and candidate commits, before-and-after counts of collected test IDs, from the Mac collection for check 3, and of guidance words, from the scope of the command below, comparable main gate minutes, removals, next-window restores, and the four check outcomes. Reuse ordinary gate evidence and write `unknown` when it is missing or incomparable. Retain the accepted goal of at most 20 minutes for the main test run. Before the first live pass, record the starting numbers and what counts as failure: any failed required check, many restores, or a gate run no shorter. Use the existing release comparison when timing or next-window information arrives. Keep generated reports local under ignored `dev/measurement/`.
 
 ```sh
-git ls-tree -r --name-only C -- AGENTS.md RULES.md dev/agent_collaboration.md dev/rules templates \
-  | grep -E '^(AGENTS\.md|RULES\.md|dev/agent_collaboration\.md|dev/rules/[^/]+\.md|templates/.+\.md)$' \
+git ls-tree -r --name-only C -- AGENTS.md dev/agent_collaboration.md dev/rules templates \
+  | grep -E '^(AGENTS\.md|dev/agent_collaboration\.md|dev/rules/[^/]+\.md|templates/.+\.md)$' \
   | while read -r f; do git show "C:$f"; done | wc -w
 ```
 

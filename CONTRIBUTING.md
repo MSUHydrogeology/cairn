@@ -46,14 +46,14 @@ pull request so the reasoning stays with the work.
 
 When merging a pull request that changes files agents load or files that guard
 those instructions, use this checkpoint before merging. Instruction files
-include `AGENTS.md`, `CLAUDE.md`, `VENDOR.md`, `RULES.md`, `templates/`,
+include `AGENTS.md`, `CLAUDE.md`, `VENDOR.md`, `OPERATOR.md`, `templates/`,
 `.agents/skills/`, `dev/`, and `docs/`. Guarding files include
 `tests/`, `dev/tools/`, and the content scanner's allowlist, baseline,
 and roots files. It is a merge-time review only; it does not run before
 pushes, during development, or on every commit.
 
 For changed instruction files (`AGENTS.md`, `CLAUDE.md`, `VENDOR.md`,
-`RULES.md`, `templates/`, `.agents/skills/`, `dev/`, or `docs/`), use an
+`OPERATOR.md`, `templates/`, `.agents/skills/`, `dev/`, or `docs/`), use an
 up-to-date checkout you trust. Fetch the pull request as data with
 `git fetch origin pull/<N>/head`, write each changed instruction file from
 `FETCH_HEAD:<path>` into a scratch folder with `git show`, then run your own

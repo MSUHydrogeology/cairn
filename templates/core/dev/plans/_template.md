@@ -44,7 +44,7 @@ line, and drop it once it exists.
 **Status**: awaiting-plan-review
 **Plan review**: {{required(Internal) | required(Internal + Internal Security Review)}}
 **Opened**: {{YYYY-MM-DD}}
-**Rules that apply**: {{rule file paths from the RULES.md routing table | bright lines only}}
+**Rules that apply**: {{rule file paths listed in dev/rules/README.md | bright lines only}}
 
 ## Build summary
 

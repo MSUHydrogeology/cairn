@@ -10,8 +10,8 @@ ask the Maintainer even when the command itself is available.
 
 ## Run rules starter
 
-Agree on which of these points belong in the project’s `RULES.md`. The
-Maintainer approves those edits through the development route.
+Agree on which of these points belong in the “Project run rules” section of
+`OPERATOR.md`. The Maintainer approves those edits through the development route.
 
 - Name the supported command or notebook, environment, authorized scope and
   private location for output and records. Use the approved run or ask for

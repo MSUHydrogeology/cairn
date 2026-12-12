@@ -25,9 +25,10 @@ goes live.
 
 * [seed; id: write-style-guide]
   Survey and record existing practice before inventing rules. Write a human style guide in the descriptive docs and a short,
-  actionable agent version in project-owned rules, routed from `RULES.md`
-  (or in `AGENTS.md` project conventions if no router exists). Add a note to
-  keep them aligned; optional preferences may drift. Binding rules and higher
+  actionable agent version. Put rules that apply every turn in the
+  `project-conventions` slot of `AGENTS.md` and list longer rule files in
+  `dev/rules/README.md`. Add a note to keep the two guides aligned.
+  Optional preferences may drift. Binding rules and higher
   security, dependency and license duties govern decisions. Report conflicts
   and propose correction. If `modules/documentation-plan.md` exists relative
   to this board, see its Style guide section and use the installed documentation

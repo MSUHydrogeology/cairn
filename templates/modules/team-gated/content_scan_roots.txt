@@ -32,9 +32,10 @@
 
 # --- Recommended / optional (scanned when present; silently absent otherwise) ---
 # docs/ exists only when a docs-shipping module is installed; the thin vendor
-# wrapper is renamed to your tool's file (CLAUDE.md, etc.); a project-local
-# always-loaded rules file if you keep one. Mark any of these `!` (required) if
-# your repo guarantees them. Optional roots never fail the scan when absent.
+# wrapper is renamed to your tool's file (CLAUDE.md, etc.); a leftover RULES.md
+# from Cairn v0.11.0 or earlier, or another project rules file, may also be present.
+# Mark any of these `!` (required) if your repo guarantees them. Optional roots
+# never fail the scan when absent.
 docs
 RULES.md
 CLAUDE.md

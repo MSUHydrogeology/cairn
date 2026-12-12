@@ -29,7 +29,7 @@ project is doing, and why* from this tree alone.
 | `plans/archive/` | Closed plans — read for what shipped and why. |
 | `modules/` | Dimension-selected add-ons — one file per installed module (see `modules/<name>.md` for each). Read each module's `Adds to:` line to find where its content merges into the kernel. |
 | `upstream/` | Local drafts for dependency reports and Cairn fold-back. See `upstream/README.md` for the separate channels and publication protocol. |
-| `rules/` | Project-owned agent-discipline detail routed from `RULES.md`. The folder ships from Cairn; the rule files inside are entirely the adopter's own. Empty at adoption. |
+| `rules/` | Project-owned agent rules listed in `rules/README.md`. Cairn supplies the folder and its index. The adopter adds any project-specific rule files. |
 | `strategy/` | Stage-0 exploration notes — comparative research, tool analysis, product strategy — written before a commitment is ready to propose. See `strategy/README.md`. |
 
 The project's **vision** / charter belongs in the descriptive

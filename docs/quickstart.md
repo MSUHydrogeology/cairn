@@ -259,7 +259,7 @@ in the preview: `reflections`, `claim-check`,
 
 > Run the same command without `--summary` to install, and show me the
 > report it prints.  Then commit what it installed (`AGENTS.md`,
-> `OPERATOR.md`, `VENDOR.md`, `RULES.md`, `NOTICE.md`, `.gitattributes`, `.gitignore`, `dev/`,
+> `OPERATOR.md`, `VENDOR.md`, `NOTICE.md`, `.gitattributes`, `.gitignore`, `dev/`,
 > `.agents/` and `CHANGELOG.md`) with the message
 > `Install Cairn kernel + default-on modules`.  Leave `profile.yml`
 > uncommitted.
@@ -292,7 +292,7 @@ python "$CAIRN\install\scaffold.py" --config profile.yml --target .
 Then commit the install; the commands are the same in both terminals:
 
 ```text
-git add AGENTS.md OPERATOR.md VENDOR.md RULES.md NOTICE.md .gitattributes .gitignore dev/ .agents/ CHANGELOG.md
+git add AGENTS.md OPERATOR.md VENDOR.md NOTICE.md .gitattributes .gitignore dev/ .agents/ CHANGELOG.md
 git commit -q -m "Install Cairn kernel + default-on modules"
 ```
 
@@ -323,7 +323,7 @@ For this recipe you only need two things:
 [session journey](tool-usage.md#starting-and-ending-a-session) and the
 [upgrade journey](tool-usage.md#upgrading-an-existing-install).
 
-The report also lists **18 unfilled block slots** -- placeholders
+The report also lists **20 unfilled block slots** -- placeholders
 your agent fills in a real adoption (see
 [`install/BOOTSTRAP.md`](../install/BOOTSTRAP.md) Act II-4) -- and
 lists separately the 1 slot that belongs to modules this profile did
