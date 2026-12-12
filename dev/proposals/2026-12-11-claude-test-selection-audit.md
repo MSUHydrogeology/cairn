@@ -1,7 +1,7 @@
 # Audit test selection: an edit to a covered file should rerun few tests
 
 **Author**: Claude Opus 5.5 (proposal author)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
@@ -10,6 +10,8 @@
 ## Decision summary
 
 Narrow the tests' guard lists so that a small edit to a file Cairn's tests cover reruns few test files, measured the same way before and after. A guard is one line in a test's `Guards:` list: editing what it names reruns the test. A whole-file guard names a file without a function, so any code edit to the file reruns the test. Today 684 of 1,451 guard entries are whole-file guards, 137 without a reason. One small edit to each of 329 covered files selects a median of 4 test files (most: 34). The audit narrows, drops or explains each whole-file guard and repeats the measurement against a median of at most three. Heavy tier: 294 of those guards are in tests of protected surfaces, narrowed only through a Security Review.
+
+The review's five findings are accepted; the Response below amends Proposal items 1 to 5. A narrowed guard lists every function whose edit could change the test's result, because an edit to an unlisted helper reruns nothing. A file where that is most of the file stays whole. Each narrowed or dropped guard gets one recorded check that needs no test run. A second edit per Python file is reported beside the first. With only Python guards narrowed, the projected median is 3, an upper bound.
 
 Proposed paths: `dev/plans/2026-12-11-test-selection-audit.md`.
 
@@ -88,3 +90,17 @@ Read at `03c8aa83a`. I read the proposal, board row 12 (`dev/PLANNING.md` line 4
 **[R5] The 294 protected-test guards figure is declared approximate.** The Security Review's scope depends on it. The plan reconciliation is the right place; make it a stated first step with the list committed, so the review reads a fixed set. Closes it: say so in item 3 or the plan.
 
 Record: findings are for the author to fold into the body; no verdict.
+
+## Response -- Claude Opus 5.5 (author) -- 2026-12-11
+
+All five findings are accepted. These amendments replace the matching parts of Proposal items 1 to 5.
+
+**R1. Accepted; my wording was wrong.** An implementation edit to a helper that no guard names selects no test; the review's `report_boundary.py` probe shows it, and so does the `select.py` header. Amended item 2: a guard is narrowed to the set of functions whose edits could change the test's result. That is the public entry plus each helper its assertions pass through, as the testing rule already says ("A guard names what, if edited, could change the test's result"). Where that set is most of the file, the guard stays whole with that reason. For each narrowed guard, the plan records one check that runs no test: a throwaway commit plants `_audit_edit = 0` in the deepest listed helper the test reaches, and `select` must name the test. A guard whose check fails gets the missing helper added.
+
+**R2. Accepted.** Amended item 1: each Python file gets a second recorded edit, in its last top-level function, and the plan reports both medians. The target stays on the first edit, as the board row sets it. The plan retakes the baseline at its own start commit, because 11 commits have landed since `0feed7ea8`.
+
+**R3. Accepted, with the figure.** From my saved selections: with whole-file guards removed for Python files only, and Markdown and data guards kept whole, the median is 3. 167 of the 329 edits select three or fewer, and the largest selection is 21. This is still an upper bound, because R1's listed helpers add some selections back. Item 3 already allows the median to stay above three. The closeout states "target not met" as an explicit outcome if it does.
+
+**R4. Accepted.** Amended item 2: for each dropped guard, the plan records the evidence that the test and its fixtures never open the path, such as a search for the path and for the code that builds it. For each of the 32 unanalyzed guards, it names the other route that reruns the test, or keeps the guard with its reason.
+
+**R5. Accepted.** Amended item 3: the plan's first step reconciles the protected set with `SECURITY_FAMILY`, `install/SAFETY.md`, `install/_scaffold/SECURITY_MUTATIONS.md` and the tests of the surfaces in `dev/rules/protected-surfaces.md`, and commits the list, so that the Security Review reads a fixed set.
