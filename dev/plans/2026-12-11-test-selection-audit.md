@@ -719,3 +719,19 @@ Claude asked: "Should the test-selection audit add the missing guards it finds o
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Code review -- GPT-6.1 Terra (Reviewer) -- 2026-12-12
+
+**Finding: Two required session route cases remain red.** `tests/test_session_kernel.py` names `_binding_untrusted` as the owner of the tracked-interpreter Git call. Its instrumentation searches only inside that function. Both session interpreter copies now call `_binding_index_hit`, which owns the `ls-files` call. The named Mac run failed both tracked-interpreter cases. The plan requires the stale files to pass. Once the Maintainer decides the fixture change, point the route at the actual call and rerun the affected file, including its positive and negative controls. The plan's fixture fence remains in force until that decision.
+
+I reviewed committed audit changes from `e63dc66dd` through `40a72a606`, the exception-list correction `702acfdc9`, the shared fixture repair `533eb4a3`, and the evidence recorded at `39d2044b9`. The first audit candidate listed only existing session package files; its replacement folder guards selected the twin and write-routing checks for a new session file in the implementer's probes. The scaffold write-routing check still lists existing Python files because its folder also contains a document it does not read. Its scan discovers new Python files, but those declarations do not select it for a new path. I did not establish another selection route for that case.
+
+The implementer reported 521 selector comparisons at `40a72a606`: edit A's median stayed at four selected files, so the target of three was not met; its mean rose from 4.18 to 4.42. The original 63-file Mac run had 60 green files and three red files: 2,263 cases passed, 31 skipped, three failed, and one collection error. The subsequent three-file run passed 115 cases, including the corrected exception-list check and the shared upgrade fixture consumers. A further affected file passed 156 cases. These runs used Cairn Python 3.13.13. The session file remains red. I ran no tests or selector probes myself, and did not check Linux or Windows.
+
+The coverage comparison reported three newly uncovered declarations for the development exact replacer after its stale guard was removed. I read the prose test's fixture and fresh-install routes: they use the shipped template. The NOTICE twin check compares both copies when run, but does not automatically rerun on every twin edit. The separate 215-file licensing inventory exception remains with the Maintainer. The implementer also reported that a disposable build-engine edit changed the reference CLI test's saved input key, despite that file being outside the coverage analysis roots.
+
+**Foundations**
+
+1. **What already exists?** The selector and its existing folder and owner guards support the audit; the shared upgrade fixture now supplies the two relocated helpers to both callers.
+2. **Is the arc complete?** No. The required session cases and the licensing inventory decision remain open. The measured target was not met, and the plan records the increased selection counts and their reasons.
+3. **Is there a simpler set of changes?** The two session folder guards replace 24 exact declarations and cover new package files. The scaffold folder needs a separate judgment because the test does not read every file there.
