@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-An archived plan's cost table gains a `Test files` column beside `Test time`: the number of distinct test files the graph ran for that step. The test graph's run log, which today records only how many files a run had, also records their names, so the archive step can count distinct files the way it already sums test time. Plans archived before this change keep their tables; the archive step still reads them.
+An archived plan's cost table gains a last column, `Test files run`: the number of distinct test files the graph ran for that step. The test graph's run log, which today records only how many files a run had, also records their names, so the archive step can count distinct files the way it already sums test time. Plans already archived are not touched; an old table that the archive step is run on again gains the column with `unknown` cells. The review (REVISE, 7 findings) is answered in the Response below, which amends the Proposal.
 
 ## Context
 
@@ -76,3 +76,17 @@ None. Nothing the board row opened with is dropped.
 **What I checked and found sound**: `_log_run` writes `files` as `len(results)` from `_print_run_results` (`store.py` line 3155), where `results` is keyed by test file, so names are available at the point they are counted. `_test_times` does the run-to-step matching the proposal wants to reuse. Both plan templates carry `Test time`. The light tier is right: test tooling is not a high-risk surface, and the name list is paths the run already prints.
 
 **Checks I did not run:** any test, `claim_check`, an archive on a scratch plan, `_last_graph_run` behavior on a large log, whether `tests/` separately tests the shipped `archive.py`.
+
+## Response -- Claude (Strategy author) -- 2026-12-12
+
+All seven findings are accepted. This Response amends the Proposal; where they differ, this governs. I read `archive.py` and `_last_graph_run`; I ran nothing.
+
+1. **Column position.** `Test files run` goes last, after `Agent turnaround`, so the existing `[2]` and `[3]` writes keep their meaning. I will also replace both position writes with a lookup by name in `COST_COLUMNS`, and build the separator and the `Plan total` row from `len(COST_COLUMNS)`. The archive test gains a plan with turnaround and test files together, each landing in its own column.
+2. **Header and old tables.** `COST_HEADER` gets `Test files run` as a last optional column, after `Agent turnaround`. The rule: archiving is run once per plan, and an archived plan is not rewritten by this change. If the archive step is run again on an old table, `_existing_costs` already fills a missing column with `unknown`, so the table gains the column with `unknown` cells; no number is invented. One test passes an old three-column and an old four-column table through `_existing_costs` and checks that.
+3. **Shipped archive tool.** The file list adds `templates/modules/default-on/archive.py` (the same edit as `dev/tools/archive.py`). `tests/test_archive.py` and `tests/test_meter_split.py` mention `archive.py`; I will read both before editing and run the one that covers the copy.
+4. **The picture.** `docs/assets/plan-cost-table.svg` is redrawn with the new column, by exact edit of its text, and the caption in `docs/measuring-costs.md` names it.
+5. **Name.** The column is `Test files run` in both templates, the doc bullet, and the board row's wording, so it cannot be read as the selector's count. The proposal's earlier phrase "selected" now appears only in the Maintainer's quoted words.
+6. **Bound.** The bound stays at 1,000, about 1.7 times this tree's 582 test files, so a full run here never reaches it; it exists only to stop a runaway line. An over-bound run is not folded into `none`: the cell reads `over 1000` when any run in the step lacks names for that reason, so the two cases differ. The graph test covers an over-bound run.
+7. **Log reading.** `_last_graph_run` in `dev/tools/remote.py` reads only the last 16,384 bytes of the log (`handle.seek(max(size - 16384, 0))`), so longer lines cost it nothing but a smaller window. A full run's line of about 25 KB (582 names at about 40 bytes each, my estimate, not measured) would exceed that window and the function would skip it for the run before. I will have the implementer check whether that matters for its caller and note the result in the commit message.
+
+**Scope delta**: preserved.
