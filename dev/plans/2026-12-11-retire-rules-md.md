@@ -1,5 +1,7 @@
 # Plan: Stop shipping RULES.md; run rules in an OPERATOR.md slot, the rule index in dev/rules/README.md
 
+<!-- claim-check-allow: templates/core/RULES.md -->
+
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-retire-rules-md.md](../proposals/archive/2026-12-11-claude-retire-rules-md.md)
 **Status**: implementing
 **Plan review**: required(Internal + Internal Security Review)
@@ -185,6 +187,16 @@ Both reviews are answered in the plan body above. Status is ready-to-implement.
 2. **Accepted.** Run rules add limits to `AGENTS.md` and to `OPERATOR.md` and never relax either, in both the `OPERATOR.md` and `dev/rules/README.md` texts.
 3. **Accepted.** The guide and the note both say to move the rules before committing the upgrade.
 - Answers 1, 3 and 4 to the plan's questions need no change.
+
+## Implementation evidence — Codex — 2026-12-11
+
+Commit `ed067266a` stops installing the root rules file, adds the two slots, and changes the upgrade. Direct tests of both v0.11.0 presets covered plan, stage, apply, and a second upgrade after moving the local rules. A disposable tagged install removed an unchanged root rules file and its cache and kept both after a one-byte edit. Commit `00ecc4211` updates the guidance. Its disposable fresh solo-greenfield install reported 20 unfilled slots and installed both new rule slots.
+
+I finalized the eight recorded installed paths at `39b5b54c`. The verbatim content scan manifest's prior hash became its upgrade base. The first check flagged the slot wording in the two Operator promise comments. Commit `f19faefe1` rephrased the comments, and `bcc7437c` refreshed the installed Operator hash. Integrity verification passed for all 157 records. The Cairn and shipped entry pages were each under 2,000 words.
+
+After the fixes, the whole checkout check and content audit each reported only the three existing literal control characters in the [Step 7 content-check plan](2026-12-11-content-check-names-the-gap.md). The Step 6 changes produced no flags. The checkout check also printed its advisory review ID and unused link exception. Claim, link, snippet and neutrality gates on the changed guidance passed.
+
+The Mac preview selected all 12 named files. This exceeds Cairn's routine limit of ten files on one host. The larger named run awaits the Maintainer's answer.
 
 ## Code review -- <reviewer> -- <YYYY-MM-DD>
 
