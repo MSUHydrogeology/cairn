@@ -247,9 +247,10 @@ def test_layout_migration_resumes_on_either_side_of_lock(layout, capsys, monkeyp
     assert records["CLAUDE.md"]["hash"] == _digest(b"@AGENTS.md\nProject wrapper\n")
 
 
-@pytest.mark.parametrize("problem", ("occupied", "linked", "directory", "unknown"))
+@pytest.mark.parametrize("problem", ("occupied", "linked", "directory", "unknown", "unproved",
+                                     "non-hex", "outside-history", "blocked-trial"))
 def test_layout_migration_refuses_or_reconciles(layout, capsys, problem):
-    _, target, old_rev = layout
+    source, target, old_rev = layout
     destination = target / NEW[0]
     destination.parent.mkdir(parents=True)
     if problem == "occupied":
@@ -263,26 +264,62 @@ def test_layout_migration_refuses_or_reconciles(layout, capsys, problem):
         destination.mkdir()
     else:
         lock = scaffold.read_lockfile(target)
-        lock["cairn_commit"] = "unknown"
+        if problem == "unproved":
+            lock["files"][1]["base_hash"] = _digest(b"a different historical copy\n")
+        elif problem == "outside-history":
+            elsewhere = _git(source, "commit-tree", f"{old_rev}^{{tree}}", "-m", "Outside Cairn history")
+            _git(source, "branch", "layout-side", elsewhere)
+            lock["cairn_commit"] = elsewhere
+        elif problem == "blocked-trial":
+            lock["cairn_commit"] = _git(source, "rev-parse", "HEAD")
+        else:
+            lock["cairn_commit"] = "unknown\x1b[31m" if problem == "non-hex" else "unknown"
         _put(target, LOCK, json.dumps(lock).encode("utf-8"))
         _commit(target, "legacy lock with unknown provenance")
     before = (target / LOCK).read_bytes()
-    assert _upgrade(layout, "--stage", "--to", "HEAD") == 2
+    stage = (("--stage", "--to", "HEAD") if problem in ("occupied", "linked", "directory", "unknown")
+             else ("--stage",))
+    assert _upgrade(layout, *stage) == 2
     assert not (target / RECEIPT).exists()
     assert (target / LOCK).read_bytes() == before
     assert (target / OLD[0]).read_bytes() == ORIGINAL[0]
-    if problem != "unknown":
+
+    captured = capsys.readouterr()
+    output = captured.out + captured.err
+    reconcile = re.search(r"--stage --reconcile-layout (?:[0-9a-f]{40}|[0-9a-f]{64})$", output, re.MULTILINE)
+    if problem == "unproved":
+        assert reconcile is not None
+        assert _upgrade(layout, *reconcile.group().split()) == 0
+    elif problem == "unknown":
+        assert _upgrade(layout, "--stage", "--reconcile-layout", old_rev) == 0
+    else:
+        assert reconcile is None
+        assert all(ch == "\n" or ch.isprintable() for ch in output)
+        if problem == "blocked-trial":
+            assert lock["cairn_commit"][:8] in output
+            assert f"templates/{lock['files'][0]['src']}" in output
         return
 
-    assert _upgrade(layout, "--stage", "--reconcile-layout", old_rev) == 0
-    digest = _receipt(capsys)
-    assert _upgrade(layout, "--apply", "--migration-receipt", digest) == 0
+    apply_reconcile = _printed_layout_apply(capsys.readouterr().out)
+    assert apply_reconcile
+    assert _upgrade(layout, *apply_reconcile) == 0
+    capsys.readouterr()
     records = {row["dst"]: row for row in scaffold.read_lockfile(target)["files"]}
     assert records[OLD[1]]["layout_ancestry"] == "unknown"
     assert records[OLD[1]]["layout_fork"] is True
     assert (target / OLD[1]).read_bytes() == FORK
     assert not destination.exists()
-    assert _upgrade(layout, "--stage", "--to", "HEAD") == 0
+    assert _upgrade(layout, *stage) == 0
+    if problem == "unproved":
+        apply_move = _printed_layout_apply(capsys.readouterr().out)
+        assert apply_move
+        assert _upgrade(layout, *apply_move) == 2
+        _git(target, "add", "--", LOCK)
+        _git(target, "commit", "-m", "Record the reconciled layout")
+        assert _upgrade(layout, *apply_move) == 0
+        assert not any((target / path).exists() for path in OLD)
+        assert (target / NEW[0]).read_bytes() == LATEST[0]
+        assert (target / NEW[1]).read_bytes() == FORK
 
 
 def test_packaged_source_only_needs_history_for_legacy_paths(layout, capsys):

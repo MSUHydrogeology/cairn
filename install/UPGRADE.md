@@ -60,6 +60,13 @@ review the listed layout moves. Run the apply command above with
 source and target. When the tool says `Layout migration complete`, run
 `--stage` again. Review the ordinary upgrade, then apply and verify it.
 
+If `--stage` reports unproved ancestry and prints `--stage --reconcile-layout`,
+run the stage command above with the printed `--reconcile-layout <commit>`.
+Reconciliation keeps each old copy as it is. It records the named revision as
+the ancestor for each copy whose ancestry Cairn could not prove. Apply the
+reconciliation with the receipt it prints, commit `dev/.cairn/cairn-lock.yml`,
+then run `--stage` again to stage the moves.
+
 If your project already has the portable sweep policy at
 `portable_security_policy.json` in `dev/tools/` or `scripts/`,
 the upgrade moves it, and the four other settings files the content-security and

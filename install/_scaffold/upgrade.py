@@ -4825,6 +4825,7 @@ _RETIRED_LAYOUT_MOVES = frozenset(
 _LAYOUT_LOCK_KEYS = ("layout_ancestry", "layout_base_commit", "layout_fork")
 _LAYOUT_NEW_ROWS = {(owner, new_src, new_dst, verbatim)
                     for owner, _, _, verbatim, new_src, new_dst in _LAYOUT_MOVES}
+_UNPROVED_ANCESTRY = "unproved ancestry"
 # Printed after a recorded owner move (--record-move).
 _MOVE_NOTE = ("If a check in step 4 names a file Cairn installed, do not edit it: the "
               "ordinary upgrade (upgrade --plan, then --stage and --apply) corrects it.")
@@ -5084,7 +5085,8 @@ def _layout_plan(target: Path, source: SourceRevision,
         if comparison is not None:
             compared = _layout_blob(comparison, row)
             if compared is None:
-                blocks.append(f"{dst}: comparison revision does not prove its owner and source")
+                blocks.append(f"{dst}: comparison revision does not prove its owner and source. "
+                              f"Cairn {comparison.oid[:8]} did not install {src} at {dst}.")
                 continue
             if unlisted_self and rec is None:
                 v070 = _layout_recorded_source(source.root, source, CODE_MAP_V070_COMMIT, history)
@@ -5116,10 +5118,11 @@ def _layout_plan(target: Path, source: SourceRevision,
             continue
         if not old_proved:
             if historical is None and shallow:
-                blocks.append(f"{dst}: unproved ancestry; the Cairn checkout is shallow, so the release this copy came from is not in it")
+                blocks.append(f"{dst}: {_UNPROVED_ANCESTRY}; the Cairn checkout is shallow, "
+                              "so the release this copy came from is not in it")
                 shallow_blocked = True
             else:
-                blocks.append(f"{dst}: unproved ancestry; reconcile the old copy before moving it")
+                blocks.append(f"{dst}: {_UNPROVED_ANCESTRY}. Reconcile the old copy before moving it.")
             continue
         if new_dst in files:
             blocks.append(f"{new_dst}: destination already has a lockfile owner")
@@ -5669,6 +5672,34 @@ def _layout_resume_lines(target: Path, cairn_root: Path, digest: str) -> list[st
         return [unfinished + " Resume with --apply --migration-receipt and the digest printed at stage time."]
 
 
+def _layout_reconcile_hint(target: Path, source: SourceRevision,
+                           comparison: SourceRevision | None) -> list[str]:
+    try:
+        state = _read_layout_state(target, _LOCKFILE_REL)
+        if state is None:
+            return []
+        recorded = _layout_decode_lock(state.raw).get("cairn_commit")
+        head_oid = _resolve_layout_revision(source.root, "HEAD")
+        head = source if source.oid == head_oid else SourceRevision(source.root, head_oid)
+        candidate = _layout_recorded_source(source.root, head, recorded, {})
+    except (ScaffoldSecurityError, OSError, ValueError, TypeError):
+        return []
+    if candidate is None or (comparison is not None and candidate.oid == comparison.oid):
+        return []
+
+    try:
+        trial, blocked = _layout_plan(target, head, candidate)
+    except (ScaffoldSecurityError, OSError, ValueError, TypeError) as exc:
+        blocked = [str(exc)]
+    else:
+        if not blocked and _LOCKFILE_REL in trial.outputs:
+            return ["Reconciliation keeps each copy as it is. "
+                    f"It records Cairn {candidate.oid[:8]} as the ancestor of each copy "
+                    "whose ancestry Cairn could not prove.",
+                    f"Run --stage --reconcile-layout {candidate.oid}"]
+    return [f"  reconcile trial blocked: {_display_name(message)}" for message in blocked]
+
+
 def _layout_command(args, target: Path, cairn_root: Path) -> int | None:
     """Dispatch the receipt before ordinary cleanup, apply or profile self-heal."""
     pending = _layout_pending(target)
@@ -5712,6 +5743,9 @@ def _layout_command(args, target: Path, cairn_root: Path) -> int | None:
     for message in blocked:
         print(f"  blocked: {_display_name(message)}", file=sys.stderr)
     if blocked:
+        if args.stage and (comparison is not None or any(_UNPROVED_ANCESTRY in row for row in blocked)):
+            for line in _layout_reconcile_hint(target, source, comparison):
+                print(line, file=sys.stderr)
         return 2
     if _LOCKFILE_REL not in tx.outputs:
         if comparison is not None:
@@ -5743,6 +5777,8 @@ def cmd_upgrade(argv: list[str] | None = None) -> int:
     - reports the pending layout moves and their apply command when the
       receipt matches the verified plan.
     - preserves the layout apply edit guard and names how to retry.
+    - suggests reconciliation for a blocked layout stage only after a trial
+      against a revision in Cairn's history succeeds.
     """
     _HOOK_NOTE_TARGETS.clear()
     rc = _cmd_upgrade(argv)
