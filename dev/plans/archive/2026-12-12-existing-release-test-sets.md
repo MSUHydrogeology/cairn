@@ -1,7 +1,7 @@
 # Plan 3: Place the existing release tests together
 
-**Source proposal**: [2026-12-12 release and development test sets](../proposals/archive/2026-12-12-claude-release-and-development-test-sets.md)
-**Status**: ready-to-archive
+**Source proposal**: [2026-12-12 release and development test sets](../../proposals/archive/2026-12-12-claude-release-and-development-test-sets.md)
+**Status**: archived
 **Plan review**: required(Internal)
 **Proposal costs**: omit
 **Opened**: 2026-12-12
@@ -129,9 +129,21 @@ The named corrective run at `8f4c3bd1d` used `run --retry --files tests/release/
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Overall coverage is unknown. Recent attribution recovery was partial. 20897 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+| closeout | gpt-6.2-sol | high | 4 | 103782.8 | none | unknown | none |
+| code-review | gpt-6.2-sol | high | 8 | 190647.6 | none | unknown | none |
+| record-implementation-evidence | gpt-6.2-sol | high | 1 | 22755.6 | none | unknown | none |
+| verify-repairs | gpt-6.2-sol | high | 19 | 433178.4 | 70.1 s | unknown | 3 |
+| implement-move | gpt-6.2-sol | high | 195 | 9484360.4 | 2939.1 s | unknown | 37 |
+| implement | gpt-6.2-sol | high | 119 | 7181721.4 | 781.4 s | unknown | 16 |
+| revise-plan | gpt-6.2-sol | high | 5 | 400248.6 | none | unknown | none |
+| plan-review | gpt-6.2-sol | high | 8 | 545855.2 | none | unknown | none |
+| draft-plan | gpt-6.2-sol | high | 4 | 266959.4 | none | unknown | none |
+
+Commits: 13 before the archive commit (changed the plan or name it).
 
 ## Plan review -- Codex (independent Reviewer) -- 2026-12-12
 
