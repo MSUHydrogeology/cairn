@@ -57,6 +57,7 @@ from pathlib import Path
 
 import pytest
 
+from tests._graph_fixture import _commit_fixture, _git
 from tests._repo_root import repository_root
 from tests._windows_programs import make_symlink
 
@@ -136,17 +137,6 @@ TARGET = "tests/test_target.py"
 NEIGHBOR = "tests/test_neighbor.py"
 FAILURE = "tests/test_failure.py"
 PARALLEL = "tests/test_parallel_cases.py"
-
-
-def _git(root, *args):
-    subprocess.run(["git", "-c", "commit.gpgsign=false", *args], cwd=root,
-                   check=True, capture_output=True)
-
-
-def _commit_fixture(root, *paths):
-    _git(root, "add", "--", *paths)
-    _git(root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
-         "commit", "-qm", "Update fixture")
 
 
 def _copy_graph_tools(root):
