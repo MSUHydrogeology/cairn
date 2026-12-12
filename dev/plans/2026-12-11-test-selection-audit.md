@@ -396,6 +396,12 @@ The native-mark test now guards the checker entry and the refusal and mark-reade
 
 The release-policy check still reads `pyproject.toml`. The standalone selector reports this input outside its analysis roots. The saved-pass key uses the tracked file contents, so certification can report it stale after a change.
 
+### Batch 13
+
+I reviewed 27 whole-file declarations. Three named paths had no working route. The security-check fixture builds its own release policy and neither imports nor copies the security manifest. The publication check imports the ZIP builder and its publication checker. Neither imports the security check. I dropped those three declarations.
+
+The release-cut fixture now names the templates, lock and tooling it actually reads or runs. The Code Map fixtures now name the copied helper and session files they run. I corrected three reasons that said a test called the integrity verifier or patched the Git reader when the current tests never do.
+
 ## Security Review inputs
 
 - The protected set above.

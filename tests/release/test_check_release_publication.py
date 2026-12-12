@@ -4,11 +4,9 @@ Guards:
 - dev.release.build_release_zip.main
 - dev.release.build_release_zip.verified_digest
 - dev/release/check_release_publication.py
-- dev/release/security_check.py
 
 Whole-file guard reasons:
 dev/release/check_release_publication.py — the external command, process handling, and network response checks share this entry point.
-dev/release/security_check.py — the publication check uses the release scanner to validate the release tag.
 """
 from __future__ import annotations
 

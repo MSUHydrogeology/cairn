@@ -2,10 +2,20 @@
 
 Guards:
 - dev/release/security_check.py
-- dev/release/portable_security_policy.json
 - dev/tools/_test_graph/core/release.py::read_native_marks
 - tests/conftest.py
-- tests/security_manifest.py
+- dev/release/check_release_test_members.py
+- dev/tools/portable_security_sweeps.py
+- dev/tools/git_read.py
+- dev/tools/tool_startup.py
+
+Whole-file guard reasons:
+dev/release/security_check.py — the suite drives release preflight, scanner and candidate-cut refusals and verdicts.
+tests/conftest.py — child pytest sessions run this copied file to check release-mode and native-marker behavior.
+dev/release/check_release_test_members.py — the native-marker child copies and runs this reader when checking host-specific cases.
+dev/tools/portable_security_sweeps.py — the candidate-cut fixture copies this runner and checks the cut sweep loads its candidate policy.
+dev/tools/git_read.py — the candidate-cut fixture copies this reader for the real sweep-loader and binding checks.
+dev/tools/tool_startup.py — the candidate-cut fixture copies and tampers with this helper and checks the sweep refuses it before execution.
 """
 from __future__ import annotations
 

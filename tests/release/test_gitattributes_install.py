@@ -28,9 +28,9 @@ Guards:
 - templates/skills/_lib/git_read.py
 
 Whole-file guard reasons:
-install/verify_integrity.py — the test asserts the integrity check's verdict on an edited copy, which the whole file decides.
+install/verify_integrity.py — the test imports this verifier while collecting the install and upgrade cases.
 templates/core/gitattributes.txt — the test compares every byte of the installed copy with an expected template and with this file.
-templates/skills/_lib/git_read.py — the test replaces this reader's run_git and the install's index read runs through it.
+templates/skills/_lib/git_read.py — the upgrade command loads this source-layout reader for its Git checks.
 """
 from __future__ import annotations
 

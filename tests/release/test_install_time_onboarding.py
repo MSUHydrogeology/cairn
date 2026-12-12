@@ -38,7 +38,7 @@ Guards:
 
 Whole-file guard reasons:
 templates/core/dev/PLANNING.md — the test counts the seeded task rows of the installed copy across the whole file.
-install/verify_integrity.py — the test asserts the integrity check's exit code on whole trees, which every check in the file decides.
+install/verify_integrity.py — the test imports this verifier while collecting the onboarding and upgrade cases.
 templates/onboarding/solo-greenfield.md — the test counts the day-one tasks the install seeds from this whole file.
 templates/onboarding/collaborative-team.md — the test counts the day-one tasks the install seeds from this whole file.
 templates/onboarding/high-rigor-legacy.md — the test counts the day-one tasks the install seeds from this whole file.

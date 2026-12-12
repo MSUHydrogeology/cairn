@@ -22,6 +22,7 @@ Guards:
 - templates/modules/team-gated/architecture_review_template.md
 
 Whole-file guard reasons:
+templates/modules/team-gated/architecture_review_template.md — the installed rubric supplies the saved and edited bytes that the move recorder preserves.
 install/_scaffold/upgrade.py -- the recorder's plan, refusal and move paths run through this file (protected: refusal path stays whole).
 install/verify_integrity.py -- the test asserts the integrity check's verdicts on whole trees.
 """
