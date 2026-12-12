@@ -1,7 +1,7 @@
 # Plan: Link known targets from the five per-file readers (#133)
 
 **Source proposal**: [#133, accepted with the amended Decision](../proposals/archive/2026-12-11-claude-matlab-reader-reach.md)
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
 **Proposal costs**: omit
