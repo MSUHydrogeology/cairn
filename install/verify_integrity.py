@@ -33,6 +33,7 @@ Promises:
 - Reports a deleted wrapper as missing and names the retire command, and
   accepts the absence once retired.
 - Reports a fresh install with the core folders as intact.
+- Writes no Python bytecode into the checkout when run as a script.
 """
 from __future__ import annotations
 
@@ -44,6 +45,8 @@ import re
 import stat
 import sys
 from pathlib import Path
+
+sys.dont_write_bytecode = True
 
 CAIRN_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(CAIRN_ROOT))

@@ -39,12 +39,15 @@ Promises:
 - Expose the installer and upgrade commands from the canonical scaffold engine.
 - Load or reuse only the engine at the authorized checkout path and clean up
   new engine imports if loading fails.
+- Write no Python bytecode into the checkout when run as a script.
 """
 from __future__ import annotations
 
 import importlib.util
 import sys
 from pathlib import Path
+
+sys.dont_write_bytecode = True
 
 _CANONICAL = "install._scaffold"
 
