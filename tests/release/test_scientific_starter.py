@@ -136,30 +136,8 @@ def test_promoting_the_starter_uses_the_verified_short_base(tmp_path, owner_text
     assert verify_integrity.main(["--target", str(project)]) == 0
 
 
-def test_promotion_cannot_advance_past_a_damaged_guide_base(tmp_path):
-    project = _project(tmp_path)
-    assert _install(project) == 0
-    guide = (project / GUIDE).read_bytes()
-    lock_bytes = (project / LOCK).read_bytes()
-    (project / "dev/.cairn/base" / GUIDE).write_bytes(b"An unverified merge base\n")
-    _profile(project, "solo-greenfield")
-    assert _upgrade(project, "--stage") == 0
-    metadata = json.loads((project / "dev/.cairn-upgrade/stage-metadata.json").read_bytes())
-    assert GUIDE in metadata["review_only"]
-    assert _upgrade(project, "--apply", "--ack-review-only") != 0
-    assert (project / GUIDE).read_bytes() == guide
-    assert (project / LOCK).read_bytes() == lock_bytes
 
 
-def test_starter_checks_late_destination_before_writing(tmp_path):
-    project = _project(tmp_path)
-    collision = project / "dev/.cairn/base"
-    collision.mkdir(parents=True)
-    (collision / "owner.txt").write_bytes(b"keep me")
-    before = set(project.rglob("*"))
-    assert _install(project) != 0
-    assert set(project.rglob("*")) == before
-    assert (collision / "owner.txt").read_bytes() == b"keep me"
 
 
 def test_installed_history_route_has_an_incomplete_outcome_without_adapter(tmp_path):

@@ -106,27 +106,3 @@ def test_plan_lists_tracked_references_and_can_show_every_result(project: Path):
     assert "scripts/run_security_verification.py" in note
     assert "dev/tools/intent.py prune" in note
     assert OLD_PATH not in note and NEW_PATH not in note
-
-
-def test_old_path_list_reads_only_what_it_may(project: Path, tmp_path: Path):
-    outside = tmp_path / "outside.md"
-    outside.write_text(OLD_PATH + "\n", encoding="utf-8")
-    # Windows file names cannot contain an escape character. The link still
-    # exercises the guarded read there.
-    link = "link.md" if os.name == "nt" else "link-\x1b.md"
-    (project / link).symlink_to(outside)
-    (project / "oversize.md").write_bytes(OLD_PATH.encode() + b" " * (256 * 1024))
-    (project / "undecodable.md").write_bytes(OLD_PATH.encode() + b"\xff")
-    names = [link, "oversize.md", "undecodable.md"]
-    if os.name != "nt":
-        escaped = "name-\x1b.md"
-        (project / escaped).write_text(OLD_PATH + "\n", encoding="utf-8")
-        names.append(escaped)
-    _git(project, "add", "-A")
-
-    out = _scaffold("upgrade", "--target", str(project), "--plan").stdout
-    skipped = out.split("Files skipped by the old-path check", 1)[1]
-    assert all(ascii(name) in skipped for name in names)
-    assert "\x1b" not in out
-    assert str(outside) not in out
-    assert OLD_PATH not in out

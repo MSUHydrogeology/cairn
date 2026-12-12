@@ -8,7 +8,7 @@ unselected rubric is not registered. (The documentation-plan flag they once sat
 beside was removed in this release; its tests went with it.)
 
 Run from the Cairn repo root:
-    python -m pytest tests/test_upgrade_record_move_architecture.py
+    python -B dev/tools/test_graph.py run --files tests/release/test_upgrade_record_move_architecture.py
 
 Guards:
 - install._scaffold.cli.main
@@ -164,43 +164,6 @@ def test_selected_architecture_review_moves_with_its_edited_bytes_and_verified_b
     assert "git mv " + ARCH_OLD not in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("condition", ["unrelated-cache", "occupied-cache", "same-cache",
-                                       "both-rubrics", "mixed-action", "explicit-ref"])
-def test_architecture_recorder_guards_the_move_and_its_ancestor(tmp_path, capsys, condition):
-    _old_architecture_review(tmp_path)
-    old, new = tmp_path / ARCH_OLD, tmp_path / ARCH_NEW
-    old.replace(new)
-    lock = _lock(tmp_path)
-    record = _architecture_record(lock)
-    old_cache = tmp_path / record["base_cache"]
-    new_cache = tmp_path / "dev/.cairn/base" / ARCH_NEW
-    extra = ()
-    if condition == "unrelated-cache":
-        unrelated = tmp_path / "private-notes.md"
-        unrelated.write_bytes(old_cache.read_bytes())
-        record["base_cache"] = unrelated.name
-        _write_lock(tmp_path, lock)
-    elif condition in {"occupied-cache", "same-cache"}:
-        new_cache.parent.mkdir(parents=True, exist_ok=True)
-        new_cache.write_bytes(old_cache.read_bytes() if condition == "same-cache" else b"keep these bytes")
-    elif condition == "both-rubrics":
-        old.write_bytes(b"keep this review")
-    elif condition == "mixed-action":
-        extra = ("--stage",)
-    elif condition == "explicit-ref":
-        extra = ("--to", "HEAD")
-
-    capsys.readouterr()
-    before = _tree(tmp_path)
-    rc = _upgrade(tmp_path, *ARCH_RECORD, *extra)
-    after = _tree(tmp_path)
-    if condition == "same-cache":
-        assert rc == 0
-        assert _architecture_record(_lock(tmp_path))["dst"] == ARCH_NEW
-        assert {path for path in before if before[path] != after[path]} == {LOCK}
-    else:
-        assert rc != 0
-        assert after == before
 
 
 @pytest.mark.parametrize("unregistered", [None, ARCH_OLD, ARCH_NEW])
@@ -220,4 +183,3 @@ def test_architecture_move_does_not_register_an_unselected_rubric(tmp_path, caps
         assert _upgrade(tmp_path, "--adopt-module", "architecture-review") != 0
         assert _tree(tmp_path) == before
     assert not any(row["src"] == ARCH_SOURCE for row in _lock(tmp_path)["files"])
-

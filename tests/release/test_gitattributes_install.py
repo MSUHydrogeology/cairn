@@ -115,17 +115,6 @@ def test_an_existing_different_file_is_kept_byte_for_byte(
         assert all(line in stderr for line in expected)
 
 
-def test_no_other_differing_file_gets_the_exemption(tmp_path: Path) -> None:
-    target = tmp_path.resolve()
-    target.mkdir(parents=True, exist_ok=True)
-    (target / "dev" / "tools").mkdir(parents=True)
-    (target / "dev" / "tools" / "board.py").write_bytes(b"planted\n")
-    (target / "NOTICE.md").write_bytes(b"planted\n")
-    (target / ".gitattributes").write_bytes(b"# mine\n")
-    assert _install(target) == 0
-    assert (target / "dev" / "tools" / "board.py").read_bytes() == b"planted\n"
-    assert (target / ".gitattributes").read_bytes() == b"# mine\n"
-    assert not (target / "dev" / ".cairn" / "cairn-lock.yml").exists()
 
 
 def _write_lock(target: Path, lock: dict) -> None:
@@ -188,15 +177,6 @@ def test_upgrade_keeps_it_blocked_until_adopted_and_adoption_saves_no_copy(
                  "dev/.cairn/base/AGENTS.md").stdout == b""
 
 
-def test_verify_integrity_accepts_an_edited_copy(tmp_path: Path) -> None:
-    target = tmp_path.resolve()
-    assert _install(target) == 0
-    attrs = target / ".gitattributes"
-    attrs.write_bytes(attrs.read_bytes() + b"*.csv -text\n")
-    assert verify_integrity.verify(target) == 0
-    board = target / "dev" / "tools" / "board.py"
-    board.write_bytes(board.read_bytes() + b"\n# changed\n")
-    assert verify_integrity.verify(target) != 0
 
 
 def test_no_crlf_rule_matches_an_installed_path(tmp_path: Path) -> None:
@@ -234,50 +214,3 @@ def test_no_crlf_rule_matches_an_installed_path(tmp_path: Path) -> None:
             if attr == b"eol" and value == b"crlf"}
     assert "probe.bat" in crlf
     assert not (set(installed) & crlf)
-
-
-@pytest.mark.parametrize(
-    ("case", "line_endings"),
-    [("crlf-in-index", b"\r\n"), ("lf-only", b"\n"),
-     ("own-file-kept", b"\r\n"), ("read-unavailable", b"\r\n")],
-)
-def test_install_counts_crlf_files_in_the_index(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch,
-    case: str, line_endings: bytes,
-) -> None:
-    version = subprocess.run(
-        ["git", "--version"], check=True, capture_output=True, text=True,
-    ).stdout.strip().split()[-1]
-    numbers = tuple(int(part) for part in version.split(".")[:2])
-    if numbers < (2, 45):
-        pytest.skip(f"Git {version} is below the safe reader's 2.45 floor")
-    target = tmp_path.resolve()
-    target.mkdir(parents=True, exist_ok=True)
-    (target / "first.txt").write_bytes(b"one" + line_endings)
-    (target / "second.txt").write_bytes(b"two" + line_endings)
-    if case == "own-file-kept":
-        (target / ".gitattributes").write_bytes(b"# mine\n")
-    _git(target, "init")
-    _git(target, "-c", "core.autocrlf=false", "add", "-A")
-
-    if case == "read-unavailable":
-        helper = engine._git_read_helper()
-        original = helper.run_git
-
-        def unavailable(root: str, args: tuple[str, ...], **kwargs):
-            if args == ("ls-files", "--eol"):
-                return helper.ReadResult("failed", None, b"", "x")
-            return original(root, args, **kwargs)
-
-        monkeypatch.setattr(helper, "run_git", unavailable)
-    assert _install(target) == 0
-    captured = capsys.readouterr()
-    report = captured.out + captured.err
-    if case == "crlf-in-index":
-        assert re.search(r"\[note\] 2 [^\n]*i/crlf", report)
-    elif case == "read-unavailable":
-        assert "ls-files --eol" in report
-        assert "file(s) in the Git index have CRLF" not in report
-    else:
-        assert "i/crlf" not in report
-        assert "ls-files --eol" not in report

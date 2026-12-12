@@ -209,54 +209,6 @@ _PRESET_CASES = [
 ]
 
 
-@pytest.mark.parametrize("case", _PRESET_CASES)
-def test_a_preset_with_overrides_resolves_the_module_set(
-    tmp_path: Path, capsys, case: dict,
-) -> None:
-    """A preset, its team axis and its add/remove lists resolve to one module
-    set; full presets include default-on modules and every named module ships."""
-    assert main(["--manifest"]) == 0
-    shipped = {
-        dest[len("dev/modules/"):-len(".md")]
-        for dest in (ln.split("\t", 1)[0]
-                     for ln in capsys.readouterr().out.splitlines())
-        if dest.startswith("dev/modules/") and dest.endswith(".md")
-    }
-    _rc, base, _w, _o = _run_summary(tmp_path / "base", capsys, "solo-greenfield")
-    _rc, bare, _w, _o = _run_summary(tmp_path / "bare", capsys, case["preset"])
-    add, drop = set(case["add"]), set(case["drop"])
-    # Preconditions on the case itself: existing full presets retain their floor.
-    project = {"content-security", "reflections", "claim-check", "documentation-plan"}
-    levels = {"scientific-starter": {"content-security"}, "scientific-project": project,
-              "scientific-team": project | {"work-intents", "model-selection"}}
-    if case["preset"] in levels:
-        assert bare == levels[case["preset"]]
-    else:
-        assert "reflections" in base and base <= bare
-    assert drop <= bare and not add & bare
-
-    rc, roster, warnings, other = _run_summary(
-        tmp_path / "got", capsys, case["preset"], case["extra"],
-        no_yaml=case["no_yaml"])
-    outside = "\n".join(other)
-
-    assert {
-        "rc": rc,
-        "roster": roster,
-        "unshipped": roster - shipped,
-        "forbidden": roster & set(case["forbid"]),
-        "warned": {m for m in shipped if any(m in w for w in warnings)},
-        "warning lines": len(warnings),
-        "shown": {m for m in case["shown"] if m in outside},
-    } == {
-        "rc": 0,
-        "roster": (bare | add) - drop,
-        "unshipped": set(),
-        "forbidden": set(),
-        "warned": set(case["warned"]),
-        "warning lines": len(case["warned"]),
-        "shown": set(case["shown"]),
-    }
 
 
 # ---------------------------------------------------------------------------
@@ -297,17 +249,6 @@ class TestBackwardCompat:
         assert [p.name for p in mdir.glob("*.md")] == ["README.md"]
         assert "<!-- cairn:module id=" not in (mdir / "README.md").read_text()
 
-    def test_modules_plus_preset_is_hard_error(self, tmp_path: Path) -> None:
-        cfg = self._write(
-            tmp_path,
-            "project_name: T\npreset: solo-greenfield\nmodules:\n"
-            "  - reflections\n",
-        )
-        rc = main([
-            "--config", str(cfg), "--target", str(tmp_path),
-            "--cairn-root", str(CAIRN_ROOT), "--allow-dev",
-        ])
-        assert rc == 1  # hard error
 
     def test_preset_install_writes_roster(self, tmp_path: Path) -> None:
         cfg = self._write(
@@ -327,16 +268,6 @@ class TestBackwardCompat:
 # Profile summary
 # ---------------------------------------------------------------------------
 
-class TestProfileSummary:
-
-
-    def test_summary_cli_exits_without_installing(self, tmp_path: Path) -> None:
-        cfg = tmp_path / "profile.yml"
-        cfg.write_text("project_name: T\npreset: collaborative-team\n")
-        rc = main(["--summary", "--config", str(cfg)])
-        assert rc == 0
-        # --summary must not create the dev/ tree (no --target, no install).
-        assert not (tmp_path / "dev").exists()
 
 
 # ---------------------------------------------------------------------------
@@ -366,42 +297,3 @@ def _extract_marked_yaml(text: str, marker: str) -> str:
     fence_start = rest.index("```yaml") + len("```yaml")
     fence_end = rest.index("```", fence_start)
     return rest[fence_start:fence_end].lstrip("\n")
-
-
-class TestSoloLegacyRecipe:
-
-
-    def test_summary_cli_under_a_genuinely_forced_no_pyyaml_path(
-        self, tmp_path: Path,
-    ) -> None:
-        # Exercises the real CLI / stderr `--summary` path
-        # (format_profile_summary), not just _minimal_yaml_parse called
-        # directly -- the direct call cannot catch a break in the CLI's own
-        # formatting. Runs in a SUBPROCESS under sys.executable (the
-        # same interpreter running this test suite, so this is portable --
-        # no hardcoded /usr/bin/python3 path) with `sys.modules["yaml"] =
-        # None` set before bootstrap.scaffold is ever imported, which
-        # makes any attempted runtime PyYAML import fail. The CLI must still
-        # parse the profile and format the summary using the stdlib parser.
-        text = _SOLO_LEGACY_RECIPE.read_text(encoding="utf-8")
-        yaml_text = _extract_marked_yaml(text, _SOLO_LEGACY_MARKER)
-        cfg = tmp_path / "profile.yml"
-        cfg.write_text(yaml_text, encoding="utf-8")
-
-        driver = (
-            "import sys\n"
-            "sys.modules['yaml'] = None\n"
-            f"sys.path.insert(0, {str(CAIRN_ROOT)!r})\n"
-            "from install.scaffold import main\n"
-            f"sys.exit(main(['--summary', '--config', {str(cfg)!r}]))\n"
-        )
-        result = subprocess.run(
-            [sys.executable, "-c", driver],
-            capture_output=True, text=True, cwd=str(CAIRN_ROOT),
-        )
-        assert result.returncode == 0, result.stderr
-        for module in _DEFAULT_ON | {"legacy-agent"}:
-            assert module in result.stdout, (
-                f"{module!r} missing from --summary output:\n{result.stdout}"
-            )
-        assert "[warn] staffability:" not in result.stdout, result.stdout

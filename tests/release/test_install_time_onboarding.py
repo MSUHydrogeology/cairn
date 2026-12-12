@@ -138,12 +138,6 @@ class TestInstallWritesNoActivationMachinery:
         for page in TOUR_PAGES:
             assert (target / "dev/modules/onboarding" / page).is_file(), page
 
-    def test_the_published_manifest_lists_no_activation_helper(self) -> None:
-        rows = s.install_manifest(modules=None)
-        assert not [r for r in rows
-                    if "onboarding_activate" in r[1] or "_onboarding/" in r[1]
-                    or "onboarding_activate" in r[0] or "_onboarding/" in r[0]]
-        assert rows, "control: the manifest is not empty"
 
 
 class TestInstallLockfileRecordsKeepTheirShape:
@@ -155,18 +149,6 @@ class TestInstallLockfileRecordsKeepTheirShape:
                 "modules", "optional_templates", "profile", "schema",
                 "source_licenses", "source_repository", "tokens"}
 
-    @pytest.mark.parametrize("preset", (*PROFILES, None))
-    def test_a_fresh_installs_lockfile_has_the_expected_key_sets(
-            self, tmp_path: Path, preset: str | None) -> None:
-        target = tmp_path / "t"
-        assert _install(target, preset) == 0
-        lock = s.read_lockfile(target)
-        assert lock is not None
-        assert set(lock) == self.TOP_KEYS
-        keys: set[str] = set()
-        for record in lock["files"]:
-            keys |= set(record)
-        assert keys == self.RECORD_KEYS
 
 
 # --------------------------------------------------------------------------
@@ -207,9 +189,6 @@ class TestInstallOutputEndsWithThePointerToTheList:
             encoding="utf-8")
         assert "* [ ] **reflections**" in planning
 
-    def test_it_is_absent_under_dry_run(self, tmp_path: Path, capsys) -> None:
-        assert _install(tmp_path / "t", PROFILES[0], extra=("--dry-run",)) == 0
-        assert POINTER not in capsys.readouterr().out
 
     def test_it_is_absent_when_this_run_did_not_write_the_list(
             self, tmp_path: Path, capsys) -> None:
@@ -224,30 +203,7 @@ class TestInstallOutputEndsWithThePointerToTheList:
         assert "Wrote dev/.cairn/cairn-lock.yml" in out, "control: lock written"
         assert POINTER not in out
 
-    def test_it_is_absent_and_the_refusal_stands_when_the_lockfile_is_refused(
-            self, tmp_path: Path, capsys) -> None:
-        target = tmp_path / "t"
-        target.mkdir()
-        (target / "AGENTS.md").write_text("# my own agents file\n", encoding="utf-8")
-        assert _install(target, PROFILES[0]) == 0
-        captured = capsys.readouterr()
-        assert "NOT written" in captured.err, "control: the lockfile was refused"
-        assert (target / "dev/PLANNING.md").is_file()
-        assert POINTER not in captured.out
-        assert "Wrote dev/.cairn/cairn-lock.yml" not in captured.out
 
-    @pytest.mark.parametrize("flags", ((), ("--dry-run",)))
-    def test_dry_run_and_no_profile_text_names_no_helper_or_profile_copy(
-            self, tmp_path: Path, capsys, flags: tuple[str, ...]) -> None:
-        assert _install(tmp_path / "t", PROFILES[0], extra=flags) == 0
-        out = capsys.readouterr().out
-        assert "onboarding_activate" not in out
-        assert "helper" not in out.lower()
-        assert f"dev/modules/onboarding/{PROFILES[0]}.md" not in out
-        assert _install(tmp_path / "u", None, extra=flags) == 0
-        out = capsys.readouterr().out
-        assert "helper + log" not in out
-        assert "onboarding_activate" not in out
 
 
 # --------------------------------------------------------------------------
@@ -325,43 +281,8 @@ class TestUpgradeLeavesAnOldHelperAlone:
         kept = {r["dst"] for r in s.read_lockfile(target)["files"]}
         assert set(OLD_HELPER_DSTS) <= kept
 
-    @pytest.mark.parametrize("force", ((), ("--force",)))
-    def test_deleting_one_of_the_nine_is_cleared_by_finalize_and_names_it(
-            self, tmp_path: Path, capsys, force: tuple[str, ...]) -> None:
-        target = tmp_path / "project"
-        _old_helper_project(target)
-        (target / OLD_HELPER_DSTS[3]).unlink()
-        capsys.readouterr()
-        assert _upgrade(target, "--finalize", *force) == 0
-        assert OLD_HELPER_DSTS[3] in capsys.readouterr().out
-        kept = {r["dst"] for r in s.read_lockfile(target)["files"]}
-        assert OLD_HELPER_DSTS[3] not in kept
-        assert set(OLD_HELPER_DSTS) - {OLD_HELPER_DSTS[3]} <= kept
 
 
-class TestAnEditedOldHelperFailsTheIntegrityCheck:
-    def test_a_committed_edit_to_one_of_the_nine_is_named_and_exits_one(
-            self, tmp_path: Path, capsys) -> None:
-        target = tmp_path / "project"
-        _old_helper_project(target)
-        assert verify_integrity.main(["--target", str(target)]) == 0, "control"
-
-        def git(*args: str) -> None:
-            subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t",
-                            "-c", "commit.gpgsign=false", *args],
-                           cwd=target, check=True, capture_output=True)
-
-        git("init", "-q")
-        git("add", "-A")
-        git("commit", "-q", "-m", "install")
-        edited = target / OLD_HELPER_DSTS[2]
-        edited.write_text("# edited after install\n", encoding="utf-8")
-        git("commit", "-q", "-am", "edit one retired file")
-        capsys.readouterr()
-        assert verify_integrity.main(["--target", str(target)]) == 1
-        captured = capsys.readouterr()
-        assert (f"modified (hash mismatch): {OLD_HELPER_DSTS[2]}"
-                in captured.out + captured.err)
 
 
 # --------------------------------------------------------------------------
@@ -394,12 +315,6 @@ def _seed_count(slot: str) -> int:
     return len(tasks) - len(modules)
 
 
-class TestTheOnboardingListDoesNotGrow:
-    @pytest.mark.parametrize("preset", PROFILES)
-    def test_a_real_install_seeds_the_pinned_number_of_tasks(
-            self, tmp_path: Path, preset: str) -> None:
-        assert _install(tmp_path / "t", preset) == 0
-        assert _seed_count(_slot(tmp_path / "t")) == SEEDED_TASKS[preset]
 
 
 #: The five sentences that carry what the former delayed prompts said.

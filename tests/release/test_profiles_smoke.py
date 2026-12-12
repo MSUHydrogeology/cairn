@@ -24,7 +24,7 @@ install/profiles/high-rigor-legacy.yml — the public summary command reads this
 
 Run from the cairn repo root::
 
-    python -m pytest bootstrap/tests/test_profiles_smoke.py
+    python -B dev/tools/test_graph.py run --files tests/release/test_profiles_smoke.py
 """
 
 from __future__ import annotations

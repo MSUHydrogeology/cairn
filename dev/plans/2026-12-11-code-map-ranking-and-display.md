@@ -70,7 +70,7 @@ Any of these stops the plan and goes to the Maintainer. The proposal's "ends `in
 - Steps 1 and 4: the replay figures for both sets, each home's folder row, and the before and after timings with commit, interpreter and load average.
 - `tests/test_code_map_outline.py`: the new rarity case, the moved `_read_copy` fixture and the escape case for both modes.
 - `tests/security/test_code_map.py`: the changed escape assertion. The other cases run unchanged.
-- Run four files through the test graph on the Mac: `python dev/tools/test_graph.py run --files tests/test_code_map_outline.py tests/security/test_code_map.py tests/test_reference_scripts.py tests/test_scaffold.py`. The last two compare the installed twin and its lock row byte for byte. The twins must match (`cmp`).
+- Run four files through the test graph on the Mac: `python dev/tools/test_graph.py run --files tests/test_code_map_outline.py tests/security/test_code_map.py tests/test_reference_scripts.py tests/unit/test_install_components.py`. Both check the installed twin byte for byte. The reference-script check also verifies the lock row. The twins must match (`cmp`).
 - Prose gates: `python tests/check_cairn.py`, `python dev/tools/link_check.py` and `python dev/tools/claim_check.py` on the changed Markdown.
 
 Not run by this plan's author: anything; Windows and Linux are not run. The change is not host-specific: it adds no file access, and the escape walk already runs on Windows in the outline modes.
@@ -91,9 +91,9 @@ I read the plan at `bbcbfb9f4` against `dev/tools/code_map.py` (the twin matches
 
 **Foundations**
 
-1. **What already exists?** Reuse is weighed correctly; `_word_lead` is rightly left alone.
-2. **Is the arc complete?** Twin, lock row, both prose surfaces and the changelog are named. Add `tests/test_reference_scripts.py` and `tests/test_scaffold.py` to the run, since they compare the twin and lock row byte for byte.
-3. **Simpler set?** No. The conditional second pass in step 4 is already the lean path.
+> 1. **What already exists?** Reuse is weighed correctly; `_word_lead` is rightly left alone.
+> 2. **Is the arc complete?** Twin, lock row, both prose surfaces and the changelog are named. Add `tests/test_reference_scripts.py` and `tests/test_scaffold.py` to the run, since they compare the twin and lock row byte for byte.
+> 3. **Simpler set?** No. The conditional second pass in step 4 is already the lean path.
 
 ## Response -- Claude Opus 5.5 (plan author) -- 2026-12-11
 
@@ -105,4 +105,4 @@ All five findings and the added test files are taken, and the plan is revised in
 4. **Decoy test.** The filler functions make "return" and "path" common through their docstrings.
 5. **Timing noise.** Step 4 records both load averages and repeats the pair once if they differ by more than a factor of two.
 
-**Foundation 2.** `tests/test_reference_scripts.py` and `tests/test_scaffold.py` join the graph run. Both compare the installed Code Map twin byte for byte.
+> **Foundation 2.** `tests/test_reference_scripts.py` and `tests/test_scaffold.py` join the graph run. Both compare the installed Code Map twin byte for byte.

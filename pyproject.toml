@@ -58,7 +58,6 @@ system_independent = [
     "test_config_module",
     "test_core_dev_folders",
     "test_documentation_plan_module",
-    "test_first_session_report",
     "test_install_report_slots",
     "test_installer_macos_checks",
     "test_inventory_digest_contract",
@@ -71,17 +70,14 @@ system_independent = [
     "test_onboarding_seed_roster",
     "test_onboarding_slot_substitution",
     "test_practice_modules",
-    "test_presets",
     "test_quality_gate_components",
     "test_remote_tool",
-    "test_profiles_smoke",
     "test_reference_build",
     "test_reference_cli",
     "test_reference_graph_components",
     "test_reference_scripts",
     "test_release_members_components",
     "test_release_tool_components",
-    "test_retire_wrapper",
     "test_review_stance_in_shipped_files",
     "test_review_sweep_ships",
     "test_scientific_check_guidance_ships",
@@ -91,7 +87,6 @@ system_independent = [
     "test_skills_matrix",
     "test_skills_onboarding",
     "test_stewardship_rules_ship",
-    "test_upgrade_inventory_digests",
     "test_verification_boundaries",
     "test_writing_rules_ship",
 ]
@@ -265,8 +260,38 @@ patterns = [
 
 [[tool.test_graph_roster.release_only]]
 hosts = ["mac", "linux", "windows"]
-reason = "the graph command end to end in a fixture project"
-patterns = ["test_test_graph_port"]
+reason = "The graph command end to end in a fixture project and complete install and upgrade workflows."
+patterns = [
+    "test_test_graph_port",
+    "test_upgrade",
+    "test_upgrade_module_additions",
+    "test_upgrade_removes_retired_files",
+    "test_upgrade_layout_migration",
+    "test_upgrade_lists_old_paths",
+    "test_install_time_onboarding",
+    "test_upgrade_added_slots",
+    "test_upgrade_record_move_architecture",
+    "test_scaffold",
+    "test_forge_label_tool",
+    "test_upgrade_side_door_parity",
+    "test_gitattributes_install",
+    "test_skills_upgrade",
+    "test_scientific_starter",
+    "test_quickstart_sequence",
+    "test_finalize_retired_living_state",
+    "test_scaffold_substrate",
+]
+
+[[tool.test_graph_roster.release_only]]
+hosts = ["mac"]
+reason = "Mac-only installer workflows and the tagged upgrade that refreshes the shipped inventory."
+patterns = [
+    "test_first_session_report",
+    "test_presets",
+    "test_profiles_smoke",
+    "test_retire_wrapper",
+    "test_upgrade_inventory_digests",
+]
 
 [[tool.test_graph_roster.release_only]]
 hosts = ["mac"]

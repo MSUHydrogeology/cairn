@@ -83,7 +83,7 @@ Propose the lens, the question it owns, and why an existing lens does not cover 
 
 **Before starting the cut.** Resolve the findings that need a release decision. Fix what is in scope for this release and give approved deferrals a named home. Use Sweep E to check that the version files, changelog and tag preparation are ready.
 
-Run `python -B dev/tools/test_graph.py run --files tests/test_upgrade_inventory_digests.py` with the release tags present. Confirm the comparison with tagged releases passed.
+Run `python -B dev/tools/test_graph.py run --files tests/test_inventory_digest_contract.py` with the release tags present. Confirm the comparison with tagged releases passed.
 
 **Who does what.** The release agent carries out the preparation and checks in steps 1 to 6, executes the approved local fast-forward in Step 4, assists the Maintainer with signing, and prepares the GitHub Release draft with its verified ZIP. The Maintainer signs the tag and pushes `master` and the signed tag. The Maintainer publishes the Release or explicitly approves the agent publishing that release in chat.
 

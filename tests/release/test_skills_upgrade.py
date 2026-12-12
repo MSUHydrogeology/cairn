@@ -49,7 +49,7 @@ Checks:
 - A verbatim file that matches upstream but records a stale hash is healed on apply. (bootstrap/UPGRADE.md:513-520)
 
 Run from the cairn repo root:
-    python -m pytest bootstrap/tests/test_skills_upgrade.py
+    python -B dev/tools/test_graph.py run --files tests/release/test_skills_upgrade.py
 """
 from __future__ import annotations
 
@@ -199,25 +199,6 @@ def test_apply_preserves_edited_and_unowned_skill_copy_files(tmp_path: Path):
     assert receipt.read_bytes() == receipt_before
 
 
-def test_stage_metadata_new_entries_are_refs_only(tmp_path: Path):
-    """Plan-review rec 4b: stage-metadata carries only references for new-core
-    files (src / verbatim / base_cache), never file bodies."""
-    import json
-
-    target = tmp_path.resolve()
-    _install(target)
-    _make_pre_skills(target)
-    assert s.main([
-        "upgrade", "--target", str(target),
-        "--cairn-root", str(CAIRN_ROOT), "--stage",
-    ]) == 0
-
-    meta = json.loads(
-        (target / "dev/.cairn-upgrade/stage-metadata.json").read_text())
-    new_entries = meta["new_entries"]
-    assert _SKILL_DSTS <= set(new_entries)
-    for info in new_entries.values():
-        assert set(info) <= {"src", "verbatim", "base_cache"}, info
 
 
 def test_skills_gitignore_seeded_idempotently_on_apply(tmp_path: Path):
@@ -254,102 +235,10 @@ def _link_gitignore_outside(target: Path, outside: Path) -> None:
     make_symlink(target / ".gitignore", outside)
 
 
-def test_stage_over_a_linked_gitignore_refuses_before_staging_anything(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str],
-):
-    """``--stage`` seeds the ignore entry for its review surface as its last
-    step. A linked ``.gitignore`` must stop it before the review surface is
-    written, not after: a stage that exists but could not be ignored invites a
-    broad ``git add`` to commit it."""
-    target = tmp_path.resolve()
-    _install(target)
-    _make_pre_skills(target)
-    outside = tmp_path / "elsewhere" / "startup-file"
-    _link_gitignore_outside(target, outside)
-    lock_path = target / "dev" / ".cairn" / "cairn-lock.yml"
-    lock_before = lock_path.read_bytes()
-    capsys.readouterr()
-
-    rc = s.main(["upgrade", "--target", str(target),
-                 "--cairn-root", str(CAIRN_ROOT), "--stage"])
-
-    err = capsys.readouterr().err
-    assert rc == 2, err
-    assert ".gitignore seed refused (containment)" in err
-    assert "symlinked destination" in err
-    assert _REMEDY in err
-    assert not (target / "dev" / ".cairn-upgrade").exists()
-    assert lock_path.read_bytes() == lock_before
-    assert outside.read_bytes() == _OUTSIDE_BYTES
 
 
-def test_apply_over_a_linked_gitignore_refuses_before_applying_anything(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str],
-):
-    """An upgrade that adds skills seeds ``.gitignore`` after the files are
-    swapped in and the lockfile has advanced. A link planted after ``--stage``
-    must stop ``--apply`` before the first of those writes: a refusal that
-    arrives once the upgrade is applied reports a failure for work that
-    happened. The stage is left intact so the apply can be re-run once the
-    link is replaced."""
-    target = tmp_path.resolve()
-    _install(target)
-    _make_pre_skills(target)
-    base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
-    assert s.main(base + ["--stage"]) == 0
-    stage_meta = target / "dev" / ".cairn-upgrade" / "stage-metadata.json"
-    stage_before = stage_meta.read_bytes()
-    # The apply's first write is the profile self-heal, which materializes the
-    # committed config from a lockfile profile when the config is absent. Set
-    # that up so a refusal that came after it would show.
-    lock_path = target / "dev" / ".cairn" / "cairn-lock.yml"
-    lock = s.read_lockfile(target)
-    lock["profile"] = {"axes": {
-        "age": "greenfield", "size": "small", "complexity": "simple",
-        "language": "single", "human_team": "solo", "agent_team": "single"}}
-    lock_path.write_text(s._emit_lock_yaml(lock), encoding="utf-8")
-    profile_path = target / "dev" / ".cairn" / "profile.yml"
-    profile_path.unlink(missing_ok=True)
-    outside = tmp_path / "elsewhere" / "startup-file"
-    _link_gitignore_outside(target, outside)
-    lock_before = lock_path.read_bytes()
-    capsys.readouterr()
-
-    rc = s.main(base + ["--apply"])
-
-    err = capsys.readouterr().err
-    assert rc == 2, err
-    assert ".gitignore seed refused (containment)" in err
-    assert "symlinked destination" in err
-    assert _REMEDY in err
-    assert not (target / SKILL_START).exists(), "the staged skills were applied"
-    assert not (target / LIFECYCLE).exists(), "the staged skills were applied"
-    assert lock_path.read_bytes() == lock_before, "the lockfile advanced"
-    assert not profile_path.exists(), "the profile self-heal wrote before the refusal"
-    assert stage_meta.read_bytes() == stage_before, "the stage was consumed"
-    assert outside.read_bytes() == _OUTSIDE_BYTES
 
 
-def test_plan_over_a_linked_gitignore_stays_read_only_and_unaffected(
-    tmp_path: Path,
-):
-    """``--plan`` writes nothing, so a linked ``.gitignore`` is not its
-    business."""
-    target = tmp_path.resolve()
-    _install(target)
-    _make_pre_skills(target)
-    outside = tmp_path / "elsewhere" / "startup-file"
-    _link_gitignore_outside(target, outside)
-    lock_path = target / "dev" / ".cairn" / "cairn-lock.yml"
-    lock_before = lock_path.read_bytes()
-
-    rc = s.main(["upgrade", "--target", str(target),
-                 "--cairn-root", str(CAIRN_ROOT), "--plan"])
-
-    assert rc == 0
-    assert not (target / "dev" / ".cairn-upgrade").exists()
-    assert lock_path.read_bytes() == lock_before
-    assert outside.read_bytes() == _OUTSIDE_BYTES
 
 
 def test_verbatim_stale_hash_heals_on_apply(tmp_path: Path):

@@ -20,7 +20,7 @@ adding nothing it should not and removing nothing; ``--init-lock`` recording
 what is on disk.
 
 Run from the cairn repo root:
-    python -m pytest tests/test_forge_label_tool.py
+    python -B dev/tools/test_graph.py run --files tests/release/test_forge_label_tool.py
 """
 from __future__ import annotations
 
@@ -97,41 +97,12 @@ def _upgrade_apply(target: Path) -> None:
 # The filter and the published catalog
 # ---------------------------------------------------------------------------
 
-def test_spec_applies_rules() -> None:
-    plain = InstallSpec("a", "b")
-    gh = InstallSpec("a", "b", forge="github")
-    assert spec_applies(plain, None) and spec_applies(plain, "gitlab")
-    assert spec_applies(gh, "github")
-    assert not spec_applies(gh, "gitlab") and not spec_applies(gh, None)
-    assert spec_applies(gh, ANY_FORGE)
 
 
-@pytest.mark.parametrize("value, expected", [
-    ("github", "github"), (" GitLab ", "gitlab"), (None, None), ("", None),
-    ("github/../x", None), ("bitbucket", None), (True, None),
-])
-def test_resolve_forge_returns_only_the_two_literals(value, expected) -> None:
-    assert resolve_forge(value, warn=False) == expected
 
 
-def test_catalog_stays_whole() -> None:
-    dsts = {dst for _src, dst, _v in install_manifest(None)}
-    assert {f"dev/tools/bootstrap_{f}_labels.py" for f in _TOOLS} <= dsts
-    # A forge passed with no module list does not narrow the catalog.
-    assert install_manifest(None, forge="github") == install_manifest(None)
-    mapped = trusted_upstream(CAIRN_ROOT).src_for_dst
-    assert {f"dev/tools/bootstrap_{f}_labels.py" for f in _TOOLS} <= set(mapped)
 
 
-@pytest.mark.parametrize("forge, expected", [
-    ("github", ["github"]), ("gitlab", ["gitlab"]), (None, []),
-    (ANY_FORGE, ["github", "gitlab"]),
-])
-def test_manifest_with_a_module_list_filters(forge, expected) -> None:
-    rows = install_manifest(["issue-capture"], forge=forge)
-    got = [f for f in _TOOLS
-           if any(d == f"dev/tools/bootstrap_{f}_labels.py" for _s, d, _v in rows)]
-    assert got == expected
 
 
 # ---------------------------------------------------------------------------
@@ -222,17 +193,6 @@ def test_tree_locked_with_both_keeps_both(tmp_path: Path) -> None:
     assert _on_disk(tmp_path) == list(_TOOLS) == _locked(tmp_path)
 
 
-@pytest.mark.parametrize("have", [["github"], ["gitlab"], ["github", "gitlab"], []])
-def test_init_lock_records_exactly_the_files_on_disk(
-        tmp_path: Path, have: list[str]) -> None:
-    assert _install(tmp_path, "github") == 0
-    _tool(tmp_path, "github").unlink()
-    for forge in have:
-        shutil.copy(_SRC / f"bootstrap_{forge}_labels.py", _tool(tmp_path, forge))
-    (tmp_path / "dev/.cairn/cairn-lock.yml").unlink()
-    _set_profile(tmp_path, None)
-    assert _upgrade(tmp_path, "--init-lock") == 0
-    assert _on_disk(tmp_path) == have == _locked(tmp_path)
 
 
 @pytest.mark.parametrize("forge", ["github", "gitlab"])

@@ -9,7 +9,7 @@ Guards:
 - install._scaffold.install.print_report
 
 Run from the cairn repo root:
-    python -m pytest tests/test_first_session_report.py
+    python -B dev/tools/test_graph.py run --files tests/release/test_first_session_report.py
 """
 from __future__ import annotations
 
@@ -40,35 +40,8 @@ def _scaffold(target: Path, extra_yaml: str = "") -> int:
     ])
 
 
-def test_no_phantom_good_morning_and_names_the_real_invocation(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str],
-) -> None:
-    rc = _scaffold(tmp_path)
-    assert rc == 0
-    out = capsys.readouterr().out
-    assert "/good-morning" not in out
-    assert "python dev/tools/session.py session-start" in out
 
 
-def test_skipped_vendor_absent_is_a_calm_no_action_line(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str],
-) -> None:
-    """A fresh scaffold target has no `.claude/` directory yet, so the
-    claude-code copy row hits skipped-vendor-absent -- the
-    NORMAL first-install state, not a fault."""
-    rc = _scaffold(tmp_path)
-    assert rc == 0
-    assert not (tmp_path / ".claude").exists()
-    out = capsys.readouterr().out
-    fanout_lines = [ln for ln in out.splitlines() if "Skills fan-out" in ln]
-    assert fanout_lines, "expected at least one Skills fan-out line in the report"
-    claude_lines = [ln for ln in fanout_lines if "claude-code" in ln]
-    assert claude_lines, "expected a claude-code fan-out row to be printed, not dropped"
-    for line in claude_lines:
-        assert ".claude" in line
-        assert "skipped" not in line.lower()
-        assert "error" not in line.lower()
-    assert "session-start" in out
 
 
 def test_calm_advisory_is_idempotent_across_a_force_rerun(

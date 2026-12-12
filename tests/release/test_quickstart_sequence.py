@@ -59,7 +59,7 @@ templates/core/ and templates/modules/default-on/ (folders) — the test compare
 
 Run from the cairn repo root::
 
-    python -m pytest bootstrap/tests/test_quickstart_sequence.py
+    python -B dev/tools/test_graph.py run --files tests/release/test_quickstart_sequence.py
 """
 
 from __future__ import annotations

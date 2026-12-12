@@ -34,7 +34,7 @@ install/verify_integrity.py — the retired-wrapper rule is repeated inline in t
 templates/core/VENDOR.md — the wrapper the test deletes and retires is the installed copy of this file.
 
 Run from the Cairn repo root:
-    python -m pytest tests/test_retire_wrapper.py
+    python -B dev/tools/test_graph.py run --files tests/release/test_retire_wrapper.py
 """
 from __future__ import annotations
 
@@ -129,13 +129,6 @@ def test_retired_wrapper_passes_plan_finalize_and_verify(tmp_path, capsys):
     assert RETIRED_NOTE in capsys.readouterr().out
 
 
-def test_review_only_text_for_a_missing_wrapper_names_the_command(tmp_path, capsys):
-    _install(tmp_path)
-    (tmp_path / WRAPPER).unlink()
-    capsys.readouterr()
-
-    assert _upgrade(tmp_path) == 0
-    assert "upgrade --retire-wrapper VENDOR.md" in capsys.readouterr().out
 
 
 def test_a_retired_wrapper_restored_is_checked_again(tmp_path):
@@ -151,94 +144,18 @@ def test_a_retired_wrapper_restored_is_checked_again(tmp_path):
     assert _verify(tmp_path) == 0
 
 
-def test_retire_refuses_a_name_that_is_not_a_wrapper(tmp_path):
-    _install(tmp_path)
-    (tmp_path / WRAPPER).unlink()
-    before = (tmp_path / LOCK).read_bytes()
-
-    assert _upgrade(tmp_path, "--retire-wrapper", "AGENTS.md") == 2
-    assert (tmp_path / LOCK).read_bytes() == before
 
 
-def test_retire_refuses_a_wrapper_file_that_is_present(tmp_path):
-    _install(tmp_path)
-    before = (tmp_path / LOCK).read_bytes()
-
-    assert _upgrade(tmp_path, "--retire-wrapper", WRAPPER) == 1
-    assert (tmp_path / LOCK).read_bytes() == before
 
 
-def test_retire_refuses_a_known_wrapper_name_that_is_present(tmp_path):
-    _install(tmp_path)
-    (tmp_path / WRAPPER).unlink()
-    (tmp_path / "CLAUDE.md").write_text("@AGENTS.md\n", encoding="utf-8")
-    before = (tmp_path / LOCK).read_bytes()
-
-    assert _upgrade(tmp_path, "--retire-wrapper", "CLAUDE.md") == 1
-    assert (tmp_path / LOCK).read_bytes() == before
 
 
-def test_retire_refuses_a_lockfile_with_no_wrapper_record(tmp_path):
-    _install(tmp_path)
-    lock = _lock(tmp_path)
-    lock["files"] = [row for row in lock["files"] if row["src"] != SRC_WRAPPER]
-    _write_lock(tmp_path, lock)
-    before = (tmp_path / LOCK).read_bytes()
-
-    assert _upgrade(tmp_path, "--retire-wrapper", WRAPPER) == 1
-    assert (tmp_path / LOCK).read_bytes() == before
 
 
-def test_tampered_record_on_a_shipped_script_still_fails(tmp_path, capsys):
-    _install(tmp_path)
-    lock = _lock(tmp_path)
-    lock["files"] = [row for row in lock["files"] if row["src"] != SRC_WRAPPER]
-    script = _script_record(lock)
-    script.update(src=SRC_WRAPPER, adopter_deleted=True)
-    script.pop("verbatim", None)
-    _write_lock(tmp_path, lock)
-    (tmp_path / script["dst"]).unlink()
-    capsys.readouterr()
-
-    assert _verify(tmp_path) == 1
-    assert f"missing: {script['dst']}" in capsys.readouterr().err
-    assert all(p.detail != DELETED_ON_PURPOSE for p in _plans(tmp_path))
 
 
-def test_tampered_record_on_agents_md_still_fails(tmp_path, capsys):
-    _install(tmp_path)
-    lock = _lock(tmp_path)
-    lock["files"] = [row for row in lock["files"] if row["src"] != SRC_WRAPPER]
-    agents = next(row for row in lock["files"] if row["dst"] == "AGENTS.md")
-    agents.update(src=SRC_WRAPPER, adopter_deleted=True)
-    agents.pop("verbatim", None)
-    _write_lock(tmp_path, lock)
-    (tmp_path / "AGENTS.md").unlink()
-    capsys.readouterr()
-
-    assert _verify(tmp_path) == 1
-    assert "missing: AGENTS.md" in capsys.readouterr().err
-    assert all(p.detail != DELETED_ON_PURPOSE for p in _plans(tmp_path))
 
 
-def test_two_wrapper_records_do_not_hide_a_deleted_file(tmp_path, capsys):
-    _install(tmp_path)
-    lock = _lock(tmp_path)
-    wrapper = _wrapper_record(lock)
-    wrapper["adopter_deleted"] = True
-    script = _script_record(lock)
-    script.update(src=SRC_WRAPPER, adopter_deleted=True)
-    script.pop("verbatim", None)
-    _write_lock(tmp_path, lock)
-    (tmp_path / WRAPPER).unlink()
-    (tmp_path / script["dst"]).unlink()
-    capsys.readouterr()
-
-    assert _verify(tmp_path) == 1
-    err = capsys.readouterr().err
-    assert "missing: VENDOR.md" in err
-    assert f"missing: {script['dst']}" in err
-    assert all(p.detail != DELETED_ON_PURPOSE for p in _plans(tmp_path))
 
 
 def test_a_renamed_wrapper_restored_after_retiring_is_finalized(tmp_path, capsys):
@@ -252,15 +169,3 @@ def test_a_renamed_wrapper_restored_after_retiring_is_finalized(tmp_path, capsys
     assert [p.kind for p in _plans(tmp_path) if p.dst == "CLAUDE.md"] != []
     assert _upgrade(tmp_path, "--finalize", "CLAUDE.md", "--force") == 0
     assert "adopter_deleted" not in _wrapper_record(_lock(tmp_path))
-
-
-def test_a_wrapper_name_with_a_drive_letter_is_never_retired(tmp_path, capsys):
-    _install(tmp_path)
-    lock = _lock(tmp_path)
-    _wrapper_record(lock).update(dst="C:x.md", adopter_deleted=True)
-    _write_lock(tmp_path, lock)
-    (tmp_path / WRAPPER).unlink()
-    capsys.readouterr()
-
-    assert _verify(tmp_path) != 0
-    assert RETIRED_NOTE not in capsys.readouterr().out

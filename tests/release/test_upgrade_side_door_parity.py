@@ -49,7 +49,7 @@ Checks:
 - The install manifest refuses two entries for one destination. (production code: install/_scaffold/install.py)
 
 Run from the cairn repo root:
-    python -m pytest tests/test_upgrade_side_door_parity.py
+    python -B dev/tools/test_graph.py run --files tests/release/test_upgrade_side_door_parity.py
 """
 from __future__ import annotations
 
@@ -155,29 +155,6 @@ def test_present_unlocked_file_is_an_adoptable_new_core_collision(tmp_path: Path
         == "# my customized file\n"
 
 
-def test_present_and_locked_under_another_source_is_a_distinct_conflict(tmp_path: Path):
-    # Dst tracked under ANOTHER lockfile source -> new-core-lockconflict, a
-    # provenance conflict adoption never clears (never adoptable).
-    target = tmp_path.resolve()
-    _install(target)
-    _make_untracked(target, keep_on_disk=True)
-    (target / _TARGET).write_text("# adopter fork\n", encoding="utf-8")
-    lock = s.read_lockfile(target)
-    lock["files"].append({"src": "modules/bogus/elsewhere.py", "dst": _TARGET,
-                          "verbatim": True,
-                          "hash": "sha256:" + s._sha256_hex(b"x")})
-    _write_lock(target, lock)
-
-    lock = s.read_lockfile(target)
-    plans = {p.dst: p for p in s._compute_upgrade(
-        target, CAIRN_ROOT, TEMPLATES_ROOT, lock, to_ref=None)[0]}
-    assert plans[_TARGET].kind == "new-core-lockconflict"
-    assert plans[_TARGET].kind not in s._ADVANCING_KINDS
-
-    # Authorizing it refuses (it is not in the live adoptable set).
-    obs = s._sha256_hex((target / _TARGET).read_bytes())
-    assert s.main(_base(target)
-                  + ["--adopt-collisions", f"{_TARGET}@{obs}@" + "0" * 64]) != 0
 
 
 # ===========================================================================
@@ -306,13 +283,3 @@ def test_accept_upstream_via_remove_and_restage(tmp_path: Path):
 # ===========================================================================
 
 # Declared exception (internal hook): Hook: config._SKILLS_MAPPINGS monkeypatched to add a second row for one destination; shipped tables have no duplicate and no public call builds one.
-def test_install_manifest_refuses_a_duplicate_destination(monkeypatch):
-    # The published manifest -- and the lockfile
-    # derived from it -- must refuse two rows for one destination.
-    import install._scaffold.config as config  # noqa: PLC0415
-    import install._scaffold.install as inst  # noqa: PLC0415
-    dup = config._SKILLS_MAPPINGS + (
-        ("skills/_lib/session.py", _TARGET, True),)
-    monkeypatch.setattr(config, "_SKILLS_MAPPINGS", dup)
-    with pytest.raises(ValueError, match="destination-ownership conflict"):
-        inst.install_manifest()

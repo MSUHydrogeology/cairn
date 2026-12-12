@@ -1,0 +1,479 @@
+"""Upgrade carries module-internal file additions to already-adopted modules
+(plan `2026-06-10-claude-cairn-scaffold-upgrade-module-additions`).
+
+The classifier auto-adds new core/skills files but, before this change, never
+new files belonging to a module the adopter has ALREADY adopted -- so a module
+that split a single tool into a facade + a sibling package upstream (the
+`lifecycle_metrics.py` -> `_lifecycle_metrics/` case) could not be consumed via
+`scaffold.py upgrade`. This pins the `new-module` add path and the Codex-review
+hardening: the canonical source-key namespace, expected-absence through apply,
+occupied-destination collision + duplicate-destination ownership, `--to`
+registry contract, and the UTF-8-text-only constraint).
+
+Guards:
+- install._scaffold.security._write_by_replacing
+- install._scaffold.install.write_install_lockfile
+- install._scaffold.cli.main
+- install._scaffold.install.install_core
+- install._scaffold.install.install_modules
+- install._scaffold.config.InstallSpec
+- install._scaffold.config._MODULE_MAPPINGS
+- install._scaffold.config._CORE_MAPPINGS
+- install/_scaffold/upgrade.py
+- install._scaffold.lockfile.read_lockfile
+- install._scaffold.lockfile._emit_lock_yaml
+- install._scaffold.security._assert_safe_write
+- install._scaffold.security._stage_exclusive
+- install._scaffold.lockfile.classify_verbatim
+- install._scaffold.merge.merge_file
+- install._scaffold.merge.parse_slots
+- install._scaffold.slotmerge.substitute_tokens
+- install._scaffold.install._substitute_module_inventory
+- install._scaffold.install._module_task_blocks
+- install._scaffold.install.reconcile_generated_blocks
+- install.verify_integrity.verify
+- install.verify_integrity.main
+- templates/core/AGENTS.md
+- templates/core/CHANGELOG.md
+- templates/core/dev/PLANNING.md
+- templates/core/dev/modules/README.md
+- templates/core/dev/upstream/foldback.md
+- templates/modules/team-gated/dual-review.md
+
+Whole-file guard reasons:
+install/_scaffold/upgrade.py — the module additions, collisions and their link and directory refusals run through this file (protected: refusal path stays whole).
+templates/core/AGENTS.md — the upgrade adds slots to and merges this whole file.
+templates/core/CHANGELOG.md — the test checks collisions on this whole file are shown and never replaced.
+templates/core/dev/PLANNING.md — the upgrade adds module tasks and blocks to this whole file.
+templates/core/dev/modules/README.md — the upgrade reconciles the module inventory in this whole file.
+templates/core/dev/upstream/foldback.md — the upgrade adds or keeps this whole file.
+templates/modules/team-gated/dual-review.md — the upgrade adds this whole module's files.
+
+Checks:
+- Stage reports files newly shipped inside an already-adopted module, and
+  apply installs them only at absent destinations, and never re-adds a tracked module file the adopter deleted.
+- Applied lock records preserve each destination's canonical source key and
+  verbatim flag.
+- `upgrade --adopt-collisions` keeps staged fork bytes and then applies the
+  rest of the upgrade. An adopter can adapt and restage a CHANGELOG before
+  keeping it as a fork.
+- Adoption appends its task after the existing board bytes and updates the
+  module inventory. Upgrades preserve measurement records and project content.
+
+Run from the cairn repo root:
+    python -m pytest tests/release/test_upgrade_module_additions.py
+"""
+from __future__ import annotations
+
+import sys
+import re
+from pathlib import Path
+
+import pytest
+
+from tests._repo_root import repository_root
+
+CAIRN_ROOT = repository_root(Path(__file__))
+sys.path.insert(0, str(CAIRN_ROOT))
+
+from install import scaffold as s  # noqa: E402
+from install._scaffold.config import _MODULE_MAPPINGS  # noqa: E402
+from tests._upgrade_fixture import (  # noqa: E402
+    _PKG_DSTS,
+    _install,
+    _make_pre_split,
+    _prepare_new_core_upgrade,
+    _write_lock,
+)
+
+TEMPLATES_ROOT = CAIRN_ROOT / "templates"
+
+pytestmark = pytest.mark.skipif(
+    not (TEMPLATES_ROOT / "modules" / "team-gated" / "_intent").exists(),
+    reason="the _intent split package is not in templates",
+)
+
+
+def _src_for(dst: str) -> str:
+    """The canonical lockfile source key for a `_lifecycle_metrics/` dst --
+    install records `f"modules/{spec.src}"` (the canonical namespace)."""
+    return "modules/team-gated/_intent/" + dst.rsplit("/", 1)[1]
+
+
+# ---------------------------------------------------------------------------
+# canonical source-key namespace + positive add
+# ---------------------------------------------------------------------------
+
+def test_pre_split_apply_records_package_in_lockfile(tmp_path: Path, capsys):
+    target = tmp_path.resolve()
+    _install(target)
+    _make_pre_split(target)
+
+    def files_on_disk() -> set[str]:
+        rels = {p.relative_to(target).as_posix()
+                for p in target.rglob("*") if p.is_file()}
+        return {r for r in rels if not r.startswith("dev/.cairn")}
+
+    tracked_before = {r["dst"] for r in s.read_lockfile(target)["files"]}
+    on_disk_before = files_on_disk()
+
+    base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
+    assert s.main(base + ["--stage"]) == 0
+    staged = capsys.readouterr().out
+    assert re.search(r"new module file \(added\)\s+7:", staged)
+    assert _PKG_DSTS[0] in staged
+    assert s.main(base + ["--apply"]) == 0
+
+    # On disk and recorded in the lockfile under the canonical src.
+    lock = s.read_lockfile(target)
+    by_dst = {r["dst"]: r for r in lock["files"]}
+    for dst in _PKG_DSTS:
+        assert (target / dst).exists(), f"missing on disk: {dst}"
+        assert dst in by_dst, f"missing from lockfile: {dst}"
+        assert by_dst[dst]["src"] == _src_for(dst)
+        assert by_dst[dst]["verbatim"] is True
+
+    # Opt-in preserved: only the adopted module's missing files came in -- no
+    # file of a module the adopter never adopted was added or tracked.
+    assert (set(by_dst) - tracked_before, files_on_disk() - on_disk_before) == (
+        set(_PKG_DSTS), set(_PKG_DSTS))
+
+
+# ---------------------------------------------------------------------------
+# new-upstream only: a deliberately-deleted tracked file stays deleted
+# ---------------------------------------------------------------------------
+
+def test_upgrade_never_re_adds_a_tracked_module_file_the_adopter_deleted(tmp_path: Path):
+    target = tmp_path.resolve()
+    _install(target)
+    # The adopter deliberately deletes tracked module files; the lockfile still
+    # records them.
+    for dst in _PKG_DSTS:
+        (target / dst).unlink()
+    base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
+    assert s.main(base + ["--stage"]) == 0
+    assert not any((target / dst).exists() for dst in _PKG_DSTS)
+    assert s.main(base + ["--apply"]) == 0
+    assert not any((target / dst).exists() for dst in _PKG_DSTS)
+
+
+@pytest.mark.parametrize("board_bytes", ["lf", "crlf-bom-no-final-newline"])
+def test_adoption_appends_task_preserving_exact_prefix_and_updates_inventory(
+    tmp_path: Path, board_bytes: str,
+) -> None:
+    """First adoption appends one task and never normalizes existing board bytes."""
+    target = tmp_path.resolve()
+    cfg = target / "profile.yml"
+    cfg.write_text(
+        "project_name: AdoptionDiscovery\ntest_command: pytest\n"
+        "preset: solo-greenfield\n", encoding="utf-8")
+    assert s.main(["--config", str(cfg), "--target", str(target),
+                   "--cairn-root", str(CAIRN_ROOT), "--allow-dev"]) == 0
+    planning_path = target / "dev/PLANNING.md"
+    original = planning_path.read_bytes()
+    if board_bytes == "crlf-bom-no-final-newline":
+        original = b"\xef\xbb\xbf" + original.replace(b"\n", b"\r\n").rstrip(b"\r\n")
+        planning_path.write_bytes(original)
+    else:
+        original = original.rstrip(b"\n")
+        planning_path.write_bytes(original)
+    base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
+    assert s.main(base + ["--adopt-module", "dual-review"]) == 0
+    planning = planning_path.read_bytes()
+    inventory = (target / "dev/modules/README.md").read_text(encoding="utf-8")
+    assert planning.startswith(original)
+    assert planning[len(original):].decode("utf-8").startswith(
+        "\n* [ ] **dual-review**" if not original.endswith(b"\n") else
+        "* [ ] **dual-review**")
+    assert "module-task" not in planning.decode("utf-8")
+    assert "module id=dual-review" in inventory
+    lock = s.read_lockfile(target)
+    assert lock is not None and "dual-review" in lock["modules"]
+    assert "dev/modules/README.md" in {record["dst"] for record in lock["files"]}
+
+
+def test_adoption_accepts_migrated_unrecoverable_baselines(tmp_path: Path) -> None:
+    target = tmp_path.resolve()
+    _install(target)
+    lock_path = target / s._LOCKFILE_REL
+    lock_path.unlink()
+    profile = target / "dev/.cairn/profile.yml"
+    profile.write_bytes((target / "profile.yml").read_bytes())
+    base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
+    assert s.main(base + ["--init-lock"]) == 0
+    migrated = s.read_lockfile(target)
+    assert migrated["migrated"] is True
+    assert any(rec.get("unrecoverable_base") and "base_cache" not in rec
+               for rec in migrated["files"])
+    assert s.main(base + ["--adopt-module", "dual-review"]) == 0
+    assert s.main(base + ["--adopt-module", "dual-review"]) == 0
+
+
+# ===========================================================================
+# adopt-as-fork: `upgrade --adopt-collisions` (plan
+# `2026-06-10-claude-cairn-upgrade-collision-adopt-as-fork`, Revised proposal)
+# ===========================================================================
+
+def _staged_collision(target: Path, *collides: str) -> list[str]:
+    """Install, drop the package, leave `collides` on disk as adopter forks, and
+    `--stage`. Returns the base CLI argv. Each collide gets distinct fork bytes."""
+    _install(target)
+    _make_pre_split(target, keep_on_disk=collides)
+    for c in collides:
+        (target / c).write_text(f"# adopter fork of {c}\n", encoding="utf-8")
+    base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
+    assert s.main(base + ["--stage"]) == 0
+    return base
+
+
+def _adopt_args(target: Path, *collides: str) -> list[str]:
+    """The operator-supplied `dst@observed@upstream` triples for the given
+    adoptable collisions -- exactly what `upgrade --plan` prints for the operator
+    to review and copy (the authorization channel an actor cannot rewrite)."""
+    lock = s.read_lockfile(target)
+    plans, _ = s._compute_upgrade(target, CAIRN_ROOT, TEMPLATES_ROOT, lock, None)
+    by_dst = {fp.dst: fp for fp in plans
+              if fp.kind == "new-module-blocked" and fp.src}
+    out = []
+    for c in collides:
+        fp = by_dst[c]
+        obs = s._sha256_hex((target / c).read_bytes())
+        up = s._sha256_hex((fp.theirs_raw or "").encode("utf-8"))
+        out.append(f"{c}@{obs}@{up}")
+    return out
+
+
+def test_new_foldback_template_is_manifested_and_upgrades(tmp_path: Path, capsys):
+    dst = "dev/upstream/foldback.md"
+    src = "core/dev/upstream/foldback.md"
+    target = tmp_path.resolve()
+    _install(target)
+    lock = s.read_lockfile(target)
+    lock["files"] = [r for r in lock["files"] if r["dst"] != dst]
+    _write_lock(target, lock)
+    (target / dst).unlink(missing_ok=True)
+    base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
+    assert s.main(base + ["--stage"]) == 0
+    assert s.main(base + ["--apply"]) == 0
+    assert (target / dst).is_file()
+    record = next(r for r in s.read_lockfile(target)["files"] if r["dst"] == dst)
+    assert record["src"] == src
+    capsys.readouterr()
+    assert s.main(["--manifest"]) == 0
+    assert f"{dst}\t{src}\t" in capsys.readouterr().out
+
+
+def _printed_core_adoption_triple(output: str, dst: str) -> str:
+    match = re.search(re.escape(dst) + r"@[0-9a-f]{64}@[0-9a-f]{64}", output)
+    assert match, f"stage did not print the ready-to-use {dst} adoption command"
+    return match.group(0)
+
+
+def test_new_core_changelog_collision_can_be_kept_as_a_fork(
+    tmp_path: Path, capsys,
+):
+    dst, src = "CHANGELOG.md", "core/CHANGELOG.md"
+    target = tmp_path.resolve()
+    _prepare_new_core_upgrade(target, dst)
+    history = b"# Existing project content\r\n\r\nKeep these bytes.\r\n"
+    (target / dst).write_bytes(history)
+    base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
+
+    assert s.main(base + ["--stage"]) == 0
+    output = capsys.readouterr().out
+    assert dst in output and "--adopt-collisions" in output
+    assert "--to" not in output
+    staged = target / s._STAGING_REL / "review-only"
+    assert (staged / (dst + ".ours")).read_bytes() == history
+    assert (staged / (dst + ".theirs")).is_file()
+    triple = _printed_core_adoption_triple(output, dst)
+    assert s.main(base + ["--adopt-collisions", triple]) == 0
+    assert (target / dst).read_bytes() == history
+
+    rec = next(r for r in s.read_lockfile(target)["files"]
+               if r["dst"] == dst)
+    assert rec["src"] == src
+    assert rec["hash"] == "sha256:" + s._sha256_hex(history)
+    assert rec.get("living_state") is True
+    assert rec.get("base_hash") != rec["hash"]
+    assert s.main(base + ["--stage"]) == 0
+    assert s.main(base + ["--apply"]) == 0
+    assert (target / dst).read_bytes() == history
+
+    from install.verify_integrity import verify
+    updated = history + "\nRelease notes: \u8bb0\u5f55.\n".encode("utf-8")
+    (target / dst).write_bytes(updated)
+    assert verify(target) == 0
+    assert s.main(base + ["--stage"]) == 0
+    assert s.main(base + ["--apply"]) == 0
+    assert (target / dst).read_bytes() == updated
+
+
+def test_adapted_changelog_is_restaged_before_collision_adoption(
+    tmp_path: Path, capsys,
+):
+    dst, src = "CHANGELOG.md", "core/CHANGELOG.md"
+    target = tmp_path.resolve()
+    _prepare_new_core_upgrade(target, dst)
+    changelog = target / dst
+    original = b"# Existing history\n\nOld format.\n"
+    changelog.write_bytes(original)
+    base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
+
+    assert s.main(base + ["--stage"]) == 0
+    first_command = _printed_core_adoption_triple(capsys.readouterr().out, dst)
+    adapted = (
+        "# Changelog\n\n### Major changes\n\n"
+        "- **Changed** — Adapted history.\n"
+    ).encode("utf-8")
+    changelog.write_bytes(adapted)
+
+    # The digest from before the edit cannot authorize the new bytes.
+    assert s.main(base + ["--adopt-collisions", first_command]) != 0
+    assert changelog.read_bytes() == adapted
+    assert not any(r["dst"] == dst
+                   for r in s.read_lockfile(target)["files"])
+    capsys.readouterr()
+
+    # Re-stage binds a new command to the edited bytes the adopter reviews.
+    assert s.main(base + ["--stage"]) == 0
+    second_command = _printed_core_adoption_triple(capsys.readouterr().out, dst)
+    assert second_command != first_command
+    staged = target / s._STAGING_REL / "review-only"
+    assert (staged / (dst + ".ours")).read_bytes() == adapted
+    assert (staged / (dst + ".theirs")).is_file()
+    assert s.main(base + ["--adopt-collisions", second_command]) == 0
+    assert changelog.read_bytes() == adapted
+
+    rec = next(r for r in s.read_lockfile(target)["files"]
+               if r["dst"] == dst)
+    assert rec["src"] == src
+    assert rec["hash"] == "sha256:" + s._sha256_hex(adapted)
+    assert rec.get("base_hash") != rec["hash"]
+
+
+def test_adopt_collisions_records_fork_and_unblocks(tmp_path: Path):
+    target = tmp_path.resolve()
+    collide = _PKG_DSTS[1]
+    base = _staged_collision(target, collide)
+    auth = _adopt_args(target, collide)
+    fork_bytes = (target / collide).read_bytes()
+
+    # Adopt: records the on-disk fork; never writes the dst.
+    assert s.main(base + ["--adopt-collisions"] + auth) == 0
+    assert (target / collide).read_bytes() == fork_bytes   # fork preserved
+
+    # Attestation closure: tracked, hash=on-disk fork, base_hash=upstream (differ).
+    rec = next(r for r in s.read_lockfile(target)["files"] if r["dst"] == collide)
+    assert rec["src"] == _src_for(collide)
+    assert rec["verbatim"] is True
+    assert rec["hash"] == "sha256:" + s._sha256_hex(fork_bytes)
+    assert rec.get("base_hash") and rec["base_hash"] != rec["hash"]
+
+    # Re-stage -> adopted collide is a verbatim-locally-modified fork (kept), the
+    # siblings add as new-module, hard block gone -> --apply completes directly.
+    assert s.main(base + ["--stage"]) == 0
+    assert s.main(base + ["--apply"]) == 0
+    assert (target / collide).read_bytes() == fork_bytes
+    for d in _PKG_DSTS:
+        assert (target / d).exists()
+    after = s.read_lockfile(target)
+    assert all(any(r["dst"] == d for r in after["files"]) for d in _PKG_DSTS)
+
+
+def test_measurement_registry_survives_upgrade_and_support_is_checked(tmp_path: Path):
+    from install.verify_integrity import main as verify
+
+    target = tmp_path.resolve()
+    _install(target)
+    registry = target / "dev/.cairn/measurements.json"
+    edited = '{"example":{"kind":"snapshot","value":1,"as_of":"2026-01-01"}}\n'
+    registry.write_text(edited)
+    assert verify(["--target", str(target)]) == 0
+    base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
+    assert s.main(base + ["--stage"]) == 0
+    assert s.main(base + ["--apply"]) == 0
+    assert registry.read_text() == edited
+    assert verify(["--target", str(target)]) == 0
+    support = target / "dev/tools/measurements.py"
+    support.write_text(support.read_text() + "\n# altered\n")
+    assert verify(["--target", str(target)]) != 0
+
+
+def test_scratch_install_and_upgrade_preserve_project_content(tmp_path: Path):
+    import json
+    import subprocess
+
+    target = tmp_path.resolve()
+    _install(target, include_report=True)
+    scratch = target / 'dev/scratch'
+    assert (scratch / 'README.md').is_file() and (scratch / '.gitignore').is_file()
+    user = target / 'project.txt'
+    user.write_text('keep me')
+    subprocess.run(['git', '-C', str(target), 'init', '-q'], check=True)
+    note = scratch / 'draft.txt'
+    note.write_text('temporary')
+    assert subprocess.run(['git', '-C', str(target), 'check-ignore', '-q', 'dev/scratch/draft.txt']).returncode == 0
+    base = ['upgrade', '--target', str(target), '--cairn-root', str(CAIRN_ROOT)]
+    assert s.main(base + ['--stage']) == 0
+    assert s.main(base + ['--apply']) == 0
+    assert user.read_text() == 'keep me' and note.read_text() == 'temporary'
+    assert (scratch / 'README.md').is_file() and (scratch / '.gitignore').is_file()
+    (target / 'kept.md').write_text('See dev/tools/link_check.py\n')
+    subprocess.run(['git', '-C', str(target), 'add', '-A'], check=True)
+    paths = subprocess.check_output(['git', '-C', str(target), 'ls-files'], text=True).splitlines()
+    kept = ['AGENTS.md', 'project.txt', 'kept.md']
+    scope = scratch / 'release-scope.json'
+    scope.write_text(json.dumps({'kept': kept, 'development': [p for p in paths if not p.startswith('dev/') and p not in kept]}))
+    report = subprocess.run([sys.executable, str(target / 'dev/tools/link_check.py'), '--root', str(target), '--release-boundary', str(scope)], capture_output=True, text=True)
+    assert report.returncode == 0 and 'dev reference: kept.md' in report.stdout
+    destinations = {row['dst'] for row in s.read_lockfile(target)['files']}
+    assert {'AGENTS.md', 'OPERATOR.md', 'NOTICE.md', 'VENDOR.md',
+            'dev/scratch/README.md', 'dev/scratch/.gitignore'} <= destinations
+    tests = target / 'tests'
+    tests.mkdir()
+    (tests / 'test_release.py').write_text('from pathlib import Path\ndef test_project():\n    assert (Path(__file__).resolve().parents[1] / "project.txt").read_text() == "keep me"\n')
+    shutil.rmtree(target / 'dev')
+    result = subprocess.run([sys.executable, '-m', 'pytest', '-q', 'tests'], cwd=target,
+                            capture_output=True, text=True)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+# ---------------------------------------------------------------------------
+# Retired modules: coordination-tiers -> work-intents, testing-discipline -> test-graph
+# ---------------------------------------------------------------------------
+
+def test_an_install_with_the_retired_modules_keeps_its_files_and_gains_the_successors(
+        tmp_path: Path, capsys):
+    target = tmp_path.resolve()
+    _install(target)
+    new_dsts = {spec.dst for name in ("work-intents", "test-graph")
+                for spec in _MODULE_MAPPINGS[name]
+                if spec.src.startswith("default-on/")}
+    # Model an older install: the old module names, and none of the successors' new files.
+    lock = s.read_lockfile(target)
+    lock["modules"] = [{"work-intents": "coordination-tiers", "test-graph": "testing-discipline"}
+                       .get(name, name) for name in lock["modules"]]
+    lock["files"] = [r for r in lock["files"] if r["dst"] not in new_dsts]
+    _write_lock(target, lock)
+    for dst in new_dsts:
+        (target / dst).unlink()
+    profile = target / "dev/.cairn/profile.yml"
+    profile.write_text("project_name: Demo\ntest_command: pytest\npreset: solo-greenfield\n"
+                       "modules_add:\n  - testing-discipline  # old name\n", encoding="utf-8")
+    kept = {r["dst"]: (target / r["dst"]).read_bytes() for r in lock["files"]
+            if (target / r["dst"]).is_file()}
+
+    base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
+    assert s.main(base + ["--stage"]) == 0
+    assert s.main(base + ["--apply"]) == 0
+    capsys.readouterr()
+
+    after = s.read_lockfile(target)
+    assert "coordination-tiers" not in after["modules"]
+    assert "testing-discipline" not in after["modules"]
+    assert {"work-intents", "test-graph"} <= set(after["modules"])
+    assert new_dsts <= {r["dst"] for r in after["files"]}
+    assert all((target / dst).is_file() for dst in new_dsts)
+    assert {dst: (target / dst).read_bytes() for dst in kept} == kept
+    assert "  - test-graph  # old name\n" in profile.read_text(encoding="utf-8")
