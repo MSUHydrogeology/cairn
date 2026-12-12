@@ -71,7 +71,21 @@ Use the claim, link, snippet and neutrality gates for the guide changes.
 Record the named graph command, interpreter, results and limits in the implementation record.
 <!-- cairn:end verification-commands -->
 
-## Plan review -- <reviewer> -- <YYYY-MM-DD>
+## Plan review -- GPT-6.2 Sol (Reviewer) -- 2026-12-12
+
+Preserve alternative owners through re-exports and carry refusal evidence for whole-file inputs. I reviewed `7212b4ec0` and used disposable Git projects on macOS Python 3.13.13. I ran no named graph test and executed none of the fixture source.
+
+**Foundations**
+
+1. The per-file summaries already carry links. The core can resolve candidate groups from the supplied snapshot while each reader owns its syntax and search order.
+2. `build_index` already supplies both status sets to coupling and saved keys. Both publication paths use the same input gate. The three selector renames close the coverage call-site finding.
+3. The existing nine-reader parameterization and Python case can exercise the shared classification. The proposed pytest publication case can show that a passing result is withheld in a project with no native plugin.
+
+**Findings**
+
+1. `dev/tools/_test_graph/core/select.py` flattens re-exported aliases in `resolve_member`, `_users` and `_export_aliases`, beyond the planned test lookups. My Python facade conditionally re-exported one name from two owners. A promise edit selected its consumer for the first owner and selected nothing for the second. Carry both candidates through re-export, caller and coupling lookup. Check selection for an edit to each owner in the existing Python fixture.
+2. A required header can appear to be readable data. In both snapshot routes, a tracked C header symlink appeared as a bare blob ID, like a regular header. `dev/tools/_test_graph/core/select.py` lines 786–789, 900–907 and 953–959 drop that distinction for non-code data. Preserve the listing's file-type or refusal facts for required whole-file inputs, without reopening paths. Test a refused earlier include with a readable later candidate. The earlier match should block reuse. For a regular inferred header, check selection and a changed key after a content edit while coverage gives it no explicit guard credit.
+3. The verification names five per-file readers and one completion reader, while the new opaque-test branch and exact-path classification apply to all ten. Use the existing reader rows in `tests/test_test_graph_coupling.py` to check a comparable partial key and a refused required input across both parser routes. Keep an independent test comparable. This needs only the scoped fixture and publication run.
 
 ## Code review -- <reviewer> -- <YYYY-MM-DD>
 
