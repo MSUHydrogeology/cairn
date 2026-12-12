@@ -183,6 +183,7 @@ patterns = [
     "test_reference_build",
     "test_remote_tool",
     "test_upgrade_components",
+    "test_upgrade_layout_and_modules",
 ]
 
 # End to end through a public command against a small installed fixture: install, upgrade, profiles
