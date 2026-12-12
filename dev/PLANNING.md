@@ -49,6 +49,7 @@ A bugfix release: defects and repairs of existing capabilities (Maintainer, 2026
 | 13 | Code Map: a full scan of Cairn's tree ended `incomplete` at the 30-second parse budget (391 of 430 files for `--outline`), on a busy Mac; on 2026-12-10 the same commands finished. | Confirm on an idle run, then fix. | [Step 13 proposal](proposals/archive/2026-12-11-claude-code-map-ranking-and-display.md) |
 | 14 | Records hold the Maintainer's home-folder path (169 places, 84 files). Check each commit for home paths and hidden instructions; `archive.py` and the release cut repeat it; clean today's records. | Plan ready to implement. | [Plan](plans/2026-12-11-check-commits-for-home-paths.md) · [Proposal](proposals/archive/2026-12-11-claude-check-commits-for-home-paths.md) |
 | 14 | Ship the proposal and plan examples to adopters, and point the review rule at them. | Codex implementing. | [Proposal](proposals/2026-12-11-claude-ship-the-examples.md) |
+| 14 | Work intents: a space-joined file list passed as one argument is recorded as one bogus path, so the claim protects nothing. | Light, ready to implement; for Codex. | [Proposal](proposals/2026-12-11-claude-claim-splits-space-joined-paths.md) |
 
 ## v0.12
 
