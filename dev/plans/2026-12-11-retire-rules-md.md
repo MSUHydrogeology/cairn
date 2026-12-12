@@ -3,7 +3,7 @@
 <!-- claim-check-allow: templates/core/RULES.md -->
 
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-retire-rules-md.md](../proposals/archive/2026-12-11-claude-retire-rules-md.md)
-**Status**: awaiting-code-review
+**Status**: revising-code
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/protected-surfaces.md`; `dev/rules/testing.md`; `dev/rules/conventions.md`; `dev/agent_collaboration.md` > "Working tree and commits"
@@ -78,7 +78,7 @@ Read with proposal items 1 to 6 as amended by its Response; this section adds wh
 
 ## Heavy editing of `OPERATOR.md`
 
-The Decision requires this. The slot is the last block on the page, so project text grows below Cairn's text, with no size limit; the word budget only warns.
+The Decision requires this. The slot is the last block on the page, so project text grows below Cairn's text with no size limit. The fresh-install test checks the combined 1,500-word limit on shipped entry pages. The token budget command can warn against a token cap you choose.
 
 | Edit | verify | `--finalize` | Upgrade merge |
 |---|---|---|---|
@@ -197,7 +197,7 @@ I finalized the eight recorded installed paths at `39b5b54c`. The verbatim conte
 After the fixes, the whole checkout check and content audit each reported only the three existing literal control characters in the [Step 7 content-check plan](2026-12-11-content-check-names-the-gap.md). The Step 6 changes produced no flags. The checkout check also printed its advisory review ID and unused link exception. Claim, link, snippet and neutrality gates on the changed guidance passed.
 
 The Mac preview selected all 12 named files. Asked about that exact Mac list, the Maintainer approved it on 2026-12-11: “Go ahead and do the tests you need here and in other plans”.
-The named Mac graph run started with Python 3.13.13 and four workers. I will add the saved results when it finishes.
+The named Mac graph run used Python 3.13.13 and four workers. It saved 11 files green and one failed after 748 passes and one failure in 873.95 seconds. The failed check required the Roles citation in the shipped rule index. The first coverage comparison also reported two new self-hosted guards to add. The review below records the repairs.
 
 ## Code review -- GPT-6.2 Sol (Reviewer) -- 2026-12-11
 
