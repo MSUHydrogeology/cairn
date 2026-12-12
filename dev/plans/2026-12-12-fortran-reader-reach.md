@@ -102,14 +102,22 @@ I accept the three findings. The plan uses the existing setup key and the defaul
 
 I ran `test_graph.py run -n 4 --files tests/test_test_graph_coupling.py` on macOS with Python 3.13.13. The file is green with 17 tests passed in 26.60 seconds. `coverage 19f1e8f981 d0eaa02e3` and `select 19f1e8f981 d0eaa02e3` both exited 0. The six reference cases matched their complete selected and unverified sets. Two cases selected all five tests, one selected the public test, and three selected none. No case had an unverified input. I ran no Fortran compiler, second host or full graph refresh.
 
-## Code review -- <reviewer> -- <YYYY-MM-DD>
+## Code review -- GPT-6.2 Sol (Reviewer) -- 2026-12-12
 
-One review of the code, in the same form. Does every new or changed public function carry a `Promises:` block, and is any function or method called from outside its module, file or class (not counting tests) still named private?
+An ordinary `USE` inside a descendant can produce a false private-reach count, and a custom-build guard can establish an owner that the re-export pass drops. I reviewed `585b01cccf` with the recorded graph result and six replays. I checked both cases in disposable Git projects on macOS Python 3.13.13. I ran no compiler, named graph test or historical replay.
 
-Compare the symbols actually added with the planned symbols list. For each
-unplanned symbol, make the same comparison using shared words and, where the
-architecture-review module is installed, code-shape leads from `--recommend`.
-Record "planned symbols checked:" followed by the entries found, or "none".
+**Foundations**
+
+1. `complete_snapshot` has `Promises:` and the new helpers remain private to the reader. I checked the Code Map leads and neighboring readers for `_ancestor_names` and `_reexports`. They use the existing module and declaration facts, and `_use_entries` shares the import grammar.
+2. The fixture checks both eligible owners, excludes the peer decoy, and preserves the mixed-visibility link as partial. The recorded checks distinguish required setup and shared sources from a refused standalone test.
+3. Both shipped twins match their local copies and lock digests. The recorded comparison accounts for all six selected and unverified sets.
+
+planned symbols checked: `fortran.reader.complete_snapshot`, `fortran.reader._use_entries`.
+
+**Findings**
+
+1. `fortran/reader.py:251–255` treats only explicit `USE` names as local bindings. In a descendant's procedure, `use binding` makes the public `chosen` from `binding` hide the private ancestor's `chosen`. The graph linked both and `coupling` reported private reach 1. Use the known public imports when resolving the scope. Check the imported link and the absence of a hidden ancestor link alongside the existing shadow control. [Intel Fortran reference on use association](https://www.intel.com/content/www/us/en/docs/fortran-compiler/developer-guide-reference/2026-1/use-association.html).
+2. `fortran/reader.py:289` excludes an explicitly guarded upstream outside the default code roots, even when line 356 admits it for a direct `USE` in the same custom build. At `19f1e8f981` both routes linked the upstream member. At `585b01cccf` only the direct control retained it and the re-export reported partial. Apply the same established eligibility to both routes and check the imported member in the custom-build probe.
 
 ## Implementation closeout -- <agent> -- <YYYY-MM-DD>
 
