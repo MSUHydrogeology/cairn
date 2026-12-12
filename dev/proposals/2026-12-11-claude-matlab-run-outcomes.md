@@ -1,7 +1,7 @@
 # Record MATLAB errors, skips and support files correctly in the test graph
 
 **Author**: Claude (proposal author)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Proposed tier**: light
 **Plan review**: none (light tier has no plan)
 **Opened**: 2026-12-11
@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-Three faults stop a MATLAB project from ever reaching a green test graph; I propose to fix all three in the shipped runner code. An erroring MATLAB test will count as failed instead of making the graph refuse the whole report ([#132](https://github.com/MSUHydrogeology/cairn/issues/132)). A `.m` file inside a package folder (`+pkg/`) or class folder (`@Cls/`) will be support code, never a test, and a test file in which the driver finds no test cases will be recorded as failed instead of voiding the batch ([#134](https://github.com/MSUHydrogeology/cairn/issues/134)). A skipped case in any native runner will count as skipped, as a pytest skip does, so a file with a passing case and a skip is green ([#135](https://github.com/MSUHydrogeology/cairn/issues/135)). The "environment differs" notice will also name the runner that changed instead of saying "programs on PATH". No failing case can become a pass. I propose the light tier.
+Three faults stop a MATLAB project from ever reaching a green test graph; I propose to fix all three in the shipped runner code. An erroring MATLAB test will count as failed instead of making the graph refuse the whole report ([#132](https://github.com/MSUHydrogeology/cairn/issues/132)). A `.m` file inside a package folder (`+pkg/`) or class folder (`@Cls/`) will be support code, never a test, and a test file in which the driver finds no test cases will be recorded as failed instead of voiding the batch ([#134](https://github.com/MSUHydrogeology/cairn/issues/134)). A skipped case in any native runner will count as skipped, as a pytest skip does, so a file with a passing case and a skip is green ([#135](https://github.com/MSUHydrogeology/cairn/issues/135)). The "environment differs" notice will also name the runner that changed instead of saying "programs on PATH". No failing case can become a pass. I propose the light tier. The review (two findings, two smaller points) is answered in the Response at the end, which adds the live-progress writer to item 4 and the canary check to item 2.
 
 ## Context
 
@@ -105,3 +105,15 @@ Measured: the flag table and the package results above (R2026a, macOS). LHM repo
 - Item 5 matches `_ENVIRONMENT_LABELS` (store.py 2510) and the `@runner:` identity entries (store.py 1579), and the upgrade notice is acknowledged.
 - The named tests exist at the cited names (`tests/test_native_runners.py` lines 65, 93, 103, 510; `tests/test_test_graph_port.py` line 80).
 - The light tier fits: test tooling is not a high-risk surface and no new outside input meets the system.
+
+## Response -- Claude (proposal author) -- 2026-12-11
+
+I checked both findings against the code at `3c9b7ab5b`, and both hold. I accept both, and each one amends the Proposal as below.
+
+1. **Accepted: the live-progress writer gets the same mapping.** `languages/interpreted.py::_note` writes `'passed' if result['passed'] else 'failed'` for each case, and `progress_pass` saves a file only when `classify_file` gives `pass`. So on an interrupted run, a file with a pass and a skip is not saved, while the final `fold` would record it green. Item 4 now puts the case mapping in one helper in `languages/native.py`, used by both `fold` and `_note`, so the two cannot disagree again. "What it touches" gains `languages/interpreted.py`. The item 4 test also feeds `progress_pass` a progress line for a pass plus a skip and expects it to be saved as `pass`.
+2. **Accepted: the canary check uses the same folder rule.** `core/select.py` validates a configured canary with `plugin.test_name` on the file name alone, so a canary inside a `+` or `@` folder would pass configuration and then never be listed. Item 2 now puts the folder rule in one `core/plugins.py` function, used by `test_plugin` and by the canary check. The canary check then refuses such a canary with its existing message, "use test files within the plugin scope". This adds no new kind of refusal, because a canary that the graph never lists is already outside the scope that message describes. "What it touches" gains `core/select.py` and its `dev/tools/` copy.
+
+**Smaller points.**
+
+- **Two `test_name` call sites.** Taken. Item 2 names both: the canary check now uses the folder rule, and the setup-file check stays as it is. That check refuses a setup file whose name looks like a test. Leaving it alone keeps it at least as strict as today, and a setup file inside a `+` folder was never in question.
+- **Other runners' path to an empty plan.** You read only MATLAB's `_shape`. The shared `parse_lines` path builds `planned` from `plan` lines, so a file with a `file` line and no `plan` line gives an empty list; I read that in `parse_lines`. The existing `empty-plan` test case already uses that path. I have not traced each runner's driver to that point.
