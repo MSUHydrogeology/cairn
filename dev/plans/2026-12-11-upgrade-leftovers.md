@@ -443,6 +443,71 @@ I read the plan at `da02403e3` against the tree. I ran no test and no upgrade. R
 
 **Not checked.** I did not run the tag digests, the prototype scan, the replay, or any test, and did not read `_reconcile_generated_blocks` line by line, so the claim of 44 digests over 29 names and 0 listed on a fresh install rests on the author's probes.
 
+## Security Review -- Claude Opus 5.5 (Security Reviewer, plan stage, heavy tier) -- 2026-12-11
+
+```
+Reviewed at: 089a8e401
+```
+
+**Tier**: heavy (the Maintainer's Decision: "Accept #119 at the heavy tier, with the optional "replaced by""); this is the one plan-stage Security Review.
+**Findings**: raised
+
+Conclusion first: the plan's guards are the right ones, and no change it makes can overwrite an entry the adopter edited or run a project program. Five findings tighten it. Two matter most: (1) a skip reason must never be an exception's own text, because `_assert_safe_write`'s messages carry the raw file name, and (2) the digest test checks only that every released text has a digest, not that every digest is a released text. A stray digest would widen what the upgrade overwrites, and no check would catch it. I agree with the Plan review's finding 1 (a total-bytes cap) and add a measurement. None needs a Maintainer decision.
+
+**What I did.** I read the plan, `AGENTS.md` and the review rules. In the tree at `089a8e401` I read:
+- `_reconcile_generated_blocks` and `_optional_modules_block` (`install.py:1383` to `1633`);
+- `_release_module_tables`, `_reconcile_upgrade_inventory`, `_inventory_stage_bytes`, `_prepare_module_discovery` and `_apply_board_offers` (`upgrade.py:2574` to `2830`);
+- `_run_git_sterile`, `_git_floor_met` and `_git_in_project` (`upgrade.py:3933` to `3991`);
+- `_read_regular_bytes` and `_assert_safe_write` (`security.py:35` to `200`);
+- `run_git`'s forms and the old-Git gate in `templates/skills/_lib/git_read.py`, lines 70 to 92 and 596 to 640;
+- `test_an_edited_retired_entry_is_kept_with_a_note` and `test_an_uncommitted_inventory_edit_after_stage_stops_apply` (`tests/test_upgrade.py:3881`).
+
+One probe ran in scratch on macOS with Python 3.12.9, then was discarded. It built one alternation from every old path and base name in `_LAYOUT_MOVES` and `_RETIRED_INSTALLS`: 227 names. That is more than the plan's filtered set, so it is a rough upper estimate. It used the plan's boundaries and timed one 256 KiB text:
+- prose-like words: 28.5 ms;
+- CSV numbers: 14.2 ms;
+- repeated characters: about 2.5 ms.
+
+I ran no test and no upgrade.
+
+**Foundations**
+
+1. **What already exists?** The plan reuses the reviewed guards: the sterile Git runner, `_assert_safe_write`, `_read_regular_bytes` with `O_NOFOLLOW` and its device/inode match, `ascii()` names, and the existing staged-bytes write with its dirty-tree check. `test_an_uncommitted_inventory_edit_after_stage_stops_apply` already guards that check for this file. Nothing else needs building.
+2. **Is the arc complete?** Yes for the threats the plan names. Findings 1 to 3 close gaps in how the guards are used.
+3. **Is there a simpler set of changes?** No. Moving from tags to shipped digests is itself a reduction: the engine no longer runs `git show` on the Cairn checkout during an upgrade.
+
+**Findings** (each names what closes it)
+
+1. **A skip reason or error text could print a raw file name (escaping).** `_assert_safe_write` raises with the path inside its message, for example `f"refusing to write through a symlinked destination: {dst}"` (`security.py`). If the scan prints `str(exc)` as a skip reason, or as the "<reason>" in "the old-path list could not be built (<reason>)", a file name holding `\x1b` reaches the terminal unescaped. The message also says "write" for a read. The same applies to the matched text: with an import form that allows leading whitespace, `match.group(0)` can hold a tab or another whitespace control character. The hostile-data cases test a link and an ESC name separately, so neither would catch this.
+   - Closes it: in part 4, state that each skip reason is a fixed label the scanner chooses ("a link", "over 256 KiB", "refused by the safe read", "not UTF-8"), never exception text. The catch-all reason is `type(exc).__name__`. Each hit prints the table's name for the match, never `match.group(0)`.
+   - In `test_old_path_list_reads_only_what_it_may`, give the link case a name holding `\x1b`. The existing assertion "no raw control character reaches the output" then tells the two designs apart.
+2. **The digest test checks only one direction (overwrite guard).** The guard for Item 2 is "replace or remove only on an exact match with a digest Cairn ships". That guard is only as narrow as the digest set. Test 1 checks that today's renderings are in the data. Test 3 checks that every tag's renderings are in the data. Neither fails if the data holds a digest that no release and no current table ever rendered, for example one pasted from an adopter's file while debugging. The upgrade would then overwrite or remove an entry holding that text.
+   - Closes it: test 3 also asserts the converse. For each name, every digest in the data is the rendering of that name by some tag from v0.7.0 on, or by today's `_MODULE_DISCOVERY`. The comment's "rows are never deleted" then means released rows. A digest for a text that was changed again before any release would fail this check and should be removed in that change.
+   - This is about ten lines in a test the plan already writes. No new test file.
+3. **No total-bytes bound (answers Security question 1; agrees with Plan review finding 1).** Measured above, the pattern alone takes about 14 to 28 ms per full 256 KiB text file. At the 20,000-file bound that is about 5 to 10 minutes on this Mac, before disk time, on every `--plan` and after every `--apply`. A science repository that tracks many CSV files near the cap is the likely case, and LHM is such an adopter. The harm is a stalled run that an agent may kill or retry, not a breach.
+   - Closes it: count the bytes read and stop at 256 MiB in total (about 15 to 30 s at the measured rate), with the same "search the rest by hand" line as the file bound.
+   - A direct read of the counter at code review settles it. No permanent test is needed, since a planted case would need more than 256 MiB of files.
+4. **The Git form is not one the helper allows below Git 2.45 (robustness).** The plan calls `_git_in_project(target, ["ls-files", "-s", "-z"], ...)`. `run_git` refuses any form outside `_old_form_allowed` when Git is older than 2.45.0 (`git_read.py:606`). `("ls-files", "-s", "-z")` is not in that list, but `("ls-files", "-z", "--cached", "--stage")` is, and it gives the same output. With the planned form, an adopter on an older Git gets only "could not tell" in place of the list. That fails safe, but it fails for no reason.
+   - Closes it: use `["ls-files", "-z", "--cached", "--stage"]`. `ls-files` reads only the index and fetches no object, so the lazy-fetch floor does not apply to it.
+5. **The guide tells the agent to edit files whose names are project data (scope of action).** The new `install/UPGRADE.md` paragraph says "Then fix the files `--apply` listed". The list can name any tracked file: vendored code, a data set's notes, files someone else maintains. In a cloned repository the names themselves are chosen by whoever wrote the repository. An agent following the guide would edit adopter files outside Cairn's own, unasked.
+   - Closes it, exact words for that sentence: "Then show the Maintainer the files `--apply` listed as still naming a moved or retired Cairn path, and fix the ones they choose: use the new path or the replacement it shows, or remove the reference."
+   - The rest of the paragraph stands.
+
+**Smaller points** (no finding; each settles by a direct read at code review)
+- Decode names from `ls-files -z` with `os.fsdecode`, so a non-UTF-8 name still opens on POSIX and prints through `ascii()` as escapes.
+- `_read_regular_bytes` returns `None` for a tracked file missing from the working tree (deleted, or excluded by a sparse checkout). Skip it silently. The plan lists refusals but not this case.
+- The `--adopt-module` path (`_prepare_module_discovery`) gains the refresh too. It writes without a stage, but the exact-digest rule means an uncommitted edit inside an entry makes it differ, so the entry is kept. No new risk.
+
+**Answers to "Questions for the Security Review"**
+
+1. See finding 3: add a 256 MiB total. The "the adopter already cloned it" argument covers disk use, not the run time of every later `--plan`.
+2. Name a tracked link as skipped, as planned. It tells the reader a file went unchecked. The index mode is only a hint, so `_assert_safe_write` must still run on every name, including mode `100644` entries that are links on disk. The plan already does this. Use finding 1's escaping for the link name.
+3. Yes. Exact bytes from the opening marker to the end of the closing marker line is the right unit. It is exactly the `block` the reconciler already slices (`install.py`, `block = body[opener_start:block_end]`), so test and engine hash the same thing. A CRLF entry keeps its `\r` on every line but the last, never matches, and is kept with a note. That fails safe. Normalizing line endings would write LF text into a CRLF file. The Plan review's finding 4 (one combined note) is the right fix for the noise.
+4. The planted one-byte change in the selected `claim-check` entry tells "refresh on exact digest" apart from "refresh any differing entry", so it covers the new overwrite path. For retired entries, `test_an_edited_retired_entry_is_kept_with_a_note` plants an edit through `--stage` and `--apply`. It asserts the note's prefix "the retired inventory entry coordination-tiers is kept", which the plan's rewording keeps, and the kept text. It reads no tag, so it survives the change unchanged and no second planted case is needed.
+
+**Threat check for items 3 and 4.** The version in the title is the stage metadata's printable `new_version`, used only on a full `_SPAN_VERSION` match. The printed titles are Cairn's own text and module names from `_MODULE_DISCOVERY`. Neither takes project input.
+
+**Not checked:** the planned code and tests (none exist yet), the digest figures, the modflow_tools replay, Windows and Linux, Git older than 2.45 (finding 4 rests on reading `git_read.py`, not on a run), and how an agent acts on the printed list.
+
 ## Code review -- <reviewer> -- <YYYY-MM-DD>
 
 One review of the code, in the same form. Does every new or changed public function carry a `Promises:` block, and is any function or method called from outside its module, file or class (not counting tests) still named private?
