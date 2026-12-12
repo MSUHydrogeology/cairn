@@ -55,7 +55,21 @@ Use the claim, link, snippet and neutrality gates where they apply to the module
 Record the named graph command, interpreter, result and historical selection comparison in the implementation record.
 <!-- cairn:end verification-commands -->
 
-## Plan review -- <reviewer> -- <YYYY-MM-DD>
+## Plan review -- GPT-6.2 Sol (Reviewer) -- 2026-12-12
+
+The plan needs a rule for deciding which unreadable files each test depends on, and a precedence rule for competing imports. I reviewed `09489a882e` and the archived Java replay evidence. My disposable Git probe used macOS Python 3.13.13. I ran no Java compiler, graph test suite or replay.
+
+**Foundations**
+
+1. Both planned symbols can reuse the Java package/type table and its two visibility checks. I compared the Code Map planned-symbol leads and the neighboring readers. The existing static-owner prefixes locate the class that a static import names.
+2. The shared completion interface already records unavailable tests before it requires a readable summary. The Java reader and guide twins can ship without a core change.
+3. The existing Java coupling fixture can show each distinction with promise edits and key self-comparison. The archived replay covers all five named revisions.
+
+**Findings**
+
+1. `dev/tools/_test_graph/languages/java/reader.py:62` and `dev/tools/_test_graph/languages/java/reader.py:77` use a snapshot-wide refusal while omitting refused tests from completion. In my probe, an invalid UTF-8 byte in shared code made both test keys fail self-comparison. The default build sends those sources to the compiler with each requested test (`dev/tools/_test_graph/languages/build.py:328`, `dev/tools/_test_graph/languages/build.py:572`). The same byte in one test broke the separate test's key while the refused test's own key still matched. Keep the shared-source check and add the separate-test case with the opposite result: only the refused test's key should mismatch.
+2. Specify precedence before collecting wildcard candidates. A single-type import displaces same-package types from other files and on-demand imports, even when the explicit owner is external to the project. A same-package type takes precedence over on-demand imports in the absence of stronger bindings. Add an explicit-import control to the two-wildcard fixture and require selection only for the winning owner's promise edit. [Java Language Specification §6.4.1](https://docs.oracle.com/javase/specs/jls/se11/html/jls-6.html#jls-6.4.1), [§7.5.2](https://docs.oracle.com/javase/specs/jls/se11/html/jls-7.html#jls-7.5.2).
+3. The Java fixture currently omits fully qualified and static imports (`tests/test_test_graph_coupling.py:291`). In that fixture, prove an exact package link in a type position such as `new pkg.Visible()` and a top-level owner link from a static import whose member remains partial. Keep a receiver-shaped dotted expression out of the package route when its prefix may be a variable. [Java Language Specification §6.5.2](https://docs.oracle.com/javase/specs/jls/se11/html/jls-6.html#jls-6.5.2), [§7.5.3](https://docs.oracle.com/javase/specs/jls/se11/html/jls-7.html#jls-7.5.3).
 
 ## Code review -- <reviewer> -- <YYYY-MM-DD>
 
