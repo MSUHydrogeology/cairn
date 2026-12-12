@@ -166,7 +166,25 @@ Commit `910886eb1` reports which content check stage failed and gives the audit 
 
 The planted control-character case passed. The shipped and installed Python copies match, and integrity verification found 157 matching records after one lock hash changed. The named Mac graph run for `tests/test_security_stack.py` is in progress. The implementation checks did not run on Windows or Linux.
 
-## Code review -- <reviewer> -- <YYYY-MM-DD>
+## Code review -- GPT-6.2 Sol (Reviewer) -- 2026-12-11
+
+The saved Mac run supports the exit behavior. I found a guard gap and two diagnostic wording gaps. I reviewed `cf5043b6c`, including implementation `910886eb1`. The saved graph run for `tests/test_security_stack.py` passed 121 tests with zero skips on Python 3.13.13. The commit records the adopter run going from DEGRADED with exit 20 and `OPERATOR.md` named to CLEAN with exit 0 after re-adding it. I confirmed the committed scanner copies match byte for byte and their SHA-256 matches the only changed lock row.
+
+**Foundations**
+
+1. `_audit_run` reuses the audit path. `audit()` retains its five values and `security_audit.py` still calls that public wrapper. The changed public functions have `Promises:` blocks. All new helpers and the `AuditError` root metadata are used within the scanner.
+2. The two re-hooked tests retain the JSON and empty-success checks. The real dispatcher tests replace the removed stubs with a missing baseline and a stale baseline. The planted case checks the name count, order, limit and filtering.
+3. A shared remediation sentence covers both outputs. I searched the previous tree for each new symbol and for other required-root messages. `prose_diff.py` has its own refusal for a different file list. I ran `code_map.py --recommend` on the committed tree. Its shape leads cover functions, so I compared the two additional constants by shared words and their use.
+
+planned symbols checked: `AuditError.__init__`, `_audit_run`, `_degraded_details`. The additional constants are `_REQUIRED_ROOT_ADVICE` and `_PLAIN_ROOT_NAME`.
+
+**Findings**
+
+1. The handoff coverage comparison found the new `main` promise in `dev/tools/content_scan.py` uncovered. `tests/test_security_stack.py` takes `_SCAN_SRC` from the template, including in `_scan_tree`. A matching hash verifies this commit's copy. To guard future changes, source one existing DEGRADED case from the self-hosted scanner and name its `main` in `Guards:`.
+2. Both required-root messages can misstate the cause (`content_scan.py` lines 1252–1280 and 1638–1649). A root containing only tracked `archive/notes.md` can fail because the filter excludes it. Say the root adds no tracked `.md` or `.txt` file **to the audited set**, as the proposal's Response 2 specifies.
+3. When every missing name is filtered out, the count appears without any indication that names were withheld (`content_scan.py` lines 1641–1649). The plan asks the summary to account for unnamed roots. Say their names are available in the audit when none can be shown.
+
+I did not rerun the graph or the adopter check. The recorded behavior checks cover macOS. Windows and Linux remain unverified here.
 
 ## Implementation closeout -- <agent> -- <YYYY-MM-DD>
 
