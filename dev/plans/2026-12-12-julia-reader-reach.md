@@ -1,7 +1,7 @@
 # Plan: Keep known Julia test targets when module resolution is partial (#133, plan 4 of 5)
 
 **Source proposal**: [Julia reader scope in the amended #133 decision](../proposals/archive/2026-12-11-claude-matlab-reader-reach.md)
-**Status**: awaiting-code-review
+**Status**: revising-code
 **Plan review**: required(Internal)
 **Opened**: 2026-12-12
 **Proposal costs**: omit
@@ -97,6 +97,10 @@ planned symbols checked: `julia.reader._included`, `julia.reader.complete_owners
 **Finding**
 
 1. `dev/tools/_test_graph/languages/julia/reader.py` collects only immediate test include paths at lines 328–344 before checking relative eligibility at lines 359–362. In the probe the test included `bridge.jl`, which included `Owner.jl` at top level, then the test used `.Owner`. The graph linked only the bridge. Editing the owner's promise selected no test and left the saved key unchanged. Making `Owner.jl` unreadable or absent still let the test's key match itself. The independent key also matched itself. Follow supported top-level literal includes in the importing scope, using the existing path limits and cycle check. Extend the Julia fixture to check that the owner promise edit selects the consumer, that a refused or absent reached source blocks reuse for the consumer, and that the independent key stays comparable.
+
+## Response -- Codex (Implementation) -- 2026-12-12
+
+I accept the finding. Follow supported literal includes in the importing scope and reuse the existing source and cycle limits. Keep includes inside a reached module in that module's scope. The existing Julia fixture will check the owner promise edit, the two required-input refusals and the independent comparable key.
 
 ## Implementation closeout -- <agent> -- <YYYY-MM-DD>
 
