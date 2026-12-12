@@ -3,7 +3,7 @@
 <!-- claim-check-allow: dev/tools/test_graph_run.py, dev/tools/run_security_verification.py, dev/tools/test_graph_plugins.py, dev/tools/evolution_infer.py, dev/tools/repo_root.py, dev/tools/content_scan_runner.py, dev/tools/prune_intents.py, dev/tools/prune_reflections.py, dev/tools/skill_copy_receipts.py, dev/tools/pulse.py, dev/tools/test_coupling.py, dev/tools/test_graph_matlab_runner.m, dev/collaboration_agreement.md, dev/modules/coordination-tiers.md, dev/modules/testing-discipline.md, dev/measurement/archive/.gitkeep, dev/tools/security_verification.py, dev/tools/test_graph_certify.py, dev/tools/test_graph_coverage.py, dev/tools/test_graph_roster.py, dev/tools/test_graph_environment.py, dev/tools/test_graph_plugin.py, dev/tools/test_graph_matlab.py, dev/NEXT_SESSION.md -->
 
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-upgrade-leftovers.md](../proposals/archive/2026-12-11-claude-upgrade-leftovers.md)
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/protected-surfaces.md` (the scaffold engine and installer data are high-risk); `dev/agent_collaboration.md` > "Review rules" (a new refusal needs its threat named; this plan adds none), "Working tree and commits" (functional prose by exact replacement), "Verification" and "Cairn Plain Language"; `dev/rules/testing.md`
@@ -13,7 +13,7 @@
 After an upgrade, Cairn lists the project's own files that still name a moved or retired Cairn path, refreshes or removes its own unedited module entries from shipped digests instead of release tags, names the release in the optional-modules item, and tells the agent to present each new board item.
 
 **In short.**
-- **Item 1, the old-path list.** `upgrade --plan` and a successful `--apply` print the tracked files that still name an old Cairn path, with the new path, or "retired" and what replaced it. The list is read-only. It reads no untracked file, follows no link, and skips Cairn's own records and history. At most 20 files are printed; `--plan --full-list` prints all of them.
+- **Item 1, the old-path list.** `upgrade --plan` and a successful `--apply` print the tracked files that still name an old Cairn path, with the new path, or "retired" and what replaced it. The list is read-only. It reads no untracked file, follows no link, and skips Cairn's own records and history. It stops after 20,000 files or 256 MiB read. At most 20 files are printed; `--plan --full-list` prints all of them.
 - **The "replaced by" field (the Maintainer's addition).** `_RETIRED_INSTALLS` rows gain a fifth field. It is filled for the 24 of 61 retired paths that have a replacement, for example `dev/tools/test_graph.py run` for `dev/tools/test_graph_run.py`.
 - **Item 2, module entries.** `install/_scaffold/config.py` gains `_RELEASED_INVENTORY_DIGESTS`: 44 SHA-256 digests over 29 module names, one for each entry text a release from v0.7.0 on rendered. The upgrade stops reading tags. A retired entry that matches a digest is removed. A selected entry that matches an older digest is replaced by today's text. Any other entry is kept byte for byte, with a note.
 - **Item 3, the decision title.** An upgrade's item reads "Decide on the optional modules listed by the upgrade to Cairn <version>." An install keeps "Decide on optional modules."
@@ -75,12 +75,12 @@ I ran no test and no upgrade.
 
 | Symbol | Job |
 |---|---|
-| `_RELEASED_INVENTORY_DIGESTS` (`install/_scaffold/config.py`) | New data: `dict[str, tuple[str, ...]]`, module name to the SHA-256 hex of each inventory entry a release from v0.7.0 on rendered, oldest first. A key for every retired id; empty only for the two no release rendered. New, because no table holds rendered text today. |
+| `_RELEASED_INVENTORY_DIGESTS` (`install/_scaffold/config.py`) | New data: `dict[str, tuple[str, ...]]`, module name to the SHA-256 hex of each inventory entry a release from v0.7.0 on rendered, oldest first. A key for every id in `upgrade.py`'s `_RETIRED_INVENTORY_IDS` (checked by the test, which imports both); empty only for the two no release rendered. New, because no table holds rendered text today. |
 | `_RETIRED_INSTALLS` (`install/_scaffold/config.py`) | Extended: each row gains a fifth field, `replaced_by`, a current path with an optional subcommand, or `None`. Extends the existing table, as the Decision asks. |
 | `_render_module_inventory` (`install/_scaffold/install.py`) | Extended with a keyword `table` (default `_MODULE_DISCOVERY`), so the digest test renders an old tag's table with the installer's own renderer. Replaces `upgrade.py`'s `_rendered_inventory_entry`, a second copy of the same four lines, which is deleted. |
 | `_reconcile_generated_blocks` (`install/_scaffold/install.py`) | Extended: the values of `retired_inventory` become digests rather than texts, and a new keyword `released_inventory` (digests by name) turns on the refresh of a selected entry. With neither keyword, as at install, nothing changes. |
 | `_reconcile_upgrade_inventory` (`install/_scaffold/upgrade.py`) | Changed: drops its `cairn_root` argument and passes the digests from `_RELEASED_INVENTORY_DIGESTS`. |
-| `_release_module_tables`, `_module_table_from_source` | Moved out of `upgrade.py` into `tests/test_upgrade_inventory_digests.py`. Only the tag check needs them now. Moved, not copied. |
+| `_release_module_tables`, `_module_table_from_source` | Moved out of `upgrade.py` into a new test helper, `tests/_release_tags.py`, which the digest test and `tests/test_upgrade.py` both import. Only the tag check needs them now. Moved, not copied. |
 | `_optional_modules_block` (`install/_scaffold/install.py`) | Extended with a keyword `version`. When it fully matches `_SPAN_VERSION`, the title names the upgrade. Otherwise it reads "listed by this upgrade". With no version (install) it is unchanged. |
 | `_apply_board_offers` (`install/_scaffold/upgrade.py`) | Changed return: `(tokens, titles)`, where `titles` are the bold titles of the blocks it wrote, in order. Its one caller prints them last. |
 | `_old_path_names` (`install/_scaffold/upgrade.py`) | New private helper: build one compiled pattern and a label for each name from `_LAYOUT_MOVES`, `_RETIRED_INSTALLS`, `install_manifest()` and `_OPTIONAL_TEMPLATES`. Reads no file. |
@@ -102,7 +102,7 @@ The implementer claims each commit's paths before editing.
 - The `#124` plan (`2026-12-11-retire-rules-md.md`) edits `config.py` (it adds a `_RETIRED_INSTALLS` row), `upgrade.py` (the same three advisory call sites), `install/UPGRADE.md` and `tests/test_upgrade.py` (`_install_from_tag`).
 - The `shorter-session-start` and `graph-persisted-facts-cache` plans edit `config.py`.
 - Read `intent.py list` and `git log` on each shared file first, and serialize commits.
-- If `#124` lands first, its `RULES.md` row gets `None` as its fifth field: its own note names the three new homes.
+- If `#124` lands first, its `RULES.md` row gets `None` as its fifth field: its own note names the three new homes. If this plan lands first, the `#124` implementer adds that `None`. Either way, the implementer of Commit B re-reads the table for four-field rows before committing.
 
 ### 1. Shipped digests replace the tag read (Commit A, engine and data)
 
@@ -120,7 +120,7 @@ The implementer claims each commit's paths before editing.
     - a retired entry leaves when `sha256(block)` is in `retired_inventory[name]`. Otherwise it is kept, with today's note, reworded to "matches no Cairn release's text";
     - a selected entry equal to today's text stays;
     - a selected entry whose digest is in `released_inventory[name]` is marked for refresh, and the rebuild loop writes today's text in its place;
-    - any other selected entry stays byte for byte, and one note says: "the inventory entry <name> differs from every text Cairn rendered for it, so it is kept as you edited it".
+    - any other selected entry stays byte for byte. One note per run names all of them, at most 20 names, then a count: "these inventory entries differ from every text Cairn rendered for them, so they are kept as they are: <names>. If you did not edit them, CRLF line endings are a likely cause."
   - The note prints only when `released_inventory` is given, that is, on the upgrade and adoption paths, never at install. Docstring and promise lines change to match.
 - **`install/_scaffold/upgrade.py`.**
   - `_reconcile_upgrade_inventory(text, modules)` builds both maps from `_RELEASED_INVENTORY_DIGESTS` and calls the reconciler. Its two callers drop the `cairn_root` argument.
@@ -134,13 +134,13 @@ The implementer claims each commit's paths before editing.
 ### 2. The digest test and the release line (Commit A)
 
 - **`tests/test_upgrade_inventory_digests.py`** (new; matches the `test_upgrade_*` workflow tier).
-  - It holds the two moved tag readers. They use plain `git` through `subprocess` on Cairn's checkout, since a test needs no engine launcher.
-  - Guards: `install._scaffold.config._RELEASED_INVENTORY_DIGESTS`, `install._scaffold.config._MODULE_DISCOVERY` and `install._scaffold.install._render_module_inventory`.
+  - The two moved tag readers go in `tests/_release_tags.py`, a helper module, not a test file. They use plain `git` through `subprocess` on Cairn's checkout, since a test needs no engine launcher.
+  - Guards: `install._scaffold.config._RELEASED_INVENTORY_DIGESTS`, `install._scaffold.config._MODULE_DISCOVERY`, `install._scaffold.upgrade._RETIRED_INVENTORY_IDS` and `install._scaffold.install._render_module_inventory`.
   - Three tests:
     1. **Every current entry has its digest.** For each name in `_MODULE_DISCOVERY`, the digest of `_render_module_inventory([name])` is in the data. On failure the message prints `"<name>": (..., "<digest>")`, the line to add. This check fails in the commit that changes the text, before any tag.
     2. **Every retired id is a key.** Each id in `_RETIRED_INVENTORY_IDS` is in the data, and the values are 64-character lowercase hex.
-    3. **The tags agree.** For each tag from v0.7.0 on, every rendered entry's digest is in the data, and an empty value belongs to a name no tag rendered. With no `v0.*` tags (a ZIP or shallow clone) it calls `pytest.skip("no v0.* release tags in this checkout; the tag check did not run")`, so the skip and its reason show in the run.
-- **`tests/test_upgrade.py`**: `_release_entry` imports the tag reader from the new module and renders with `_render_module_inventory(..., table=...)`.
+    3. **The tags agree, both ways.** For each tag from v0.7.0 on, every rendered entry's digest is in the data, and an empty value belongs to a name no tag rendered. Conversely, every digest in the data is the rendering of that name by some tag from v0.7.0 on or by today's `_MODULE_DISCOVERY`, so no stray digest widens what the upgrade overwrites. "Rows are never deleted" in the data comment then means released rows: a digest for a text changed again before any release is removed in that change. With no `v0.*` tags (a ZIP or shallow clone) it calls `pytest.skip("no v0.* release tags in this checkout; the tag check did not run")`, so the skip and its reason show in the run.
+- **`tests/test_upgrade.py`**: `_release_entry` imports the tag reader from `tests/_release_tags.py` and renders with `_render_module_inventory(..., table=...)`.
 - **`pyproject.toml`**: add `test_upgrade_inventory_digests` to `system_independent` (pure data; no other host adds anything). Run `test_graph.py roster check`.
 - **`dev/release/RELEASE_PROCESS.md`**, one line after the "Retired files" paragraph:
 
@@ -194,7 +194,12 @@ That is 24 rows. The other 37 are `None`: the incident-tracking files and `evolu
    - its stem holds `_` or `-`.
 
    It matches with the same right boundary, and may follow a `/`.
-3. **Old module stems** (24 today). The stem of each such `.py` name that no current `.py` destination has. It is matched only in `import <stem>` at the start of a line, `from <stem> import` and `-m <stem>`, for the reason measured under What exists.
+3. **Old module stems** (24 today). The stem of each such `.py` name that no current `.py` destination has. It is matched only in three forms, for the reason measured under What exists:
+   - `import <stem>` after only spaces or tabs on its line (`^[ \t]*`, so an indented import counts);
+   - `from <stem> import`, with the start of a line or a space or tab before `from`;
+   - `-m <stem>`, with the start of a line, a space, a tab or a quote before `-m` (a Makefile or YAML step counts).
+
+   A stem with no `_` or `-`, such as `pulse`, is never matched alone (see Choices).
 
 The pattern is one compiled alternation, longest names first. A full path therefore wins over its own base name at the same place, and each file is read in one pass. Every name passes through `re.escape`, and no project text enters the pattern.
 
@@ -204,9 +209,9 @@ Each name maps to one label:
 
 A base name or stem takes its rows' label. If rows sharing a base name ever disagree, their labels are joined with " or ". None do today.
 
-**`_old_path_lines(target, *, full_list=False)`**, read-only. It never raises: any unexpected error gives one line, "the old-path list could not be built (<reason>); search by hand", and the exit code does not change.
+**`_old_path_lines(target, *, full_list=False)`**, read-only. It never raises: any unexpected error gives one line, "the old-path list could not be built (<type(exc).__name__>); search by hand", and the exit code does not change. No exception's own text is ever printed, since `_assert_safe_write`'s messages carry the raw path.
 
-- **Listing.** `_git_in_project(target, ["ls-files", "-s", "-z"], 32 MiB)`. A result that cannot tell gives one line naming why.
+- **Listing.** `_git_in_project(target, ["ls-files", "-z", "--cached", "--stage"], 32 MiB)`, the form `git_read.py` also allows below Git 2.45. A result that cannot tell gives one line with a fixed reason. Names are decoded with `os.fsdecode`, so a non-UTF-8 name still opens and prints escaped.
   - Tracked files only. A gitlink (`160000`) is skipped silently.
   - A tracked link (`120000`) is named as skipped.
 - **Not read:**
@@ -217,13 +222,14 @@ A base name or stem takes its rows' label. If rows sharing a base name ever disa
 - **Each other file:**
   - `_assert_safe_write`: a link at the name or above it is named as skipped and never read.
   - An `lstat` size over 256 KiB is named as skipped.
-  - `_read_regular_bytes(limit=256 KiB)`: any refusal is named as skipped.
+  - `_read_regular_bytes(limit=256 KiB)`: any refusal is named as skipped; `None` (the file is missing from the working tree, as in a sparse checkout) is skipped silently.
+  - Every skip reason is a fixed label the scanner chooses: "a link", "over 256 KiB", "refused by the safe read", "not UTF-8".
   - NUL bytes mean binary: skipped silently.
   - Strict UTF-8 decode: a failure is named as skipped ("not UTF-8").
-- **Bound.** Reading stops after 20,000 files read. One line says so and says to search the rest by hand.
+- **Bounds.** Reading stops after 20,000 files or 256 MiB read in total, whichever comes first. One line says which and says to search the rest by hand. At the measured 14 to 28 ms per full 256 KiB file, 256 MiB takes about 15 to 30 s.
 - **Output.**
-  - Header: "Files that still name a moved or retired Cairn path (read-only; names escaped):".
-  - Then one line per file, grouped by file: `  <ascii(name)>: <old name> (<label>); ...`.
+  - Header: "Files that may still name a moved or retired Cairn path (read-only; names escaped):".
+  - Then one line per file, grouped by file: `  <ascii(name)>: <old name> (<label>); ...`. The old name printed is the table's name for the match, never `match.group(0)`.
   - Then the skipped files, grouped by reason.
   - Each group prints at most 20 names, then "and N more". With `full_list`, every name prints.
   - A capped list ends with "Run upgrade --plan --full-list to see every file."
@@ -237,7 +243,7 @@ A base name or stem takes its rows' label. If rows sharing a base name ever disa
 - **Promise lines in `_cmd_upgrade`:** "`--plan` and a successful `--apply` list the tracked files, outside Cairn's records and archives, that still name a moved or retired Cairn path; the list reads no untracked file, follows no link and prints no file text."
 - **`install/SAFETY.md:310`.** Replace the second sentence, by exact replacement, with:
 
-  > `--plan` and a successful `--apply` also read the text files that Git tracks, apart from `dev/.cairn/`, the two archives and `CHANGELOG.md`, under a 256 KiB cap and a 20,000-file bound and without following links, to name the files that still hold a moved or retired Cairn path; they print each file name escaped and never the file's text.
+  > `--plan` and a successful `--apply` also read the tracked text files the lockfile does not record, and the slots of those it does, apart from `dev/.cairn/`, the two archives and `CHANGELOG.md`, under a 256 KiB cap per file, a 20,000-file and 256 MiB bound, and without following links, to name the files that still hold a moved or retired Cairn path; they print each file name escaped and never the file's text.
 
 - **`install/_scaffold/SECURITY_MUTATIONS.md`**: one row in the read table for `_old_path_lines`:
   - Guard: `_git_in_project` for the list; `_assert_safe_write`, then `_read_regular_bytes` with the cap, before every read.
@@ -262,7 +268,7 @@ A base name or stem takes its rows' label. If rows sharing a base name ever disa
   and then `  - <title>` for each. The titles are Cairn's own text: a module name, or a fixed sentence.
 - **`install/UPGRADE.md`**, after the paragraph that records the selected release in the commit message, a new paragraph:
 
-  > **Last, finish with the Maintainer.** Present each item `--apply` named as added to the Onboarding section of `dev/PLANNING.md`, and each module the plan listed as available, and ask for a decision on each. Then fix the files `--apply` listed as still naming a moved or retired Cairn path: use the new path or the replacement it shows, or remove the reference. `upgrade --plan --full-list` lists them again.
+  > **Last, finish with the Maintainer.** Present each item `--apply` named as added to the Onboarding section of `dev/PLANNING.md`, and each module the plan listed as available, and ask for a decision on each. Then show the Maintainer the files `--apply` listed as still naming a moved or retired Cairn path, and fix the ones they choose: use the new path or the replacement it shows, or remove the reference. `upgrade --plan --full-list` lists them again.
 
   The `--plan` bullet under "What each command does" gains: "It also lists the tracked files that still name a moved or retired Cairn path, read-only; `--full-list` prints every one." The page's promise comment gains "and ends with presenting new board items and fixing old Cairn paths".
 
@@ -302,7 +308,7 @@ The changelog entry goes in at the archive commit.
   - the listing goes through the sterile `_git_in_project`;
   - each read is preceded by `_assert_safe_write`, and `_read_regular_bytes` uses `O_NOFOLLOW` with the 256 KiB cap;
   - only `ascii()` file names and Cairn's own table strings are printed;
-  - the 20,000-file bound;
+  - the 20,000-file and 256 MiB bounds;
   - the pattern is built only from Cairn's tables.
 
   This follows the reviewed v0.9.1 scan, minus untracked files.
@@ -332,7 +338,8 @@ The changelog entry goes in at the archive commit.
 3. **The retired-id check is "is a key", not "has a digest".** Two retired ids were never rendered by any release, so "at least one digest" would fail on today's data. Test 3 checks the empty values against the tags.
 4. **Skipped files are named in groups capped at 20.** A data repository may track many files over 256 KiB.
 5. **The tag readers move to the test.** The engine no longer reads tags, so no engine code is kept for a test.
-6. **A deselected entry that differs from today's text still refuses**, as now. The proposal did not ask to change it. Using the digests there would be a further removal of adopter-file text.
+6. **Single-word stems are not matched alone, and a same-named adopter file is listed.** `pulse.py` (stem `pulse`) is matched only as the full path `dev/tools/pulse.py`, so `python pulse.py` run from inside `dev/tools/` is missed: a short generic word would flood. Conversely, an adopter's own file named, say, `repo_root.py` or `prune_intents.py` is listed, and the read-only output cannot tell it apart; the header therefore says "may still name".
+7. **A deselected entry that differs from today's text still refuses**, as now. The proposal did not ask to change it. Using the digests there would be a further removal of adopter-file text.
 
 ## Scope check
 
@@ -358,7 +365,8 @@ The same as the proposal and its Response, with the Maintainer's addition: "Acce
 - **`tests/test_upgrade_lists_old_paths.py`** (new): one install from this tree, committed, then `--plan`, parameterized on `--full-list`.
   - **Listed:**
     - a tracked file naming `dev/tools/run_security_verification.py`;
-    - a tracked file with `import test_graph_plugins`;
+    - a tracked file with an indented `    import test_graph_plugins`;
+    - a tracked Makefile with `python -m test_graph_plugins`;
     - the `project-conventions` slot of `AGENTS.md` naming `dev/tools/test_graph_run.py`, marked "(slot text)";
     - 18 more filler files, so the list passes 20.
   - **Not listed:**
@@ -369,7 +377,7 @@ The same as the proposal and its Response, with the Maintainer's addition: "Acce
     - `AGENTS.md` text outside its slots naming an old path.
   - Without `--full-list`, 20 files print, then "and 1 more" and the `--full-list` line. With it, all 21 print.
 - **`tests/test_upgrade_refuses_hostile_project_data.py`**: one parameterized `test_old_path_list_reads_only_what_it_may`. The cases:
-  - a tracked file replaced by a link to a file outside the project that names an old path;
+  - a tracked file replaced by a link to a file outside the project that names an old path, the link's name holding `\x1b` (so a skip reason that printed exception text would fail);
   - a tracked file over 256 KiB;
   - a non-UTF-8 file;
   - a file name holding `\x1b`.
@@ -415,6 +423,7 @@ existing homes.
 Proposed paths:
 - `tests/test_upgrade_inventory_digests.py`
 - `tests/test_upgrade_lists_old_paths.py`
+- `tests/_release_tags.py`
 
 ## Plan review -- Claude Sonnet 5.5 (Reviewer) -- 2026-12-11
 
@@ -507,6 +516,33 @@ I ran no test and no upgrade.
 **Threat check for items 3 and 4.** The version in the title is the stage metadata's printable `new_version`, used only on a full `_SPAN_VERSION` match. The printed titles are Cairn's own text and module names from `_MODULE_DISCOVERY`. Neither takes project input.
 
 **Not checked:** the planned code and tests (none exist yet), the digest figures, the modflow_tools replay, Windows and Linux, Git older than 2.45 (finding 4 rests on reading `git_read.py`, not on a run), and how an agent acts on the printed list.
+
+## Response -- Claude Opus 5.5 (plan author) -- 2026-12-11
+
+All findings in both reviews are accepted. The plan body above is revised in place to match; nothing in the reviews is edited. I checked one claim against the code: `git_read.py:92` lists `("ls-files", "-z", "--cached", "--stage")` as an allowed old-Git form. I ran no test, no upgrade and no new probe.
+
+**Plan review (`089a8e401`).**
+1. **Total-bytes cap.** Accepted, with the Security Review's figure: reading stops at 256 MiB in total, as well as at 20,000 files (part 4, the `SAFETY.md` text and the Security Review inputs). No permanent test plants it, because that would need more than 256 MiB of files; the Security Review agrees a direct read of the counter at code review settles it.
+2. **Indented imports and `-m`.** Accepted. Part 4 now allows leading spaces or tabs before `import`, a line start, space or tab before `from`, and a line start, space, tab or quote before `-m`. The "Listed" test gains an indented import and a Makefile `python -m test_graph_plugins`.
+3. **Single-word stems and same-named adopter files.** Accepted as a stated choice (Choices item 6). The header now reads "may still name".
+4. **One note per edited entry.** Accepted. Part 1 now prints one note per run naming every kept entry, capped at 20, and naming CRLF line endings as a likely cause. CRLF entries still never match.
+5. **Security questions 2 and 4.** Tracked links stay named as skipped. The Security Review read `test_an_edited_retired_entry_is_kept_with_a_note`: it plants an edit through `--stage` and `--apply`, reads no tag, and asserts a prefix the rewording keeps, so it survives unchanged and no second planted case is added.
+6. **Smaller points.**
+   - The tag readers move to a helper module, `tests/_release_tags.py`, imported by the digest test and `tests/test_upgrade.py` (planned symbols, part 2, Proposed paths).
+   - `#124` coordination now covers both landing orders, and Commit B re-reads the table for four-field rows.
+   - No test asserts the 129, 35, 24, 44 or 29 figures; they are measurements in the plan only.
+   - The `SAFETY.md` text now says it reads tracked files the lockfile does not record, plus the slots of those it does.
+   - Foundation 1: test 2's Guards line now names `install._scaffold.upgrade._RETIRED_INVENTORY_IDS`, and the data row in the planned symbols says the test enforces the key rule.
+
+**Security Review (`cebc31f2b`).**
+1. **Escaping.** Accepted. Part 4 now says every skip reason is a fixed label, the catch-all names only `type(exc).__name__`, and each hit prints the table's name, never `match.group(0)`. The hostile-data link case now has a name holding `\x1b`.
+2. **Digest test, both ways.** Accepted. Test 3 now also checks that every digest in the data is a rendering by some tag or by today's table, and the data comment's "never deleted" means released rows. Without tags the whole of test 3 skips and says so, so a checkout without tags does not run this converse check; certification runs from Cairn's checkout, which has them.
+3. **Total bytes.** Accepted; see Plan review item 1.
+4. **Git form.** Accepted: `["ls-files", "-z", "--cached", "--stage"]`.
+5. **Scope of action in the guide.** Accepted, with the exact words given: the agent shows the Maintainer the listed files and fixes the ones they choose.
+- **Smaller points.** Accepted: names are decoded with `os.fsdecode`; a tracked file missing from the working tree (`None` from the safe read) is skipped silently.
+
+**Status.** No finding needs a Maintainer decision, and no accepted outcome is removed, so the plan moves to ready-to-implement.
 
 ## Code review -- <reviewer> -- <YYYY-MM-DD>
 
