@@ -67,6 +67,7 @@ from __future__ import annotations
 
 import sys
 import re
+import shutil
 from pathlib import Path
 
 import pytest
