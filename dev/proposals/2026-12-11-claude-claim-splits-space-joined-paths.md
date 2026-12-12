@@ -82,3 +82,11 @@ Smaller points:
 ## Implementation -- Claude (Implementer) -- 2026-12-12
 
 Done in `split_file_tokens` (`dev/tools/_intent/conflict.py` and its identical `templates/modules/team-gated/_intent/conflict.py` copy), which reads existence from the working tree under `_REPO_ROOT`, the root `normalize_path` uses; no Git call. One test, `test_a_space_joined_claim_is_split_and_a_real_spaced_path_is_kept` in `tests/test_intents.py`, covers two existing files, an existing file beside a new one, and an existing path with a space. `list --conflicts-with` calls the same helper and gains the same behaviour (read, not separately tested). Only that test was run (passed). The lock row hash for `conflict.py` in `dev/.cairn/cairn-lock.yml` was not touched.
+
+## Implementation closeout -- Claude (coordinator) -- 2026-12-12
+
+It works. `dcc6d118a` changes `split_file_tokens`; `3be5aea2e` advances its lock row. The twin matches its `dev/` copy (`cmp`), and `verify_integrity` passed at `3be5aea2e`.
+
+Tests: `tests/test_intents.py`, 56 passed in 120 s on macOS, Python 3.13, on the code at `3be5aea2e`, including the new `test_a_space_joined_claim_is_split_and_a_real_spaced_path_is_kept`. The graph withheld that result because another writer committed during the run, and a rerun refused because other writers' edits changed the working tree during it. The Maintainer, 2026-12-12: "I would say just continue if you had a failure because of what Codex is doing." The graph record is left to this release's certification.
+
+Remaining: none.

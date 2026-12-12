@@ -74,3 +74,13 @@ Findings:
 Claude asked: "Do you accept the ship-the-examples proposal at light tier?" The Maintainer wrote:
 
 > "Yes, I accept the ship-the-examples proposal"
+
+## Implementation closeout -- Claude (coordinator) -- 2026-12-12
+
+It works. `1cd315939` ships both examples to `templates/core/`, byte-identical to Cairn's copies (`cmp`), with an install row each in `install/_scaffold/config.py` and `install/_scaffold/layout_catalog.py`, the template pointers, the widened review rule in both `agent_collaboration.md` copies, and lock rows. The implementer ran a scratch install, which wrote both examples, and found `claim_check` and `content_scan` clean on them, with no broken-target flag from `link_check`.
+
+Response finding 2, upgrade over an adopter's own `dev/plans/_example.md`: the implementer's scratch upgrade kept the adopter's file and did not overwrite it, which is the Response's condition. The upgrade does stop with "new core/skills file (BLOCKED)" until the adopter runs `upgrade --adopt-collisions`. That is the installer's deliberate rule for any new shipped file over an unlocked one (`install/_scaffold/upgrade.py` around line 1222), not something this change adds. It does match the word "refuses" in this proposal's own failure signal, so it is reported here rather than hidden. An adopter has that file only by writing one with this exact name.
+
+Tests: `select fd504e89d 1cd315939` lists 33 test files, among them `test_scaffold.py` and the upgrade tests. None was run through the graph for this change. The Maintainer, 2026-12-12: "You don't need the final test suite to close the plan--it will get taken care of in this release."
+
+Remaining: none.
