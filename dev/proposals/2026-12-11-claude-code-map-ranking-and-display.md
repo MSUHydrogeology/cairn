@@ -1,7 +1,7 @@
 # Code Map: rank reuse leads by rare words, and escape every mode's output
 
 **Author**: Claude Opus 5.5 (proposal author)
-**Status**: awaiting-decision
+**Status**: accepted
 **Proposed tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-11
@@ -9,7 +9,7 @@
 
 ## Decision summary
 
-Two repairs to Code Map, the architecture module's `code_map.py`, for the two v0.11.1 rows at board step 13.
+Accepted at standard tier, with the review response. Two repairs to Code Map, the architecture module's `code_map.py`, for the two v0.11.1 rows at board step 13.
 
 1. **Ranking.** `--recommend` would weight shared words by rarity, add the words a function's code uses, skip leads in the function's own file, and compare shapes only on the top 20 word candidates. In a scratch probe, not the tool, the words alone put the known helper in the top five for **4 of 7** replay jobs (v0.11: 1 of 7) and **8 of 12** held-out copies (v0.11 word count: 4 of 12). The shape step adds one replay job at 20 candidates and none at 50. Today's ranking adds about 15 seconds to a run that is already near its limits; see the Response.
 2. **Display.** The existing display escape would run on every mode's output, not only the outline modes.
@@ -141,3 +141,11 @@ On `fa435ab67` (2026-12-10), the same commands completed, with 28.2 seconds of p
 **R4. Answered; paths stay under one walk.** The longest tracked path at `7097786ba` is 102 characters. The longest path in the tip run is also 102. No Cairn path is cut. The outline modes already cut the root and every path at 200 characters, so one escape walk keeps every mode the same. The plan adds one sentence to `docs/code-map.md` saying that strings over 200 characters, paths included, are cut.
 
 **R5. Accepted.** The plan names the assertion at line 149 of `tests/security/test_code_map.py`. Its expected form changes from `\u007f` to the encoder's `\x7f`, and the check for a raw control byte stays. The plan also adds the `--changed` run of the escape case.
+
+## Decision -- Maintainer -- 2026-12-11
+
+**ACCEPTED** at standard tier.
+
+Claude asked: "Do you accept the Code Map ranking and display proposal at standard tier?" The Maintainer wrote:
+
+> "Yes, I accept the Code Map proposal"
