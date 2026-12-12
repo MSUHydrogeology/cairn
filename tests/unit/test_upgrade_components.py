@@ -12,6 +12,8 @@ Guards:
 - install._scaffold.upgrade._write_stage
 - install._scaffold.upgrade._apply_upgrade
 - install._scaffold.upgrade._cmd_finalize_lockfile
+- install._scaffold.upgrade._render_review_inventory
+- install._scaffold.install._render_module_inventory
 """
 
 from __future__ import annotations
@@ -27,7 +29,7 @@ from pathlib import Path
 import pytest
 
 from install._scaffold import merge as merge_module
-from install._scaffold.install import write_install_lockfile
+from install._scaffold.install import _render_module_inventory, write_install_lockfile
 from install._scaffold.lockfile import classify_verbatim, read_lockfile
 from install._scaffold.merge import SlotError, merge_file, parse_slots
 from install._scaffold.upgrade import cmd_upgrade
@@ -759,3 +761,178 @@ def test_scoped_finalize_renamed_wrapper_by_recorded_name(
     wrapper = next(row for row in lock["files"] if row["src"] == "core/VENDOR.md")
     assert wrapper["dst"] == "CLAUDE.md"
     assert wrapper["hash"] == "sha256:" + sha256(renamed.read_bytes()).hexdigest()
+
+
+_INVENTORY = "dev/modules/README.md"
+_GENERATED_START = "<!-- cairn:generated-modules:start -->"
+_GENERATED_END = "<!-- cairn:generated-modules:end -->"
+
+
+@pytest.fixture
+def review_inventory_project(prelock_project: tuple[Path, Path]) -> tuple[Path, Path]:
+    target, publisher = prelock_project
+    _put_publisher_inventory(publisher)
+    inventory = target / _INVENTORY
+    inventory.parent.mkdir(parents=True)
+    inventory.write_bytes((publisher / "templates" / "core" / _INVENTORY).read_bytes())
+    _put_profile(target)
+    assert _upgrade_project(prelock_project, "--init-lock") == 0
+    return prelock_project
+
+
+def _set_inventory_roster(target: Path, modules: list[str]) -> None:
+    lock = read_lockfile(target)
+    assert lock is not None
+    lock["modules"] = modules
+    (target / _LOCK_PATH).write_bytes(json.dumps(lock).encode("utf-8"))
+
+
+@pytest.mark.parametrize(("modules", "expected"), [
+    (["security-review", "work-intents"], ["security-review", "work-intents"]),
+    pytest.param(["security-review", "coordination-tiers"], ["security-review", "work-intents"],
+                 id="retired-name-reads-as-successor"),
+    ([], []),
+    pytest.param(["security-review", "fold-back-ledger", "lifecycle-metrics", "incident-trackers"],
+                 ["security-review"], id="retired-roster"),
+])
+def test_review_inventory_renders_selected_roster_from_current_source(
+    review_inventory_project: tuple[Path, Path], modules: list[str], expected: list[str],
+) -> None:
+    target, _ = review_inventory_project
+    _set_inventory_roster(target, modules)
+    inventory, lock = target / _INVENTORY, target / _LOCK_PATH
+    inventory.write_bytes(inventory.read_bytes() + b"\nlocal inventory note\n")
+    installed_before, lock_before = inventory.read_bytes(), lock.read_bytes()
+    stage = target / _STAGE_DIRECTORY
+
+    assert _upgrade_project(review_inventory_project, "--stage") == 0
+    metadata = json.loads((stage / _STAGE_METADATA).read_text(encoding="utf-8"))
+    assert metadata["modules"] == modules
+    review = stage / "review-only"
+    theirs = (review / f"{_INVENTORY}.theirs").read_text(encoding="utf-8")
+    ours = (review / f"{_INVENTORY}.ours").read_text(encoding="utf-8")
+    assert [line for line in theirs.splitlines() if line.startswith("<!-- cairn:module id=")] == [
+        f"<!-- cairn:module id={name} -->" for name in expected
+    ]
+    assert "local inventory note" not in theirs
+    assert "local inventory note" in ours
+    assert (inventory.read_bytes(), lock.read_bytes()) == (installed_before, lock_before)
+    assert not (target / "dev" / ".cairn" / "base").exists()
+
+
+def test_review_inventory_theirs_excludes_local_edit_when_roster_matches(
+    review_inventory_project: tuple[Path, Path],
+) -> None:
+    target, _ = review_inventory_project
+    modules = ["security-review"]
+    _set_inventory_roster(target, modules)
+    inventory = target / _INVENTORY
+    installed = inventory.read_text(encoding="utf-8").replace(
+        _GENERATED_END, _render_module_inventory(modules) + "\n" + _GENERATED_END,
+    )
+    inventory.write_bytes((installed + "\nprivate local note\n").encode("utf-8"))
+    before = inventory.read_bytes()
+
+    assert _upgrade_project(review_inventory_project, "--stage") == 0
+    review = target / _STAGE_DIRECTORY / "review-only"
+    ours = (review / f"{_INVENTORY}.ours").read_text(encoding="utf-8")
+    theirs = (review / f"{_INVENTORY}.theirs").read_text(encoding="utf-8")
+    assert "private local note" in ours
+    assert "private local note" not in theirs
+    assert [line for line in theirs.splitlines() if line.startswith("<!-- cairn:module id=")] == [
+        f"<!-- cairn:module id={name} -->" for name in modules
+    ]
+    assert inventory.read_bytes() == before
+
+
+def test_missing_installed_inventory_has_no_ours_pair(
+    review_inventory_project: tuple[Path, Path],
+) -> None:
+    target, _ = review_inventory_project
+    _set_inventory_roster(target, ["security-review"])
+    (target / _INVENTORY).unlink()
+
+    assert _upgrade_project(review_inventory_project, "--stage") == 0
+    review = target / _STAGE_DIRECTORY / "review-only"
+    assert "<!-- cairn:module id=security-review -->" in (
+        review / f"{_INVENTORY}.theirs"
+    ).read_text(encoding="utf-8")
+    assert not (review / f"{_INVENTORY}.ours").exists()
+    assert not (target / _INVENTORY).exists()
+
+
+def test_duplicate_upstream_inventory_entries_refuse_and_clean_stage(
+    review_inventory_project: tuple[Path, Path], capsys: pytest.CaptureFixture[str],
+) -> None:
+    target, publisher = review_inventory_project
+    _set_inventory_roster(target, ["security-review"])
+    source = publisher / "templates" / "core" / _INVENTORY
+    duplicate = _render_module_inventory(["security-review"])
+    source.write_bytes(source.read_text(encoding="utf-8").replace(
+        _GENERATED_END, duplicate + "\n" + duplicate + "\n" + _GENERATED_END,
+    ).encode("utf-8"))
+    before = (target / _INVENTORY).read_bytes()
+    stage = target / _STAGE_DIRECTORY
+    stage.mkdir(parents=True)
+    (stage / "stale-marker").write_bytes(b"previous stage")
+
+    assert _upgrade_project(review_inventory_project, "--stage") == 2
+    assert "duplicate" in capsys.readouterr().err.lower()
+    assert not stage.exists()
+    assert (target / _INVENTORY).read_bytes() == before
+    assert not (target / "dev" / ".cairn" / "base").exists()
+
+
+@pytest.mark.parametrize("malformation", [
+    "missing-template", "missing-generated", "duplicate-generated", "nested-entry",
+    "unmatched-entry", "entry-outside-generated",
+])
+def test_malformed_upstream_inventory_refuses_without_partial_stage(
+    review_inventory_project: tuple[Path, Path], malformation: str,
+) -> None:
+    target, publisher = review_inventory_project
+    _set_inventory_roster(target, ["security-review"])
+    source = publisher / "templates" / "core" / _INVENTORY
+    original = source.read_text(encoding="utf-8")
+    entry = "<!-- cairn:module id=security-review -->\n"
+    end_entry = "<!-- cairn:module-end id=security-review -->\n"
+    if malformation == "missing-template":
+        source.unlink()
+    elif malformation == "missing-generated":
+        source.write_bytes(original.replace(_GENERATED_START + "\n", "").encode("utf-8"))
+    elif malformation == "duplicate-generated":
+        source.write_bytes(original.replace(
+            _GENERATED_START, _GENERATED_START + "\n" + _GENERATED_START,
+        ).encode("utf-8"))
+    else:
+        variants = {
+            "nested-entry": entry + "<!-- cairn:module id=work-intents -->\n"
+            "<!-- cairn:module-end id=work-intents -->\n" + end_entry + _GENERATED_END,
+            "unmatched-entry": entry + _GENERATED_END,
+            "entry-outside-generated": _GENERATED_END + "\n" + entry + end_entry,
+        }
+        source.write_bytes(original.replace(_GENERATED_END, variants[malformation]).encode("utf-8"))
+    stage = target / _STAGE_DIRECTORY
+    stage.mkdir(parents=True)
+    (stage / "stale-marker").write_bytes(b"previous stage")
+    before = (target / _INVENTORY).read_bytes()
+
+    assert _upgrade_project(review_inventory_project, "--stage") == 2
+    assert not stage.exists()
+    assert (target / _INVENTORY).read_bytes() == before
+    assert not (target / "dev" / ".cairn" / "base").exists()
+
+
+@pytest.mark.parametrize("modules", [
+    pytest.param(["made-up-module"], id="unknown"),
+    pytest.param(["fold-back-ledger", "made-up-module", "lifecycle-metrics"], id="mixed-unknown"),
+    pytest.param(["fold-back-ledger", "fold-back-ledger"], id="duplicate-retired"),
+])
+def test_unknown_inventory_member_refuses_stage(
+    review_inventory_project: tuple[Path, Path], modules: list[str],
+) -> None:
+    target, _ = review_inventory_project
+    _set_inventory_roster(target, modules)
+
+    assert _upgrade_project(review_inventory_project, "--stage") == 2
+    assert not (target / _STAGE_DIRECTORY).exists()
