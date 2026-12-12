@@ -602,6 +602,17 @@ def test_apply_refusal_prints_no_terminal_escape_from_the_error_text(layout, cap
     assert len(err.splitlines()) == 1
 
 
+def test_containment_refusal_prints_no_terminal_escape_from_the_error_text(layout, capsys, monkeypatch):
+    def refuse(*_args, **_kwargs):
+        raise upgrade.ScaffoldSecurityError("path\x1b[31m\nforged")
+
+    monkeypatch.setattr(upgrade, "_check_lockfile_paths", refuse)
+    assert _upgrade(layout, "--apply") == 2
+    err = capsys.readouterr().err
+    assert "\x1b" not in err and "forged" in err
+    assert len(err.splitlines()) == 1
+
+
 def test_heal_layout_prints_no_token_name_from_the_lock_that_is_not_plain(layout, capsys):
     _, target, _ = layout
     _claim_check_tree(layout)

@@ -2306,12 +2306,12 @@ def _cmd_init_lock(
     try:
         cfg = load_config(profile_path)
     except Exception as exc:  # noqa: BLE001 -- surface any YAML/read error
-        print(f"error loading {_PROFILE_REL}: {exc}", file=sys.stderr)
+        print(f"error loading {_PROFILE_REL}: {_display_name(str(exc))}", file=sys.stderr)
         return 1
     try:
         lock_profile, tokens, missing, invalid = _resolve_lock_profile_fields(cfg)
     except PresetError as exc:
-        print(f"error: {exc}", file=sys.stderr)
+        print(f"error: {_display_name(str(exc))}", file=sys.stderr)
         return 1
     placeholder_tokens = sorted(
         k for k, v in tokens.items()
@@ -2770,7 +2770,7 @@ def _apply_board_offers(
         return handled, [block.split("**", 2)[1] for block in blocks]
     except (ScaffoldSecurityError, ModuleDiscoveryConflict, UnicodeError, OSError) as exc:
         print(f"  [note] dev/PLANNING.md was not updated with this upgrade's "
-              f"Onboarding items ({exc}); the upgrade went on.", file=sys.stderr)
+              f"Onboarding items ({_display_name(str(exc))}); the upgrade went on.", file=sys.stderr)
         return set(), []
 
 
@@ -2818,7 +2818,7 @@ def _cmd_adopt_module(
     try:
         _check_lockfile_paths(lock, target, templates_root)
     except ScaffoldSecurityError as exc:
-        print(f"error: module adoption refused (containment): {exc}",
+        print(f"error: module adoption refused (containment): {_display_name(str(exc))}",
               file=sys.stderr)
         return 2
     modules = lock.get("modules")
@@ -2882,7 +2882,7 @@ def _cmd_adopt_module(
             if updates or caches:
                 _commit_lock_and_caches(target, lock, caches)
         except (ScaffoldSecurityError, ModuleDiscoveryConflict) as exc:
-            print(f"error: module discovery adoption refused: {exc}",
+            print(f"error: module discovery adoption refused: {_display_name(str(exc))}",
                   file=sys.stderr)
             return 2
         print(f"  [info] module {name!r} is already recorded in "
@@ -2924,7 +2924,7 @@ def _cmd_adopt_module(
     try:
         _refuse_secret_tokens(tokens)
     except PresetError as exc:
-        print(f"error: {exc}", file=sys.stderr)
+        print(f"error: {_display_name(str(exc))}", file=sys.stderr)
         return 2
 
     # The .gitignore seed is the last step, after the lockfile is committed. A
@@ -2939,7 +2939,7 @@ def _cmd_adopt_module(
             if "symlinked" in str(exc)
             else "make .gitignore a regular file of its own, then re-run"
         )
-        print(f"error: .gitignore seed refused (containment): {exc}\n"
+        print(f"error: .gitignore seed refused (containment): {_display_name(str(exc))}\n"
               f"  {remedy}.",
               file=sys.stderr)
         return 2
@@ -2949,7 +2949,7 @@ def _cmd_adopt_module(
             target, sorted(set(lock.get("modules", [])) | {name}),
             templates_root, deliver_task=name)
     except (ScaffoldSecurityError, ModuleDiscoveryConflict) as exc:
-        print(f"error: module discovery adoption refused: {exc}",
+        print(f"error: module discovery adoption refused: {_display_name(str(exc))}",
               file=sys.stderr)
         return 2
 
@@ -3004,7 +3004,7 @@ def _cmd_adopt_module(
                 print(
                     f"  [advisory] {dst_rel} already exists; could not "
                     f"compare it against what module {name!r} would install "
-                    f"({type(exc).__name__}: {exc}). Kept as-is.",
+                    f"({type(exc).__name__}: {_display_name(str(exc))}). Kept as-is.",
                     file=sys.stderr,
                 )
             else:
@@ -3038,7 +3038,7 @@ def _cmd_adopt_module(
             target, templates_root, lock, discovery_updates, cache_writes)
         _commit_lock_and_caches(target, lock, cache_writes)
     except (ScaffoldSecurityError, ModuleDiscoveryConflict) as exc:
-        print(f"error: module discovery adoption refused: {exc}",
+        print(f"error: module discovery adoption refused: {_display_name(str(exc))}",
               file=sys.stderr)
         return 2
     seeded = seed_gitignore(target, _GITIGNORE_SEEDS.get(name, ()))
@@ -4434,7 +4434,7 @@ def _apply_upgrade(
     try:
         _self_heal_profile_config(target, lock)
     except ScaffoldSecurityError as exc:
-        print(f"error: profile self-heal refused (containment): {exc}\n"
+        print(f"error: profile self-heal refused (containment): {_display_name(str(exc))}\n"
               "  replace the link with a regular file, then re-run.",
               file=sys.stderr)
         return 2
@@ -6108,7 +6108,7 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
     try:
         _check_lockfile_paths(lock, target, templates_root)
     except ScaffoldSecurityError as exc:
-        print(f"error: upgrade refused (containment): {exc}", file=sys.stderr)
+        print(f"error: upgrade refused (containment): {_display_name(str(exc))}", file=sys.stderr)
         return 2
 
     # Advisory (rollup #4): surface any forked verbatim facade whose engine
@@ -6159,7 +6159,7 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
             return _cmd_retire_wrapper(target, lock, args.retire_wrapper, args.force)
         except ScaffoldSecurityError as exc:
             print("error: upgrade --retire-wrapper refused (containment): "
-                  f"{exc}", file=sys.stderr)
+                  f"{_display_name(str(exc))}", file=sys.stderr)
             return 2
 
     if args.heal_layout:
@@ -6172,7 +6172,7 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
             return _cmd_heal_layout(target, lock, args.force)
         except ScaffoldSecurityError as exc:
             print("error: upgrade --heal-layout refused (containment): "
-                  f"{exc}", file=sys.stderr)
+                  f"{_display_name(str(exc))}", file=sys.stderr)
             return 2
 
     if args.record_move:
@@ -6187,7 +6187,7 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
             return _cmd_record_move(target, templates_root, lock, args.force, move, flag)
         except (ScaffoldSecurityError, OSError, ValueError) as exc:
             print(f"error: upgrade {flag} refused (containment): "
-                  f"{exc}", file=sys.stderr)
+                  f"{_display_name(str(exc))}", file=sys.stderr)
             return 2
 
     if args.remove_retired:
@@ -6205,7 +6205,7 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
             return _cmd_remove_retired(target, templates_root, lock)
         except ScaffoldSecurityError as exc:
             print("error: upgrade --remove-retired refused (containment): "
-                  f"{exc}", file=sys.stderr)
+                  f"{_display_name(str(exc))}", file=sys.stderr)
             return 2
 
     if args.adopt_collisions:
@@ -6219,7 +6219,7 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
                 target, cairn_root, templates_root, lock, args.adopt_collisions)
         except ScaffoldSecurityError as exc:
             print("error: upgrade --adopt-collisions refused (containment): "
-                  f"{exc}", file=sys.stderr)
+                  f"{_display_name(str(exc))}", file=sys.stderr)
             return 2
 
     if args.to is not None and not _cairn_is_git(cairn_root):
@@ -6274,7 +6274,7 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
                 if "symlinked" in str(exc)
                 else "make .gitignore a regular file of its own, then re-run"
             )
-            print(f"error: .gitignore seed refused (containment): {exc}\n"
+            print(f"error: .gitignore seed refused (containment): {_display_name(str(exc))}\n"
                   f"  {remedy}.",
                   file=sys.stderr)
             return 2
@@ -6285,7 +6285,7 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
                                     ack_review_only=args.ack_review_only,
                                     force=args.force)
         except ScaffoldSecurityError as exc:
-            print(f"error: upgrade --apply refused (containment): {exc}",
+            print(f"error: upgrade --apply refused (containment): {_display_name(str(exc))}",
                   file=sys.stderr)
             return 2
         if result == 0:
@@ -6311,7 +6311,7 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
         plans, structural = _compute_upgrade(
             target, cairn_root, templates_root, lock, args.to)
     except ScaffoldSecurityError as exc:
-        print(f"error: upgrade refused (input): {exc}", file=sys.stderr)
+        print(f"error: upgrade refused (input): {_display_name(str(exc))}", file=sys.stderr)
         return 2
     citation = _citation_ok(target, lock)
     # #54 adoption->canonical drift surfacing (informational; never blocks).
@@ -6354,7 +6354,7 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
         except (ScaffoldSecurityError, ModuleDiscoveryConflict) as exc:
             category = ("containment" if isinstance(exc, ScaffoldSecurityError)
                         else "inventory")
-            print(f"error: upgrade --stage refused ({category}): {exc}",
+            print(f"error: upgrade --stage refused ({category}): {_display_name(str(exc))}",
                   file=sys.stderr)
             return 2
         _print_upgrade_report(plans, structural, citation, mode="stage",
