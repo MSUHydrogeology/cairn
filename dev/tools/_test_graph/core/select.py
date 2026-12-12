@@ -1120,6 +1120,18 @@ def _refused_input(path, snapshot, opaque):
     return path in snapshot and (raw is None or _refused_source(raw) or raw.startswith((b'refused:', b'md-other:')))
 
 
+def _refused_guard(token, snapshot, opaque, config):
+    """A whole-file guard in a plain root can use the full blob ID above the parser's size limit."""
+    if token.endswith('/'):
+        return False
+    path, exact_member, _ = token.partition('::')
+    if not exact_member and _kind(path, config) == 'plain':
+        raw = snapshot.get(path)
+        if raw is not None and len(raw) > facts.SIZE_LIMIT_BYTES and not _refused_source(raw):
+            return False
+    return _refused_input(path, snapshot, opaque)
+
+
 def _per_file_reach(index, summary, snapshot, opaque):
     """Resolve a file's supplied candidate groups using the indexed snapshot."""
     links, whole, named = set(), set(), {}
@@ -1328,8 +1340,7 @@ def build_index(codeTree, config, needles=(), *, removedImports=None, summaries=
                        if entity[0] == 'module' and entity[1] in index['opaque'])
         if refused:
             index['readerOpaqueImports'][pathTest] = refused
-        unavailable |= any(not guard.endswith('/') and _refused_input(guard.partition('::')[0], snapshot, opaque)
-                           for guard in updated['fileGuards'])
+        unavailable |= any(_refused_guard(guard, snapshot, opaque, config) for guard in updated['fileGuards'])
         if unavailable:
             index['readerUnavailable'].add(pathTest)
         if pathTest in index['readerUnavailable']:
@@ -2887,11 +2898,11 @@ def failure_spread(tree, failedFiles, config):
             spread |= _spread_guards(index, path, top)[0]
     if config.get('plugins'):
         calls, _ = _plugin_calls(tree, config)
-        guards = _plugin_test_guards(tree, config)
+        pluginGuards = _plugin_test_guards(tree, config)
         paths = {path for path in tree if _kind(path, config) is not None}
         coverage = _coverage_module()
         edges, _, _, _ = coverage._index_guards(
-            index, paths, coverage._owner_names(index), plugin_guards=guards)
+            index, paths, coverage._owner_names(index), plugin_guards=pluginGuards)
         failedInputs = {path for (path, _), tests in edges.items() if tests & failed}
         for caller, targets in calls.items():
             if failedInputs.intersection(targets):
