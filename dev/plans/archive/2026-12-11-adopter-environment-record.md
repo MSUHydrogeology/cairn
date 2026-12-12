@@ -1,7 +1,7 @@
 # Plan: Let adopters create the environment record, record folders on Windows, and run the project's Python
 
-**Source proposal**: [#120](../proposals/archive/2026-12-11-claude-adopter-environment-record.md), [#123](../proposals/archive/2026-12-11-claude-environment-folders.md) and [#128](../proposals/archive/2026-12-11-claude-native-runs-see-the-project-python.md), each accepted at heavy tier on 2026-12-11, one plan with one Security Review
-**Status**: ready-to-archive
+**Source proposal**: [#120](../../proposals/archive/2026-12-11-claude-adopter-environment-record.md), [#123](../../proposals/archive/2026-12-11-claude-environment-folders.md) and [#128](../../proposals/archive/2026-12-11-claude-native-runs-see-the-project-python.md), each accepted at heavy tier on 2026-12-11, one plan with one Security Review
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/protected-surfaces.md` (the interpreter binding, its readers and writer, and shipped Python templates are high-risk); `dev/agent_collaboration.md` > "Review rules" (an attacker for each new refusal), "Working tree and commits" (functional prose by exact replacement), "Verification" and "Cairn Plain Language" rule 12; `dev/rules/testing.md`
@@ -51,7 +51,7 @@ Each commit refreshes its lock rows in `dev/.cairn/cairn-lock.yml` by script, as
 
 Doctrine surface: none; descriptive and shipped text only, plus the one rule-file fact above. At closeout: `CHANGELOG.md` and board rows.
 
-**Overlaps**, commits serialized: the [#122 plan](2026-12-11-remote-shared-hosts-and-env.md) edits `remote.py` and `native.child_env` but not `sync`'s binding step; the [messages proposal](../proposals/2026-12-11-claude-messages-that-misstate.md) waits for #120.
+**Overlaps**, commits serialized: the [#122 plan](../2026-12-11-remote-shared-hosts-and-env.md) edits `remote.py` and `native.child_env` but not `sync`'s binding step; the [messages proposal](../../proposals/2026-12-11-claude-messages-that-misstate.md) waits for #120.
 
 ## Scope check
 
@@ -199,6 +199,18 @@ The Maintainer accepted closing this plan without a Windows MATLAB run: “We do
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Overall coverage is unknown. Recent attribution recovery was partial. 18475 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| archive | gpt-6.2-sol | high | 2 | 22330.4 | none | unknown |
+| closeout | gpt-6.2-sol | high | 22 | 922414.6 | none | unknown |
+| revise-code | gpt-6.2-sol | high | 66 | 6099408.8 | 564.4 s | unknown |
+| code-review | gpt-6.2-sol | high | 24 | 2086506.8 | none | unknown |
+| implement | gpt-6.2-sol | high | 113 | 8827107 | 636.1 s | unknown |
+| plan revision | claude-opus-5-5 | high | 17 | 957482 | none | unknown |
+| security review | claude-opus-5-5 | high | 8 | 407739.6 | none | unknown |
+| plan review | claude-opus-5-5 | high | 3 | 154112 | none | unknown |
+| plan authoring | claude-opus-5-5 | high | 19 | 923210.2 | none | unknown |
+
+Commits: 16 before the archive commit (changed the plan or name it).
