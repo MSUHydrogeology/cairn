@@ -1,7 +1,7 @@
 # Plan 2: Install and upgrade tests for development and release
 
-**Source proposal**: [2026-12-12 release and development test sets](../proposals/archive/2026-12-12-claude-release-and-development-test-sets.md)
-**Status**: ready-to-archive
+**Source proposal**: [2026-12-12 release and development test sets](../../proposals/archive/2026-12-12-claude-release-and-development-test-sets.md)
+**Status**: archived
 **Plan review**: required(Internal)
 **Proposal costs**: omit
 **Opened**: 2026-12-12
@@ -62,9 +62,23 @@ This is the installer portion of the accepted Step 11 proposal. The two host set
 
 <!-- The archive command fills this table from saved measurements. -->
 
+Overall coverage is unknown. Recent attribution recovery was partial. 20897 project replies have no plan assignment.
+
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround | Test files run |
 |---|---|---|---:|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown | unknown |
+| archive | gpt-6.2-sol | high | 1 | 33755.2 | none | unknown | none |
+| code-review | gpt-6.1-terra | medium | 10 | 51531 | none | unknown | none |
+| code-review | gpt-6.2-sol | high | 6 | 138613.6 | none | unknown | none |
+| record-implementation-evidence | gpt-6.2-sol | high | 1 | 22196.4 | none | unknown | none |
+| repair-import | gpt-6.2-sol | high | 4 | 84858.4 | none | unknown | none |
+| implement-move | gpt-6.2-sol | high | 17 | 1495858.8 | none | unknown | none |
+| implement | gpt-6.2-sol | high | 372 | 19344601.2 | none | unknown | none |
+| implementation-upgrade-components | gpt-6.2-sol | high | 230 | 13740124 | none | unknown | none |
+| revise-plan | gpt-6.2-sol | high | 9 | 166627.6 | none | unknown | none |
+| plan-review | gpt-6.2-sol | high | 11 | 219921.2 | none | unknown | none |
+| draft-plan | gpt-6.2-sol | high | 12 | 193664 | none | unknown | none |
+
+Commits: 42 before the archive commit (changed the plan or name it).
 
 ## Plan review -- GPT-6.1 Terra (independent Reviewer) -- 2026-12-12
 
