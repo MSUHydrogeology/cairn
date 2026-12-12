@@ -62,3 +62,29 @@ The baseline is above; the plan's recorded rule rebuilds it. The work is shown b
 ## Scope delta
 
 None; the board row is carried whole.
+
+
+## Review -- Claude Sonnet 5.5 (Developer, proposal reviewer) -- 2026-12-11
+
+**Tier**: heavy (as proposed; the Security Review belongs to the plan stage).
+
+Read at `03c8aa83a`. I read the proposal, board row 12 (`dev/PLANNING.md` line 47), the `Guards:` rule in `dev/rules/testing.md`, the selector's header in `dev/tools/_test_graph/core/select.py`, and the fixture in `tests/security/test_git_read_routes.py`. I did not re-run the 329-file measurement or the guard count, so the 1,451, 684, 137, 294 and median-4 figures are the author's, unchecked. I ran one probe on a throwaway worktree of `03c8aa83a` (removed afterward; nothing kept).
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. It carries board row 12 whole, and the named `tool_startup.py` case is real: the fixture copies `dev/tools/tool_startup.py` into both destinations (lines 291 to 293), and the test guards only the template path (line 13).
+2. **How does it fit?** It applies the existing `Guards:` rule and the v0.9.1 method. No tool or rule is added.
+3. **Best alternative.** The proposal's own: change the selector. Declining it here is sound; it is a graph change for every adopter.
+4. **What would show it wrong.** See R1 and R2: the measurement can show success while narrowing hides private-helper edits.
+
+**[R1] Narrowing to an owner drops private-helper edits entirely; the proposal says they rerun "through the graph's promise and caller rules."** Probe: `tests/test_doc_drift_tools.py` guards `dev/release/report_boundary.py::main`, and `main` calls `_published_destinations` (line 67). I added `_audit_edit = 0` as the first statement of `_published_destinations`, committed, and ran `test_graph.py select HEAD~1 HEAD`: no test was named. The same line added to `main` named `tests/test_doc_drift_tools.py`. So an implementation-only edit to a helper under a narrowed owner selects nothing; `select.py` (the header, "Implementation-only edits keep saved passes current") says the same. This is the v0.9.1 failure the proposal cites (tests restored after planted edits). It also affects protected tests, where a dropped rerun hides a regression in a security helper. Closes it: state in item 2 that a guard may be narrowed to an owner only where the helpers it calls are covered by the owner's promise or are themselves listed, and name the check the plan runs per narrowed guard (a planted edit to the deepest helper the test reaches; the author's own signal measures this only after a failure).
+
+**[R2] The measurement edit samples one function per file, so the target can be met by moving guards, not by narrowing them to what tests need.** Item 1 edits only the first public function. A median of three then falls whenever guards avoid that one function, and is met fully by guards that name functions other than it; it says nothing about helper edits (R1). Closes it: add a second recorded edit per Python file (the last function, or a function not named by any guard) and report both medians; keep the target on the first as the Maintainer set it. Also say the 10 commits since `0feed7ea8` were checked for changes to covered files, or take the baseline at the audit's start commit.
+
+**[R3] The ceiling claim is an unexplained inference.** "651 of 1,522 selections ... without them the median would be 3" reads as if 3 is reachable. Whole-file Markdown (115) and data (73) guards mostly stay whole by the proposal's own rule, and for those files a single added sentence selects every guarding test. The proposal admits this ("the edge of what narrowing can reach") but item 3 then lets the median stay above three. Closes it: before the plan, report the median with Python-file guards narrowed and Markdown/data guards left whole, so the Maintainer sees whether three is reachable at all, or accept stating "target not met" at closeout as an explicit outcome.
+
+**[R4] "Drop a file the test never reads" and the 32 unanalyzed guards rest on reading, not on a check.** Dropping a guard is the one move that removes a rerun with no promise replacing it. Closes it: for each dropped guard the plan records the test's own evidence that it never opens the path (a grep of the test and its fixtures), and for the 32 unanalyzed guards names the other route that reruns the test, as item 5 already says; apply the same to drops.
+
+**[R5] The 294 protected-test guards figure is declared approximate.** The Security Review's scope depends on it. The plan reconciliation is the right place; make it a stated first step with the list committed, so the review reads a fixed set. Closes it: say so in item 3 or the plan.
+
+Record: findings are for the author to fold into the body; no verdict.
