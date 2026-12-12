@@ -1,7 +1,7 @@
 # Plan: Name the next step at each layout-migration refusal
 
 **Source proposal**: [dev/proposals/archive/2026-12-11-claude-layout-migration-next-steps.md](../proposals/archive/2026-12-11-claude-layout-migration-next-steps.md)
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-11
 **Rules that apply**: `dev/rules/protected-surfaces.md` (the scaffold engine is high-risk); `dev/agent_collaboration.md` > "Review rules", "Working tree and commits" (functional prose by exact replacement), "Verification" and "Cairn Plain Language" rule 12; `dev/rules/testing.md`
@@ -14,59 +14,59 @@ The four fixes are the proposal's, as amended by its Response. No check is remov
 
 ## What exists
 
-I read the code at `765f934f4` and ran nothing.
-
-- **`install/_scaffold/upgrade.py`.** `_layout_plan` (line 5020) returns `(tx, blocks)`, with blocks as strings (unproved ancestry at line 5122, the comparison refusal at line 5087). `_layout_recorded_source` (line 4911) applies the hex gate, resolves with Git and keeps only an ancestor of the authority. `_layout_command` (line 5606) prints the pending message, runs the receipt apply (lines 5616-5651) and prints stage actions and blocks. `_layout_guard` (line 5198) raises the unsaved-edits refusal.
-- **`install/_scaffold/layout_migration.py`.** `pending()` (line 200) returns a bool and has one caller. `Transaction.apply` (line 429) first refuses a receipt that differs from `self.receipt()`, which includes the target folder's path and `(st_dev, st_ino)`. So a receipt written in another folder or clone never matches.
-- **`install/_scaffold/install.py`.** `_display_name` (line 114) escapes text with `ascii()`; `cli.py` already imports it.
-- **Hash pins.** I searched `install/`, `tests/` and `dev/release/` for a digest of either entry script and found none. Release signing covers the whole tag, so no re-pin step is needed.
-- **Tests.** In `tests/test_upgrade_layout_migration.py`, the parametrized `test_layout_migration_refuses_or_reconciles` already reconciles its `unknown` case with an explicit revision. No test pins the wording of the messages that change.
+I read the code at `765f934f4`.
+- **`upgrade.py`.** `_layout_plan` (line 5020) returns `(tx, blocks)`, with string blocks. `_layout_recorded_source` (line 4911) applies the hex gate, resolves the revision and keeps only an ancestor of the authority. `_layout_command` (line 5606) handles the pending message, the receipt apply (lines 5616-5651) and the stage output. `_layout_guard` (line 5198) refuses unsaved edits.
+- **`layout_migration.py`.** `pending()` returns a bool and has one caller. `Transaction.apply` first refuses a receipt that differs from `self.receipt()`. That receipt binds the target folder's path and `(st_dev, st_ino)`, so a receipt from another clone never matches.
+- **Reuse.** `install._display_name` already escapes printed names.
+- **Hash pins.** I found no hash pin on either entry script in `install/`, `tests/` or `dev/release/`, so no re-pin step is needed.
 
 **Planned symbols.**
 
 | Symbol | Job |
 |---|---|
-| `layout_migration.pending` | Extended. Returns the live receipt's SHA-256 instead of `True`, or `None`. The one caller tests it for truth, so that use is unchanged. |
-| `layout_migration.Transaction.check_receipt` | New public method, taken out of `apply`. It refuses a receipt that differs from this plan's receipt. `apply` calls it first, so apply behaves as before. |
-| `upgrade._layout_replan` | New. Holds the moved block: choose the source (`--to` or comparison commit), refuse a moved checkout, replan from the saved inputs, raise on blocks, then `check_receipt`. Resume and `--apply` both call it. |
-| `upgrade._layout_resume_lines` | New. Builds the pending-transaction message and never raises. |
-| `upgrade._layout_reconcile_hint` | New. Plans a trial reconcile and returns a suggestion only when that trial is clean. Never raises. |
-| `upgrade._layout_action_lines` | New. Turns `tx.actions` into escaped lines for the stage and resume messages. |
-| `upgrade._UNPROVED_ANCESTRY` | New constant: the unproved-ancestry message, used by the row and by the hint's check. |
-| `install._display_name` | Reused for escaping, not copied. |
+| `layout_migration.pending` | Extended: returns the live receipt's SHA-256, or `None`. The `Promises:` block is rewritten and keeps the raise on unsafe state. |
+| `layout_migration.Transaction.check_receipt` | New public method, taken out of `apply`: refuse a receipt that differs from this plan's. |
+| `upgrade._layout_replan` | New: the receipt block (choose the source, refuse a moved checkout, replan, raise on blocks), then `check_receipt`. Resume and `--apply` share it. |
+| `upgrade._layout_resume_lines` | New: the pending-transaction message. On any unexpected `Exception` it prints today's message. |
+| `upgrade._layout_reconcile_hint` | New: a read-only trial reconcile; it suggests a command only after a clean trial. |
+| `upgrade._layout_action_lines` | New: escaped action lines for the stage and resume output. |
+| `upgrade._UNPROVED_ANCESTRY` | New constant: the unproved-ancestry message, shared by the row and the hint. |
 
 ## The work
 
 Three commits, each with its tests.
 
-**Commit A: fix 4, bytecode.** `install/scaffold.py` and `install/verify_integrity.py` each set `sys.dont_write_bytecode = True` straight after `import sys`, before any import from the checkout. The flag holds for the whole process, which is intended (Response 8). `tests/` and `dev/tools` runs are out of scope.
+**A. Bytecode (fix 4).** `install/scaffold.py` and `install/verify_integrity.py` set `sys.dont_write_bytecode = True` after `import sys`, before any import from the checkout. The setting applies to the whole process, which is intended.
 
-**Commit B: fixes 2 and 3, `layout_migration.py` and `upgrade.py`.**
-- `pending()` returns the digest. `Transaction.check_receipt` is taken out of `apply`.
-- `_layout_replan(target, cairn_root, raw, saved, to_ref)` holds lines 5618-5641 unchanged, plus `check_receipt`. The `--migration-receipt` path calls it with `args.to`, then runs `tx.apply` as before.
-- The pending path calls `_layout_resume_lines`. It loads the receipt by the digest `pending()` returned and calls `_layout_replan`. It passes the receipt's `target_commit` as `to_ref` only when `comparison_commit` is null, `target_commit` is a full object ID (40 or 64 hex characters), and it differs from `HEAD`. On success it prints the digest, the escaped planned moves, and `--apply --migration-receipt <digest>`, adding ` --to <oid>` when `to_ref` is set. On `ScaffoldSecurityError`, `OSError`, `ValueError` or `TypeError` it prints no command, only the escaped reason `--apply` would give, to stderr. Exit codes stay as today: 2 for modes that change files, else 0, so a second `--stage` still exits 0.
-- "Layout reconciliation complete." adds that the person should commit `dev/.cairn/cairn-lock.yml` and run `--stage` again. The `_layout_guard` refusal adds that they should commit the files as they are and rerun the same `--apply`, because the receipt stays valid while the bytes do not change.
-- The stage path prints its actions and blocks through `_layout_action_lines` and `_display_name`.
+**B. Next steps and resume (fixes 2 and 3).**
+- **`--apply`.** The `--migration-receipt` path calls `_layout_replan(..., args.to)`, then `tx.apply` as before.
+- **Pending transaction.** `_layout_resume_lines` loads the receipt by its digest and replans it. It passes the receipt's `target_commit` as `--to` only when all of these hold:
+  - there is no comparison commit;
+  - `target_commit` is a full object ID;
+  - it differs from `HEAD` and is an ancestor of `HEAD`.
 
-**Commit C: fix 1 and `UPGRADE.md`.**
-- The unproved-ancestry row uses `_UNPROVED_ANCESTRY`. The comparison refusal gains a reason: Cairn `<short ID>` did not install `<src>` at `<dst>`, so choose a revision that did.
-- When a plan is blocked, `_layout_command` calls `_layout_reconcile_hint`. Its trigger depends on the plan:
-  - an ordinary stage: a row is blocked by unproved ancestry;
-  - a reconcile stage (with a comparison revision): any row is blocked.
+  A `--to` apply skips two checks a plain stage ran, so this gate keeps it inside Cairn's own history.
+- **What the pending message prints.** When the replan works, it prints the digest, the escaped moves and the apply command. When the replan fails with `ScaffoldSecurityError`, `OSError`, `ValueError` or `TypeError`, it prints no command, only the reason `--apply` would give, to stderr. Exit codes stay as they are today.
+- **Two messages name the next step:**
+  - "Layout reconciliation complete." adds: commit the lockfile, then stage again.
+  - The unsaved-edits refusal adds: commit the files as they are, then rerun the same `--apply`.
+- **Stage output** is escaped.
 
-  The hint reads the lock from `tx.read` and resolves its `cairn_commit` through `_layout_recorded_source`, using `HEAD` as the authority. It then runs `_layout_plan(target, HEAD, candidate)` read-only, which is exactly what the printed command will do. It skips the candidate if it equals the comparison already tried.
-- What the hint prints depends on the trial:
-  - **Clean trial with a lock change:** the flags `--stage --reconcile-layout <full oid>`. It says that this revision becomes each copy's recorded ancestor, that Cairn could not prove that ancestry, and that each copy is kept as it is. It then says to apply, commit the lockfile and stage again.
-  - **Blocked trial:** the trial's escaped refusals under one heading line.
-  - **Candidate that does not resolve:** nothing; the message stays as it is.
-- The shallow-checkout message is unchanged. Hint lines go to stderr, and the exit code stays 2.
-- `install/UPGRADE.md`, "The workflow": one paragraph after the migration-receipt paragraph, edited by exact replacement. It covers what unproved ancestry means, running the printed reconcile command, the recorded-ancestor caveat, applying the receipt, committing the lockfile and staging again.
+**C. Reconcile suggestion (fix 1), `UPGRADE.md`.**
+- **The comparison refusal** adds its reason: Cairn `<short ID>` did not install `<src>` at `<dst>`.
+- **When the hint runs:** a stage is blocked by unproved ancestry, or a reconcile stage is blocked at all.
+- **What the hint does.** It resolves the lockfile's `cairn_commit` through `_layout_recorded_source` against `HEAD`, skipping it if it equals the revision already tried. It then runs `_layout_plan(target, HEAD, candidate)`, which is what the printed command will run.
+- **What the hint prints:**
+  - **Clean trial:** `--stage --reconcile-layout <full ID>`. It says that this revision becomes the recorded ancestor of each copy, which Cairn could not prove, and that each copy is kept as it is.
+  - **Blocked trial:** the trial's escaped refusals.
+  - **Nothing resolves:** nothing.
+- **`install/UPGRADE.md`.** One paragraph after the migration-receipt paragraph, edited by exact replacement. It gives these steps: run the printed reconcile command, apply it, commit the lockfile, stage again. It also gives the recorded-ancestor caveat.
 
-**Choices made inside the proposal** (for the plan reviewer):
-1. The suggestion prints once, after the blocked rows, and replaces the comparison refusal's "such as <revision>". It prints only after a clean trial, so it never names a revision that will be refused.
-2. A shared constant marks unproved rows, so `_layout_plan`'s three callers keep their signature.
-3. Escaping reuses `_display_name` instead of a new helper. It also escapes non-ASCII paths (`caf\xe9`).
-4. The hostile-lock cases go in `tests/test_upgrade_layout_migration.py`, because the hostile-data file's `world` fixture has no layout migration.
+**Choices inside the proposal.**
+1. The suggestion prints once, after the blocked rows, and only after a clean trial.
+2. A shared constant marks unproved rows, so `_layout_plan` keeps its signature.
+3. Escaping reuses `_display_name`, which also escapes non-ASCII characters (`caf\xe9`).
+4. The hostile-lock cases live in the layout test file, because the hostile-data file's fixture has no layout migration.
 
 <!-- cairn:slot documentation-tier-home -->
 **Doc tier home rule** — route doc and doctrine changes by layer per
@@ -78,44 +78,40 @@ plan's *Scope* must name the doctrine-surface touched (or an explicit
 "no doctrine surface").
 <!-- cairn:end documentation-tier-home -->
 
-**Doctrine surface.** None. `install/UPGRADE.md` is descriptive. The `CHANGELOG.md` line and the board update come at archive.
+**Doctrine surface.** None. The `CHANGELOG.md` line and the board come at archive.
 
 ## Security Review inputs
 
-- **Lock `cairn_commit` reaches a printed command.** A cloned repository controls this value. It passes the hex gate, then Git resolves it, then it must be an ancestor of `HEAD`, then a trial plan must be clean. Only Git's full ID is printed. The harm is a wrong recorded ancestor for a kept file (`layout_ancestry: "unknown"`), not an overwrite. A rendered row still blocks, and the person runs the command.
-- **A pending receipt reaches a printed command.** The digest is the SHA-256 of the file, so it is not a secret. The planned moves come from the replan, not from the receipt's text. The receipt must match the replan byte for byte, including the folder identity, before any command is printed. The apply-time checks on payloads, live inputs and unsaved edits are unchanged.
-- **No refusal is added, removed or loosened.**
-
-**Questions.**
-1. After the checkout moves, resume prints `--to <staged oid>` where today's `--apply` says "re-run --stage". Is applying the reviewed staged plan against that revision acceptable? The other option is to print `--to` only when the staged commit is an ancestor of `HEAD`.
-2. The `--apply` error handler still prints exception text without escaping. That is today's behaviour and outside #118. Should it be left as it is?
+- **The lockfile's `cairn_commit` reaches a printed command.** A cloned repository controls it. It must pass the hex gate, resolve in Git, be an ancestor of `HEAD` and give a clean trial. Only Git's full ID is printed. The worst harm is a wrong recorded ancestor for a copy that is kept, not an overwrite.
+- **A pending receipt reaches a printed command.** The digest is not secret, and the moves come from the replan. No command prints unless the receipt matches the replan byte for byte, folder identity included. A malformed committed receipt falls back to today's message.
+- **No refusal is added, removed or loosened.** The `--apply` error handler still prints exception text unescaped. That is outside #118 and is recorded as `Remaining:` at closeout, with a home on the v0.11.1 board.
 
 ## Scope check
 
-The same as the proposal as answered in its Response, with the four choices above.
+The same as the proposal as answered in its Response. One change is in the hostile-lock values. The Response named an option-like string and a ref name; both stop at the same hex gate as a non-hex value, so the tests use a non-hex value and a commit outside `HEAD`'s history. That delivers the same outcome and also tests the ancestry gate.
 
 ## Shown working
 
-**Permanent tests.** All are in `tests/test_upgrade_layout_migration.py`. They assert on exit codes and on parsed commands, never on wording.
-1. `test_layout_migration_refuses_or_reconciles` gains these cases:
-   - **`unproved`:** a record whose `base_hash` is not the template at `cairn_commit`. The test follows only printed commands:
-     1. Stage: exit 2. Parse `--reconcile-layout <oid>`.
-     2. Reconcile, then apply.
-     3. Stage again with the lock uncommitted. `--apply` exits 2.
-     4. Commit the lock and run the same `--apply`: exit 0, with the move done.
-   - **Hostile `cairn_commit` values:** escape characters, `--output=x`, `HEAD~3`, and hex that is not in history. In each case the stage exits 2 and no `--reconcile-layout` or raw control character appears in the output.
-2. A new test, `test_pending_transaction_prints_the_command_that_applies_it`:
-   - `--plan` after a stage prints the stage's digest, and running the printed command exits 0.
-   - After the source checkout moves, the printed command carries `--to` and completes, while `--apply` without `--to` still exits 2.
+**Permanent tests**, in `tests/test_upgrade_layout_migration.py`. They check exit codes and parsed commands, not wording.
+1. **`test_layout_migration_refuses_or_reconciles` gains an `unproved` case:** a record whose `base_hash` is not the template at `cairn_commit`. The test follows only printed commands:
+   1. Stage exits 2, and the test parses the reconcile command.
+   2. The test runs it, then runs the printed `--apply` unchanged.
+   3. The test stages again with the lockfile uncommitted; `--apply` exits 2.
+   4. The test commits the lockfile and runs the same `--apply`. It exits 0, and the move is done.
+2. **The same test gains hostile cases:** a non-hex `cairn_commit` with escape characters, and a side-branch commit outside `HEAD`'s history. Each stage exits 2 and prints no suggestion and no raw control character.
+3. **New `test_pending_transaction_prints_the_command_that_applies_it`:**
+   - `--plan` prints the stage's digest, and the printed command applies.
+   - After `HEAD` moves forward, the printed `--to` command completes, and `--apply` without `--to` still exits 2.
+   - After `HEAD` moves to a non-descendant, no command is printed.
    - A tampered receipt prints no command, and `--plan` still exits 0.
 
-Run: `python -B dev/tools/test_graph.py run --files tests/test_upgrade_layout_migration.py`, then `test_graph.py select BASE HEAD` for any other affected file.
+Run `python -B dev/tools/test_graph.py run --files tests/test_upgrade_layout_migration.py`, then `select BASE HEAD` to find other affected tests.
 
 **Temporary checks** (results go in the closeout):
-- **Bytecode.** In a fresh clone, with `PYTHONDONTWRITEBYTECODE` unset, `git status --porcelain --untracked-files=all --ignored=matching` prints nothing after `scaffold.py --manifest` and after `verify_integrity.py`.
-- **Replay.** Replay modflow_tools at `71d66b79` against this branch. The target is that no step needs a command the tool did not print.
+- **Bytecode.** In a fresh clone, with `PYTHONDONTWRITEBYTECODE` unset, `git status --porcelain --untracked-files=all --ignored=matching` is empty after `scaffold.py --manifest` and after `verify_integrity.py`.
+- **Replay.** Replay modflow_tools at `71d66b79`. No step may need a command the tool did not print.
 
-**Not planned:** Windows, so path quoting there stays unchecked, and a whole suite.
+**Not planned:** Windows (path quoting there stays unchecked), and a whole suite.
 
 <!-- cairn:slot acceptance-doc-tooling -->
   Cairn's doc surface is mostly hand-authored Markdown read on GitHub;
@@ -190,6 +186,23 @@ finding and moves the plan on.
 3. **Is there a simpler set of changes, including fewer tests?** <one that delivers the same thing>
 
 A plan review does not reopen whether the idea should happen.
+
+## Response -- Claude Opus 5.5 (plan author) -- 2026-12-11
+
+I accept every finding from both reviews. The plan above is revised in place.
+
+**Plan review (`96247540a`).**
+1. Accepted. Resume prints `--to` only for an ancestor of `HEAD`, and The work says that a `--to` apply skips two checks a plain stage ran.
+2. Accepted. The `pending()` `Promises:` rewrite is listed in Commit B.
+3. Accepted. The `unproved` case runs the printed `--apply` unchanged after a clean trial (Shown working, step 2).
+4. Accepted. The handler stays as it is; the closeout records it as `Remaining:` with a board home (Security Review inputs).
+
+**Security Review (`fc3489e85`).**
+1. Accepted, with the same ancestor gate, plus a test case where `HEAD` moves to a non-descendant and no `--to` is printed.
+2. Accepted. `_layout_resume_lines` falls back to today's message on any other `Exception`, so a deeply nested committed receipt cannot crash `--plan`.
+3. Accepted. The hostile values are a non-hex escape value and a real commit outside `HEAD`'s history (Scope check says why this still delivers the Response's outcome).
+
+**Status.** No finding needs a Maintainer decision and no accepted outcome is removed, so the plan moves to ready-to-implement.
 
 ## Code review -- <reviewer> -- <YYYY-MM-DD>
 
