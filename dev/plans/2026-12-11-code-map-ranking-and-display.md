@@ -1,7 +1,7 @@
 # Plan: Code Map ranking and display escaping
 
 **Source proposal**: dev/proposals/archive/2026-12-11-claude-code-map-ranking-and-display.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal)
 **Opened**: 2026-12-11
 **Rules that apply**: [Testing](../rules/testing.md), [Protected surfaces](../rules/protected-surfaces.md) (shipped Python templates), [Conventions](../rules/conventions.md)
@@ -40,14 +40,17 @@ One commit per step, by exact replacement. Each code step refreshes the twin by 
 1. **Before.** On a `git archive` of `35abd704e`, run the current tool's `--recommend` through an uncommitted scratch copy that also writes each copy's top five word and shape leads, as the 2026-12-09 `replay_debug` patch did. Record, for the 7 replay jobs and the 12 held-out copies named in the proposal, each home's rank and its row in its folder group (`word` and `shape` counts and position). On a `git archive` of the step's commit, run `--outline` then `--recommend` back to back with `/usr/bin/time -p` and Cairn Python 3.13.13, and record the load average. The difference is the ranking's time. Save outputs to the scratchpad. No shipped file changes.
 2. **Escape every mode.** In `scan_worker`, remove the `if outline_mode:` condition so the existing escape walk runs on every result. Update the line 149 assertion in `tests/security/test_code_map.py` to the encoder's visible form; keep its check that no raw control byte appears. Run `test_outline_escapes_controls_after_cut` for `--changed api.py` as well as `--outline`, reading the summary from `files[].public[]` in the older mode.
 3. **Rank by rarity.** Add `_rarity_index` and `_rarity_leads` and rewrite the scoring in `_recommendations`:
-   - Weight each word by `log((N + 1) / (df + 1))` over the N targets. A target's text words come from its name and summary, as today; its code words come from the matching symbol's `names`. Non-Python targets have text words only.
+   - Weight each word by `log((N + 1) / (df + 1))` over the N targets. Text words come from the name and summary through `_lead_words`, as today. Code words are the symbol's `names` as they stand (from `_tokens`: underscore and camel split, lowercase, digits dropped, the function's own name included). Non-Python targets have text words only.
+   - Leave out of the index every code word found in more than 5% of targets, always. This bounds each code word's list of targets. In the probe, with code words normalised as `names`, it gave 4 of 7 and 7 of 12, and about 1.3 million index visits for 3,250 functions (0.71 million text, 0.59 million code).
    - Score a private function's text words at full weight and its code words at half weight. Reach every target through the index; no sampling.
+   - Check the time between private functions. If the run reaches its start plus `COMMAND_SECONDS` less 5 seconds, stop ranking, keep the leads so far, and add a `recommend-time-limit` diagnostic naming how many private functions were ranked. The result is `incomplete` but not lost, and no new limit is added.
    - Skip targets whose path is the function's own path or has the same `digest`. `scan_worker` passes a path-to-digest map from its sources.
    - The top five by word score are the word leads. `_neighbors` runs on the top 20 word candidates for the shape leads.
    - `comparisons` counts the shape comparisons made. `sampling` describes the method in one line. The output keeps its folder groups, its `word` and `shape` counts, and its private-function count.
-   In `tests/test_code_map_outline.py`, move `_read_copy` out of `api.py`, and add one public-command case with filler functions that make "return" and "path" common. A plain count must pick a decoy and the weighted rank must pick the home.
-4. **After and settings.** Repeat step 1 with the new tool. Then fix the settings:
-   - If the ranking's time (recommend minus outline) exceeds today's 15 s, drop code words found in more than 5% of targets and measure again.
+   In `tests/test_code_map_outline.py`, move `_read_copy` out of `api.py`, and add one public-command case with filler functions whose docstrings make "return" and "path" common. Only names and docstrings feed the text words, and "return" as a keyword never enters `names`. A plain count must pick a decoy and the weighted rank must pick the home.
+4. **After and settings.** Repeat step 1 with the new tool. Then:
+   - Record both timing runs' load averages. If they differ by more than a factor of two, repeat the pair once.
+   - Tell the parser's diagnostics (`parser-file-time-limit`, `analysis-stopped`, `readers-unavailable`) from the ranking's own (`recommend-time-limit`) by `code`. Both runs may already end `incomplete` at the parser budget, before and after; only the ranking's own code counts against this plan.
    - Measure the shape step alone by running once with it removed. Keep it only if it adds 3 s or less.
    - Record the figures in this plan.
 5. **Prose and record.** Update the replay sentences in `docs/code-map.md` (line 55) and `templates/modules/team-gated/architecture-review.md` (line 43) with the measured result. In `docs/code-map.md`, add one sentence saying that strings over 200 characters, paths included, are cut, and one describing the ranking. Add a `Fixed` line under `## Unreleased` in `CHANGELOG.md`.
@@ -59,15 +62,15 @@ The same as the proposal. `--planned`, the CLI options, the limits, the reader b
 **Stop rules from the proposal.**
 - Fewer than 4 of 7 replay jobs with the home in the word lead's top five.
 - A held-out count below the step 1 count.
-- A ranking diagnostic of its own, or a ranking time that pushes `--recommend` past 60 s.
-Any of these stops the plan and goes to the Maintainer.
+- A `recommend-time-limit` diagnostic on the Cairn tip, or a ranking time that pushes `--recommend` past 60 s.
+Any of these stops the plan and goes to the Maintainer. The proposal's "ends `incomplete`" signal is narrowed to the ranking's own diagnostic, because the tip already ends `incomplete` at the parser budget (proposal Response, R2).
 
 ## Shown working
 
 - Steps 1 and 4: the replay figures for both sets, each home's folder row, and the before and after timings with commit, interpreter and load average.
 - `tests/test_code_map_outline.py`: the new rarity case, the moved `_read_copy` fixture and the escape case for both modes.
 - `tests/security/test_code_map.py`: the changed escape assertion. The other cases run unchanged.
-- Run both files through the test graph on the Mac: `python dev/tools/test_graph.py run --files tests/test_code_map_outline.py tests/security/test_code_map.py`. The twins must match (`cmp`).
+- Run four files through the test graph on the Mac: `python dev/tools/test_graph.py run --files tests/test_code_map_outline.py tests/security/test_code_map.py tests/test_reference_scripts.py tests/test_scaffold.py`. The last two compare the installed twin and its lock row byte for byte. The twins must match (`cmp`).
 - Prose gates: `python tests/check_cairn.py`, `python dev/tools/link_check.py` and `python dev/tools/claim_check.py` on the changed Markdown.
 
 Not run by this plan's author: anything; Windows and Linux are not run. The change is not host-specific: it adds no file access, and the escape walk already runs on Windows in the outline modes.
@@ -91,3 +94,15 @@ I read the plan at `bbcbfb9f4` against `dev/tools/code_map.py` (the twin matches
 1. **What already exists?** Reuse is weighed correctly; `_word_lead` is rightly left alone.
 2. **Is the arc complete?** Twin, lock row, both prose surfaces and the changelog are named. Add `tests/test_reference_scripts.py` and `tests/test_scaffold.py` to the run, since they compare the twin and lock row byte for byte.
 3. **Simpler set?** No. The conditional second pass in step 4 is already the lean path.
+
+## Response -- Claude Opus 5.5 (plan author) -- 2026-12-11
+
+All five findings and the added test files are taken, and the plan is revised in place. Status: ready to implement.
+
+1. **Work cap.** Step 3 now always leaves out code words found in more than 5% of targets. I re-ran the probe on the `35abd704e` archive with code words built as `names` builds them. It made about 1.3 million index visits for 3,250 functions (0.71 million text, 0.59 million code) and reached 4 of 7 and 7 of 12. That is still over 1,000,000, so counting visits against `MAX_COMPARISONS` would trip on Cairn itself. Instead, the ranking stops 5 seconds before the existing command limit. It keeps the leads it has and reports `recommend-time-limit` with the number of functions ranked. The result is then `incomplete` but not lost. `comparisons` keeps counting shape comparisons only.
+2. **Word normalisation.** Code words are `names` unchanged, as in the re-run under item 1. The 5% rule removes the most common words, such as `self`.
+3. **Stop rules.** Step 4 separates the parser's diagnostic codes from `recommend-time-limit`. The Scope check records the narrowing of the proposal's signal and the reason: the tip run is `incomplete` before and after.
+4. **Decoy test.** The filler functions make "return" and "path" common through their docstrings.
+5. **Timing noise.** Step 4 records both load averages and repeats the pair once if they differ by more than a factor of two.
+
+**Foundation 2.** `tests/test_reference_scripts.py` and `tests/test_scaffold.py` join the graph run. Both compare the installed Code Map twin byte for byte.
